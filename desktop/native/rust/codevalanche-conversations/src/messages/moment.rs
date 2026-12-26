@@ -12,14 +12,17 @@ fn after(time: &str, milliseconds: i64) -> String {
     })
 }
 
-/// Only a conversation that already holds a message from the future of `now` is read, and only
-/// what is being added is dated. Copies brought from elsewhere keep the times they had there.
+/// Only a conversation that already holds a message from the future of `now` is read, or one given
+/// a message older than its last: that one may be written again after the clock passed the others.
+/// Only what is being added is dated. Copies brought from elsewhere keep the times they had there.
 pub(super) fn in_order(ctx: &Context, store: &journal::Store, mut incoming: Vec<Message>, authority: AppendAuthority) -> Result<Vec<Message>> {
     if matches!(authority, AppendAuthority::Import | AppendAuthority::Fork) {
         return Ok(incoming);
     }
     let now = ctx.now()?;
-    if store.last_written_at()?.is_none_or(|last| last <= now) {
+    let Some(last) = store.last_written_at()? else { return Ok(incoming) };
+    let behind = last > now;
+    if !behind && incoming.iter().all(|message| message.created_at >= last) {
         return Ok(incoming);
     }
     let mut rows = store.read_all()?.into_iter().map(|row| row.message).collect::<Vec<_>>();
@@ -28,7 +31,7 @@ pub(super) fn in_order(ctx: &Context, store: &journal::Store, mut incoming: Vec<
         if let Some(run) = run.filter(|_| message.role == "assistant") {
             let steer = format!("desktop-run-steer:{run}:");
             let asked = rows.iter()
-                .filter(|row| row.role == "user" && (row.run_id.as_deref().map(str::trim) == Some(run) || row.id.starts_with(&steer)))
+                .filter(|row| row.role == "user" && (row.run_id.as_deref().map(str::trim) == Some(run) || behind && row.id.starts_with(&steer)))
                 .map(|row| row.created_at.as_str()).max();
             if let Some(asked) = asked.filter(|asked| *asked > message.created_at.as_str()) {
                 message.created_at = after(asked, 1);

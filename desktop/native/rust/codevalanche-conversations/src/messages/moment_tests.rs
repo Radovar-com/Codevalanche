@@ -90,3 +90,16 @@ fn an_older_message_is_not_moved_while_the_clock_is_right() {
     assert_eq!(chat.shown(), "u0 a0 u1 u2 a2 u3");
     assert_eq!([chat.time("u2"), chat.time("a2")], [day("13:01:00.000"), day("13:02:00.000")]);
 }
+
+/// The prompt is written again when its run starts, and that can be after the clock passed the last message.
+#[test]
+fn a_message_written_again_once_the_clock_is_past_the_last_one_keeps_its_place() {
+    let chat = Chat::new();
+    chat.save("13:00:00.000", "u1", "13:00:00.000", Runtime);
+    chat.save("13:00:05.000", "a1", "13:00:05.000", Runtime);
+    chat.save("12:59:58.000", "u2", "12:59:58.000", Runtime);
+    chat.save("13:00:06.000", "u2", "12:59:58.000", Runtime);
+    assert_eq!(chat.shown(), "u1 a1 u2");
+    chat.save("13:00:20.000", "a2", "13:00:04.000", RuntimeRecovery);
+    assert_eq!(chat.shown(), "u1 a1 u2 a2");
+}

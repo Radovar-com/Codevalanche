@@ -73,6 +73,20 @@ export async function describeInstallerFiles(file) {
   } finally { await input.close() }
 }
 
+/** Offline only. Pass the returned copy to the existing signer, then check
+ * the final serialized feed (including its signature) against the 256 KiB cap.
+ */
+export async function prepareSmallUpdateFeed(feed, file) {
+  if (Object.hasOwn(feed, 'feedSignature')) throw new Error('installer_files_already_signed')
+  const { sizeBytes, sha512, installerFiles } = await describeInstallerFiles(file)
+  if (feed.installer?.sizeBytes !== sizeBytes || feed.installer.sha512 !== sha512) {
+    throw new Error('installer_files_mismatch')
+  }
+  const proposal = { ...feed, installerFiles }
+  if (Buffer.byteLength(JSON.stringify(proposal)) > 256 * 1024) throw new Error('installer_files_feed_too_large')
+  return proposal
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [flag, installer, output] = process.argv.slice(2)
   if (flag !== '--prototype' || !installer || !output || process.argv.length !== 5) {

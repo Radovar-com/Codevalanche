@@ -44,6 +44,7 @@ export type CodevalancheProjectsConfigurationPatch = Partial<Omit<CodevalanchePr
   & { agentModel?: { model: string; effort?: string } | null; agentEnv?: Record<string, string | null> }
 export type CodevalancheProjectsSettingsView = {
   configured: boolean
+  /** Empty before the Coordinator's first turn. */
   effectiveModelId: string
   effectiveModelLabel?: string
   lifecycle?: "active" | "stopped" | "archived"
@@ -71,7 +72,8 @@ export function readCodevalancheStudioProjectsSettings(payload: unknown, configu
     const capabilities = record(offeredSettings?.capabilities) ? offeredSettings.capabilities : presentation
     // A closed (archived) mission is read too, so its settings window opens and shows what it had (bug, 10 Nov 2026).
     if (project.mode !== "coordinator" || !["active", "stopped", "archived"].includes(String(project.lifecycle))
-      || !record(project.target) || !text(project.target.selectedModelId) || !text(project.coordinatorThreadId)
+      // No model before the owner's first message to the Coordinator: its settings are already theirs to change.
+      || !record(project.target) || typeof project.target.selectedModelId !== "string" || !text(project.coordinatorThreadId)
       || !record(payload.state.threads)) return null
     if (project.autonomy !== undefined && (!record(project.autonomy) || !isMode(project.autonomy.mode)
       || !revision(project.autonomy.revision) || project.autonomy.revision < 1)) return null

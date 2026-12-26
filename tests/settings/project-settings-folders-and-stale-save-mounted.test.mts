@@ -16,7 +16,7 @@ const build = () => bundle ??= buildCodevalancheChromiumBundle({
     const engine=window.engine={lifecycle:"active",down:false,posts:[],settings:{revision:3,goal:"",localAccess:true,useWorktrees:false,resumeAfterLimit:true,
       preapprovedFolderPaths:["D:\\\\old","D:\\\\keep"]},...window.setup}
     const state=()=>({revision:1,threads:{c:{threadId:"c",conversationId:"coord",role:"coordinator",status:"idle",title:"Coordinator"}},
-      project:{mode:"coordinator",lifecycle:engine.lifecycle,coordinatorThreadId:"c",target:{selectedModelId:"model-a",effort:{selection:"native_default"}},settings:{...engine.settings}}})
+      project:{mode:"coordinator",lifecycle:engine.lifecycle,coordinatorThreadId:"c",target:{selectedModelId:engine.model??"model-a",effort:{selection:"native_default"}},settings:{...engine.settings}}})
     const refuse=(status,code)=>Response.json({ok:false,error:code,code},{status})
     window.fetch=async(url,init={})=>{
       const at=new URL(url,location.href)
@@ -30,7 +30,7 @@ const build = () => bundle ??= buildCodevalancheChromiumBundle({
           return Response.json({ok:true,state:state()})
         }
         if(engine.down)return refuse(503,"native_request_timeout")
-        if(!at.search)return Response.json({ok:true,state:state(),availability:{},presentation:{settings:{...engine.settings,capabilities:{actions:[]}},effectiveModelLabel:"model-a"}})
+        if(!at.search)return Response.json({ok:true,state:state(),availability:{},presentation:{settings:{...engine.settings,capabilities:{actions:[]}},...(engine.model===""?{}:{effectiveModelLabel:"model-a"})}})
       }
       return Response.json({ok:true,models:[],settings:{},items:[]})
     }
@@ -99,5 +99,13 @@ test("the switch \"Ask me before merging\" is off at first, and what the owner p
     await page.locator(`[data-testid="project-settings-ask-before-merge-switch"][aria-checked="${on}"]:not([disabled])`).waitFor({ timeout: 4_000 })
   }
   assert.deepEqual(await now(), [false, [{ askBeforeMerge: true }, { askBeforeMerge: false }]])
+  assert.deepEqual(errors, [])
+})
+
+test("a Coordinator nobody wrote to yet has no model, and its settings can already be changed", async t => {
+  const { page, errors } = await mount(t, { tab: "coordinator", model: "" })
+  await page.getByTestId("project-settings-ask-before-merge").locator("label").click({ timeout: 4_000 })
+  await page.waitForFunction(() => (window as any).engine.settings.askBeforeMerge === true, undefined, { timeout: 4_000 })
+  assert.equal(await page.getByTestId("project-settings-coordinator-model").count(), 0)
   assert.deepEqual(errors, [])
 })

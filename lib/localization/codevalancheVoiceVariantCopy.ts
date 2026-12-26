@@ -17,3 +17,13 @@ export function localizeCodevalancheVoiceVariant<Variant extends { readonly id: 
     speedNote: settingsT(`settings.voice.models.${id}.speedNote`),
   }
 }
+
+/** Why a speech engine cannot be downloaded, in the reader's language. */
+export function localizeCodevalancheVoiceGate(code: "digest-uncaptured" | null): string | null {
+  switch (code) {
+    case null: return null
+    case "digest-uncaptured": return settingsT("settings.voice.checksumUnavailable", {
+      command: "scripts/capture-codevalanche-voice-model-digests.mjs",
+    })
+  }
+}

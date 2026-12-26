@@ -673,8 +673,7 @@ function admitCodevalancheVoiceModelInstall(variant: CodevalancheVoiceModelVaria
   if (!verdict.installable || !variant.sha256) {
     throw new CodevalancheVoiceInstallError(
       "digest-uncaptured",
-      verdict.reason ??
-        `${variant.label} has no verified checksum, so Codevalanche will not download it.`,
+      `${variant.label} has no verified checksum, so Codevalanche will not download it.`,
     )
   }
   return variant.sha256

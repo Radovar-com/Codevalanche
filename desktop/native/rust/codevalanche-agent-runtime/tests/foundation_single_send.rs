@@ -301,6 +301,11 @@ impl ActorFactory for RecordingActor {
     }
 }
 
+fn later(time: &str, milliseconds: i64) -> String {
+    (chrono::DateTime::parse_from_rfc3339(time).unwrap().to_utc() + chrono::Duration::milliseconds(milliseconds))
+        .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
 struct Bank {
     temp: tempfile::TempDir,
     ctx: AgentContext,
@@ -572,11 +577,17 @@ impl Bank {
             expected.len() * 2,
             "one launch and one receipt at the fake actor per command"
         );
+        let answers: Vec<_> = messages::list(&Context::new(self.ctx.projects.clone()), &self.workspace, &self.conversation)
+            .unwrap().into_iter().filter(|row| row.role == "assistant").collect();
         for run in expected {
             let row = rows.iter().find(|row| row["runId"] == *run).unwrap();
             assert_eq!(row["id"], format!("desktop-run-user:{run}"));
             assert_eq!(row["body"], DISPLAY);
-            assert_eq!(row["createdAt"], NOW);
+            // `NOW` never moves, while an answer ends at the real time: for a second message the
+            // clock is set back, and it is dated right after the last answer, never above it.
+            let above = answers.iter().filter(|answer| answer.run_id.as_deref() != Some(*run) && *run != expected[0]);
+            let dated = above.map(|answer| later(&answer.created_at, 2)).max().unwrap_or_else(|| NOW.into());
+            assert_eq!(row["createdAt"], dated);
             assert_eq!(
                 row["attachments"]
                     .as_array()

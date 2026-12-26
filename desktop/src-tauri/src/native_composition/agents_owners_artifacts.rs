@@ -111,7 +111,7 @@ fn turn_undo_preimage_at(state_base: &Path, workspace_root: &Path, snapshot_root
     for row in &mut changes {
         rebase(row, prefix).ok()?;
     }
-    undo::undo_preimage(&changes, workspace_root, &reader)
+    undo::undo_preimage(&changes, &reader)
 }
 
 /// File actions and the operation history address the project root.

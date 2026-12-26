@@ -370,6 +370,63 @@ fn under_the_rule_an_agent_in_the_project_folder_is_said_to_have_no_merge_to_hol
     assert!(start("Apart", "worktree")["mergeNote"].is_null());
 }
 
+/// "Ask me before merging" in Project settings: the app holds every merge, with
+/// nothing said to the Coordinator, until the owner turns it off.
+#[test]
+fn the_projects_switch_holds_every_merge_whatever_the_coordinator_says() {
+    let shop = Shop::new();
+    let settings = || crate::views::settings_json(&shop.m.store.project(WS).unwrap().unwrap());
+    let switch = |on: bool| shop.m.set_settings(WS, settings()["revision"].as_u64().unwrap(), &json!({"askBeforeMerge": on})).unwrap();
+    assert_eq!(settings()["askBeforeMerge"], false, "off until the owner turns it on");
+    switch(true);
+    assert_eq!(settings()["askBeforeMerge"], true);
+    let id = shop.agent("run_coord_1", "b.txt", None);
+    assert_eq!(shop.passes("run_coord_1", &id, None), "ready");
+    // Neither time nor another check of the Coordinator merges it.
+    shop.fake.w().now += 60 * 60_000;
+    shop.m.tick(WS).unwrap();
+    let again = shop.call("run_coord_1", "missions_verify_agent",
+        json!({"agent": id, "outcome": "passed", "note": "Read it.", "covers": "It is as asked.", "check": {"kind": "read"}}));
+    assert_eq!(again["code"], "already_passed", "{again}");
+    assert_eq!((shop.file("b.txt").as_str(), shop.cards(), shop.need(&id)), ("", 1, Some("merge_ready")));
+    shop.m.merge_owner(WS, &shop.get(&id), "merge_deliver", None).unwrap();
+    assert_eq!(shop.file("b.txt"), "new\n");
+    // One yes is for one version.
+    shop.owner_asks("run_coord_2");
+    let next = shop.agent("run_coord_2", "c.txt", None);
+    assert_eq!(shop.passes("run_coord_2", &next, None), "ready");
+    // Off again: new work merges by itself; what already waits keeps its card.
+    switch(false);
+    shop.owner_asks("run_coord_3");
+    let free = shop.agent("run_coord_3", "d.txt", None);
+    assert_eq!(shop.passes("run_coord_3", &free, None), "delivered");
+    assert_eq!((shop.file("c.txt").as_str(), shop.need(&next)), ("", Some("merge_ready")));
+}
+
+/// With the switch on, the project folder is no way around it: where the app
+/// can make a copy, an agent asked for "folder" gets one.
+#[test]
+fn under_the_projects_switch_an_agent_does_not_write_in_the_project_folder_itself() {
+    let shop = Shop::new();
+    shop.fake.w().repo_root = Some(shop.main());
+    let place = |title: &str| {
+        let started = shop.call("run_coord_1", "missions_start_agents", json!({"agents": [{"title": title, "instructions": "Write it.", "isolation": "folder"}]}));
+        assert_eq!(started["ok"], true, "{started}");
+        shop.m.store.project(WS).unwrap().unwrap().settings.isolated_agents.contains(started["agents"][0]["id"].as_str().unwrap())
+    };
+    assert!(!place("Before"));
+    shop.m.set_settings(WS, 0, &json!({"askBeforeMerge": true})).unwrap();
+    assert!(place("After"), "its changes would be in the project with no merge to ask about");
+}
+
+/// Settings that cannot be read say nothing about merges: the app asks.
+#[test]
+fn unreadable_settings_ask_before_a_merge() {
+    let mut project = crate::engine_tests::setup(&tempfile::tempdir().unwrap()).0.store.project(WS).unwrap().unwrap();
+    project.settings = crate::model::Settings::locked();
+    assert_eq!(crate::views::settings_json(&project)["askBeforeMerge"], true);
+}
+
 /// Both standing texts say that such a rule is recorded before any agent starts.
 #[test]
 fn the_coordinator_is_told_to_record_the_rule_before_it_starts_agents() {

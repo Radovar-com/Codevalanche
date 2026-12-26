@@ -1026,6 +1026,8 @@
   "studio.projectSettings.window.g3bFailed": "Tindakan tidak dapat diselesaikan. Coba lagi.",
   "studio.projectSettings.window.g3bSubmodule": "Beberapa submodul tidak tersedia.",
   "studio.projectSettings.window.g3bLfs": "File LFS berupa penunjuk karena Git LFS tidak tersedia.",
+  "studio.projectSettings.window.askBeforeMerge": "Tanya saya sebelum menggabungkan",
+  "studio.projectSettings.window.askBeforeMergeHint": "Perubahan dari agen baru masuk ke proyek Anda saat Anda menekan “Gabungkan”. Nonaktif: digabungkan otomatis setelah Koordinator memeriksanya.",
   "studio.automation.deleteDescription": "Ini menghapus otomatisasi dan riwayat prosesnya untuk proyek ini.",
   "studio.projects.settings.title": "Mode Koordinator",
   "studio.projects.settings.description": "Eksperimental: agen mengoordinasikan proyek ini dan mendelegasikan pekerjaan ke obrolan terpisah selama komputer ini menyala.",

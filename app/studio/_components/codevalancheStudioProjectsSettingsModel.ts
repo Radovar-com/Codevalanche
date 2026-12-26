@@ -27,6 +27,8 @@ export type CodevalancheProjectsConfiguration = { revision: number; goal: string
   agentModel?: { modelId: string; effort: string | null } | null
   /** Off: an agent that reaches its plan's limit is stopped instead of continuing after the reset. */
   resumeAfterLimit?: boolean
+  /** On: no agent's work is merged before the owner's "Merge"; the engine holds it. */
+  askBeforeMerge?: boolean
   fetchBeforeStart?: boolean
   /** n10 F3-V3: the saved settings cannot be read; the values shown are the locked ones the engine runs with,
    * not the owner's choices, and a save replaces them only once the owner confirms. */

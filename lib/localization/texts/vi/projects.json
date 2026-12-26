@@ -1026,6 +1026,8 @@
   "studio.projectSettings.window.g3bFailed": "Không thể hoàn tất thao tác. Hãy thử lại.",
   "studio.projectSettings.window.g3bSubmodule": "Một số mô-đun con còn thiếu.",
   "studio.projectSettings.window.g3bLfs": "Tệp LFS là con trỏ vì Git LFS không khả dụng.",
+  "studio.projectSettings.window.askBeforeMerge": "Hỏi tôi trước khi hợp nhất",
+  "studio.projectSettings.window.askBeforeMergeHint": "Thay đổi của tác nhân chỉ vào dự án khi bạn nhấn “Hợp nhất”. Tắt: thay đổi tự hợp nhất sau khi Điều phối viên kiểm tra.",
   "studio.automation.deleteDescription": "Thao tác này xóa tự động hóa và lịch sử chạy của nó trong dự án này.",
   "studio.projects.settings.title": "Chế độ Điều phối viên",
   "studio.projects.settings.description": "Thử nghiệm: một tác nhân điều phối dự án này và giao việc trong các cuộc trò chuyện riêng khi máy tính này đang bật.",

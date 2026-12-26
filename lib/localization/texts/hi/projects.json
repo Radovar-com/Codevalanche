@@ -1036,6 +1036,8 @@
   "studio.projectSettings.window.g3bFailed": "यह कार्रवाई पूरी नहीं हो सकी। फिर से कोशिश करें।",
   "studio.projectSettings.window.g3bSubmodule": "कुछ सबमॉड्यूल मौजूद नहीं हैं।",
   "studio.projectSettings.window.g3bLfs": "Git LFS उपलब्ध न होने से LFS फ़ाइलें केवल पॉइंटर हैं।",
+  "studio.projectSettings.window.askBeforeMerge": "मर्ज करने से पहले मुझसे पूछें",
+  "studio.projectSettings.window.askBeforeMergeHint": "एजेंट ने जो बदला, वह आपके प्रोजेक्ट में तभी आता है जब आप “मर्ज करें” दबाते हैं। बंद: समन्वयक के जाँच लेने के बाद वह अपने आप मर्ज हो जाता है।",
   "studio.automation.deleteDescription": "इससे इस प्रोजेक्ट का यह ऑटोमेशन और उसके रन का इतिहास हट जाएगा।",
   "studio.projects.settings.title": "समन्वयक मोड",
   "studio.projects.settings.description": "प्रायोगिक: एक एजेंट इस प्रोजेक्ट का समन्वय करता है और अलग-अलग चैट को काम सौंपता है, जब तक यह कंप्यूटर चालू रहता है।",

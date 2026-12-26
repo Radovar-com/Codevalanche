@@ -1036,6 +1036,8 @@
   "studio.projectSettings.window.g3bFailed": "Aktion fehlgeschlagen. Versuche es erneut.",
   "studio.projectSettings.window.g3bSubmodule": "Einige Submodule fehlen.",
   "studio.projectSettings.window.g3bLfs": "LFS-Dateien sind Zeiger, da Git LFS nicht verfügbar ist.",
+  "studio.projectSettings.window.askBeforeMerge": "Vor dem Mergen fragen",
+  "studio.projectSettings.window.askBeforeMergeHint": "Was ein Agent geändert hat, kommt erst in dein Projekt, wenn du auf „Mergen“ klickst. Aus: Es wird von selbst gemergt, sobald der Koordinator es geprüft hat.",
   "studio.automation.deleteDescription": "Damit werden die Automatisierung und der Verlauf ihrer Läufe in diesem Projekt entfernt.",
   "studio.projects.settings.title": "Koordinator-Modus",
   "studio.projects.settings.description": "Experimentell: Ein Agent koordiniert dieses Projekt und verteilt Aufgaben auf separate Chats, solange dieser Computer eingeschaltet ist.",

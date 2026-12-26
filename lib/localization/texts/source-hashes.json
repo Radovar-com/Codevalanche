@@ -8569,6 +8569,8 @@
   "studio.projectSettings.window.g3bFailed": "3309591d",
   "studio.projectSettings.window.g3bSubmodule": "9fbf0928",
   "studio.projectSettings.window.g3bLfs": "515cdce7",
+  "studio.projectSettings.window.askBeforeMerge": "3061d357",
+  "studio.projectSettings.window.askBeforeMergeHint": "4dccba13",
   "studio.automation.deleteDescription": "2f18db41",
   "studio.projects.settings.title": "6c540a46",
   "studio.projects.settings.description": "e02ea26a",

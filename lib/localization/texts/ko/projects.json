@@ -1026,6 +1026,8 @@
   "studio.projectSettings.window.g3bFailed": "작업을 완료하지 못했습니다. 다시 시도하세요.",
   "studio.projectSettings.window.g3bSubmodule": "일부 하위 모듈이 없습니다.",
   "studio.projectSettings.window.g3bLfs": "Git LFS를 사용할 수 없어 LFS 파일은 포인터입니다.",
+  "studio.projectSettings.window.askBeforeMerge": "병합 전에 나에게 묻기",
+  "studio.projectSettings.window.askBeforeMergeHint": "에이전트가 변경한 내용은 “병합”을 눌러야만 프로젝트에 들어갑니다. 끄면 코디네이터가 확인한 뒤 자동으로 병합됩니다.",
   "studio.automation.deleteDescription": "이 프로젝트의 자동화와 실행 기록이 삭제됩니다.",
   "studio.projects.settings.title": "코디네이터 모드",
   "studio.projects.settings.description": "실험적 기능: 이 컴퓨터가 켜져 있는 동안 에이전트가 프로젝트를 조율하고 별도의 채팅에 작업을 위임합니다.",

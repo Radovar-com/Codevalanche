@@ -1026,6 +1026,8 @@
   "studio.projectSettings.window.g3bFailed": "操作を完了できませんでした。再試行してください。",
   "studio.projectSettings.window.g3bSubmodule": "一部のサブモジュールがありません。",
   "studio.projectSettings.window.g3bLfs": "Git LFSを利用できないため、LFSファイルはポインターです。",
+  "studio.projectSettings.window.askBeforeMerge": "マージ前に確認する",
+  "studio.projectSettings.window.askBeforeMergeHint": "エージェントの変更は、あなたが「マージ」を押したときにだけプロジェクトに入ります。オフ: コーディネーターの確認後、自動でマージされます。",
   "studio.automation.deleteDescription": "このプロジェクトの自動化と実行履歴を削除します。",
   "studio.projects.settings.title": "コーディネーターモード",
   "studio.projects.settings.description": "試験的機能です。このコンピューターの電源が入っている間、エージェントがプロジェクトを調整し、別々のチャットに作業を割り当てます。",

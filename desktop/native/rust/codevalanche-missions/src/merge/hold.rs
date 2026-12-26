@@ -1,7 +1,8 @@
 //! F10: verified work merges by itself, unless the request says that nothing
 //! is merged before the owner agrees. Then its candidate waits, "ready", for
 //! the owner's "Merge" on the card. Only the owner's own action releases it:
-//! no tool of the Coordinator does.
+//! no tool of the Coordinator does. The project's switch "Ask me before
+//! merging" says it for all of its work, with no word to the Coordinator.
 use crate::engine::Missions;
 use crate::error::MissionsResult;
 use crate::model::{Agent, Project};
@@ -137,14 +138,17 @@ impl Missions {
         }
     }
 
-    /// Whether a rule still stands: the owner did not remove or replace it.
-    /// What cannot be read now removes nothing.
+    /// Whether the project's switch is on, or a rule still stands: the owner
+    /// did not remove or replace it. What cannot be read now removes nothing.
     pub(crate) fn rule_holds(&self, workspace_id: &str) -> MissionsResult<bool> {
+        let project = self.project_of(workspace_id)?;
+        if project.settings.ask_before_merge {
+            return Ok(true);
+        }
         let rules = self.merge_rules(workspace_id)?;
         if rules.is_empty() {
             return Ok(false);
         }
-        let project = self.project_of(workspace_id)?;
         Ok(rules.iter().any(|(place, words)| match place {
             RuleIn::Rules => self.ports.memory_text(&project, "rules.md").ok().flatten().is_none_or(|text| crate::remember::comparable(&text).contains(words.as_str())),
             RuleIn::Instructions => self.ports.owner_instructions(&project).ok().flatten().is_none_or(|text| crate::remember::comparable(&text).contains(words.as_str())),

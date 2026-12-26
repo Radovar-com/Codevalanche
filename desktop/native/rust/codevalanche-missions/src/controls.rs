@@ -94,11 +94,12 @@ impl Missions {
     /// (parallel agents and the watchdog timings, all settings).
     pub fn set_settings(&self, workspace_id: &str, expected: u64, patch: &Value) -> MissionsResult<Project> {
         let patch = patch.as_object().filter(|p| !p.is_empty()).ok_or_else(invalid)?;
-        const KEYS: [&str; 15] = [
+        const KEYS: [&str; 16] = [
             "fetchBeforeStart",
             "resetUnreadableSettings",
             "agentModel",
             "resumeAfterLimit",
+            "askBeforeMerge",
             "goal",
             "agentEnv", "setupCommand", "minFreeGb", "heavyCommands",
             "localAccess",
@@ -127,7 +128,7 @@ impl Missions {
             }
         };
         let (local, worktrees, resume) = (flag("localAccess")?, flag("useWorktrees")?, flag("resumeAfterLimit")?);
-        let fetch_before_start = flag("fetchBeforeStart")?;
+        let (fetch_before_start, ask_before_merge) = (flag("fetchBeforeStart")?, flag("askBeforeMerge")?);
         let folders = match patch.get("preapprovedFolderPaths") {
             None => None,
             Some(Value::Array(list)) if list.len() <= 32 => {
@@ -266,6 +267,9 @@ impl Missions {
             }
             if let Some(v) = resume {
                 s.resume_after_limit = v;
+            }
+            if let Some(v) = ask_before_merge {
+                s.ask_before_merge = v;
             }
             if let Some(v) = agent_model {
                 s.agent_default_target = v;

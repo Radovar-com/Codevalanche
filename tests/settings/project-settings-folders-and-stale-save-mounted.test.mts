@@ -85,3 +85,19 @@ test("after a save refused because the settings had changed, the next try goes t
   assert.deepEqual(await page.evaluate(() => { const { goal, preapprovedFolderPaths } = (window as any).engine.settings; return { goal, preapprovedFolderPaths } }),
     { goal: "Set elsewhere", preapprovedFolderPaths: ["D:\\keep"] })
 })
+
+test("the switch \"Ask me before merging\" is off at first, and what the owner picks is what the engine has", async t => {
+  const { page, errors } = await mount(t, { tab: "coordinator" })
+  const row = page.getByTestId("project-settings-ask-before-merge"), toggle = page.getByTestId("project-settings-ask-before-merge-switch")
+  await toggle.waitFor({ timeout: 4_000 })
+  assert.match(await row.innerText(), /Ask me before merging/)
+  const now = () => page.evaluate(() => [(window as any).engine.settings.askBeforeMerge, (window as any).engine.posts.map((post: any) => post.patch)])
+  assert.equal(await toggle.getAttribute("aria-checked"), "false")
+  for (const on of [true, false]) {
+    await row.locator("label").click()
+    await page.waitForFunction(on => (window as any).engine.settings.askBeforeMerge === on, on, { timeout: 4_000 })
+    await page.locator(`[data-testid="project-settings-ask-before-merge-switch"][aria-checked="${on}"]:not([disabled])`).waitFor({ timeout: 4_000 })
+  }
+  assert.deepEqual(await now(), [false, [{ askBeforeMerge: true }, { askBeforeMerge: false }]])
+  assert.deepEqual(errors, [])
+})

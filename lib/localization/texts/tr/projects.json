@@ -1033,6 +1033,8 @@
   "studio.projectSettings.window.g3bFailed": "İşlem tamamlanamadı. Yeniden deneyin.",
   "studio.projectSettings.window.g3bSubmodule": "Bazı alt modüller eksik.",
   "studio.projectSettings.window.g3bLfs": "Git LFS kullanılamadığından LFS dosyaları işaretçidir.",
+  "studio.projectSettings.window.askBeforeMerge": "Birleştirmeden önce bana sor",
+  "studio.projectSettings.window.askBeforeMergeHint": "Bir ajanın değiştirdikleri, projenize yalnızca “Birleştir” düğmesine bastığınızda girer. Kapalı: Koordinatör kontrol ettikten sonra kendiliğinden birleştirilir.",
   "studio.automation.deleteDescription": "Bu işlem, bu projedeki otomasyonu ve çalıştırma geçmişini siler.",
   "studio.projects.settings.title": "Koordinatör modu",
   "studio.projects.settings.description": "Deneysel: Bu bilgisayar açık olduğu sürece bir ajan projeyi koordine eder ve işleri ayrı sohbetlere devreder.",

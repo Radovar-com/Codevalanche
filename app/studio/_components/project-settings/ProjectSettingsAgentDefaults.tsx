@@ -24,8 +24,9 @@ const SAME_AS_COORDINATOR = "__coordinator__"
 const MODEL_DEFAULT_EFFORT = "__default__"
 
 /**
- * The coordinator's agents (LISTA C3–C5): their model and effort, and whether
- * they continue on their own after a plan limit resets. The engine resolves
+ * The coordinator's agents (LISTA C3–C5): their model and effort, whether they
+ * continue on their own after a plan limit resets, and whether their work waits
+ * for the owner's "Merge" (the engine holds it, `merge/hold.rs`). The engine resolves
  * the model and refuses one it cannot run; the effort shows only for a model
  * that has one. With the coordinator off, the same rows read as text.
  */
@@ -37,7 +38,7 @@ export function ProjectSettingsAgentDefaults(input: {
 }) {
   const id = useId()
   const [models, setModels] = useState<readonly CodevalancheChatModelOption[]>([])
-  const [failed, setFailed] = useState<"model" | "resume" | "fetch" | null>(null)
+  const [failed, setFailed] = useState<"model" | "resume" | "merge" | "fetch" | null>(null)
   useEffect(() => {
     if (!input.editable) return
     let cancelled = false
@@ -65,7 +66,7 @@ export function ProjectSettingsAgentDefaults(input: {
   const chosenName = chosen ? chosenOption ? getChatModelTriggerShortLabel(chosenOption.label) : formatCodevalancheStudioModelIdAsName(chosen.modelId) : t("studio.projectSettings.window.agentModelSame")
   const resume = input.configuration.resumeAfterLimit !== false
 
-  async function change(kind: "model" | "resume" | "fetch", patch: CodevalancheProjectsConfigurationPatch) {
+  async function change(kind: "model" | "resume" | "merge" | "fetch", patch: CodevalancheProjectsConfigurationPatch) {
     if (input.pending) return
     setFailed(null)
     if (await input.changeConfiguration(patch) === false) setFailed(kind)
@@ -124,6 +125,16 @@ export function ProjectSettingsAgentDefaults(input: {
       {input.editable ? <Switch id={`${id}-resume`} data-testid="project-settings-resume-after-limit-switch" checked={resume}
         onCheckedChange={checked => void change("resume", { resumeAfterLimit: checked === true })} />
         : <span className="text-platform-caption text-[var(--cv-fg-secondary)]">{t(resume ? "studio.projects.configuration.on" : "studio.projects.configuration.off")}</span>}
+    </div>
+    <div className={PROJECT_SETTINGS_ROW} data-testid="project-settings-ask-before-merge">
+      <div className="min-w-0 max-w-xl">
+        <label htmlFor={`${id}-merge`} className={SETTINGS_ROW_LABEL_CLASS}>{t("studio.projectSettings.window.askBeforeMerge")}</label>
+        <div className={SETTINGS_ROW_DESCRIPTION_CLASS}>{t("studio.projectSettings.window.askBeforeMergeHint")}</div>
+        {failed === "merge" ? <p role="alert" className="mt-1 text-platform-caption text-[var(--cv-danger)]">{t("studio.projectSettings.window.agentSaveFailed")}</p> : null}
+      </div>
+      {input.editable ? <Switch id={`${id}-merge`} data-testid="project-settings-ask-before-merge-switch" checked={input.configuration.askBeforeMerge === true}
+        onCheckedChange={checked => void change("merge", { askBeforeMerge: checked === true })} />
+        : <span className="text-platform-caption text-[var(--cv-fg-secondary)]">{t(input.configuration.askBeforeMerge ? "studio.projects.configuration.on" : "studio.projects.configuration.off")}</span>}
     </div>
     <div className={PROJECT_SETTINGS_ROW} data-testid="project-settings-fetch-before-start">
       <div className="min-w-0 max-w-xl">

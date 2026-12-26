@@ -1076,6 +1076,8 @@
   "studio.projectSettings.window.g3bFailed": "تعذر إكمال الإجراء. حاول مجدداً.",
   "studio.projectSettings.window.g3bSubmodule": "بعض الوحدات الفرعية مفقودة.",
   "studio.projectSettings.window.g3bLfs": "ملفات LFS مؤشرات لأن Git LFS غير متاح.",
+  "studio.projectSettings.window.askBeforeMerge": "اسألني قبل الدمج",
+  "studio.projectSettings.window.askBeforeMergeHint": "ما غيّره الوكيل لا يدخل مشروعك إلا عندما تضغط «دمج». عند الإيقاف: يُدمج تلقائيًا بعد أن يتحقق منه المنسّق.",
   "studio.automation.deleteDescription": "سيؤدي هذا إلى حذف الأتمتة وسجل تشغيلها لهذا المشروع.",
   "studio.projects.settings.title": "وضع المنسّق",
   "studio.projects.settings.description": "ميزة تجريبية: ينسق وكيل هذا المشروع ويوزع العمل على محادثات منفصلة ما دام هذا الكمبيوتر قيد التشغيل.",

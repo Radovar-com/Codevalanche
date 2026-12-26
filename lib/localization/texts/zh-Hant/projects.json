@@ -1026,6 +1026,8 @@
   "studio.projectSettings.window.g3bFailed": "無法完成此操作，請重試。",
   "studio.projectSettings.window.g3bSubmodule": "部分子模組遺失。",
   "studio.projectSettings.window.g3bLfs": "由於 Git LFS 無法使用，LFS 檔案僅為指標。",
+  "studio.projectSettings.window.askBeforeMerge": "合併前先問我",
+  "studio.projectSettings.window.askBeforeMergeHint": "只有當你點擊「合併」時，代理所做的變更才會進入你的專案。關閉時：協調員檢查後會自動合併。",
   "studio.automation.deleteDescription": "這將刪除此專案的自動化及其執行記錄。",
   "studio.projects.settings.title": "協調員模式",
   "studio.projects.settings.description": "實驗性功能：此電腦開機期間，代理會協調此專案，並將工作分派到個別對話中。",

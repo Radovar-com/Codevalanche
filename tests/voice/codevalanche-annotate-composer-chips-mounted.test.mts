@@ -126,6 +126,8 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
     // Pages (14 Dec 2026): a page's text in a turn is fenced as untrusted data.
     untrustedEnvelope: "lib/agent/codevalancheUntrustedDataEnvelope.ts",
     pageCommentTurn: "lib/desktop/codevalanchePageCommentTurn.ts",
+    limitScalars: "lib/limitUnicodeScalars.ts",
+    wireConstants: "lib/generated/contracts/wire-constants/wire-constants.ts",
     annotateShortcut: "app/studio/_components/codevalancheStudioBrowserAnnotateShortcut.ts",
     realCrop: "lib/codevalanche/workspace/workspacePreviewAnnotationRealCrop.ts",
   })) modules[id] = compile(await fs.readFile(path.join(root, file), "utf8"))
@@ -177,6 +179,8 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
     "../../agent/codevalancheUntrustedDataEnvelope.ts": "untrustedEnvelope",
     "../agent/codevalancheUntrustedDataEnvelope.ts": "untrustedEnvelope",
     "../../desktop/codevalanchePageCommentTurn.ts": "pageCommentTurn",
+    "../limitUnicodeScalars.ts": "limitScalars",
+    "../generated/contracts/wire-constants/wire-constants.ts": "wireConstants",
     "../codevalanche/workspace/codevalanchePageLink.ts": "pageLink",
   }
   // The envelope's fence id only reads; the page has no node:crypto.

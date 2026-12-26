@@ -30,7 +30,7 @@ function archiveReadFixture(mutations: Record<string, unknown> = {}) {
   }
   const controls = Object.fromEntries([
     "DropdownMenu", "DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuItem", "Ellipsis", "FolderOpen",
-    "Settings", "ChevronLeft", "Trash2", "X",
+    "Settings", "ListChecks", "ChevronLeft", "Trash2", "X",
     "SearchField", "Select", "SelectTrigger", "SelectValue", "SelectContent", "SelectItem",
     "AlertDialog", "AlertDialogContent", "AlertDialogHeader", "AlertDialogTitle", "AlertDialogDescription", "AlertDialogFooter",
     "CodevalancheDesktopSettingsArchiveAutomationSection", "CodevalancheDiskCleanupSection",

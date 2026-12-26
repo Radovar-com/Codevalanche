@@ -12,7 +12,7 @@ import { formatCodevalancheBytes as formatSharedBytes } from "../../../lib/local
 import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 // Lot G — G1 (UI-05b): the words a person reads here come from the Studio bundles (`studio.controls.*`).
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { ChevronRight, CodeXml as Code2, ExternalLink, Eye, FilePlus2, FileText, FolderOpen, Ellipsis as MoreHorizontal, Save } from "@/components/ui/icons"
+import { ChevronRight, CodeXml as Code2, ExternalLink, Eye, FilePlus2, FileText, FolderOpen, Ellipsis as MoreHorizontal, Save, AppWindow, Pencil, Copy, Trash2 } from "@/components/ui/icons"
 
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { CenterSearchInput } from "@/app/_components/CenterControls"
@@ -483,11 +483,11 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
                   </Button> : null}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  {artifacts && artifactKind(selectedPath) === "html" && safeArtifactPath(selectedPath) ? <DropdownMenuItem onSelect={() => artifacts.open(selectedPath)}>{studioT("studio.artifacts.openPage")}</DropdownMenuItem> : null}
-                  <DropdownMenuItem onSelect={() => openFileAction("rename")}>{studioT("studio.files.rename")}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => openFileAction("duplicate")}>{studioT("studio.files.duplicate")}</DropdownMenuItem>
+                  {artifacts && artifactKind(selectedPath) === "html" && safeArtifactPath(selectedPath) ? <DropdownMenuItem onSelect={() => artifacts.open(selectedPath)}><AppWindow className="size-[var(--cv-icon)]" />{studioT("studio.artifacts.openPage")}</DropdownMenuItem> : null}
+                  <DropdownMenuItem onSelect={() => openFileAction("rename")}><Pencil className="size-[var(--cv-icon)]" />{studioT("studio.files.rename")}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => openFileAction("duplicate")}><Copy className="size-[var(--cv-icon)]" />{studioT("studio.files.duplicate")}</DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={() => openFileAction("delete")}>{studioT("studio.files.delete")}</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onSelect={() => openFileAction("delete")}><Trash2 className="size-[var(--cv-icon)]" />{studioT("studio.files.delete")}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

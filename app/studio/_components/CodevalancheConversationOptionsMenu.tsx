@@ -7,7 +7,7 @@ import { createCodevalancheStudioMessage, translateCodevalancheStudio as studioT
 import { showToast } from "@/components/ui/toast"
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react"
 import { useRouter } from "next/navigation"
-import { AlarmClock, Archive, CircleCheck, FileDiff, FolderOpen, SquareCheck, GitBranch, Link2, Mail, MailOpen, Ellipsis as MoreHorizontal, Pencil, Pin, PinOff, RefreshCw, RotateCcw, SquarePen, Star, Trash2, Image } from "@/components/ui/icons"
+import { AlarmClock, Archive, CircleCheck, FileDiff, FolderOpen, SquareCheck, GitBranch, Link2, Mail, MailOpen, Ellipsis as MoreHorizontal, Pencil, Pin, PinOff, RefreshCw, RotateCcw, SquarePen, Star, Trash2, Image, Download, FileText } from "@/components/ui/icons"
 import * as ContextMenu from "@/components/ui/context-menu"
 import { CodevalancheConversationLabelsContextSub, CodevalancheConversationLabelsDropdownSub, type CodevalancheConversationLabelToggle } from "./CodevalancheStudioConversationLabelsMenu.tsx"
 import { copyTextToClipboard } from "./containers/agentChatContainerHelpers"
@@ -551,10 +551,10 @@ export function CodevalancheConversationOptionsMenu(input: {
           {!input.goal ? (
             <>
               <DropdownMenuItem onSelect={() => void downloadConversationTransfer(input.workspaceId, input.conversation.id)}>
-                {translateConversationTransfer("studio.transfer.export")}
+                <Download className="size-[var(--cv-icon)]" />{translateConversationTransfer("studio.transfer.export")}
               </DropdownMenuItem>
               <DropdownMenuItem data-testid="conversation-menu-export-markdown" onSelect={() => void downloadConversationMarkdown(input.workspaceId, input.conversation.id, input.conversation.title)}>
-                {translateConversationTransfer("studio.transfer.exportMarkdown")}
+                <FileText className="size-[var(--cv-icon)]" />{translateConversationTransfer("studio.transfer.exportMarkdown")}
               </DropdownMenuItem>
             </>
           ) : null}
@@ -788,13 +788,13 @@ export function CodevalancheConversationOptionsContextMenu(input: {
           onSelect={() => void downloadConversationTransfer(input.workspaceId, input.conversation.id)}
           className={cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]")}
         >
-          {translateConversationTransfer("studio.transfer.export")}
+          <Download className="size-[var(--cv-icon)]" />{translateConversationTransfer("studio.transfer.export")}
         </ContextMenu.Item>
         <ContextMenu.Item
           onSelect={() => void downloadConversationMarkdown(input.workspaceId, input.conversation.id, input.conversation.title)}
           className={cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]")}
         >
-          {translateConversationTransfer("studio.transfer.exportMarkdown")}
+          <FileText className="size-[var(--cv-icon)]" />{translateConversationTransfer("studio.transfer.exportMarkdown")}
         </ContextMenu.Item>
         {/* Q86 (lot D · D2): no second window opens yet, so the row waits for one. */}
         {CODEVALANCHE_STUDIO_SECOND_WINDOW_AVAILABLE && !input.project ? (

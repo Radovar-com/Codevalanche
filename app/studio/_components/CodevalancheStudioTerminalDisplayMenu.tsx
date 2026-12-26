@@ -4,7 +4,7 @@ import { Banner } from "@/components/ui/banner"
 import { CODEVALANCHE_DESKTOP_SHELL_LABELS, type CodevalancheDesktopIntegratedShellResolution } from "@/lib/desktop/codevalancheDesktopTerminalShellCatalog"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization"
 import { Button } from "@/components/ui/button"
-import { EllipsisVertical as MoreVertical, Plus, X } from "@/components/ui/icons"
+import { EllipsisVertical as MoreVertical, Plus, X, Terminal, History } from "@/components/ui/icons"
 import { EmptyState } from "@/components/ui/screen-states"
 import type { ReactNode } from "react"
 import { Tabs } from "@/components/ui/tabs"
@@ -116,6 +116,7 @@ export function CodevalancheStudioTerminalDisplayMenu({ display, updateDisplay, 
             screen and is kept in the settings file. */}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger data-testid="codevalanche-studio-pty-cursor-style">
+            <Terminal className="size-[var(--cv-icon)]" />
             {studioT("studio.terminal.menu.cursorStyle")}
           </DropdownMenuSubTrigger>
           <DropdownMenuPortal>
@@ -149,6 +150,7 @@ export function CodevalancheStudioTerminalDisplayMenu({ display, updateDisplay, 
         </DropdownMenuCheckboxItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger data-testid="codevalanche-studio-pty-scrollback">
+            <History className="size-[var(--cv-icon)]" />
             {studioT("studio.terminal.menu.scrollback")}
           </DropdownMenuSubTrigger>
           <DropdownMenuPortal>

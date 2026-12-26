@@ -18,7 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { ArrowLeft, ArrowUp, ChevronDown, Monitor, Square } from "@/components/ui/icons"
+import { ArrowLeft, ArrowUp, ChevronDown, Monitor, Square, Settings } from "@/components/ui/icons"
 import { StatusPill } from "@/components/ui/status"
 import {
   codevalancheRemotePcTone,
@@ -138,7 +138,7 @@ export function CodevalancheStudioRemotePcPickerView(input: {
         {input.onManage ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={input.onManage}>{settingsT("settings.remotePcs.manage")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={input.onManage}><Settings className="size-[var(--cv-icon)]" />{settingsT("settings.remotePcs.manage")}</DropdownMenuItem>
           </>
         ) : null}
       </DropdownMenuContent>

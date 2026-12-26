@@ -379,7 +379,7 @@ async function buildBrowserBundle(): Promise<string> {
       const React = require("react");
       const Icon = (props) => React.createElement("span", { ...props, "aria-hidden": "true" });
       // The ⋮ menu's submenus, checkboxes and radios draw a chevron, a check and a dot.
-      for (const name of ["MoreVertical", "Plus", "X", "Search", "ChevronUp", "ChevronDown", "ChevronRightIcon", "CheckIcon", "CircleIcon", "CircleAlert", "CircleCheck", "Info", "TriangleAlert"]) exports[name] = Icon;
+      for (const name of ["MoreVertical", "MessageSquarePlus", "Terminal", "History", "Plus", "X", "Search", "ChevronUp", "ChevronDown", "ChevronRightIcon", "CheckIcon", "CircleIcon", "CircleAlert", "CircleCheck", "Info", "TriangleAlert"]) exports[name] = Icon;
     `,
     "@/lib/desktop/chat/codevalancheDesktopPtyChatSelection": `
       exports.buildCodevalancheDesktopPtyChatSelection = () => null;

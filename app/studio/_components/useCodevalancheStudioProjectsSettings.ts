@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { readCodevalancheProjectsErrorMessageKey, type ProjectsErrorMessageKey } from "../../../lib/projects/codevalancheProjectsErrors.ts"
-import { changeCodevalancheStudioProjectsConfiguration, changeCodevalancheStudioProjectsDataPolicy, changeCodevalancheStudioProjectsAutonomy, changeCodevalancheStudioProjectsSettings, fetchCodevalancheStudioProjectsSettings, CodevalancheProjectsSettingsAuthorizationError,
+import { changeCodevalancheStudioProjectsConfiguration, changeCodevalancheStudioProjectsDataPolicy, changeCodevalancheStudioProjectsSettings, fetchCodevalancheStudioProjectsSettings, CodevalancheProjectsSettingsAuthorizationError,
   type CodevalancheProjectsConfigurationPatch,
   type CodevalancheProjectsConfigureSeed,
-  type CodevalancheProjectsAutonomyMode,
   type CodevalancheProjectsSettingsAction, type CodevalancheProjectsSettingsView } from "./codevalancheStudioProjectsSettingsModel.ts"
 import { appendCodevalancheStudioProjectResources, CodevalancheProjectsResourceInventoryChanged,
   fetchCodevalancheStudioProjectResources, type CodevalancheProjectsResourceInventory } from "./codevalancheStudioProjectsResourcesModel.ts"
@@ -107,10 +106,6 @@ export function useCodevalancheStudioProjectsSettings(workspaceId: string, menuO
       return next
     })
   }
-  const changeAutonomy = (mode: CodevalancheProjectsAutonomyMode) => {
-    if (!view) return
-    return applyChange(() => changeCodevalancheStudioProjectsAutonomy({ workspaceId, view, mode }))
-  }
   // n10 F3-V3: while the saved settings cannot be read, a save first asks the owner to replace them; the
   // caller's promise settles with the confirmed save, or with nothing when the owner cancels.
   // RV2-F3-V3-0002 N2: a reset starts from the locked values, where "continue after the limit" is on. The
@@ -168,7 +163,7 @@ export function useCodevalancheStudioProjectsSettings(workspaceId: string, menuO
       }
     }
   }
-  return { view, open, setOpen, pending, failed, failedMessageKey, authorizationFailed, rejectAuthorization, change, changeAutonomy, changeConfiguration, changeDataPolicy,
+  return { view, open, setOpen, pending, failed, failedMessageKey, authorizationFailed, rejectAuthorization, change, changeConfiguration, changeDataPolicy,
     reset: { asking: resetAsk !== null, resume: resetAsk?.resume ?? true, setResume: setResetResume, confirm: confirmReset, cancel: cancelReset },
     resources: { opened: resourcesOpened, pending: resourcesPending, error: resourcesError, messageKey: resourcesMessageKey, inventory: resourceInventory,
       reload: () => loadResources(), more: () => loadResources(true) } }

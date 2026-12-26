@@ -57,7 +57,7 @@ export function CodevalancheDesktopWebRemoteView(input: {
           </div>
           {!input.busy ? <Button type="button" variant="ghost" onClick={() => input.onCommand({ action: "revoke", requestId: browser.requestId })}>{t("webRemote.revoke")}</Button> : null}
         </div>)}
-        {state.browsers.length > 0 && !input.busy ? <Button type="button" variant="secondary" className="mt-4" onClick={() => input.onCommand({ action: "logout-all" })}>{t("webRemote.logoutAll")}</Button> : null}
+        {state.browsers.length > 0 && !input.busy ? <Button type="button" variant="secondary" className="mt-4 h-auto min-h-[var(--cv-control-md)] max-w-full whitespace-normal" onClick={() => input.onCommand({ action: "logout-all" })}>{t("webRemote.logoutAll")}</Button> : null}
         <p className="mt-4 text-xs text-[var(--cv-fg-muted)]">{t("webRemote.expiryHelp")}</p>
       </div> : null}
     </div>

@@ -223,7 +223,7 @@
   "webRemote.approve": "ബ്രൗസർ അംഗീകരിക്കുക",
   "webRemote.deny": "നിരസിക്കുക",
   "webRemote.revoke": "ആക്‌സസ് പിൻവലിക്കുക",
-  "webRemote.logoutAll": "എല്ലാ ബ്രൗസറുകളിൽ നിന്നും സൈൻ ഔട്ട് ചെയ്യുക",
+  "webRemote.logoutAll": "എല്ലാം സൈൻ ഔട്ട് ചെയ്യുക",
   "webRemote.lastUsed": "അവസാനം ഉപയോഗിച്ചത്: {time}",
   "webRemote.neverUsed": "ഇതുവരെ ഉപയോഗിച്ചിട്ടില്ല",
   "webRemote.waiting": "നിങ്ങളുടെ PC-ക്കായി കാത്തിരിക്കുന്നു",

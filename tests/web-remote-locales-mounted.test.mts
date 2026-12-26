@@ -1,4 +1,4 @@
-import { localizedTexts, textKeys } from "./helpers/localizedTexts.mts"
+import { LANGUAGE_NAMES, localizedTexts, textKeys } from "./helpers/localizedTexts.mts"
 import assert from 'node:assert/strict'
 import { statfsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
@@ -11,9 +11,10 @@ import { CODEVALANCHE_WEB_REMOTE_MESSAGES_EN } from './helpers/localizedTexts.mt
 const CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS = textKeys("webRemote.")
 import { loadCodevalancheLocaleBundle } from '../lib/localization/codevalancheLocaleBundleRegistry.ts'
 import { createCodevalancheTranslator } from '../lib/localization/codevalancheLocaleMessages.ts'
+import { GENERATED_LANGUAGES } from '../lib/localization/generated/languages.ts'
 import { createWebRemoteTranslator, WEB_REMOTE_LOCALES, type WebRemoteLocale } from '../web-remote/localization.ts'
 
-const localeFiles = { ar: 'ar', de: 'de', en: 'en', es: 'es', fr: 'fr', hi: 'hi', id: 'id', it: 'it', ja: 'ja', ko: 'ko', 'pt-BR': 'ptBR', ro: 'ro', ru: 'ru', ta: 'ta', tr: 'tr', vi: 'vi', 'zh-Hans': 'zhHans', 'zh-Hant': 'zhHant' }
+const rightToLeft = Object.entries(GENERATED_LANGUAGES).filter(([, language]) => language.direction === 'rtl').map(([tag]) => tag)
 const screens = ['signin', 'mfa', 'pairing', 'matching', 'waiting', 'home', 'conversation', 'offline', 'error', 'settingsOff', 'settingsApproved', 'prompt'] as const
 type Screen = typeof screens[number]
 const extraScreens = ['settingsOff', 'settingsApproved', 'prompt', 'error'] as const
@@ -24,10 +25,9 @@ test('all 18 static bundles contain the complete 72-key inventory and preserve e
   assert.ok(WEB_REMOTE_LOCALES.length >= 18)
   assert.equal(CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS.length, 72)
   for (const key of ["webRemote.stop", "webRemote.stopRequested", "webRemote.runUnknown"] as const) assert.ok(CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS.includes(key))
-  assert.deepEqual([...WEB_REMOTE_LOCALES].sort(), Object.keys(localeFiles).sort())
-  for (const [locale, file] of Object.entries(localeFiles)) {
-    const module = { messages: localizedTexts(file + "WebRemote") }
-    const messages = Object.values(module).find(value => value && typeof value === 'object') as Record<string, string>
+  assert.deepEqual(WEB_REMOTE_LOCALES.map(locale => locale.replace('-', '')).sort(), [...LANGUAGE_NAMES].sort())
+  for (const locale of WEB_REMOTE_LOCALES) {
+    const messages = localizedTexts(locale + "WebRemote") as Record<string, string>
     assert.deepEqual(Object.keys(messages).sort(), [...CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS].sort(), locale)
     for (const key of CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS) {
       assert.equal(typeof messages[key], 'string', locale + ':' + key)
@@ -191,11 +191,11 @@ test('actual shared EXE views fit all 18 locales at 390 and 1440 with real local
     await page.setViewportSize({ width, height: 1000 })
     await page.evaluate(value => (window as any).__showLocaleMatrix(value), { screen, locale, theme })
     await page.waitForFunction(({ screen, locale }) => (window as any).__matrixView?.screen === screen && document.documentElement.lang === locale, { screen, locale })
-    await page.waitForFunction(({ locale, theme }) => {
+    await page.waitForFunction(({ locale, theme, direction }) => {
       const snapshot = (window as any).__localizationSnapshot()
       return snapshot.loaded && snapshot.translator.locale === locale && snapshot.resolution.resolvedLocale === locale
-        && document.documentElement.dir === (locale === 'ar' ? 'rtl' : 'ltr') && document.documentElement.classList.contains('dark') === (theme === 'dark')
-    }, { locale, theme })
+        && document.documentElement.dir === direction && document.documentElement.classList.contains('dark') === (theme === 'dark')
+    }, { locale, theme, direction: rightToLeft.includes(locale) ? 'rtl' : 'ltr' })
     const scope = ['signin', 'mfa', 'pairing', 'matching', 'waiting', 'offline', 'error', 'prompt'].includes(screen) ? page.getByRole('dialog') : page.locator('#root')
     if (screen === 'signin') {
       await loadCodevalancheLocaleBundle(locale)

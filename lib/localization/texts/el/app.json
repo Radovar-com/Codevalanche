@@ -223,7 +223,7 @@
   "webRemote.approve": "Έγκριση προγράμματος περιήγησης",
   "webRemote.deny": "Άρνηση",
   "webRemote.revoke": "Ανάκληση",
-  "webRemote.logoutAll": "Αποσύνδεση όλων των προγραμμάτων περιήγησης",
+  "webRemote.logoutAll": "Αποσύνδεση όλων",
   "webRemote.lastUsed": "Τελευταία χρήση: {time}",
   "webRemote.neverUsed": "Δεν έχει χρησιμοποιηθεί ακόμη",
   "webRemote.waiting": "Αναμονή για τον υπολογιστή σας",

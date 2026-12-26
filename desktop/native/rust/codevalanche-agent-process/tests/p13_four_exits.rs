@@ -68,8 +68,9 @@ fn born(pid: u32) -> Option<u64> {
 }
 
 /// Every process below `root`, with its executable name. Windows gives the number of a process that
-/// is gone to a new one, and whoever the old one left running still names it as its parent: a
-/// process older than its parent is not its child.
+/// is gone to a new one, and whoever the old one left running still names it as its parent. Windows'
+/// own first processes are among those, and a failing run ends what it finds here: only a process
+/// known to be younger than its parent counts as its child.
 fn descendants(root: u32) -> Vec<(u32, String)> {
     let all = processes();
     let mut tree = vec![root];
@@ -80,7 +81,7 @@ fn descendants(root: u32) -> Vec<(u32, String)> {
             .iter()
             .filter(|(pid, ppid, _)| *ppid == parent && *pid != parent && !tree.contains(pid))
             .map(|(pid, _, _)| *pid)
-            .filter(|pid| !matches!((born(*pid), born(parent)), (Some(child), Some(parent)) if child < parent))
+            .filter(|pid| matches!((born(*pid), born(parent)), (Some(child), Some(parent)) if child >= parent))
             .collect();
         tree.extend(children);
         i += 1;

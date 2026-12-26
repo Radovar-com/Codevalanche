@@ -21,12 +21,15 @@ const extraScreens = ['settingsOff', 'settingsApproved', 'prompt', 'error'] as c
 const expectedKeys = { mfa: 'webRemote.mfaHelp', pairing: 'webRemote.codeHelp', matching: 'webRemote.compareHelp', waiting: 'webRemote.waitingHelp', home: 'webRemote.conversations', offline: 'webRemote.offlineHelp', error: 'webRemote.rateLimited', settingsOff: 'webRemote.offHelp', settingsApproved: 'webRemote.approvedBrowsers', prompt: 'webRemote.newBrowser' } as const
 const literalAgentMessage = '<img src=x onerror="window.__agentExecuted=true"> **PC agent output** [link](javascript:alert(1))'
 
-test('all 18 static bundles contain the complete 72-key inventory and preserve every placeholder', async () => {
+test('every static bundle contains the complete 72-key inventory and preserves every placeholder', async () => {
   assert.ok(WEB_REMOTE_LOCALES.length >= 18)
   assert.equal(CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS.length, 72)
   for (const key of ["webRemote.stop", "webRemote.stopRequested", "webRemote.runUnknown"] as const) assert.ok(CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS.includes(key))
   assert.deepEqual(WEB_REMOTE_LOCALES.map(locale => locale.replace('-', '')).sort(), [...LANGUAGE_NAMES].sort())
   for (const locale of WEB_REMOTE_LOCALES) {
+    // The app's list says which way a language is written; the platform knows it independently.
+    const { direction } = (new Intl.Locale(locale) as Intl.Locale & { getTextInfo(): { direction: string } }).getTextInfo()
+    assert.equal(GENERATED_LANGUAGES[locale].direction, direction, locale + ': writing direction')
     const messages = localizedTexts(locale + "WebRemote") as Record<string, string>
     assert.deepEqual(Object.keys(messages).sort(), [...CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS].sort(), locale)
     for (const key of CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS) {
@@ -50,7 +53,7 @@ async function compileSharedCssLikeWebRemoteBuild() {
 
 const FIXTURE_OPTIONS = `
     function fixtureOptions(copy) {
-      return {workspaces:[{id:'fixture-workspace-hidden',name:'Codevalanche',rootDir:'C:/fixture/root-hidden'}],defaults:{modelId:'codex:model-one'},conversations:[{id:'fixture-conversation-hidden',workspaceId:'fixture-workspace-hidden',title:copy('webRemote.conversations'),updatedAt:'2026-10-22T12:00:00Z',modelId:'codex:model-one',permissionMode:':read-only',messages:[{id:'fixture-message-user-hidden',role:'user',body:copy('webRemote.reply')},{id:'fixture-message-agent-hidden',role:'assistant',body:${JSON.stringify(literalAgentMessage)}}]},{id:'fixture-conversation-two-hidden',workspaceId:'fixture-workspace-hidden',title:copy('webRemote.reply'),messages:[]}]}
+      return {workspaces:[{id:'fixture-workspace-hidden',name:'Codevalanche',rootDir:'C:/fixture/root-hidden'}],defaults:{modelId:'codex:model-one'},conversations:[{id:'fixture-conversation-hidden',workspaceId:'fixture-workspace-hidden',title:copy('webRemote.conversations'),updatedAt:'2026-10-22T12:00:00Z',modelId:'codex:model-one',permissionMode:':read-only',messages:[{id:'fixture-message-user-hidden',role:'user',body:copy('webRemote.reply')},{id:'fixture-message-agent-hidden',role:'assistant',body:${JSON.stringify(literalAgentMessage)}}]},{id:'fixture-conversation-two-hidden',workspaceId:'fixture-workspace-hidden',title:copy('webRemote.conversations')+' 2',messages:[]}]}
     }
 `
 
@@ -169,7 +172,7 @@ test('Web Remote keeps Send available after typing a reply', async t => {
   assert.deepEqual(errors, [])
 })
 
-test('actual shared EXE views fit all 18 locales at 390 and 1440 with real localization and native control geometry', { timeout: 600_000 }, async t => {
+test('actual shared EXE views fit every locale at 390 and 1440 with real localization and native control geometry', { timeout: 600_000 }, async t => {
   const disk = statfsSync(process.cwd()), availableBytes = disk.bavail * disk.bsize
   assert.ok(availableBytes >= 15 * 1024 ** 3, 'Mandate disk floor is 15 GiB')
   const shared = await compileSharedCssLikeWebRemoteBuild()

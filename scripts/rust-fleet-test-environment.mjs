@@ -26,6 +26,8 @@ export function rustFleetTestEnvironment({ env, outputDirectory, root, checkoutR
     // Cargo's own default, named because some tests put their fixtures there.
     CARGO_TARGET_DIR: path.dirname(outputDirectory),
     FN3_AGENT_HELPER: path.join(outputDirectory, `codevalanche-agent-process-host${exe}`),
+    // Node scripts the tests compare with run outside the checkout root, where they would look for it.
+    CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH: path.join(outputDirectory, `codevalanche-native-host${exe}`),
     FN3_ACTOR_FIXTURE: example("fn3_actor_probe"),
     FN3_GEMINI_FIXTURE: example("fn3_gemini_probe"),
     FN6_PROCESS_FIXTURE: example("fn6-process-fixture"),

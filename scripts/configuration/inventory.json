@@ -20564,7 +20564,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/run_native_process.rs",
-          "line": 1313,
+          "line": 1325,
           "key": "FN3_TEST_NODE",
           "kind": "native-read",
           "fallback": null
@@ -42323,7 +42323,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 488,
+          "line": 504,
           "usage": "CI"
         },
         {
@@ -71759,7 +71759,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 500,
+          "line": 516,
           "usage": "CI"
         },
         {

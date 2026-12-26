@@ -424,6 +424,12 @@ jobs:
           $watch = [Diagnostics.Stopwatch]::StartNew()
           powershell.exe -NoLogo -NoProfile -NonInteractive -Command "Get-Acl -LiteralPath `$env:TEMP | Out-Null"
           "A Windows PowerShell start with Get-Acl now takes $($watch.ElapsedMilliseconds) ms."
+          # The runner image keeps the list of what every module offers in a place only its own variable names. A start
+          # without that variable read all the modules again, 20 s each time. Put the list where Windows keeps it.
+          if ($env:PSModuleAnalysisCachePath -and (Test-Path -LiteralPath $env:PSModuleAnalysisCachePath)) {
+            $usual = New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\Microsoft\Windows\PowerShell"
+            Copy-Item -LiteralPath $env:PSModuleAnalysisCachePath -Destination "$usual\ModuleAnalysisCache" -Force
+          }
           # The Stop tests start it with only these variables, and it finds its own commands from there.
           $start = New-Object Diagnostics.ProcessStartInfo "$PSHOME\powershell.exe", '-NoProfile -NonInteractive -Command "(1 | ConvertTo-Json | ConvertFrom-Json); Start-Process -NoNewWindow -Wait powershell.exe -ArgumentList ''-NoProfile'',''-Command'',''2''"'
           $start.UseShellExecute = $false
@@ -436,6 +442,16 @@ jobs:
             if (-not $child.WaitForExit(120000)) { $child.Kill(); $child.WaitForExit() }
             "Start $try with only those variables, JSON and a second process: $($watch.ElapsedMilliseconds) ms, exit $($child.ExitCode)."
           }
+
+      # The runner's own window is titled with the path of its program. The Computer Use test that no
+      # path of an app leaves the machine reads every open window, titles included.
+      - name: Give the runner's window a plain title
+        timeout-minutes: 2
+        shell: powershell
+        run: |
+          Add-Type -Namespace Native -Name Window -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetWindowText(IntPtr window, string text); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string type, string text);'
+          $window = [Native.Window]::FindWindow("CASCADIA_HOSTING_WINDOW_CLASS", [NullString]::Value)
+          if ($window -ne [IntPtr]::Zero) { "Title set: " + [Native.Window]::SetWindowText($window, "Hosted machine") } else { "No such window." }
 
       - name: Install pinned Chromium for the browser-runtime tests
         timeout-minutes: 10

@@ -276,6 +276,8 @@ impl Agent {
                 }
                 // This model is not to be had now; the others may be.
                 Err(code) if code == "acp_rpc_error" || code == "acp_invalid_result" => {}
+                // Too slow: no more questions, but its model still goes back.
+                Err(code) if code == "acp_request_timeout" => break,
                 Err(_) => return read,
             }
         }

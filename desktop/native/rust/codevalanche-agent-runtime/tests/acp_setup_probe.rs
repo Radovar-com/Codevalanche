@@ -116,3 +116,16 @@ fn the_levels_of_every_model_are_read_from_the_agent_without_a_prompt() {
     let unknown = run(json!({"FN3_ACP_LEVELS": agent}), json!({}), true, None);
     assert_eq!(methods(&unknown), ["initialize", "session/new"], "an unknown agent without levels is left alone");
 }
+
+/// An agent that takes too long over one model is not asked about the rest, and
+/// its session still goes back to the model it opened with: some agents keep the
+/// last model chosen as their own default.
+#[test]
+fn a_model_that_does_not_answer_ends_the_round_and_the_first_model_returns() {
+    let agent = json!([["fast", ["high", "low"]], ["stuck", []], ["deep", ["high", "low"]]]).to_string();
+    let seen = run(json!({"FN3_ACP_LEVELS": agent, "FN3_ACP_LEVELS_SILENT": "stuck"}), json!({}), true, None);
+    let levels = seen.result.clone().unwrap()["thoughtLevels"].clone();
+    assert_eq!(levels.as_object().unwrap().keys().collect::<Vec<_>>(), ["fast"]);
+    let set: Vec<_> = seen.frames.iter().filter(|f| f["method"] == "session/set_config_option").map(|f| f["params"]["value"].clone()).collect();
+    assert_eq!(set, ["stuck", "fast", "high"]);
+}

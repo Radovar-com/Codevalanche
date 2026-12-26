@@ -136,6 +136,9 @@ fn main() {
             Some("session/set_config_option") => {
                 let config = frame["params"]["configId"].clone();
                 if let Some(leveled) = &mut leveled {
+                    if std::env::var("FN3_ACP_LEVELS_SILENT").is_ok_and(|model| frame["params"]["value"] == model) {
+                        continue;
+                    }
                     if leveled.set(config.as_str().unwrap(), frame["params"]["value"].as_str().unwrap()) {
                         reply(json!({"configOptions":leveled.options()}));
                     } else {

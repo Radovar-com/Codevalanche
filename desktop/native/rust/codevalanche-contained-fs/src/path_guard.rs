@@ -86,7 +86,7 @@ fn is_superscript_port(stem: &str) -> bool {
 /// Stage 1. Turns a caller string into the ordered list of plain components it is
 /// allowed to mean, or a typed refusal. Never touches the filesystem.
 pub fn lexical_components(candidate: &str) -> Result<Vec<String>, Refusal> {
-    if candidate.trim().is_empty() {
+    if candidate.trim_matches(|c: char| c.is_ascii_whitespace()).is_empty() {
         return Err(Refusal::PathEmpty);
     }
     if candidate.contains('\0') {

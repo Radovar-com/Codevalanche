@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { chromium } from "@playwright/test"
-import { onboardingBrowserBundle } from "./onboardingBrowserFixture.mts"
+import { onboardingBrowserBundle } from "../components/onboardingBrowserFixture.mts"
 
 // 26 Dec 2026: the panel opened a conversation only after the server confirmed it as read, so a
 // slow answer for A reopened A over the B chosen after it. It also told the server "read" for
@@ -50,7 +50,11 @@ test("the Activity panel opens the last conversation chosen, however slow the se
     await page.locator('[data-inbox-conversation="B"]').click()
     const chosen = await read()
     await page.evaluate(value => (window as unknown as { proof: { release(status: number): void } }).proof.release(value), status)
-    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 50)))
+    // An answer read after the late ones, then two drawn frames: whatever those ask for has happened.
+    await page.evaluate(async () => {
+      await Response.json({}).json()
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    })
     assert.deepEqual(chosen, ["open A", "close", "open B", "close"], "each choice opens at once and writes nothing")
     assert.deepEqual(await read(), chosen, `a late ${status} opens nothing again`)
     assert.equal(await page.locator("[data-inbox-conversation]").count(), 2, "nothing is called read before it is seen")

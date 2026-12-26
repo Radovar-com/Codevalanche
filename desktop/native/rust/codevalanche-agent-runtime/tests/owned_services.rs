@@ -135,7 +135,7 @@ fn service_for_pressure(provider: &str) -> Service { service(provider) }
     if let Some(ready) = std::env::var_os(CHILD_READY) {
         let codex = service("codex");
         let claude = service("claude");
-        std::fs::write(ready, json!([codex.address, claude.address]).to_string()).unwrap();
+        codevalanche_fs_journal::atomic::replace_file(ready.as_ref(), json!([codex.address, claude.address]).to_string().as_bytes()).unwrap();
         loop { std::thread::park_timeout(Duration::from_secs(1)); }
     }
     let root = support::temporary();

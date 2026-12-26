@@ -13,23 +13,28 @@ export function useCodevalancheStudioGitLineComment({ workspaceId, request, open
   readonly openPullRequestUrl: (workspaceId: string, branch: string) => string
   readonly snapshot: CodevalancheStudioGitChangesSnapshot | null
 }) {
-  const [activeOpenPr, setActiveOpenPr] = useState<{ number: number; headSha: string } | null>(null)
+  const [lookup, setLookup] = useState<{
+    workspaceId: string; branch: string; target: { number: number; headSha: string }
+  } | null>(null)
+  // The previous branch's pull request stops being offered in the same render, not when the next lookup answers.
+  const activeOpenPr = lookup && lookup.workspaceId === workspaceId && lookup.branch === snapshot?.branch ? lookup.target : null
   useEffect(() => {
-    if (!workspaceId || !snapshot?.branch) { setActiveOpenPr(null); return }
+    if (!workspaceId || !snapshot?.branch) { setLookup(null); return }
+    const branch = snapshot.branch
     let cancelled = false
-    void request(openPullRequestUrl(workspaceId, snapshot.branch), { cache: "no-store" })
+    void request(openPullRequestUrl(workspaceId, branch), { cache: "no-store" })
       .then((res) => res.json().catch(() => null))
       .then((payload: { ok?: boolean; pullRequests?: readonly { number?: number; headRefOid?: string; headSha?: string }[] } | null) => {
         if (cancelled) return
         const pr = payload?.ok ? payload.pullRequests?.[0] : null
         const headSha = pr?.headSha || pr?.headRefOid || snapshot.headSha || ""
         if (pr && typeof pr.number === "number" && headSha) {
-          setActiveOpenPr({ number: pr.number, headSha })
+          setLookup({ workspaceId, branch, target: { number: pr.number, headSha } })
         } else {
-          setActiveOpenPr(null)
+          setLookup(null)
         }
       })
-      .catch(() => { if (!cancelled) setActiveOpenPr(null) })
+      .catch(() => { if (!cancelled) setLookup(null) })
     return () => { cancelled = true }
   }, [openPullRequestUrl, request, snapshot?.branch, snapshot?.headSha, workspaceId])
 

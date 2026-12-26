@@ -137,6 +137,151 @@ fn v2_persistent_pressure_must_be_relieved_before_the_full_request() {
     );
 }
 
+thread_local! {
+    static MARKER_FAILURE: Cell<Option<ErrorKind>> = const { Cell::new(None) };
+}
+
+pub(super) fn before_retry_marker() -> io::Result<()> {
+    match MARKER_FAILURE.with(Cell::take) {
+        Some(kind) => Err(kind.into()),
+        None => Ok(()),
+    }
+}
+
+#[test]
+fn v2_only_local_retry_marker_pressure_releases_the_base_before_fallback() {
+    check_retry_marker(Some(ErrorKind::StorageFull), 1, false);
+    check_retry_marker(Some(ErrorKind::QuotaExceeded), 1, false);
+    check_retry_marker(Some(ErrorKind::PermissionDenied), 1, true);
+    check_retry_marker(None, 2, true);
+}
+
+fn check_retry_marker(failure: Option<ErrorKind>, expected_ranges: usize, keep_base: bool) {
+    use crate::{HttpRequest, HttpResponse, HttpTransport};
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    use serde_json::json;
+    use sha2::{Digest, Sha256, Sha512};
+    use std::{collections::BTreeMap, io::Cursor, path::PathBuf, sync::Mutex};
+
+    // Even the same error kind from the response body must never authorize
+    // removing a local copy. Only the marker operation below may do that.
+    struct BrokenBody(bool);
+    impl io::Read for BrokenBody {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            if self.0 {
+                Err(ErrorKind::StorageFull.into())
+            } else {
+                Ok(0)
+            }
+        }
+    }
+
+    struct Origin {
+        feed: Vec<u8>,
+        target: Vec<u8>,
+        base: PathBuf,
+        failure: Option<ErrorKind>,
+        ranges: Mutex<Vec<String>>,
+        base_at_full_request: Mutex<Vec<bool>>,
+    }
+    impl HttpTransport for Origin {
+        fn get(&self, request: HttpRequest) -> Result<HttpResponse, String> {
+            let bytes = if request.url.contains("feed") {
+                self.feed.clone()
+            } else if let Some(range) = request.headers.get("Range") {
+                self.ranges.lock().unwrap().push(range.clone());
+                MARKER_FAILURE.with(|slot| slot.set(self.failure));
+                let start = common::PAYLOAD.len();
+                let total = self.target.len();
+                let end = total - 1;
+                return Ok(HttpResponse {
+                    status: 206,
+                    headers: BTreeMap::from([
+                        (
+                            "content-range".into(),
+                            format!("bytes {start}-{end}/{total}"),
+                        ),
+                        ("content-length".into(), (total - start).to_string()),
+                    ]),
+                    body: Box::new(BrokenBody(self.failure.is_none())),
+                });
+            } else {
+                self.base_at_full_request
+                    .lock()
+                    .unwrap()
+                    .push(self.base.exists());
+                self.target.clone()
+            };
+            Ok(HttpResponse {
+                status: 200,
+                headers: BTreeMap::new(),
+                body: Box::new(Cursor::new(bytes)),
+            })
+        }
+    }
+
+    let root = common::Root::new();
+    let stage = root.0.join("updates");
+    let base = stage.join("1.0.0/Old.exe");
+    let record = base.with_file_name("download.json");
+    fs::create_dir_all(base.parent().unwrap()).unwrap();
+    fs::write(&base, common::PAYLOAD).unwrap();
+    let metadata = json!({"version":"1.0.0","phase":"ready_to_install","fileName":"Old.exe"});
+    fs::write(&record, metadata.to_string()).unwrap();
+
+    let fresh = b"new bytes";
+    let target = [common::PAYLOAD, &fresh[..]].concat();
+    let mut offer = common::body();
+    offer["installer"]["sizeBytes"] = json!(target.len());
+    offer["installer"]["sha512"] = json!(STANDARD.encode(Sha512::digest(&target)));
+    let part = |bytes: &[u8]| json!([bytes.len(), STANDARD.encode(Sha256::digest(bytes))]);
+    offer["installerFiles"] = json!({
+        "schema":"codevalanche.installer-files@2",
+        "parts":[part(common::PAYLOAD), part(fresh)]
+    });
+    let (doc, key) = common::sign(offer);
+    let transport = Arc::new(Origin {
+        feed: serde_json::to_vec(&doc).unwrap(),
+        target,
+        base: base.clone(),
+        failure,
+        ranges: Mutex::new(Vec::new()),
+        base_at_full_request: Mutex::new(Vec::new()),
+    });
+    let mut config = UpdateConfig::new(stage.clone(), "1.0.0");
+    config.feed = Some(FeedAuthority::new(
+        "https://updates.example/feed-stable.json",
+        "stable",
+        None,
+    ));
+    config.small_updates = true;
+    let service = NativeUpdateService::new_for_test(config, vec![key], transport.clone());
+    assert!(service.check().ok);
+    assert!(service.download().ok);
+    service.settle();
+    let interval = format!(
+        "bytes={}-{}",
+        common::PAYLOAD.len(),
+        transport.target.len() - 1
+    );
+    assert_eq!(
+        *transport.ranges.lock().unwrap(),
+        vec![interval; expected_ranges]
+    );
+    assert_eq!(
+        *transport.base_at_full_request.lock().unwrap(),
+        vec![keep_base]
+    );
+    assert_eq!(service.snapshot()["status"], "ready_to_install");
+    assert_eq!(base.exists(), keep_base);
+    assert_eq!(fs::read_to_string(record).unwrap(), metadata.to_string());
+    assert!(!stage.join("1.2.0/.installer-files-v2").exists());
+    assert_eq!(
+        fs::read(stage.join("1.2.0/Creator Setup.exe")).unwrap(),
+        transport.target
+    );
+}
+
 /// Stdin supplies the UUID of an isolated fixture directory, its local
 /// origin port, public test material and a scenario. Run in a child test
 /// process so termination exercises the same files on the next launch.

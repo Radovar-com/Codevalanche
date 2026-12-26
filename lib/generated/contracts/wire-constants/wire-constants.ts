@@ -79,7 +79,7 @@ export const PROJECT_FILE_WRITE_REFUSAL_CODES = ["workspace_file_exists", "unsaf
 /** Owner: `desktop/native/rust/codevalanche-projects/src/studio_panels.rs:LEDGER_COORDINATION_CODES` ([&str; 2]). Family: desktop-api.other-routes. */
 export const PROJECT_LEDGER_COORDINATION_CODES = ["advisory", "recovery"] as const
 
-/** Owner: `desktop/domains/settings/src/normalize.rs:SETTINGS_JSON_INVALID` (&str). Family: desktop-api.other-routes. */
+/** Owner: `desktop/domains/settings/src/lib.rs:SETTINGS_JSON_INVALID` (&str). Family: desktop-api.other-routes. */
 export const SETTINGS_JSON_INVALID = "settings_json_invalid"
 
 /** Owner: `desktop/native/rust/codevalanche-agent-control/src/steer.rs:STEER_DEFINITE_REFUSALS` (&[&str]). Family: agent-api.run-steer. */

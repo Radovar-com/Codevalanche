@@ -829,8 +829,6 @@ pub struct ParsedSettings {
     pub provider_aliases: HashSet<String>,
 }
 pub(super) const INVALID_JSON: &str = "Failed to parse JSON";
-/// The `loadError` code of a settings file that is not whole JSON (damaged, or read while half-written).
-pub const SETTINGS_JSON_INVALID: &str = "settings_json_invalid";
 pub fn parse_settings(raw: &str) -> Result<ParsedSettings, String> {
     normalize_document(&parse_document(raw)?)
 }

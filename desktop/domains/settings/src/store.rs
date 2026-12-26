@@ -14,7 +14,8 @@ use crate::{SETTINGS_SCHEMA_VERSION, SettingsProjection};
 use crate::document_patch::{parse_document, patch_document};
 use crate::json::JsonValue as Value;
 use crate::lossless_json as json;
-use crate::normalize::{INVALID_JSON, SETTINGS_JSON_INVALID, check_mutation_pins, normalize_block, valid_favorites};
+use crate::SETTINGS_JSON_INVALID;
+use crate::normalize::{INVALID_JSON, check_mutation_pins, normalize_block, valid_favorites};
 use crate::normalize::{
     default_settings, export_settings, normalize_document, parse_settings, redact_settings,
     revision, validate_settings,

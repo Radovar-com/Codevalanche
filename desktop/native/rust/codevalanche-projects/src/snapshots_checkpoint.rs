@@ -72,7 +72,7 @@ fn tree_pass(root: &Path) -> ProjectsResult<Value> {
 fn tree_of(files: Vec<Value>) -> Value {
     let total = files
         .iter()
-        .map(|f| f["bytes"].as_u64().unwrap())
+        .filter_map(|f| f["bytes"].as_u64())
         .sum::<u64>();
     json!({"fileCount":files.len(),"totalBytes":total,"rootSha256":hash(&json!(files)),"files":files})
 }
@@ -99,10 +99,10 @@ fn covered(tree: Value, skipped_dotted: bool) -> (Value, Vec<Value>) {
     }
     let (files, rest): (Vec<Value>, Vec<Value>) = tree["files"]
         .as_array()
-        .unwrap()
-        .iter()
+        .into_iter()
+        .flatten()
         .cloned()
-        .partition(|f| !f["path"].as_str().unwrap().contains(".."));
+        .partition(|f| !f["path"].as_str().is_some_and(|p| p.contains("..")));
     let rest = rest.iter().map(|f| f["path"].clone()).collect();
     (tree_of(files), rest)
 }
@@ -720,7 +720,9 @@ fn clear_intent(path: &Path, sid: &str) -> ProjectsResult<()> {
         Err(e) if !missing(&e) => return Err(e.into()),
         _ => {}
     }
-    let _ = std::fs::remove_dir(path.parent().unwrap());
+    if let Some(folder) = path.parent() {
+        let _ = std::fs::remove_dir(folder);
+    }
     Ok(())
 }
 /// The copy taken before the first attempt at an interrupted restore. Only it

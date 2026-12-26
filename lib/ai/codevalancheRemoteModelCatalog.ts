@@ -217,12 +217,3 @@ export function overlayCodevalancheRemoteModelCatalogOptions<T extends { readonl
   return merged
 }
 
-/** The catalog's window rows, for lib/agent/codevalancheModelWindowResolver.ts. */
-export function listCodevalancheRemoteModelWindowRows(): readonly { readonly modelId: string; readonly contextWindowTokens: number; readonly maxOutputTokens?: number }[] {
-  return listCodevalancheRemoteModelCatalogEntries().flatMap((entry) => entry.contextWindowTokens === undefined ? [] : [{
-    modelId: entry.id,
-    contextWindowTokens: entry.contextWindowTokens,
-    ...(entry.maxOutputTokens !== undefined ? { maxOutputTokens: entry.maxOutputTokens } : {}),
-  }])
-}
-

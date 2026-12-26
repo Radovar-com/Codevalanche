@@ -1,13 +1,15 @@
 import nativeCodexMetadata from "../desktop/codexCliLocalEngineFallbackMetadata.generated.json" with { type: "json" }
-import { classifyCodevalancheModelSelection, isSameCodevalancheModelSelection } from "../ai/codevalancheProviderContracts.ts"
-import { CODEVALANCHE_MODEL_CAPABILITY_MANIFEST, type ModelCapabilityManifestEntry } from "../ai/modelRoutingCapabilityManifest.ts"
-import { listCodevalancheRemoteModelWindowRows } from "../ai/codevalancheRemoteModelCatalog.ts"
+import { classifyCodevalancheModelSelection } from "../ai/codevalancheProviderContracts.ts"
 import { type CodevalancheModelWindowTokenBounds, CODEVALANCHE_CLAUDE_CODE_DEFAULT_WINDOW_TOKENS } from "../desktop/codevalancheDesktopLearnedModelWindowStore.ts"
 
 /**
+ * Only the retained Node code (compat/motor-node) asks this. The app's answer,
+ * for the model list and for a handoff alike, is the native
+ * `models/model_window.rs`, which alone reads the list of declared windows.
+ *
  * #52 (owner, 11 Oct 2026): one answer to "how large is this model's context
  * window, and who says so", for every provider. Native first, learned second,
- * the hand-written catalog last, and an estimate never silently:
+ * and an estimate never silently:
  *
  *   native   the harness's own number. Live, for THIS run, when the caller has
  *            it (ZCode's `available[]`: `readCodevalancheZCodeAvailableModelWindow`
@@ -21,8 +23,6 @@ import { type CodevalancheModelWindowTokenBounds, CODEVALANCHE_CLAUDE_CODE_DEFAU
  *            runtime pack, the account's remote model list) may already differ
  *            from the catalog pinned at build time, and its own report is the
  *            fresher native number.
- *   catalog  `CODEVALANCHE_MODEL_CAPABILITY_MANIFEST`, the hand-written last resort
- *            for a number about the MODEL.
  *   harness_default  (#52, integrator decision 11 Oct, option D) nothing above
  *            names the model, so the harness runs it at its OWN default window,
  *            which is the number it compacts against: Claude Code 200 000, Codex
@@ -34,10 +34,8 @@ import { type CodevalancheModelWindowTokenBounds, CODEVALANCHE_CLAUDE_CODE_DEFAU
  *
  * Pure: the caller reads the live reading and the learned store and passes them in.
  */
-export type CodevalancheModelWindowSource = "native" | "learned" | "harness_default" | "catalog" | "estimate"
-
 type CodevalancheModelWindowResolution = CodevalancheModelWindowTokenBounds<number | null> & {
-  readonly source: CodevalancheModelWindowSource
+  readonly source: "native" | "learned" | "harness_default" | "estimate"
 }
 export type { CodevalancheModelWindowResolution as CodevalancheResolvedModelWindow }
 
@@ -116,46 +114,14 @@ export const CODEVALANCHE_GEMINI_CLI_TOKEN_LIMITS = {
 } as const
 
 /** The window Gemini CLI itself budgets for a model on its route, or null for another route. */
-export function readCodevalancheGeminiCliTokenLimit(selectedModelId: string): number | null {
+function readCodevalancheGeminiCliTokenLimit(selectedModelId: string): number | null {
   const selection = classifyCodevalancheModelSelection(selectedModelId)
   if (selection.kind !== "qualified" || selection.driverId !== "gemini") return null
   const { models, defaultTokenLimit } = CODEVALANCHE_GEMINI_CLI_TOKEN_LIMITS
   return Object.hasOwn(models, selection.modelId) ? models[selection.modelId]! : defaultTokenLimit
 }
 
-/**
- * One Anthropic model reached two ways: the user's own key (`anthropic:`) and
- * the subscription (`anthropic-cli:`, spelled `claude:` on a run). The
- * hand-written list names it once, under `claude:`, so an exact match is tried
- * first and the same model on the other Anthropic route second; before this an
- * API-key Claude model always fell to the 16 384 estimate.
- */
-const ANTHROPIC_ROUTES = new Set(["anthropic", "anthropic-cli"])
-type CatalogWindowRow = Pick<ModelCapabilityManifestEntry, "modelId" | "contextWindowTokens" | "maxOutputTokens">
-/**
- * The lists are searched in order, exact matches in all of them first: a row
- * reached across the two Anthropic routes in an earlier list must not beat a
- * row that names the selected model exactly in a later one (the two routes may
- * report different windows for the same model).
- */
-function findCatalogRow(catalogs: readonly (readonly CatalogWindowRow[])[], selectedModelId: string): CatalogWindowRow | undefined {
-  for (const catalog of catalogs) {
-    const exact = catalog.find(model => isSameCodevalancheModelSelection(model.modelId, selectedModelId))
-    if (exact) return exact
-  }
-  const selected = classifyCodevalancheModelSelection(selectedModelId)
-  if (selected.kind !== "qualified" || !ANTHROPIC_ROUTES.has(selected.driverId)) return undefined
-  for (const catalog of catalogs) {
-    const crossRoute = catalog.find(model => {
-      const row = classifyCodevalancheModelSelection(model.modelId)
-      return row.kind === "qualified" && ANTHROPIC_ROUTES.has(row.driverId) && row.modelId === selected.modelId
-    })
-    if (crossRoute) return crossRoute
-  }
-  return undefined
-}
-
-function reading(value: CodevalancheModelWindowReading | null | undefined, source: CodevalancheModelWindowSource): CodevalancheModelWindowResolution | null {
+function reading(value: CodevalancheModelWindowReading | null | undefined, source: CodevalancheModelWindowResolution["source"]): CodevalancheModelWindowResolution | null {
   const windowTokens = positive(value?.windowTokens)
   return windowTokens === null ? null : { windowTokens, maxOutputTokens: positive(value?.maxOutputTokens), source }
 }
@@ -167,22 +133,14 @@ export function resolveCodevalancheModelWindow(input: {
   readonly native?: CodevalancheModelWindowReading | null
   /** The harness's own report for this model from an earlier turn. */
   readonly learned?: CodevalancheModelWindowReading | null
-  readonly catalog?: readonly CatalogWindowRow[]
 }): CodevalancheModelWindowResolution {
   const selectedModelId = (input.selectedModelId || "").trim()
   const pinned = input.harnessId === "codex" ? readCodevalancheCodexCatalogModelWindow(selectedModelId)
     : input.harnessId === "claude-code" ? readCodevalancheClaudeCodeSuffixWindow(selectedModelId)
       : input.harnessId === "gemini-cli" ? readCodevalancheGeminiCliTokenLimit(selectedModelId) : null
-  // W7-MODELS: with no catalog passed in, the signed model catalog's row
-  // (codevalancheRemoteModelCatalog.ts) comes before the built-in list; both
-  // stay below every number the harness itself gave.
-  const listed = findCatalogRow(input.catalog
-    ? [input.catalog]
-    : [listCodevalancheRemoteModelWindowRows(), CODEVALANCHE_MODEL_CAPABILITY_MANIFEST], selectedModelId)
   return reading(input.native, "native")
     ?? reading(input.learned, "learned")
     ?? reading({ windowTokens: pinned }, "native")
-    ?? reading(listed ? { windowTokens: listed.contextWindowTokens, maxOutputTokens: listed.maxOutputTokens } : null, "catalog")
     ?? reading({ windowTokens: readCodevalancheHarnessDefaultModelWindow(selectedModelId, input.harnessId) }, "harness_default")
     ?? { windowTokens: null, maxOutputTokens: null, source: "estimate" }
 }

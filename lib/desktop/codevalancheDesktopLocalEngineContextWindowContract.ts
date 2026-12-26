@@ -7,7 +7,7 @@
  * here with no Node built-in on the import path: a client chunk that pulls
  * `node:fs` breaks `next build`, measured 2026-09-03 on the first unified build.
  */
-import type { CodevalancheModelWindowSource } from "../agent/codevalancheModelWindowResolver.ts"
+import type { CodevalancheResolvedModelWindow } from "../agent/codevalancheModelWindowResolver.ts"
 
 export const CODEVALANCHE_LOCAL_ENGINE_CONTEXT_WINDOW_FORMAT =
   "codevalanche.local_engine.context_window.v1"
@@ -19,7 +19,7 @@ export type CodevalancheLocalEngineContextWindow = {
   /** The model's declared capability. Null when the catalog does not say. */
   readonly maxTokens: number | null
   /** The existing model-window resolver's provenance, independent of a local effective load source. */
-  readonly modelWindowSource?: CodevalancheModelWindowSource
+  readonly modelWindowSource?: CodevalancheResolvedModelWindow["source"]
   /** Saved plan capacity, or applied capacity when the source is loaded_runtime. */
   readonly effectiveTokens: number | null
   /** Named so the UI can say WHERE the effective number came from. */

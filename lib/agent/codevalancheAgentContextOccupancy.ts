@@ -11,7 +11,7 @@
 //
 // The correct direction: the RUNTIME reports `{usedTokens, maxTokens}` and the UI
 // carries zero provider knowledge, so no per-model window catalog is the source
-// of truth. Codevalanche's 18-row `CODEVALANCHE_MODEL_CAPABILITY_MANIFEST` is therefore
+// of truth. Codevalanche's own model list is therefore
 // demoted to a labelled DISPLAY fallback; a provider-reported window always
 // wins, and a catalogued window is never provider-reported evidence.
 

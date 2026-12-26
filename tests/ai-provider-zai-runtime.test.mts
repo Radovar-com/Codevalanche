@@ -32,7 +32,6 @@ function normalizeCodevalancheDesktopTextChatSelection(input: {
   }
 }
 import { CODEVALANCHE_DESKTOP_ZAI_MODELS } from "../lib/desktop/codevalancheDesktopModelPickerBridge.ts"
-import { CODEVALANCHE_MODEL_CAPABILITY_MANIFEST } from "../lib/ai/modelRoutingCapabilityManifest.ts"
 import { CODEVALANCHE_ZAI_MODEL_CAPABILITIES } from "../lib/ai/providers/zaiModelReasoningContract.ts"
 import {
   getChatModelAvailableIntelligence,
@@ -188,10 +187,6 @@ test("Z.ai reasoning policy exposes the exact model-aware label matrix", () => {
 test("GLM-5-Turbo publishes the exact provider maximum in provider and routing contracts", () => {
   assert.equal(
     CODEVALANCHE_ZAI_MODEL_CAPABILITIES.find(({ modelId }) => modelId === "glm-5-turbo")?.maxOutputTokens,
-    131_072,
-  )
-  assert.equal(
-    CODEVALANCHE_MODEL_CAPABILITY_MANIFEST.find(({ modelId }) => modelId === "zai:glm-5-turbo")?.maxOutputTokens,
     131_072,
   )
 })

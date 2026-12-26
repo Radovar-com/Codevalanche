@@ -1,4 +1,5 @@
 use super::evidence::Observation;
+use super::model_window;
 use crate::{
     accounts::{
         self,
@@ -328,39 +329,11 @@ pub fn peers(ctx: &Context, item: &Observation, connection: &str) -> Option<Valu
     }
     Some(json!(peers))
 }
-/// The newest known version of the same Claude family, for a version this build
-/// does not know: its window stands until the first run reports the real one.
-fn claude_relative<'a>(rows: &'a [Value], id: &str) -> Option<&'a Value> {
-    let named = |id: &str| -> Option<(String, Vec<u32>)> {
-        let mut parts = id.strip_prefix("claude:claude-")?.split('-');
-        let family = parts.next()?.to_owned();
-        let version = parts.map_while(|part| (part.len() < 8).then(|| part.parse().ok())?).collect::<Vec<_>>();
-        (!version.is_empty()).then_some((family, version))
-    };
-    let (family, _) = named(id)?;
-    rows.iter()
-        .filter_map(|row| Some((named(row["id"].as_str()?)?, row)))
-        .filter(|((other, _), _)| *other == family)
-        .max_by(|((_, a), _), ((_, b), _)| a.cmp(b))
-        .map(|(_, row)| row)
-}
-#[cfg(test)]
-#[test]
-fn a_claude_version_this_build_does_not_know_takes_its_familys_newest_window() {
-    let rows = [("claude:claude-opus-5", 200_000), ("claude:claude-opus-5-5", 1_000_000), ("claude:claude-haiku-4-5-20251001", 200_000)]
-        .map(|(id, tokens)| json!({"id":id,"declaredWindowTokens":tokens}));
-    let tokens = |id: &str| claude_relative(&rows, id).map(|row| row["declaredWindowTokens"].clone());
-    assert_eq!(tokens("claude:claude-opus-9"), Some(json!(1_000_000)));
-    assert_eq!(tokens("claude:claude-haiku-9-1"), Some(json!(200_000)));
-    assert_eq!(tokens("claude:claude-newfamily-1"), None);
-    assert_eq!(tokens("codex:gpt-9"), None);
-}
 pub fn window(
     ctx: &Context,
-    windows: &std::cell::OnceCell<Option<Value>>,
     id: &str,
     harness: Option<&str>,
-    declarations: &Value,
+    declared: &model_window::DeclaredWindows,
 ) -> Option<Value> {
     #[cfg(feature = "local-ai")]
     if let Some(tag) = id.strip_prefix("creator-local:") {
@@ -370,57 +343,10 @@ pub fn window(
             return Some(window);
         }
     }
-    let driver = id.split_once(':')?.0;
-    let canonical = if driver == "claude" {
-        id.replacen("claude:", "anthropic-cli:", 1)
-    } else {
-        id.to_string()
-    };
-    let native = (harness == Some("codex") && ["codex", "openai"].contains(&driver))
-        || (harness == Some("claude-code")
-            && ["claude", "anthropic-cli", "anthropic"].contains(&driver));
-    let learned = native
-        .then(|| windows.get_or_init(|| profiles::read(&ctx.user_data.join("learned-model-windows.json"))))
-        .and_then(Option::as_ref)
-        .filter(|d| d["format"] == "codevalanche.desktop.learned_model_windows.v1")
-        .and_then(|d| d["entries"].as_array())
-        .and_then(|rows| {
-            rows.iter().take(64).find(|r| {
-                r["modelId"] == canonical
-                    && r["harnessId"].as_str() == harness
-                    && r["observedAt"]
-                        .as_str()
-                        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-                        .is_some()
-            })
-        })
-        .and_then(|r| r["windowTokens"].as_u64())
-        .filter(|n| *n > 0 && *n <= 100_000_000);
-    let rows = declarations["models"].as_array()?;
-    let declared = rows
-        .iter()
-        .find(|r| r["id"] == id)
-        .or_else(|| claude_relative(rows, id))
-        .and_then(|r| r["declaredWindowTokens"].as_u64());
-    let tokens = if native {
-        learned.or(declared)
-    } else {
-        declared
-    }
-    .or_else(|| {
-        if ["creator-local", "lmstudio", "openai-compatible-local"].contains(&driver) {
-            None
-        } else if id.to_ascii_lowercase().ends_with("[1m]") {
-            Some(1_000_000)
-        } else {
-            match harness {
-                Some("codex") => Some(258_400),
-                Some("claude-code") => Some(200_000),
-                _ => None,
-            }
-        }
-    })?;
-    Some(declared_window(id, tokens))
+    let harness = harness.unwrap_or("");
+    let learned = model_window::learned(&ctx.user_data.join(model_window::LEARNED_STORE), harness, id);
+    let (tokens, _) = model_window::resolve(declared, id, harness, None, learned);
+    Some(declared_window(id, tokens?))
 }
 
 pub(super) fn declared_window(id: &str, tokens: u64) -> Value {

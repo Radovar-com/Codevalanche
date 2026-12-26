@@ -275,10 +275,19 @@ impl handoff_resolver::ResolverPorts for MaterialPorts<'_> {
     }
 }
 
-/// `resolveHandoffWindow`'s learned window store under the profile's user
-/// data directory (`CODEVALANCHE_DESKTOP_USER_DATA_DIR`).
+/// What the handoff knows of the destination model's window: the learned store
+/// under the profile's user data directory, and the list the model picker shows,
+/// with the signed one from the network over it, read again for each handoff.
 pub fn window_sources(values: &std::collections::BTreeMap<String, String>) -> handoff_window::WindowSources {
-    handoff_window::WindowSources::from_user_data_dir(values.get("CODEVALANCHE_DESKTOP_USER_DATA_DIR").map(std::path::Path::new))
+    use codevalanche_ai_connections::{models::model_window::DeclaredWindows, Context};
+    let user_data = values.get("CODEVALANCHE_DESKTOP_USER_DATA_DIR").map(std::path::Path::new).filter(|path| path.is_absolute());
+    let context = user_data.and_then(|path| {
+        use super::agents_owners_prediction::{NoCustody, NoTransport};
+        Context::new(path.to_path_buf(), values.clone(), 0, std::sync::Arc::new(NoTransport), std::sync::Arc::new(NoCustody)).ok()
+    });
+    let mut sources = handoff_window::WindowSources::from_user_data_dir(user_data);
+    sources.declared = context.map(|context| Box::new(move || DeclaredWindows::current(&context)) as Box<dyn Fn() -> DeclaredWindows + Send + Sync>);
+    sources
 }
 
 #[cfg(test)]

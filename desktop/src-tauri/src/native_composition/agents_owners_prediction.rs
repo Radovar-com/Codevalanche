@@ -145,7 +145,7 @@ impl PredictionNativeOwner for ShellPrediction {
 }
 
 /// The model listing reads the profile only; nothing here sends or decrypts.
-struct NoTransport;
+pub(super) struct NoTransport;
 impl codevalanche_ai_connections::HttpTransport for NoTransport {
     fn execute(
         &self,
@@ -154,7 +154,7 @@ impl codevalanche_ai_connections::HttpTransport for NoTransport {
         Err(codevalanche_ai_connections::TransportError::Upstream)
     }
 }
-struct NoCustody;
+pub(super) struct NoCustody;
 impl codevalanche_ai_connections::SecretCustody for NoCustody {
     fn available(&self) -> bool {
         false

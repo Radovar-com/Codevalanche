@@ -282,6 +282,28 @@ fn check_retry_marker(failure: Option<ErrorKind>, expected_ranges: usize, keep_b
     );
 }
 
+#[test]
+fn v2_opening_assembly_retains_the_local_cause_without_changing_the_error() {
+    let root = common::Root::new();
+    let path = root.0.join("assembled");
+    for (kind, pressure) in [
+        (ErrorKind::PermissionDenied, false),
+        (ErrorKind::StorageFull, true),
+        (ErrorKind::QuotaExceeded, true),
+    ] {
+        let no_space = Cell::new(false);
+        crate::storage::OPEN_FAILURE.with(|slot| slot.set(Some(kind)));
+        let error = super::open_assembly(&path, &no_space).unwrap_err();
+        assert_eq!(error, "update_staging_artifact_corrupt");
+        assert!(!path.exists());
+        assert_eq!(no_space.get(), pressure, "{kind:?}");
+    }
+    let no_space = Cell::new(false);
+    drop(super::open_assembly(&path, &no_space).unwrap());
+    assert!(path.is_file());
+    assert!(!no_space.get());
+}
+
 /// Stdin supplies the UUID of an isolated fixture directory, its local
 /// origin port, public test material and a scenario. Run in a child test
 /// process so termination exercises the same files on the next launch.

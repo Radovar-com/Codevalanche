@@ -400,6 +400,10 @@ fn storage_full(error: &std::io::Error) -> bool {
     ) || (cfg!(windows) && matches!(error.raw_os_error(), Some(39 | 112 | 1295)))
 }
 
+fn open_assembly(path: &Path, no_space: &Cell<bool>) -> Result<File, String> {
+    storage::open_file_observed(path, true, true, |error| no_space.set(storage_full(error)))
+}
+
 fn write_part(output: &mut File, bytes: &[u8]) -> std::io::Result<()> {
     #[cfg(test)]
     transfer_tests::before_write()?;
@@ -468,7 +472,7 @@ pub(crate) fn reconstruct(
         if missing > candidate.expected_total_bytes / 4 * 3 {
             return Ok(false);
         }
-        let mut output = storage::open_file(&assembled, true, true)?;
+        let mut output = open_assembly(&assembled, &no_space)?;
         let mut whole = Sha512::new();
         let mut buffer = vec![0u8; MAX_PART];
         let mut done = 0u64;

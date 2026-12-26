@@ -251,6 +251,17 @@ impl AiConnections {
     pub fn selection_models(&self, context: &Context, driver: &str) -> Result<Arc<serde_json::Value>, &'static str> {
         self.read_models(context, Some(Selection { driver, local_claude: None, run: None }))
     }
+    /// For a question about one connection, such as its permission mode. A list the app already
+    /// holds answers when it `speaks` for the connection, so a question about one provider never
+    /// waits for the list of another; otherwise the list is read.
+    pub fn connection_models(
+        &self, context: &Context, driver: &str, connection: &str, speaks: impl Fn(&serde_json::Value) -> bool,
+    ) -> Result<Arc<serde_json::Value>, &'static str> {
+        // No model and no program is named: the provider switched off, or the connection signed
+        // out, still has the list read.
+        let held = self.run_selection_models(context, driver, "", connection, "")?;
+        if speaks(&held) { Ok(held) } else { self.selection_models(context, driver) }
+    }
     /// Only admission supplies an exact choice. Metadata and account queries
     /// must still see all connection rows, including possible replacements.
     pub fn run_selection_models(

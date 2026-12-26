@@ -526,6 +526,31 @@ fn a_run_never_waits_for_the_model_list_to_be_read_again() {
     }
 }
 
+/// 26 Dec 2026: the first message to Claude waited 5 to 16 s before it was sent. The question for
+/// its permission mode waited for the whole model list, which Codex without a network holds up.
+#[test]
+fn a_question_about_a_connection_never_waits_for_the_model_list_to_be_read_again() {
+    let (dir, mut ctx) = fixture();
+    last_list(dir.path(), &ctx, true);
+    let (release, gate) = std::sync::mpsc::channel();
+    ctx.transport = Arc::new(Closed(std::sync::Mutex::new(gate)));
+    let owner = crate::domain::AiConnections::new(&ctx);
+    let named = |id: &'static str| move |list: &Value| {
+        list["connections"].as_array().unwrap().iter().any(|row| row["connectionId"] == id)
+    };
+    for later in [0, 600_000] {
+        ctx.now_ms += later;
+        let start = Instant::now();
+        let list = owner.connection_models(&ctx, "codex", "mine", named("mine")).unwrap();
+        assert!(start.elapsed() < std::time::Duration::from_secs(5), "the question waited {:?}", start.elapsed());
+        assert!(lists(&list));
+    }
+    // The held list says nothing of this one: the list is read again.
+    drop(release);
+    let list = owner.connection_models(&ctx, "codex", "new", named("new")).unwrap();
+    assert!(!lists(&list));
+}
+
 #[test]
 fn a_run_reads_the_list_when_the_last_one_cannot_speak_for_it() {
     let reads = |ctx: &Context| {

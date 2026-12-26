@@ -697,6 +697,7 @@ fn assemble_mode(
     }
     for activity in &activity_rows {
         let source_name = text(activity, "source");
+        // Internal bookkeeping, known by its source: it never leaves the engine as a row.
         if matches!(source_name, "ai_usage" | "agent_tool") {
             continue;
         }
@@ -897,8 +898,6 @@ fn activity_title(v: &Value) -> String {
         "workspace_create" => "Project created",
         "file_save" => "File edited",
         "assistant_turn" => "Assistant wrote files",
-        "ai_usage" => "AI usage recorded",
-        "agent_tool" => "Agent tool wrote files",
         "snapshot_restore" => "Snapshot restored",
         other => other,
     }
@@ -952,6 +951,29 @@ fn coordination_paths(summary: &JsString) -> Vec<JsString> {
         .map(|p| p.trim())
         .filter(|p| visible_path(&String::from_utf16_lossy(p.units())))
         .collect()
+}
+
+#[cfg(test)]
+mod internal_row_tests {
+    use super::*;
+
+    /// The chat hides bookkeeping rows here, by source. What the row says, in any
+    /// words, never decides it.
+    #[test]
+    fn bookkeeping_rows_never_leave_the_engine_whatever_they_say() {
+        let row = |id: &str, source: &str| {
+            serde_json::json!({"id": id, "workspaceId": "ws", "tenantId": "tenant", "source": source, "actor": "assistant",
+                "summary": "Reworded.", "fileChanges": [], "createdAt": "2026-11-24T10:00:00.000Z"})
+        };
+        let source: SourceSnapshot = serde_json::from_value(serde_json::json!({
+            "activity": {"entries": [row("usage", "ai_usage"), row("tool", "agent_tool"), row("save", "file_save")]},
+            "agentLoops": {"runs": []}, "assistantHistory": {"turns": []}, "readiness": null, "canonicalEvidence": null
+        }))
+        .unwrap();
+        let entries = assemble("ws", "tenant", messages::RETIRED_GENERAL_ID, &[], &source).unwrap();
+        let ids: Vec<String> = entries.iter().map(|e| e.id.to_string()).collect();
+        assert_eq!(ids, ["activity:save"]);
+    }
 }
 
 #[cfg(test)]

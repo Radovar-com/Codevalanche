@@ -1152,7 +1152,6 @@
    "Conversation turn conflicts with its durable ledger binding."
   ],
   "desktop/native/rust/codevalanche-conversations/src/projection/entries.rs": [
-   "Agent tool wrote files",
    "Audited agent loop fallback",
    "Codevalanche worked on your request in this project.",
    "No answer was produced.",

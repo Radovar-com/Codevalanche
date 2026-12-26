@@ -8,7 +8,9 @@
 //!
 //! ACP agents are read by the shell from its connection store and handed in
 //! through [`AcpSource`], already projected (the policy that decides whether an
-//! agent is ready lives with the ACP lot).
+//! agent is ready lives with the ACP lot). That source may be asking an agent
+//! again for its models in the background; the answer then says `revalidating`
+//! and the screens read it once more.
 mod contract;
 mod jw;
 mod migration;
@@ -343,7 +345,7 @@ impl Feed {
         let runtime = crate::json_compat::from_host(&self.authority.public_state(&observed_at));
         let agents = match (&self.acp, &owner) {
             (Some(source), Some(root)) => source.read(root),
-            _ => AcpSnapshot { state: "unavailable", rows: Vec::new() },
+            _ => AcpSnapshot { state: "unavailable", refreshing: false, rows: Vec::new() },
         };
         // The owners a person can present models for.
         let mut targets: Vec<(String, String)> = array(snapshot.as_ref().unwrap_or(&Value::Null), "connections")
@@ -447,7 +449,7 @@ impl Feed {
             }));
             out.insert("catalogModels".into(), Value::Array(rows));
         }
-        if pending {
+        if pending || agents.refreshing {
             out.insert("revalidating".into(), json!(true));
         }
         Ok(Value::Object(out))

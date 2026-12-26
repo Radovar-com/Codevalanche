@@ -17,6 +17,7 @@ impl AcpSource for ConfiguredAcpSource {
                 let observed_at = iso(chrono::Utc::now().timestamp_millis());
                 AcpAgents {
                     state: "current",
+                    refreshing: false,
                     rows: stored
                         .iter()
                         .map(|row| project(row, &observed_at))
@@ -25,6 +26,7 @@ impl AcpSource for ConfiguredAcpSource {
             }
             Err(_) => AcpAgents {
                 state: "unavailable",
+                refreshing: false,
                 rows: Vec::new(),
             },
         }

@@ -47,6 +47,8 @@ pub struct AcpRow {
 }
 pub struct AcpSnapshot {
     pub state: &'static str,
+    /// The agents are being asked again for their models: the answer is read once more.
+    pub refreshing: bool,
     pub rows: Vec<AcpRow>,
 }
 pub struct Input<'a> {

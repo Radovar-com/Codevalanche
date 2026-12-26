@@ -110,7 +110,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_AR: CodevalancheLocaleBundle = {
       two: "يومان",
       few: "⁦{count}⁩ أيام",
       many: "⁦{count}⁩ يومًا",
-      other: "⁦{count}⁩ يومًا",
+      other: "⁦{count}⁩ يوم",
     },
     "settings.archive.after.option.custom": "مخصص",
     "settings.archive.custom.label": "أيام عدم النشاط",
@@ -133,7 +133,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_AR: CodevalancheLocaleBundle = {
       two: "لم يكن فيها نشاط محفوظ منذ يومين على الأقل.",
       few: "لم يكن فيها نشاط محفوظ منذ ⁦{count}⁩ أيام على الأقل.",
       many: "لم يكن فيها نشاط محفوظ منذ ⁦{count}⁩ يومًا على الأقل.",
-      other: "لم يكن فيها نشاط محفوظ منذ ⁦{count}⁩ يومًا على الأقل.",
+      other: "لم يكن فيها نشاط محفوظ منذ ⁦{count}⁩ يوم على الأقل.",
     },
     "archive.confirm.projects": {
       zero: "لا تنتمي إلى أي مشروع.",
@@ -149,7 +149,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_AR: CodevalancheLocaleBundle = {
       two: "لم يظل أي عنصر خاملًا ليومين بعد، لذلك لن تتم أرشفة أي شيء الآن.",
       few: "لم يظل أي عنصر خاملًا لمدة ⁦{count}⁩ أيام بعد، لذلك لن تتم أرشفة أي شيء الآن.",
       many: "لم يظل أي عنصر خاملًا لمدة ⁦{count}⁩ يومًا بعد، لذلك لن تتم أرشفة أي شيء الآن.",
-      other: "لم يظل أي عنصر خاملًا لمدة ⁦{count}⁩ يومًا بعد، لذلك لن تتم أرشفة أي شيء الآن.",
+      other: "لم يظل أي عنصر خاملًا لمدة ⁦{count}⁩ يو
     },
     "archive.confirm.reversible": "يمكنك إلغاء أرشفة أي منها من المحادثات المؤرشفة. لا يُحذف أي شيء ولا يُنقل أي ملف.",
     "archive.confirm.confirm": "أرشفتها",

@@ -172,6 +172,18 @@ test("math: $…$, $$…$$, \\(…\\) and \\[…\\]; a price is never math", () 
   assert.equal(code.markdown, "```sh\necho $HOME $PATH\n```\n\nși `$x$` în cod")
 })
 
+// 26 Dec 2026: the time doubled with every marker (26 took 1.3 s, 32 over a minute), and the window froze.
+test("math: a row of list markers beside a formula is read at once, and a fence after markers is still code", () => {
+  const row = "-  ".repeat(28) + "text"
+  const started = performance.now()
+  const read = mathTree(`${row}\n\nformula $x^2$`)
+  assert.ok(performance.now() - started < 1_000, "28 markers took over 5 s")
+  assert.deepEqual(nodesOf(read.tree, "inlineMath").map((node) => (node as { value: string }).value), ["x^2"])
+  for (const markers of ["- ", "-  >  ", "1.\t* ", "> -   + "]) {
+    assert.equal(prepareCodevalancheAssistantMath(`${markers}\`\`\`sh\n$x$\n\`\`\``).hasMath, false, markers)
+  }
+})
+
 function renderStructure(markdown: string, prefix = "cv-m-"): string {
   return renderToStaticMarkup(createElement(ReactMarkdown, {
     remarkPlugins: [remarkGfm, [remarkCodevalancheAssistantStructure, { anchorPrefix: prefix }]],

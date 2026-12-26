@@ -122,8 +122,11 @@ function prepareProse(text: string): { text: string; hasMath: boolean } {
 }
 
 const FENCE_LINE = /^[ \t>]*(`{3,}|~{3,})(.*)$/u
-/** An opening fence may also follow list markers; a closing one never does. */
-const FENCE_OPENING_LINE = /^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+[ \t>]*)*(`{3,}|~{3,})(.*)$/u
+/**
+ * An opening fence may also follow list markers; a closing one never does. The space after a marker is one
+ * character and then any more: two ways to read the same spaces doubled the time with every marker of a row.
+ */
+const FENCE_OPENING_LINE = /^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t][ \t>]*)*(`{3,}|~{3,})(.*)$/u
 
 /**
  * The markdown remark-math should read, and whether it holds math at all.

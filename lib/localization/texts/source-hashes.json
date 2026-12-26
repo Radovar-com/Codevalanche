@@ -2918,6 +2918,7 @@
   "settings.language.resolved.systemUnsupported": "2baf0293",
   "settings.language.resolved.explicit": "9ad15ae0",
   "settings.language.resolved.explicitFallback": "61100539",
+  "settings.language.machineTranslated": "260d26d6",
   "settings.timeFormat.label": "b4e187ea",
   "settings.timeFormat.option.system": "03d85a59",
   "settings.timeFormat.option.12h": "094c0513",

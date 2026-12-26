@@ -1,5 +1,6 @@
 import { hasCodevalancheLocaleBundle } from "./codevalancheLocaleBundleRegistry.ts"
 import {
+  CODEVALANCHE_DEFAULT_UI_LOCALE,
   CODEVALANCHE_UI_LOCALE_SYSTEM,
   CODEVALANCHE_UI_LOCALE_TAGS,
   getCodevalancheLocaleDefinition,
@@ -22,7 +23,7 @@ import {
  *
  * ORDER IS PART OF THE CONTRACT. "System language" is always first, because it
  * is the only entry that is a policy rather than a language and a user
- * scanning for it should never have to hunt through eighteen names. Everything
+ * scanning for it should never have to hunt through the names. Everything
  * after it is sorted by the name AS DISPLAYED IN THE CURRENT INTERFACE
  * LANGUAGE, with that language's own collation — which means the order changes
  * when the interface language changes. Korean sits eleventh in English and
@@ -119,6 +120,17 @@ export function describeCodevalancheUiLocaleResolution(
   resolution: CodevalancheUiLocaleResolution,
   translator: CodevalancheTranslator,
   nameForeignLanguage: CodevalancheLanguageNamer = describeCodevalancheForeignLanguage,
+): string {
+  const sentence = describeResolvedLanguage(resolution, translator, nameForeignLanguage)
+  // Every language but English comes from machine translation (docs/LANGUAGES.md), and the reader is told so.
+  if (resolution.resolvedLocale === CODEVALANCHE_DEFAULT_UI_LOCALE) return sentence
+  return `${sentence} ${translator.t("settings.language.machineTranslated")}`
+}
+
+function describeResolvedLanguage(
+  resolution: CodevalancheUiLocaleResolution,
+  translator: CodevalancheTranslator,
+  nameForeignLanguage: CodevalancheLanguageNamer,
 ): string {
   const formattingLocale = resolveCodevalancheFormattingLocale(translator.locale)
   const named = (tag: CodevalancheUiLocaleTag) => nameCodevalancheUiLocale(tag, translator)

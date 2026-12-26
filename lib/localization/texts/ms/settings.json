@@ -2672,6 +2672,7 @@
   "settings.language.resolved.systemUnsupported": "Bahasa sistem: {language} — menggunakan {resolved}.",
   "settings.language.resolved.explicit": "{language} diterjemahkan sepenuhnya.",
   "settings.language.resolved.explicitFallback": "{language} belum diterjemahkan, jadi Codevalanche menunjukkan {fallback}.",
+  "settings.language.machineTranslated": "Diterjemahkan secara automatik. Anda boleh membetulkannya di GitHub.",
   "settings.timeFormat.label": "Format masa",
   "settings.timeFormat.option.system": "Lalai sistem",
   "settings.timeFormat.option.12h": "12 jam",

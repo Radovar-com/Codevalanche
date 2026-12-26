@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "Wika ng system: {language} — gamit ang {resolved}.",
   "settings.language.resolved.explicit": "Ganap na naisalin ang {language}.",
   "settings.language.resolved.explicitFallback": "Hindi pa naisasalin ang {language}, kaya {fallback} ang ipinapakita ng Codevalanche.",
+  "settings.language.machineTranslated": "Awtomatikong isinalin. Maaari mo itong itama sa GitHub.",
   "settings.timeFormat.label": "Format ng oras",
   "settings.timeFormat.option.system": "Default ng system",
   "settings.timeFormat.option.12h": "12-oras",

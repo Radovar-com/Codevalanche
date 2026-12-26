@@ -1,2 +1,2 @@
 // Written by texts.mjs build from texts/languages.json.
-&["system", "ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"]
+&["system", "am", "ar", "az", "bg", "bn", "cs", "da", "de", "el", "en", "es", "es-419", "fa", "fi", "fil", "fr", "gu", "ha", "he", "hi", "hr", "hu", "id", "ig", "it", "ja", "jv", "kk", "km", "kn", "ko", "mg", "ml", "mr", "ms", "my", "nb", "ne", "nl", "om", "or", "pa", "pl", "ps", "pt-BR", "pt-PT", "ro", "ru", "sd", "si", "sk", "sr", "sv", "sw", "ta", "te", "th", "tr", "uk", "ur", "uz", "vi", "yo", "zh-Hans", "zh-Hant", "zu"]

@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "Afaan siisteemii: {language} — {resolved} fayyadamaa jira.",
   "settings.language.resolved.explicit": "{language} guutummaatti hiikameera.",
   "settings.language.resolved.explicitFallback": "{language} ammatti hin hiikamne, kanaaf Codevalanche {fallback} agarsiisaa jira.",
+  "settings.language.machineTranslated": "Ofumaan hiikame. GitHub irratti sirreessuu dandeessa.",
   "settings.timeFormat.label": "Akkaataa yeroo",
   "settings.timeFormat.option.system": "Durtii siisteemii",
   "settings.timeFormat.option.12h": "Sa'aatii 12",

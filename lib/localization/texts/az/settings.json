@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "Sistem dili: {language} — {resolved} istifadə edilir.",
   "settings.language.resolved.explicit": "{language} dili tam tərcümə edilib.",
   "settings.language.resolved.explicitFallback": "{language} dili hələ tərcümə edilməyib, ona görə Codevalanche {fallback} dilini göstərir.",
+  "settings.language.machineTranslated": "Avtomatik tərcümə olunub. GitHub-da düzəliş edə bilərsiniz.",
   "settings.timeFormat.label": "Vaxt formatı",
   "settings.timeFormat.option.system": "Sistem standartı",
   "settings.timeFormat.option.12h": "12 saatlıq",

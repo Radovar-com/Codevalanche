@@ -2672,6 +2672,7 @@
   "settings.language.resolved.systemUnsupported": "系統語言：{language} — 使用 {resolved}。",
   "settings.language.resolved.explicit": "{language} 已提供完整翻譯。",
   "settings.language.resolved.explicitFallback": "{language} 尚未翻譯，因此 Codevalanche 目前顯示 {fallback}。",
+  "settings.language.machineTranslated": "由機器自動翻譯。你可以在 GitHub 上更正。",
   "settings.timeFormat.label": "時間格式",
   "settings.timeFormat.option.system": "系統預設",
   "settings.timeFormat.option.12h": "12 小時制",

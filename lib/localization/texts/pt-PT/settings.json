@@ -2722,6 +2722,7 @@
   "settings.language.resolved.systemUnsupported": "Idioma do sistema: {language} — a utilizar {resolved}.",
   "settings.language.resolved.explicit": "{language} está totalmente traduzido.",
   "settings.language.resolved.explicitFallback": "{language} ainda não está traduzido, por isso o Codevalanche está a mostrar {fallback}.",
+  "settings.language.machineTranslated": "Tradução automática. Pode corrigi-la no GitHub.",
   "settings.timeFormat.label": "Formato da hora",
   "settings.timeFormat.option.system": "Predefinição do sistema",
   "settings.timeFormat.option.12h": "12 horas",

@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "Järjestelmän kieli: {language} — käytössä {resolved}.",
   "settings.language.resolved.explicit": "Käännös on valmis: {language}.",
   "settings.language.resolved.explicitFallback": "Kieltä {language} ei ole vielä käännetty, joten Codevalanche näyttää kielen {fallback}.",
+  "settings.language.machineTranslated": "Käännetty automaattisesti. Voit korjata käännöstä GitHubissa.",
   "settings.timeFormat.label": "Ajan muoto",
   "settings.timeFormat.option.system": "Järjestelmän oletus",
   "settings.timeFormat.option.12h": "12 tunnin",

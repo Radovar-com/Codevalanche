@@ -2672,6 +2672,7 @@
   "settings.language.resolved.systemUnsupported": "Asụsụ sistemụ: {language} — na-eji {resolved}.",
   "settings.language.resolved.explicit": "A sụgharịala {language} kpam kpam.",
   "settings.language.resolved.explicitFallback": "A sụgharịbeghị {language}, ya mere Codevalanche na-egosi {fallback}.",
+  "settings.language.machineTranslated": "Atụgharịrị ya na-akpaghị aka. Ị nwere ike idozi ya na GitHub.",
   "settings.timeFormat.label": "Ụdị oge",
   "settings.timeFormat.option.system": "Ndabara sistemụ",
   "settings.timeFormat.option.12h": "Awa 12",

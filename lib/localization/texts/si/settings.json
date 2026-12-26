@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "පද්ධති භාෂාව: {language} — {resolved} භාවිත කරමින්.",
   "settings.language.resolved.explicit": "{language} සම්පූර්ණයෙන් පරිවර්තනය කර ඇත.",
   "settings.language.resolved.explicitFallback": "{language} තවම පරිවර්තනය කර නැති බැවින් Codevalanche {fallback} පෙන්වයි.",
+  "settings.language.machineTranslated": "ස්වයංක්‍රීයව පරිවර්තනය කර ඇත. ඔබට එය GitHub හි නිවැරදි කළ හැකිය.",
   "settings.timeFormat.label": "වේලා ආකෘතිය",
   "settings.timeFormat.option.system": "පද්ධති පෙරනිමිය",
   "settings.timeFormat.option.12h": "පැය 12",

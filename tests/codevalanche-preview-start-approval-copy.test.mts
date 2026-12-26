@@ -103,6 +103,8 @@ test("the new copy exists, translated, in every Studio bundle", async () => {
   }
   for (const [file, messages] of bundles) for (const key of keys) {
     assert.ok(typeof messages[key] === "string" && messages[key].trim(), `${file}: ${key}`)
+    // Filipino keeps this technical name in English.
+    if (file === "filStudio" && key === "studio.runCard.approval.scopePreviewStart") continue
     if (file !== "enStudio") assert.notEqual(messages[key], english![key], `${file}: ${key} is still English`)
   }
 })

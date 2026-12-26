@@ -1,4 +1,11 @@
 {
+  "am": {
+    "chooseFolder": "አቃፊ ይምረጡ",
+    "addFolder": "አቃፊ ይጨምሩ",
+    "addFiles": "ፎቶዎችንና ፋይሎችን ይጨምሩ",
+    "supportedFiles": "የሚደገፉ ፋይሎች",
+    "allFiles": "ሁሉም ፋይሎች"
+  },
   "ar": {
     "chooseFolder": "اختيار مجلد",
     "addFolder": "إضافة مجلد",
@@ -6,12 +13,54 @@
     "supportedFiles": "الملفات المدعومة",
     "allFiles": "كل الملفات"
   },
+  "az": {
+    "chooseFolder": "Qovluq seçin",
+    "addFolder": "Qovluq əlavə edin",
+    "addFiles": "Fotolar və fayllar əlavə edin",
+    "supportedFiles": "Dəstəklənən fayllar",
+    "allFiles": "Bütün fayllar"
+  },
+  "bg": {
+    "chooseFolder": "Избиране на папка",
+    "addFolder": "Добавяне на папка",
+    "addFiles": "Добавяне на снимки и файлове",
+    "supportedFiles": "Поддържани файлове",
+    "allFiles": "Всички файлове"
+  },
+  "bn": {
+    "chooseFolder": "একটি ফোল্ডার বেছে নিন",
+    "addFolder": "ফোল্ডার যোগ করুন",
+    "addFiles": "ছবি ও ফাইল যোগ করুন",
+    "supportedFiles": "সমর্থিত ফাইল",
+    "allFiles": "সব ফাইল"
+  },
+  "cs": {
+    "chooseFolder": "Vybrat složku",
+    "addFolder": "Přidat složku",
+    "addFiles": "Přidat fotky a soubory",
+    "supportedFiles": "Podporované soubory",
+    "allFiles": "Všechny soubory"
+  },
+  "da": {
+    "chooseFolder": "Vælg en mappe",
+    "addFolder": "Tilføj mappe",
+    "addFiles": "Tilføj billeder og filer",
+    "supportedFiles": "Understøttede filer",
+    "allFiles": "Alle filer"
+  },
   "de": {
     "chooseFolder": "Ordner auswählen",
     "addFolder": "Ordner hinzufügen",
     "addFiles": "Fotos & Dateien hinzufügen",
     "supportedFiles": "Unterstützte Dateien",
     "allFiles": "Alle Dateien"
+  },
+  "el": {
+    "chooseFolder": "Επιλογή φακέλου",
+    "addFolder": "Προσθήκη φακέλου",
+    "addFiles": "Προσθήκη φωτογραφιών και αρχείων",
+    "supportedFiles": "Υποστηριζόμενα αρχεία",
+    "allFiles": "Όλα τα αρχεία"
   },
   "en": {
     "chooseFolder": "Choose a folder",
@@ -27,12 +76,61 @@
     "supportedFiles": "Archivos compatibles",
     "allFiles": "Todos los archivos"
   },
+  "es-419": {
+    "chooseFolder": "Elegir una carpeta",
+    "addFolder": "Agregar carpeta",
+    "addFiles": "Agregar fotos y archivos",
+    "supportedFiles": "Archivos compatibles",
+    "allFiles": "Todos los archivos"
+  },
+  "fa": {
+    "chooseFolder": "انتخاب پوشه",
+    "addFolder": "افزودن پوشه",
+    "addFiles": "افزودن عکس و فایل",
+    "supportedFiles": "فایل‌های پشتیبانی‌شده",
+    "allFiles": "همهٔ فایل‌ها"
+  },
+  "fi": {
+    "chooseFolder": "Valitse kansio",
+    "addFolder": "Lisää kansio",
+    "addFiles": "Lisää kuvia ja tiedostoja",
+    "supportedFiles": "Tuetut tiedostot",
+    "allFiles": "Kaikki tiedostot"
+  },
+  "fil": {
+    "chooseFolder": "Pumili ng folder",
+    "addFolder": "Magdagdag ng folder",
+    "addFiles": "Magdagdag ng mga photo at file",
+    "supportedFiles": "Mga sinusuportahang file",
+    "allFiles": "Lahat ng file"
+  },
   "fr": {
     "chooseFolder": "Choisir un dossier",
     "addFolder": "Ajouter un dossier",
     "addFiles": "Ajouter des photos et des fichiers",
     "supportedFiles": "Fichiers pris en charge",
     "allFiles": "Tous les fichiers"
+  },
+  "gu": {
+    "chooseFolder": "ફોલ્ડર પસંદ કરો",
+    "addFolder": "ફોલ્ડર ઉમેરો",
+    "addFiles": "ફોટા અને ફાઇલો ઉમેરો",
+    "supportedFiles": "સમર્થિત ફાઇલો",
+    "allFiles": "બધી ફાઇલો"
+  },
+  "ha": {
+    "chooseFolder": "Zaɓi jaka",
+    "addFolder": "Ƙara jaka",
+    "addFiles": "Ƙara hotuna da fayiloli",
+    "supportedFiles": "Fayilolin da ake tallafawa",
+    "allFiles": "Duk fayiloli"
+  },
+  "he": {
+    "chooseFolder": "בחירת תיקייה",
+    "addFolder": "הוספת תיקייה",
+    "addFiles": "הוספת תמונות וקבצים",
+    "supportedFiles": "קבצים נתמכים",
+    "allFiles": "כל הקבצים"
   },
   "hi": {
     "chooseFolder": "फ़ोल्डर चुनें",
@@ -41,12 +139,33 @@
     "supportedFiles": "समर्थित फ़ाइलें",
     "allFiles": "सभी फ़ाइलें"
   },
+  "hr": {
+    "chooseFolder": "Odaberi mapu",
+    "addFolder": "Dodaj mapu",
+    "addFiles": "Dodaj fotografije i datoteke",
+    "supportedFiles": "Podržane datoteke",
+    "allFiles": "Sve datoteke"
+  },
+  "hu": {
+    "chooseFolder": "Mappa kiválasztása",
+    "addFolder": "Mappa hozzáadása",
+    "addFiles": "Fotók és fájlok hozzáadása",
+    "supportedFiles": "Támogatott fájlok",
+    "allFiles": "Minden fájl"
+  },
   "id": {
     "chooseFolder": "Pilih folder",
     "addFolder": "Tambah folder",
     "addFiles": "Tambah foto & file",
     "supportedFiles": "File yang didukung",
     "allFiles": "Semua file"
+  },
+  "ig": {
+    "chooseFolder": "Họrọ folda",
+    "addFolder": "Tinye folda",
+    "addFiles": "Tinye foto na faịlụ",
+    "supportedFiles": "Faịlụ a na-akwado",
+    "allFiles": "Faịlụ niile"
   },
   "it": {
     "chooseFolder": "Scegli una cartella",
@@ -62,6 +181,34 @@
     "supportedFiles": "対応ファイル",
     "allFiles": "すべてのファイル"
   },
+  "jv": {
+    "chooseFolder": "Pilih folder",
+    "addFolder": "Tambahake folder",
+    "addFiles": "Tambahake foto & file",
+    "supportedFiles": "File sing didhukung",
+    "allFiles": "Kabeh file"
+  },
+  "kk": {
+    "chooseFolder": "Буманы таңдау",
+    "addFolder": "Бума қосу",
+    "addFiles": "Фото мен файл қосу",
+    "supportedFiles": "Қолдау көрсетілетін файлдар",
+    "allFiles": "Барлық файл"
+  },
+  "km": {
+    "chooseFolder": "ជ្រើសរើសថត",
+    "addFolder": "បន្ថែមថត",
+    "addFiles": "បន្ថែមរូបថត និងឯកសារ",
+    "supportedFiles": "ឯកសារដែលគាំទ្រ",
+    "allFiles": "ឯកសារទាំងអស់"
+  },
+  "kn": {
+    "chooseFolder": "ಫೋಲ್ಡರ್ ಆಯ್ಕೆಮಾಡಿ",
+    "addFolder": "ಫೋಲ್ಡರ್ ಸೇರಿಸಿ",
+    "addFiles": "ಫೋಟೋಗಳು ಮತ್ತು ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ",
+    "supportedFiles": "ಬೆಂಬಲಿತ ಫೈಲ್‌ಗಳು",
+    "allFiles": "ಎಲ್ಲಾ ಫೈಲ್‌ಗಳು"
+  },
   "ko": {
     "chooseFolder": "폴더 선택",
     "addFolder": "폴더 추가",
@@ -69,12 +216,110 @@
     "supportedFiles": "지원되는 파일",
     "allFiles": "모든 파일"
   },
+  "mg": {
+    "chooseFolder": "Safidio lahatahiry",
+    "addFolder": "Ampio lahatahiry",
+    "addFiles": "Ampio sary sy rakitra",
+    "supportedFiles": "Rakitra tohanana",
+    "allFiles": "Rakitra rehetra"
+  },
+  "ml": {
+    "chooseFolder": "ഒരു ഫോൾഡർ തിരഞ്ഞെടുക്കുക",
+    "addFolder": "ഫോൾഡർ ചേർക്കുക",
+    "addFiles": "ഫോട്ടോകളും ഫയലുകളും ചേർക്കുക",
+    "supportedFiles": "പിന്തുണയ്ക്കുന്ന ഫയലുകൾ",
+    "allFiles": "എല്ലാ ഫയലുകളും"
+  },
+  "mr": {
+    "chooseFolder": "फोल्डर निवडा",
+    "addFolder": "फोल्डर जोडा",
+    "addFiles": "फोटो आणि फाइल्स जोडा",
+    "supportedFiles": "समर्थित फाइल्स",
+    "allFiles": "सर्व फाइल्स"
+  },
+  "ms": {
+    "chooseFolder": "Pilih folder",
+    "addFolder": "Tambah folder",
+    "addFiles": "Tambah foto dan fail",
+    "supportedFiles": "Fail yang disokong",
+    "allFiles": "Semua fail"
+  },
+  "my": {
+    "chooseFolder": "ဖိုင်တွဲ ရွေးရန်",
+    "addFolder": "ဖိုင်တွဲ ထည့်ရန်",
+    "addFiles": "ဓာတ်ပုံများနှင့် ဖိုင်များ ထည့်ရန်",
+    "supportedFiles": "ပံ့ပိုးထားသော ဖိုင်များ",
+    "allFiles": "ဖိုင်အားလုံး"
+  },
+  "nb": {
+    "chooseFolder": "Velg en mappe",
+    "addFolder": "Legg til mappe",
+    "addFiles": "Legg til bilder og filer",
+    "supportedFiles": "Støttede filer",
+    "allFiles": "Alle filer"
+  },
+  "ne": {
+    "chooseFolder": "फोल्डर रोज्नुहोस्",
+    "addFolder": "फोल्डर थप्नुहोस्",
+    "addFiles": "फोटो र फाइल थप्नुहोस्",
+    "supportedFiles": "समर्थित फाइल",
+    "allFiles": "सबै फाइल"
+  },
+  "nl": {
+    "chooseFolder": "Een map kiezen",
+    "addFolder": "Map toevoegen",
+    "addFiles": "Foto's en bestanden toevoegen",
+    "supportedFiles": "Ondersteunde bestanden",
+    "allFiles": "Alle bestanden"
+  },
+  "om": {
+    "chooseFolder": "Fooldarii filadhu",
+    "addFolder": "Fooldarii dabali",
+    "addFiles": "Suuraawwanii fi faayiliiwwan dabali",
+    "supportedFiles": "Faayiliiwwan deeggaraman",
+    "allFiles": "Faayiliiwwan hunda"
+  },
+  "or": {
+    "chooseFolder": "ଏକ ଫୋଲ୍ଡର ବାଛନ୍ତୁ",
+    "addFolder": "ଫୋଲ୍ଡର ଯୋଡ଼ନ୍ତୁ",
+    "addFiles": "ଫଟୋ ଓ ଫାଇଲ୍ ଯୋଡ଼ନ୍ତୁ",
+    "supportedFiles": "ସମର୍ଥିତ ଫାଇଲ୍",
+    "allFiles": "ସମସ୍ତ ଫାଇଲ୍"
+  },
+  "pa": {
+    "chooseFolder": "ਫੋਲਡਰ ਚੁਣੋ",
+    "addFolder": "ਫੋਲਡਰ ਜੋੜੋ",
+    "addFiles": "ਫੋਟੋਆਂ ਅਤੇ ਫਾਈਲਾਂ ਜੋੜੋ",
+    "supportedFiles": "ਸਮਰਥਿਤ ਫਾਈਲਾਂ",
+    "allFiles": "ਸਾਰੀਆਂ ਫਾਈਲਾਂ"
+  },
+  "pl": {
+    "chooseFolder": "Wybierz folder",
+    "addFolder": "Dodaj folder",
+    "addFiles": "Dodaj zdjęcia i pliki",
+    "supportedFiles": "Obsługiwane pliki",
+    "allFiles": "Wszystkie pliki"
+  },
+  "ps": {
+    "chooseFolder": "فولډر وټاکئ",
+    "addFolder": "فولډر ورزیات کړئ",
+    "addFiles": "انځورونه او فایلونه ورزیات کړئ",
+    "supportedFiles": "ملاتړ شوي فایلونه",
+    "allFiles": "ټول فایلونه"
+  },
   "pt-BR": {
     "chooseFolder": "Escolher uma pasta",
     "addFolder": "Adicionar pasta",
     "addFiles": "Adicionar fotos e arquivos",
     "supportedFiles": "Arquivos compatíveis",
     "allFiles": "Todos os arquivos"
+  },
+  "pt-PT": {
+    "chooseFolder": "Escolher uma pasta",
+    "addFolder": "Adicionar pasta",
+    "addFiles": "Adicionar fotografias e ficheiros",
+    "supportedFiles": "Ficheiros suportados",
+    "allFiles": "Todos os ficheiros"
   },
   "ro": {
     "chooseFolder": "Alege un folder",
@@ -90,12 +335,68 @@
     "supportedFiles": "Поддерживаемые файлы",
     "allFiles": "Все файлы"
   },
+  "sd": {
+    "chooseFolder": "فولڊر چونڊيو",
+    "addFolder": "فولڊر شامل ڪريو",
+    "addFiles": "تصويرون ۽ فائلون شامل ڪريو",
+    "supportedFiles": "سپورٽ ٿيل فائلون",
+    "allFiles": "سڀ فائلون"
+  },
+  "si": {
+    "chooseFolder": "ෆෝල්ඩරයක් තෝරන්න",
+    "addFolder": "ෆෝල්ඩරය එක් කරන්න",
+    "addFiles": "ඡායාරූප සහ ගොනු එක් කරන්න",
+    "supportedFiles": "සහාය දක්වන ගොනු",
+    "allFiles": "සියලු ගොනු"
+  },
+  "sk": {
+    "chooseFolder": "Vybrať priečinok",
+    "addFolder": "Pridať priečinok",
+    "addFiles": "Pridať fotky a súbory",
+    "supportedFiles": "Podporované súbory",
+    "allFiles": "Všetky súbory"
+  },
+  "sr": {
+    "chooseFolder": "Изабери фасциклу",
+    "addFolder": "Додај фасциклу",
+    "addFiles": "Додај фотографије и датотеке",
+    "supportedFiles": "Подржане датотеке",
+    "allFiles": "Све датотеке"
+  },
+  "sv": {
+    "chooseFolder": "Välj en mapp",
+    "addFolder": "Lägg till mapp",
+    "addFiles": "Lägg till foton och filer",
+    "supportedFiles": "Filer som stöds",
+    "allFiles": "Alla filer"
+  },
+  "sw": {
+    "chooseFolder": "Chagua folda",
+    "addFolder": "Ongeza folda",
+    "addFiles": "Ongeza picha na faili",
+    "supportedFiles": "Faili zinazotumika",
+    "allFiles": "Faili zote"
+  },
   "ta": {
     "chooseFolder": "கோப்புறையைத் தேர்ந்தெடுக்கவும்",
     "addFolder": "கோப்புறையைச் சேர்க்கவும்",
     "addFiles": "படங்களையும் கோப்புகளையும் சேர்க்கவும்",
     "supportedFiles": "ஆதரிக்கப்படும் கோப்புகள்",
     "allFiles": "எல்லாக் கோப்புகளும்"
+  },
+  "te": {
+    "chooseFolder": "ఫోల్డర్‌ను ఎంచుకోండి",
+    "addFolder": "ఫోల్డర్‌ను జోడించండి",
+    "addFiles": "ఫోటోలు, ఫైల్‌లను జోడించండి",
+    "supportedFiles": "మద్దతు ఉన్న ఫైల్‌లు",
+    "allFiles": "అన్ని ఫైల్‌లు"
+  },
+  "th": {
+    "chooseFolder": "เลือกโฟลเดอร์",
+    "addFolder": "เพิ่มโฟลเดอร์",
+    "addFiles": "เพิ่มรูปภาพและไฟล์",
+    "supportedFiles": "ไฟล์ที่รองรับ",
+    "allFiles": "ไฟล์ทั้งหมด"
   },
   "tr": {
     "chooseFolder": "Klasör seç",
@@ -104,12 +405,40 @@
     "supportedFiles": "Desteklenen dosyalar",
     "allFiles": "Tüm dosyalar"
   },
+  "uk": {
+    "chooseFolder": "Вибрати папку",
+    "addFolder": "Додати папку",
+    "addFiles": "Додати фото й файли",
+    "supportedFiles": "Підтримувані файли",
+    "allFiles": "Усі файли"
+  },
+  "ur": {
+    "chooseFolder": "فولڈر منتخب کریں",
+    "addFolder": "فولڈر شامل کریں",
+    "addFiles": "تصاویر اور فائلیں شامل کریں",
+    "supportedFiles": "حمایت یافتہ فائلیں",
+    "allFiles": "تمام فائلیں"
+  },
+  "uz": {
+    "chooseFolder": "Jild tanlash",
+    "addFolder": "Jild qoʻshish",
+    "addFiles": "Rasm va fayl qoʻshish",
+    "supportedFiles": "Qoʻllab-quvvatlanadigan fayllar",
+    "allFiles": "Barcha fayllar"
+  },
   "vi": {
     "chooseFolder": "Chọn thư mục",
     "addFolder": "Thêm thư mục",
     "addFiles": "Thêm ảnh & tệp",
     "supportedFiles": "Tệp được hỗ trợ",
     "allFiles": "Tất cả tệp"
+  },
+  "yo": {
+    "chooseFolder": "Yan fódà",
+    "addFolder": "Fi fódà kún un",
+    "addFiles": "Fi àwọn fọ́tò àti fáìlì kún un",
+    "supportedFiles": "Àwọn fáìlì tí a tì lẹ́yìn",
+    "allFiles": "Gbogbo fáìlì"
   },
   "zh-Hans": {
     "chooseFolder": "选择文件夹",
@@ -124,5 +453,12 @@
     "addFiles": "新增照片與檔案",
     "supportedFiles": "支援的檔案",
     "allFiles": "所有檔案"
+  },
+  "zu": {
+    "chooseFolder": "Khetha ifolda",
+    "addFolder": "Engeza ifolda",
+    "addFiles": "Engeza izithombe namafayela",
+    "supportedFiles": "Amafayela asekelwayo",
+    "allFiles": "Wonke amafayela"
   }
 }

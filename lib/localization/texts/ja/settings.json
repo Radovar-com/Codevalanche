@@ -2672,6 +2672,7 @@
   "settings.language.resolved.systemUnsupported": "システム言語：{language} — {resolved}を使用します。",
   "settings.language.resolved.explicit": "{language}は完全に翻訳されています。",
   "settings.language.resolved.explicitFallback": "{language}はまだ翻訳されていないため、Codevalanche では{fallback}を表示しています。",
+  "settings.language.machineTranslated": "自動翻訳です。GitHub で修正できます。",
   "settings.timeFormat.label": "時刻形式",
   "settings.timeFormat.option.system": "システムの既定値",
   "settings.timeFormat.option.12h": "12時間制",

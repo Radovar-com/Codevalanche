@@ -60,7 +60,7 @@ pub fn payload(tag: &str, event: &str, hide_names: bool, project_name: &str) -> 
     if hide_names || name.trim().is_empty() {
         return Some((title, bounded(&body, BODY_MAX)));
     }
-    let said = format!("{}. {body}", title.trim_end_matches(['.', '。', '।']));
+    let said = format!("{}. {body}", title.trim_end_matches(['.', '。', '।', '۔', '።', '။', '។']));
     Some((name.trim().to_owned(), bounded(&said, BODY_MAX)))
 }
 

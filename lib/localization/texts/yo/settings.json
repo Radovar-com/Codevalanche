@@ -2672,6 +2672,7 @@
   "settings.language.resolved.systemUnsupported": "Èdè ètò ẹ̀rọ: {language} — a ń lo {resolved}.",
   "settings.language.resolved.explicit": "A ti túmọ̀ {language} tán pátápátá.",
   "settings.language.resolved.explicitFallback": "A kò tíì túmọ̀ {language}, nítorí náà Codevalanche ń fi {fallback} hàn.",
+  "settings.language.machineTranslated": "A túmọ̀ rẹ̀ láìfọwọ́yí. O lè ṣàtúnṣe rẹ̀ lórí GitHub.",
   "settings.timeFormat.label": "Ọ̀nà kíka àkókò",
   "settings.timeFormat.option.system": "Àìyípadà ètò ẹ̀rọ",
   "settings.timeFormat.option.12h": "Wákàtí 12",

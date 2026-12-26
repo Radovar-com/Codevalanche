@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "சிஸ்டம் மொழி: {language} — {resolved} பயன்படுத்தப்படுகிறது.",
   "settings.language.resolved.explicit": "{language} முழுமையாக மொழிபெயர்க்கப்பட்டுள்ளது.",
   "settings.language.resolved.explicitFallback": "{language} இன்னும் மொழிபெயர்க்கப்படவில்லை; எனவே Codevalanche {fallback} மொழியில் காட்டுகிறது.",
+  "settings.language.machineTranslated": "தானாக மொழிபெயர்க்கப்பட்டது. இதை GitHub-இல் திருத்தலாம்.",
   "settings.timeFormat.label": "நேர வடிவம்",
   "settings.timeFormat.option.system": "சிஸ்டம் இயல்புநிலை",
   "settings.timeFormat.option.12h": "12 மணிநேரம்",

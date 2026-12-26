@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "የሥርዓት ቋንቋ፦ {language} — {resolved}ን በመጠቀም ላይ።",
   "settings.language.resolved.explicit": "{language} ሙሉ በሙሉ ተተርጉሟል።",
   "settings.language.resolved.explicitFallback": "{language} ገና ስላልተተረጎመ Codevalanche {fallback}ን እያሳየ ነው።",
+  "settings.language.machineTranslated": "በራስ-ሰር የተተረጎመ ነው። በGitHub ላይ ማረም ይችላሉ።",
   "settings.timeFormat.label": "የጊዜ ቅርጸት",
   "settings.timeFormat.option.system": "የሥርዓት ነባሪ",
   "settings.timeFormat.option.12h": "12-ሰዓት",

@@ -2797,6 +2797,7 @@
   "settings.language.resolved.systemUnsupported": "لغة النظام: ⁦{language}⁩ — تُستخدم ⁦{resolved}⁩.",
   "settings.language.resolved.explicit": "⁦{language}⁩ مترجمة بالكامل.",
   "settings.language.resolved.explicitFallback": "⁦{language}⁩ غير مترجمة بعد، لذلك يعرض ⁦Codevalanche⁩ ⁦{fallback}⁩.",
+  "settings.language.machineTranslated": "تُرجمت الواجهة آليًا. يمكنك تصحيحها على GitHub.",
   "settings.timeFormat.label": "تنسيق الوقت",
   "settings.timeFormat.option.system": "حسب النظام",
   "settings.timeFormat.option.12h": "12 ساعة",

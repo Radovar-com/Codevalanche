@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "सिस्टम की भाषा: {language} — {resolved} का उपयोग हो रहा है।",
   "settings.language.resolved.explicit": "{language} का पूरा अनुवाद उपलब्ध है।",
   "settings.language.resolved.explicitFallback": "{language} का अनुवाद अभी उपलब्ध नहीं है, इसलिए Codevalanche {fallback} दिखा रहा है।",
+  "settings.language.machineTranslated": "अपने आप अनुवादित। आप इसे GitHub पर सुधार सकते हैं।",
   "settings.timeFormat.label": "समय का फ़ॉर्मेट",
   "settings.timeFormat.option.system": "सिस्टम डिफ़ॉल्ट",
   "settings.timeFormat.option.12h": "12 घंटे",

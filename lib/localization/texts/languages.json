@@ -62,8 +62,7 @@
       "endonym": "አማርኛ",
       "direction": "ltr",
       "script": "ethiopic",
-      "formattingLocale": "am",
-      "draft": true
+      "formattingLocale": "am"
     },
     {
       "tag": "ar",
@@ -79,8 +78,7 @@
       "endonym": "Azərbaycan",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "az",
-      "draft": true
+      "formattingLocale": "az"
     },
     {
       "tag": "bg",
@@ -88,8 +86,7 @@
       "endonym": "Български",
       "direction": "ltr",
       "script": "cyrillic",
-      "formattingLocale": "bg",
-      "draft": true
+      "formattingLocale": "bg"
     },
     {
       "tag": "bn",
@@ -97,8 +94,7 @@
       "endonym": "বাংলা",
       "direction": "ltr",
       "script": "bengali",
-      "formattingLocale": "bn",
-      "draft": true
+      "formattingLocale": "bn"
     },
     {
       "tag": "cs",
@@ -106,8 +102,7 @@
       "endonym": "Čeština",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "cs",
-      "draft": true
+      "formattingLocale": "cs"
     },
     {
       "tag": "da",
@@ -115,8 +110,7 @@
       "endonym": "Dansk",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "da",
-      "draft": true
+      "formattingLocale": "da"
     },
     {
       "tag": "de",
@@ -132,8 +126,7 @@
       "endonym": "Ελληνικά",
       "direction": "ltr",
       "script": "greek",
-      "formattingLocale": "el",
-      "draft": true
+      "formattingLocale": "el"
     },
     {
       "tag": "en",
@@ -180,8 +173,7 @@
         "es-UY",
         "es-PR",
         "es-US"
-      ],
-      "draft": true
+      ]
     },
     {
       "tag": "fa",
@@ -189,8 +181,7 @@
       "endonym": "فارسی",
       "direction": "rtl",
       "script": "arabic",
-      "formattingLocale": "fa",
-      "draft": true
+      "formattingLocale": "fa"
     },
     {
       "tag": "fi",
@@ -198,8 +189,7 @@
       "endonym": "Suomi",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "fi",
-      "draft": true
+      "formattingLocale": "fi"
     },
     {
       "tag": "fil",
@@ -211,8 +201,7 @@
       "match": [
         "fil",
         "tl"
-      ],
-      "draft": true
+      ]
     },
     {
       "tag": "fr",
@@ -228,8 +217,7 @@
       "endonym": "ગુજરાતી",
       "direction": "ltr",
       "script": "gujarati",
-      "formattingLocale": "gu",
-      "draft": true
+      "formattingLocale": "gu"
     },
     {
       "tag": "ha",
@@ -237,8 +225,7 @@
       "endonym": "Hausa",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "ha",
-      "draft": true
+      "formattingLocale": "ha"
     },
     {
       "tag": "he",
@@ -250,8 +237,7 @@
       "match": [
         "he",
         "iw"
-      ],
-      "draft": true
+      ]
     },
     {
       "tag": "hi",
@@ -267,8 +253,7 @@
       "endonym": "Hrvatski",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "hr",
-      "draft": true
+      "formattingLocale": "hr"
     },
     {
       "tag": "hu",
@@ -276,8 +261,7 @@
       "endonym": "Magyar",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "hu",
-      "draft": true
+      "formattingLocale": "hu"
     },
     {
       "tag": "id",
@@ -297,8 +281,7 @@
       "endonym": "Igbo",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "ig",
-      "draft": true
+      "formattingLocale": "ig"
     },
     {
       "tag": "it",
@@ -326,8 +309,7 @@
       "match": [
         "jv",
         "jw"
-      ],
-      "draft": true
+      ]
     },
     {
       "tag": "kk",
@@ -335,8 +317,7 @@
       "endonym": "Қазақ тілі",
       "direction": "ltr",
       "script": "cyrillic",
-      "formattingLocale": "kk",
-      "draft": true
+      "formattingLocale": "kk"
     },
     {
       "tag": "km",
@@ -344,8 +325,7 @@
       "endonym": "ខ្មែរ",
       "direction": "ltr",
       "script": "khmer",
-      "formattingLocale": "km",
-      "draft": true
+      "formattingLocale": "km"
     },
     {
       "tag": "kn",
@@ -353,8 +333,7 @@
       "endonym": "ಕನ್ನಡ",
       "direction": "ltr",
       "script": "kannada",
-      "formattingLocale": "kn",
-      "draft": true
+      "formattingLocale": "kn"
     },
     {
       "tag": "ko",
@@ -370,8 +349,7 @@
       "endonym": "Malagasy",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "mg",
-      "draft": true
+      "formattingLocale": "mg"
     },
     {
       "tag": "ml",
@@ -379,8 +357,7 @@
       "endonym": "മലയാളം",
       "direction": "ltr",
       "script": "malayalam",
-      "formattingLocale": "ml",
-      "draft": true
+      "formattingLocale": "ml"
     },
     {
       "tag": "mr",
@@ -388,8 +365,7 @@
       "endonym": "मराठी",
       "direction": "ltr",
       "script": "devanagari",
-      "formattingLocale": "mr",
-      "draft": true
+      "formattingLocale": "mr"
     },
     {
       "tag": "ms",
@@ -397,8 +373,7 @@
       "endonym": "Bahasa Melayu",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "ms",
-      "draft": true
+      "formattingLocale": "ms"
     },
     {
       "tag": "my",
@@ -406,8 +381,7 @@
       "endonym": "မြန်မာ",
       "direction": "ltr",
       "script": "myanmar",
-      "formattingLocale": "my",
-      "draft": true
+      "formattingLocale": "my"
     },
     {
       "tag": "nb",
@@ -420,8 +394,7 @@
         "nb",
         "no",
         "nn"
-      ],
-      "draft": true
+      ]
     },
     {
       "tag": "ne",
@@ -429,8 +402,7 @@
       "endonym": "नेपाली",
       "direction": "ltr",
       "script": "devanagari",
-      "formattingLocale": "ne",
-      "draft": true
+      "formattingLocale": "ne"
     },
     {
       "tag": "nl",
@@ -438,8 +410,7 @@
       "endonym": "Nederlands",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "nl",
-      "draft": true
+      "formattingLocale": "nl"
     },
     {
       "tag": "om",
@@ -447,8 +418,7 @@
       "endonym": "Oromoo",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "om",
-      "draft": true
+      "formattingLocale": "om"
     },
     {
       "tag": "or",
@@ -456,8 +426,7 @@
       "endonym": "ଓଡ଼ିଆ",
       "direction": "ltr",
       "script": "odia",
-      "formattingLocale": "or",
-      "draft": true
+      "formattingLocale": "or"
     },
     {
       "tag": "pa",
@@ -465,8 +434,7 @@
       "endonym": "ਪੰਜਾਬੀ",
       "direction": "ltr",
       "script": "gurmukhi",
-      "formattingLocale": "pa",
-      "draft": true
+      "formattingLocale": "pa"
     },
     {
       "tag": "pl",
@@ -474,8 +442,7 @@
       "endonym": "Polski",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "pl",
-      "draft": true
+      "formattingLocale": "pl"
     },
     {
       "tag": "ps",
@@ -483,8 +450,7 @@
       "endonym": "پښتو",
       "direction": "rtl",
       "script": "arabic",
-      "formattingLocale": "ps",
-      "draft": true
+      "formattingLocale": "ps"
     },
     {
       "tag": "pt-BR",
@@ -512,8 +478,7 @@
         "pt-GW",
         "pt-ST",
         "pt-TL"
-      ],
-      "draft": true
+      ]
     },
     {
       "tag": "ro",
@@ -541,8 +506,7 @@
       "endonym": "سنڌي",
       "direction": "rtl",
       "script": "arabic",
-      "formattingLocale": "sd",
-      "draft": true
+      "formattingLocale": "sd"
     },
     {
       "tag": "si",
@@ -550,8 +514,7 @@
       "endonym": "සිංහල",
       "direction": "ltr",
       "script": "sinhala",
-      "formattingLocale": "si",
-      "draft": true
+      "formattingLocale": "si"
     },
     {
       "tag": "sk",
@@ -559,8 +522,7 @@
       "endonym": "Slovenčina",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "sk",
-      "draft": true
+      "formattingLocale": "sk"
     },
     {
       "tag": "sr",
@@ -568,8 +530,7 @@
       "endonym": "Српски",
       "direction": "ltr",
       "script": "cyrillic",
-      "formattingLocale": "sr",
-      "draft": true
+      "formattingLocale": "sr"
     },
     {
       "tag": "sv",
@@ -577,8 +538,7 @@
       "endonym": "Svenska",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "sv",
-      "draft": true
+      "formattingLocale": "sv"
     },
     {
       "tag": "sw",
@@ -586,8 +546,7 @@
       "endonym": "Kiswahili",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "sw",
-      "draft": true
+      "formattingLocale": "sw"
     },
     {
       "tag": "ta",
@@ -603,8 +562,7 @@
       "endonym": "తెలుగు",
       "direction": "ltr",
       "script": "telugu",
-      "formattingLocale": "te",
-      "draft": true
+      "formattingLocale": "te"
     },
     {
       "tag": "th",
@@ -612,8 +570,7 @@
       "endonym": "ไทย",
       "direction": "ltr",
       "script": "thai",
-      "formattingLocale": "th",
-      "draft": true
+      "formattingLocale": "th"
     },
     {
       "tag": "tr",
@@ -629,8 +586,7 @@
       "endonym": "Українська",
       "direction": "ltr",
       "script": "cyrillic",
-      "formattingLocale": "uk",
-      "draft": true
+      "formattingLocale": "uk"
     },
     {
       "tag": "ur",
@@ -638,8 +594,7 @@
       "endonym": "اردو",
       "direction": "rtl",
       "script": "arabic",
-      "formattingLocale": "ur",
-      "draft": true
+      "formattingLocale": "ur"
     },
     {
       "tag": "uz",
@@ -647,8 +602,7 @@
       "endonym": "O‘zbek",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "uz",
-      "draft": true
+      "formattingLocale": "uz"
     },
     {
       "tag": "vi",
@@ -664,8 +618,7 @@
       "endonym": "Èdè Yorùbá",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "yo",
-      "draft": true
+      "formattingLocale": "yo"
     },
     {
       "tag": "zh-Hans",
@@ -699,8 +652,7 @@
       "endonym": "isiZulu",
       "direction": "ltr",
       "script": "latin",
-      "formattingLocale": "zu",
-      "draft": true
+      "formattingLocale": "zu"
     }
   ]
 }

@@ -2747,6 +2747,7 @@
   "settings.language.resolved.systemUnsupported": "Jazyk systému: {language} — používa sa {resolved}.",
   "settings.language.resolved.explicit": "{language} je úplne preložený jazyk.",
   "settings.language.resolved.explicitFallback": "Jazyk {language} ešte nie je preložený, preto Codevalanche zobrazuje {fallback}.",
+  "settings.language.machineTranslated": "Preložené automaticky. Preklad môžete opraviť na GitHube.",
   "settings.timeFormat.label": "Formát času",
   "settings.timeFormat.option.system": "Predvolené systémom",
   "settings.timeFormat.option.12h": "12-hodinový",

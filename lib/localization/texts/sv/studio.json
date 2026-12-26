@@ -2543,7 +2543,7 @@
   "studio.git.review.failed": "GitHub godtog inte granskningen. Du kan inte godkänna din egen pull request.",
   "studio.git.merge.button": "Slå samman #{number}",
   "studio.git.merge.method": "Sammanslagningsmetod",
-  "studio.git.merge.methodMerge": "Sammanslagningscommit",
+  "studio.git.merge.methodMerge": "Merge-commit",
   "studio.git.merge.methodSquash": "Squash och slå samman",
   "studio.git.merge.methodRebase": "Rebase och slå samman",
   "studio.git.merge.merging": "Slår samman…",

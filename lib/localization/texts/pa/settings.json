@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "ਸਿਸਟਮ ਭਾਸ਼ਾ: {language} — {resolved} ਵਰਤੀ ਜਾ ਰਹੀ ਹੈ।",
   "settings.language.resolved.explicit": "{language} ਦਾ ਪੂਰਾ ਅਨੁਵਾਦ ਹੋ ਚੁੱਕਾ ਹੈ।",
   "settings.language.resolved.explicitFallback": "{language} ਦਾ ਅਜੇ ਅਨੁਵਾਦ ਨਹੀਂ ਹੋਇਆ, ਇਸ ਲਈ Codevalanche {fallback} ਦਿਖਾ ਰਿਹਾ ਹੈ।",
+  "settings.language.machineTranslated": "ਆਪਣੇ ਆਪ ਅਨੁਵਾਦ ਕੀਤਾ ਗਿਆ। ਤੁਸੀਂ ਇਸਨੂੰ GitHub 'ਤੇ ਠੀਕ ਕਰ ਸਕਦੇ ਹੋ।",
   "settings.timeFormat.label": "ਸਮਾਂ ਫਾਰਮੈਟ",
   "settings.timeFormat.option.system": "ਸਿਸਟਮ ਡਿਫੌਲਟ",
   "settings.timeFormat.option.12h": "12-ਘੰਟੇ",

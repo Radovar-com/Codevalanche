@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "System language: {language} — using {resolved}.",
   "settings.language.resolved.explicit": "{language} is fully translated.",
   "settings.language.resolved.explicitFallback": "{language} is not translated yet, so Codevalanche is showing {fallback}.",
+  "settings.language.machineTranslated": "Translated automatically. You can correct it on GitHub.",
   "settings.timeFormat.label": "Time format",
   "settings.timeFormat.option.system": "System default",
   "settings.timeFormat.option.12h": "12-hour",

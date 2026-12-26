@@ -2543,7 +2543,7 @@
   "studio.git.review.failed": "I-GitHub ayikwamukelanga ukubukeza. Awukwazi ukugunyaza i-pull request yakho uqobo.",
   "studio.git.merge.button": "Hlanganisa #{number}",
   "studio.git.merge.method": "Indlela yokuhlanganisa",
-  "studio.git.merge.methodMerge": "I-commit yokuhlanganisa",
+  "studio.git.merge.methodMerge": "I-commit ye-merge",
   "studio.git.merge.methodSquash": "Cindezela bese uhlanganisa",
   "studio.git.merge.methodRebase": "Yenza i-rebase bese uhlanganisa",
   "studio.git.merge.merging": "Iyahlanganisa…",

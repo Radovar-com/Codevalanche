@@ -2722,6 +2722,7 @@
   "settings.language.resolved.systemUnsupported": "Jezik sustava: {language} — koristi se {resolved}.",
   "settings.language.resolved.explicit": "Potpuno prevedeni jezik: {language}.",
   "settings.language.resolved.explicitFallback": "Jezik {language} još nije preveden, pa Codevalanche prikazuje {fallback}.",
+  "settings.language.machineTranslated": "Prevedeno automatski. Prijevod možete ispraviti na GitHubu.",
   "settings.timeFormat.label": "Format vremena",
   "settings.timeFormat.option.system": "Zadano u sustavu",
   "settings.timeFormat.option.12h": "12-satni",

@@ -2672,6 +2672,7 @@
   "settings.language.resolved.systemUnsupported": "시스템 언어: {language} — {resolved} 사용",
   "settings.language.resolved.explicit": "{language} 번역이 완료되었습니다.",
   "settings.language.resolved.explicitFallback": "{language}은(는) 아직 번역되지 않아 Codevalanche에서 {fallback}을(를) 표시합니다.",
+  "settings.language.machineTranslated": "자동으로 번역되었습니다. GitHub에서 수정할 수 있습니다.",
   "settings.timeFormat.label": "시간 형식",
   "settings.timeFormat.option.system": "시스템 기본값",
   "settings.timeFormat.option.12h": "12시간제",

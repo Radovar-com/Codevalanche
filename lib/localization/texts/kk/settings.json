@@ -2697,6 +2697,7 @@
   "settings.language.resolved.systemUnsupported": "Жүйе тілі: {language} — {resolved} пайдаланылуда.",
   "settings.language.resolved.explicit": "{language} тіліне толық аударылған.",
   "settings.language.resolved.explicitFallback": "{language} тіліне әлі аударылмаған, сондықтан Codevalanche {fallback} тілін көрсетіп тұр.",
+  "settings.language.machineTranslated": "Автоматты түрде аударылған. Аударманы GitHub-та түзете аласыз.",
   "settings.timeFormat.label": "Уақыт пішімі",
   "settings.timeFormat.option.system": "Жүйе әдепкісі",
   "settings.timeFormat.option.12h": "12 сағаттық",

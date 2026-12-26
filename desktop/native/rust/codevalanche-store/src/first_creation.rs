@@ -57,7 +57,8 @@ fn journal_of_an_empty_database(path: &Path) -> Result<bool> {
 }
 
 /// Every WAL frame that ends a transaction carries the database's size; the
-/// others carry zero. SQLite drops the WAL of a 0-byte database unread, so
+/// others carry zero. The page follows its frame's header in a second write,
+/// so a last page cut short belongs to a commit nobody was told about. SQLite drops the WAL of a 0-byte database unread, so
 /// beside one even an uncommitted frame is more than a creation leaves.
 fn wal_without_a_commit(path: &Path, empty_database: bool) -> Result<bool> {
     let Some((mut file, len)) = open(path)? else { return Ok(true) };
@@ -74,15 +75,16 @@ fn wal_without_a_commit(path: &Path, empty_database: bool) -> Result<bool> {
     if number(&header[..4]) & !1 != WAL_MAGIC || !(512..=65536).contains(&page_size) || !page_size.is_power_of_two() {
         return Ok(false);
     }
+    let frame_size = FRAME_HEADER + u64::from(page_size);
     let mut at = WAL_HEADER;
-    while at + FRAME_HEADER <= len {
+    while at + frame_size <= len {
         let mut frame = [0u8; FRAME_HEADER as usize];
         file.seek(SeekFrom::Start(at)).map_err(failed)?;
         file.read_exact(&mut frame).map_err(failed)?;
         if number(&frame[4..8]) != 0 {
             return Ok(false);
         }
-        at += FRAME_HEADER + u64::from(page_size);
+        at += frame_size;
     }
     Ok(true)
 }

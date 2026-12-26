@@ -89,6 +89,20 @@ fn a_kill_before_the_first_commit_opens_as_new() {
     }
 }
 
+/// SQLite writes a frame's header, then its page. A kill between the two on
+/// the last frame leaves a commit that nobody was ever told about.
+#[test]
+fn a_kill_inside_the_first_commits_last_frame_opens_as_new() {
+    for missing in [1, 4096] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = killed_during(dir.path(), &format!("BEGIN; {} COMMIT;", many_tables()));
+        let wal = fs::OpenOptions::new().write(true).open(sibling(&path, "-wal")).unwrap();
+        wal.set_len(wal.metadata().unwrap().len() - missing).unwrap();
+        drop(wal);
+        opens_as_new(&path);
+    }
+}
+
 #[test]
 fn a_wal_with_a_commit_is_never_taken_for_a_first_creation() {
     let dir = tempfile::tempdir().unwrap();

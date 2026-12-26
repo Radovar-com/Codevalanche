@@ -150,7 +150,7 @@ impl Fold {
             }
         }
         let model = read_string(get(item, "model"));
-        let s = self.subagents.get_mut(&thread).unwrap();
+        let Some(s) = self.subagents.get_mut(&thread) else { return };
         if !model.is_empty() && s.model.as_ref() != Some(&model) {
             s.model = Some(model);
             push_changed(changed, &thread);

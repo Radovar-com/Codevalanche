@@ -301,7 +301,11 @@ pub fn open_workspace_in_editor(
             url: None,
         };
     }
-    match open_uri(&prepared.url) {
+    // The editor asks about every link, so its program is started on the path;
+    // the link stays for an editor whose program cannot be found.
+    let opened = codevalanche_platform::editor::open_in_editor(scheme, &prepared.path)
+        .or_else(|()| open_uri(&prepared.url));
+    match opened {
         Ok(()) => ActionResult {
             ok: true,
             error: None,

@@ -80,6 +80,9 @@ pub fn normalize_external_url(candidate: &str) -> Option<String> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceEditorOpen {
     pub canonical_path: PathBuf,
+    /// The same path without the Windows verbatim prefix, as an editor takes it.
+    pub path: PathBuf,
+    /// The editor's link, for an editor whose program cannot be started directly.
     pub url: String,
 }
 
@@ -133,10 +136,11 @@ pub fn prepare_workspace_editor_open(
     }
     // AFTER canonicalization, so a `..` walk or a junction is measured where it
     // actually lands and not where it was written.
-    if !admitted(&strip_windows_verbatim_prefix(&canonical_path)) {
+    let path = strip_windows_verbatim_prefix(&canonical_path);
+    if !admitted(&path) {
         return Err(DesktopHostError::WorkspaceEditorPathInvalid);
     }
-    let normalized = strip_windows_verbatim_prefix(&canonical_path)
+    let normalized = path
         .to_string_lossy()
         .replace('\\', "/");
     let mut url = Url::parse(&format!("{scheme}://file/"))
@@ -152,6 +156,7 @@ pub fn prepare_workspace_editor_open(
     }
     Ok(WorkspaceEditorOpen {
         canonical_path,
+        path,
         url: url.to_string(),
     })
 }

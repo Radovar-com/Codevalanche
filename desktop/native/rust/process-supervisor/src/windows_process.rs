@@ -50,6 +50,8 @@ pub enum SystemTool {
     MacOpen,
     MacFileOpen,
     XdgOpen,
+    /// The person's code editor, at the program path its caller resolved.
+    CodeEditorAt(PathBuf),
     /// The shell every Unix system has. The caller supplies `-c` and the command.
     #[cfg(not(windows))]
     PosixShell,
@@ -72,6 +74,7 @@ impl SystemTool {
             Self::MacOpen => Ok("open".into()),
             Self::MacFileOpen => Ok("/usr/bin/open".into()),
             Self::XdgOpen => Ok("xdg-open".into()),
+            Self::CodeEditorAt(program) => Ok(program.clone()),
             #[cfg(not(windows))]
             Self::PosixShell => Ok("/bin/sh".into()),
             #[cfg(windows)]

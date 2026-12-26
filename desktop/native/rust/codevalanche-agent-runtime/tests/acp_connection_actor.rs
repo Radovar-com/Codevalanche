@@ -547,6 +547,47 @@ fn f97_the_persons_own_servers_follow_the_apps_tools_in_the_agents_own_shape() {
     assert!(actors::acp_connection::acp_plugin_servers(&json!({}), &json!({})).is_empty());
 }
 
+/// 26 Dec 2026: a Claude model the account has through Antigravity, chosen from
+/// the saved list, is admitted, selected in `agy` and answers.
+#[test]
+fn a_claude_model_offered_by_antigravity_starts_and_answers() {
+    use codevalanche_agent_runtime::acp_connections::admission::{admit, Request};
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let tmp = support::temporary();
+    let (user_data, workspace) = (tmp.path().join("user-data"), tmp.path().join("workspace"));
+    let agy = tmp.path().join(format!("agy{}", std::env::consts::EXE_SUFFIX));
+    for folder in [&user_data, &workspace] {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+    std::fs::copy(probe_path(), &agy).unwrap();
+    let mut row: Value = serde_json::from_str(include_str!("../../../../../tests/fixtures/antigravity/auto-connection-row.json")).unwrap();
+    for owner in ["launch", "installation"] {
+        row[owner]["command"] = json!(agy);
+    }
+    std::fs::write(user_data.join("acp-connections.json"), json!({"schemaVersion":1,"entries":[row]}).to_string()).unwrap();
+    let choice = json!({"connectionId": row["connectionId"], "driverId": "acp", "harnessId": "acp", "modelId": "claude-opus-5-5"});
+    let env: BTreeMap<String, String> = [("CODEVALANCHE_DESKTOP_USER_DATA_DIR", &user_data), ("HOME", &user_data), ("USERPROFILE", &user_data)]
+        .map(|(name, path)| (name.to_owned(), path.to_string_lossy().into_owned())).into();
+    let chosen = admit(&Request {
+        input: &json!({"modelChoice": choice, "workspaceRoot": workspace, "prompt": "hello"}),
+        policy_context: &json!({"modelChoice": choice, "workspace": {"id": "ws-1", "conversationId": "conv-1", "rootRef": format!("local:{}", workspace.display())},
+            "actor": {"kind": "local_user", "id": "actor-1"}}),
+        workspace: &workspace,
+        env: &env,
+        platform: if cfg!(windows) { "win32" } else { "linux" },
+    }).expect("the chosen Claude model is admitted");
+    assert_eq!(chosen.model_id.as_deref(), Some("claude-opus-5-5"));
+    let ran = run_in(tmp.path(), &user_data, Setup {
+        env: vec![("FN3_ACP_AUTH", row["probe"]["authMethods"].to_string()), ("FN3_ACP_SESSION_EXTRA", json!({"configOptions": row["probe"]["configOptions"]}).to_string())],
+        tweak: Box::new(move |a| *a = chosen.clone()),
+        ..Setup::default()
+    });
+    assert_eq!(ran.done.failure, None, "{:?}", ran.done);
+    assert_eq!(ran.methods(), ["initialize", "authenticate", "session/new", "session/set_config_option", "session/prompt"]);
+    assert_eq!(ran.frame("session/set_config_option")["params"], json!({"sessionId":"agent-session-1","configId":"model","value":"claude-opus-5-5"}));
+    assert!(!ran.answer_deltas().is_empty(), "the answer reaches the chat");
+}
+
 /// 23 Nov 2026 (Google's terms, switch on): Antigravity opens and loads its
 /// session with no servers at all, even when the run was handed the app's
 /// tools and the person has plugin servers; another agent keeps both.

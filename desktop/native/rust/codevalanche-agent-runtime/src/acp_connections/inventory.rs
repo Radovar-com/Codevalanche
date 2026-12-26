@@ -142,15 +142,7 @@ fn entry(row: &Value, observed_at: &str) -> Value {
     }
 
     let (models, effective_id) = if acp {
-        let (models, effective) = policy::observed_models(Some(probe), ready);
-        // 23 Nov 2026 (Google's consumer terms, switch on): Antigravity offers only its Gemini models here.
-        if codevalanche_ai_connections::antigravity_policy::antigravity_restricted(agent_id) {
-            use codevalanche_ai_connections::antigravity_policy::antigravity_model_allowed;
-            let effective = effective.filter(|id| antigravity_model_allowed(Some(id)));
-            (models.into_iter().filter(|(id, _)| antigravity_model_allowed(Some(id))).collect(), effective)
-        } else {
-            (models, effective)
-        }
+        policy::observed_models(Some(probe), ready)
     } else if ready {
         native_models(probe, driver)
     } else {

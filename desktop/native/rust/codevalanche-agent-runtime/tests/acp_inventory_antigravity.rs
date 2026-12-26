@@ -7,7 +7,14 @@ use serde_json::{json, Value};
 
 /// The row the desktop wrote for the real signed-in agy (path made neutral).
 fn row() -> Value {
-    serde_json::from_str(include_str!("../../../../../tests/fixtures/antigravity/auto-connection-row.json")).unwrap()
+    let mut row: Value = serde_json::from_str(include_str!("../../../../../tests/fixtures/antigravity/auto-connection-row.json")).unwrap();
+    if !cfg!(windows) {
+        // The fixture's command is a Windows path, not absolute anywhere else.
+        for owner in ["launch", "installation"] {
+            row[owner]["command"] = json!("/home/person/.local/bin/agy");
+        }
+    }
+    row
 }
 
 fn value(j: &J) -> Value {
@@ -41,15 +48,16 @@ fn a_saved_antigravity_connection_is_in_the_native_inventory_ready_to_chat() {
     }
 }
 
-/// 23 Nov 2026 (Google's consumer terms): while the switch is on, the picker
-/// gets only Antigravity's Gemini models; Claude and GPT through agy stay out.
+/// 26 Dec 2026: the picker gets every model `agy` offers the account, its
+/// Claude and GPT ones included, not only Gemini.
 #[test]
-fn antigravity_lists_only_its_gemini_models_under_the_consumer_terms_switch() {
+fn antigravity_lists_every_model_agy_offers_the_account() {
     let temp = tempfile::tempdir().unwrap();
     std::fs::write(temp.path().join(store::FILE), json!({"schemaVersion": 1, "entries": [row()]}).to_string()).unwrap();
     let entry = value(&ConfiguredAcpSource.read(temp.path()).rows[0].entry);
-    let ids: Vec<String> = entry["modelReferences"].as_array().unwrap().iter().map(|r| r["modelId"].as_str().unwrap().to_owned()).collect();
-    assert!(ids.iter().any(|id| id.starts_with("acp:gemini-")), "{ids:?}");
-    let other = ids.iter().any(|id| id.starts_with("acp:claude") || id.starts_with("acp:gpt"));
-    assert_eq!(other, !codevalanche_ai_connections::antigravity_policy::ANTIGRAVITY_CONSUMER_TOS_STRICT, "{ids:?}");
+    let listed: Vec<String> = entry["modelReferences"].as_array().unwrap().iter().map(|r| r["modelId"].as_str().unwrap().to_owned()).collect();
+    let offered: Vec<String> = row()["probe"]["configOptions"][0]["options"].as_array().unwrap().iter()
+        .map(|m| format!("acp:{}", m["value"].as_str().unwrap())).collect();
+    assert!(offered.iter().any(|id| id.starts_with("acp:claude-")), "{offered:?}");
+    assert_eq!(listed, offered);
 }

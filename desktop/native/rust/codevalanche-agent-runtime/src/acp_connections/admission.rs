@@ -267,14 +267,6 @@ pub fn admit(request: &Request) -> Result<Admitted, String> {
         .as_str()
         .unwrap_or_default()
         .to_owned();
-    // 23 Nov 2026 (Google's consumer terms, switch on): a Claude or GPT model
-    // stored on an Antigravity conversation is refused; only Gemini runs.
-    if codevalanche_ai_connections::antigravity_policy::antigravity_restricted(&agent_id)
-        && !choice.default_model
-        && !codevalanche_ai_connections::antigravity_policy::antigravity_model_allowed(Some(&choice.model_id))
-    {
-        return Err(fail(codevalanche_ai_connections::antigravity_policy::ANTIGRAVITY_REFUSED));
-    }
     let launch = &connection["launch"];
     let probe = &connection["probe"];
     let dedicated = launch["dedicatedAgent"].as_str();

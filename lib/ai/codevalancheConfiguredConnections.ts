@@ -42,6 +42,8 @@ export const CodevalancheConfiguredConnectionStateSchema = CodevalancheConnectio
   configRevision: Revision.nullable(),
 }).strict()
 
+const EffortId = z.string().min(1).max(64).refine(value => value === value.trim())
+
 /** References into the existing model resource; this is not another model catalog. */
 const ModelReference = z.object({
   modelId: z.string().min(1).max(512),
@@ -50,6 +52,9 @@ const ModelReference = z.object({
   scope: z.enum(["provider_catalog", "connection"]),
   /** Exact server-bound intent for this UUID; descriptive until the native owner ratifies it. */
   choice: CodevalancheModelChoiceSchema.optional(),
+  /** What a connected agent announced for this model, under its own names, shortest thinking first. */
+  reasoningEfforts: z.array(z.object({ id: EffortId, label: z.string().min(1).max(256) }).strict()).min(1).max(16).optional(),
+  defaultReasoningEffort: EffortId.optional(),
 }).strict()
 
 const ModelSelection = z.union([

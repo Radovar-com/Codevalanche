@@ -26,7 +26,7 @@ export function useAgentChatDraftAttachments(
     annotationChips, workspaceRevisionRef, latestObservedWorkspaceRevisionRef, materializingDraftsRef,
     activeConversationKeyRef, getConversationChatState, dispatchChatActionForConversation, chat,
   } = sessionState
-  const { selectedChatModel, selectedRunModelChoice, selectedChatModelId, selectedChatModelIntelligence } = access
+  const { selectedChatModel, selectedEffortModel, selectedRunModelChoice, selectedChatModelId, selectedChatModelIntelligence } = access
 
   const {
     composerDraftRef, isComposerDraftScopeCurrent, readScopedComposerDraft,
@@ -51,7 +51,7 @@ export function useAgentChatDraftAttachments(
       attachments: chat.pendingChatAttachments,
       attachmentBatchId: chat.attachmentBatchId,
       ...(selectedRunModelChoice ? buildAgentChatRunChoiceSelection(selectedRunModelChoice, chat.selectedChatModelId) : { modelId: chat.selectedChatModelId ?? "" }),
-      reasoningEffort: getChatModelRequestReasoningEffort(adaptCodevalancheChatModelOptionToPolicy(selectedChatModel), selectedChatModelIntelligence) ?? null,
+      reasoningEffort: getChatModelRequestReasoningEffort(adaptCodevalancheChatModelOptionToPolicy(selectedEffortModel), selectedChatModelIntelligence) ?? null,
       mode: "chat",
     }),
   })

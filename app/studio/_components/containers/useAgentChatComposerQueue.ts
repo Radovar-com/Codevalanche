@@ -44,7 +44,7 @@ export function useAgentChatComposerQueue(
   const {
     captureModelAuthorityTicket, hasCurrentModelAuthority, rejectStaleModelAuthorityAction,
     isModelAuthorityTicketCurrent, accountAdjustedChatModelOptions, chatWithAccountSelections,
-    selectedChatModel, selectedRunModelChoice, nativeDiscovery, nativePermission,
+    selectedChatModel, selectedEffortModel, selectedRunModelChoice, nativeDiscovery, nativePermission,
     readNativePermissionForSubmit, adoptNativePermissionSelectionsForConversation,
     selectedChatModelIntelligence,
   } = access
@@ -60,7 +60,7 @@ export function useAgentChatComposerQueue(
     readSubmittedPromptGuard: () => ({ ...submittedPromptGuard, handleChangeAgentPrompt: (prompt) => { submittedPromptGuard.handleChangeAgentPrompt(prompt); noteNewTaskBoxEdit(prompt) } }),
     openNextNewTask: (draftConversationKey, draft, left) => openAgentChatNextNewTask({ input, materializingDraftsRef, failedSendRetryMarkersRef, replaceNewTaskComposerDraft,
       setNativePermissionSelections: nativeDiscovery.setNativePermissionSelections, showReturnedDraftsInNewTask }, draftConversationKey, left ? { ...draft, references: left.references, leftBehind: true } : draft), readLeftBehindNewTaskDraft,
-    chat, selectedRunModelChoice, selectedChatModelIntelligence, selectedChatModel, workspaceRevisionRef, dispatch, forgetAnnotationChips, setAttachmentFeedback })
+    chat, selectedRunModelChoice, selectedChatModelIntelligence, selectedEffortModel, workspaceRevisionRef, dispatch, forgetAnnotationChips, setAttachmentFeedback })
   useAgentChatQuickAskEvent({ input, chat, dispatch, patchActiveComposerDraft, chatInputRef }) // W6-TRAY: Quick Ask into the draft on screen
   const applyQueueAuthoritySnapshot = (snapshot: QueueAuthoritySnapshot) => {
     if (!hasCurrentModelAuthority()) return
@@ -130,7 +130,7 @@ export function useAgentChatComposerQueue(
     queueAuthority,
     conversationId: input.conversationId,
     selectedWorkspaceId: input.selectedWorkspace.id,
-    selectedChatModel,
+    selectedChatModel, selectedEffortModel,
     selectedChatModelReasoning,
     selectedChatModelIntelligence,
     setSelectedChatModelReasoning,

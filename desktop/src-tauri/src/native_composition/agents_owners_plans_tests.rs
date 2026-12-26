@@ -204,7 +204,8 @@ fn only_the_ported_routes_are_planned() {
     ] {
         assert_eq!(route(harness, driver).unwrap_err().code, "native_plan_route_unported", "{harness}/{driver}");
     }
-    assert_eq!(claude_wire_model("AUTO").unwrap_err().code, "ambiguous_model");
+    let refused = claude_wire_model("AUTO").unwrap_err();
+    assert_eq!((refused.code.as_str(), refused.message.as_str()), ("ambiguous_model", "ambiguous_model"));
     assert_eq!(claude_wire_model("claude-opus-4-8").unwrap(), "claude-opus-4-8");
 }
 
@@ -818,7 +819,8 @@ fn gateway_transport_facts_carry_the_vendor_wire_id_and_no_login() {
     assert_eq!(deepseek.wire_model, "deepseek-flash");
     assert!(!deepseek.accepts_effort);
     let ambiguous = Reservation::new("claude-code", "zai", "  ");
-    assert_eq!(sources.transport(&ctx, &scope, &ambiguous).err().unwrap().code, "ambiguous_model");
+    let refused = sources.transport(&ctx, &scope, &ambiguous).err().unwrap();
+    assert_eq!((refused.code.as_str(), refused.message.as_str()), ("ambiguous_model", "ambiguous_model"));
 }
 
 #[test]
@@ -906,7 +908,8 @@ fn local_server_facts_carry_the_servers_own_model_and_no_key() {
     for (harness, driver) in [("claude-code", "lmstudio"), ("codex", "lmstudio")] {
         assert!(sources.known_secrets(&ctx, &Reservation::new(harness, driver, "m")).unwrap().is_empty());
     }
-    assert_eq!(sources.transport(&ctx, &scope, &Reservation::new("claude-code", "lmstudio", "")).err().unwrap().code, "ambiguous_model");
+    let refused = sources.transport(&ctx, &scope, &Reservation::new("claude-code", "lmstudio", "")).err().unwrap();
+    assert_eq!((refused.code.as_str(), refused.message.as_str()), ("ambiguous_model", "ambiguous_model"));
     assert_eq!(sources.transport(&ctx, &scope, &Reservation::new("codex", "lmstudio", "")).err().unwrap().code, "codex_cli_exact_binding_required");
 }
 

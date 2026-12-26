@@ -156,11 +156,7 @@ pub fn route(harness_id: &str, driver_id: &str) -> AgentResult<Route> {
 /// ambiguous selection the incumbent refuses before dispatch.
 pub fn claude_wire_model(model_id: &str) -> AgentResult<String> {
     if model_id.is_empty() || model_id.eq_ignore_ascii_case("auto") {
-        return Err(AgentError::new(
-            409,
-            "ambiguous_model",
-            "Claude CLI execution requires an exact model selection; Auto must be resolved before provider dispatch.",
-        ));
+        return Err(refuse("ambiguous_model"));
     }
     Ok(model_id.into())
 }
@@ -190,7 +186,7 @@ fn local_model(choice: &codevalanche_agent_runtime::ports::ModelChoice, claude: 
         return Ok(choice.model_id.clone());
     }
     Err(if claude {
-        AgentError::new(409, "ambiguous_model", "Execution requires an exact model selection; Auto must be resolved before provider dispatch.")
+        refuse("ambiguous_model")
     } else {
         refuse("codex_cli_exact_binding_required")
     })
@@ -200,11 +196,7 @@ fn local_model(choice: &codevalanche_agent_runtime::ports::ModelChoice, claude: 
 fn gateway_model(choice: &codevalanche_agent_runtime::ports::ModelChoice) -> AgentResult<String> {
     let model = gateways::wire_model_id(gateway_of(&choice.driver_id)?, &choice.model_id);
     if model.is_empty() {
-        return Err(AgentError::new(
-            409,
-            "ambiguous_model",
-            "Execution requires an exact model selection; Auto must be resolved before provider dispatch.",
-        ));
+        return Err(refuse("ambiguous_model"));
     }
     Ok(model)
 }

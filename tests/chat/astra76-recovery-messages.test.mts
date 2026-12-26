@@ -115,6 +115,17 @@ test("unknown run failure shows no technical code and never a technical suffix",
   }
 })
 
+// The engine sends the refusal's code as the whole message, so the sentence
+// is the reader's own and an edit of the English in the engine changes nothing here.
+test("a start refused because no model was chosen reads as its own sentence, from the code alone", async () => {
+  const { formatAgentChatDesktopProtocolFailure } = await import("../../app/studio/_components/containers/agentChatDesktopProtocolLifecycle.ts")
+  const en = await loadCodevalancheLocaleBundle("en")
+  const sentence = en.messages["studio.runStatus.failureModelBinding"]
+  assert.equal(formatAgentChatDesktopProtocolFailure("ambiguous_model"), sentence)
+  // A run saved before keeps its code beside the old English text.
+  assert.equal(formatAgentChatDesktopProtocolFailure("Execution requires an exact model selection; Auto must be resolved before provider dispatch.", "ambiguous_model"), sentence)
+})
+
 test("persisted unknown-failure English keeps translating after the copy update", async () => {
   const { localizeCodevalancheRunStatusBody } = await import("../../lib/localization/codevalancheRunStatusCopy.ts")
   const { createCodevalancheTranslator } = await import("../../lib/localization/codevalancheLocaleMessages.ts")

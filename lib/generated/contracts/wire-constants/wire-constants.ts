@@ -61,6 +61,9 @@ export const NATIVE_MAX_FRAME_BYTES = 1048576
 /** Owner: `desktop/native/rust/codevalanche-native-protocol/src/lib.rs:PROTOCOL_VERSION` (u32). Family: native-host.session-handshake. */
 export const NATIVE_PROTOCOL_VERSION = 1
 
+/** Owner: `desktop/native/rust/codevalanche-projects/src/pages_threads.rs:MAX_TEXT` (usize). Family: workspace-routes.route-table. */
+export const PAGE_COMMENT_SCALARS = 4000
+
 /** Owner: `desktop/native/rust/codevalanche-workspace-github/src/boundary.rs:PR_BODY_UTF16` (usize). Family: workspace-routes.route-table. */
 export const PR_BODY_UTF16 = 20000
 
@@ -78,6 +81,9 @@ export const PROJECT_LEDGER_COORDINATION_CODES = ["advisory", "recovery"] as con
 
 /** Owner: `desktop/domains/settings/src/normalize.rs:SETTINGS_JSON_INVALID` (&str). Family: desktop-api.other-routes. */
 export const SETTINGS_JSON_INVALID = "settings_json_invalid"
+
+/** Owner: `desktop/native/rust/codevalanche-agent-control/src/steer.rs:STEER_DEFINITE_REFUSALS` (&[&str]). Family: agent-api.run-steer. */
+export const STEER_DEFINITE_REFUSALS = ["run_not_live", "run_not_live_or_identity_missing", "message_empty", "message_identity_required", "message_identity_conflict", "stdin_closed", "turn_rejected", "gemini_cli_follow_up_unsupported", "pi_steer_refused", "retained_cli_check_failed", "actor_stopping", "actor_closed", "actor_handed_over", "actor_mailbox_full"] as const
 
 /** Owner: `desktop/native/rust/codevalanche-windows-power/src/lib.rs:POWER_PROTOCOL_VERSION` (u32). Family: windows-power.host-protocol. */
 export const WINDOWS_POWER_PROTOCOL_VERSION = 1

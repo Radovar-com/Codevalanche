@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
 import { X } from "@/components/ui/icons"
 import { translateCodevalancheStudio as t } from "@/lib/localization/codevalancheStudioLocalization"
+import { limitTypedScalars } from "../../../lib/limitUnicodeScalars.ts"
 import { PAGE_COMMENT_MAX_LENGTH } from "@/lib/desktop/codevalanchePageCommentTurn.ts"
 import type { PagePick } from "@/lib/desktop/codevalanchePageFrameMessages"
 
@@ -54,9 +55,10 @@ export function CodevalancheStudioPageCommentComposer({ pick, lost, agent, text,
     {lost && <p role="status" className="text-[var(--ui-text-muted)]">{t("studio.artifacts.commentsLost")}</p>}
     <div className="flex items-center gap-1">
       <Textarea ref={box} autoFocus={!!pick} readOnly={busy} onPointerDown={() => setMentionAt(null)} aria-label={placeholder} placeholder={placeholder}
-        maxLength={PAGE_COMMENT_MAX_LENGTH} rows={pick ? 2 : 1} className={pick ? "max-h-40 min-h-14 resize-none text-platform-body [field-sizing:content]" : "max-h-32 min-h-9 resize-none [field-sizing:content]"}
+        rows={pick ? 2 : 1} className={pick ? "max-h-40 min-h-14 resize-none text-platform-body [field-sizing:content]" : "max-h-32 min-h-9 resize-none [field-sizing:content]"}
         value={text} onChange={event => {
-          const { value, selectionStart } = event.target
+          const value = limitTypedScalars(event.target, PAGE_COMMENT_MAX_LENGTH)
+          const { selectionStart } = event.target
           setText(value)
           const match = /(?:^|\s)(@[\p{L}\p{M}]*)$/iu.exec(value.slice(0, selectionStart))
           const prefix = match?.[1].normalize().toLowerCase()

@@ -201,7 +201,8 @@ function main(argv) {
     phase = "wire-consumers"
     node("--test", "--test-reporter=tap", "tests/automations/automation-form-limits.test.mts",
       "tests/contracts/workspace-text-limits.test.mts", "tests/shared/new-file-title-limit.test.mts",
-      "tests/git/pull-request-form-limits.test.mts")
+      "tests/git/pull-request-form-limits.test.mts", "tests/codevalanche-composer-steer-follow-up-chain.test.mts",
+      "tests/shared/codevalanche-page-comment-emoji.test.mts", "tests/shared/codevalanche-page-comment-turn.test.mts")
     phase = "regressions"
     summary.regressions = verifyCases(json("agent-action-regressions"), regressions.map(item => item.id),
       new Map(regressions.map(item => [item.id, item.expected])))

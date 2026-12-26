@@ -32,6 +32,8 @@ const HOST_UPDATE_SCHEMAS = "lib/desktop/host-contract/codevalancheDesktopHostUp
 
 export const WIRE_CONSTANTS = Object.freeze([
   // Rust owners projected to TypeScript (and, where a crate cannot depend on the owner, to Rust).
+  { family: "agent-api.run-steer", owner: "desktop/native/rust/codevalanche-agent-control/src/steer.rs:STEER_DEFINITE_REFUSALS", ts: "STEER_DEFINITE_REFUSALS" },
+  { family: "workspace-routes.route-table", owner: "desktop/native/rust/codevalanche-projects/src/pages_threads.rs:MAX_TEXT", ts: "PAGE_COMMENT_SCALARS" },
   { family: "desktop-api.other-routes", owner: "desktop/domains/automations/src/model.rs:AUTOMATION_NAME_SCALARS", ts: "AUTOMATION_NAME_SCALARS" },
   { family: "desktop-api.other-routes", owner: "desktop/domains/automations/src/model.rs:AUTOMATION_DESCRIPTION_SCALARS", ts: "AUTOMATION_DESCRIPTION_SCALARS" },
   { family: "desktop-api.other-routes", owner: "desktop/domains/automations/src/model.rs:AUTOMATION_STOP_CONDITION_SCALARS", ts: "AUTOMATION_STOP_CONDITION_SCALARS" },

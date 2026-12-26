@@ -11353,7 +11353,7 @@
         },
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 39,
+          "line": 40,
           "key": "CODEVALANCHE_RUST_CARGO",
           "kind": "read",
           "fallback": null
@@ -11496,7 +11496,7 @@
       "reads": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 64,
+          "line": 65,
           "key": "CODEVALANCHE_RUST_FLEET_PART",
           "kind": "read",
           "fallback": null
@@ -15641,7 +15641,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 269,
+          "line": 270,
           "key": "CODEX_HOME",
           "kind": "native-read",
           "fallback": null
@@ -20692,28 +20692,28 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 213,
+          "line": 214,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 340,
+          "line": 341,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 465,
+          "line": 466,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 482,
+          "line": 483,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -32467,7 +32467,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 258,
+          "line": 259,
           "key": "SOL14_FIXTURE_HOME",
           "kind": "native-read",
           "fallback": null
@@ -32483,7 +32483,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 260,
+          "line": 261,
           "key": "SOL14_FIXTURE_RESTART",
           "kind": "native-read",
           "fallback": null
@@ -42733,12 +42733,12 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 26,
+          "line": 28,
           "usage": "harness/test"
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 40,
+          "line": 42,
           "usage": "harness/test"
         },
         {
@@ -81266,6 +81266,23 @@
       "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
+      "file": "scripts/rust-fleet-frame-fixtures.mjs",
+      "references": [
+        {
+          "file": "scripts/rust-fleet-gate.mjs",
+          "line": 26,
+          "usage": "cod"
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 3,
+          "usage": "harness/test"
+        }
+      ],
+      "status": "referințe găsite",
+      "purpose": "Utilitar; vezi referințele și sursa"
+    },
+    {
       "file": "scripts/rust-fleet-gate.mjs",
       "references": [
         {
@@ -81300,7 +81317,7 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 11,
+          "line": 13,
           "usage": "harness/test"
         },
         {
@@ -81317,7 +81334,7 @@
       "references": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 27,
+          "line": 28,
           "usage": "cod"
         },
         {
@@ -81334,7 +81351,24 @@
       "references": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 26,
+          "line": 27,
+          "usage": "cod"
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 5,
+          "usage": "harness/test"
+        }
+      ],
+      "status": "referințe găsite",
+      "purpose": "Verificare sau calificare; vezi referințele"
+    },
+    {
+      "file": "scripts/rust-fleet-test-results.mjs",
+      "references": [
+        {
+          "file": "scripts/rust-fleet-gate.mjs",
+          "line": 30,
           "usage": "cod"
         },
         {
@@ -81347,28 +81381,11 @@
       "purpose": "Verificare sau calificare; vezi referințele"
     },
     {
-      "file": "scripts/rust-fleet-test-results.mjs",
-      "references": [
-        {
-          "file": "scripts/rust-fleet-gate.mjs",
-          "line": 29,
-          "usage": "cod"
-        },
-        {
-          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 3,
-          "usage": "harness/test"
-        }
-      ],
-      "status": "referințe găsite",
-      "purpose": "Verificare sau calificare; vezi referințele"
-    },
-    {
       "file": "scripts/rust-fleet-voice-fixtures.mjs",
       "references": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 28,
+          "line": 29,
           "usage": "cod"
         },
         {

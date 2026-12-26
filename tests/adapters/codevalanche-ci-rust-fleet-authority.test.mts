@@ -1,9 +1,11 @@
 import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment, rustFleetVoiceSteps } from "../../scripts/rust-fleet-voice-fixtures.mjs"
 import { parseRustFleetPart, rustFleetPartPasses, rustTestPrograms } from "../../scripts/rust-fleet-parts.mjs"
+import { prepareRustFleetFrameFixtures } from "../../scripts/rust-fleet-frame-fixtures.mjs"
 import { stoppedTestRun } from "../../scripts/rust-fleet-test-results.mjs"
 import { rustFleetTestEnvironment } from "../../scripts/rust-fleet-test-environment.mjs"
 import assert from "node:assert/strict"
-import { existsSync, readFileSync } from "node:fs"
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import test from "node:test"
 
@@ -123,4 +125,25 @@ test("a test run stopped by its time limit names the tests that were still runni
   assert.match(report, /test slow has been running/u)
   assert.match(report, /Running tests\/slow\.rs/u)
   assert.match(fleetRunner, /run\.status === null \? \[stoppedTestRun/u)
+})
+
+test("the browser frame tests find the recorded answers, their pages and the full browser", () => {
+  const repoRoot = mkdtempSync(path.join(os.tmpdir(), "fleet-frames-"))
+  const kept = "tests/adapters/fn5-browser-frames/recorded-baseline.json"
+  try {
+    cpSync(kept, path.join(repoRoot, kept))
+    const env = prepareRustFleetFrameFixtures({ repoRoot, env: { FN5_CHROMIUM_HEADED: "full-browser" } })
+    const frames = path.join(repoRoot, "scratchpad/fn5/frames")
+    assert.deepEqual(env, { FN5_FRAME_BASELINE_DIR: path.join(frames, "recorded"), FN5_FRAME_CHROMIUM: "full-browser" })
+    const recorded = JSON.parse(readFileSync(path.join(frames, "recorded/baseline.json"), "utf8"))
+    const pin = JSON.parse(readFileSync("desktop/native/rust/browser-runtime/src/pinned-browser.json", "utf8"))
+    assert.equal(recorded.engine.version, pin.browsers.find((browser: { name: string }) => browser.name === "chromium").browserVersion, "record again when the pinned browser changes")
+    assert.ok(recorded.oopFrames.length > 0 && recorded.results.length > 0)
+    for (const file of ["recorded/fixture.html", ...["main", "popup", "leaf-main", "leaf-popup"].map(name => `diagnostics-source/${name}.html`)]) {
+      assert.match(readFileSync(path.join(frames, file), "utf8"), /^<!doctype html>/u, file)
+    }
+    assert.equal(prepareRustFleetFrameFixtures({ repoRoot, env: { FN5_FRAME_BASELINE_DIR: "mine" } }).FN5_FRAME_BASELINE_DIR, "mine")
+  } finally {
+    rmSync(repoRoot, { recursive: true, force: true })
+  }
 })

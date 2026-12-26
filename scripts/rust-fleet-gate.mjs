@@ -23,6 +23,7 @@ import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { getEnvironment } from "../lib/config/environment.ts"
 import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-cargo-target.mjs"
+import { prepareRustFleetFrameFixtures } from "./rust-fleet-frame-fixtures.mjs"
 import { prepareRustFleetTestEnvironment } from "./rust-fleet-test-environment.mjs"
 import { parseRustFleetPart, readRustTestPrograms, rustFleetPartPasses } from "./rust-fleet-parts.mjs"
 import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment } from "./rust-fleet-voice-fixtures.mjs"
@@ -137,6 +138,7 @@ for (const workspace of plan.workspaces) {
     repoRoot: REPO_ROOT,
     cwd: workspaceDir,
   })
+  Object.assign(testEnvironment, prepareRustFleetFrameFixtures({ repoRoot: REPO_ROOT, env: testEnvironment }))
   const testPasses = fleetPart
     ? rustFleetPartPasses(testPass.args, readRustTestPrograms(cargo.path, workspaceDir), fleetPart)
     : [testPass.args]

@@ -192,3 +192,16 @@ fn e3_4_capacity_reason_reaches_the_coordinator_classification() {
     assert_eq!(context["attempt"], 4);
     assert_eq!(context["selectedModel"], "future-model");
 }
+
+#[test]
+fn a_spent_quota_is_not_missing_capacity_and_keeps_its_reset_time() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let lab = start("quota-spent");
+    let done = lab.finish();
+    assert_eq!(done.failure.as_deref(), Some("gemini_cli_nonzero_exit"), "{done:?}");
+    assert_eq!(lab.launches().len(), 1, "a spent quota is not started again");
+    let events = lab.sink.0.lock().unwrap();
+    let said = events.iter().find(|e| e["kind"] == "failure_message").and_then(|e| e["message"].as_str()).expect("the CLI's own words");
+    assert!(said.ends_with("Your quota will reset after 17h35m2s."), "{said}");
+    assert!(codevalanche_agent_runtime::runtime::agent_failure::names_a_usage_limit(said));
+}

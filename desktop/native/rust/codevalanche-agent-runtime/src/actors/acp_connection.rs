@@ -357,6 +357,8 @@ impl<'a> Machine<'a> {
                 match result["stopReason"].as_str() {
                     Some("end_turn") => Ok(None),
                     Some("cancelled") => Err("acp_cancelled".into()),
+                    Some("refusal") => Err("acp_turn_declined".into()),
+                    Some("max_turn_requests") => Err("acp_turn_step_cap".into()),
                     _ => Err("acp_turn_incomplete".into()),
                 }
             }
@@ -766,7 +768,10 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                                     }
                                 }
                             }
-                            AcpEvent::ErrorResponse { .. } => return Err("acp_rpc_error".into()),
+                            AcpEvent::ErrorResponse { ref error, .. } => {
+                                crate::runtime::agent_failure::tell(&*resources.sink, error);
+                                return Err("acp_rpc_error".into());
+                            }
                             AcpEvent::RequestFailed { error, .. } => return Err(error.code),
                             AcpEvent::SessionUpdate { params, .. } => {
                                 if !codevalanche_acp_client::validate_update(&params)

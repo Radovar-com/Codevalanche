@@ -406,6 +406,11 @@ pub fn capacity_reason(snapshot: &Value, stderr: &str) -> Option<&'static str> {
     texts.extend(snapshot["errors"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned));
     let all = texts.join("\n");
     let lower = all.to_ascii_lowercase();
+    // "You have exhausted your capacity on this model. Your quota will reset
+    // after 17h35m": a spent limit, which starting again cannot help.
+    if crate::runtime::agent_failure::names_a_usage_limit(&all) {
+        return None;
+    }
     if all.contains("MODEL_CAPACITY_EXCEEDED") || lower.contains("capacity exceeded") {
         return Some("MODEL_CAPACITY_EXCEEDED");
     }
@@ -696,6 +701,12 @@ pub fn spawn_with_capacity_retry(
                         continue;
                     }
                 }
+            }
+            if verdict.as_ref().err().is_some_and(|code| crate::runtime::agent_failure::is_reported(code)) {
+                let error = &snapshot["resultError"];
+                let error = if error["message"].is_string() { error } else { snapshot["errors"].as_array().and_then(|all| all.last()).unwrap_or(error) };
+                let said = crate::runtime::agent_failure::words(error).unwrap_or_default();
+                crate::runtime::agent_failure::tell(&*resources.sink, &json!(codevalanche_agent_process::redaction::owner(&said, &stream.known)));
             }
             let result = ActorResult {
                 identity: inbox.identity(),

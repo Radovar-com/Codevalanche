@@ -106,7 +106,7 @@ pub fn spawn(resources: ActorResources, config: DeepseekRun, capacity: usize) ->
                     }
                     let events = child.poll(Duration::from_millis(10)).map_err(|e| e.code)?;
                     let mut terminal = false;
-                    for event in events {
+                    for mut event in events {
                         if event["kind"] == "process_exit" {
                             return Err("deepseek_child_exited_before_result".into());
                         }
@@ -115,6 +115,9 @@ pub fn spawn(resources: ActorResources, config: DeepseekRun, capacity: usize) ->
                                 .as_str()
                                 .unwrap_or("deepseek_native_request_failed")
                                 .to_owned();
+                            if let Some(error) = event.as_object_mut().and_then(|event| event.remove("error")) {
+                                crate::runtime::agent_failure::tell(&*resources.sink, &error);
+                            }
                             resources.sink.commit(event).map_err(|e| e.code)?;
                             return Err(code);
                         }

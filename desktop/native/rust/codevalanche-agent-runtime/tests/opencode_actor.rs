@@ -373,3 +373,15 @@ fn the_tokens_of_a_turn_are_those_opencode_counted_for_each_of_its_messages() {
         Some(json!({"inputTokens":130,"outputTokens":31,"cacheReadInputTokens":200,"cacheCreationInputTokens":5,"reasoningOutputTokens":7}))
     );
 }
+
+#[test]
+fn a_session_error_keeps_the_reason_opencode_gave() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let world = world();
+    let admitted = world.admit(&Key).unwrap();
+    let error = json!({"type": "session.error", "properties": {"sessionID": "ses_fake1", "error": {"name": "APIError", "data": {"message": "the model refused", "statusCode": 400}}}});
+    let ran = run(&world, admitted, vec![json!({"emit": assistant(false)}), json!({"emit": error})], json!({}), vec![]);
+    assert_eq!(ran.done.failure.as_deref(), Some("opencode_native_error"), "{:?}", ran.events());
+    assert!(ran.events().contains(&json!({"kind":"failure_message","message":"the model refused"})), "{:?}", ran.events());
+    ran.assert_clean();
+}

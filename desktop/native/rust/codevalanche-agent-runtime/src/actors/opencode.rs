@@ -656,8 +656,12 @@ pub fn spawn(resources: ActorResources, config: OpenCodeRun, capacity: usize) ->
                 other => other,
             }
         })();
+        let sink = latest.as_ref().unwrap_or(&resources).sink.as_ref();
+        if let Err(HttpError { native: Some(native), .. }) = &turn {
+            crate::runtime::agent_failure::tell(sink, native);
+        }
         let failure = super::process_result::report(
-            latest.as_ref().unwrap_or(&resources).sink.as_ref(),
+            sink,
             inbox.identity(),
             turn.map_err(|error| error.code),
             usage,

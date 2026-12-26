@@ -70,6 +70,11 @@ fn main() {
         }
     }
 
+    if mode == "quota-spent" {
+        emit(json!({"type":"result","status":"error","error":{"type":"TerminalQuotaError","message":"You have exhausted your capacity on this model. Your quota will reset after 17h35m2s."},"stats":{"total_tokens":0,"input_tokens":0,"output_tokens":0}}));
+        std::process::exit(1);
+    }
+
     if mode == "known-diagnostics" {
         for secret in ["f1xtureOpaqueValue42", "f1xture\"Quote\\Slash\nValue42"] {
             emit(json!({"type":"error","message":secret}));

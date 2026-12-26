@@ -457,7 +457,10 @@ impl<'a> Live<'a> {
         let completed = self.prompt.take().expect("turn outcome")?;
         let terminal = completed.terminal["terminal"].as_str().unwrap_or_default();
         if terminal != "completed" {
-            return Err(fail(if terminal == "cancelled" { "muse_cancelled" } else { "muse_turn_failed" }));
+            if terminal == "cancelled" {
+                return Err(fail("muse_cancelled"));
+            }
+            return Err(MspError { native: Some(completed.terminal["error"].clone()), ..fail("muse_turn_failed") });
         }
         if completed.items.iter().any(|i| i["kind"] == "agentMessage" && i["cutOff"] == true) {
             return Err(fail("muse_turn_incomplete"));
@@ -569,8 +572,12 @@ pub fn spawn(resources: ActorResources, config: MuseRun, capacity: usize) -> Run
             }
             driven
         })();
+        let sink = latest.as_ref().unwrap_or(&resources).sink.as_ref();
+        if let Err(MspError { native: Some(native), .. }) = &turn {
+            crate::runtime::agent_failure::tell(sink, native);
+        }
         let failure = super::process_result::report(
-            latest.as_ref().unwrap_or(&resources).sink.as_ref(),
+            sink,
             inbox.identity(),
             turn.map_err(|error| error.code),
             // Muse tells no token counts.

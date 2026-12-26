@@ -521,6 +521,8 @@ impl<'a> Live<'a> {
             return Err(fail("pi_cancelled"));
         }
         if reason == Some("error") {
+            let said = outcome.and_then(|o| o.1).map_or(Value::Null, Value::String);
+            crate::runtime::agent_failure::tell(&*self.resources.sink, &said);
             return Err(fail("pi_turn_failed"));
         }
         if reason != Some("stop") {

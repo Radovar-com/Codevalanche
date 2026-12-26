@@ -18,9 +18,11 @@ use std::collections::{HashMap, HashSet, VecDeque};
 pub struct HttpError {
     pub code: String,
     pub may_have_executed: bool,
+    /// OpenCode's own error object, its secrets already masked.
+    pub native: Option<Value>,
 }
 pub fn error(code: &str, executed: bool) -> HttpError {
-    HttpError { code: code.to_owned(), may_have_executed: executed }
+    HttpError { code: code.to_owned(), may_have_executed: executed, native: None }
 }
 type Fail = HttpError;
 
@@ -1160,7 +1162,7 @@ impl Client {
         }
         let Some(info) = chosen else { return };
         if truthy(info.get("error")) {
-            return self.fail(id, error("opencode_native_error", true));
+            return self.fail(id, HttpError { native: info.get("error").map(|said| self.safe(said)), ..error("opencode_native_error", true) });
         }
         let turn = self.turn(id).unwrap();
         turn.settled = true;
@@ -1284,7 +1286,7 @@ impl Client {
             }
             "session.error" => {
                 let attempted = self.turn(id).unwrap().attempted;
-                self.fail(id, error("opencode_native_error", attempted));
+                self.fail(id, HttpError { native: p.get("error").map(|said| self.safe(said)), ..error("opencode_native_error", attempted) });
             }
             _ => {}
         }

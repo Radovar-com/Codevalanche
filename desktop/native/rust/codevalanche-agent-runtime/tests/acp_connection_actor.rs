@@ -328,13 +328,14 @@ fn antigravity_signs_in_with_the_saved_google_account_before_every_session() {
 #[test]
 fn stop_reasons_and_rpc_errors_carry_nodes_codes() {
     let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
-    for (stop, code) in [("cancelled", "acp_cancelled"), ("max_tokens", "acp_turn_incomplete"), ("refusal", "acp_turn_incomplete")] {
+    for (stop, code) in [("cancelled", "acp_cancelled"), ("max_tokens", "acp_turn_incomplete"), ("max_turn_requests", "acp_turn_step_cap"), ("refusal", "acp_turn_declined")] {
         let ran = run(Setup { env: vec![("FN3_ACP_STOP", stop.into())], ..Setup::default() });
         assert_eq!(ran.done.failure.as_deref(), Some(code), "{stop}");
         assert!(matches!(ran.result().outcome, ActorOutcome::Failed(ref c) if c == code), "{stop}");
     }
     let rpc = run(Setup { env: vec![("FN3_ACP_RPC_ERROR", "1".into())], ..Setup::default() });
     assert_eq!(rpc.done.failure.as_deref(), Some("acp_rpc_error"));
+    assert!(rpc.sink.0.lock().unwrap().contains(&json!({"kind":"failure_message","message":"fixture refusal"})), "the agent's own reason is kept");
 }
 
 #[test]

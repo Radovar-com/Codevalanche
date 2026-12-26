@@ -707,14 +707,13 @@ impl NativeRuntime {
                     )
                 };
             }
-            let (failure_message, subscription_detail) = if protocol == "zcode" {
-                (sink.failure_message.lock().map_err(|_| fail("run_owner_poisoned"))?.take(), None)
-            } else if protocol == "claude" {
+            let (failure_message, subscription_detail) = if protocol == "claude" {
                 let completed = sink.private_result.lock().map_err(|_| fail("run_owner_poisoned"))?.as_ref().is_some_and(|r| r.outcome == crate::actors::ActorOutcome::Completed);
                 let report = sink.claude_report.lock().map_err(|_| fail("run_owner_poisoned"))?.take();
                 self.file_claude_completion(id, &mut completion, completed, report, model.as_ref())?
             } else {
-                (None, None)
+                let words = sink.failure_message.lock().map_err(|_| fail("run_owner_poisoned"))?.take();
+                (super::agent_failure::settle(&mut completion.failure, words), None)
             };
             // A failure the reservation itself raised (a managed engine that
             // died, refused or changed) is filed with its own sentence.

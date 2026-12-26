@@ -354,6 +354,19 @@ fn the_ways_a_muse_run_ends_carry_nodes_codes() {
 }
 
 #[test]
+fn a_failed_muse_turn_keeps_the_reason_it_gave() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let world = world();
+    let admitted = world.admit(&Key).unwrap();
+    let mut failed = done("failed");
+    failed["params"]["error"] = json!({"message": "the model refused"});
+    let ran = run(&world, admitted, vec![json!({"emit": failed})], json!({}), vec![]);
+    assert_eq!(ran.done.failure.as_deref(), Some("muse_turn_failed"));
+    assert!(ran.events().contains(&json!({"kind":"failure_message","message":"the model refused"})), "{:?}", ran.events());
+    ran.assert_clean();
+}
+
+#[test]
 fn an_early_exit_ends_the_run_with_a_failure() {
     let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
     let world = world();

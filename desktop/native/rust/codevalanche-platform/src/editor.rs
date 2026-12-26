@@ -20,6 +20,22 @@ pub fn open_in_editor(scheme: &str, path: &Path) -> Result<(), ()> {
     external::start_detached(&mut editor_command(&program, path, names)?)
 }
 
+/// Whether `scheme`'s editor can open something here. An uninstalled editor can
+/// leave its link registration behind, so the program it names must exist too.
+pub fn editor_installed(scheme: &str) -> bool {
+    #[cfg(windows)]
+    if let Some(command) = external::url_scheme_command(scheme) {
+        return names_no_missing_program(&command);
+    }
+    external::url_scheme_registered(scheme)
+}
+
+/// A registration of another shape is left to the system to judge.
+#[cfg(any(windows, test))]
+fn names_no_missing_program(command: &str) -> bool {
+    link_program(command).map_or(true, |program| program.is_file())
+}
+
 /// The path is one argument of its own, never part of a command line, and it is
 /// absolute, so no name can be read as an option of the editor.
 fn editor_command(

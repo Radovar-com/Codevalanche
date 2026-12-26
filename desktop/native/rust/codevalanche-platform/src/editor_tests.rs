@@ -34,6 +34,11 @@ fn only_the_editors_own_registration_names_a_program_to_start() {
             link_program(&format!(r#""{program}" "--open-url" "--" "%1""#)),
             Some(PathBuf::from(program))
         );
+        // As VS Code itself registers it.
+        assert_eq!(
+            link_program(&format!(r#""{program}" --open-url -- "%1""#)),
+            Some(PathBuf::from(program))
+        );
     }
     for other in [
         "",
@@ -45,6 +50,18 @@ fn only_the_editors_own_registration_names_a_program_to_start() {
         r#""C:\a\Code.exe --open-url"#,
     ] {
         assert_eq!(link_program(other), None, "{other}");
+    }
+}
+
+#[test]
+fn a_registration_left_by_an_uninstalled_editor_is_not_an_editor() {
+    let link = |program: &str| format!(r#""{program}" --open-url -- "%1""#);
+    assert!(!names_no_missing_program(&link(r"C:\cv-test-gone\Cursor.exe")));
+    assert!(names_no_missing_program(r#""C:\cv-test-gone\open.cmd" "%1""#));
+    #[cfg(windows)]
+    {
+        let here = std::env::current_exe().unwrap();
+        assert!(names_no_missing_program(&link(here.to_str().unwrap())));
     }
 }
 

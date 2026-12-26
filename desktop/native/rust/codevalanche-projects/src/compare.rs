@@ -328,6 +328,55 @@ fn snapshot_tree_from_index(
     }
     Ok(tree)
 }
+/// Whether `path` may be missing from a snapshot only because a version before
+/// 1.1.91 skipped every path containing "..". Snapshots do not say which version
+/// wrote them. Such a file is still compared as added, but it may be removed
+/// only if it is in [`created_after`].
+fn may_be_skipped(path: &str, base: &BTreeMap<String, String>) -> bool {
+    path.contains("..") && !base.contains_key(path)
+}
+/// The paths with two dots whose first record after this snapshot creates them.
+/// A record that cannot be read proves nothing about the paths it changed.
+fn created_after(
+    ctx: &ProjectsContext,
+    m: &Value,
+    snapshot_id: &str,
+) -> ProjectsResult<BTreeSet<String>> {
+    let index = crate::snapshots::read_index(ctx, m).unwrap_or_default();
+    let mut first = BTreeMap::<String, bool>::new();
+    let later = index["snapshots"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .skip_while(|s| s["id"] != snapshot_id)
+        .skip(1);
+    for s in later {
+        crate::read_scope::check()?;
+        let changed = s["changedPaths"].as_array().into_iter().flatten();
+        let dotted = changed
+            .filter_map(Value::as_str)
+            .filter(|p| p.contains(".."))
+            .collect::<Vec<_>>();
+        if dotted.is_empty() {
+            continue;
+        }
+        let detail = snapshot_entry_id(s)
+            .and_then(|sid| crate::snapshots::read_detail(ctx, m, sid, false))
+            .unwrap_or_default();
+        let creates = |p: &str| {
+            let mut files = detail["files"].as_array().into_iter().flatten();
+            files.any(|f| f["path"] == p && f["changeType"] == "created")
+        };
+        for p in dotted {
+            first.entry(p.to_owned()).or_insert_with(|| creates(p));
+        }
+    }
+    Ok(first
+        .into_iter()
+        .filter(|(_, created)| *created)
+        .map(|(p, _)| p)
+        .collect())
+}
 pub fn build(
     ctx: &ProjectsContext,
     m: &Value,
@@ -424,6 +473,7 @@ fn build_compare_from_tree(
         .collect::<Vec<_>>();
     paths.sort_by(|a, b| crate::recovery::locale_compare(a, b));
     let mut files = vec![];
+    let mut created = None;
     let mut summary = json!({"addedFileCount":0,"removedFileCount":0,"modifiedFileCount":0,"unchangedFileCount":0,"changedFileCount":0});
     for p in paths {
         crate::read_scope::check()?;
@@ -446,6 +496,14 @@ fn build_compare_from_tree(
             continue;
         }
         let mut d = file_diff(&p, before, after, ignore);
+        if d["status"] == "added" && may_be_skipped(&p, &base) {
+            if created.is_none() {
+                created = Some(created_after(ctx, m, snapshot_id)?);
+            }
+            if !created.as_ref().is_some_and(|paths| paths.contains(&p)) {
+                d["baselineUnknown"] = json!(true);
+            }
+        }
         let s = d["status"]
             .as_str()
             .filter(|status| matches!(*status, "added" | "removed" | "modified" | "unchanged"))
@@ -534,7 +592,8 @@ pub fn proposal(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResul
         Err(_) => return Err(refusal("selective_apply_text_unreadable")),
     };
     let after = after.as_deref();
-    if before.is_none() && after.is_none() {
+    let unknown = may_be_skipped(p, &base) && !created_after(ctx, m, sid)?.contains(p);
+    if before.is_none() && (after.is_none() || unknown) {
         return Err(refusal(
             "Selective hunk apply requires a file present in the compared snapshot or workspace.",
         ));

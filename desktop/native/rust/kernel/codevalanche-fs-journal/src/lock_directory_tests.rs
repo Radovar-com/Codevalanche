@@ -339,5 +339,9 @@ fn concurrent_acquirers_never_fail_on_a_released_sideline() {
         .collect();
     let taken: usize = workers.into_iter().map(|worker| worker.join().unwrap()).sum();
     assert!(taken > 0);
+    // Two renames that meet may leave a folder nobody holds under the name: whoever comes next
+    // takes it at once, however young it is, and its release frees the name.
+    let next = try_acquire_directory(&path, wall_now_ms(), 30000).expect("acquire").expect("nobody holds it");
+    next.release_classified().expect("release");
     assert!(!path.exists());
 }

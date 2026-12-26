@@ -7,6 +7,7 @@ import {
   type CodevalancheAgentPlanStep,
   type CodevalancheAgentPlanStepState,
 } from "../agent/codevalancheAgentPlanEnvelope.ts"
+import { truncateCodevalancheText } from "../codevalanche/text/codevalancheTextBoundary.ts"
 import { readCodexRetainedContextTokens } from "../agent/codevalancheCodexRetainedContext.ts"
 import type { CodevalancheAgentExternalAgentRunOutput } from "../agent/codevalancheAgentExternalAgentRun.ts"
 import { describeCodevalancheShellCommand } from "../agent/codevalancheAgentShellCommandDisplay.ts"
@@ -162,7 +163,7 @@ export function readCodexPlanStepsFromItem(
     const titleRaw = raw.step ?? raw.text ?? raw.content ?? raw.title
     const title = typeof titleRaw === "string" ? redactText(titleRaw).trim() : ""
     if (!title) return null
-    const bounded = title.length > AGENT_PLAN_STEP_TITLE_MAX ? title.slice(0, AGENT_PLAN_STEP_TITLE_MAX) : title
+    const bounded = truncateCodevalancheText(title, AGENT_PLAN_STEP_TITLE_MAX)
     const status = typeof raw.status === "string" ? raw.status.trim().toLowerCase().replace(/[_-]/g, "") : ""
     const state: CodevalancheAgentPlanStepState = raw.completed === true || status === "completed" || status === "done"
       ? "done"
@@ -177,13 +178,13 @@ export function readCodexPlanStepsFromItem(
 
 function truncateCodexActivityTarget(value: string): string {
   const budget = AGENT_PLAN_ACTIVITY_TARGET_MAX - 1
-  return value.length > budget ? value.slice(0, budget) : value
+  return truncateCodevalancheText(value, budget)
 }
 
 
 function truncateCodexActivityToolName(value: string): string {
   const budget = AGENT_PLAN_ACTIVITY_TOOL_NAME_MAX - 1
-  return value.length > budget ? value.slice(0, budget) : value
+  return truncateCodevalancheText(value, budget)
 }
 
 

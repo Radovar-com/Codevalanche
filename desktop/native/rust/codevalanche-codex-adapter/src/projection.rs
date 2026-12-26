@@ -141,7 +141,13 @@ pub fn read_context_window(input: &Value) -> Value {
     json!({"format":"codevalanche.codex_app_server.context_window.v1","status":"exact","source":"thread_token_usage_last","selectedModelId":input["selectedModelId"],"connectionId":input["connectionId"],"threadId":input["threadId"],"turnId":input["turnId"],"activeContextTokens":active,"modelContextWindowTokens":limit})
 }
 fn bounded(text: &str, limit: usize) -> String {
-    String::from_utf16_lossy(&text.encode_utf16().take(limit).collect::<Vec<_>>())
+    let mut units = 0;
+    text.chars()
+        .take_while(|ch| {
+            units += ch.len_utf16();
+            units <= limit
+        })
+        .collect()
 }
 pub fn read_plan(item_type: &str, item: &Value) -> Value {
     if !["plan", "todolist"].contains(&normalize_item_type(item_type).as_str()) {
@@ -435,5 +441,23 @@ fn a_context_without_a_total_adds_no_token_twice_and_guesses_none() {
     for (last, active) in rows {
         let window = read_context_window(&json!({"threadId":"t","turnId":"u","tokenUsage":{"last":last,"modelContextWindow":200}}));
         assert_eq!(window["activeContextTokens"], active, "{last}");
+    }
+}
+
+#[test]
+fn codex_activity_keeps_complete_code_points() {
+    let corpus = include_str!("../../../../../tests/contracts/codex-activity-text.json");
+    let rows: Vec<Value> = serde_json::from_str(corpus).expect("activity cases");
+    for row in rows {
+        let prefix = "a".repeat(row["prefix"].as_u64().expect("prefix") as usize);
+        let input = prefix.clone() + row["suffix"].as_str().expect("suffix");
+        let expected = prefix + row["kept"].as_str().expect("kept");
+        let result = match row["field"].as_str() {
+            Some("title") => read_plan("plan", &json!({"plan":[{"step":input}]}))[0]["title"].clone(),
+            Some("target") => classify_activity("filechange", &json!({"path":input}))["target"].clone(),
+            Some("toolName") => classify_activity("mcptoolcall", &json!({"tool":input}))["toolName"].clone(),
+            _ => Value::Null,
+        };
+        assert_eq!(result, json!(expected), "{row}");
     }
 }

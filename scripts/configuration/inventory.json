@@ -10415,6 +10415,22 @@
       ]
     },
     {
+      "name": "CODEVALANCHE_MISSIONS_GENERATED_CASES",
+      "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
+      "secret": false,
+      "testOnly": true,
+      "status": "numai în teste",
+      "reads": [
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 105,
+          "key": "CODEVALANCHE_MISSIONS_GENERATED_CASES",
+          "kind": "read",
+          "fallback": null
+        }
+      ]
+    },
+    {
       "name": "CODEVALANCHE_MONITOR_READY",
       "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
       "secret": false,
@@ -16814,6 +16830,13 @@
           "line": 342,
           "key": "CV_TURN_PART",
           "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 102,
+          "key": "CV_TURN_PART",
+          "kind": "read",
           "fallback": null
         }
       ]
@@ -26234,14 +26257,14 @@
         },
         {
           "file": "scripts/rust-fleet-parts.mjs",
-          "line": 29,
+          "line": 41,
           "key": "LOCALAPPDATA",
           "kind": "read",
           "fallback": null
         },
         {
           "file": "scripts/rust-fleet-parts.mjs",
-          "line": 30,
+          "line": 42,
           "key": "LOCALAPPDATA",
           "kind": "read",
           "fallback": null

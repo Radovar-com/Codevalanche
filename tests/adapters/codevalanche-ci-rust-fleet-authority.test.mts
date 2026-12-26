@@ -79,27 +79,48 @@ test("the parts of the Rust fleet together run every test program exactly once",
   ] })
   assert.deepEqual(programs, ["a", "b", "c", "d"])
   const args = ["test", "--release", "--workspace", "--no-fail-fast", "--offline"]
-  const passes = [1, 2, 3].map(part => rustFleetPartPasses(args, programs, { part, parts: 3 }))
-  const named = passes.flat(2).filter((arg, index, all) => all[index - 1] === "--test")
+  const passes = [1, 2, 3].map(part => rustFleetPartPasses(args, [...programs, "turn_crashes"], { part, parts: 3 }))
+  const whole = passes.map(part => part.filter(pass => !pass.includes("--")))
+  const named = whole.flat(2).filter((arg, index, all) => all[index - 1] === "--test")
   assert.deepEqual(named.sort(), programs)
-  assert.deepEqual(rustFleetPartPasses(args, programs, { part: 1, parts: 1 }).flat().filter((arg, index, all) => all[index - 1] === "--test"), programs)
-  assert.ok(!passes[0]?.flat().includes("--test"), "the first part has the libraries and shares no test program")
-  assert.equal(passes.flat().filter(pass => pass.includes("--lib") || pass.includes("--doc")).length, 3)
+  assert.deepEqual(rustFleetPartPasses(args, programs, { part: 1, parts: 1 }).filter(pass => !pass.includes("--")).flat().filter((arg, index, all) => all[index - 1] === "--test"), programs)
+  assert.ok(!whole[0]?.flat().includes("--test"), "the first part has the libraries and shares no test program")
+  assert.equal(whole.flat().filter(pass => pass.includes("--doc")).length, 1)
   const excluded = passes[0]?.flatMap(pass => pass.filter((_, index) => pass[index - 1] === "--exclude")) ?? []
-  const alone = passes[0]?.filter(pass => !pass.includes("--workspace")) ?? []
-  assert.equal(excluded.length, 1)
-  assert.deepEqual(alone, [["test", "--release", "--no-fail-fast", "--offline", "--package", excluded[0], "--lib", "--bins"]], "what one run leaves out, the next one has")
+  const alone = passes[0]?.filter(pass => !pass.includes("--workspace") && pass.includes("--bins")) ?? []
+  assert.equal(excluded.length, 2)
+  assert.deepEqual(alone.map(pass => pass[pass.indexOf("--package") + 1]), excluded, "what one run leaves out, the next ones have")
   assert.ok(passes.every(part => part[0]?.[0] === "build" && part[0].includes("--examples") && !part[0].includes("--no-fail-fast")))
+})
+
+test("the two longest groups of tests are shared case by case, and nothing of them is left out", () => {
+  const parts = [1, 2, 3, 4, 5]
+  const passes = parts.map(part => rustFleetPartPasses(["test", "--workspace"], ["turn_crashes"], { part, parts: 5 }))
+  const shares = passes.map((part, index) => part.filter(pass => pass.includes("--") && !pass.includes("--skip"))
+    .map(pass => ({ pass, env: rustFleetPassEnvironment(pass, {}, { part: index + 1, parts: 5 }) as Record<string, string> })))
+  assert.ok(shares.every(share => share.length === 2))
+  assert.deepEqual(shares.map(share => share[0]?.env.CV_TURN_PART), parts.map(part => `${part}/5`))
+  const journal = readFileSync("desktop/native/rust/kernel/codevalanche-fs-journal/tests/turn_crashes.rs", "utf8")
+  const missions = readFileSync("desktop/native/rust/codevalanche-missions/src/engine_level1_tests.rs", "utf8")
+  assert.equal(shares.reduce((sum, share) => sum + Number(share[1]?.env.CODEVALANCHE_MISSIONS_GENERATED_CASES), 0), Number(/return Ok\((2_500)\)/u.exec(missions)?.[1]?.replace("_", "")))
+  // Only the tests that read their share may run in every part, and each of them must.
+  const reading = (source: string, call: RegExp) => source.split(/^\s*#\[test\]$/mu).slice(1).filter(body => call.test(body)).map(body => /fn (\w+)/u.exec(body)?.[1] ?? "")
+  const named = (source: string, start: string) => [...source.matchAll(/^\s*fn (\w+)/gmu)].map(match => match[1] ?? "").filter(name => name.includes(start))
+  assert.deepEqual(reading(journal, /in campaign_points\(/u), named(journal, "crashes_"))
+  assert.equal(named(journal, "crashes_").length, 3)
+  assert.deepEqual(reading(missions, /run_events\(&events\)/u).filter(name => name.startsWith("generated_")), named(missions, "generated_mission_events_shard_"))
+  assert.equal(named(missions, "generated_mission_events_shard_").length, 4)
+  assert.deepEqual(passes.flat().filter(pass => pass.includes("--skip")).map(pass => pass.at(-1)), shares[0]?.map(share => share.pass.at(-1)), "their other tests run once")
 })
 
 test("one component keeps its test files on the system disk, and every other run keeps the shared folder", () => {
   const local = mkdtempSync(path.join(os.tmpdir(), "fleet-system-disk-"))
   const env = { TEMP: "D:\\fast", TMP: "D:\\fast", LOCALAPPDATA: local }
   const passes = rustFleetPartPasses(["test", "--workspace"], [], { part: 1, parts: 5 })
-  const own = passes.filter(pass => rustFleetPassEnvironment(pass, env, "win32") !== env)
+  const own = passes.filter(pass => !pass.includes("--") && rustFleetPassEnvironment(pass, env, { part: 1, parts: 5 }, "win32") !== env)
   assert.equal(own.length, 1)
-  assert.equal(rustFleetPassEnvironment(own[0]!, env, "win32").TEMP, path.win32.join(local, "codevalanche-ci-temp"))
-  assert.equal(rustFleetPassEnvironment(own[0]!, env, "linux"), env)
+  assert.equal(rustFleetPassEnvironment(own[0]!, env, { part: 1, parts: 5 }, "win32").TEMP, path.win32.join(local, "codevalanche-ci-temp"))
+  assert.equal(rustFleetPassEnvironment(own[0]!, env, { part: 1, parts: 5 }, "linux"), env)
 })
 
 test("the hosted parts are the ones the fleet command understands, and a wrong part is refused", () => {
@@ -170,6 +191,8 @@ test("a hosted part says how long it built and which test programs took longest"
   assert.deepEqual(cargoRunTimes(run, ["test", "--release", "--test", "quick", "--lib"]).split("\n"), [
     "cargo test --release --lib: built in 12m 03s, 2 test programs ran for 62s", "  61.2s  src\\lib.rs", "  0.5s  tests\\quick.rs",
   ])
+  const child = "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.10s\n"
+  assert.match(cargoRunTimes({ ...run, stdout: child + run.stdout }, ["test"]), /61\.2s {2}src\\lib\.rs/u, "a program started again by its own test is not counted")
   assert.match(cargoRunTimes({ ...run, stdout: run.stdout.split("\n")[1] + "\n" }, ["test"]), /61\.2s {2}\?/u, "a missing result never puts a time beside the wrong program")
   assert.match(cargoRunTimes({ stdout: null, stderr: null }, ["build"]), /built in unknown, 0 test programs/u)
   assert.match(fleetRunner, /if \(fleetPart\) testRuns\.forEach\(.*cargoRunTimes/u)

@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 publish = false
 
+[features]
+# Measurements that a hosted machine cannot make; `npm run measure:voice` runs them on a computer that can.
+voice-measurements = []
+
 [dependencies]
 codevalanche-platform = { path = "../codevalanche-platform" }
 serde = { workspace = true, features = ["derive"] }

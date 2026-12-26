@@ -17,9 +17,11 @@ static WHISPER_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 #[path = "fn4a-voice-asr-control.rs"]
 mod asr_control;
 #[cfg(windows)]
+#[cfg_attr(not(feature = "voice-measurements"), allow(dead_code))]
 #[path = "fn4a-voice-asr-qualification.rs"]
 mod asr_qualification;
 #[cfg(windows)]
+#[cfg_attr(not(feature = "voice-measurements"), allow(dead_code))]
 #[path = "fn4a-voice-process-control.rs"]
 mod process_control;
 fn root() -> PathBuf {
@@ -427,7 +429,9 @@ fn real_pinned_whisper_transcribes_the_generated_corpus_identically_through_ts_a
     .unwrap();
 }
 
-#[cfg(windows)]
+// A measurement: it times both sides on four physical cores, and compares with
+// audit/FN-4a/voice-transcription-windows.json, which is not in this repository.
+#[cfg(all(windows, feature = "voice-measurements"))]
 #[test]
 fn retained_transcription_peers_measure_the_same_whisper_without_oracle_startup() {
     asr_qualification::run_predeclared_comparison();

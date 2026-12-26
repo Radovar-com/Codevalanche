@@ -22803,7 +22803,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-voice-real-transcription.rs",
-          "line": 540,
+          "line": 543,
           "key": "FN4_REAL_TRANSCRIPTION_MODE",
           "kind": "native-read",
           "fallback": null
@@ -23346,7 +23346,7 @@
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 244,
+          "line": 246,
           "key": "FN4A_NODE_EXE",
           "kind": "native-read",
           "fallback": null
@@ -31820,21 +31820,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-voice-speaker-model.mts",
-          "line": 36,
-          "key": "RUNNER_TOOL_CACHE",
-          "kind": "read",
-          "fallback": null
-        },
-        {
-          "file": "tests/voice/fn4-voice-speaker-model.mts",
-          "line": 37,
-          "key": "RUNNER_TOOL_CACHE",
-          "kind": "read",
-          "fallback": null
-        },
-        {
-          "file": "tests/voice/fn4-voice-speaker-model.mts",
-          "line": 37,
+          "line": 38,
           "key": "RUNNER_TOOL_CACHE",
           "kind": "read",
           "fallback": null
@@ -34391,7 +34377,7 @@
         },
         {
           "file": "tests/voice/fn4-voice-real-transcription.rs",
-          "line": 271,
+          "line": 272,
           "key": "SystemRoot",
           "kind": "native-read",
           "fallback": null
@@ -40798,13 +40784,6 @@
       "fallback": null
     },
     {
-      "file": "tests/voice/fn4-voice-speaker-model.mts",
-      "line": 39,
-      "key": null,
-      "kind": "object",
-      "fallback": null
-    },
-    {
       "file": "tests/voice/fn4a-voice-generate-corpus.mts",
       "line": 69,
       "key": null,
@@ -42122,6 +42101,27 @@
           "file": "scripts/generate-icon-usage.mjs",
           "line": 52,
           "usage": "cod"
+        }
+      ]
+    },
+    {
+      "name": "measure:voice",
+      "command": "cargo +1.100.1 test --locked --release --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-voice -p codevalanche-conversations --features codevalanche-voice/voice-measurements,codevalanche-conversations/voice-measurements --test fn4a-voice-whisper --test fn4-voice-real-transcription --no-fail-fast -- --test-threads=1 --nocapture",
+      "references": [
+        {
+          "file": "desktop/native/rust/codevalanche-conversations/Cargo.toml",
+          "line": 8,
+          "usage": "cod"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-voice/Cargo.toml",
+          "line": 7,
+          "usage": "cod"
+        },
+        {
+          "file": "tests/voice/FN4-REPRO.md",
+          "line": 85,
+          "usage": "harness/test"
         }
       ]
     },
@@ -51657,12 +51657,12 @@
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 205,
+          "line": 207,
           "usage": "harness/test"
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 353,
+          "line": 355,
           "usage": "harness/test"
         },
         {
@@ -54083,12 +54083,12 @@
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 205,
+          "line": 207,
           "usage": "harness/test"
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 353,
+          "line": 355,
           "usage": "harness/test"
         },
         {
@@ -58266,7 +58266,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 63,
+          "line": 64,
           "usage": "cod"
         },
         {
@@ -58323,7 +58323,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 62,
+          "line": 63,
           "usage": "cod"
         },
         {
@@ -58738,7 +58738,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 65,
+          "line": 66,
           "usage": "cod"
         },
         {
@@ -58790,7 +58790,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 64,
+          "line": 65,
           "usage": "cod"
         },
         {
@@ -61022,7 +61022,7 @@
         },
         {
           "file": "package.json",
-          "line": 66,
+          "line": 67,
           "usage": "cod"
         },
         {
@@ -61201,7 +61201,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 68,
+          "line": 69,
           "usage": "cod"
         },
         {
@@ -61718,7 +61718,7 @@
         },
         {
           "file": "package.json",
-          "line": 70,
+          "line": 71,
           "usage": "cod"
         },
         {
@@ -61735,7 +61735,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 69,
+          "line": 70,
           "usage": "cod"
         },
         {
@@ -61767,7 +61767,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 67,
+          "line": 68,
           "usage": "cod"
         },
         {
@@ -68201,7 +68201,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 57,
+          "line": 58,
           "usage": "cod"
         },
         {
@@ -69067,7 +69067,7 @@
         },
         {
           "file": "package.json",
-          "line": 53,
+          "line": 54,
           "usage": "cod"
         },
         {
@@ -71905,7 +71905,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 59,
+          "line": 60,
           "usage": "cod"
         },
         {
@@ -72083,7 +72083,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 58,
+          "line": 59,
           "usage": "cod"
         },
         {
@@ -74119,7 +74119,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 68,
+          "line": 69,
           "usage": "cod"
         },
         {
@@ -77762,7 +77762,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 51,
+          "line": 52,
           "usage": "cod"
         },
         {
@@ -78255,7 +78255,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 61,
+          "line": 62,
           "usage": "cod"
         },
         {
@@ -84394,7 +84394,7 @@
         },
         {
           "file": "package.json",
-          "line": 52,
+          "line": 53,
           "usage": "cod"
         },
         {
@@ -84620,7 +84620,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 60,
+          "line": 61,
           "usage": "cod"
         },
         {

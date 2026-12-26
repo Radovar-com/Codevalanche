@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
+import { getEnvironment } from "../../lib/config/environment.ts"
 
 const root = path.resolve("scratchpad/fn4-speaker-model")
 const source = path.join(root, "voxceleb_CAM++.onnx")
@@ -33,10 +34,12 @@ if (!ready(model, pinned.sha256)) {
     writeFileSync(source, bytes)
   }
   // A hosted machine keeps several versions, and its default one moves.
-  const hosted = process.env.RUNNER_TOOL_CACHE
-    ? globSync("Python/3.12.*/x64/python.exe", { cwd: process.env.RUNNER_TOOL_CACHE }).map(file => path.join(process.env.RUNNER_TOOL_CACHE!, file)).at(-1)
+  const environment = getEnvironment()
+  const tools = environment.RUNNER_TOOL_CACHE
+  const hosted = tools
+    ? globSync("Python/3.12.*/x64/python.exe", { cwd: tools }).map(file => path.join(tools, file)).at(-1)
     : undefined
-  const python = (args: string[]) => execFileSync(hosted ?? "python", args, { env: { ...process.env, PYTHONPATH: packages }, stdio: ["ignore", "inherit", "inherit"] })
+  const python = (args: string[]) => execFileSync(hosted ?? "python", args, { env: { ...environment, PYTHONPATH: packages }, stdio: ["ignore", "inherit", "inherit"] })
   // The versions make-natural-voice-bundle.py names: with others the bytes that come out differ.
   python(["-m", "pip", "install", "--quiet", "--only-binary", ":all:", "--upgrade", "--target", packages,
     "onnx==1.23.2", "onnxconverter-common==1.16.0", "onnxruntime==1.31.1", "numpy==2.5.4"])

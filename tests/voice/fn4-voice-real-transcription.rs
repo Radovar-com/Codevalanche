@@ -2,6 +2,7 @@
 //! The normal experiment reloads the identical model before each request to
 //! compare the same decoder RNG state. FN4_REAL_TRANSCRIPTION_MODE=advancing-rng-baseline
 //! reproduces the uncontrolled experiment into an ignored observation file.
+#![cfg_attr(not(feature = "voice-measurements"), allow(dead_code, unused_imports))]
 use base64::{engine::general_purpose::STANDARD, Engine};
 use codevalanche_conversations::{
     http::Request,
@@ -533,8 +534,10 @@ fn native_model_fixture_survives_fresh_reopen_without_starting_a_process() {
     assert_eq!(engine.0.process_count(), 0);
 }
 
+// A measurement: it needs a private microphone recording, the ten clips archived with it and the
+// audit/FN-4 results it compares with. None of them is in this repository.
 #[test]
-#[cfg(windows)]
+#[cfg(all(windows, feature = "voice-measurements"))]
 fn controlled_real_whisper_http_matches_unchanged_ts_for_all_eleven_clips() {
     actual_native_and_ts_multipart_wire_has_identical_default_fields_and_wav_bytes();
     let mode = std::env::var("FN4_REAL_TRANSCRIPTION_MODE")

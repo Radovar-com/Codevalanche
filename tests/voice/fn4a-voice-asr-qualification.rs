@@ -148,7 +148,8 @@ pub(super) fn run_predeclared_comparison() {
     )
     .unwrap();
     let oracle: Value = serde_json::from_slice(
-        &std::fs::read(root().join("audit/FN-4a/voice-transcription-windows.json")).unwrap(),
+        &std::fs::read(root().join("audit/FN-4a/voice-transcription-windows.json"))
+            .expect("audit/FN-4a/voice-transcription-windows.json is not in this repository"),
     )
     .unwrap();
     assert_eq!(oracle["modelSha256"], assets["model"]["sha256"]);

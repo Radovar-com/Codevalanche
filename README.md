@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Radovar-com/codevalanche-desktop-releases/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Radovar-com/codevalanche-desktop-releases?label=release&color=6cc0cb&labelColor=1a1a16&style=flat-square"></a>
+  <a href="https://github.com/Radovar-com/Codevalanche/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Radovar-com/Codevalanche?label=release&color=6cc0cb&labelColor=1a1a16&style=flat-square"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-6cc0cb?labelColor=1a1a16&style=flat-square"></a>
   <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20Linux-e08a5c?labelColor=1a1a16&style=flat-square">
   <img alt="18 languages" src="https://img.shields.io/badge/languages-18-7cc79a?labelColor=1a1a16&style=flat-square">
@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://codevalanche.com"><b>Website</b></a> ·
-  <a href="https://github.com/Radovar-com/codevalanche-desktop-releases/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/Radovar-com/Codevalanche/releases/latest"><b>Download</b></a> ·
   <a href="docs/BUILDING.md"><b>Build from source</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contribute</b></a> ·
   <a href="https://github.com/Radovar-com/Codevalanche/discussions"><b>Discussions</b></a> ·
@@ -33,10 +33,10 @@ Your projects stay where they are on your PC. Your conversations and code go str
 
 | Platform | Package | |
 |---|---|---|
-| **Windows 11** (x64) | `Codevalanche-Setup-1.1.91.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.91/Codevalanche-Setup-1.1.91.exe) |
-| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.91-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.91/codevalanche_1.1.91-1_amd64.deb) |
+| **Windows 11** (x64) | `Codevalanche-Setup-1.1.91.exe` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.91/Codevalanche-Setup-1.1.91.exe) |
+| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.91-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.91/codevalanche_1.1.91-1_amd64.deb) |
 
-Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.91/SHA256SUMS.txt). On Windows the app updates itself; on Linux you install each new package yourself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
+Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.91/SHA256SUMS.txt). On Windows the app updates itself; on Linux you install each new package yourself. See [all releases](https://github.com/Radovar-com/Codevalanche/releases) and the [release history](https://codevalanche.com/changelog).
 
 ## What it does
 

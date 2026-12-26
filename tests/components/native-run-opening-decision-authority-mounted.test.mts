@@ -110,7 +110,7 @@ window.fetch = async (address, init = {}) => {
       return Response.json({ ok: false, error: "fixture_refused_incorrect_request" }, { status: 409 })
     }
     fixture.engineHead = afterAnswer.length
-    return Response.json({ ok: true, runId, delivered: true })
+    return Response.json({ ok: true, runId, state: { runId, status: "running" } })
   }
   if (url.pathname === stem + "/events" && method === "GET") {
     const after = Number(url.searchParams.get("afterSeq") || 0)

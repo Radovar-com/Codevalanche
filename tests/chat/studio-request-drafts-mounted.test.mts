@@ -97,7 +97,7 @@ const ENTRY = `
       if (lab.refuse) return json({ ok: false, error: lab.refuse }, 503);
       const key = ownerOf(runId);
       if (key) lab.withdraw(key);
-      return json({ ok: true, delivered: true, runId });
+      return json({ ok: true, runId, state: { runId, status: "running" } });
     }
     if (path === "/api/codevalanche/workspaces") return json({ ok: true, workspaces: Object.values(workspaces) });
     const [, workspaceId, leaf] = path.match(/^\\/api\\/codevalanche\\/workspaces\\/([^/]+)(?:\\/([^/]+))?$/) ?? [];

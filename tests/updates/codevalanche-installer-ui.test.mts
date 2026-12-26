@@ -55,7 +55,7 @@ test("the committed template is exactly what the generator produces", () => {
   assert.deepEqual(
     built.applied.map((patch) => patch.id),
     ["P1", "P2", "P3", "P5", "P4", "P6", "P7", "P8", "P9", "P10", "P15", "P13", "P16", "P12", "P17",
-      "P18", "P19", "P19b", "P20", "P21", "P22", "P22b", "P23"].sort((a, b) =>
+      "P24", "P18", "P19", "P19b", "P20", "P21", "P22", "P22b", "P23"].sort((a, b) =>
       built.applied.findIndex((p) => p.id === a) - built.applied.findIndex((p) => p.id === b)),
     "the patch set changed; every patch is a named, reviewable edit",
   )

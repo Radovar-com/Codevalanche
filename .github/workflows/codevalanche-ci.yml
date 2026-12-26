@@ -397,8 +397,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # The app saves every step to the disk before the next one, and thousands of tests do so here. On C: a save
-      # takes 2.5 ms, on the machine's other disk 0.26 ms. That disk has neither the folder permissions of a
-      # person's own folder nor the NTFS change journal that history clean-up reads, so both are set first.
+      # takes 2.5 ms, on the machine's other disk 0.26 ms. That disk lacks what C: has: the folder permissions of
+      # a person's own folder, the NTFS change journal that history clean-up reads, and short (8.3) names.
       - name: Keep the tests' files on the fast disk
         shell: pwsh
         run: |
@@ -407,6 +407,8 @@ jobs:
           icacls $temp /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "$($env:USERNAME):(OI)(CI)F"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           fsutil usn createjournal m=33554432 a=4194304 (Split-Path -Qualifier $temp)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          fsutil 8dot3name set (Split-Path -Qualifier $temp) 0
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "TEMP=$temp" >> $env:GITHUB_ENV
           "TMP=$temp" >> $env:GITHUB_ENV

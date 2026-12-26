@@ -48,6 +48,9 @@ fn native_frames_match_real_source_for_opaque_nested_shadow_transformed_and_trus
     let handle = thread::spawn(move || {
         while !stopped.load(Ordering::Acquire) {
             if let Ok((mut socket, _)) = server.accept() {
+                // On Windows it is non-blocking like the listener: a request still on its way was then not
+                // read, and closing the connection on it aborted the page.
+                socket.set_nonblocking(false).unwrap();
                 socket
                     .set_read_timeout(Some(Duration::from_secs(1)))
                     .unwrap();

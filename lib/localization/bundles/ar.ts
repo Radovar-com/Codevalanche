@@ -177,7 +177,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_AR: CodevalancheLocaleBundle = {
       two: "أُرشفت تلقائيًا بعد يومين من الخمول",
       few: "أُرشفت تلقائيًا بعد ⁦{count}⁩ أيام من الخمول",
       many: "أُرشفت تلقائيًا بعد ⁦{count}⁩ يومًا من الخمول",
-      other: "أُرشفت تلقائيًا بعد ⁦{count}⁩ يومًا من الخمول",
+      other: "أُرشفت تلقائيًا بعد ⁦{count}⁩ يوم من الخمول",
     },
     "archive.reason.autoInactiveUnknownDays": "أُرشفت تلقائيًا بسبب الخمول. ولم يُسجّل الحد المستخدم آنذاك.",
     "archive.reason.manual": "أرشفتها أنت",

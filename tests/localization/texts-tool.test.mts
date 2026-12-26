@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
+import { grid } from "../../scripts/texts/grid.mjs"
 import { problemsOf } from "../../scripts/texts/rules.mjs"
 
 const REPO = path.resolve(import.meta.dirname, "../..")
@@ -26,4 +27,17 @@ test("a translation with a tag the English does not have is refused, in capitals
     assert.match(problemsOf("Hello", text, { formattingLocale: "ro-RO" }).join(), /^tags: /, text)
   }
   assert.deepEqual(problemsOf("Hello <b>you</b>", "Salut <b>ție</b>", { formattingLocale: "ro-RO" }), [])
+})
+
+test("the table of languages is counted from the files and says who wrote the texts", () => {
+  const english = { "a.one": "One", "a.two": "Two", "a.three": "Three" }
+  const table = grid([
+    { tag: "zz-draft", englishName: "Draftish", endonym: "D", draft: true },
+    { tag: "ta", englishName: "Tamil", endonym: "தமிழ்" },
+  ], english)
+  const rows = table.split("\n").filter((line) => line.includes("`"))
+  assert.match(table, /1 languages? can be picked in the app and 1 are drafts/)
+  assert.deepEqual(rows.filter((line) => line.startsWith("| ")).map((line) => line.split(" | ").at(-1)), ["In the app |", "Draft |"])
+  assert.match(rows.at(-1)!, /\| 0 \(0%\) \| 0 \| Draft \|/)
+  assert.match(readFileSync(path.join(REPO, "docs/LANGUAGES.md"), "utf8"), /\| Tamil \| .* \| `ta` \| .* \| [1-9][\d,]* \| In the app \|/)
 })

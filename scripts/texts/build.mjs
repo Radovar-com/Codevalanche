@@ -1,6 +1,7 @@
 // Everything that other parts of the app need in their own shape is written
 // from the texts. Nothing generated here is edited by hand.
 import path from "node:path"
+import { grid } from "./grid.mjs"
 import { ROOT, SOURCE_TAG, readCatalog, readTexts, writeJson, writeText } from "./store.mjs"
 
 const LOADED_AREAS = ["app", "settings", "studio", "projects"]
@@ -27,6 +28,7 @@ export function build() {
   // A draft language exists only for the people translating it.
   const shipped = languages.filter((language) => !language.draft)
   const english = readTexts(SOURCE_TAG)
+  save("docs/LANGUAGES.md", grid(languages, english))
   const byTag = new Map(shipped.map(({ tag }) => [tag, readTexts(tag)]))
   // A text not translated yet reads in English everywhere, native windows included.
   const text = (tag, key) => byTag.get(tag)[key] ?? english[key]

@@ -150,12 +150,13 @@ function check() {
   for (const { tag, script, draft, direction } of catalog.languages) {
     if (!catalog.scripts[script]) problems.push(`${tag}: no font list for the script "${script}"`)
     if (!["ltr", "rtl"].includes(direction)) problems.push(`${tag}: direction must be ltr or rtl`)
-    if (draft) continue
     const texts = readTexts(tag)
     const { pending, native } = readState(tag)
     for (const key of Object.keys(texts)) if (!(key in english)) problems.push(`${tag} ${key}: not a text any more`)
-    for (const key of Object.keys(pending)) problems.push(`${tag} ${key}: ${native[key] ? `written by ${native[key]}, ` : ""}waits for a translation of the new English`)
+    if (!draft) for (const key of Object.keys(pending)) problems.push(`${tag} ${key}: ${native[key] ? `written by ${native[key]}, ` : ""}waits for a translation of the new English`)
     for (const key of Object.keys(english)) {
+      // A draft may be unfinished, but what it already says must be right.
+      if (draft && (texts[key] === undefined || key in pending)) continue
       for (const problem of problemsOf(english[key], texts[key], limits(tag, key, notes))) problems.push(`${tag} ${key}: ${problem}`)
     }
   }

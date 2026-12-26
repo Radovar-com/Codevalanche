@@ -39,6 +39,8 @@ No build is needed for a text-only change.
   see how far each language is, start a new language.
 - A new language needs no code: `node scripts/texts/texts.mjs add-language pl`
   creates its folder, and it appears in the app once it is complete.
+- [docs/LANGUAGES.md](docs/LANGUAGES.md) shows how far each language is. Drafts are
+  machine translations nobody has confirmed: reading one of them helps the most.
 - Say in the pull request which language you are a native speaker of. Small
   pull requests are welcome, even a few strings.
 - To avoid two people doing the same work, claim a language in the

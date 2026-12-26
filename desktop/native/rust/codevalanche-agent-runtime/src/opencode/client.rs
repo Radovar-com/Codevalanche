@@ -18,8 +18,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 pub struct HttpError {
     pub code: String,
     pub may_have_executed: bool,
-    /// OpenCode's own error object, its secrets already masked.
-    pub native: Option<Value>,
+    pub native: Option<Value>, // OpenCode's own error object, its secrets already masked.
 }
 pub fn error(code: &str, executed: bool) -> HttpError {
     HttpError { code: code.to_owned(), may_have_executed: executed, native: None }
@@ -1151,9 +1150,8 @@ impl Client {
         });
         let mut chosen: Option<Value> = None;
         for (_, info) in &turn.assistants {
-            let finish = text_value(info.get("finish"), 64);
             let completed = obj(info.get("time")).and_then(|t| t.get("completed")).is_some_and(Value::is_number);
-            let Some(finish) = finish else { continue };
+            let Some(finish) = text_value(info.get("finish"), 64) else { continue };
             if ["tool-calls", "unknown"].contains(&finish) || !completed || tool_running {
                 continue;
             }

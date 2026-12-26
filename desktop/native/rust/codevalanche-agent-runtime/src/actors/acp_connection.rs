@@ -931,8 +931,6 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
     RunningActor { handle, completion }
 }
 
-/// The reply to `session/request_permission`: the offered option of the wanted
-/// kind, or `cancelled` (Node never invents or widens a choice).
 fn option_id(option: &Value) -> Option<&str> {
     option["optionId"].as_str().filter(|id| !id.is_empty())
 }
@@ -946,6 +944,14 @@ pub fn always_offer(params: &Value) -> Option<Value> {
     let name = offered["name"].as_str().map(codevalanche_agent_process::redaction::diagnostic);
     Some(json!({"scope":"persistent","rules":name.into_iter().collect::<Vec<_>>()}))
 }
+/// Puts that offer on the card, when there is one.
+pub(crate) fn offer_always(card: &mut Value, params: &Value) {
+    if let Some(offer) = always_offer(params) {
+        card["allowAlways"] = offer;
+    }
+}
+/// The reply to `session/request_permission`: the offered option of the wanted
+/// kind, or `cancelled` (Node never invents or widens a choice).
 pub fn permission_response(id: &Value, params: &Value, wanted: Option<&str>) -> Value {
     let selected = wanted
         .and_then(|kind| {

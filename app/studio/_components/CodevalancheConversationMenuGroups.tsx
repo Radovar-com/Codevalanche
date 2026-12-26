@@ -23,7 +23,7 @@ import { useCodevalancheStudioOpenInEditor } from "./CodevalancheStudioOpenInEdi
  * many): "Open in", "Share" and "Organize", the same in the ... menu and on a
  * right-click. `kind` picks the Radix parts, which do not mix between the two.
  */
-export type CodevalancheConversationMenuKind = "dropdown" | "context"
+type CodevalancheConversationMenuKind = "dropdown" | "context"
 
 const CONTEXT_ITEM_CLASS = cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]")
 const ICON_CLASS = "size-[var(--cv-icon)]"

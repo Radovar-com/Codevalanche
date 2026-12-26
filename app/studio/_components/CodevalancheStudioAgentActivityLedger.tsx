@@ -327,7 +327,7 @@ function summarizeAgentActivityLedgerFilter(
   }
 }
 
-export function filterAgentActivityLedgerEntries(
+function filterAgentActivityLedgerEntries(
   entries: CodevalancheWorkspaceActivityLedgerReport["entries"],
   filter: AgentActivityLedgerFilter,
 ) {
@@ -486,7 +486,7 @@ function buildStudioCodePathHref(workspaceId: string, conversationId: string | n
   return buildCodevalancheStudioFileRoute({ workspaceId, conversationId, path, tab: "code" })
 }
 
-export function getLedgerHunkSnapshotId(entryId: string) {
+function getLedgerHunkSnapshotId(entryId: string) {
   return `ledger-hunks-${entryId.replace(/[^a-z0-9_-]+/gi, "-")}`
 }
 

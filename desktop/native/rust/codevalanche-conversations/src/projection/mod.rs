@@ -2,6 +2,8 @@
 mod entries;
 mod forks;
 mod handoff;
+#[cfg(test)]
+mod internal_row_tests;
 mod reports;
 pub(crate) mod slice_witness;
 use crate::imports::raw::Json;

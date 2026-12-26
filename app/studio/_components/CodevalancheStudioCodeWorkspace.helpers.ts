@@ -1,4 +1,5 @@
 import { translateCodevalancheStudio as studioT, type CodevalancheStudioMessage } from "../../../lib/localization/codevalancheStudioLocalization.ts"
+import type { PROJECT_FILE_WRITE_REFUSAL_CODES } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 
 const FILE_TEMPLATE_OPTIONS = [
@@ -222,6 +223,15 @@ const FILE_ACTION_FAILURES = {
 type FileActionFailureKind = keyof typeof FILE_ACTION_FAILURES
 type FileActionFailureCause = "protected" | "session" | "permission" | "missing" | "exists" | "storageFull" | "notText" | "changed" | "invalidPath" | "connection" | "unknown"
 
+type PublishedFileRefusal = typeof PROJECT_FILE_WRITE_REFUSAL_CODES[number]
+
+/** The cause shown for each refusal the engine names; a code renamed there stops the type check here. */
+const FILE_WRITE_REFUSAL_CAUSES: Record<PublishedFileRefusal, FileActionFailureCause> = {
+  workspace_file_exists: "exists",
+  unsafe_workspace_path: "invalidPath",
+  protected_workspace_path: "protected",
+}
+
 function classifyFileActionFailure(failure: unknown, status?: number): FileActionFailureCause {
   if (status === 401) return "session"
   if (failure instanceof CodevalancheStudioFileActionError) return failure.fileActionCause
@@ -230,14 +240,15 @@ function classifyFileActionFailure(failure: unknown, status?: number): FileActio
   const text = typeof failure === "string" ? failure
     : typeof record?.error === "string" ? record.error
       : typeof record?.message === "string" ? record.message : ""
-  // Structured codes win over legacy text. A filesystem code is recognized
-  // only at the start; words inside filenames never identify the cause.
+  const refusal = Object.hasOwn(FILE_WRITE_REFUSAL_CAUSES, code) ? FILE_WRITE_REFUSAL_CAUSES[code as PublishedFileRefusal] : null
+  if (refusal) return refusal
+  // The engine names its own refusals by code. A filesystem code is recognized
+  // only at the start of the text; words inside filenames never identify the cause.
   const knownCode = [
-    "protected_workspace_path", "workspace_file_conflict", "workspace_file_not_utf8",
+    "workspace_file_conflict", "workspace_file_not_utf8",
     "workspace_file_not_found", "ENOSPC", "EACCES", "EPERM", "ENOENT", "EEXIST",
   ].includes(code) ? code : /^(ENOSPC|EACCES|EPERM|ENOENT|EEXIST)(?=[:\s]|$)/.exec(text)?.[1]
   switch (knownCode) {
-    case "protected_workspace_path": return "protected"
     case "workspace_file_conflict": return "changed"
     case "workspace_file_not_utf8": return "notText"
     case "ENOSPC": return "storageFull"
@@ -247,24 +258,6 @@ function classifyFileActionFailure(failure: unknown, status?: number): FileActio
     case "ENOENT": return "missing"
     case "EEXIST": return "exists"
   }
-  // These are the exact refusal reasons authored by workspaceStoreEditor,
-  // workspaceStoreFileTree and workspacePathPolicy, before any path suffix.
-  const separator = text.indexOf(":")
-  const reason = separator < 0 ? text : text.slice(0, separator)
-  if (reason === "Workspace file already exists") return "exists"
-  if (reason === "Workspace file not found" || reason === "Workspace file does not exist") return "missing"
-  if ([
-    "Workspace path escapes root",
-    "Workspace symlink escapes root",
-    "Unsafe Windows short-name alias; use the full path",
-    "Unsafe workspace path",
-    "Workspace path is outside the agent writable surface",
-    "Workspace path must not be empty",
-    "Duplicate target path must be different from source path.",
-    "Rename target path must be different from source path.",
-  ].includes(reason)) return "invalidPath"
-  if (text === "Secret/credential and internal workspace state files (.env*, secrets/, credential dotfiles, private keys, cloud/SSH config, .git/, .creator/, .codex-run/) are protected from agent access."
-    || text === "Secret, credential, and internal workspace state files cannot be edited from Files.") return "protected"
   if (status === 403) return "permission"
   if (status === 404) return "missing"
   if (["Failed to fetch", "NetworkError when attempting to fetch resource.", "Network request failed", "Load failed"].includes(text)) return "connection"

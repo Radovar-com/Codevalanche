@@ -70,6 +70,9 @@ export const PR_TITLE_UTF16 = 256
 /** Owner: `desktop/native/rust/process-supervisor/src/main.rs:PROCESS_START_SCHEMA` (&str). Family: process-supervisor.process-start-probe. */
 export const PROCESS_START_SCHEMA = "codevalanche.process-start@1"
 
+/** Owner: `desktop/native/rust/codevalanche-projects/src/http.rs:FILE_WRITE_REFUSAL_CODES` ([&str; 3]). Family: desktop-api.other-routes. */
+export const PROJECT_FILE_WRITE_REFUSAL_CODES = ["workspace_file_exists", "unsafe_workspace_path", "protected_workspace_path"] as const
+
 /** Owner: `desktop/native/rust/codevalanche-windows-power/src/lib.rs:POWER_PROTOCOL_VERSION` (u32). Family: windows-power.host-protocol. */
 export const WINDOWS_POWER_PROTOCOL_VERSION = 1
 

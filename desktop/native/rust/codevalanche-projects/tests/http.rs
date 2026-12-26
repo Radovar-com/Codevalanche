@@ -103,6 +103,21 @@ fn route_adapters_publish_only_original_public_error_fields() {
     );
 }
 #[test]
+fn a_refused_file_write_keeps_its_reason_code() {
+    for (path, method) in [
+        ("/api/codevalanche/workspaces/fixture/files", "PUT"),
+        ("/api/codevalanche/workspaces/fixture/files/operation", "POST"),
+    ] {
+        let route = http::route_for(path).unwrap();
+        for code in http::FILE_WRITE_REFUSAL_CODES {
+            let r = http::route_error_response(&route, method, ProjectsError::new(409, code, "fixture"));
+            assert_eq!(r.body, json!({"ok":false,"code":code,"error":"fixture"}), "{method} {path}");
+        }
+        let r = http::route_error_response(&route, method, ProjectsError::new(500, "io_error", "fixture"));
+        assert_eq!(r.body, json!({"ok":false,"error":"fixture"}), "{method} {path}");
+    }
+}
+#[test]
 fn a_refused_project_deletion_keeps_its_reason_code() {
     let route = http::route_for("/api/codevalanche/workspaces/fixture").unwrap();
     let r = http::route_error_response(

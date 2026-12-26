@@ -55,6 +55,19 @@ export function useAgentChatRunRecovery(input: {
     window.addEventListener(CODEVALANCHE_RECOVERY_CONTINUE_EVENT, onRequest)
     return () => window.removeEventListener(CODEVALANCHE_RECOVERY_CONTINUE_EVENT, onRequest)
   }, [shownInterruptedRunId])
+  // A newer run of this conversation answers it too: Continue would send the older request again over it.
+  const cutRun = useRef<{ conversationKey: string; runId: string } | null>(null)
+  const shownRunId = desktopAgentProjection?.runId || null
+  useEffect(() => {
+    if (shownInterruptedRunId) {
+      cutRun.current = { conversationKey: activeConversationKey, runId: shownInterruptedRunId }
+      return
+    }
+    const cut = cutRun.current
+    if (!cut || (cut.conversationKey === activeConversationKey && !shownRunId)) return
+    cutRun.current = null
+    if (cut.conversationKey === activeConversationKey && shownRunId !== cut.runId) announceCodevalancheRecoveryAnswered(cut.runId)
+  }, [activeConversationKey, shownInterruptedRunId, shownRunId])
   async function chooseOnRunCard(decision: AgentChatRecoveryDecision): Promise<AgentChatRecoveryOutcome> {
     const outcome = await handleRecoverDesktopAgentRun(decision)
     if (outcome === undefined && shownInterruptedRunId) announceCodevalancheRecoveryAnswered(shownInterruptedRunId)

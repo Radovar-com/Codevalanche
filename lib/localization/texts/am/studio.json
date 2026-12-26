@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "በማስቀመጥ ላይ...",
   "studio.sidebar.search": "ይፈልጉ",
   "studio.sidebar.snoozeUntilTomorrow": "እስከ ነገ ያሸልቡ",
-  "studio.sidebar.label.menu": "መሰየሚያ",
   "studio.sidebar.label.important": "አስፈላጊ",
   "studio.sidebar.label.review": "የሚገመገም",
   "studio.sidebar.label.waiting": "በመጠበቅ ላይ",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "መልስ የለም",
   "studio.onboarding.models.install.validating": "{tool}ን ለመጫን በማዘጋጀት ላይ…",
   "studio.onboarding.models.install.updating": "{tool}ን በመጫን ላይ…",
-  "studio.onboarding.models.install.rechecking": "{tool} መሥራቱን በመፈተሽ ላይ…"
+  "studio.onboarding.models.install.rechecking": "{tool} መሥራቱን በመፈተሽ ላይ…",
+  "studio.conversation.menu.openIn": "ይክፈቱ በ",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "ያጋሩ",
+  "studio.conversation.menu.organize": "ያደራጁ"
 }

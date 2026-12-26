@@ -1968,7 +1968,6 @@
   "studio.sidebar.saving": "Сохранение...",
   "studio.sidebar.search": "Поиск",
   "studio.sidebar.snoozeUntilTomorrow": "Отложить до завтра",
-  "studio.sidebar.label.menu": "Метка",
   "studio.sidebar.label.important": "Важно",
   "studio.sidebar.label.review": "Проверить",
   "studio.sidebar.label.waiting": "Ожидание",
@@ -5072,5 +5071,9 @@
   "studio.onboarding.models.pill.noAnswer": "Нет ответа",
   "studio.onboarding.models.install.validating": "Подготовка к установке {tool}…",
   "studio.onboarding.models.install.updating": "Установка {tool}…",
-  "studio.onboarding.models.install.rechecking": "Проверяем, что {tool} работает…"
+  "studio.onboarding.models.install.rechecking": "Проверяем, что {tool} работает…",
+  "studio.conversation.menu.openIn": "Открыть в",
+  "studio.conversation.menu.explorer": "Проводник",
+  "studio.conversation.menu.share": "Поделиться",
+  "studio.conversation.menu.organize": "Упорядочить"
 }

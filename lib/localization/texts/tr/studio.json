@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Kaydediliyor…",
   "studio.sidebar.search": "Ara",
   "studio.sidebar.snoozeUntilTomorrow": "Yarına kadar ertele",
-  "studio.sidebar.label.menu": "Etiket",
   "studio.sidebar.label.important": "Önemli",
   "studio.sidebar.label.review": "İncelenecek",
   "studio.sidebar.label.waiting": "Bekliyor",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Yanıt yok",
   "studio.onboarding.models.install.validating": "{tool} yüklemesi hazırlanıyor…",
   "studio.onboarding.models.install.updating": "{tool} yükleniyor…",
-  "studio.onboarding.models.install.rechecking": "{tool} çalışıyor mu diye kontrol ediliyor…"
+  "studio.onboarding.models.install.rechecking": "{tool} çalışıyor mu diye kontrol ediliyor…",
+  "studio.conversation.menu.openIn": "Şurada aç",
+  "studio.conversation.menu.explorer": "Dosya Gezgini",
+  "studio.conversation.menu.share": "Paylaş",
+  "studio.conversation.menu.organize": "Düzenle"
 }

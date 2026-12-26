@@ -1,15 +1,13 @@
 "use client"
 
-import { downloadConversationMarkdown, downloadConversationTransfer, translateConversationTransfer } from "./CodevalancheConversationTransfer"
-
 import { createCodevalancheStudioRequestError } from "./codevalancheStudioFailureMessage.ts" // #155 (b), #191
 import { createCodevalancheStudioMessage, translateCodevalancheStudio as studioT, translateCodevalancheStudioDisplayMessage, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { showToast } from "@/components/ui/toast"
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react"
 import { useRouter } from "next/navigation"
-import { AlarmClock, Archive, CircleCheck, FileDiff, FolderOpen, SquareCheck, GitBranch, Link2, Mail, MailOpen, Ellipsis as MoreHorizontal, Pencil, Pin, PinOff, RefreshCw, RotateCcw, SquarePen, Star, Trash2, Image, Download, FileText } from "@/components/ui/icons"
+import { Archive, CircleCheck, FileDiff, FolderOpen, SquareCheck, GitBranch, Link2, Mail, MailOpen, Ellipsis as MoreHorizontal, Pencil, Pin, PinOff, RefreshCw, RotateCcw, SquarePen, Star, Trash2, Image } from "@/components/ui/icons"
 import * as ContextMenu from "@/components/ui/context-menu"
-import { CodevalancheConversationLabelsContextSub, CodevalancheConversationLabelsDropdownSub, type CodevalancheConversationLabelToggle } from "./CodevalancheStudioConversationLabelsMenu.tsx"
+import type { CodevalancheConversationLabelToggle } from "./CodevalancheStudioConversationLabelsMenu.tsx"
 import { copyTextToClipboard } from "./containers/agentChatContainerHelpers"
 import { formatCodevalancheConversationMarkdownLink } from "@/lib/codevalanche/workspace/codevalancheConversationLink.ts"
 import { Button } from "@/components/ui/button"
@@ -49,7 +47,7 @@ import {
   buildConversationImportMenuItem,
 } from "./codevalancheConversationImportSyncModel.ts"
 import { useCodevalancheConversationImportSync } from "./useCodevalancheConversationImportSync.ts"
-import { CodevalancheStudioOpenInEditorMenu } from "./CodevalancheStudioOpenInEditorMenu"
+import { CodevalancheConversationOpenInGroup, CodevalancheConversationOrganizeGroup, CodevalancheConversationShareGroup } from "./CodevalancheConversationMenuGroups"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { CodevalancheConversationOptionsOverlays } from "./CodevalancheConversationOptionsOverlays"
 import {
@@ -362,7 +360,7 @@ export function CodevalancheConversationOptionsMenu(input: {
   onOpenChange?: (open: boolean) => void
   /** 31 Oct 2026: "Mark as done" / "Reopen"; absent where the sidebar has no Done tab. */
   closedToggle?: { closed: boolean; onToggle(): void; onSnooze?(): void }
-  /** f47 labels: "Label >" next to Snooze; absent outside the sidebar. */
+  /** f47 labels: Snooze and the labels, under "Organize >"; absent outside the sidebar. */
   labels?: CodevalancheConversationLabelToggle
   /** Running, queued or waiting for an approval: deleting it stops it, and the confirmation says so. */
   stillWorking?: boolean
@@ -383,6 +381,11 @@ export function CodevalancheConversationOptionsMenu(input: {
    */
   project?: CodevalancheConversationMenuProject
   preview?: ConversationMenuPreview
+  /**
+   * The ... of a row in a list: the same short menu as its right-click. Background and
+   * Fork are in the menu beside the open conversation's title (owner, 26 Dec 2026).
+   */
+  rowMenu?: boolean
   /** Opens the menu from outside, e.g. a right-click on a goal card. */
   open?: boolean
   /** Where a right-click opened it: the menu shows at the mouse (SPEC-BARA-STANGA "Menus"). */
@@ -528,36 +531,21 @@ export function CodevalancheConversationOptionsMenu(input: {
             {isUnread ? <MailOpen className="size-[var(--cv-icon)]" /> : <Mail className="size-[var(--cv-icon)]" />}
             {isUnread ? studioT("studio.remaining.markAsRead") : studioT("studio.remaining.markAsUnread")}
           </DropdownMenuItem>}
-          {!input.goal && !input.preview ? <DropdownMenuItem onSelect={() => setVisualOpen(true)}><Image className="size-[var(--cv-icon)]" />{studioT("studio.visual.conversationBackground")}</DropdownMenuItem> : null}
+          {!input.goal && !input.preview && !input.rowMenu ? <DropdownMenuItem onSelect={() => setVisualOpen(true)}><Image className="size-[var(--cv-icon)]" />{studioT("studio.visual.conversationBackground")}</DropdownMenuItem> : null}
           {input.project?.viewChanges ? <DropdownMenuItem data-testid="conversation-menu-view-changes" onSelect={input.project.viewChanges}>
             <FileDiff className="size-[var(--cv-icon)]" />{studioT("studio.coordinator.viewChanges")}</DropdownMenuItem> : null}
           {!input.preview ? <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => void handleOpenConversationInExplorer()}>
-            <FolderOpen className="size-[var(--cv-icon)]" />
-            {studioT("studio.remaining.openInExplorer")}
-          </DropdownMenuItem>
-          <CodevalancheStudioOpenInEditorMenu rootDir={input.workspace.rootDir} testIdPrefix="conversation-menu" />
-          <DropdownMenuSeparator />
-          {!input.goal ? <DropdownMenuItem onSelect={() => void handleForkConversation()} disabled={isMutating}>
+          <CodevalancheConversationOpenInGroup kind="dropdown" rootDir={input.workspace.rootDir} onReveal={() => void handleOpenConversationInExplorer()} />
+          {/* Paste the link into any chat: the agent there can message or read this one (30 Oct 2026). */}
+          {input.goal ? <DropdownMenuItem onSelect={() => void handleCopyLink()}>
+            <Link2 className="size-[var(--cv-icon)]" />{studioT("studio.coordinator.sidebar.copyGoalLink")}
+          </DropdownMenuItem> : <CodevalancheConversationShareGroup kind="dropdown" workspaceId={input.workspaceId} conversation={input.conversation} onCopyLink={() => void handleCopyLink()} />}
+          <CodevalancheConversationOrganizeGroup kind="dropdown" labels={input.labels} onSnooze={input.closedToggle?.onSnooze} />
+          {!input.goal && !input.rowMenu ? <DropdownMenuItem onSelect={() => void handleForkConversation()} disabled={isMutating}>
             <GitBranch className="size-[var(--cv-icon)]" />
             {studioT("studio.remaining.forkChat")}
           </DropdownMenuItem> : null}
-          {/* Paste it into any chat: the agent there can message or read this one (30 Oct 2026). */}
-          <DropdownMenuItem onSelect={() => void handleCopyLink()}>
-            <Link2 className="size-[var(--cv-icon)]" />
-            {input.goal ? studioT("studio.coordinator.sidebar.copyGoalLink") : studioT("studio.peerMessage.copyLink")}
-          </DropdownMenuItem>
-          {!input.goal ? (
-            <>
-              <DropdownMenuItem onSelect={() => void downloadConversationTransfer(input.workspaceId, input.conversation.id)}>
-                <Download className="size-[var(--cv-icon)]" />{translateConversationTransfer("studio.transfer.export")}
-              </DropdownMenuItem>
-              <DropdownMenuItem data-testid="conversation-menu-export-markdown" onSelect={() => void downloadConversationMarkdown(input.workspaceId, input.conversation.id, input.conversation.title)}>
-                <FileText className="size-[var(--cv-icon)]" />{translateConversationTransfer("studio.transfer.exportMarkdown")}
-              </DropdownMenuItem>
-            </>
-          ) : null}
           {/* Q86 (lot D · D2): no second window opens yet, so the row waits for one. */}
           {CODEVALANCHE_STUDIO_SECOND_WINDOW_AVAILABLE && !input.project ? (
             <DropdownMenuItem onSelect={handleOpenConversationInNewWindow}>
@@ -588,11 +576,6 @@ export function CodevalancheConversationOptionsMenu(input: {
             {input.closedToggle.closed ? <RotateCcw className="size-[var(--cv-icon)]" /> : <CircleCheck className="size-[var(--cv-icon)]" />}
             {studioT(input.closedToggle.closed ? "studio.coordinator.sidebar.reopen" : "studio.coordinator.sidebar.markDone")}
           </DropdownMenuItem> : null}
-          {input.closedToggle?.onSnooze ? <DropdownMenuItem data-testid="conversation-menu-snooze" onSelect={input.closedToggle.onSnooze}>
-            <AlarmClock className="size-[var(--cv-icon)]" />
-            {studioT("studio.sidebar.snoozeUntilTomorrow")}
-          </DropdownMenuItem> : null}
-          {input.labels ? <CodevalancheConversationLabelsDropdownSub labels={input.labels} /> : null}
           {!input.goal ? <>
           <DropdownMenuItem onSelect={() => setArchiveConversation(input.conversation)}>
             <Archive className="size-[var(--cv-icon)]" />
@@ -643,7 +626,7 @@ export function CodevalancheConversationOptionsContextMenu(input: {
   favoriteMode?: boolean
   onReadAtChange?: (readAt: string | null) => void
   closedToggle?: { closed: boolean; onToggle(): void; onSnooze?(): void }
-  /** f47 labels: "Label >" next to Snooze; absent outside the sidebar. */
+  /** f47 labels: Snooze and the labels, under "Organize >"; absent outside the sidebar. */
   labels?: CodevalancheConversationLabelToggle
   /** Running, queued or waiting for an approval: deleting it stops it, and the confirmation says so. */
   stillWorking?: boolean
@@ -678,11 +661,9 @@ export function CodevalancheConversationOptionsContextMenu(input: {
     handleDeleteConversation,
     handleOpenConversationInExplorer,
     handleCopyLink,
-    handleForkConversation,
     handleSyncFromSource,
     handleOpenConversationInNewWindow,
   } = useConversationActions(input)
-  const [visualOpen, setVisualOpen] = useState(false)
   const itemClass = cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]")
   const closedInProject = !!input.project && !!input.closedToggle?.closed
 
@@ -743,59 +724,15 @@ export function CodevalancheConversationOptionsContextMenu(input: {
           {isUnread ? <MailOpen className="size-[var(--cv-icon)]" /> : <Mail className="size-[var(--cv-icon)]" />}
           {isUnread ? studioT("studio.remaining.markAsRead") : studioT("studio.remaining.markAsUnread")}
         </ContextMenu.Item>}
-        {!input.preview ? <ContextMenu.Item data-testid="conversation-context-background" onSelect={() => setVisualOpen(true)} className={itemClass}>
-          <Image className="size-[var(--cv-icon)]" />{studioT("studio.visual.conversationBackground")}</ContextMenu.Item> : null}
         {input.project?.viewChanges ? <ContextMenu.Item data-testid="conversation-context-view-changes" onSelect={input.project.viewChanges}
           className={cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]")}>
           <FileDiff className="size-[var(--cv-icon)]" />{studioT("studio.coordinator.viewChanges")}
         </ContextMenu.Item> : null}
         {!input.preview ? <>
         <ContextMenu.Separator className={cn(PLATFORM_OVERLAY_SEPARATOR_CLASS, "-mx-1 my-1")} />
-        <ContextMenu.Item
-          onSelect={() => void handleOpenConversationInExplorer()}
-          className={cn(
-            PLATFORM_OVERLAY_ITEM_CLASS,
-            "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]",
-          )}
-        >
-          <FolderOpen className="size-[var(--cv-icon)]" />
-          {studioT("studio.remaining.openInExplorer")}
-        </ContextMenu.Item>
-        <CodevalancheStudioOpenInEditorMenu kind="context" rootDir={input.workspace.rootDir} testIdPrefix="conversation-context" />
-        <ContextMenu.Separator className={cn(PLATFORM_OVERLAY_SEPARATOR_CLASS, "-mx-1 my-1")} />
-        <ContextMenu.Item
-          disabled={isMutating}
-          onSelect={() => void handleForkConversation()}
-          className={cn(
-            PLATFORM_OVERLAY_ITEM_CLASS,
-            "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-          )}
-        >
-          <GitBranch className="size-[var(--cv-icon)]" />
-          {studioT("studio.remaining.forkChat")}
-        </ContextMenu.Item>
-        <ContextMenu.Item
-          onSelect={() => void handleCopyLink()}
-          className={cn(
-            PLATFORM_OVERLAY_ITEM_CLASS,
-            "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]",
-          )}
-        >
-          <Link2 className="size-[var(--cv-icon)]" />
-          {studioT("studio.peerMessage.copyLink")}
-        </ContextMenu.Item>
-        <ContextMenu.Item
-          onSelect={() => void downloadConversationTransfer(input.workspaceId, input.conversation.id)}
-          className={cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]")}
-        >
-          <Download className="size-[var(--cv-icon)]" />{translateConversationTransfer("studio.transfer.export")}
-        </ContextMenu.Item>
-        <ContextMenu.Item
-          onSelect={() => void downloadConversationMarkdown(input.workspaceId, input.conversation.id, input.conversation.title)}
-          className={cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]")}
-        >
-          <FileText className="size-[var(--cv-icon)]" />{translateConversationTransfer("studio.transfer.exportMarkdown")}
-        </ContextMenu.Item>
+        <CodevalancheConversationOpenInGroup kind="context" rootDir={input.workspace.rootDir} onReveal={() => void handleOpenConversationInExplorer()} />
+        <CodevalancheConversationShareGroup kind="context" workspaceId={input.workspaceId} conversation={input.conversation} onCopyLink={() => void handleCopyLink()} />
+        <CodevalancheConversationOrganizeGroup kind="context" labels={input.labels} onSnooze={input.closedToggle?.onSnooze} />
         {/* Q86 (lot D · D2): no second window opens yet, so the row waits for one. */}
         {CODEVALANCHE_STUDIO_SECOND_WINDOW_AVAILABLE && !input.project ? (
           <ContextMenu.Item
@@ -839,15 +776,6 @@ export function CodevalancheConversationOptionsContextMenu(input: {
           {input.closedToggle.closed ? <RotateCcw className="size-[var(--cv-icon)]" /> : <CircleCheck className="size-[var(--cv-icon)]" />}
           {studioT(input.closedToggle.closed ? "studio.coordinator.sidebar.reopen" : "studio.coordinator.sidebar.markDone")}
         </ContextMenu.Item> : null}
-        {input.closedToggle?.onSnooze ? <ContextMenu.Item
-          data-testid="conversation-context-snooze"
-          onSelect={input.closedToggle.onSnooze}
-          className={cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]")}
-        >
-          <AlarmClock className="size-[var(--cv-icon)]" />
-          {studioT("studio.sidebar.snoozeUntilTomorrow")}
-        </ContextMenu.Item> : null}
-        {input.labels ? <CodevalancheConversationLabelsContextSub labels={input.labels} /> : null}
         <ContextMenu.Item
           onSelect={() => setArchiveConversation(input.conversation)}
           className={cn(
@@ -874,7 +802,7 @@ export function CodevalancheConversationOptionsContextMenu(input: {
       </ContextMenu.Portal>
       <CodevalancheConversationOptionsOverlays
         workspaceId={input.workspaceId} workspace={input.workspace} conversationId={input.conversation.id}
-        importSyncMessage={importSync.message} visualOpen={visualOpen} setVisualOpen={setVisualOpen}
+        importSyncMessage={importSync.message}
         editingConversation={editingConversation} setEditingConversation={setEditingConversation}
         draftTitle={draftTitle} setDraftTitle={setDraftTitle} renameError={renameError}
         archiveConversation={archiveConversation} setArchiveConversation={setArchiveConversation}

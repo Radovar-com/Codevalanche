@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Mentés…",
   "studio.sidebar.search": "Keresés",
   "studio.sidebar.snoozeUntilTomorrow": "Elhalasztás holnapig",
-  "studio.sidebar.label.menu": "Címke",
   "studio.sidebar.label.important": "Fontos",
   "studio.sidebar.label.review": "Átnézendő",
   "studio.sidebar.label.waiting": "Várakozik",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Nincs válasz",
   "studio.onboarding.models.install.validating": "A(z) {tool} telepítésének előkészítése…",
   "studio.onboarding.models.install.updating": "A(z) {tool} telepítése…",
-  "studio.onboarding.models.install.rechecking": "A(z) {tool} működésének ellenőrzése…"
+  "studio.onboarding.models.install.rechecking": "A(z) {tool} működésének ellenőrzése…",
+  "studio.conversation.menu.openIn": "Megnyitás itt",
+  "studio.conversation.menu.explorer": "Intéző",
+  "studio.conversation.menu.share": "Megosztás",
+  "studio.conversation.menu.organize": "Rendszerezés"
 }

@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Inahifadhi...",
   "studio.sidebar.search": "Tafuta",
   "studio.sidebar.snoozeUntilTomorrow": "Ahirisha hadi kesho",
-  "studio.sidebar.label.menu": "Lebo",
   "studio.sidebar.label.important": "Muhimu",
   "studio.sidebar.label.review": "Ya kukagua",
   "studio.sidebar.label.waiting": "Inasubiri",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Hakuna jibu",
   "studio.onboarding.models.install.validating": "Inajiandaa kusakinisha {tool}…",
   "studio.onboarding.models.install.updating": "Inasakinisha {tool}…",
-  "studio.onboarding.models.install.rechecking": "Inaangalia kwamba {tool} inafanya kazi…"
+  "studio.onboarding.models.install.rechecking": "Inaangalia kwamba {tool} inafanya kazi…",
+  "studio.conversation.menu.openIn": "Fungua katika",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Shiriki",
+  "studio.conversation.menu.organize": "Panga"
 }

@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Ana ajiyewa...",
   "studio.sidebar.search": "Bincika",
   "studio.sidebar.snoozeUntilTomorrow": "Jinkirta har gobe",
-  "studio.sidebar.label.menu": "Alamar rukuni",
   "studio.sidebar.label.important": "Muhimmi",
   "studio.sidebar.label.review": "Don bita",
   "studio.sidebar.label.waiting": "Ana jira",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Babu amsa",
   "studio.onboarding.models.install.validating": "Ana shirin shigar da {tool}…",
   "studio.onboarding.models.install.updating": "Ana shigar da {tool}…",
-  "studio.onboarding.models.install.rechecking": "Ana duba cewa {tool} yana aiki…"
+  "studio.onboarding.models.install.rechecking": "Ana duba cewa {tool} yana aiki…",
+  "studio.conversation.menu.openIn": "Buɗe a",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Raba",
+  "studio.conversation.menu.organize": "Tsara"
 }

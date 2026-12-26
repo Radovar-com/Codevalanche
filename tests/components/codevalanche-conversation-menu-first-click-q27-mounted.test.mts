@@ -43,12 +43,11 @@ const MENU_ITEMS = [
   "Rename chat",
   "Mark as read",
   "Conversation background",
+  // No editor in this harness, so the file manager stands on its own.
   "Open in Explorer",
+  // 26 Dec 2026: the link and both exports are under "Share".
+  "Share",
   "Fork chat",
-  "Copy chat link",
-  // f51 v2 (c375d66ff4): the conversation exports, as a file and as Markdown.
-  "Export conversation",
-  "Export as Markdown",
   "Archive chat",
   "Delete chat",
 ]
@@ -219,9 +218,9 @@ test("one click on the conversation's '…' opens the whole menu, and it stays o
   )
 })
 
-test("both conversation menus (dropdown and right-click) draw 'Fork chat' with the branch symbol, not a folder", () => {
+test("the menu beside the title draws 'Fork chat' with the branch symbol, not a folder; a right-click has no Fork", () => {
   const source = readFileSync(path.join(import.meta.dirname, "../../app/studio/_components/CodevalancheConversationOptionsMenu.tsx"), "utf8").replace(/\r\n/g, "\n")
-  assert.equal(source.match(/<GitBranch className="size-\[var\(--cv-icon\)\]" \/>\n\s*\{studioT\("studio\.remaining\.forkChat"\)\}/g)?.length, 2)
+  assert.equal(source.match(/<GitBranch className="size-\[var\(--cv-icon\)\]" \/>\n\s*\{studioT\("studio\.remaining\.forkChat"\)\}/g)?.length, 1)
   assert.doesNotMatch(source, /<Folder\b/)
 })
 

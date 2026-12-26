@@ -1940,7 +1940,6 @@
   "studio.sidebar.saving": "בשמירה...",
   "studio.sidebar.search": "חיפוש",
   "studio.sidebar.snoozeUntilTomorrow": "נודניק עד מחר",
-  "studio.sidebar.label.menu": "תווית",
   "studio.sidebar.label.important": "חשוב",
   "studio.sidebar.label.review": "לסקירה",
   "studio.sidebar.label.waiting": "ממתין",
@@ -4982,5 +4981,9 @@
   "studio.onboarding.models.pill.noAnswer": "אין מענה",
   "studio.onboarding.models.install.validating": "בהכנה להתקנת {tool}…",
   "studio.onboarding.models.install.updating": "בהתקנת {tool}…",
-  "studio.onboarding.models.install.rechecking": "בבדיקה ש-{tool} עובד…"
+  "studio.onboarding.models.install.rechecking": "בבדיקה ש-{tool} עובד…",
+  "studio.conversation.menu.openIn": "פתיחה באמצעות",
+  "studio.conversation.menu.explorer": "סייר הקבצים",
+  "studio.conversation.menu.share": "שיתוף",
+  "studio.conversation.menu.organize": "ארגון"
 }

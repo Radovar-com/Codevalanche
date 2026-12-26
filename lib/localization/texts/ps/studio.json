@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "خوندي کېږي...",
   "studio.sidebar.search": "لټون",
   "studio.sidebar.snoozeUntilTomorrow": "تر سبا ځنډول",
-  "studio.sidebar.label.menu": "لیبل",
   "studio.sidebar.label.important": "مهم",
   "studio.sidebar.label.review": "د بیاکتنې لپاره",
   "studio.sidebar.label.waiting": "انتظار کې",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "ځواب نشته",
   "studio.onboarding.models.install.validating": "د {tool} د نصب چمتووالی…",
   "studio.onboarding.models.install.updating": "{tool} نصبېږي…",
-  "studio.onboarding.models.install.rechecking": "کتل کېږي چې {tool} کار کوي…"
+  "studio.onboarding.models.install.rechecking": "کتل کېږي چې {tool} کار کوي…",
+  "studio.conversation.menu.openIn": "په دې کې پرانیزئ",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "شریک کړئ",
+  "studio.conversation.menu.organize": "تنظیم کړئ"
 }

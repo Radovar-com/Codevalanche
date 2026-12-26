@@ -1884,7 +1884,6 @@
   "studio.sidebar.saving": "กำลังบันทึก...",
   "studio.sidebar.search": "ค้นหา",
   "studio.sidebar.snoozeUntilTomorrow": "เลื่อนการแจ้งเตือนถึงพรุ่งนี้",
-  "studio.sidebar.label.menu": "ป้ายกำกับ",
   "studio.sidebar.label.important": "สำคัญ",
   "studio.sidebar.label.review": "ต้องรีวิว",
   "studio.sidebar.label.waiting": "กำลังรอ",
@@ -4802,5 +4801,9 @@
   "studio.onboarding.models.pill.noAnswer": "ไม่มีคำตอบ",
   "studio.onboarding.models.install.validating": "กำลังเตรียมติดตั้ง {tool}…",
   "studio.onboarding.models.install.updating": "กำลังติดตั้ง {tool}…",
-  "studio.onboarding.models.install.rechecking": "กำลังตรวจสอบว่า {tool} ใช้งานได้…"
+  "studio.onboarding.models.install.rechecking": "กำลังตรวจสอบว่า {tool} ใช้งานได้…",
+  "studio.conversation.menu.openIn": "เปิดใน",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "แชร์",
+  "studio.conversation.menu.organize": "จัดระเบียบ"
 }

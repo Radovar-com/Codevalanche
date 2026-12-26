@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "சேமிக்கிறது...",
   "studio.sidebar.search": "தேடவும்",
   "studio.sidebar.snoozeUntilTomorrow": "நாளை வரை ஒத்திவைக்கவும்",
-  "studio.sidebar.label.menu": "குறிச்சொல்",
   "studio.sidebar.label.important": "முக்கியமானது",
   "studio.sidebar.label.review": "மதிப்பாய்வுக்கு",
   "studio.sidebar.label.waiting": "காத்திருப்பில்",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "பதில் இல்லை",
   "studio.onboarding.models.install.validating": "{tool}-ஐ நிறுவத் தயாராகிறது…",
   "studio.onboarding.models.install.updating": "{tool}-ஐ நிறுவுகிறது…",
-  "studio.onboarding.models.install.rechecking": "{tool} வேலை செய்கிறதா எனச் சரிபார்க்கிறது…"
+  "studio.onboarding.models.install.rechecking": "{tool} வேலை செய்கிறதா எனச் சரிபார்க்கிறது…",
+  "studio.conversation.menu.openIn": "இதில் திறக்கவும்",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "பகிரவும்",
+  "studio.conversation.menu.organize": "ஒழுங்கமைக்கவும்"
 }

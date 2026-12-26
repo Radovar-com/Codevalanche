@@ -1884,7 +1884,6 @@
   "studio.sidebar.saving": "Na-echekwa...",
   "studio.sidebar.search": "Chọọ",
   "studio.sidebar.snoozeUntilTomorrow": "Yigharịa ruo echi",
-  "studio.sidebar.label.menu": "Mkpado",
   "studio.sidebar.label.important": "Dị mkpa",
   "studio.sidebar.label.review": "Nke a ga-enyocha",
   "studio.sidebar.label.waiting": "Na-echere",
@@ -4802,5 +4801,9 @@
   "studio.onboarding.models.pill.noAnswer": "O nweghị azịza",
   "studio.onboarding.models.install.validating": "Na-akwadebe ịwụnye {tool}…",
   "studio.onboarding.models.install.updating": "Na-awụnye {tool}…",
-  "studio.onboarding.models.install.rechecking": "Na-elele na {tool} na-arụ ọrụ…"
+  "studio.onboarding.models.install.rechecking": "Na-elele na {tool} na-arụ ọrụ…",
+  "studio.conversation.menu.openIn": "Mepee na",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Kekọrịta",
+  "studio.conversation.menu.organize": "Hazie"
 }

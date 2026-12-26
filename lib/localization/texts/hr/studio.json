@@ -1940,7 +1940,6 @@
   "studio.sidebar.saving": "Spremanje...",
   "studio.sidebar.search": "Pretraži",
   "studio.sidebar.snoozeUntilTomorrow": "Odgodi do sutra",
-  "studio.sidebar.label.menu": "Oznaka",
   "studio.sidebar.label.important": "Važno",
   "studio.sidebar.label.review": "Za pregled",
   "studio.sidebar.label.waiting": "Čekanje",
@@ -4982,5 +4981,9 @@
   "studio.onboarding.models.pill.noAnswer": "Nema odgovora",
   "studio.onboarding.models.install.validating": "Priprema instalacije alata {tool}…",
   "studio.onboarding.models.install.updating": "Instaliranje alata {tool}…",
-  "studio.onboarding.models.install.rechecking": "Provjera radi li {tool}…"
+  "studio.onboarding.models.install.rechecking": "Provjera radi li {tool}…",
+  "studio.conversation.menu.openIn": "Otvori u",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Podijeli",
+  "studio.conversation.menu.organize": "Organiziraj"
 }

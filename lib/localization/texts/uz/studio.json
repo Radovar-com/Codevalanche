@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Saqlanmoqda...",
   "studio.sidebar.search": "Qidirish",
   "studio.sidebar.snoozeUntilTomorrow": "Ertagacha kechiktirish",
-  "studio.sidebar.label.menu": "Yorliq",
   "studio.sidebar.label.important": "Muhim",
   "studio.sidebar.label.review": "Koʻrib chiqish kerak",
   "studio.sidebar.label.waiting": "Kutilmoqda",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Javob yoʻq",
   "studio.onboarding.models.install.validating": "{tool} oʻrnatishga tayyorgarlik koʻrilmoqda…",
   "studio.onboarding.models.install.updating": "{tool} oʻrnatilmoqda…",
-  "studio.onboarding.models.install.rechecking": "{tool} ishlashi tekshirilmoqda…"
+  "studio.onboarding.models.install.rechecking": "{tool} ishlashi tekshirilmoqda…",
+  "studio.conversation.menu.openIn": "Ilovada ochish",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Ulashish",
+  "studio.conversation.menu.organize": "Tartiblash"
 }

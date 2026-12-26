@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Olkaa'aa jira...",
   "studio.sidebar.search": "Barbaadi",
   "studio.sidebar.snoozeUntilTomorrow": "Hamma boriitti tursi",
-  "studio.sidebar.label.menu": "Mallattoo",
   "studio.sidebar.label.important": "Barbaachisaa",
   "studio.sidebar.label.review": "Kan gamaaggamamu",
   "studio.sidebar.label.waiting": "Eegaa jira",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Deebiin hin jiru",
   "studio.onboarding.models.install.validating": "{tool} fe'uuf qopheessaa jira…",
   "studio.onboarding.models.install.updating": "{tool} fe'aa jira…",
-  "studio.onboarding.models.install.rechecking": "{tool} hojjechuu isaa sakatta'aa jira…"
+  "studio.onboarding.models.install.rechecking": "{tool} hojjechuu isaa sakatta'aa jira…",
+  "studio.conversation.menu.openIn": "Keessatti bani",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Qoodi",
+  "studio.conversation.menu.organize": "Qindeessi"
 }

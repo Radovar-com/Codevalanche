@@ -1940,7 +1940,6 @@
   "studio.sidebar.saving": "Se salvează…",
   "studio.sidebar.search": "Caută",
   "studio.sidebar.snoozeUntilTomorrow": "Amână până mâine",
-  "studio.sidebar.label.menu": "Etichetă",
   "studio.sidebar.label.important": "Important",
   "studio.sidebar.label.review": "De verificat",
   "studio.sidebar.label.waiting": "În așteptare",
@@ -4982,5 +4981,9 @@
   "studio.onboarding.models.pill.noAnswer": "Fără răspuns",
   "studio.onboarding.models.install.validating": "Pregătesc instalarea {tool}…",
   "studio.onboarding.models.install.updating": "Instalez {tool}…",
-  "studio.onboarding.models.install.rechecking": "Verific că {tool} funcționează…"
+  "studio.onboarding.models.install.rechecking": "Verific că {tool} funcționează…",
+  "studio.conversation.menu.openIn": "Deschide în",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Distribuie",
+  "studio.conversation.menu.organize": "Organizează"
 }

@@ -319,6 +319,7 @@ export function ConversationRow(input: {
               {input.favoriteMode ? <Star aria-hidden="true" fill={isPinned ? "currentColor" : "none"} /> : isPinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
             </Button>
             <CodevalancheConversationOptionsMenu
+              rowMenu
               keyboardActionsRef={keyboardActionsRef}
               workspaceId={input.workspaceId}
               workspace={input.workspace}

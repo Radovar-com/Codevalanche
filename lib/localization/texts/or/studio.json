@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "ସେଭ୍ ହେଉଛି...",
   "studio.sidebar.search": "ସନ୍ଧାନ",
   "studio.sidebar.snoozeUntilTomorrow": "ଆସନ୍ତାକାଲି ପର୍ଯ୍ୟନ୍ତ ସ୍ନୁଜ୍ କରନ୍ତୁ",
-  "studio.sidebar.label.menu": "ଲେବଲ୍",
   "studio.sidebar.label.important": "ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ",
   "studio.sidebar.label.review": "ସମୀକ୍ଷା କରିବାକୁ",
   "studio.sidebar.label.waiting": "ଅପେକ୍ଷାରେ",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "ଉତ୍ତର ନାହିଁ",
   "studio.onboarding.models.install.validating": "{tool} ଇନଷ୍ଟଲ୍ ପାଇଁ ପ୍ରସ୍ତୁତି…",
   "studio.onboarding.models.install.updating": "{tool} ଇନଷ୍ଟଲ୍ ହେଉଛି…",
-  "studio.onboarding.models.install.rechecking": "{tool} କାମ କରୁଛି କି ଯାଞ୍ଚ ହେଉଛି…"
+  "studio.onboarding.models.install.rechecking": "{tool} କାମ କରୁଛି କି ଯାଞ୍ଚ ହେଉଛି…",
+  "studio.conversation.menu.openIn": "ଏଥିରେ ଖୋଲନ୍ତୁ",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "ସେୟାର୍ କରନ୍ତୁ",
+  "studio.conversation.menu.organize": "ସଜାନ୍ତୁ"
 }

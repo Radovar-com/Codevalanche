@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "সংরক্ষণ হচ্ছে...",
   "studio.sidebar.search": "খুঁজুন",
   "studio.sidebar.snoozeUntilTomorrow": "আগামীকাল পর্যন্ত সরিয়ে রাখুন",
-  "studio.sidebar.label.menu": "লেবেল",
   "studio.sidebar.label.important": "গুরুত্বপূর্ণ",
   "studio.sidebar.label.review": "পর্যালোচনা করতে হবে",
   "studio.sidebar.label.waiting": "অপেক্ষায়",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "উত্তর নেই",
   "studio.onboarding.models.install.validating": "{tool} ইনস্টলের প্রস্তুতি চলছে…",
   "studio.onboarding.models.install.updating": "{tool} ইনস্টল হচ্ছে…",
-  "studio.onboarding.models.install.rechecking": "{tool} কাজ করছে কি না দেখা হচ্ছে…"
+  "studio.onboarding.models.install.rechecking": "{tool} কাজ করছে কি না দেখা হচ্ছে…",
+  "studio.conversation.menu.openIn": "এতে খুলুন",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "শেয়ার করুন",
+  "studio.conversation.menu.organize": "সাজান"
 }

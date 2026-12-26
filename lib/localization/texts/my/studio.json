@@ -1884,7 +1884,6 @@
   "studio.sidebar.saving": "သိမ်းနေသည်...",
   "studio.sidebar.search": "ရှာရန်",
   "studio.sidebar.snoozeUntilTomorrow": "မနက်ဖြန်အထိ ခဏဆိုင်းရန်",
-  "studio.sidebar.label.menu": "တံဆိပ်",
   "studio.sidebar.label.important": "အရေးကြီး",
   "studio.sidebar.label.review": "စစ်ဆေးရန်",
   "studio.sidebar.label.waiting": "စောင့်ဆိုင်းနေ",
@@ -4802,5 +4801,9 @@
   "studio.onboarding.models.pill.noAnswer": "အဖြေ မရှိ",
   "studio.onboarding.models.install.validating": "{tool} ထည့်သွင်းရန် ပြင်ဆင်နေသည်…",
   "studio.onboarding.models.install.updating": "{tool} ထည့်သွင်းနေသည်…",
-  "studio.onboarding.models.install.rechecking": "{tool} အလုပ်လုပ်ကြောင်း စစ်ဆေးနေသည်…"
+  "studio.onboarding.models.install.rechecking": "{tool} အလုပ်လုပ်ကြောင်း စစ်ဆေးနေသည်…",
+  "studio.conversation.menu.openIn": "ဤတွင် ဖွင့်ရန်",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "မျှဝေရန်",
+  "studio.conversation.menu.organize": "စီစဉ်ရန်"
 }

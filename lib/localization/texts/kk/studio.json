@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Сақталуда...",
   "studio.sidebar.search": "Іздеу",
   "studio.sidebar.snoozeUntilTomorrow": "Ертеңге дейін кейінге қалдыру",
-  "studio.sidebar.label.menu": "Белгі",
   "studio.sidebar.label.important": "Маңызды",
   "studio.sidebar.label.review": "Қарап шығу керек",
   "studio.sidebar.label.waiting": "Күтуде",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Жауап жоқ",
   "studio.onboarding.models.install.validating": "{tool} орнатуға дайындалуда…",
   "studio.onboarding.models.install.updating": "{tool} орнатылуда…",
-  "studio.onboarding.models.install.rechecking": "{tool} жұмыс істейтіні тексерілуде…"
+  "studio.onboarding.models.install.rechecking": "{tool} жұмыс істейтіні тексерілуде…",
+  "studio.conversation.menu.openIn": "Мұнда ашу",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Бөлісу",
+  "studio.conversation.menu.organize": "Реттеу"
 }

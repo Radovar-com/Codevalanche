@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "સાચવી રહ્યાં છીએ...",
   "studio.sidebar.search": "શોધો",
   "studio.sidebar.snoozeUntilTomorrow": "આવતી કાલ સુધી સ્નૂઝ કરો",
-  "studio.sidebar.label.menu": "લેબલ",
   "studio.sidebar.label.important": "મહત્વનું",
   "studio.sidebar.label.review": "સમીક્ષા કરવા",
   "studio.sidebar.label.waiting": "રાહમાં",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "કોઈ જવાબ નથી",
   "studio.onboarding.models.install.validating": "{tool} ઇન્સ્ટૉલ કરવાની તૈયારી કરીએ છીએ…",
   "studio.onboarding.models.install.updating": "{tool} ઇન્સ્ટૉલ કરી રહ્યાં છીએ…",
-  "studio.onboarding.models.install.rechecking": "{tool} કામ કરે છે કે નહીં તપાસીએ છીએ…"
+  "studio.onboarding.models.install.rechecking": "{tool} કામ કરે છે કે નહીં તપાસીએ છીએ…",
+  "studio.conversation.menu.openIn": "આમાં ખોલો",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "શેર કરો",
+  "studio.conversation.menu.organize": "ગોઠવો"
 }

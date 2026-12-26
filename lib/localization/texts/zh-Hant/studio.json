@@ -1884,7 +1884,6 @@
   "studio.sidebar.saving": "正在儲存…",
   "studio.sidebar.search": "搜尋",
   "studio.sidebar.snoozeUntilTomorrow": "延後到明天",
-  "studio.sidebar.label.menu": "標籤",
   "studio.sidebar.label.important": "重要",
   "studio.sidebar.label.review": "待審查",
   "studio.sidebar.label.waiting": "等待中",
@@ -4802,5 +4801,9 @@
   "studio.onboarding.models.pill.noAnswer": "沒有回應",
   "studio.onboarding.models.install.validating": "正在準備安裝 {tool}…",
   "studio.onboarding.models.install.updating": "正在安裝 {tool}…",
-  "studio.onboarding.models.install.rechecking": "正在檢查 {tool} 是否可用…"
+  "studio.onboarding.models.install.rechecking": "正在檢查 {tool} 是否可用…",
+  "studio.conversation.menu.openIn": "開啟方式",
+  "studio.conversation.menu.explorer": "檔案總管",
+  "studio.conversation.menu.share": "分享",
+  "studio.conversation.menu.organize": "整理"
 }

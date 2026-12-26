@@ -1884,7 +1884,6 @@
   "studio.sidebar.saving": "Menyimpan...",
   "studio.sidebar.search": "Cari",
   "studio.sidebar.snoozeUntilTomorrow": "Tunda sehingga esok",
-  "studio.sidebar.label.menu": "Label",
   "studio.sidebar.label.important": "Penting",
   "studio.sidebar.label.review": "Untuk disemak",
   "studio.sidebar.label.waiting": "Menunggu",
@@ -4802,5 +4801,9 @@
   "studio.onboarding.models.pill.noAnswer": "Tiada jawapan",
   "studio.onboarding.models.install.validating": "Bersedia untuk memasang {tool}…",
   "studio.onboarding.models.install.updating": "Memasang {tool}…",
-  "studio.onboarding.models.install.rechecking": "Memeriksa bahawa {tool} berfungsi…"
+  "studio.onboarding.models.install.rechecking": "Memeriksa bahawa {tool} berfungsi…",
+  "studio.conversation.menu.openIn": "Buka dalam",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Kongsi",
+  "studio.conversation.menu.organize": "Susun"
 }

@@ -1968,7 +1968,6 @@
   "studio.sidebar.saving": "Ukladá sa...",
   "studio.sidebar.search": "Hľadať",
   "studio.sidebar.snoozeUntilTomorrow": "Odložiť do zajtra",
-  "studio.sidebar.label.menu": "Štítok",
   "studio.sidebar.label.important": "Dôležité",
   "studio.sidebar.label.review": "Na kontrolu",
   "studio.sidebar.label.waiting": "Čaká",
@@ -5072,5 +5071,9 @@
   "studio.onboarding.models.pill.noAnswer": "Bez odpovede",
   "studio.onboarding.models.install.validating": "Pripravuje sa inštalácia nástroja {tool}…",
   "studio.onboarding.models.install.updating": "Inštaluje sa {tool}…",
-  "studio.onboarding.models.install.rechecking": "Kontroluje sa, či {tool} funguje…"
+  "studio.onboarding.models.install.rechecking": "Kontroluje sa, či {tool} funguje…",
+  "studio.conversation.menu.openIn": "Otvoriť v",
+  "studio.conversation.menu.explorer": "Prieskumník",
+  "studio.conversation.menu.share": "Zdieľať",
+  "studio.conversation.menu.organize": "Usporiadať"
 }

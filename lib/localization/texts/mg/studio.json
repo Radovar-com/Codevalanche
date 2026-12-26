@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Mitahiry...",
   "studio.sidebar.search": "Karohy",
   "studio.sidebar.snoozeUntilTomorrow": "Ahemory hatramin'ny rahampitso",
-  "studio.sidebar.label.menu": "Etikety",
   "studio.sidebar.label.important": "Zava-dehibe",
   "studio.sidebar.label.review": "Hodinihina",
   "studio.sidebar.label.waiting": "Miandry",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Tsy misy valiny",
   "studio.onboarding.models.install.validating": "Manomana ny fametrahana ny {tool}…",
   "studio.onboarding.models.install.updating": "Mametraka ny {tool}…",
-  "studio.onboarding.models.install.rechecking": "Mizaha raha mandeha ny {tool}…"
+  "studio.onboarding.models.install.rechecking": "Mizaha raha mandeha ny {tool}…",
+  "studio.conversation.menu.openIn": "Sokafy ao amin'ny",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Zarao",
+  "studio.conversation.menu.organize": "Alamino"
 }

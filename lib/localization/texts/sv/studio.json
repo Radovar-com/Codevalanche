@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Sparar...",
   "studio.sidebar.search": "Sök",
   "studio.sidebar.snoozeUntilTomorrow": "Snooza till i morgon",
-  "studio.sidebar.label.menu": "Etikett",
   "studio.sidebar.label.important": "Viktigt",
   "studio.sidebar.label.review": "Att granska",
   "studio.sidebar.label.waiting": "Väntar",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Inget svar",
   "studio.onboarding.models.install.validating": "Förbereder installationen av {tool}…",
   "studio.onboarding.models.install.updating": "Installerar {tool}…",
-  "studio.onboarding.models.install.rechecking": "Kontrollerar att {tool} fungerar…"
+  "studio.onboarding.models.install.rechecking": "Kontrollerar att {tool} fungerar…",
+  "studio.conversation.menu.openIn": "Öppna i",
+  "studio.conversation.menu.explorer": "Utforskaren",
+  "studio.conversation.menu.share": "Dela",
+  "studio.conversation.menu.organize": "Ordna"
 }

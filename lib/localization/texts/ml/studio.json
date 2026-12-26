@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "സംരക്ഷിക്കുന്നു...",
   "studio.sidebar.search": "തിരയുക",
   "studio.sidebar.snoozeUntilTomorrow": "നാളെ വരെ മാറ്റിവയ്ക്കുക",
-  "studio.sidebar.label.menu": "ലേബൽ",
   "studio.sidebar.label.important": "പ്രധാനം",
   "studio.sidebar.label.review": "അവലോകനം ചെയ്യാൻ",
   "studio.sidebar.label.waiting": "കാത്തിരിക്കുന്നു",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "മറുപടിയില്ല",
   "studio.onboarding.models.install.validating": "{tool} ഇൻസ്റ്റാൾ ചെയ്യാൻ തയ്യാറെടുക്കുന്നു…",
   "studio.onboarding.models.install.updating": "{tool} ഇൻസ്റ്റാൾ ചെയ്യുന്നു…",
-  "studio.onboarding.models.install.rechecking": "{tool} പ്രവർത്തിക്കുന്നുണ്ടോ എന്ന് പരിശോധിക്കുന്നു…"
+  "studio.onboarding.models.install.rechecking": "{tool} പ്രവർത്തിക്കുന്നുണ്ടോ എന്ന് പരിശോധിക്കുന്നു…",
+  "studio.conversation.menu.openIn": "ഇതിൽ തുറക്കുക",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "പങ്കിടുക",
+  "studio.conversation.menu.organize": "ക്രമീകരിക്കുക"
 }

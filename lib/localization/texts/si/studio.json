@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "සුරැකෙමින්...",
   "studio.sidebar.search": "සොයන්න",
   "studio.sidebar.snoozeUntilTomorrow": "හෙට වන තුරු කල් දමන්න",
-  "studio.sidebar.label.menu": "ලේබලය",
   "studio.sidebar.label.important": "වැදගත්",
   "studio.sidebar.label.review": "සමාලෝචනයට",
   "studio.sidebar.label.waiting": "රැඳී සිටී",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "පිළිතුරක් නැත",
   "studio.onboarding.models.install.validating": "{tool} ස්ථාපනය කිරීමට සූදානම් වෙමින්…",
   "studio.onboarding.models.install.updating": "{tool} ස්ථාපනය වෙමින්…",
-  "studio.onboarding.models.install.rechecking": "{tool} ක්‍රියා කරන බව පරීක්ෂා කරමින්…"
+  "studio.onboarding.models.install.rechecking": "{tool} ක්‍රියා කරන බව පරීක්ෂා කරමින්…",
+  "studio.conversation.menu.openIn": "මෙහි විවෘත කරන්න",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "බෙදාගන්න",
+  "studio.conversation.menu.organize": "සංවිධානය කරන්න"
 }

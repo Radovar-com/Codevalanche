@@ -1968,7 +1968,6 @@
   "studio.sidebar.saving": "Збереження...",
   "studio.sidebar.search": "Пошук",
   "studio.sidebar.snoozeUntilTomorrow": "Відкласти до завтра",
-  "studio.sidebar.label.menu": "Мітка",
   "studio.sidebar.label.important": "Важливе",
   "studio.sidebar.label.review": "На перегляд",
   "studio.sidebar.label.waiting": "Очікування",
@@ -5072,5 +5071,9 @@
   "studio.onboarding.models.pill.noAnswer": "Немає відповіді",
   "studio.onboarding.models.install.validating": "Підготовка до встановлення {tool}…",
   "studio.onboarding.models.install.updating": "Установлення {tool}…",
-  "studio.onboarding.models.install.rechecking": "Перевірка, чи працює {tool}…"
+  "studio.onboarding.models.install.rechecking": "Перевірка, чи працює {tool}…",
+  "studio.conversation.menu.openIn": "Відкрити в",
+  "studio.conversation.menu.explorer": "Провідник",
+  "studio.conversation.menu.share": "Поділитися",
+  "studio.conversation.menu.organize": "Упорядкувати"
 }

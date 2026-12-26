@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "सुरक्षित हुँदै...",
   "studio.sidebar.search": "खोज्नुहोस्",
   "studio.sidebar.snoozeUntilTomorrow": "भोलिसम्म स्थगित गर्नुहोस्",
-  "studio.sidebar.label.menu": "लेबल",
   "studio.sidebar.label.important": "महत्त्वपूर्ण",
   "studio.sidebar.label.review": "समीक्षा गर्नुपर्ने",
   "studio.sidebar.label.waiting": "पर्खिँदै",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "जवाफ छैन",
   "studio.onboarding.models.install.validating": "{tool} इन्स्टल गर्न तयारी हुँदै…",
   "studio.onboarding.models.install.updating": "{tool} इन्स्टल हुँदै…",
-  "studio.onboarding.models.install.rechecking": "{tool} चल्छ कि भनी जाँच हुँदै…"
+  "studio.onboarding.models.install.rechecking": "{tool} चल्छ कि भनी जाँच हुँदै…",
+  "studio.conversation.menu.openIn": "यसमा खोल्नुहोस्",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "सेयर गर्नुहोस्",
+  "studio.conversation.menu.organize": "व्यवस्थित गर्नुहोस्"
 }

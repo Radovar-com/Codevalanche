@@ -1884,7 +1884,6 @@
   "studio.sidebar.saving": "Ń fi pamọ́...",
   "studio.sidebar.search": "Wá",
   "studio.sidebar.snoozeUntilTomorrow": "Sún un di ọ̀la",
-  "studio.sidebar.label.menu": "Àmì",
   "studio.sidebar.label.important": "Pàtàkì",
   "studio.sidebar.label.review": "Láti ṣàtúnyẹ̀wò",
   "studio.sidebar.label.waiting": "Ó ń dúró",
@@ -4802,5 +4801,9 @@
   "studio.onboarding.models.pill.noAnswer": "Kò sí ìdáhùn",
   "studio.onboarding.models.install.validating": "À ń múra láti fi {tool} sórí ẹ̀rọ…",
   "studio.onboarding.models.install.updating": "À ń fi {tool} sórí ẹ̀rọ…",
-  "studio.onboarding.models.install.rechecking": "À ń ṣàyẹ̀wò pé {tool} ń ṣiṣẹ́…"
+  "studio.onboarding.models.install.rechecking": "À ń ṣàyẹ̀wò pé {tool} ń ṣiṣẹ́…",
+  "studio.conversation.menu.openIn": "Ṣí i nínú",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Pín",
+  "studio.conversation.menu.organize": "Ṣètò"
 }

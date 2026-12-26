@@ -26,10 +26,15 @@ test("both conversation menus show natural Romanian action labels", async () => 
     deleteChat: "Șterge conversația",
   } as const
 
+  // Owner, 26 Dec 2026: Fork stays beside the open conversation's title; a right-click is shorter.
+  const besideTheTitleOnly = new Set(["forkChat"])
   for (const [name, expected] of Object.entries(labels)) {
     const key = `studio.remaining.${name}` as keyof typeof CODEVALANCHE_STUDIO_MESSAGES_RO
     assert.equal(CODEVALANCHE_STUDIO_MESSAGES_RO[key], expected, key)
-    for (const [menu, body] of Object.entries(menus)) assert.ok(body.includes(`studioT("${key}")`), `${key} must serve the ${menu} menu`)
+    for (const [menu, body] of Object.entries(menus)) {
+      const expectedThere = menu === "..." || !besideTheTitleOnly.has(name)
+      assert.equal(body.includes(`studioT("${key}")`), expectedThere, `${key} in the ${menu} menu`)
+    }
   }
 })
 

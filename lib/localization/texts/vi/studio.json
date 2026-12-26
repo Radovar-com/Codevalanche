@@ -1884,7 +1884,6 @@
   "studio.sidebar.saving": "Đang lưu...",
   "studio.sidebar.search": "Tìm kiếm",
   "studio.sidebar.snoozeUntilTomorrow": "Hoãn đến ngày mai",
-  "studio.sidebar.label.menu": "Nhãn",
   "studio.sidebar.label.important": "Quan trọng",
   "studio.sidebar.label.review": "Cần xem lại",
   "studio.sidebar.label.waiting": "Đang chờ",
@@ -4802,5 +4801,9 @@
   "studio.onboarding.models.pill.noAnswer": "Không có phản hồi",
   "studio.onboarding.models.install.validating": "Đang chuẩn bị cài đặt {tool}…",
   "studio.onboarding.models.install.updating": "Đang cài đặt {tool}…",
-  "studio.onboarding.models.install.rechecking": "Đang kiểm tra {tool} có hoạt động không…"
+  "studio.onboarding.models.install.rechecking": "Đang kiểm tra {tool} có hoạt động không…",
+  "studio.conversation.menu.openIn": "Mở trong",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Chia sẻ",
+  "studio.conversation.menu.organize": "Sắp xếp"
 }

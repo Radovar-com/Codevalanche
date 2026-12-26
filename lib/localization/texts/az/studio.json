@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Yadda saxlanılır...",
   "studio.sidebar.search": "Axtarış",
   "studio.sidebar.snoozeUntilTomorrow": "Sabaha qədər təxirə salın",
-  "studio.sidebar.label.menu": "Etiket",
   "studio.sidebar.label.important": "Vacib",
   "studio.sidebar.label.review": "Nəzərdən keçiriləcək",
   "studio.sidebar.label.waiting": "Gözləyir",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Cavab yoxdur",
   "studio.onboarding.models.install.validating": "{tool} quraşdırılmağa hazırlanır…",
   "studio.onboarding.models.install.updating": "{tool} quraşdırılır…",
-  "studio.onboarding.models.install.rechecking": "{tool} alətinin işlədiyi yoxlanılır…"
+  "studio.onboarding.models.install.rechecking": "{tool} alətinin işlədiyi yoxlanılır…",
+  "studio.conversation.menu.openIn": "Burada açın",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Paylaşın",
+  "studio.conversation.menu.organize": "Təşkil edin"
 }

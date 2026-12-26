@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
   "studio.sidebar.search": "ಹುಡುಕಿ",
   "studio.sidebar.snoozeUntilTomorrow": "ನಾಳೆಯವರೆಗೆ ಸ್ನೂಜ್ ಮಾಡಿ",
-  "studio.sidebar.label.menu": "ಲೇಬಲ್",
   "studio.sidebar.label.important": "ಮುಖ್ಯ",
   "studio.sidebar.label.review": "ವಿಮರ್ಶಿಸಬೇಕಾದದ್ದು",
   "studio.sidebar.label.waiting": "ಕಾಯುತ್ತಿದೆ",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "ಉತ್ತರವಿಲ್ಲ",
   "studio.onboarding.models.install.validating": "{tool} ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು ಸಿದ್ಧತೆ ನಡೆಯುತ್ತಿದೆ…",
   "studio.onboarding.models.install.updating": "{tool} ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲಾಗುತ್ತಿದೆ…",
-  "studio.onboarding.models.install.rechecking": "{tool} ಕೆಲಸ ಮಾಡುತ್ತದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…"
+  "studio.onboarding.models.install.rechecking": "{tool} ಕೆಲಸ ಮಾಡುತ್ತದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
+  "studio.conversation.menu.openIn": "ಇದರಲ್ಲಿ ತೆರೆಯಿರಿ",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "ಹಂಚಿಕೊಳ್ಳಿ",
+  "studio.conversation.menu.organize": "ವ್ಯವಸ್ಥೆಗೊಳಿಸಿ"
 }

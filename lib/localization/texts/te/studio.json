@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "సేవ్ చేస్తోంది...",
   "studio.sidebar.search": "వెతకండి",
   "studio.sidebar.snoozeUntilTomorrow": "రేపటి వరకు వాయిదా వేయండి",
-  "studio.sidebar.label.menu": "లేబుల్",
   "studio.sidebar.label.important": "ముఖ్యమైనది",
   "studio.sidebar.label.review": "సమీక్షించాలి",
   "studio.sidebar.label.waiting": "వేచి ఉంది",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "సమాధానం లేదు",
   "studio.onboarding.models.install.validating": "{tool}ను ఇన్‌స్టాల్ చేయడానికి సిద్ధం చేస్తోంది…",
   "studio.onboarding.models.install.updating": "{tool}ను ఇన్‌స్టాల్ చేస్తోంది…",
-  "studio.onboarding.models.install.rechecking": "{tool} పని చేస్తుందో లేదో తనిఖీ చేస్తోంది…"
+  "studio.onboarding.models.install.rechecking": "{tool} పని చేస్తుందో లేదో తనిఖీ చేస్తోంది…",
+  "studio.conversation.menu.openIn": "ఇందులో తెరవండి",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "షేర్ చేయండి",
+  "studio.conversation.menu.organize": "క్రమబద్ధీకరించండి"
 }

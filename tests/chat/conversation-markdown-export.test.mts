@@ -132,8 +132,11 @@ test("f51 v2: the file is named after the conversation, safely, and the menu off
   for (const locale of ["ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"] as const) {
     assert.ok(conversationTransferMessages(locale)["studio.transfer.agent"], locale)
   }
-  const menu = fs.readFileSync("app/studio/_components/CodevalancheConversationOptionsMenu.tsx", "utf8")
-  assert.equal(menu.match(/downloadConversationMarkdown\(input\.workspaceId, input\.conversation\.id, input\.conversation\.title\)/gu)?.length, 2)
+  const menu = fs.readFileSync("app/studio/_components/CodevalancheConversationMenuGroups.tsx", "utf8")
+  // One Share group serves the ⋯ menu and the right-click alike.
+  assert.equal(menu.match(/downloadConversationMarkdown\(workspaceId, conversation\.id, conversation\.title\)/gu)?.length, 1)
+  const both = fs.readFileSync("app/studio/_components/CodevalancheConversationOptionsMenu.tsx", "utf8")
+  for (const kind of ["dropdown", "context"]) assert.ok(both.includes(`<CodevalancheConversationShareGroup kind="${kind}"`), kind)
 })
 
 test("SOL-24n: a Coordinator correction in an agent's report is headed as the Coordinator's, not the agent's or yours", () => {

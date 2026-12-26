@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "محفوظ ہو رہا ہے...",
   "studio.sidebar.search": "تلاش کریں",
   "studio.sidebar.snoozeUntilTomorrow": "کل تک مؤخر کریں",
-  "studio.sidebar.label.menu": "لیبل",
   "studio.sidebar.label.important": "اہم",
   "studio.sidebar.label.review": "جائزے کے لیے",
   "studio.sidebar.label.waiting": "منتظر",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "کوئی جواب نہیں",
   "studio.onboarding.models.install.validating": "{tool} انسٹال کرنے کی تیاری ہو رہی ہے…",
   "studio.onboarding.models.install.updating": "{tool} انسٹال ہو رہا ہے…",
-  "studio.onboarding.models.install.rechecking": "دیکھا جا رہا ہے کہ {tool} کام کرتا ہے…"
+  "studio.onboarding.models.install.rechecking": "دیکھا جا رہا ہے کہ {tool} کام کرتا ہے…",
+  "studio.conversation.menu.openIn": "اس میں کھولیں",
+  "studio.conversation.menu.explorer": "ایکسپلورر",
+  "studio.conversation.menu.share": "شیئر کریں",
+  "studio.conversation.menu.organize": "منظم کریں"
 }

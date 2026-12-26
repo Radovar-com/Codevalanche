@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Αποθήκευση...",
   "studio.sidebar.search": "Αναζήτηση",
   "studio.sidebar.snoozeUntilTomorrow": "Αναβολή έως αύριο",
-  "studio.sidebar.label.menu": "Ετικέτα",
   "studio.sidebar.label.important": "Σημαντικό",
   "studio.sidebar.label.review": "Για έλεγχο",
   "studio.sidebar.label.waiting": "Σε αναμονή",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Καμία απάντηση",
   "studio.onboarding.models.install.validating": "Προετοιμασία εγκατάστασης του {tool}…",
   "studio.onboarding.models.install.updating": "Εγκατάσταση του {tool}…",
-  "studio.onboarding.models.install.rechecking": "Έλεγχος ότι το {tool} λειτουργεί…"
+  "studio.onboarding.models.install.rechecking": "Έλεγχος ότι το {tool} λειτουργεί…",
+  "studio.conversation.menu.openIn": "Άνοιγμα σε",
+  "studio.conversation.menu.explorer": "Εξερεύνηση",
+  "studio.conversation.menu.share": "Κοινή χρήση",
+  "studio.conversation.menu.organize": "Οργάνωση"
 }

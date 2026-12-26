@@ -1,6 +1,6 @@
 {
-  "lines": 446,
-  "hooks": 461,
+  "lines": 445,
+  "hooks": 460,
   "files": {
     "app/_components/LoginModal.tsx": {
       "lines": 2,
@@ -51,8 +51,8 @@
       "hooks": 1
     },
     "app/studio/_components/CodevalancheConversationOptionsMenu.tsx": {
-      "lines": 4,
-      "hooks": 4
+      "lines": 3,
+      "hooks": 3
     },
     "app/studio/_components/CodevalancheDamagedSettingsNotice.tsx": {
       "lines": 1,

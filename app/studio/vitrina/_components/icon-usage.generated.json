@@ -8,7 +8,7 @@
     "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx"
   ],
   "AlarmClock": [
-    "app/studio/_components/CodevalancheConversationOptionsMenu.tsx"
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx"
   ],
   "AndroidBrand": [
     "app/studio/settings/_components/CodevalancheMobileBridgeDeviceList.tsx"
@@ -265,6 +265,7 @@
     "app/studio/settings/_components/CodevalancheDesktopLocalAiLibraryRows.tsx"
   ],
   "ChevronRight": [
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx",
     "app/studio/_components/CodevalancheStudioActivityInbox.tsx",
     "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx",
     "app/studio/_components/CodevalancheStudioChangedFilesCard.tsx",
@@ -372,6 +373,7 @@
     "app/studio/_components/CodevalancheStudioProjectIcon.tsx"
   ],
   "CodeXml": [
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx",
     "app/studio/_components/CodevalancheStudioAssistantCodeFrame.tsx",
     "app/studio/_components/CodevalancheStudioAssistantLiveVisual.tsx",
     "app/studio/_components/CodevalancheStudioCodeWorkspace.tsx",
@@ -433,7 +435,7 @@
   "Download": [
     "app/_components/GlobalSidebar.tsx",
     "app/studio/_components/CodevalancheComposerVoiceInstallDialog.tsx",
-    "app/studio/_components/CodevalancheConversationOptionsMenu.tsx",
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx",
     "app/studio/_components/CodevalancheResponseTimelineBrowserConsentRow.tsx",
     "app/studio/_components/CodevalancheStudioAssistantAudioPlayer.tsx",
     "app/studio/_components/CodevalancheStudioBoard.tsx",
@@ -501,6 +503,7 @@
     "components/ui/host-load.tsx"
   ],
   "ExternalLink": [
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx",
     "app/studio/_components/CodevalancheStudioActivityRow.tsx",
     "app/studio/_components/CodevalancheStudioArtifactsPane.tsx",
     "app/studio/_components/CodevalancheStudioAssistantVideoEmbedCard.tsx",
@@ -590,7 +593,7 @@
   "FileText": [
     "app/studio/_components/CodevalancheAgentRunSteps.tsx",
     "app/studio/_components/CodevalancheAgentTurnActivity.tsx",
-    "app/studio/_components/CodevalancheConversationOptionsMenu.tsx",
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx",
     "app/studio/_components/CodevalancheFileRowIcon.tsx",
     "app/studio/_components/CodevalancheStudioActivityConversationSections.tsx",
     "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx",
@@ -663,6 +666,7 @@
     "app/studio/settings/_components/codevalancheDesktopSettingsNavigation.ts"
   ],
   "FolderOpen": [
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx",
     "app/studio/_components/CodevalancheConversationOptionsMenu.tsx",
     "app/studio/_components/CodevalancheStudioArtifactsPane.tsx",
     "app/studio/_components/CodevalancheStudioAutomationsDialog.tsx",
@@ -883,6 +887,7 @@
     "app/studio/_components/CodevalancheStudioAssistantBlocks.tsx"
   ],
   "Link2": [
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx",
     "app/studio/_components/CodevalancheConversationOptionsMenu.tsx",
     "app/studio/_components/CodevalancheStudioActivityConversationSections.tsx",
     "app/studio/_components/CodevalancheStudioBrowserPanelModel.tsx",
@@ -1265,6 +1270,7 @@
     "app/studio/settings/_components/CodevalancheDesktopPluginIcons.tsx"
   ],
   "Send": [
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx",
     "app/studio/_components/CodevalancheStudioPageEditor.tsx",
     "app/studio/_components/CodevalancheStudioToAgentLine.tsx",
     "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx"
@@ -1448,7 +1454,7 @@
     "app/studio/settings/_components/CodevalancheDesktopPluginIcons.tsx"
   ],
   "Tag": [
-    "app/studio/_components/CodevalancheStudioConversationLabelsMenu.tsx"
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx"
   ],
   "Target": [
     "app/studio/_components/CodevalancheStudioGoalCard.tsx"

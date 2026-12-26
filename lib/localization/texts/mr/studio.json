@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "सेव्ह करत आहे...",
   "studio.sidebar.search": "शोधा",
   "studio.sidebar.snoozeUntilTomorrow": "उद्यापर्यंत पुढे ढकला",
-  "studio.sidebar.label.menu": "लेबल",
   "studio.sidebar.label.important": "महत्त्वाचे",
   "studio.sidebar.label.review": "तपासायचे",
   "studio.sidebar.label.waiting": "प्रतीक्षेत",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "उत्तर नाही",
   "studio.onboarding.models.install.validating": "{tool} इंस्टॉल करण्याची तयारी करत आहे…",
   "studio.onboarding.models.install.updating": "{tool} इंस्टॉल करत आहे…",
-  "studio.onboarding.models.install.rechecking": "{tool} चालते का ते तपासत आहे…"
+  "studio.onboarding.models.install.rechecking": "{tool} चालते का ते तपासत आहे…",
+  "studio.conversation.menu.openIn": "यामध्ये उघडा",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "शेअर करा",
+  "studio.conversation.menu.organize": "व्यवस्थित करा"
 }

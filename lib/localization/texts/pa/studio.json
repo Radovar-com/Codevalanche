@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "ਸੰਭਾਲਿਆ ਜਾ ਰਿਹਾ ਹੈ...",
   "studio.sidebar.search": "ਖੋਜ",
   "studio.sidebar.snoozeUntilTomorrow": "ਕੱਲ੍ਹ ਤੱਕ ਸਨੂਜ਼ ਕਰੋ",
-  "studio.sidebar.label.menu": "ਲੇਬਲ",
   "studio.sidebar.label.important": "ਮਹੱਤਵਪੂਰਨ",
   "studio.sidebar.label.review": "ਸਮੀਖਿਆ ਕਰਨੀ ਹੈ",
   "studio.sidebar.label.waiting": "ਉਡੀਕ ਵਿੱਚ",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "ਕੋਈ ਜਵਾਬ ਨਹੀਂ",
   "studio.onboarding.models.install.validating": "{tool} ਇੰਸਟਾਲ ਕਰਨ ਦੀ ਤਿਆਰੀ ਹੋ ਰਹੀ ਹੈ…",
   "studio.onboarding.models.install.updating": "{tool} ਇੰਸਟਾਲ ਹੋ ਰਿਹਾ ਹੈ…",
-  "studio.onboarding.models.install.rechecking": "ਜਾਂਚਿਆ ਜਾ ਰਿਹਾ ਹੈ ਕਿ {tool} ਕੰਮ ਕਰਦਾ ਹੈ…"
+  "studio.onboarding.models.install.rechecking": "ਜਾਂਚਿਆ ਜਾ ਰਿਹਾ ਹੈ ਕਿ {tool} ਕੰਮ ਕਰਦਾ ਹੈ…",
+  "studio.conversation.menu.openIn": "ਇਸ ਵਿੱਚ ਖੋਲ੍ਹੋ",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "ਸਾਂਝਾ ਕਰੋ",
+  "studio.conversation.menu.organize": "ਵਿਵਸਥਿਤ ਕਰੋ"
 }

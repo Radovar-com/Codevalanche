@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Iyalondoloza...",
   "studio.sidebar.search": "Sesha",
   "studio.sidebar.snoozeUntilTomorrow": "Lalisa kuze kube kusasa",
-  "studio.sidebar.label.menu": "Ilebula",
   "studio.sidebar.label.important": "Kubalulekile",
   "studio.sidebar.label.review": "Okuzobukezwa",
   "studio.sidebar.label.waiting": "Kulindile",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Ayikho impendulo",
   "studio.onboarding.models.install.validating": "Ilungiselela ukufaka i-{tool}…",
   "studio.onboarding.models.install.updating": "Ifaka i-{tool}…",
-  "studio.onboarding.models.install.rechecking": "Ihlola ukuthi i-{tool} iyasebenza…"
+  "studio.onboarding.models.install.rechecking": "Ihlola ukuthi i-{tool} iyasebenza…",
+  "studio.conversation.menu.openIn": "Vula ku",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Yabelana",
+  "studio.conversation.menu.organize": "Hlela"
 }

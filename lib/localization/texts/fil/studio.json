@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Sine-save...",
   "studio.sidebar.search": "Maghanap ng",
   "studio.sidebar.snoozeUntilTomorrow": "I-snooze hanggang bukas",
-  "studio.sidebar.label.menu": "Label",
   "studio.sidebar.label.important": "Mahalaga",
   "studio.sidebar.label.review": "Ire-review",
   "studio.sidebar.label.waiting": "Naghihintay",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Walang sagot",
   "studio.onboarding.models.install.validating": "Naghahandang i-install ang {tool}…",
   "studio.onboarding.models.install.updating": "Ini-install ang {tool}…",
-  "studio.onboarding.models.install.rechecking": "Tinitingnan kung gumagana ang {tool}…"
+  "studio.onboarding.models.install.rechecking": "Tinitingnan kung gumagana ang {tool}…",
+  "studio.conversation.menu.openIn": "Buksan sa",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "I-share",
+  "studio.conversation.menu.organize": "Ayusin"
 }

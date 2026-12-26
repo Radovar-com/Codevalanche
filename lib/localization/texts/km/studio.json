@@ -1884,7 +1884,6 @@
   "studio.sidebar.saving": "កំពុងរក្សាទុក...",
   "studio.sidebar.search": "ស្វែងរក",
   "studio.sidebar.snoozeUntilTomorrow": "ផ្អាកការរំលឹករហូតដល់ថ្ងៃស្អែក",
-  "studio.sidebar.label.menu": "ស្លាក",
   "studio.sidebar.label.important": "សំខាន់",
   "studio.sidebar.label.review": "ត្រូវពិនិត្យ",
   "studio.sidebar.label.waiting": "កំពុងរង់ចាំ",
@@ -4802,5 +4801,9 @@
   "studio.onboarding.models.pill.noAnswer": "គ្មានចម្លើយ",
   "studio.onboarding.models.install.validating": "កំពុងរៀបចំដំឡើង {tool}…",
   "studio.onboarding.models.install.updating": "កំពុងដំឡើង {tool}…",
-  "studio.onboarding.models.install.rechecking": "កំពុងពិនិត្យថា {tool} ដំណើរការ…"
+  "studio.onboarding.models.install.rechecking": "កំពុងពិនិត្យថា {tool} ដំណើរការ…",
+  "studio.conversation.menu.openIn": "បើកក្នុង",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "ចែករំលែក",
+  "studio.conversation.menu.organize": "រៀបចំ"
 }

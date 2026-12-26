@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "در حال ذخیره...",
   "studio.sidebar.search": "جستجوی",
   "studio.sidebar.snoozeUntilTomorrow": "تعویق تا فردا",
-  "studio.sidebar.label.menu": "برچسب",
   "studio.sidebar.label.important": "مهم",
   "studio.sidebar.label.review": "برای بازبینی",
   "studio.sidebar.label.waiting": "در انتظار",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "بی‌پاسخ",
   "studio.onboarding.models.install.validating": "در حال آماده‌سازی نصب {tool}…",
   "studio.onboarding.models.install.updating": "در حال نصب {tool}…",
-  "studio.onboarding.models.install.rechecking": "در حال بررسی کارکرد {tool}…"
+  "studio.onboarding.models.install.rechecking": "در حال بررسی کارکرد {tool}…",
+  "studio.conversation.menu.openIn": "باز کردن در",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "هم‌رسانی",
+  "studio.conversation.menu.organize": "سازمان‌دهی"
 }

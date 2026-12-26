@@ -1884,7 +1884,6 @@
   "studio.sidebar.saving": "Lagi nyimpen...",
   "studio.sidebar.search": "Golek",
   "studio.sidebar.snoozeUntilTomorrow": "Tundha nganti sesuk",
-  "studio.sidebar.label.menu": "Label",
   "studio.sidebar.label.important": "Penting",
   "studio.sidebar.label.review": "Kanggo ditinjau",
   "studio.sidebar.label.waiting": "Ngenteni",
@@ -4802,5 +4801,9 @@
   "studio.onboarding.models.pill.noAnswer": "Ora ana wangsulan",
   "studio.onboarding.models.install.validating": "Lagi nyiapake pemasangan {tool}…",
   "studio.onboarding.models.install.updating": "Lagi masang {tool}…",
-  "studio.onboarding.models.install.rechecking": "Lagi mriksa manawa {tool} mlaku…"
+  "studio.onboarding.models.install.rechecking": "Lagi mriksa manawa {tool} mlaku…",
+  "studio.conversation.menu.openIn": "Bukak ing",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Bagekake",
+  "studio.conversation.menu.organize": "Atur"
 }

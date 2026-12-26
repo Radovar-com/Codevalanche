@@ -2024,7 +2024,6 @@
   "studio.sidebar.saving": "جارٍ الحفظ...",
   "studio.sidebar.search": "بحث",
   "studio.sidebar.snoozeUntilTomorrow": "تأجيل حتى الغد",
-  "studio.sidebar.label.menu": "تصنيف",
   "studio.sidebar.label.important": "مهم",
   "studio.sidebar.label.review": "للمراجعة",
   "studio.sidebar.label.waiting": "قيد الانتظار",
@@ -5252,5 +5251,9 @@
   "studio.onboarding.models.pill.noAnswer": "لا يوجد رد",
   "studio.onboarding.models.install.validating": "جارٍ التحضير لتثبيت {tool}…",
   "studio.onboarding.models.install.updating": "جارٍ تثبيت {tool}…",
-  "studio.onboarding.models.install.rechecking": "جارٍ التحقق من أن {tool} يعمل…"
+  "studio.onboarding.models.install.rechecking": "جارٍ التحقق من أن {tool} يعمل…",
+  "studio.conversation.menu.openIn": "فتح في",
+  "studio.conversation.menu.explorer": "المستكشف",
+  "studio.conversation.menu.share": "مشاركة",
+  "studio.conversation.menu.organize": "تنظيم"
 }

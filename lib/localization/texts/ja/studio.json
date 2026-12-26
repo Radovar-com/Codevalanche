@@ -1884,7 +1884,6 @@
   "studio.sidebar.saving": "保存中…",
   "studio.sidebar.search": "検索",
   "studio.sidebar.snoozeUntilTomorrow": "明日まで後回し",
-  "studio.sidebar.label.menu": "ラベル",
   "studio.sidebar.label.important": "重要",
   "studio.sidebar.label.review": "要確認",
   "studio.sidebar.label.waiting": "待機中",
@@ -4802,5 +4801,9 @@
   "studio.onboarding.models.pill.noAnswer": "応答なし",
   "studio.onboarding.models.install.validating": "{tool} のインストールを準備しています…",
   "studio.onboarding.models.install.updating": "{tool} をインストールしています…",
-  "studio.onboarding.models.install.rechecking": "{tool} が動作するか確認しています…"
+  "studio.onboarding.models.install.rechecking": "{tool} が動作するか確認しています…",
+  "studio.conversation.menu.openIn": "アプリで開く",
+  "studio.conversation.menu.explorer": "エクスプローラー",
+  "studio.conversation.menu.share": "共有",
+  "studio.conversation.menu.organize": "整理"
 }

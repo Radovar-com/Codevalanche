@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Gemmer...",
   "studio.sidebar.search": "Søg i",
   "studio.sidebar.snoozeUntilTomorrow": "Udsæt til i morgen",
-  "studio.sidebar.label.menu": "Etiket",
   "studio.sidebar.label.important": "Vigtigt",
   "studio.sidebar.label.review": "Til gennemgang",
   "studio.sidebar.label.waiting": "Venter",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Intet svar",
   "studio.onboarding.models.install.validating": "Forbereder installation af {tool}…",
   "studio.onboarding.models.install.updating": "Installerer {tool}…",
-  "studio.onboarding.models.install.rechecking": "Tjekker, at {tool} virker…"
+  "studio.onboarding.models.install.rechecking": "Tjekker, at {tool} virker…",
+  "studio.conversation.menu.openIn": "Åbn i",
+  "studio.conversation.menu.explorer": "Stifinder",
+  "studio.conversation.menu.share": "Del",
+  "studio.conversation.menu.organize": "Organiser"
 }

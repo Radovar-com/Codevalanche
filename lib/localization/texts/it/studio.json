@@ -1932,7 +1932,6 @@
   "studio.sidebar.saving": "Salvataggio in corso…",
   "studio.sidebar.search": "Cerca",
   "studio.sidebar.snoozeUntilTomorrow": "Rimanda a domani",
-  "studio.sidebar.label.menu": "Etichetta",
   "studio.sidebar.label.important": "Importante",
   "studio.sidebar.label.review": "Da rivedere",
   "studio.sidebar.label.waiting": "In attesa",
@@ -4953,5 +4952,9 @@
   "studio.onboarding.models.pill.noAnswer": "Nessuna risposta",
   "studio.onboarding.models.install.validating": "Preparazione dell'installazione di {tool}…",
   "studio.onboarding.models.install.updating": "Installazione di {tool}…",
-  "studio.onboarding.models.install.rechecking": "Verifica del funzionamento di {tool}…"
+  "studio.onboarding.models.install.rechecking": "Verifica del funzionamento di {tool}…",
+  "studio.conversation.menu.openIn": "Apri in",
+  "studio.conversation.menu.explorer": "Esplora file",
+  "studio.conversation.menu.share": "Condividi",
+  "studio.conversation.menu.organize": "Organizza"
 }

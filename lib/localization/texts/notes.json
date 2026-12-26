@@ -8314,5 +8314,14 @@
   },
   "archive.list.unarchiveFailed": {
     "note": "App Archive: one or more selected conversations could not be unarchived; they stay in the archive."
+  },
+  "studio.conversation.menu.openIn": {
+    "note": "Submenu title: opens the project folder in the app picked from the submenu (Explorer, VS Code)."
+  },
+  "studio.conversation.menu.explorer": {
+    "note": "The Windows file manager's name, under Open in."
+  },
+  "studio.conversation.menu.organize": {
+    "note": "Submenu title, verb: snooze the conversation or label it."
   }
 }

@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Opslaan...",
   "studio.sidebar.search": "Zoeken",
   "studio.sidebar.snoozeUntilTomorrow": "Uitstellen tot morgen",
-  "studio.sidebar.label.menu": "Label",
   "studio.sidebar.label.important": "Belangrijk",
   "studio.sidebar.label.review": "Te reviewen",
   "studio.sidebar.label.waiting": "Wachtend",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Geen antwoord",
   "studio.onboarding.models.install.validating": "Installatie van {tool} voorbereiden…",
   "studio.onboarding.models.install.updating": "{tool} installeren…",
-  "studio.onboarding.models.install.rechecking": "Controleren of {tool} werkt…"
+  "studio.onboarding.models.install.rechecking": "Controleren of {tool} werkt…",
+  "studio.conversation.menu.openIn": "Openen in",
+  "studio.conversation.menu.explorer": "Verkenner",
+  "studio.conversation.menu.share": "Delen",
+  "studio.conversation.menu.organize": "Ordenen"
 }

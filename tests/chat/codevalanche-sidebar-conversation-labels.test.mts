@@ -1,6 +1,6 @@
 /**
  * f47 labels: the person puts fixed, coloured labels on a conversation card
- * from its menu (next to Snooze); they survive a restart and show as dots
+ * from its menu (next to Snooze, under "Organize"); they survive a restart and show as dots
  * after the title.
  */
 import assert from "node:assert/strict"
@@ -36,8 +36,9 @@ test("f47 labels: they come back after a restart, unknown labels dropped", () =>
 
 test("f47 labels: both menus offer them next to Snooze, the card draws them, in every language", () => {
   const menu = fs.readFileSync("app/studio/_components/CodevalancheConversationOptionsMenu.tsx", "utf8")
-  assert.match(menu, /\{input\.labels \? <CodevalancheConversationLabelsDropdownSub labels=\{input\.labels\} \/> : null\}/)
-  assert.match(menu, /\{input\.labels \? <CodevalancheConversationLabelsContextSub labels=\{input\.labels\} \/> : null\}/)
+  for (const kind of ["dropdown", "context"]) {
+    assert.ok(menu.includes(`<CodevalancheConversationOrganizeGroup kind="${kind}" labels={input.labels} onSnooze={input.closedToggle?.onSnooze} />`), kind)
+  }
   const card = fs.readFileSync("app/studio/_components/CodevalancheStudioSidebarCard.tsx", "utf8")
   assert.match(card, /\{input\.labels\?\.length \? <CodevalancheStudioSidebarCardLabels labels=\{input\.labels\} \/> : null\}/)
   const en = CODEVALANCHE_STUDIO_MESSAGES_EN as Record<string, string>
@@ -46,8 +47,8 @@ test("f47 labels: both menus offer them next to Snooze, the card draws them, in 
     assert.ok(en[CODEVALANCHE_STUDIO_CONVERSATION_LABEL_KEYS[label]], label)
     assert.ok(ro[CODEVALANCHE_STUDIO_CONVERSATION_LABEL_KEYS[label]], label)
   }
-  assert.equal(ro["studio.sidebar.label.menu"], "Etichetă")
-  // Outside a card (the Label menu) the --sb-* colours are not set: every dot falls back to a token globals.css defines.
+  assert.equal(ro["studio.conversation.menu.organize"], "Organizează")
+  // Outside a card (the Organize menu) the --sb-* colours are not set: every dot falls back to a token globals.css defines.
   const css = fs.readFileSync("app/studio-sidebar-cards.css", "utf8")
   const globals = fs.readFileSync("app/globals.css", "utf8")
   for (const label of CODEVALANCHE_STUDIO_CONVERSATION_LABELS) {

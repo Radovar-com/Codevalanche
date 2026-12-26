@@ -200,7 +200,8 @@ test("a link the clipboard refused says so, and a copied one stays quiet", async
   })
   const copy = async () => {
     await openMenu(page)
-    await page.getByRole("menuitem", { name: RO["studio.peerMessage.copyLink"] }).click()
+    await page.getByTestId("conversation-menu-share").click()
+    await page.getByTestId("conversation-menu-copy-link").click()
   }
   await copy()
   await page.waitForFunction(() => (window as any).copied.length === 1)

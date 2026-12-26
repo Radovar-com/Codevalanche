@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Tallennetaan...",
   "studio.sidebar.search": "Hae",
   "studio.sidebar.snoozeUntilTomorrow": "Torkuta huomiseen",
-  "studio.sidebar.label.menu": "Tunniste",
   "studio.sidebar.label.important": "Tärkeä",
   "studio.sidebar.label.review": "Tarkistettava",
   "studio.sidebar.label.waiting": "Odottaa",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Ei vastausta",
   "studio.onboarding.models.install.validating": "Valmistellaan työkalun {tool} asentamista…",
   "studio.onboarding.models.install.updating": "Asennetaan {tool}…",
-  "studio.onboarding.models.install.rechecking": "Tarkistetaan, että {tool} toimii…"
+  "studio.onboarding.models.install.rechecking": "Tarkistetaan, että {tool} toimii…",
+  "studio.conversation.menu.openIn": "Avaa sovelluksessa",
+  "studio.conversation.menu.explorer": "Resurssienhallinta",
+  "studio.conversation.menu.share": "Jaa",
+  "studio.conversation.menu.organize": "Järjestä"
 }

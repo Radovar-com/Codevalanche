@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "محفوظ ٿي رهيو آهي...",
   "studio.sidebar.search": "ڳولا",
   "studio.sidebar.snoozeUntilTomorrow": "سڀاڻي تائين ملتوي ڪريو",
-  "studio.sidebar.label.menu": "ليبل",
   "studio.sidebar.label.important": "اهم",
   "studio.sidebar.label.review": "جائزي لاءِ",
   "studio.sidebar.label.waiting": "انتظار ۾",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "جواب ناهي",
   "studio.onboarding.models.install.validating": "{tool} انسٽال ڪرڻ جي تياري…",
   "studio.onboarding.models.install.updating": "{tool} انسٽال ٿي رهيو آهي…",
-  "studio.onboarding.models.install.rechecking": "جاچجي رهيو آهي ته {tool} ڪم ڪري ٿو…"
+  "studio.onboarding.models.install.rechecking": "جاچجي رهيو آهي ته {tool} ڪم ڪري ٿو…",
+  "studio.conversation.menu.openIn": "هن ۾ کوليو",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "شيئر ڪريو",
+  "studio.conversation.menu.organize": "ترتيب ڏيو"
 }

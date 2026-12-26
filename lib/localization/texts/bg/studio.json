@@ -1912,7 +1912,6 @@
   "studio.sidebar.saving": "Запазване...",
   "studio.sidebar.search": "Търсене",
   "studio.sidebar.snoozeUntilTomorrow": "Отлагане до утре",
-  "studio.sidebar.label.menu": "Етикет",
   "studio.sidebar.label.important": "Важно",
   "studio.sidebar.label.review": "За преглед",
   "studio.sidebar.label.waiting": "Изчакване",
@@ -4892,5 +4891,9 @@
   "studio.onboarding.models.pill.noAnswer": "Няма отговор",
   "studio.onboarding.models.install.validating": "Подготовка за инсталиране на {tool}…",
   "studio.onboarding.models.install.updating": "{tool} се инсталира…",
-  "studio.onboarding.models.install.rechecking": "Проверява се дали {tool} работи…"
+  "studio.onboarding.models.install.rechecking": "Проверява се дали {tool} работи…",
+  "studio.conversation.menu.openIn": "Отваряне в",
+  "studio.conversation.menu.explorer": "Explorer",
+  "studio.conversation.menu.share": "Споделяне",
+  "studio.conversation.menu.organize": "Организиране"
 }

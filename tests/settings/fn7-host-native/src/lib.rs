@@ -611,7 +611,11 @@ mod tests {
         assert!(!fn7_host::Configuration::parse(&env).unwrap().small_updates);
         for (value, on) in [("", false), ("0", false), ("true", false), ("1", true)] {
             env.insert("CODEVALANCHE_DESKTOP_SMALL_UPDATES", value);
-            assert_eq!(fn7_host::Configuration::parse(&env).unwrap().small_updates, on, "{value}");
+            assert_eq!(
+                fn7_host::Configuration::parse(&env).unwrap().small_updates,
+                on,
+                "{value}"
+            );
         }
     }
     #[test]

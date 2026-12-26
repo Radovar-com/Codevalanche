@@ -123,7 +123,11 @@ impl HttpTransport for Server {
                 .unwrap();
             (
                 first.parse::<usize>().unwrap(),
-                last.parse::<usize>().unwrap(),
+                if last.is_empty() {
+                    self.installer.len() - 1
+                } else {
+                    last.parse::<usize>().unwrap()
+                },
             )
         });
         self.served.lock().unwrap().push(range);
@@ -631,4 +635,65 @@ fn restart_after_recorded_pause_does_not_authorize_automatic_resume() {
     assert!(case.service.download().ok);
     case.service.settle();
     case.assert_fell_back("manual resume after interruption");
+}
+
+#[test]
+fn existing_whole_file_prefix_is_resumed_once_instead_of_reconstructed() {
+    let case = case(Fault::None);
+    let at = 180_123;
+    fs::create_dir_all(case.path("updates/1.2.0")).unwrap();
+    fs::write(
+        case.path("updates/1.2.0/installer.part"),
+        &case.target[..at],
+    )
+    .unwrap();
+    case.update();
+    assert_eq!(case.service.snapshot()["status"], "ready_to_install");
+    assert_eq!(
+        *case.server.served.lock().unwrap(),
+        vec![Some((at, case.target.len() - 1))]
+    );
+    assert!(fs::read(case.path(STAGED)).unwrap() == case.target);
+    case.assert_no_scratch();
+}
+
+#[test]
+fn a_wrong_signed_whole_hash_refuses_both_paths_without_publishing_ready() {
+    let case = case_with(Fault::None, true, |offer| {
+        offer["installer"]["sha512"] = json!(STANDARD.encode([0u8; 64]));
+    });
+    case.update();
+    assert!(matches!(
+        case.server.served.lock().unwrap().as_slice(),
+        [Some(_), None]
+    ));
+    assert_eq!(
+        case.service.snapshot()["failureCode"],
+        "update_checksum_mismatch"
+    );
+    assert_eq!(case.service.snapshot()["status"], "recovery-required");
+    assert!(!case.path(STAGED).exists());
+    assert!(!case.path("updates/1.2.0/download.json").exists());
+    case.assert_no_scratch();
+}
+
+#[test]
+fn a_publisher_halt_blocks_ranges_and_unhalting_sweeps_the_old_base() {
+    let case = case_with(Fault::None, true, |offer| {
+        offer["updatesHalted"] = json!(true);
+    });
+    assert_eq!(
+        case.service.check().error.as_deref(),
+        Some("update_halted_by_publisher")
+    );
+    assert!(!case.service.download().ok);
+    assert!(case.server.served.lock().unwrap().is_empty());
+    let mut resumed = case.server.feed.lock().unwrap().clone();
+    resumed.as_object_mut().unwrap().remove("feedSignature");
+    resumed.as_object_mut().unwrap().remove("updatesHalted");
+    resumed["issuedAt"] = json!("2026-10-29T10:00:00Z");
+    *case.server.feed.lock().unwrap() = sign(resumed).0;
+    case.update();
+    assert!(!case.path(BASE).exists());
+    case.assert_fell_back("after publisher halt");
 }

@@ -4,6 +4,15 @@
 /** Owner: `desktop/native/rust/codevalanche-automation-delivery/src/contract.rs:PROTOCOL_VERSION` (u32). Family: automation-delivery.host-protocol. */
 export const AUTOMATION_DELIVERY_PROTOCOL_VERSION = 1
 
+/** Owner: `desktop/domains/automations/src/model.rs:AUTOMATION_DESCRIPTION_SCALARS` (usize). Family: desktop-api.other-routes. */
+export const AUTOMATION_DESCRIPTION_SCALARS = 500
+
+/** Owner: `desktop/domains/automations/src/model.rs:AUTOMATION_NAME_SCALARS` (usize). Family: desktop-api.other-routes. */
+export const AUTOMATION_NAME_SCALARS = 120
+
+/** Owner: `desktop/domains/automations/src/model.rs:AUTOMATION_STOP_CONDITION_SCALARS` (usize). Family: desktop-api.other-routes. */
+export const AUTOMATION_STOP_CONDITION_SCALARS = 2000
+
 /** Owner: `desktop/native/rust/codevalanche-cli-update/src/operation_guard.rs:CLI_UPDATE_LEASE_SCHEMA` (&str). Family: cli-update.operation-lease-file. */
 export const CLI_UPDATE_LEASE_SCHEMA = "codevalanche.cli-update.lease@1"
 

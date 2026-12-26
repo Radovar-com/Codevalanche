@@ -116,3 +116,10 @@ test('the documented package commands use the gated scripts', () => {
   assert.equal(scripts['desktop:tauri:build:linux'], 'node ' + linux)
   assert.equal(scripts['build:desktop:windows'], 'npm run desktop:tauri:build:windows --')
 })
+
+test('consumer regressions and wire constants are checked even without full packaging', () => {
+  const block = statements(check, 'main').find(ts.isTryStatement).tryBlock.statements
+  const full = starts(block, 'if (full)')
+  assert.ok(direct(block, 'node("scripts/contracts/generate-wire-constants.mjs", "--check")') < full)
+  assert.ok(starts(block, 'summary.regressions = verifyCases(json("agent-action-regressions")') < full)
+})

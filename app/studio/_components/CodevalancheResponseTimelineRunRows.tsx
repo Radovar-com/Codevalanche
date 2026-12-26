@@ -1,6 +1,6 @@
 "use client"
 
-import { limitApprovalReason } from "../../../lib/agent/codevalancheAgentApprovalInput.ts"
+import { limitTypedApprovalReason } from "../../../lib/agent/codevalancheAgentApprovalInput.ts"
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 
 import { CodevalancheStudioDiff } from "./CodevalancheStudioDiff"
@@ -495,7 +495,7 @@ function ApprovalContent({ part, pendingAction, onRunAction, onApproveOnce, onAl
           data-testid="codevalanche-approval-deny-reason"
           aria-label={studioT("studio.runCard.approval.denyReason")}
           placeholder={studioT("studio.runCard.approval.denyReason")}
-          onChange={(event) => { const next = limitApprovalReason(event.target.value); setDenial(current => ({ ...current, reason: next })) }}
+          onChange={(event) => { const next = limitTypedApprovalReason(event.target); setDenial(current => ({ ...current, reason: next })) }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!pendingAction) deny() }
             if (event.key === "Escape") { event.preventDefault(); setDenying(false) }

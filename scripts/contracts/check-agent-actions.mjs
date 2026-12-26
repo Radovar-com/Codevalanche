@@ -196,14 +196,18 @@ function main(argv) {
     const inventory = json("operation-inventory", "--require-actions")
     phase = "boundary"
     const summary = verifyBoundary(inventory, json("check-boundary", "--pilot"))
+    phase = "wire-constants"
+    node("scripts/contracts/generate-wire-constants.mjs", "--check")
+    phase = "wire-consumers"
+    node("--test", "--test-reporter=tap", "tests/automations/automation-form-limits.test.mts")
+    phase = "regressions"
+    summary.regressions = verifyCases(json("agent-action-regressions"), regressions.map(item => item.id),
+      new Map(regressions.map(item => [item.id, item.expected])))
     if (full) {
       phase = "mutations"
       const names = actions.flatMap(id => planMutations(id, wire.operations[id]).map(item => item.id))
       summary.detected = verifyCases(json("agent-action-mutations"), names,
         new Map(names.map(name => [name, "drift:" + name])))
-      phase = "regressions"
-      summary.regressions = verifyCases(json("agent-action-regressions"), regressions.map(item => item.id),
-        new Map(regressions.map(item => [item.id, item.expected])))
       phase = "consumers"
       summary.consumers = verifyConsumerTests(node("--test", "--test-concurrency=1", "--test-reporter=tap",
         "tests/contracts/agent-action-consumption.test.mjs",

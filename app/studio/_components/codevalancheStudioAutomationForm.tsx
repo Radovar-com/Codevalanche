@@ -1,3 +1,5 @@
+import { limitTypedScalars } from "../../../lib/limitUnicodeScalars.ts"
+import { AUTOMATION_NAME_SCALARS, AUTOMATION_DESCRIPTION_SCALARS, AUTOMATION_STOP_CONDITION_SCALARS } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { listCodevalancheScheduleWeekdays } from "@/lib/desktop/codevalancheDesktopAutomationSchedule.ts"
 import { getCodevalancheTimePresentation } from "@/lib/localization/codevalancheLocalePresentationRef.ts"
@@ -191,11 +193,11 @@ export function CodevalancheStudioAutomationForm(input: {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1">
           <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.name")}</span>
-          <Input value={input.form.name} maxLength={120} onChange={(event) => update({ name: event.target.value })} placeholder={studioT("studio.remaining.dailyCodeReview")} />
+          <Input value={input.form.name} onChange={(event) => update({ name: limitTypedScalars(event.target, AUTOMATION_NAME_SCALARS) })} placeholder={studioT("studio.remaining.dailyCodeReview")} />
         </label>
         <label className="space-y-1">
           <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.descriptionOptional")}</span>
-          <Input value={input.form.description} maxLength={500} onChange={(event) => update({ description: event.target.value })} placeholder={studioT("studio.remaining.shownInTheList")} />
+          <Input value={input.form.description} onChange={(event) => update({ description: limitTypedScalars(event.target, AUTOMATION_DESCRIPTION_SCALARS) })} placeholder={studioT("studio.remaining.shownInTheList")} />
         </label>
       </div>
       <label htmlFor={instructionsId} className="block space-y-1">
@@ -261,7 +263,7 @@ export function CodevalancheStudioAutomationForm(input: {
         {!usesCoordinator && input.form.preset !== "manual" ? (
           <label className="block space-y-1 sm:col-span-3">
             <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.automation.stopCondition")}</span>
-            <Textarea value={input.form.stopCondition} maxLength={2000} rows={2} onChange={(event) => update({ stopCondition: event.target.value })} />
+            <Textarea value={input.form.stopCondition} rows={2} onChange={(event) => update({ stopCondition: limitTypedScalars(event.target, AUTOMATION_STOP_CONDITION_SCALARS) })} />
           </label>
         ) : null}
         {usesCoordinator ? (

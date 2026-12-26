@@ -1,3 +1,4 @@
+import { AUTOMATION_NAME_SCALARS, AUTOMATION_DESCRIPTION_SCALARS } from "../generated/contracts/wire-constants/wire-constants.ts"
 import { createNativeDeliveryProjector } from "./codevalancheDesktopAutomationNativeProjection.ts"
 import { pruneAutomationOccurrenceNotes, recordAutomationOccurrenceNote } from "./automations/server/index.ts"
 import { createCodevalancheDesktopAutomationSuccessEvidence } from "./codevalancheDesktopAutomationSuccessEvidence.ts"
@@ -97,8 +98,8 @@ const automationSchema = z.object({
   kind: z.enum(["agent", "thread_retention"]).prefault("agent"),
   id: z.string().min(1),
   slug: z.string().min(1),
-  name: z.string().min(1).max(120),
-  description: z.string().max(500),
+  name: z.string().min(1).max(AUTOMATION_NAME_SCALARS),
+  description: z.string().max(AUTOMATION_DESCRIPTION_SCALARS),
   instructions: z.string().min(1),
   workspaceId: z.string().min(1),
   workspaceRoot: z.string().min(1),

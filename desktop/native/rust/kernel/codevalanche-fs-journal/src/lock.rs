@@ -359,6 +359,7 @@ impl DirectoryLockGuard {
             let held = handle.metadata().map_err(|error| FsError::from_io(&error, Some(&self.path), "could not inspect directory lock handle"))?;
             let observed = fs::symlink_metadata(&self.path).map_err(|error| FsError::from_io(&error, Some(&self.path), "directory lock path disappeared"))?;
             let unchanged = observed.file_type().is_dir() && directory_identity(&held) == self.identity && directory_identity(&observed) == self.identity && modified_millis(&observed, &self.path)? == self.modified_ms;
+            if !unchanged {eprintln!("DIAG release: dir {} held {:?} own {:?} observed {:?} mtime {:?} own {}", observed.file_type().is_dir(), directory_identity(&held), self.identity, directory_identity(&observed), modified_millis(&observed, &self.path), self.modified_ms);}
             if !unchanged {return Err(FsError::new(FsErrorCode::LockBroken,"directory lock ownership evidence changed before release").with_path(&self.path));}
             drop(self.delete_on_close_sentinel.take());
             // From here on this holder holds nothing (see below), so a contender may already have
@@ -646,6 +647,7 @@ fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<Directory
         // cannot tell a holder that has not opened it yet from a dead one): then this attempt
         // simply lost the race, exactly as if the directory had already been there.
         let handle = open_directory_handle(lock_path).map_err(|error| {
+            if error.kind() != io::ErrorKind::NotFound { eprintln!("DIAG open handle: {error:?}"); }
             if error.kind() == io::ErrorKind::NotFound {
                 lost_to_contender = true;
                 io::Error::from(io::ErrorKind::AlreadyExists)
@@ -660,6 +662,7 @@ fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<Directory
         // its place), so the lease file must land in this attempt's own folder, which is checked
         // once it exists; otherwise this attempt lost the race and touches nothing.
         let delete_on_close_sentinel = create_delete_on_close_sentinel(lock_path).map_err(|error| {
+            if !matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::AlreadyExists) { eprintln!("DIAG sentinel: {error:?}"); }
             if error.kind() == io::ErrorKind::NotFound {
                 lost_to_contender = true;
                 io::Error::from(io::ErrorKind::AlreadyExists)
@@ -676,7 +679,7 @@ fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<Directory
                 return Err(io::Error::from(io::ErrorKind::AlreadyExists));
             }
         }
-        set_handle_modified_ms_io(&handle, now_ms)?;
+        set_handle_modified_ms_io(&handle, now_ms).inspect_err(|error| eprintln!("DIAG set time: {error:?}"))?;
         let metadata = handle.metadata()?;
         Ok(DirectoryLockGuard {
             path: lock_path.to_path_buf(),

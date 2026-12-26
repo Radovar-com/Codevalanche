@@ -1,0 +1,156 @@
+# Repeats a few tests on the hosted Windows machine, on a branch of its own. Not part of the app or its checks.
+name: repeat
+on:
+  push:
+    branches: [claude/diag-repeat]
+permissions:
+  contents: read
+jobs:
+  repeat:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        disk: [slow, fast]
+    steps:
+      - name: Allow long paths on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: git config --system core.longpaths true
+      - name: Check out exact source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Node 24.24.0
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24.24.0
+          cache: npm
+
+      - name: Install locked dependencies without lifecycle scripts
+        shell: pwsh
+        run: npm ci --ignore-scripts --engine-strict
+
+      # The repository pin is desktop/native/rust/rust-toolchain.toml. Repeat the exact
+      # version here so rustup itself is proven to have installed it before the fleet starts;
+      # a pre-existing runner default can never silently substitute another compiler.
+      - name: Install pinned Rust toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component clippy
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default 1.100.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # The app saves every step to the disk before the next one, and thousands of tests do so here. On C: a save
+      # takes 2.5 ms, on the machine's other disk 0.26 ms. That disk lacks what C: has: the folder permissions of
+      # a person's own folder, the NTFS change journal that history clean-up reads, and short (8.3) names.
+      - name: Keep the tests' files on the fast disk
+        shell: pwsh
+        run: |
+          $temp = Join-Path (Split-Path -Qualifier $env:RUNNER_TEMP) "\codevalanche-ci-temp"
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          icacls $temp /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "$($env:USERNAME):(OI)(CI)F"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          fsutil usn createjournal m=33554432 a=4194304 (Split-Path -Qualifier $temp)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          fsutil 8dot3name set (Split-Path -Qualifier $temp) 0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "TEMP=$temp" >> $env:GITHUB_ENV
+          "TMP=$temp" >> $env:GITHUB_ENV
+
+      # The app and the Rust tests start Windows PowerShell 5.1 for folder permissions. On the
+      # runner image its assemblies are not precompiled, so every start re-compiled them (about
+      # 23 s each, against well under 1 s on a Windows install that has run its idle maintenance)
+      # and the app's 30 s worker limit ran out. Precompile them once, as Windows itself does.
+      - name: Precompile the Windows PowerShell assemblies
+        timeout-minutes: 20
+        shell: powershell
+        run: |
+          Get-Acl -LiteralPath $env:TEMP | Out-Null
+          Get-Item -LiteralPath $env:TEMP -Force | Out-Null
+          ConvertTo-Json -InputObject 1 | Out-Null
+          $ngen = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) "ngen.exe"
+          foreach ($assembly in [AppDomain]::CurrentDomain.GetAssemblies()) {
+            if ($assembly.Location) { & $ngen install $assembly.Location /nologo | Out-Null }
+          }
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          powershell.exe -NoLogo -NoProfile -NonInteractive -Command "Get-Acl -LiteralPath `$env:TEMP | Out-Null"
+          "A Windows PowerShell start with Get-Acl now takes $($watch.ElapsedMilliseconds) ms."
+          # The runner image keeps the list of what every module offers in a place only its own variable names. A start
+          # without that variable read all the modules again, 20 s each time. Put the list where Windows keeps it.
+          if ($env:PSModuleAnalysisCachePath -and (Test-Path -LiteralPath $env:PSModuleAnalysisCachePath)) {
+            $usual = New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\Microsoft\Windows\PowerShell"
+            Copy-Item -LiteralPath $env:PSModuleAnalysisCachePath -Destination "$usual\ModuleAnalysisCache" -Force
+          }
+          # The Stop tests start it with only these variables, and it finds its own commands from there.
+          $start = New-Object Diagnostics.ProcessStartInfo "$PSHOME\powershell.exe", '-NoProfile -NonInteractive -Command "(1 | ConvertTo-Json | ConvertFrom-Json); Start-Process -NoNewWindow -Wait powershell.exe -ArgumentList ''-NoProfile'',''-Command'',''2''"'
+          $start.UseShellExecute = $false
+          $start.EnvironmentVariables.Clear()
+          foreach ($name in "SystemRoot", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "APPDATA") { $start.EnvironmentVariables[$name] = [Environment]::GetEnvironmentVariable($name) }
+          $start.EnvironmentVariables["PATH"] = "$env:SystemRoot\System32;$env:SystemRoot;$PSHOME"
+          foreach ($try in 1, 2) {
+            $watch.Restart()
+            $child = [Diagnostics.Process]::Start($start)
+            if (-not $child.WaitForExit(120000)) { $child.Kill(); $child.WaitForExit() }
+            "Start $try with only those variables, JSON and a second process: $($watch.ElapsedMilliseconds) ms, exit $($child.ExitCode)."
+          }
+
+      # The runner's own window is titled with the path of its program. The Computer Use test that no
+      # path of an app leaves the machine reads every open window, titles included.
+      - name: Give the runner's window a plain title
+        timeout-minutes: 2
+        shell: powershell
+        run: |
+          Add-Type -Namespace Native -Name Window -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetWindowText(IntPtr window, string text); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string type, string text);'
+          $window = [Native.Window]::FindWindow("CASCADIA_HOSTING_WINDOW_CLASS", [NullString]::Value)
+          if ($window -ne [IntPtr]::Zero) { "Title set: " + [Native.Window]::SetWindowText($window, "Hosted machine") } else { "No such window." }
+
+      - name: Slow disk
+        if: matrix.disk == 'slow'
+        shell: pwsh
+        run: |
+          $temp = Join-Path $env:LOCALAPPDATA "codevalanche-ci-temp"
+          New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          "TEMP=$temp" >> $env:GITHUB_ENV
+          "TMP=$temp" >> $env:GITHUB_ENV
+      - name: Build
+        shell: bash
+        working-directory: desktop/native/rust
+        run: |
+          cargo fetch --locked
+          cargo test --release --workspace --offline --lib --bins --test delete_guard_commands --test path_escape_matrix --no-run --message-format=json > "$RUNNER_TEMP/build.json"
+      - name: Repeat
+        shell: python
+        run: |
+          import json, os, subprocess, time
+          programs = {}
+          for line in open(os.environ["RUNNER_TEMP"] + "/build.json", encoding="utf8"):
+              m = json.loads(line) if line.startswith("{") else {}
+              if m.get("executable") and m.get("profile", {}).get("test"):
+                  programs.setdefault((os.path.basename(os.path.dirname(m["manifest_path"])), m["target"]["name"].replace("-", "_")), (m["executable"], os.path.dirname(m["manifest_path"])))
+          def run(crate, target, times, *filters):
+              for (folder, name), (exe, cwd) in programs.items():
+                  if folder != crate or name != target: continue
+                  bad = 0; began = time.time()
+                  for i in range(times):
+                      r = subprocess.run([exe, *filters], cwd=cwd, capture_output=True, text=True, encoding="utf8", errors="replace")
+                      out = r.stdout + r.stderr
+                      if r.returncode:
+                          bad += 1
+                          if bad <= 4: print("---", crate, "run", i, "\n" + "\n".join([l[:900] for l in out.splitlines() if "... ok" not in l and l.strip()][-45:]))
+                      elif i == 0: print([l for l in out.splitlines() if l.startswith("test result")])
+                  print("=====", crate, target, filters, times, "runs,", bad, "failed,", round(time.time() - began), "s", flush=True)
+          run("codevalanche-agent-process", "delete_guard_commands", 1)
+          run("codevalanche-projects", "path_escape_matrix", 1)
+          run("codevalanche-missions", "codevalanche_missions", 1, "loop_tests")
+          run("codevalanche-projects", "codevalanche_projects", 1, "panel_tests")
+          run("codevalanche-native-secret-store", "codevalanche_native_secret_store", 3)
+          run("codevalanche-workspace-kernel", "codevalanche_workspace_kernel", 1)
+          for crate, target in {k for k in programs if k[0] in ("codevalanche-cli-update", "codevalanche-computer-use-host")}:
+              run(crate, target, 6)
+          run("codevalanche-account-credential-authority", "codevalanche_account_credential_authority", 12)
+          run("codevalanche-fs-journal", "codevalanche_fs_journal", 6)
+          run("codevalanche-fs-journal", "codevalanche_fs_journal", 60, "concurrent_acquirers")

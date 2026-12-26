@@ -717,6 +717,16 @@ fn a_pointer_action_refuses_an_overlay_owned_by_another_window() {
         let rejected = ensure_pointer_target(target, (50, 50));
         let _ = DestroyWindow(overlay);
         let healthy = ensure_pointer_target(target, (50, 50));
+        if healthy.is_err() {
+            let mut hit = windows::Win32::UI::WindowsAndMessaging::WindowFromPoint(windows::Win32::Foundation::POINT { x: 50, y: 50 });
+            for _ in 0..4 {
+                let (mut name, mut text) = ([0u16; 200], [0u16; 200]);
+                let a = windows::Win32::UI::WindowsAndMessaging::GetClassNameW(hit, &mut name) as usize;
+                let b = windows::Win32::UI::WindowsAndMessaging::GetWindowTextW(hit, &mut text) as usize;
+                eprintln!("DIAG overlay: {hit:?} target {target:?} class {} title {}", String::from_utf16_lossy(&name[..a]), String::from_utf16_lossy(&text[..b]));
+                hit = windows::Win32::UI::WindowsAndMessaging::GetAncestor(hit, windows::Win32::UI::WindowsAndMessaging::GA_PARENT);
+            }
+        }
         let _ = DestroyWindow(target);
         assert!(overlay_hit.is_ok());
         assert_eq!(

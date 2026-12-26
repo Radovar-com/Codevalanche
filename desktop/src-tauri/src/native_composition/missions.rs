@@ -800,8 +800,8 @@ pub fn record_usage(scope: &RunScope, request: &codevalanche_agent_runtime::runt
 type UsageTold = (codevalanche_missions::UsageRecord, Option<String>);
 
 /// The row a run's reported tokens make; `None` when it reported none.
-fn usage_record(scope: &RunScope, run_id: &str, model_id: Option<&str>, usage: Option<&Value>, at_ms: i64) -> Option<codevalanche_missions::UsageRecord> {
-    let (input, output, cache_read, cache_write, total) = codevalanche_missions::usage::normalize(usage?)?;
+pub(super) fn usage_record(scope: &RunScope, run_id: &str, model_id: Option<&str>, usage: Option<&Value>, at_ms: i64) -> Option<codevalanche_missions::UsageRecord> {
+    let (input, output, cache_read, cache_write, total) = codevalanche_missions::usage::of_turn(usage?)?;
     Some(codevalanche_missions::UsageRecord {
         run_id: run_id.to_owned(),
         workspace_id: scope.workspace_id.clone(),

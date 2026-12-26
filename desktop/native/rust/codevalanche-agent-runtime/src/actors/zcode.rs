@@ -308,27 +308,7 @@ impl<'a> Live<'a> {
     fn on_main(&mut self, step: Step, result: Value) -> Step_ {
         let sid = self.session().to_owned();
         match step {
-            Step::Open => {
-                self.snapshot = result;
-                let id = self.snapshot["session"]["sessionId"].as_str().unwrap_or_default().to_owned();
-                if !session::session_id_valid(&id) || self.run.admitted.session_id.as_ref().is_some_and(|stored| *stored != id) {
-                    return Err(Fail::thrown("zcode_native_resume_identity_mismatch"));
-                }
-                self.inbox.set_identity(NativeIdentity::Acp { session_id: id.clone() });
-                self.session_id = Some(id.clone());
-                // ZCode 0.18 gives its list only here; what it reads back later is a summary.
-                if let Some(extra) = self.run.admitted.extra_model().filter(|_| self.run.admitted.listed()) {
-                    if !contract::confirms_offer(&self.snapshot, extra, self.reasoning) {
-                        return Err(Fail::thrown("zcode_native_selection_mismatch"));
-                    }
-                }
-                if self.run.admitted.session_id.is_some() {
-                    let model = self.model();
-                    self.main(Step::SetModel, "session/setModel", json!({"sessionId": id, "model": model}))
-                } else {
-                    self.verify()
-                }
-            }
+            Step::Open => self.opened(result),
             Step::SetModel => self.main(Step::SetThought, "session/setThoughtLevel", json!({"sessionId": sid, "thoughtLevel": self.reasoning})),
             Step::SetThought => match self.run.admitted.mode.clone() {
                 Some(mode) => self.main(Step::SetMode, "session/setMode", json!({"sessionId": sid, "mode": mode})),

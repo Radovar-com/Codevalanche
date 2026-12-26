@@ -1,5 +1,5 @@
 //! Opening a native ZCode session and verifying its selected model before delivery.
-use super::{Fail, Live, Step, Step_};
+use super::{Fail, Live, NativeIdentity, Step, Step_};
 use crate::zcode::{contract, session};
 use serde_json::{json, Value};
 
@@ -29,6 +29,28 @@ impl Live<'_> {
             params["mcpServers"] = servers;
         }
         self.main(Step::Open, method, params)
+    }
+    /// The session is open: it is ours, and its list still holds the model asked for.
+    pub(super) fn opened(&mut self, result: Value) -> Step_ {
+        self.snapshot = result;
+        let id = self.snapshot["session"]["sessionId"].as_str().unwrap_or_default().to_owned();
+        if !session::session_id_valid(&id) || self.run.admitted.session_id.as_ref().is_some_and(|stored| *stored != id) {
+            return Err(Fail::thrown("zcode_native_resume_identity_mismatch"));
+        }
+        self.inbox.set_identity(NativeIdentity::Acp { session_id: id.clone() });
+        self.session_id = Some(id.clone());
+        // ZCode 0.18 gives its list only here; what it reads back later is a summary.
+        if let Some(extra) = self.run.admitted.extra_model().filter(|_| self.run.admitted.listed()) {
+            if !contract::confirms_offer(&self.snapshot, extra, self.reasoning) {
+                return Err(Fail::thrown("zcode_native_selection_mismatch"));
+            }
+        }
+        if self.run.admitted.session_id.is_some() {
+            let model = self.model();
+            self.main(Step::SetModel, "session/setModel", json!({"sessionId": id, "model": model}))
+        } else {
+            self.verify()
+        }
     }
     pub(super) fn model(&self) -> Value {
         json!({"providerId": contract::NATIVE_PROVIDER_ID, "modelId": self.run.admitted.model_id, "options": {"reasoningLevel": self.reasoning}})

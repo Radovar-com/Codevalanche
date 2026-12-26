@@ -26,7 +26,7 @@ import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-
 import { prepareRustFleetTestEnvironment } from "./rust-fleet-test-environment.mjs"
 import { parseRustFleetPart, readRustTestPrograms, rustFleetPartPasses } from "./rust-fleet-parts.mjs"
 import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment } from "./rust-fleet-voice-fixtures.mjs"
-import { parseCargoTestOutput } from "./rust-fleet-test-results.mjs"
+import { parseCargoTestOutput, stoppedTestRun } from "./rust-fleet-test-results.mjs"
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const EXE = process.platform === "win32" ? ".exe" : ""
@@ -164,6 +164,7 @@ for (const workspace of plan.workspaces) {
     stdout: testRuns.map((run) => run.stdout ?? "").join("\n"),
     stderr: testRuns.map((run) => run.stderr ?? "").join("\n"),
   }
+  const stopped = testRuns.flatMap((run, index) => run.status === null ? [stoppedTestRun(run, testPasses[index])] : [])
   const tests = {
     ...parseCargoTestOutput(`${testResult.stdout ?? ""}\n${testResult.stderr ?? ""}`),
     args: [...testPass.args],
@@ -172,7 +173,7 @@ for (const workspace of plan.workspaces) {
   if (testResult.status !== 0) {
     note(
       `${workspace.workspaceDir}: cargo ${testPass.args.join(" ")} FAILED ` +
-        `(exit ${String(testResult.status)}): ${tests.failed} failing test(s)\n${outputTail(testResult)}`,
+        `(exit ${String(testResult.status)}): ${tests.failed} failing test(s)\n${[...stopped, outputTail(testResult)].join("\n")}`,
     )
   }
   const alternateTests = []

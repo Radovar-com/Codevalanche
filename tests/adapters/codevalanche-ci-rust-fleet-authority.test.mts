@@ -1,5 +1,6 @@
 import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment, rustFleetVoiceSteps } from "../../scripts/rust-fleet-voice-fixtures.mjs"
 import { parseRustFleetPart, rustFleetPartPasses, rustTestPrograms } from "../../scripts/rust-fleet-parts.mjs"
+import { stoppedTestRun } from "../../scripts/rust-fleet-test-results.mjs"
 import { rustFleetTestEnvironment } from "../../scripts/rust-fleet-test-environment.mjs"
 import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
@@ -105,8 +106,21 @@ test("a part downloads only the voice models its own test programs use, each one
   const env = rustFleetVoiceEnvironment(path.resolve("."))
   assert.equal(env.FN4_VOICE_ASSETS, env.CODEVALANCHE_NATURAL_VOICE_TEST_ASSETS)
   const ran: string[] = []
-  const spawn = (command: string, args: string[]) => { ran.push([command, ...args].join(" ")); return { status: 0 } }
-  prepareRustFleetVoiceFixtures({ programs: ["fn4-voice-real-transcription", "fn4a-voice-differential"], repoRoot: ".", env: {}, node: "node-under-test", spawn: spawn as never })
+  const spawn = (command: string, args: string[], options: { env: object }) => {
+    ran.push([command, ...args].join(" "))
+    assert.deepEqual(options.env, { PATH: "kept" }, "another PowerShell's module list is not handed on")
+    return { status: 0 }
+  }
+  prepareRustFleetVoiceFixtures({ programs: ["fn4-voice-real-transcription", "fn4a-voice-differential"], repoRoot: ".", env: { PATH: "kept", PSModulePath: "another" }, node: "node-under-test", spawn: spawn as never })
   assert.match(ran[0] ?? "", /^powershell\.exe .*-File tests\/voice\/fn4-prepare-runtime-assets\.ps1 -WhisperOnly$/u)
   assert.equal(ran[1], "node-under-test tests/voice/fn4a-voice-generate-corpus.mts")
+})
+
+test("a test run stopped by its time limit names the tests that were still running", () => {
+  const report = stoppedTestRun({ stdout: "test quick ... ok\ntest slow has been running for over 60 seconds\n",
+    stderr: "   Compiling a\n     Running tests/slow.rs (slow.exe)\n", error: { code: "ETIMEDOUT" }, signal: "SIGTERM" }, ["test", "--release", "--lib", "--bins"])
+  assert.match(report, /^cargo test --lib --bins was stopped before it ended \(ETIMEDOUT\)/u)
+  assert.match(report, /test slow has been running/u)
+  assert.match(report, /Running tests\/slow\.rs/u)
+  assert.match(fleetRunner, /run\.status === null \? \[stoppedTestRun/u)
 })

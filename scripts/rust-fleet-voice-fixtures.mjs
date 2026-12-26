@@ -39,8 +39,10 @@ export function prepareRustFleetVoiceFixtures({ programs, repoRoot, env, node = 
     const [command, commandArgs] = script.endsWith(".ps1")
       ? ["powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, ...args]]
       : [node, [script, ...args]]
+    // Windows PowerShell finds its own modules; the list a newer PowerShell leaves here hides them.
+    const own = Object.fromEntries(Object.entries(env).filter(([name]) => name.toLowerCase() !== "psmodulepath"))
     const result = spawn(command, commandArgs, {
-      cwd: repoRoot, encoding: "utf8", env, windowsHide: true, timeout: 20 * 60_000, maxBuffer: 16 * 1024 * 1024,
+      cwd: repoRoot, encoding: "utf8", env: own, windowsHide: true, timeout: 20 * 60_000, maxBuffer: 16 * 1024 * 1024,
     })
     const detail = result.status === 0 ? "ready" : `FAILED\n${result.stderr || result.error}`
     console.error(`rust-fleet-gate: voice fixture ${script}: ${detail}`)

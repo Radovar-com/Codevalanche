@@ -10,7 +10,9 @@
 use super::*;
 use std::sync::{atomic::{AtomicBool, AtomicU64, Ordering}, Mutex, MutexGuard};
 
-const MOST_FILES: usize = 10_000;
+/// About 80 s of quiet copying on a Windows PC for 20,000 files. A larger project goes on
+/// without Undo rather than wait at each message.
+const MOST_FILES: usize = 30_000;
 pub(super) const MOST_BYTES: u64 = 256 * 1024 * 1024;
 const UNUSED_FOR: i64 = 24 * 60 * 60 * 1000;
 /// More prepared folders than this without a turn: the oldest are deleted.

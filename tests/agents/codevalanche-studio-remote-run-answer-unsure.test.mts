@@ -43,9 +43,9 @@ test("a Stop or an answer whose fate is unknown never says that nothing was sent
   const { deps, run, show } = await waitingRun("unsure", UNSENT)
   await stopCodevalancheStudioRemoteRun(deps, "pc", "unsure")
   assert.equal(run().note, "stopUnsure")
-  await answerCodevalancheStudioRemoteQuestion(deps, "pc", "unsure", {})
+  await answerCodevalancheStudioRemoteQuestion(deps, "pc", "unsure", "q_1", {})
   assert.equal(run().note, "unsure")
-  await answerCodevalancheStudioRemoteApproval(deps, "pc", "unsure", "allowOnce")
+  await answerCodevalancheStudioRemoteApproval(deps, "pc", "unsure", "ap_1", "allowOnce")
   assert.equal(run().note, "unsure")
   assert.equal(run().approval?.approvalId, "ap_1", "it can be answered again")
   // It had arrived: the run goes on, and the doubt with it.
@@ -56,12 +56,12 @@ test("a Stop or an answer whose fate is unknown never says that nothing was sent
 
 test("a refused answer says it was refused, and one that could not leave says nothing was sent", async () => {
   const refused = await waitingRun("refused", REFUSED)
-  await answerCodevalancheStudioRemoteApproval(refused.deps, "pc", "refused", "allowOnce")
+  await answerCodevalancheStudioRemoteApproval(refused.deps, "pc", "refused", "ap_1", "allowOnce")
   assert.equal(refused.run().note, "refused")
-  await answerCodevalancheStudioRemoteQuestion(refused.deps, "pc", "refused", {})
+  await answerCodevalancheStudioRemoteQuestion(refused.deps, "pc", "refused", "q_1", {})
   assert.equal(refused.run().note, "refused")
   const away = await waitingRun("away", AWAY)
-  await answerCodevalancheStudioRemoteApproval(away.deps, "pc", "away", "deny")
+  await answerCodevalancheStudioRemoteApproval(away.deps, "pc", "away", "ap_1", "deny")
   assert.equal(away.run().note, "notSent")
 })
 
@@ -69,10 +69,25 @@ test("an answer that comes back after its run ended leaves the conversation as i
   let release: (value: unknown) => void = () => {}
   const { deps, run, show } = await waitingRun("late", UNSENT)
   ;(deps.client as { answerApproval: unknown }).answerApproval = () => new Promise((resolve) => { release = resolve })
-  const answering = answerCodevalancheStudioRemoteApproval(deps, "pc", "late", "allowOnce")
+  const answering = answerCodevalancheStudioRemoteApproval(deps, "pc", "late", "ap_1", "allowOnce")
   show({ ended: "finished" })
   await settle(() => run().runId === null)
   release(UNSENT)
   await answering
   assert.equal(run().note, null)
+})
+
+test("a request that took the place of the one the person saw is not answered with the same click", async () => {
+  const { deps, run, show } = await waitingRun("replaced", { ok: true })
+  const sent: string[] = []
+  Object.assign(deps.client, {
+    answerApproval: async (_pc: string, _run: string, id: string) => { sent.push(id); return { ok: true } },
+    answerQuestion: async (_pc: string, _run: string, id: string) => { sent.push(id); return { ok: true } },
+  })
+  show({ approval: { ...APPROVAL, approvalId: "ap_2" }, question: { ...QUESTION, requestId: "q_2" } })
+  await settle(() => run().approval?.approvalId === "ap_2")
+  await answerCodevalancheStudioRemoteApproval(deps, "pc", "replaced", "ap_1", "allowOnce")
+  await answerCodevalancheStudioRemoteQuestion(deps, "pc", "replaced", "q_1", {})
+  assert.deepEqual(sent, [])
+  assert.equal(run().approval?.approvalId, "ap_2")
 })

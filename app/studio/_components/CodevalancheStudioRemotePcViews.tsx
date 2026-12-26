@@ -374,8 +374,8 @@ type CodevalancheStudioRemoteConversationActions = {
   onStop: () => void
   onResend: () => void
   onDiscard: () => void
-  onApproval: (decision: CodevalancheRemotePcApprovalAnswer) => void
-  onAnswer: (answers: CodevalancheRemotePcAnswers) => void
+  onApproval: (approvalId: string, decision: CodevalancheRemotePcApprovalAnswer) => void
+  onAnswer: (requestId: string, answers: CodevalancheRemotePcAnswers) => void
 }
 
 /** The pure conversation: header, transcript, the live run, its cards and the composer. */
@@ -391,6 +391,8 @@ export function CodevalancheStudioRemoteConversationView(input: {
   const { translator } = useCodevalancheStudioLocalization()
   const name = pc.name
   const live = run.runId !== null
+  // Held as drawn, so a click answers the request on the screen and not one that arrived since.
+  const { approval, question } = run
   const transcript = codevalancheStudioRemoteTranscript(input.messages, run.prompt)
   const canWrite = pc.state === "connected"
   // Like the local chat, the conversation opens at its newest message and
@@ -438,25 +440,25 @@ export function CodevalancheStudioRemoteConversationView(input: {
         {live && !run.answer && !run.approval && !run.question ? (
           <BusyIndicator showLabel size="sm" label={settingsT("settings.remotePcs.working", { name })} className="flex text-platform-caption text-[var(--cv-fg-muted)]" />
         ) : null}
-        {live && run.approval ? (
+        {live && approval ? (
           <DecisionSurface tone="waiting">
             <div className={DECISION_SURFACE_BODY_CLASS}>
               <p className="text-platform-label font-semibold text-[var(--cv-fg)]">{settingsT("settings.remotePcs.approval.title", { name })}</p>
-              {run.approval.title ? <p className="text-platform-body text-[var(--cv-fg)]">{run.approval.title}</p> : null}
-              {run.approval.command ? <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-[var(--cv-radius-control)] bg-[var(--cv-surface-raised)] px-2 py-1 font-mono text-platform-caption text-[var(--cv-fg)]">{run.approval.command}</pre> : null}
+              {approval.title ? <p className="text-platform-body text-[var(--cv-fg)]">{approval.title}</p> : null}
+              {approval.command ? <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-[var(--cv-radius-control)] bg-[var(--cv-surface-raised)] px-2 py-1 font-mono text-platform-caption text-[var(--cv-fg)]">{approval.command}</pre> : null}
             </div>
             <div className={`${DECISION_SURFACE_ACTIONS_CLASS} flex flex-wrap items-center justify-end gap-2`} data-testid="codevalanche-remote-approval-actions">
               {run.answering ? <BusyIndicator decorative size="sm" /> : (
                 <>
-                  <DecisionButton variant="outline" onClick={() => actions.onApproval("deny")}>{settingsT("settings.remotePcs.approval.deny")}</DecisionButton>
-                  {run.approval.allowAlways ? <DecisionButton variant="outline" onClick={() => actions.onApproval("allowAlways")}>{settingsT("settings.remotePcs.approval.allowAlways")}</DecisionButton> : null}
-                  <DecisionButton onClick={() => actions.onApproval("allowOnce")}>{settingsT("settings.remotePcs.approval.allowOnce")}</DecisionButton>
+                  <DecisionButton variant="outline" onClick={() => actions.onApproval(approval.approvalId, "deny")}>{settingsT("settings.remotePcs.approval.deny")}</DecisionButton>
+                  {approval.allowAlways ? <DecisionButton variant="outline" onClick={() => actions.onApproval(approval.approvalId, "allowAlways")}>{settingsT("settings.remotePcs.approval.allowAlways")}</DecisionButton> : null}
+                  <DecisionButton onClick={() => actions.onApproval(approval.approvalId, "allowOnce")}>{settingsT("settings.remotePcs.approval.allowOnce")}</DecisionButton>
                 </>
               )}
             </div>
           </DecisionSurface>
         ) : null}
-        {live && run.question ? <RemoteQuestionCard key={run.question.requestId} pcName={name} question={run.question} answering={run.answering} onAnswer={actions.onAnswer} /> : null}
+        {live && question ? <RemoteQuestionCard key={question.requestId} pcName={name} question={question} answering={run.answering} onAnswer={answers => actions.onAnswer(question.requestId, answers)} /> : null}
         {run.pending ? (
           <DecisionSurface tone="warning" align="center">
             <p className={`${DECISION_SURFACE_BODY_CLASS} text-platform-body text-[var(--cv-fg)]`} data-testid="codevalanche-remote-pending">{settingsT("settings.remotePcs.pendingSend", { name })}</p>
@@ -547,8 +549,8 @@ export function CodevalancheStudioRemoteConversationCover({ pc, conversation }: 
       const ready = deps()
       if (ready) void discardCodevalancheStudioRemoteMessage(ready, pc.id, conversationId).then(restoreDraft)
     },
-    onApproval: (decision) => { const ready = deps(); if (ready) void answerCodevalancheStudioRemoteApproval(ready, pc.id, conversationId, decision) },
-    onAnswer: (answers) => { const ready = deps(); if (ready) void answerCodevalancheStudioRemoteQuestion(ready, pc.id, conversationId, answers) },
+    onApproval: (approvalId, decision) => { const ready = deps(); if (ready) void answerCodevalancheStudioRemoteApproval(ready, pc.id, conversationId, approvalId, decision) },
+    onAnswer: (requestId, answers) => { const ready = deps(); if (ready) void answerCodevalancheStudioRemoteQuestion(ready, pc.id, conversationId, requestId, answers) },
   }
   return (
     <div className="absolute inset-0 z-30 flex min-h-0 flex-col bg-[var(--codevalanche-studio-panel-bg)]">

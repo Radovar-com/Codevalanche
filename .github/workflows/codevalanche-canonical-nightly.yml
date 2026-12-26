@@ -51,6 +51,8 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
+          # The protected-file guards read approved bytes from historical commits.
+          fetch-depth: 0
 
       - name: Install pinned Node 24.24.0
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
@@ -72,6 +74,32 @@ jobs:
           "TEMP=$temp" >> $env:GITHUB_ENV
           "TMP=$temp" >> $env:GITHUB_ENV
 
+      # The app and these tests start Windows PowerShell 5.1 for folder permissions. On the
+      # runner image its assemblies are not precompiled, so every start re-compiled them (about
+      # 23 s each, against well under 1 s on a Windows install that has run its idle maintenance)
+      # and the app's 30 s worker limit ran out. Precompile them once, as Windows itself does.
+      - name: Precompile the Windows PowerShell assemblies
+        timeout-minutes: 20
+        shell: powershell
+        run: |
+          Get-Acl -LiteralPath $env:TEMP | Out-Null
+          Get-Item -LiteralPath $env:TEMP -Force | Out-Null
+          ConvertTo-Json -InputObject 1 | Out-Null
+          $ngen = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) "ngen.exe"
+          foreach ($assembly in [AppDomain]::CurrentDomain.GetAssemblies()) {
+            if ($assembly.Location) { & $ngen install $assembly.Location /nologo | Out-Null }
+          }
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          powershell.exe -NoLogo -NoProfile -NonInteractive -Command "Get-Acl -LiteralPath `$env:TEMP | Out-Null"
+          "A Windows PowerShell start with Get-Acl now takes $($watch.ElapsedMilliseconds) ms."
+
+      - name: Install Playwright Chromium for mounted tests
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          npx playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Install pinned Rust toolchain for native test authorities
         shell: pwsh
         run: |
@@ -87,6 +115,13 @@ jobs:
           cargo fetch --locked --manifest-path desktop/native/rust/Cargo.toml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:prepare-native
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Prepare the native browser Runtime case and its pinned Chromium
+        timeout-minutes: 30
+        shell: pwsh
+        run: |
+          node scripts/fn5/prepare-runtime-case.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Full regression (release lane)

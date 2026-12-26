@@ -80,6 +80,19 @@ test("the runbook describes the GitHub Actions workflows that exist instead of d
   assert.match(runbook, /codevalanche-canonical-nightly\.yml[^\n]*npm run verifica:schimbarea -- --suita regression/u)
 })
 
+test("the nightly run prepares its machine as the pull request jobs whose suites it repeats", () => {
+  const nightly = read(".github/workflows/codevalanche-canonical-nightly.yml")
+  const ci = read(".github/workflows/codevalanche-ci.yml")
+  const jobs = ci.slice(ci.indexOf("\n  tests:"), ci.indexOf("\n  rust-fleet:"))
+  const names = (text) => [...text.matchAll(/^ {6}- name: (.+?)\r?$/gmu)].map((match) => match[1])
+  // The nightly prepares the native programs under its own step name and runs its own suite.
+  const own = /^Prepare native |^Fast lane$|^Codevalanche V2$/u
+  const missing = names(jobs).filter((name) => !own.test(name) && !names(nightly).includes(name))
+  assert.deepEqual(missing, [])
+  assert.match(nightly, /npm run test:prepare-native/u)
+  assert.match(nightly, /fetch-depth: 0/u)
+})
+
 test("the docs index does not repeat the contradicted Actions claim", () => {
   const index = read("docs/README.md")
   const row = index.split(/\r?\n/u).find((line) => line.includes("LOCAL-RELEASE-PUBLISH.md"))

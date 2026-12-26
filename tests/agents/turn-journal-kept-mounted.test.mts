@@ -38,6 +38,8 @@ test("after an Undo the row names the files it left as they are", async t => {
     // Every changed file may be the person's: Restore gives nothing back.
     stopped: { get: { ...summary("active", undefined, 0), needsRestore: true }, post: turn("stopped", "complete", files(21), []) },
     ordinary: { get: summary("undone", { files: [], total: 0 }) },
+    // The person saved mine.txt while the Undo ran: the others went back, and the row says so.
+    meanwhile: { get: summary("complete"), post: { ...turn("meanwhile", "undone", [], change), conflicts: ["mine.txt"] } },
   }
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())
@@ -76,6 +78,12 @@ test("after an Undo the row names the files it left as they are", async t => {
 
   await show("ordinary")
   assert.equal(await note.count(), 0)
+
+  await show("meanwhile")
+  await row.getByRole("button").click()
+  await row.getByText("studio.turnJournal.conflict").waitFor({ timeout: 5000 })
+  assert.deepEqual(await row.getByRole("listitem").allTextContents(), ["mine.txt"])
+  assert.match((await row.textContent())!, /studio\.turnJournal\.(undone|partial)/)
 })
 
 test("a list of files left as they are is refused when it names one outside the folder", async () => {

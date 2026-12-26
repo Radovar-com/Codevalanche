@@ -85,6 +85,9 @@ pub struct TurnRecord {
     /// called the agent's. They are not in `changes`, and no Undo touches them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub kept: Vec<PathBuf>,
+    /// Only in the answer to an Undo or Redo: what the person saved while it ran, and it left alone.
+    #[serde(skip)]
+    pub changed_meanwhile: Vec<PathBuf>,
 }
 
 /// n10-G2b.6, G2b.7: the answer of [`TurnStore::restore_path`].
@@ -453,6 +456,7 @@ impl TurnStore {
             outside_changes: Vec::new(),
             undone_selection: BTreeSet::new(),
             kept: Vec::new(),
+            changed_meanwhile: Vec::new(),
         };
         self.save(&Snapshot {
             record: record.clone(),
@@ -667,14 +671,27 @@ impl TurnStore {
         };
         let intent = self.persist_restore(intent)?;
         self.event("restore:intent-durable");
-        self.apply_intent(&intent).inspect_err(|error| {
+        self.apply_intent(&intent).or_else(|error| {
             // The person saved one of the files meanwhile, and keeps it. The others were already
             // taken away: they go to their end now, not at the next request.
-            if matches!(error.code, FsErrorCode::StaleBaseline | FsErrorCode::AlreadyExists) {
-                if let Err(later) = self.settle_restore() {
-                    self.event(format!("restore:left-pending:{}", later.code.as_str()));
+            if !matches!(error.code, FsErrorCode::StaleBaseline | FsErrorCode::AlreadyExists) {
+                return Err(error);
+            }
+            if let Err(later) = self.settle_restore() {
+                self.event(format!("restore:left-pending:{}", later.code.as_str()));
+                return Err(error);
+            }
+            let mut record = self.read(id)?.record;
+            if record.status != next {
+                return Err(error);
+            }
+            for path in &intent.paths {
+                let now = self.current_node(path)?;
+                if now.as_ref() != intent.target.get(path) && now.is_none_or(|node| node.kind != NodeKind::Directory) {
+                    record.changed_meanwhile.push(path.clone());
                 }
             }
+            Ok(record)
         })
     }
     fn check_quota(&self) -> FsResult<()> {

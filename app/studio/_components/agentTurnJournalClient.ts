@@ -272,7 +272,7 @@ export function requestAgentTurnPreparation(workspaceId: string) {
 }
 
 export async function changeAgentTurnJournal(workspaceId: string, runId: string, action: "undo" | "redo" | "restore" | UndoSelection, fetcher: Fetch = requestRouteWithin): Promise<
-  { ok: true; turn: AgentTurnJournal } | { ok: false; conflicts: string[]; agentWorking?: boolean }
+  { ok: true; turn: AgentTurnJournal; conflicts?: string[] } | { ok: false; conflicts: string[]; agentWorking?: boolean }
 > {
   const key = keyFor(workspaceId, runId)
   invalidate(key)
@@ -285,8 +285,10 @@ export async function changeAgentTurnJournal(workspaceId: string, runId: string,
     }
     const response = await fetcher(endpoint(workspaceId), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
     const value = await response.json()
-    if (response.ok && value?.ok === true) return { ok: true, turn: readTurn(value.turn) }
-    return { ok: false, conflicts: response.status === 409 && Array.isArray(value?.conflicts) ? value.conflicts.filter(isTurnPath) : [],
+    const conflicts: string[] = Array.isArray(value?.conflicts) ? value.conflicts.filter(isTurnPath) : []
+    // A finished Undo names what the person saved while it ran, and it left alone.
+    if (response.ok && value?.ok === true) return { ok: true, turn: readTurn(value.turn), ...(conflicts.length ? { conflicts } : {}) }
+    return { ok: false, conflicts: response.status === 409 ? conflicts : [],
       ...(response.status === 409 && value?.agentWorking === true ? { agentWorking: true } : {}) }
   } finally {
     invalidate(key)

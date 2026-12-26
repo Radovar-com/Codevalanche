@@ -39,6 +39,14 @@ fn failure(error: FsError) -> NativeResponse {
     }
     NativeResponse::json(if conflict { 409 } else { 503 }, body)
 }
+/// A finished Undo or Redo, with the files the person saved while it ran: those stayed theirs.
+fn finished(turn: TurnRecord) -> NativeResponse {
+    let mut body = json!({"ok":true,"turn":turn});
+    if !turn.changed_meanwhile.is_empty() {
+        body["conflicts"] = json!(turn.changed_meanwhile);
+    }
+    NativeResponse::json(200, body)
+}
 /// Undo and Redo wait for the turns still open in the folder. That refusal names no path; a
 /// lock held for a moment names its file. A turn left open by a crash also refuses, but
 /// nobody works there and waiting does not help: it keeps the plain answer.
@@ -416,7 +424,7 @@ pub fn handle(
             None => store.redo(&id, now),
         };
         return Ok(match change {
-            Ok(turn) => NativeResponse::json(200, json!({"ok":true,"turn":turn})),
+            Ok(turn) => finished(turn),
             Err(error) => change_failure(error, &store, &id),
         });
     }
@@ -430,7 +438,7 @@ pub fn handle(
     } else {
         store.redo(&id, now)
     } {
-        Ok(turn) if turn.id == id => Ok(NativeResponse::json(200, json!({"ok":true,"turn":turn}))),
+        Ok(turn) if turn.id == id => Ok(finished(turn)),
         Ok(_) => Ok(NativeResponse::json(
             502,
             json!({"ok":false,"error":"Turn journal returned a different turn."}),

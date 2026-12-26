@@ -133,8 +133,11 @@ fn a_new_save_between_removal_and_publication_survives_undo_and_redo() {
         s.set_observer(Some(TurnObserver::new(move |point| {
             if point == "restore:remove:note" { fs::write(&path, "human").unwrap(); }
         })));
-        let result = if redo { s.redo("turn", 4) } else { s.undo("turn", 4) };
-        assert!(result.is_err());
+        if redo {
+            assert_eq!(s.redo("turn", 4).unwrap().changed_meanwhile, [PathBuf::from("note")]);
+        } else {
+            assert!(s.undo("turn", 4).is_err(), "nothing went back");
+        }
         assert_eq!(f.text("note").as_deref(), Some("human"));
         drop(s);
         f.store().settle_interrupted_restore(5).unwrap();
@@ -180,7 +183,7 @@ fn a_save_to_another_file_during_the_removal_pass_is_not_discarded() {
     store.set_observer(Some(TurnObserver::new(move |point| {
         if point == "restore:remove:z" { fs::write(&path, "human").unwrap(); }
     })));
-    assert!(store.undo("turn", 3).is_err());
+    assert_eq!(store.undo("turn", 3).unwrap().changed_meanwhile, [PathBuf::from("a")]);
     assert_eq!(f.text("a").as_deref(), Some("human"));
     drop(store);
     f.store().settle_interrupted_restore(4).unwrap();
@@ -270,7 +273,7 @@ fn a_save_during_undo_leaves_no_other_file_missing() {
         store.set_observer(Some(TurnObserver::new(move |point| {
             if point == save_at { fs::write(&path, "human").unwrap(); }
         })));
-        assert!(store.undo("turn", 3).is_err(), "{save_at}");
+        assert_eq!(store.undo("turn", 3).unwrap().changed_meanwhile, [PathBuf::from("m")], "{save_at}");
         let now = ["a", "m", "z"].map(|name| f.text(name).unwrap_or_else(|| "missing".into()));
         assert_eq!(now, ["before", "human", "before"], "{save_at}");
         assert!(!store.restore_pending("turn").unwrap(), "{save_at}");
@@ -279,7 +282,7 @@ fn a_save_during_undo_leaves_no_other_file_missing() {
         assert_eq!(record.undone_selection.into_iter().collect::<Vec<_>>(), [PathBuf::from("a"), PathBuf::from("z")], "{save_at}");
         // Redo takes back only those, and never the person's file.
         store.set_observer(None);
-        store.redo("turn", 4).unwrap();
+        assert!(store.redo("turn", 4).unwrap().changed_meanwhile.is_empty(), "{save_at}");
         assert_eq!(["a", "m", "z"].map(|name| f.text(name).unwrap()), ["agent", "human", "agent"], "{save_at}");
     }
 }

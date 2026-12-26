@@ -83,6 +83,7 @@ impl TurnStore {
                 outside_changes: Vec::new(),
                 undone_selection: BTreeSet::new(),
                 kept: Vec::new(),
+                changed_meanwhile: Vec::new(),
             },
             owner_start: crate::process_start::fingerprint(owner_pid),
             before: boundary,

@@ -135,6 +135,8 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
       if (result.ok) {
         setTurn({ ...summarizeTurn(result.turn), canSelect: turn?.canSelect })
         setRestored(action === "restore" ? identity : null)
+        // Undone, except what the person saved while it ran: that stays, and the row names it.
+        if (result.conflicts) setConflicts(result.conflicts)
         dispatchCodevalancheStudioWorkspaceFilesChanged(input.workspaceId)
       }
       else if (result.conflicts.length) setConflicts(result.conflicts)

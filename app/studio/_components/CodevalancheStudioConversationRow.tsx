@@ -396,7 +396,9 @@ function useConversationAgent(input: {
         conversationId,
         "",
       )
-      setDraft({ modelId: stored?.modelId?.trim() || null, connectionId: stored?.modelChoice?.connectionId ?? null, effort: stored?.reasoningEffort ?? null, environment: stored?.executionContext?.environment ?? null })
+      const next = { modelId: stored?.modelId?.trim() || null, connectionId: stored?.modelChoice?.connectionId ?? null, effort: stored?.reasoningEffort ?? null, environment: stored?.executionContext?.environment ?? null }
+      // Every keystroke is announced; one that changes none of these leaves the row alone.
+      setDraft((shown) => shown.modelId === next.modelId && shown.connectionId === next.connectionId && shown.effort === next.effort && shown.environment === next.environment ? shown : next)
     }
     readDraft()
     const handlePersisted = (event: Event) => {

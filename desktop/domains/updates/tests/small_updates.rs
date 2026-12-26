@@ -542,3 +542,31 @@ fn drafts_conversations_and_settings_beside_the_staging_folder_stay_untouched() 
         ]
     );
 }
+
+#[test]
+fn interrupted_assembly_is_discarded_before_one_full_download() {
+    for base_present in [true, false] {
+        let case = case(Fault::None);
+        let scratch = case.path("updates/1.2.0/.installer-files-v2");
+        fs::create_dir_all(&scratch).unwrap();
+        fs::write(scratch.join("assembled"), &case.target[..700_000]).unwrap();
+        if !base_present {
+            fs::remove_file(case.path(BASE)).unwrap();
+        }
+        case.update();
+        assert_eq!(*case.server.served.lock().unwrap(), vec![None]);
+        case.assert_fell_back("prior process exited");
+    }
+}
+
+#[test]
+fn unexpected_scratch_contents_are_never_removed_recursively() {
+    let case = case(Fault::None);
+    let scratch = case.path("updates/1.2.0/.installer-files-v2");
+    fs::create_dir_all(&scratch).unwrap();
+    fs::write(scratch.join("unrelated"), b"keep").unwrap();
+    case.update();
+    assert_eq!(*case.server.served.lock().unwrap(), vec![None]);
+    assert_eq!(case.service.snapshot()["status"], "ready_to_install");
+    assert_eq!(fs::read(scratch.join("unrelated")).unwrap(), b"keep");
+}

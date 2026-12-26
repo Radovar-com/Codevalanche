@@ -830,6 +830,8 @@ impl NativeUpdateService {
                 config, candidate, &self.config.staging_root, &self.keys,
                 self.transport.as_ref(), &self.stop, progress,
             )
+        } else if self.config.small_updates && crate::small_updates::discard_interrupted(&dir) {
+            false
         } else if let Some(base) = self.small_update_base() {
             crate::small_updates::reconstruct(
                 &base, candidate, &self.config.staging_root, &self.keys,

@@ -263,8 +263,27 @@ fn read_part(input: &mut dyn Read, part: &Part, buffer: &mut [u8]) -> Result<(),
     Ok(())
 }
 
+const SCRATCH: &str = ".installer-files-v2";
+
+/// The service has one writer. A directory left over at the start of the
+/// next transfer means the last writer never finished. Reclaim only its
+/// assembly file. Never interpret it as a resumable HTTP prefix.
+pub(crate) fn discard_interrupted(version_dir: &Path) -> bool {
+    let directory = version_dir.join(SCRATCH);
+    match fs::symlink_metadata(&directory) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+        Err(_) => true,
+        Ok(_) => {
+            if storage::remove_file(&directory.join("assembled")).is_ok() {
+                let _ = fs::remove_dir(directory);
+            }
+            true
+        }
+    }
+}
+
 /// Leaves the verified installer at `installer.part` and returns `true`, or
-/// changes nothing and returns `false`. The shared control switch stays set, so
+/// returns `false`. The shared control switch stays set, so
 /// a pause or cancel cannot start the full transfer behind the person's back.
 pub(crate) fn reconstruct(
     base_installer: &Path,
@@ -277,7 +296,7 @@ pub(crate) fn reconstruct(
 ) -> bool {
     let version_dir = root.join(&candidate.version);
     let partial = version_dir.join("installer.part");
-    let mut scratch = None;
+    let mut started = false;
     let outcome = (|| {
         let mut parts = parts(candidate, keys)?;
         storage::create_dir(&version_dir)?;
@@ -298,6 +317,12 @@ pub(crate) fn reconstruct(
         {
             return Ok(false);
         }
+        aborted(control)?;
+        let directory = version_dir.join(SCRATCH);
+        storage::validate_ancestors(&directory)?;
+        fs::create_dir(&directory).map_err(|_| "installer_files_storage_failed")?;
+        started = true;
+        let assembled = directory.join("assembled");
         let known = index(&mut base, control)?;
         for part in &mut parts {
             part.base = known
@@ -316,11 +341,6 @@ pub(crate) fn reconstruct(
         if missing > candidate.expected_total_bytes / 4 * 3 {
             return Ok(false);
         }
-        let directory = version_dir.join(format!(".installer-files-{}", uuid::Uuid::new_v4()));
-        storage::validate_ancestors(&directory)?;
-        fs::create_dir(&directory).map_err(|_| "installer_files_storage_failed")?;
-        scratch = Some(directory.clone());
-        let assembled = directory.join("assembled");
         let mut output = storage::open_file(&assembled, true, true)?;
         let mut whole = Sha512::new();
         let mut buffer = vec![0u8; MAX_PART];
@@ -380,8 +400,8 @@ pub(crate) fn reconstruct(
         storage::promote(&assembled, &partial)?;
         Ok::<_, String>(true)
     })();
-    if let Some(scratch) = scratch {
-        let _ = storage::safe_remove_tree(root, &scratch);
+    if started {
+        discard_interrupted(&version_dir);
     }
     outcome.unwrap_or(false)
 }

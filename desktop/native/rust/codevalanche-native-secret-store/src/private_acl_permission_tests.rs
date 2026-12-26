@@ -6,7 +6,7 @@ use windows_sys::Win32::Security::Authorization::{
 };
 use windows_sys::Win32::Security::{
     AddAccessAllowedAceEx, GetLengthSid, InitializeAcl, ACCESS_ALLOWED_ACE, ACL,
-    DACL_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSID,
+    DACL_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSID,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, DELETE, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
@@ -39,6 +39,23 @@ fn open_fixture(path: &Path, directory: bool, access: u32) -> HANDLE {
 
 fn restrict_fixture(path: &Path, directory: bool, read_only: bool) {
     let user = CurrentUserSid::open().expect("fixture current user");
+    // What an administrator creates belongs to the Administrators group.
+    let handle = open_fixture(path, directory, READ_CONTROL | WRITE_OWNER);
+    assert!(handle != INVALID_HANDLE_VALUE, "fixture owner access");
+    // SAFETY: `handle` is live and closed once; the owner outlives the call.
+    unsafe {
+        let owned = SetSecurityInfo(
+            handle,
+            SE_FILE_OBJECT,
+            OWNER_SECURITY_INFORMATION,
+            user.as_psid(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        );
+        CloseHandle(handle);
+        assert!(owned == 0, "fixture owner");
+    }
     let handle = open_fixture(
         path,
         directory,

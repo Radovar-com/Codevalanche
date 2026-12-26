@@ -1,6 +1,8 @@
 // The hosted fleet runs on several machines at once. Each one tests a fixed share of the test programs,
 // and together the shares are the whole `cargo test --workspace`: nothing is left out and nothing is optional.
 import { spawnSync } from "node:child_process"
+import { mkdirSync } from "node:fs"
+import path from "node:path"
 
 /** "2/4" is the second of four; an absent value is the whole fleet, and anything else is refused. */
 export function parseRustFleetPart(value) {
@@ -19,14 +21,33 @@ export function rustTestPrograms(metadata) {
   return [...new Set(names)].sort()
 }
 
-/** The cargo runs of one part. The first part also has the libraries, the programs and the documentation tests. */
+/** This component's tests keep their files on the system disk, as before the others moved to the fast one. */
+const ON_THE_SYSTEM_DISK = "codevalanche-account-credential-authority"
+
+/** The environment of one cargo run: the shared one, or the same with the system disk's folder for temporary files. */
+export function rustFleetPassEnvironment(passArgs, env, platform = process.platform) {
+  if (platform !== "win32" || !env.LOCALAPPDATA || passArgs[passArgs.indexOf("--package") + 1] !== ON_THE_SYSTEM_DISK) return env
+  const temp = path.win32.join(env.LOCALAPPDATA, "codevalanche-ci-temp")
+  mkdirSync(temp, { recursive: true })
+  return { ...env, TEMP: temp, TMP: temp }
+}
+
+/**
+ * The cargo runs of one part. The first part has the libraries, the programs and the documentation tests, which
+ * take as long as a whole share of the test programs; the other parts share those.
+ */
 export function rustFleetPartPasses(testArgs, programs, { part, parts }) {
-  const mine = programs.filter((_, index) => index % parts === part - 1).flatMap(name => ["--test", name])
+  const sharing = Math.max(parts - 1, 1)
+  const mine = programs.filter((_, index) => index % sharing === (parts === 1 ? 0 : part - 2)).flatMap(name => ["--test", name])
   return [
     // Tests start these by path; only a build, never a test run, produces them as plain programs.
     ["build", ...testArgs.slice(1).filter(arg => arg !== "--no-fail-fast"), "--examples"],
     ...(mine.length > 0 ? [[...testArgs, ...mine]] : []),
-    ...(part === 1 ? [[...testArgs, "--lib", "--bins"], [...testArgs, "--doc"]] : []),
+    ...(part === 1 ? [
+      [...testArgs, "--exclude", ON_THE_SYSTEM_DISK, "--lib", "--bins"],
+      [...testArgs.filter(arg => arg !== "--workspace"), "--package", ON_THE_SYSTEM_DISK, "--lib", "--bins"],
+      [...testArgs, "--doc"],
+    ] : []),
   ]
 }
 

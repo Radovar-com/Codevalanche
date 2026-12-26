@@ -270,10 +270,14 @@ fn only_read(text: &Text, name: &str, read: usize) -> bool {
     let wanted: Vec<char> = name.chars().collect();
     let mut given = 0;
     for &at in text.words.get(&name.to_ascii_lowercase()).into_iter().flatten() {
+        let before = |back: usize| at.checked_sub(back).map(|at| chars[at]);
+        // The drive of a written path, `D:\work`, is not the name `d`.
+        if wanted.len() == 1 && matches!(chars[at + 1..], [':', '\\' | '/', ..]) && !matches!(before(1), Some('$' | '{')) {
+            continue;
+        }
         if chars[at..at + wanted.len()] != wanted[..] {
             return false;
         }
-        let before = |back: usize| at.checked_sub(back).map(|at| chars[at]);
         let braced = before(1) == Some('{') && before(2) == Some('$');
         let rest = &chars[at + wanted.len()..];
         let listed = rest.first().is_some_and(|c| c.is_whitespace()) && rest.iter().skip_while(|c| c.is_whitespace()).take(3).map(|c| if c.is_whitespace() { ' ' } else { c.to_ascii_lowercase() }).eq(['i', 'n', ' ']);

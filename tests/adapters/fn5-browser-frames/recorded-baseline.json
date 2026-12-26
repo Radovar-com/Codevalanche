@@ -1,0 +1,216 @@
+{
+  "engine": {
+    "executable": "chrome.exe",
+    "version": "161.0.8219.4",
+    "headless": true,
+    "extraLaunchArguments": []
+  },
+  "results": [
+    {
+      "name": "same-origin",
+      "selector": "#plain >> internal:control=enter-frame >> #action",
+      "nativeSelector": "#plain >> internal:control=enter-frame >> #action",
+      "id": "action",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "opaque-srcdoc",
+      "selector": "#opaque >> internal:control=enter-frame >> role=button[name=\"Frame action\"]",
+      "nativeSelector": "#opaque >> internal:control=enter-frame >> role=button[name=\"Frame action\"]",
+      "id": "action",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "opaque-data",
+      "selector": "#data >> internal:control=enter-frame >> #action",
+      "nativeSelector": "#data >> internal:control=enter-frame >> #action",
+      "id": "action",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "opaque-nested",
+      "selector": "#nested >> internal:control=enter-frame >> #inner >> internal:control=enter-frame >> #action",
+      "nativeSelector": "#nested >> internal:control=enter-frame >> #inner >> internal:control=enter-frame >> #action",
+      "id": "action",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "opaque-shadow",
+      "selector": "#opaque >> internal:control=enter-frame >> #shadow >> role=button[name=\"Shadow action\"]",
+      "nativeSelector": "#opaque >> internal:control=enter-frame >> #shadow >> role=button[name=\"Shadow action\"]",
+      "id": "shadowAction",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "transformed",
+      "selector": "#transformed >> internal:control=enter-frame >> #action",
+      "nativeSelector": "#transformed >> internal:control=enter-frame >> #action",
+      "id": "action",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "frame-scroll",
+      "selector": "#opaque >> internal:control=enter-frame >> #low",
+      "nativeSelector": "#opaque >> internal:control=enter-frame >> #low",
+      "id": "low",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "parent-scroll",
+      "selector": "#offscreen >> internal:control=enter-frame >> #action",
+      "nativeSelector": "#offscreen >> internal:control=enter-frame >> #action",
+      "id": "action",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "blob",
+      "selector": "#blob >> internal:control=enter-frame >> #action",
+      "nativeSelector": "#blob >> internal:control=enter-frame >> #action",
+      "id": "action",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "nth-frame",
+      "selector": "iframe >> nth=1 >> internal:control=enter-frame >> button >> nth=0",
+      "nativeSelector": "iframe >> nth=1 >> internal:control=enter-frame >> button >> nth=0",
+      "id": "action",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "any-frame",
+      "selector": "internal:control=any-frame >> #action",
+      "nativeSelector": "internal:control=any-frame >> #action",
+      "expected": {
+        "ok": false,
+        "code": "BrowserUnknownFailure"
+      }
+    },
+    {
+      "name": "deep-opaque",
+      "selector": "#opaque >> internal:control=enter-frame >> #action",
+      "nativeSelector": "#opaque >>> #action",
+      "id": "action",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "deep-opaque-shadow",
+      "selector": "#opaque >> internal:control=enter-frame >> #shadow >> #shadowAction",
+      "nativeSelector": "#opaque >>> #shadow >>> #shadowAction",
+      "id": "shadowAction",
+      "trusted": true,
+      "expected": {
+        "ok": true
+      }
+    }
+  ],
+  "invalidCases": [
+    {
+      "selector": "internal:control=enter-frame >> #action",
+      "code": "BrowserUnknownFailure"
+    },
+    {
+      "selector": "#opaque >> internal:control=enter-frame",
+      "code": "BrowserInvalidSelector"
+    },
+    {
+      "selector": "*css=#opaque >> internal:control=enter-frame >> #action",
+      "code": "BrowserUnknownFailure"
+    }
+  ],
+  "rawSelectorJson": "\"#opaque >> internal:control=enter-frame >> [data-raw=\\\"\\ud800\\\"]\"",
+  "oopFrames": [
+    "0520853C8A4517BB72885AE441743692",
+    "6390D0B48BF6086A5CC0CE20F882B974",
+    "0BA5209DD8E7B719B194B0273D194D78",
+    "9C39EDCB5AEF02CBA698FF6972241647",
+    "DCD909868378975082D5B898FE0A0C05",
+    "096BBFBE9DFA80554653F8EA1CFF5EB4",
+    "1B8D1C0458F933B7E625E69A47B3860E",
+    "AB84D5AE7AAA2DD5091C53F77E57C1B5",
+    "75523BEBF0B62032889715B0165CBE85",
+    "5105AAFEC77D0408400E4153DF5C5C9B",
+    "F086F540206D4711F61FCC8F0419FA4A",
+    "37E67F9D30277701E8F8E1E97B7197C0",
+    "31C0F033BA114E433312A2AD3684F86A",
+    "BA9AF79FA6F4412969683E657F42B415",
+    "0A32E86CE2802A9B7D10FB485404D8DC",
+    "CF0F5EDFCB20721E0DC53586DB759BD3",
+    "3997D20C7E43A0B8F232A8B9E2EB7CB2",
+    "69E6EE4BCD9C31EB575D96E2EF1AA860",
+    "9F64DF34AFC2FEE47EFDDA8FE9D56972",
+    "14D979EB5B430972B1A1AF5B8F31FD15",
+    "82F9695F6565DA9D36A9B84BB3DF6666",
+    "44CDB68C1CFAEE233FA2B59EA3B3F681",
+    "87D24B7B267AFC61D82DCA27A89D6B52",
+    "7EB3B110FF9899925AA59EA438F9A62F",
+    "D15525C52C78325BDE85A38934DD8B27",
+    "A3AEBCD859034B33A914A5FC3C66C291",
+    "9F9A724F5D604E90F0DAFA1CD17EE601",
+    "5AA6371F99BD1191F59EC586A906A1AE",
+    "884468E9C3CC0A4B5266182D86F1DFDA",
+    "CCD6FDBDA263D0D57A822551E7957382",
+    "EB4AECEE47CD2D1BFB54B731851AC634",
+    "CF979D8600FF197AC10956B94C5C5726",
+    "91421D49FB61FE469DF1A7302C4284AD",
+    "3E1831E368908CFBDFD7CC6159DEE662",
+    "766B1576CCE4D98553BD0C96E7FCE90A",
+    "DB31FCCA3B3F4853BBDE5B1537BCD95B",
+    "DA1ECF0B0F35DE83E348FBED2841C424",
+    "A7DFF100AC89CEC98C3BEF91D6902658",
+    "949894ACBD0FD3B5CCCF5499268040BF",
+    "F91603B7DDD4FC7ECD30BD2ECABA1CAC",
+    "2269A282F8371B5E2D930CB3120289BA",
+    "66C565EE4CF43F2DD9E3F9BF18A54268",
+    "1D3274EDF4F0152CB625B7E95EDAC275",
+    "DA71645E3D317722F75B6D32B5DCAD7B",
+    "C6D847FDC8C2997A2EA9D637D1ADBAF2",
+    "65F9B25898FAE674B22D4409065A0679",
+    "8B1B4E3FE75912ABF03CFA19C58A2325",
+    "6A67F5E9AA2ABCDA79DD4A5A43E90F51",
+    "EFC12D9F360891CD2C64E4B507C68E1F",
+    "A1A72537F1A6BE9934FD9BA3B4A2800C",
+    "774BC23C8AD5D6B0E0CD6A988FB4A243",
+    "1061C2523B077B643532316F09641AF8",
+    "40359192189B5269B87D84DEA3CD4238",
+    "5022F1204F8227C7017AAAEC4DF622C6",
+    "268909087234C1AEFB1E2A90C45EADB7",
+    "C84C69B88CF1F9AFCAC664D9DB1D8478",
+    "232376A74457E12365C47CCC17A2FD1F",
+    "4D8B66F779098F25B39211EA360DEF06",
+    "E8BAF0A485BE464F65DEEA6EE3E9D742",
+    "B5E5E73536CDE7034A70D3D55BEC9B11"
+  ]
+}

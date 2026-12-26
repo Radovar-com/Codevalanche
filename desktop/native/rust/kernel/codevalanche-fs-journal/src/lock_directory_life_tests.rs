@@ -46,10 +46,10 @@ fn an_older_version_s_young_lock_is_left_alone_until_it_ages() {
     let path = scratch.dir.join("shared.lock");
     fs::create_dir(&path).expect("an older version's lock");
     set_directory_modified_ms(&path, NOW).expect("its heartbeat");
-    let before = directory_identity(&fs::symlink_metadata(&path).unwrap());
+    let before = identity_at(&path).unwrap();
 
     assert!(try_acquire_directory(&path, NOW + 29_999, 30_000).expect("inspect").is_none());
-    assert_eq!(directory_identity(&fs::symlink_metadata(&path).unwrap()), before, "untouched");
+    assert_eq!(identity_at(&path).unwrap(), before, "untouched");
     let aged = try_acquire_directory(&path, NOW + 30_000, 30_000).expect("inspect");
     aged.expect("its age still gives it away").release().expect("release");
 }

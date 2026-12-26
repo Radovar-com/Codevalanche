@@ -299,6 +299,32 @@ fn a_sideline_that_vanishes_before_cleanup_is_released() {
     assert!(started.elapsed() < RELEASE_SETTLE, "a vanished sideline is not waited for");
 }
 
+/// Windows gives a folder made again under the same name the creation time of the one before it.
+#[test]
+fn a_folder_made_again_under_the_same_name_is_another_folder() {
+    let scratch = Scratch::new("identity-made-again");
+    let (path, aside) = (scratch.dir.join("lock"), scratch.dir.join("aside"));
+    fs::create_dir(&path).unwrap();
+    let first = identity_at(&path).unwrap();
+    fs::rename(&path, &aside).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert_ne!(identity_at(&path).unwrap(), first);
+    assert_eq!(identity_at(&aside).unwrap(), first, "a rename keeps it");
+}
+
+/// A FAT disk gives a folder another number when its name grows, so the folder is followed.
+#[test]
+fn a_folder_is_followed_through_a_rename_to_a_longer_name() {
+    let scratch = Scratch::new("identity-followed");
+    let (path, aside) = (scratch.dir.join("lock"), scratch.dir.join("lock.a-name-much-longer-than-the-first"));
+    fs::create_dir(&path).unwrap();
+    let followed = Followed::at(&path).unwrap();
+    fs::rename(&path, &aside).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert!(followed.is_at(&aside).unwrap());
+    assert!(!followed.is_at(&path).unwrap());
+}
+
 /// Concurrent acquirers on one lock, as when several workers start at once: every attempt either
 /// gets the lock or sees it held, and every release succeeds.
 #[test]
@@ -326,5 +352,9 @@ fn concurrent_acquirers_never_fail_on_a_released_sideline() {
         .collect();
     let taken: usize = workers.into_iter().map(|worker| worker.join().unwrap()).sum();
     assert!(taken > 0);
+    // Two renames that meet may leave a folder nobody holds under the name: whoever comes next
+    // takes it at once, however young it is, and its release frees the name.
+    let next = try_acquire_directory(&path, wall_now_ms(), 30000).expect("acquire").expect("nobody holds it");
+    next.release_classified().expect("release");
     assert!(!path.exists());
 }

@@ -61,7 +61,7 @@ use crate::meta::system_time_to_millis;
 
 #[path = "lock_directory_identity.rs"]
 mod directory_identity;
-use directory_identity::{directory_identity, directory_sideline, restore_directory, DirectoryIdentity};
+use directory_identity::{directory_sideline, identity_at, identity_of, judges_no_permanent_namespace, restore_directory, DirectoryIdentity, Followed};
 #[path = "lock_directory_life.rs"]
 mod directory_life;
 #[path = "lock/reclaim.rs"]
@@ -310,15 +310,11 @@ impl DirectoryLockGuard {
                 .with_path(&self.path)
         })?;
         set_handle_modified_ms(handle, now_ms, &self.path)?;
-        let held = handle.metadata().map_err(|error| {
-            FsError::from_io(&error, Some(&self.path), "could not inspect directory lock handle")
-        })?;
         let observed = fs::symlink_metadata(&self.path).map_err(|error| {
             FsError::from_io(&error, Some(&self.path), "directory lock path disappeared")
         })?;
         if !observed.file_type().is_dir()
-            || directory_identity(&held) != self.identity
-            || directory_identity(&observed) != self.identity
+            || !self.names_ours(handle)
         {
             return Err(FsError::new(
                 FsErrorCode::LockBroken,
@@ -328,6 +324,11 @@ impl DirectoryLockGuard {
         }
         self.modified_ms = modified_millis(&observed, &self.path)?;
         Ok(())
+    }
+
+    /// The handle and the public name are still the folder this guard acquired.
+    fn names_ours(&self, handle: &File) -> bool {
+        [identity_of(handle), identity_at(&self.path)].iter().all(|now| now.as_ref().is_ok_and(|now| *now == self.identity))
     }
 
     /// Releases only the directory this guard acquired. Renaming to a unique
@@ -356,16 +357,16 @@ impl DirectoryLockGuard {
     fn release_inner_hooked(&mut self, mut after_sideline: impl FnMut(&Path), mut remove: impl FnMut(&Path)->io::Result<()>) -> Result<(), DirectoryReleaseError> {
         let preflight = (|| -> FsResult<Option<PathBuf>> {
             let Some(handle) = self.handle.take() else { return Ok(None) };
-            let held = handle.metadata().map_err(|error| FsError::from_io(&error, Some(&self.path), "could not inspect directory lock handle"))?;
             let observed = fs::symlink_metadata(&self.path).map_err(|error| FsError::from_io(&error, Some(&self.path), "directory lock path disappeared"))?;
-            let unchanged = observed.file_type().is_dir() && directory_identity(&held) == self.identity && directory_identity(&observed) == self.identity && modified_millis(&observed, &self.path)? == self.modified_ms;
+            let followed = Followed::at(&self.path).map_err(|error| FsError::from_io(&error, Some(&self.path), "directory lock path disappeared"))?;
+            let unchanged = observed.file_type().is_dir() && followed.identity == self.identity && self.names_ours(&handle) && modified_millis(&observed, &self.path)? == self.modified_ms;
             if !unchanged {return Err(FsError::new(FsErrorCode::LockBroken,"directory lock ownership evidence changed before release").with_path(&self.path));}
             drop(self.delete_on_close_sentinel.take());
             // From here on this holder holds nothing (see below), so a contender may already have
             // taken the empty folder over.
             let holds_more = match lock_folder_holds_more_than_a_closing_lease(&self.path) {
                 Ok(holds_more) => holds_more,
-                Err(error) if error.code == FsErrorCode::NotFound => return Ok(None),
+                Err(error) if error.code == FsErrorCode::NotFound || denied_on_windows(&error) => return Ok(None),
                 Err(error) => return Err(error),
             };
             if holds_more {return Err(FsError::new(FsErrorCode::LockBroken,"directory lock is not empty; refusing to erase foreign evidence").with_path(&self.path));}
@@ -388,12 +389,12 @@ impl DirectoryLockGuard {
                 Err(error) => return Err(FsError::from_io(&error,Some(&self.path),"could not sideline directory lock")),
             }
             after_sideline(&aside);
-            let moved=match fs::symlink_metadata(&aside) {
-                Ok(moved)=>moved,
+            let ours=match followed.is_at(&aside) {
+                Ok(ours)=>ours,
                 Err(error) if vanished(&error)=>return Ok(None),
                 Err(error)=>return Err(FsError::from_io(&error,Some(&aside),"could not inspect sidelined directory lock")),
             };
-            if directory_identity(&moved)!=self.identity {restore_directory(&aside,&self.path);return Ok(None);}
+            if !ours {restore_directory(&aside,&self.path);return Ok(None);}
             Ok(Some(aside))
         })().map_err(DirectoryReleaseError::Uncertain)?;
         if let Some(aside)=preflight {
@@ -471,7 +472,16 @@ fn inspect_contended_directory_lock(
         )
         .with_path(lock_path));
     }
-    refuse_permanent_share_lease_namespace(lock_path)?;
+    let followed = match Followed::at(lock_path) {
+        Ok(followed) => followed,
+        Err(error) if vanished(&error) => return Ok(None),
+        Err(error) => {
+            return Err(FsError::from_io(&error, Some(lock_path), "could not inspect existing lock"))
+        }
+    };
+    if !judges_no_permanent_namespace(lock_path, followed.identity)? {
+        return Ok(None);
+    }
     let judged_mtime = modified_millis(&judged, lock_path)?;
     let age_ms = now_ms.saturating_sub(judged_mtime);
     let young = age_ms < 0 || u64::try_from(age_ms).unwrap_or(u64::MAX) < stale_ms;
@@ -523,12 +533,13 @@ fn inspect_contended_directory_lock(
             return Err(FsError::from_io(&error, Some(&aside), "could not inspect stale directory lock"))
         }
     };
-    if directory_identity(&moved) != directory_identity(&judged)
+    if !followed.is_at(&aside).unwrap_or(false)
         || modified_millis(&moved, &aside)? != judged_mtime
     {
         restore_directory(&aside, lock_path);
         return Ok(None);
     }
+    drop(followed);
     // The rename succeeded, so no live native holder has this directory open
     // (its directory handle denies the rename on Windows). A lease sentinel
     // still inside is a dead holder's: delete-on-close never ran because the
@@ -565,24 +576,6 @@ fn inspect_contended_directory_lock(
             Some(lock_path),
             "could not create directory lock after reclaim",
         )),
-    }
-}
-
-fn refuse_permanent_share_lease_namespace(lock_path: &Path) -> FsResult<()> {
-    let marker = lock_path.join(PERMANENT_SHARE_LEASE_PROTOCOL_FILE);
-    match fs::symlink_metadata(&marker) {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-        Ok(_) => Err(FsError::new(
-            FsErrorCode::LockBroken,
-            "permanent share-lease namespace is not a stale directory lock",
-        )
-        .with_path(lock_path)),
-        Err(error) => Err(FsError::new(
-            FsErrorCode::LockBroken,
-            "permanent share-lease namespace marker could not be inspected",
-        )
-        .with_path(lock_path)
-        .with_os(&error)),
     }
 }
 
@@ -646,7 +639,7 @@ fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<Directory
         // cannot tell a holder that has not opened it yet from a dead one): then this attempt
         // simply lost the race, exactly as if the directory had already been there.
         let handle = open_directory_handle(lock_path).map_err(|error| {
-            if error.kind() == io::ErrorKind::NotFound {
+            if vanished(&error) {
                 lost_to_contender = true;
                 io::Error::from(io::ErrorKind::AlreadyExists)
             } else {
@@ -659,8 +652,12 @@ fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<Directory
         // that file exists a contender may still take the folder over (and even create a new one in
         // its place), so the lease file must land in this attempt's own folder, which is checked
         // once it exists; otherwise this attempt lost the race and touches nothing.
+        // Asked again each time: a FAT disk numbers a folder by its place in the parent, so one moved
+        // aside gets another number and the next folder made under the name gets the old one.
+        let named = || identity_at(lock_path).is_ok_and(|named| identity_of(&handle).is_ok_and(|ours| named == ours));
         let delete_on_close_sentinel = create_delete_on_close_sentinel(lock_path).map_err(|error| {
-            if error.kind() == io::ErrorKind::NotFound {
+            // Denied while the folder is being removed; still there, the denial is a real one.
+            if error.kind() == io::ErrorKind::NotFound || vanished(&error) && !named() {
                 lost_to_contender = true;
                 io::Error::from(io::ErrorKind::AlreadyExists)
             } else {
@@ -669,20 +666,20 @@ fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<Directory
         })?;
         let held = directory_life::hold(&handle, lock_path, marked)?;
         if delete_on_close_sentinel.is_some() || !held {
-            let ours = directory_identity(&handle.metadata()?);
-            let named = fs::symlink_metadata(lock_path).map(|observed| directory_identity(&observed));
-            if !held || named.ok() != Some(ours) {
+            if !held || !named() {
                 lost_to_contender = true;
                 return Err(io::Error::from(io::ErrorKind::AlreadyExists));
             }
         }
         set_handle_modified_ms_io(&handle, now_ms)?;
         let metadata = handle.metadata()?;
+        // Nobody can move the folder any more, so this number stays.
+        let identity = identity_of(&handle)?;
         Ok(DirectoryLockGuard {
             path: lock_path.to_path_buf(),
             handle: Some(handle),
             delete_on_close_sentinel,
-            identity: directory_identity(&metadata),
+            identity,
             modified_ms: system_time_to_millis(metadata.modified()?).unwrap_or(now_ms),
         })
     })();

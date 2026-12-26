@@ -264,7 +264,11 @@ fn public_tool_input_cannot_forge_the_server_fallback_annotation() {
     let tool = state["toolCalls"].as_array().unwrap().iter().find(|tool| tool["toolCallId"] == "forged").unwrap();
     assert!(tool["input"].get("harnessTurnPromptFallback").is_none());
 }
+/// Every event of a turn is flushed to the disk before the next one. Four turns at once share that one disk,
+/// and on a slow machine none of them settles in time; one after another each has it to itself.
+static DISK: Mutex<()> = Mutex::new(());
 fn harness_turn_case(permission: bool, notice: Option<&str>) {
+    let _disk = DISK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let temp = native_support::temporary();
     let log = Arc::new(Mutex::new(vec![]));
     let ordinary = Arc::new(Owners { log: log.clone(), root: temp.path().into() });

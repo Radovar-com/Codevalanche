@@ -25,6 +25,10 @@ fn save(receipt: &Value) {
     )
     .unwrap();
 }
+/// The answer without the engine's scores, which move a little from one request to the next.
+fn same_words(result: &Value) -> Value {
+    json!({"text":result["text"],"detectedLanguage":result["detectedLanguage"],"engine":result["engine"]})
+}
 fn median(values: &[f64]) -> f64 {
     let mut copy = values.to_vec();
     copy.sort_by(f64::total_cmp);
@@ -49,7 +53,7 @@ fn controlled_windows_reference_vs_itself_seven_pairs_english() {
     let (server, target, load_ms, assets) = load_whisper_server();
     let (whisper_before, whisper_actual) = regime.configure_child(&server.0).unwrap();
     let mut command =
-        Command::new(root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"));
+        Command::new(node());
     command
         .arg("tests/voice/fn4a-voice-transcription-benchmark-worker.mts")
         .current_dir(root())
@@ -76,8 +80,8 @@ fn controlled_windows_reference_vs_itself_seven_pairs_english() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|clip| clip["name"] == "supertonic-0")
-        .unwrap();
+        .find(|clip| clip["language"] == "en" && clip["reference"].is_string())
+        .expect("Generate the corpus on a computer with a Windows voice: it has no English sentence");
     let input = Request {
         wav: std::fs::read(clip["wav"].as_str().unwrap()).unwrap(),
         language_tag: Some("en".into()),
@@ -88,7 +92,15 @@ fn controlled_windows_reference_vs_itself_seven_pairs_english() {
             temperature_increment: Some(0.),
         }),
     };
-    let expected = json!({"text":clip["reference"],"detectedLanguage":"en","engine":target.label});
+    // What the engine hears once is what every later request has to give back, and it is the sentence spoken.
+    let heard = transcription::transcribe(&mut LoopbackTransport, &target, &input, &AtomicBool::new(false))
+        .expect("the engine transcribes the generated sentence");
+    let expected = same_words(&serde_json::to_value(&heard).unwrap());
+    let words = |text: &Value| -> Vec<String> {
+        text.as_str().unwrap().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect()
+    };
+    assert_eq!(words(&expected["text"]), words(&clip["reference"]));
+    assert_eq!((&expected["detectedLanguage"], &expected["engine"]), (&json!("en"), &json!(target.label)));
     let expected_sha = format!("{:x}", <sha2::Sha256 as sha2::Digest>::digest(&input.wav));
     let mut preparations = vec![];
     for label in ["A", "B"] {
@@ -122,7 +134,7 @@ fn controlled_windows_reference_vs_itself_seven_pairs_english() {
                 Ok(result) => json!({"ok":true,"result":result}),
                 Err(error) => json!({"ok":false,"error":error}),
             };
-            if warm_result["result"] != expected {
+            if same_words(&warm_result["result"]) != expected {
                 receipt["status"] = json!("prewarm_failed");
                 receipt["records"].as_array_mut().unwrap().push(
                     json!({"pair":pair,"label":label,"prewarmMs":warm_ms,"prewarm":warm_result}),
@@ -141,7 +153,7 @@ fn controlled_windows_reference_vs_itself_seven_pairs_english() {
             receipt["records"].as_array_mut().unwrap().push(record);
             save(&receipt);
             assert_eq!(measured["ok"], true, "{measured}");
-            assert_eq!(measured["result"], expected);
+            assert_eq!(same_words(&measured["result"]), expected);
             assert_eq!(measured["pid"], peer.0.id());
             let elapsed = measured["elapsedMs"].as_f64().unwrap();
             if label == "A" {

@@ -13,7 +13,7 @@
  *   node scripts/rust-fleet-gate.mjs              build + test the whole fleet
  *   node scripts/rust-fleet-gate.mjs --no-build   test only (binaries assumed present)
  *   node scripts/rust-fleet-gate.mjs --json       deterministic machine-readable report
- *   CODEVALANCHE_RUST_FLEET_PART=2/4              the same build, and the second quarter of the test programs
+ *   CODEVALANCHE_RUST_FLEET_PART=2/5              the same build, and the first quarter of the test programs
  */
 
 import { spawnSync } from "node:child_process"
@@ -23,9 +23,11 @@ import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { getEnvironment } from "../lib/config/environment.ts"
 import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-cargo-target.mjs"
+import { prepareRustFleetFrameFixtures } from "./rust-fleet-frame-fixtures.mjs"
 import { prepareRustFleetTestEnvironment } from "./rust-fleet-test-environment.mjs"
-import { parseRustFleetPart, readRustTestPrograms, rustFleetPartPasses } from "./rust-fleet-parts.mjs"
-import { parseCargoTestOutput } from "./rust-fleet-test-results.mjs"
+import { parseRustFleetPart, readRustTestPrograms, rustFleetPartPasses, rustFleetPassEnvironment } from "./rust-fleet-parts.mjs"
+import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment } from "./rust-fleet-voice-fixtures.mjs"
+import { cargoRunTimes, parseCargoTestOutput, stoppedTestRun } from "./rust-fleet-test-results.mjs"
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const EXE = process.platform === "win32" ? ".exe" : ""
@@ -136,23 +138,37 @@ for (const workspace of plan.workspaces) {
     repoRoot: REPO_ROOT,
     cwd: workspaceDir,
   })
-  const testRuns = (fleetPart
+  Object.assign(testEnvironment, prepareRustFleetFrameFixtures({ repoRoot: REPO_ROOT, env: testEnvironment }))
+  const testPasses = fleetPart
     ? rustFleetPartPasses(testPass.args, readRustTestPrograms(cargo.path, workspaceDir), fleetPart)
-    : [testPass.args]).map((passArgs) => spawnSync(cargo.path, [...passArgs], {
+    : [testPass.args]
+  if (fleetPart && process.platform === "win32") {
+    // The caller's own values win here too.
+    for (const [name, value] of Object.entries(rustFleetVoiceEnvironment(REPO_ROOT))) testEnvironment[name] ??= value
+    prepareRustFleetVoiceFixtures({
+      programs: testPasses.flatMap((passArgs) => passArgs.filter((_, index) => passArgs[index - 1] === "--test")),
+      repoRoot: REPO_ROOT,
+      env: testEnvironment,
+    })
+  }
+  const testRuns = testPasses.map((passArgs) => spawnSync(cargo.path, [...passArgs], {
     cwd: workspaceDir,
     encoding: "utf8",
-    env: testEnvironment,
+    env: fleetPart ? rustFleetPassEnvironment(passArgs, testEnvironment) : testEnvironment,
     windowsHide: true,
     // A cold release build of the whole workspace on a hosted Windows runner takes longer than 20 minutes.
     timeout: 100 * 60_000,
     // Every crate runs to its end, so the output of all of them has to fit.
     maxBuffer: 64 * 1024 * 1024,
   }))
+  // On stderr, so the machine-readable report on stdout stays whole.
+  if (fleetPart) testRuns.forEach((run, index) => console.error(cargoRunTimes(run, testPasses[index])))
   const testResult = {
     status: testRuns.find((run) => run.status !== 0)?.status ?? (testRuns.every((run) => run.status === 0) ? 0 : null),
     stdout: testRuns.map((run) => run.stdout ?? "").join("\n"),
     stderr: testRuns.map((run) => run.stderr ?? "").join("\n"),
   }
+  const stopped = testRuns.flatMap((run, index) => run.status === null ? [stoppedTestRun(run, testPasses[index])] : [])
   const tests = {
     ...parseCargoTestOutput(`${testResult.stdout ?? ""}\n${testResult.stderr ?? ""}`),
     args: [...testPass.args],
@@ -161,7 +177,7 @@ for (const workspace of plan.workspaces) {
   if (testResult.status !== 0) {
     note(
       `${workspace.workspaceDir}: cargo ${testPass.args.join(" ")} FAILED ` +
-        `(exit ${String(testResult.status)}): ${tests.failed} failing test(s)\n${outputTail(testResult)}`,
+        `(exit ${String(testResult.status)}): ${tests.failed} failing test(s)\n${[...stopped, outputTail(testResult)].join("\n")}`,
     )
   }
   const alternateTests = []

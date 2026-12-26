@@ -269,6 +269,8 @@ fn physical_topology() -> io::Result<Vec<PhysicalCoreGroup>> {
     }
     Ok(cores)
 }
+// A measurement: it needs four physical cores, and hosted machines have two.
+#[cfg(feature = "voice-measurements")]
 #[test]
 fn read_only_windows_physical_core_topology_and_future_candidate() {
     let _lock = super::WHISPER_LOCK
@@ -305,6 +307,8 @@ fn read_only_windows_physical_core_topology_and_future_candidate() {
     println!("{receipt}");
 }
 
+// A measurement: it pins this process to four physical cores, and hosted machines have two.
+#[cfg(feature = "voice-measurements")]
 #[test]
 fn fixed_four_physical_regime_applies_and_restores_only_the_owned_caller() {
     let _lock = super::WHISPER_LOCK

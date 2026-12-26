@@ -28,16 +28,28 @@ pub fn sign(mut body: Value) -> (Value, String) {
     let pem = public.to_public_key_pem(LineEnding::LF).unwrap();
     let der = public.to_public_key_der().unwrap();
     let digest = format!("{:x}", Sha256::digest(der.as_bytes()));
-    // Fixture bodies use ASCII keys and integer numbers: serde key order is independently equivalent here.
+    // Fixture bodies use ASCII keys and integer numbers, so sorted keys are all the
+    // canonical form asks for. Sorted here: with `preserve_order` (any crate of the
+    // same build may turn it on) serde writes keys as they were inserted.
     let signature = key.sign(
         format!(
             "{SIGNATURE_DOMAIN}{}",
-            serde_json::to_string(&body).unwrap()
+            serde_json::to_string(&sorted(&body)).unwrap()
         )
         .as_bytes(),
     );
     body["feedSignature"] = json!({"schema":SIGNATURE_SCHEMA,"keyId":format!("ed25519-{}",&digest[..16]),"signature":STANDARD.encode(signature.to_bytes())});
     (body, pem)
+}
+fn sorted(value: &Value) -> Value {
+    match value {
+        Value::Object(map) => {
+            let keys: std::collections::BTreeMap<_, _> = map.iter().collect();
+            Value::Object(keys.into_iter().map(|(k, v)| (k.clone(), sorted(v))).collect())
+        }
+        Value::Array(values) => Value::Array(values.iter().map(sorted).collect()),
+        other => other.clone(),
+    }
 }
 pub struct Root(pub PathBuf);
 impl Root {

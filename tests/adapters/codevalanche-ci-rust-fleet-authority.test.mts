@@ -1,7 +1,11 @@
-import { parseRustFleetPart, rustFleetPartPasses, rustTestPrograms } from "../../scripts/rust-fleet-parts.mjs"
+import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment, rustFleetVoiceSteps } from "../../scripts/rust-fleet-voice-fixtures.mjs"
+import { parseRustFleetPart, rustFleetPartPasses, rustFleetPassEnvironment, rustTestPrograms } from "../../scripts/rust-fleet-parts.mjs"
+import { prepareRustFleetFrameFixtures } from "../../scripts/rust-fleet-frame-fixtures.mjs"
+import { cargoRunTimes, stoppedTestRun } from "../../scripts/rust-fleet-test-results.mjs"
 import { rustFleetTestEnvironment } from "../../scripts/rust-fleet-test-environment.mjs"
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import test from "node:test"
 
@@ -52,7 +56,11 @@ test("the Rust fleet tests get every fixture they ask for by name", () => {
   assert.equal(env.FN3_ACTOR_FIXTURE, path.join(fleetBase.outputDirectory, "examples", "fn3_actor_probe.exe"))
   assert.equal(env.FN3_AGENT_HELPER, path.join(fleetBase.outputDirectory, "codevalanche-agent-process-host.exe"))
   assert.equal(env.CARGO_TARGET_DIR, path.resolve("target"))
-  assert.equal(env.FN4_TEST_ROOT, fleetBase.root)
+  assert.equal(env.FN3_TEST_ROOT, fleetBase.root)
+  assert.equal(rustFleetTestEnvironment({ ...fleetBase, checkoutRoot: "inside-checkout", env: {} }).FN4_TEST_ROOT, "inside-checkout")
+  assert.equal(rustFleetTestEnvironment({ ...fleetBase, projectsRoot: "inside-checkout", env: {} }).FN1_TEST_ROOT, "inside-checkout")
+  assert.equal(env.FN6_PROCESS_FIXTURE, path.join(fleetBase.outputDirectory, "examples", "fn6-process-fixture.exe"))
+  assert.equal(env.FN4A_NODE_EXE, "node-under-test")
   assert.equal(env.FN3_TEST_NODE, "node-under-test")
 })
 
@@ -74,8 +82,24 @@ test("the parts of the Rust fleet together run every test program exactly once",
   const passes = [1, 2, 3].map(part => rustFleetPartPasses(args, programs, { part, parts: 3 }))
   const named = passes.flat(2).filter((arg, index, all) => all[index - 1] === "--test")
   assert.deepEqual(named.sort(), programs)
-  assert.equal(passes.flat().filter(pass => pass.includes("--lib") || pass.includes("--doc")).length, 2)
+  assert.deepEqual(rustFleetPartPasses(args, programs, { part: 1, parts: 1 }).flat().filter((arg, index, all) => all[index - 1] === "--test"), programs)
+  assert.ok(!passes[0]?.flat().includes("--test"), "the first part has the libraries and shares no test program")
+  assert.equal(passes.flat().filter(pass => pass.includes("--lib") || pass.includes("--doc")).length, 3)
+  const excluded = passes[0]?.flatMap(pass => pass.filter((_, index) => pass[index - 1] === "--exclude")) ?? []
+  const alone = passes[0]?.filter(pass => !pass.includes("--workspace")) ?? []
+  assert.equal(excluded.length, 1)
+  assert.deepEqual(alone, [["test", "--release", "--no-fail-fast", "--offline", "--package", excluded[0], "--lib", "--bins"]], "what one run leaves out, the next one has")
   assert.ok(passes.every(part => part[0]?.[0] === "build" && part[0].includes("--examples") && !part[0].includes("--no-fail-fast")))
+})
+
+test("one component keeps its test files on the system disk, and every other run keeps the shared folder", () => {
+  const local = mkdtempSync(path.join(os.tmpdir(), "fleet-system-disk-"))
+  const env = { TEMP: "D:\\fast", TMP: "D:\\fast", LOCALAPPDATA: local }
+  const passes = rustFleetPartPasses(["test", "--workspace"], [], { part: 1, parts: 5 })
+  const own = passes.filter(pass => rustFleetPassEnvironment(pass, env, "win32") !== env)
+  assert.equal(own.length, 1)
+  assert.equal(rustFleetPassEnvironment(own[0]!, env, "win32").TEMP, path.win32.join(local, "codevalanche-ci-temp"))
+  assert.equal(rustFleetPassEnvironment(own[0]!, env, "linux"), env)
 })
 
 test("the hosted parts are the ones the fleet command understands, and a wrong part is refused", () => {
@@ -85,5 +109,68 @@ test("the hosted parts are the ones the fleet command understands, and a wrong p
   assert.deepEqual(parts, parts.map((_, index) => index + 1))
   assert.deepEqual(parseRustFleetPart(`${parts.length}/${parts.length}`), { part: parts.length, parts: parts.length })
   assert.equal(parseRustFleetPart(undefined), null)
+  assert.match(rust, /Precompile the Windows PowerShell assemblies/u)
+  assert.match(rust, /\$fn3Root = Join-Path \$env:TEMP /u)
   for (const wrong of ["5/4", "0/4", "x"]) assert.throws(() => parseRustFleetPart(wrong), /not a part/u)
+})
+
+test("a part downloads only the voice models its own test programs use, each one once", () => {
+  assert.deepEqual(rustFleetVoiceSteps(["fn1_history"]), [])
+  assert.equal(rustFleetVoiceSteps(["fn4-voice-host", "fn4a-voice-native"]).length, 2)
+  assert.equal(rustFleetVoiceSteps(["fn4a-voice-whisper", "fn4a-voice-differential"]).length, 2)
+  for (const [script] of rustFleetVoiceSteps(["fn4-voice-host", "fn4-voice-real-transcription", "fn4a-voice-whisper"])) assert.ok(existsSync(script ?? ""), script)
+  const env = rustFleetVoiceEnvironment(path.resolve("."))
+  assert.equal(env.FN4_VOICE_ASSETS, env.CODEVALANCHE_NATURAL_VOICE_TEST_ASSETS)
+  const ran: string[] = []
+  const spawn = (command: string, args: string[], options: { env: object }) => {
+    ran.push([command, ...args].join(" "))
+    assert.deepEqual(options.env, { PATH: "kept" }, "another PowerShell's module list is not handed on")
+    return { status: 0 }
+  }
+  prepareRustFleetVoiceFixtures({ programs: ["fn4-voice-real-transcription", "fn4a-voice-differential"], repoRoot: ".", env: { PATH: "kept", PSModulePath: "another" }, node: "node-under-test", spawn: spawn as never })
+  assert.match(ran[0] ?? "", /^powershell\.exe .*-File tests\/voice\/fn4-prepare-runtime-assets\.ps1 -WhisperOnly$/u)
+  assert.equal(ran[1], "node-under-test tests/voice/fn4a-voice-generate-corpus.mts")
+})
+
+test("a test run stopped by its time limit names the tests that were still running", () => {
+  const report = stoppedTestRun({ stdout: "test quick ... ok\ntest slow has been running for over 60 seconds\n",
+    stderr: "   Compiling a\n     Running tests/slow.rs (slow.exe)\n", error: { code: "ETIMEDOUT" }, signal: "SIGTERM" }, ["test", "--release", "--lib", "--bins"])
+  assert.match(report, /^cargo test --lib --bins was stopped before it ended \(ETIMEDOUT\)/u)
+  assert.match(report, /test slow has been running/u)
+  assert.match(report, /Running tests\/slow\.rs/u)
+  assert.match(fleetRunner, /run\.status === null \? \[stoppedTestRun/u)
+})
+
+test("the browser frame tests find the recorded answers, their pages and the full browser", () => {
+  const repoRoot = mkdtempSync(path.join(os.tmpdir(), "fleet-frames-"))
+  const kept = "tests/adapters/fn5-browser-frames/recorded-baseline.json"
+  try {
+    cpSync(kept, path.join(repoRoot, kept))
+    const env = prepareRustFleetFrameFixtures({ repoRoot, env: { FN5_CHROMIUM_HEADED: "full-browser" } })
+    const frames = path.join(repoRoot, "scratchpad/fn5/frames")
+    assert.deepEqual(env, { FN5_FRAME_BASELINE_DIR: path.join(frames, "recorded"), FN5_FRAME_CHROMIUM: "full-browser" })
+    const recorded = JSON.parse(readFileSync(path.join(frames, "recorded/baseline.json"), "utf8"))
+    const pin = JSON.parse(readFileSync("desktop/native/rust/browser-runtime/src/pinned-browser.json", "utf8"))
+    assert.equal(recorded.engine.version, pin.browsers.find((browser: { name: string }) => browser.name === "chromium").browserVersion, "record again when the pinned browser changes")
+    assert.ok(recorded.oopFrames.length > 0 && recorded.results.length > 0)
+    for (const file of ["recorded/fixture.html", ...["main", "popup", "leaf-main", "leaf-popup"].map(name => `diagnostics-source/${name}.html`)]) {
+      assert.match(readFileSync(path.join(frames, file), "utf8"), /^<!doctype html>/u, file)
+    }
+    assert.equal(prepareRustFleetFrameFixtures({ repoRoot, env: { FN5_FRAME_BASELINE_DIR: "mine" } }).FN5_FRAME_BASELINE_DIR, "mine")
+  } finally {
+    rmSync(repoRoot, { recursive: true, force: true })
+  }
+})
+
+test("a hosted part says how long it built and which test programs took longest", () => {
+  const run = {
+    stderr: "   Compiling a\n    Finished `release` profile [optimized] target(s) in 12m 03s\n     Running tests\\quick.rs (quick.exe)\n     Running unittests src\\lib.rs (lib.exe)\n",
+    stdout: "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.20s\n",
+  }
+  assert.deepEqual(cargoRunTimes(run, ["test", "--release", "--test", "quick", "--lib"]).split("\n"), [
+    "cargo test --release --lib: built in 12m 03s, 2 test programs ran for 62s", "  61.2s  src\\lib.rs", "  0.5s  tests\\quick.rs",
+  ])
+  assert.match(cargoRunTimes({ ...run, stdout: run.stdout.split("\n")[1] + "\n" }, ["test"]), /61\.2s {2}\?/u, "a missing result never puts a time beside the wrong program")
+  assert.match(cargoRunTimes({ stdout: null, stderr: null }, ["build"]), /built in unknown, 0 test programs/u)
+  assert.match(fleetRunner, /if \(fleetPart\) testRuns\.forEach\(.*cargoRunTimes/u)
 })

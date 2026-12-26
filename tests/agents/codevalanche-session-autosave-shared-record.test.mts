@@ -17,7 +17,7 @@ import { createHookHost, deferred, loadWholeModule } from "../_helpers/repair-r1
 
 type Put = { snapshot: CodevalancheSessionSnapshot; takeOver?: CodevalancheSessionTakeOver; keepalive: boolean }
 type Answer = CodevalancheSessionSnapshotSave
-type Route = (put: Put, save: () => Answer) => Answer | Promise<Answer>
+type Route = (put: Put, save: () => Answer) => Answer | Response | Promise<Answer | Response>
 
 const settle = async () => { for (let turn = 0; turn < 5; turn += 1) await new Promise((resolve) => setImmediate(resolve)) }
 
@@ -56,6 +56,7 @@ function sharedRecord(t: test.TestContext) {
           const put = { snapshot, takeOver, keepalive: init.keepalive }
           puts.push(put)
           const outcome = await route(put, () => store.save(put.snapshot, put.takeOver))
+          if (outcome instanceof Response) return outcome
           return Response.json({ ok: outcome.state !== "failed", ...outcome, ...(outcome.state === "failed" ? { error: outcome.reason } : {}) })
         },
       },
@@ -89,6 +90,31 @@ function sharedRecord(t: test.TestContext) {
     }
   }
   return { store, puts, saved, openWindow }
+}
+
+const invalidReceipts: Record<string, (s: CodevalancheSessionSnapshot) => Response> = {
+  "unsuccessful HTTP": s => Response.json({ ok: true, state: "saved", revision: s.revision, savedAt: s.savedAt }, { status: 503 }),
+  "non-boolean ok": s => Response.json({ ok: "false", state: "saved", revision: s.revision, savedAt: s.savedAt }),
+  "different revision": s => Response.json({ ok: true, state: "saved", revision: s.revision + 1, savedAt: s.savedAt }),
+  "different save time": s => Response.json({ ok: true, state: "saved", revision: s.revision, savedAt: "2000-01-01T00:00:00.000Z" }),
+  "another writer reported stale": s => Response.json({ ok: true, state: "stale", stored: { ...s, writerId: "other" } }),
+  "older record reported stale": s => Response.json({ ok: true, state: "stale", stored: { ...s, revision: s.revision - 1 } }),
+  "conflict with this writer": s => Response.json({ ok: true, state: "conflict", stored: s }),
+  "conflict without revision": s => Response.json({ ok: true, state: "conflict", stored: { ...s, writerId: "other", revision: undefined } }),
+  "unverified earlier run": s => Response.json({ ok: true, state: "conflict", stored: { ...s, writerId: "other" }, earlierRun: "false" }),
+}
+
+for (const [label, invalid] of Object.entries(invalidReceipts)) {
+  test("autosave retains the draft for retry after " + label, async t => {
+    const { openWindow, puts, saved } = sharedRecord(t)
+    const page = openWindow("window-a", { route: (put, save) => puts.length === 1 ? invalid(put.snapshot) : save() })
+    await page.write("chat-1", "keep this edit")
+    const { status } = page.show()
+    assert.deepEqual([status.state, status.hasUnsavedWork, status.lastSavedAt, puts.length], ["save_failed", true, null, 1])
+    await page.show().flush({ force: true })
+    assert.equal(page.state(), "saved")
+    assert.equal(saved().text, "keep this edit")
+  })
 }
 
 /** One reload: the page's last save is still on its way while the new page reads the record. */

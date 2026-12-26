@@ -1505,6 +1505,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   modules["./containers/agentChatSteerFiles"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatSteerFiles.ts"))
   modules["./agentChatFollowUpSubmitPlan.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatFollowUpSubmitPlan.ts"))
   modules["../../../../lib/ai/codevalancheComposerFollowUpContract.ts"] ??= await compile(path.join(ROOT, "lib/ai/codevalancheComposerFollowUpContract.ts"))
+  modules["../generated/contracts/wire-constants/wire-constants.ts"] ??= await compile(path.join(ROOT, "lib/generated/contracts/wire-constants/wire-constants.ts"))
   // Drumul zilei (28 Nov 2026): the running placeholder names the other send key (Ctrl+Enter) from the real contract and registry.
   modules["../../../lib/ai/codevalancheComposerFollowUpContract.ts"] ??= "module.exports = require('../../../../lib/ai/codevalancheComposerFollowUpContract.ts');"
   modules["@/lib/ai/codevalancheComposerFollowUpContract"] ??= "module.exports = require('../../../../lib/ai/codevalancheComposerFollowUpContract.ts');"

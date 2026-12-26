@@ -1898,7 +1898,7 @@ export const CODEVALANCHE_STUDIO_MESSAGES_AR = {
     two: "يومان",
     few: "⁦{count}⁩ أيام",
     many: "⁦{count}⁩ يومًا",
-    other: "⁦{count}⁩ يومًا",
+    other: "⁦{count}⁩ يوم",
   },
   "studio.remaining.automation.relative.future": "بعد ⁦{relative}⁩",
   "studio.remaining.automation.relative.hours": {

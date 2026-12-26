@@ -73,6 +73,15 @@ fn approval_scope(method: &str) -> &'static str {
     }
 }
 
+/// What OpenCode would stop asking about, for this session: the permission and
+/// its patterns. It offers nothing to remember when `always` is empty.
+fn always_offer(request: &Value) -> Option<Vec<String>> {
+    let permission = request["permission"].as_str()?;
+    let rules: Vec<String> = request["always"].as_array()?.iter().filter_map(Value::as_str).filter(|pattern| !pattern.is_empty())
+        .map(|pattern| if pattern == "*" { permission.to_owned() } else { format!("{permission}({pattern})") }).collect();
+    (!rules.is_empty()).then_some(rules)
+}
+
 /// `askUserQuestion`: OpenCode's questions as the question card, or `None` where
 /// Node refuses the request (`opencode_question_invalid`).
 pub fn question_card(request: &Value, request_id: &str) -> Option<(Value, Value)> {
@@ -128,7 +137,7 @@ pub fn question_response(params: &Value, answers: &Value) -> Value {
 }
 
 enum Card {
-    Permission { ticket: u64 },
+    Permission { ticket: u64, always: bool },
     Question { ticket: u64 },
 }
 
@@ -248,9 +257,13 @@ impl<'a> Live<'a> {
                     }
                     let card_id = format!("native_opencode_{}_{}", request["id"].as_str().unwrap_or_default(), uuid_dashed());
                     let preview = json!({"patterns": request["patterns"], "metadata": request["metadata"]}).to_string();
-                    let card = json!({"harnessId":"opencode","method":method,"title":self.cleanse(&method),"cwd":self.run.admitted.cwd,"commandPreview":self.cleanse(&preview)});
+                    let mut card = json!({"harnessId":"opencode","method":method,"title":self.cleanse(&method),"cwd":self.run.admitted.cwd,"commandPreview":self.cleanse(&preview)});
+                    let offer = always_offer(&request);
+                    if let Some(rules) = &offer {
+                        card["allowAlways"] = json!({"scope":"session","rules":rules.iter().map(|rule| self.cleanse(rule)).collect::<Vec<_>>()});
+                    }
                     self.commit(json!({"kind":"native_request","id":card_id,"method":method,"params":{"permission":method},"card":{"scope":approval_scope(&method),"nativeRequest":card}}))?;
-                    self.cards.insert(card_id, Card::Permission { ticket });
+                    self.cards.insert(card_id, Card::Permission { ticket, always: offer.is_some() });
                 }
                 Out::Question { ticket, request } => {
                     let native = request["id"].as_str().unwrap_or_default().to_owned();
@@ -281,10 +294,10 @@ impl<'a> Live<'a> {
                     self.commit(json!({"kind":"decision","id":id,"result":result}))?;
                     let card = id.as_str().unwrap_or_default().to_owned();
                     let reply = match self.cards.remove(&card) {
-                        Some(Card::Permission { ticket }) => {
+                        Some(Card::Permission { ticket, always }) => {
                             let reply = match result["decision"].as_str() {
-                                Some("allow_once") => "once",
-                                Some("allow_session") => "always",
+                                Some("allow_session") if always => "always",
+                                Some("allow_once" | "allow_session") => "once",
                                 _ => "reject",
                             };
                             let outs = self.client().permission_answer(ticket, Some(reply.into()));

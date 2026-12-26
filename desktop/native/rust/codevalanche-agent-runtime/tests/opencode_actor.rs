@@ -121,6 +121,12 @@ fn answer_steps(text: &str) -> Vec<Value> {
 fn permission_request() -> Value {
     json!({"id": "per_1", "sessionID": "ses_fake1", "permission": "bash", "patterns": ["ls"], "always": [], "metadata": {"cmd": "ls"}})
 }
+/// The same question, with a pattern OpenCode would stop asking about.
+fn permission_with_always() -> Value {
+    let mut request = permission_request();
+    request["always"] = json!(["ls *", "*"]);
+    request
+}
 fn permission_asked() -> Value {
     json!({"type": "permission.asked", "properties": permission_request()})
 }
@@ -265,16 +271,21 @@ fn a_resumed_conversation_reads_its_own_session_and_creates_none() {
 #[test]
 fn a_permission_is_a_card_and_the_answer_is_what_opencode_is_told() {
     let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
-    for (decision, reply) in [("allow_once", "once"), ("allow_session", "always"), ("deny", "reject")] {
+    // OpenCode offered nothing to remember with `permission_request`: "always" stays one time.
+    for (decision, reply, request) in [("allow_once", "once", permission_with_always()), ("allow_session", "always", permission_with_always()),
+        ("deny", "reject", permission_with_always()), ("allow_session", "once", permission_request())] {
         let world = world();
         let admitted = world.admit(&Key).unwrap();
-        let mut steps = vec![json!({"emit": assistant(false)}), json!({"emit": permission_asked()}), json!({"await": 1})];
+        let mut steps = vec![json!({"emit": assistant(false)}), json!({"emit": {"type": "permission.asked", "properties": request}}), json!({"await": 1})];
         steps.extend(answer_steps("done"));
-        let ran = run(&world, admitted, steps, json!({"permissions": [permission_request()]}), vec![json!({"decision": decision})]);
+        let ran = run(&world, admitted, steps, json!({"permissions": [request]}), vec![json!({"decision": decision})]);
         assert_eq!(ran.done.failure, None, "{decision}: {:?}", ran.events());
         let told = ran.requests.iter().find(|r| r["path"] == "/permission/per_1/reply").expect("the answer reaches OpenCode");
         assert_eq!(told["body"], json!({"reply": reply}), "{decision}");
         assert_eq!(ran.cards.len(), 1);
+        let offered = request["always"].as_array().is_some_and(|rules| !rules.is_empty());
+        let card = &ran.cards[0]["card"]["nativeRequest"];
+        assert_eq!(card.get("allowAlways"), offered.then(|| json!({"scope": "session", "rules": ["bash(ls *)", "bash"]})).as_ref());
         assert_eq!(ran.cards[0]["card"]["scope"], "terminal.exec");
         assert_eq!(ran.cards[0]["card"]["nativeRequest"]["harnessId"], "opencode");
         assert_eq!(ran.cards[0]["card"]["nativeRequest"]["title"], "bash");

@@ -1943,6 +1943,9 @@ impl RunSink {
             } else if tool["title"].is_string() {
                 card["commandPreview"] = tool["title"].clone();
             }
+            if let Some(offer) = crate::actors::acp_connection::always_offer(params) {
+                card["allowAlways"] = offer;
+            }
             return (scope, card);
         }
         let mut projection =

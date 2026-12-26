@@ -275,6 +275,7 @@ fn a_tool_approval_is_a_card_and_the_answer_is_the_choice_muse_offered() {
         assert_eq!(ran.cards[0]["card"]["scope"], "terminal.exec");
         assert_eq!(ran.cards[0]["card"]["nativeRequest"]["harnessId"], "muse");
         assert_eq!(ran.cards[0]["card"]["nativeRequest"]["title"], "shell");
+        assert_eq!(ran.cards[0]["card"]["nativeRequest"]["allowAlways"], json!({"scope": "session"}), "Muse offered it");
         // The tool call is evidence for the person.
         assert!(ran.events().iter().any(|e| e["kind"] == "evidence"), "{decision}");
         ran.assert_clean();

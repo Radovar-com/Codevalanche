@@ -665,8 +665,8 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                                     continue;
                                 };
                                 let wanted = match result["decision"].as_str() {
-                                    Some("allow_session") => "allow_always",
-                                    Some("allow_once") => "allow_once",
+                                    Some("allow_session") if always_offer(params).is_some() => "allow_always",
+                                    Some("allow_once" | "allow_session") => "allow_once",
                                     _ => "reject_once",
                                 };
                                 let frame = permission_response(native_id, params, Some(wanted));
@@ -933,6 +933,19 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
 
 /// The reply to `session/request_permission`: the offered option of the wanted
 /// kind, or `cancelled` (Node never invents or widens a choice).
+fn option_id(option: &Value) -> Option<&str> {
+    option["optionId"].as_str().filter(|id| !id.is_empty())
+}
+/// "Don't ask again" as the card may offer it: only when the agent offers it
+/// for this request, under the agent's own name for it. It is the option
+/// `permission_response` answers with. ACP does not say how long an agent
+/// remembers, so the card promises no end.
+pub fn always_offer(params: &Value) -> Option<Value> {
+    let offered = params["options"].as_array()?.iter().find(|o| o["kind"] == "allow_always")?;
+    option_id(offered)?;
+    let name = offered["name"].as_str().map(codevalanche_agent_process::redaction::diagnostic);
+    Some(json!({"scope":"persistent","rules":name.into_iter().collect::<Vec<_>>()}))
+}
 pub fn permission_response(id: &Value, params: &Value, wanted: Option<&str>) -> Value {
     let selected = wanted
         .and_then(|kind| {
@@ -942,12 +955,7 @@ pub fn permission_response(id: &Value, params: &Value, wanted: Option<&str>) -> 
                 .flatten()
                 .find(|o| o["kind"] == kind)
         })
-        .and_then(|o| {
-            o["optionId"]
-                .as_str()
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned)
-        });
+        .and_then(option_id);
     let outcome = match selected {
         Some(option) => json!({"outcome":"selected","optionId":option}),
         None => json!({"outcome":"cancelled"}),

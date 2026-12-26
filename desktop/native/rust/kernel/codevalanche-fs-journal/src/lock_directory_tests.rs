@@ -312,6 +312,19 @@ fn a_folder_made_again_under_the_same_name_is_another_folder() {
     assert_eq!(identity_at(&aside).unwrap(), first, "a rename keeps it");
 }
 
+/// A FAT disk gives a folder another number when its name grows, so the folder is followed.
+#[test]
+fn a_folder_is_followed_through_a_rename_to_a_longer_name() {
+    let scratch = Scratch::new("identity-followed");
+    let (path, aside) = (scratch.dir.join("lock"), scratch.dir.join("lock.a-name-much-longer-than-the-first"));
+    fs::create_dir(&path).unwrap();
+    let followed = Followed::at(&path).unwrap();
+    fs::rename(&path, &aside).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert!(followed.is_at(&aside).unwrap());
+    assert!(!followed.is_at(&path).unwrap());
+}
+
 /// Concurrent acquirers on one lock, as when several workers start at once: every attempt either
 /// gets the lock or sees it held, and every release succeeds.
 #[test]

@@ -1,16 +1,12 @@
 //! How a directory lock recognises the very folder it created, and moves a folder aside (split out
 //! of `lock.rs`, by move only).
-use std::fs::File;
-#[cfg(not(windows))]
-use std::fs::Metadata;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::error::{FsError, FsErrorCode, FsResult};
 
-#[cfg(not(any(unix, windows)))]
-use crate::meta::system_time_to_millis;
+pub(super) use system::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct DirectoryIdentity {
@@ -18,54 +14,103 @@ pub(super) struct DirectoryIdentity {
     secondary: u64,
 }
 
-#[cfg(unix)]
-pub(super) fn directory_identity(metadata: &Metadata) -> DirectoryIdentity {
-    use std::os::unix::fs::MetadataExt as _;
-    DirectoryIdentity { primary: metadata.dev(), secondary: metadata.ino() }
-}
-
-/// The volume and the file number, which only an open handle tells. The creation time does not
-/// tell two folders apart: Windows gives a name made again within seconds the time of the old one.
 #[cfg(windows)]
-pub(super) fn identity_of(folder: &File) -> io::Result<DirectoryIdentity> {
-    use cap_fs_ext::MetadataExt as _;
-    let metadata = cap_std::fs::Metadata::from_file(folder)?;
-    Ok(DirectoryIdentity { primary: metadata.dev(), secondary: metadata.ino() })
-}
+mod system {
+    use super::DirectoryIdentity;
+    use std::{fs::File, io, path::Path};
 
-#[cfg(not(windows))]
-pub(super) fn identity_of(folder: &File) -> io::Result<DirectoryIdentity> {
-    Ok(directory_identity(&folder.metadata()?))
-}
+    /// The volume and the file number, which only an open handle tells. The creation time does not
+    /// tell two folders apart: Windows gives a name made again within seconds the time of the old one.
+    pub(in crate::lock) fn identity_of(folder: &File) -> io::Result<DirectoryIdentity> {
+        use cap_fs_ext::MetadataExt as _;
+        let metadata = cap_std::fs::Metadata::from_file(folder)?;
+        Ok(DirectoryIdentity { primary: metadata.dev(), secondary: metadata.ino() })
+    }
 
-/// The identity of what is at `path` now, a link itself and not what it leads to.
-pub(super) fn identity_at(path: &Path) -> io::Result<DirectoryIdentity> {
-    #[cfg(windows)]
-    {
+    /// The identity of what is at `path` now, a link itself and not what it leads to.
+    pub(in crate::lock) fn identity_at(path: &Path) -> io::Result<DirectoryIdentity> {
+        identity_of(&look_at(path)?)
+    }
+
+    /// Opens only to look: whoever renames or removes the folder meanwhile is not held up.
+    fn look_at(path: &Path) -> io::Result<File> {
         use std::os::windows::fs::OpenOptionsExt as _;
         const FILE_READ_ATTRIBUTES: u32 = 0x0000_0080;
         const SHARE_READ_WRITE_DELETE: u32 = 0x0000_0007;
         const BACKUP_SEMANTICS_AND_OPEN_REPARSE_POINT: u32 = 0x0220_0000;
-        identity_of(&std::fs::OpenOptions::new()
+        std::fs::OpenOptions::new()
             .access_mode(FILE_READ_ATTRIBUTES)
             .share_mode(SHARE_READ_WRITE_DELETE)
             .custom_flags(BACKUP_SEMANTICS_AND_OPEN_REPARSE_POINT)
-            .open(path)?)
+            .open(path)
     }
-    #[cfg(not(windows))]
-    std::fs::symlink_metadata(path).map(|metadata| directory_identity(&metadata))
+
+    /// A folder followed through its own rename. A FAT disk gives a folder another number with a
+    /// longer name, so the folder itself is kept open and asked again after the rename. Dropped
+    /// before the folder is removed: the name of a removed folder stays while it is open.
+    pub(in crate::lock) struct Followed {
+        pub(in crate::lock) identity: DirectoryIdentity,
+        folder: File,
+    }
+
+    impl Followed {
+        pub(in crate::lock) fn at(path: &Path) -> io::Result<Self> {
+            let folder = look_at(path)?;
+            Ok(Self { identity: identity_of(&folder)?, folder })
+        }
+        /// Whether what is at `path`, beside the name it had, is this folder. A rename stays on its
+        /// volume, so the number tells it.
+        pub(in crate::lock) fn is_at(&self, path: &Path) -> io::Result<bool> {
+            Ok(identity_of(&self.folder)?.secondary == identity_at(path)?.secondary)
+        }
+    }
 }
 
-#[cfg(not(any(unix, windows)))]
-pub(super) fn directory_identity(metadata: &Metadata) -> DirectoryIdentity {
-    DirectoryIdentity {
-        primary: metadata.len(),
-        secondary: metadata
-            .created()
-            .ok()
-            .and_then(system_time_to_millis)
-            .and_then(|value| u64::try_from(value).ok())
-            .unwrap_or(0),
+#[cfg(not(windows))]
+mod system {
+    use super::DirectoryIdentity;
+    use std::{fs::{File, Metadata}, io, path::Path};
+
+    #[cfg(unix)]
+    pub(in crate::lock) fn directory_identity(metadata: &Metadata) -> DirectoryIdentity {
+        use std::os::unix::fs::MetadataExt as _;
+        DirectoryIdentity { primary: metadata.dev(), secondary: metadata.ino() }
+    }
+
+    #[cfg(not(unix))]
+    pub(in crate::lock) fn directory_identity(metadata: &Metadata) -> DirectoryIdentity {
+        DirectoryIdentity {
+            primary: metadata.len(),
+            secondary: metadata
+                .created()
+                .ok()
+                .and_then(crate::meta::system_time_to_millis)
+                .and_then(|value| u64::try_from(value).ok())
+                .unwrap_or(0),
+        }
+    }
+
+    pub(in crate::lock) fn identity_of(folder: &File) -> io::Result<DirectoryIdentity> {
+        Ok(directory_identity(&folder.metadata()?))
+    }
+
+    /// The identity of what is at `path` now, a link itself and not what it leads to.
+    pub(in crate::lock) fn identity_at(path: &Path) -> io::Result<DirectoryIdentity> {
+        std::fs::symlink_metadata(path).map(|metadata| directory_identity(&metadata))
+    }
+
+    /// A folder followed through its own rename, which keeps its number here.
+    pub(in crate::lock) struct Followed {
+        pub(in crate::lock) identity: DirectoryIdentity,
+    }
+
+    impl Followed {
+        pub(in crate::lock) fn at(path: &Path) -> io::Result<Self> {
+            Ok(Self { identity: identity_at(path)? })
+        }
+        pub(in crate::lock) fn is_at(&self, path: &Path) -> io::Result<bool> {
+            Ok(self.identity == identity_at(path)?)
+        }
     }
 }
 

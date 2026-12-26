@@ -52,10 +52,8 @@ pub(crate) fn offered(row: &Value) -> (bool, usize) {
 }
 
 fn entry(row: &Value, observed_at: &str) -> Value {
-    let agent_id = row["agentId"].as_str().expect("validated agent id");
-    let connection_id = row["connectionId"]
-        .as_str()
-        .expect("validated connection id");
+    let agent_id = row["agentId"].as_str().unwrap_or_default();
+    let connection_id = row["connectionId"].as_str().unwrap_or_default();
     let route = policy::external_agent_route(agent_id);
     let (driver, harness) = (route.driver_id, route.harness_id);
     let acp = route.protocol == "acp";

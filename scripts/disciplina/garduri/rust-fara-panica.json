@@ -238,8 +238,6 @@
   "desktop/native/rust/codevalanche-agent-process/src/turn_processes.rs|unwrap|74fd0812c4f4a853c908": 1,
   "desktop/native/rust/codevalanche-agent-process/src/turn_processes.rs|unwrap|82469340c8fc971cc76f": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/acp_connections/environment.rs|expect|fc9d63bad9e74b9bbd91": 1,
-  "desktop/native/rust/codevalanche-agent-runtime/src/acp_connections/inventory.rs|expect|5447e6910cf782d4bce0": 1,
-  "desktop/native/rust/codevalanche-agent-runtime/src/acp_connections/inventory.rs|expect|ac4ec581e521511426d0": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/acp_connections/inventory.rs|expect|cf4b57fdb7aa366bc143": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/acp_connections/policy.rs|expect|9b749fadc297c33fac8e": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/acp_connections/store.rs|expect|87ba4b0111d83d65231b": 1,

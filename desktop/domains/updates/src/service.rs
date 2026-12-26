@@ -130,6 +130,11 @@ pub struct NativeUpdateService {
     remote_features: crate::remote_features::RemoteFeatures,
 }
 impl NativeUpdateService {
+    /// The update's record, also after another thread failed while it held it.
+    fn record(&self) -> std::sync::MutexGuard<'_, Inner> {
+        let held = self.inner.lock();
+        held.unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
     pub fn subscribe(&self, listener: crate::NativeListener) -> crate::Subscription {
         self.events.subscribe(listener)
     }
@@ -501,11 +506,16 @@ impl NativeUpdateService {
         inner.state.as_object_mut().unwrap().remove("restartPolicy");
     }
     pub fn download(self: &Arc<Self>) -> ActionResult {
+        self.start_download(false)
+    }
+    /// `automatic`: nobody pressed anything. The screen decided from a state it read earlier, so what
+    /// the person stopped since then is asked here, under the lock that starts the transfer.
+    fn start_download(self: &Arc<Self>, automatic: bool) -> ActionResult {
         let Ok(_operation) = self.operation.try_lock() else {
             return ActionResult::err("update_operation_in_progress");
         };
         let candidate = {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.record();
             if inner.active {
                 return ActionResult::err("update_download_already_running");
             }
@@ -518,6 +528,9 @@ impl NativeUpdateService {
             let Some(candidate) = inner.candidate.clone() else {
                 return ActionResult::err("no_update_candidate");
             };
+            if automatic && self.person_stop(&candidate.version).is_some() {
+                return ActionResult::err("no_update_candidate");
+            }
             // Dropped before the transfer exists and under the lock `pause`
             // takes, so nothing the transfer does later can erase a new pause.
             if self.forget_person_stop(&candidate.version).is_err() {
@@ -554,13 +567,13 @@ impl NativeUpdateService {
                     }
                     _ => {}
                 }
-                let mut inner = service.inner.lock().unwrap();
+                let mut inner = service.record();
                 inner.active = false;
                 service.settled.notify_all();
             })
             .is_err()
         {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.record();
             inner.active = false;
             self.settled.notify_all();
             return ActionResult::err("update_transport_failed");
@@ -678,7 +691,7 @@ impl NativeUpdateService {
         let action = body.get("action").and_then(Value::as_str).unwrap_or("");
         let result = match action {
             "check" => self.check(),
-            "download" | "resume" => self.download(),
+            "download" | "resume" => self.start_download(body["automatic"] == true),
             "pause" => self.pause(),
             "cancel" => self.cancel(),
             "clear" => self.clear(),

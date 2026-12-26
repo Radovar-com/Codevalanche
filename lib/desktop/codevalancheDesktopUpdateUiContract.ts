@@ -157,15 +157,17 @@ export async function readCodevalancheDesktopUpdateState(
   }
 }
 
+/** `automatic`: nobody pressed anything, so the update engine refuses what the person paused or cancelled meanwhile. */
 export async function sendCodevalancheDesktopUpdateCommand(
   action: CodevalancheDesktopUpdateCommand,
   fetchImpl: typeof fetch = fetch,
+  automatic = false,
 ): Promise<CodevalancheDesktopUpdateCommandResult> {
   try {
     const response = await fetchImpl(CODEVALANCHE_DESKTOP_UPDATE_ENDPOINT, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify(automatic ? { action, automatic } : { action }),
     })
     const body = await response.json() as { ok?: unknown; error?: unknown; state?: unknown }
     const result = body.ok === true

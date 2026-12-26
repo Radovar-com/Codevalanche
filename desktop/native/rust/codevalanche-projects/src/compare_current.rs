@@ -3,7 +3,7 @@
 //! is still on disk is never called removed.
 use crate::{read_scope::unless_unreadable_in, search::{self, ProjectTextFile}, ProjectsResult};
 use serde_json::Value;
-use std::{collections::BTreeMap, path::Path, time::SystemTime};
+use std::{collections::{BTreeMap, BTreeSet}, path::Path, time::SystemTime};
 
 /// When the version compared with was saved.
 pub(super) fn saved_at(index: &Value, snapshot_id: &str) -> Option<SystemTime> {
@@ -11,11 +11,25 @@ pub(super) fn saved_at(index: &Value, snapshot_id: &str) -> Option<SystemTime> {
     Some(chrono::DateTime::parse_from_rfc3339(row["createdAt"].as_str()?).ok()?.into())
 }
 
-/// Whether a file was here, as it is, before that version. A copy keeps the older change time,
-/// so the time the file appeared counts too, and on Unix the time it was renamed or moved here.
-fn untouched(path: &Path, since: SystemTime) -> bool {
-    let Ok(meta) = std::fs::metadata(path) else { return false };
-    meta.modified().is_ok_and(|at| at < since) && !meta.created().is_ok_and(|at| at >= since) && !moved(&meta, since)
+/// A saved version only lists edits. A later write alone does not prove creation.
+enum History {
+    Untouched,
+    Appeared,
+    Changed,
+    Unknown,
+}
+fn history(path: &Path, since: Option<SystemTime>) -> History {
+    let (Some(since), Ok(meta)) = (since, std::fs::metadata(path)) else {
+        return History::Unknown;
+    };
+    if meta.created().is_ok_and(|at| at >= since) {
+        return History::Appeared;
+    }
+    match meta.modified() {
+        Ok(at) if at >= since || moved(&meta, since) => History::Changed,
+        Ok(_) => History::Untouched,
+        Err(_) => History::Unknown,
+    }
 }
 #[cfg(unix)]
 fn moved(meta: &std::fs::Metadata, since: SystemTime) -> bool {
@@ -30,13 +44,28 @@ fn moved(_: &std::fs::Metadata, _: SystemTime) -> bool {
 
 type Texts = BTreeMap<String, String>;
 
-/// The files of now with their text, and what nothing can be said about.
+/// Some subtrees are omitted entirely by search. Confirm absence before
+/// reporting a deletion, without walking them or reading their contents.
+pub(super) fn removed(root: &Path, path: &str) -> ProjectsResult<bool> {
+    let check = crate::fs::checked_path(root, path, false).and_then(|target| {
+        match std::fs::symlink_metadata(target) {
+            Ok(meta) => Ok(meta.is_dir()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(true),
+            Err(e) => Err(e.into()),
+        }
+    });
+    Ok(unless_unreadable_in(root, check)?.unwrap_or(false))
+}
+
+/// Current text, gaps, and changes whose earlier text is unknown.
 pub(super) fn files(
     root: &Path,
     inventory: Vec<ProjectTextFile>,
     base: &BTreeMap<String, String>,
     since: Option<SystemTime>,
-) -> ProjectsResult<(Texts, Vec<ProjectTextFile>)> {
+    running_review: bool,
+) -> ProjectsResult<(Texts, Vec<ProjectTextFile>, BTreeSet<String>)> {
+    let mut partial = BTreeSet::new();
     let (mut now, mut left_out) = (Texts::new(), Vec::new());
     for mut file in inventory {
         crate::read_scope::check()?;
@@ -48,16 +77,19 @@ pub(super) fn files(
             continue;
         }
         let over_a_limit = file.skip.is_some_and(|reason| reason != "binary");
-        if !base.contains_key(&file.path) {
-            // Most files of a folder the person already had are in no saved version at all.
-            if since.is_some_and(|at| untouched(&root.join(&file.path), at)) {
+        let prior = if base.contains_key(&file.path) {
+            None
+        } else {
+            let state = history(&root.join(&file.path), since);
+            if matches!(state, History::Untouched) {
                 continue;
             }
             if over_a_limit {
                 left_out.push(file);
                 continue;
             }
-        }
+            Some(state)
+        };
         // The text inventory may have decoded with replacement or only
         // sampled the first KiB for NUL. Require actual UTF-8 for comparison.
         let uncertain = file.content.as_ref().is_some_and(|s| s.contains(['\0', '\u{fffd}']));
@@ -76,14 +108,22 @@ pub(super) fn files(
                 }
             }
         }
-        if let Some(content) = file.content {
+        if file.content.is_some() && matches!(prior, Some(History::Changed | History::Unknown)) {
+            if running_review && matches!(prior, Some(History::Changed)) {
+                partial.insert(file.path);
+            } else {
+                file.content = None;
+                file.skip = Some("history_incomplete");
+                left_out.push(file);
+            }
+        } else if let Some(content) = file.content {
             now.insert(file.path, content);
         } else if base.contains_key(&file.path) || uncertain {
             file.skip = Some("not_text");
             left_out.push(file);
         }
     }
-    Ok((now, left_out))
+    Ok((now, left_out, partial))
 }
 
 enum Text {

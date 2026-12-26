@@ -396,20 +396,13 @@ fn build_compare_from_tree(
     since: Option<std::time::SystemTime>,
 ) -> ProjectsResult<Value> {
     let root = ctx.root(m)?;
-    let (target, left_out) =
-        current::files(&root, crate::search::inventory_entries(&root, None)?, &base, since)?;
-    let mut review = running_review.then(|| RunningReviewSummary {
-        skipped_file_count: crate::search::left_out_count(&left_out),
-        ..RunningReviewSummary::default()
-    });
-    let skipped = if running_review {
-        crate::search::AnswerGaps::default()
-    } else {
-        crate::search::AnswerGaps::of(&left_out)
-    };
+    let (target, mut left_out, partial) = current::files(
+        &root, crate::search::inventory_entries(&root, None)?, &base, since, running_review,
+    )?;
+    let mut review = running_review.then(RunningReviewSummary::default);
     // Nothing is known about an unread entry, nor about a snapshot file below
     // an unread folder. Neither side may turn that into a claim.
-    let unread = left_out.into_iter().map(|f| f.path).collect::<BTreeSet<_>>();
+    let unread = left_out.iter().map(|f| f.path.as_str()).collect::<BTreeSet<_>>();
     let known = |p: &str| {
         !unread.contains(p)
             && !p.match_indices('/').any(|(i, _)| {
@@ -420,6 +413,7 @@ fn build_compare_from_tree(
     let mut paths = base
         .keys()
         .chain(target.keys())
+        .chain(&partial)
         .filter(|p| known(p))
         .cloned()
         .collect::<BTreeSet<_>>()
@@ -436,8 +430,16 @@ fn build_compare_from_tree(
         }
         let before = base.get(&p).map(String::as_str);
         let after = target.get(&p).map(String::as_str);
+        if before.is_some() && after.is_none() && !current::removed(&root, &p)? {
+            left_out.push(crate::search::ProjectTextFile {
+                path: p, content: None, size: 0, skip: Some(crate::search::UNREADABLE),
+            });
+            continue;
+        }
         if let Some(review) = &mut review {
-            if before != after {
+            if partial.contains(&p) {
+                review.record(p, None);
+            } else if before != after {
                 let comparison = compare_file(&p, before, after, ignore);
                 review.record(p, comparison.line_counts);
             }
@@ -470,12 +472,13 @@ fn build_compare_from_tree(
         d["path"] = Value::String(p);
         files.push(d)
     }
-    if let Some(review) = review {
+    if let Some(mut review) = review {
+        review.skipped_file_count = crate::search::left_out_count(&left_out);
         return Ok(json!(review));
     }
     let mut report = json!({"workspaceId":id(m),"base":{"type":"snapshot","snapshotId":snapshot_id,"label":format!("Snapshot {}",snapshot_id.chars().take(12).collect::<String>())},"target":{"type":"current","snapshotId":null,"label":"Current workspace"},"summary":summary,"files":null,"createdAt":ctx.timestamp()?});
     report["files"] = Value::Array(files);
-    skipped.write_to(&mut report);
+    crate::search::AnswerGaps::of(&left_out).write_to(&mut report);
     Ok(report)
 }
 pub fn latest(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {

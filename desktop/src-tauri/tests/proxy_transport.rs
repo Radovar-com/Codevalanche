@@ -2584,7 +2584,7 @@ fn the_restart_path_sends_a_healthy_window_back_to_the_workspace() {
 ///
 /// LANGUAGE. The shell keeps no UI locale of its own; the one it is told on
 /// this path is the window engine's `Accept-Language`, so that is what picks
-/// the words (the Studio's seventeen languages); any other reads in English.
+/// the words (the Studio's own languages); any other reads in English.
 ///
 /// THE MENU. On Windows and Linux the `Help ▸ Restart Sidecar` row lives in the
 /// workspace's own titlebar, and the navigation that puts this page on screen
@@ -2633,7 +2633,14 @@ fn the_stopped_page_speaks_the_window_language_and_names_only_what_is_on_screen(
     assert!(page.contains("script-src 'none'") && page.contains("form-action 'none'"));
     assert!(!page.contains("src="));
 
-    for (language, why) in [(None, "no header"), (Some("nl-NL,nl;q=0.9"), "no words for Dutch")] {
+    // A language turned on later is answered in its own words too.
+    let dutch = stopped_page(&proxy, &client, &speaking("nl-NL,nl;q=0.9", restart_path));
+    let page = String::from_utf8_lossy(&dutch.body).into_owned();
+    assert!(page.contains("<html lang=\"nl\">"));
+    assert!(page.contains("De achtergrondservice van Codevalanche is gestopt"));
+    assert!(!page.contains("background service stopped"), "English left in the Dutch page");
+
+    for (language, why) in [(None, "no header"), (Some("is-IS,is;q=0.9"), "no words for Icelandic")] {
         let raw = language.map_or_else(|| navigating_to(restart_path), |tag| speaking(tag, restart_path));
         let page = String::from_utf8_lossy(&stopped_page(&proxy, &client, &raw).body).into_owned();
         assert!(page.contains("<html lang=\"en\">"), "{why}: English is the fallback");

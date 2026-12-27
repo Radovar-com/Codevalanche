@@ -40,6 +40,7 @@ test("Sort by reorders the one-list view at once, with the pointer still over th
   await choose("Date created")
   await choose("Descending")
   await page.evaluate(() => (window as any).__add())
+  await page.getByTestId("row").nth(3).waitFor({ timeout: 2_000 })
   assert.deepEqual(await rows(), ["Delta", "Alpha", "Gamma", "Beta"], "a new task is on top at once")
   await choose("Name")
   await page.evaluate(() => (window as any).__restart())

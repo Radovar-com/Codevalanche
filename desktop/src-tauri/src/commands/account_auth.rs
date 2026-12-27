@@ -54,10 +54,31 @@ const TOP_LEVEL_ERRORS: &[&str] = &[
     RESULT_INVALID,
 ];
 
+const ACCOUNTS: &[&str] = &["configured", "disabled", "misconfigured"];
+const CAPABILITY_FIELDS: &[&str] = &["accounts", "signup", "google", "apple", "github", "localFallback"];
+const USER_FIELDS: &[&str] = &[
+    "userId", "tenantId", "displayName", "email", "avatarUrl", "roles", "issuer", "created",
+];
+const ACCOUNT_FIELDS: &[&str] = &[
+    "accountRef", "active", "userId", "tenantId", "displayName", "email", "avatarUrl", "roles",
+    "created", "lastOnlineAuthAt",
+];
+const OFFLINE_FIELDS: &[&str] = &["active", "graceUntil", "lastOnlineAuthAt"];
+const GUEST_FIELDS: &[&str] = &["active", "unlimited", "graceUntil", "lastOnlineAuthAt"];
+const ACCOUNT_REF_CHARS: usize = 43;
+const ERROR_CODE_MAX: usize = 256;
+const ID_MAX: usize = 256;
+const DISPLAY_NAME_MAX: usize = 512;
+const EMAIL_MAX: usize = 320;
+const URL_MAX: usize = 2_048;
+const ROLE_MAX: usize = 128;
+const ROLES_MAX: usize = 64;
+const ACCOUNTS_MAX: usize = 32;
+
 /// `acct_` plus 43 base64url characters — the ref the token store mints.
 fn is_account_ref(value: &str) -> bool {
     value.strip_prefix("acct_").is_some_and(|suffix| {
-        suffix.len() == 43
+        suffix.len() == ACCOUNT_REF_CHARS
             && suffix
                 .bytes()
                 .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
@@ -144,7 +165,7 @@ fn nullable_text(value: &Value, minimum: usize, maximum: usize) -> bool {
 fn error_code(value: &Value) -> bool {
     value.as_str().is_some_and(|code| {
         !code.is_empty()
-            && code.len() <= 256
+            && code.len() <= ERROR_CODE_MAX
             && code.bytes().all(|byte| {
                 byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"_:-".contains(&byte)
             })
@@ -158,7 +179,7 @@ fn timestamp(value: &Value) -> bool {
 }
 
 fn http_url(value: &Value) -> bool {
-    bounded_text(value, 0, 2_048)
+    bounded_text(value, 0, URL_MAX)
         && value.as_str().is_some_and(|text| {
             (text.starts_with("https://") || text.starts_with("http://"))
                 && url::Url::parse(text).is_ok()
@@ -171,52 +192,26 @@ fn nullable_http_url(value: &Value) -> bool {
 
 fn roles(value: &Value) -> bool {
     value.as_array().is_some_and(|roles| {
-        roles.len() <= 64 && roles.iter().all(|role| bounded_text(role, 1, 128))
+        roles.len() <= ROLES_MAX && roles.iter().all(|role| bounded_text(role, 1, ROLE_MAX))
     })
 }
 
 fn capabilities(value: &Value) -> bool {
-    let Some(record) = exact_record(
-        value,
-        &[
-            "accounts",
-            "signup",
-            "google",
-            "apple",
-            "github",
-            "localFallback",
-        ],
-    ) else {
+    let Some(record) = exact_record(value, CAPABILITY_FIELDS) else {
         return false;
     };
-    matches!(
-        record["accounts"].as_str(),
-        Some("configured" | "disabled" | "misconfigured")
-    ) && ["signup", "google", "apple", "github", "localFallback"]
-        .iter()
-        .all(|key| record[*key].is_boolean())
+    record["accounts"].as_str().is_some_and(|accounts| ACCOUNTS.contains(&accounts))
+        && CAPABILITY_FIELDS.iter().all(|key| *key == "accounts" || record[*key].is_boolean())
 }
 
 fn user(value: &Value) -> bool {
-    let Some(record) = exact_record(
-        value,
-        &[
-            "userId",
-            "tenantId",
-            "displayName",
-            "email",
-            "avatarUrl",
-            "roles",
-            "issuer",
-            "created",
-        ],
-    ) else {
+    let Some(record) = exact_record(value, USER_FIELDS) else {
         return false;
     };
-    nullable_text(&record["userId"], 1, 256)
-        && nullable_text(&record["tenantId"], 1, 256)
-        && nullable_text(&record["displayName"], 0, 512)
-        && nullable_text(&record["email"], 0, 320)
+    nullable_text(&record["userId"], 1, ID_MAX)
+        && nullable_text(&record["tenantId"], 1, ID_MAX)
+        && nullable_text(&record["displayName"], 0, DISPLAY_NAME_MAX)
+        && nullable_text(&record["email"], 0, EMAIL_MAX)
         && nullable_http_url(&record["avatarUrl"])
         && roles(&record["roles"])
         && nullable_http_url(&record["issuer"])
@@ -228,12 +223,7 @@ fn offline(value: &Value) -> bool {
         return true;
     }
     let unlimited = value.get("unlimited").is_some();
-    let keys: &[&str] = if unlimited {
-        &["active", "unlimited", "graceUntil", "lastOnlineAuthAt"]
-    } else {
-        &["active", "graceUntil", "lastOnlineAuthAt"]
-    };
-    let Some(record) = exact_record(value, keys) else {
+    let Some(record) = exact_record(value, if unlimited { GUEST_FIELDS } else { OFFLINE_FIELDS }) else {
         return false;
     };
     record["active"] == true
@@ -273,29 +263,15 @@ fn state(value: &Value) -> bool {
 }
 
 fn account(value: &Value) -> bool {
-    let Some(record) = exact_record(
-        value,
-        &[
-            "accountRef",
-            "active",
-            "userId",
-            "tenantId",
-            "displayName",
-            "email",
-            "avatarUrl",
-            "roles",
-            "created",
-            "lastOnlineAuthAt",
-        ],
-    ) else {
+    let Some(record) = exact_record(value, ACCOUNT_FIELDS) else {
         return false;
     };
     record["accountRef"].as_str().is_some_and(is_account_ref)
         && record["active"].is_boolean()
-        && nullable_text(&record["userId"], 1, 256)
-        && nullable_text(&record["tenantId"], 1, 256)
-        && nullable_text(&record["displayName"], 0, 512)
-        && nullable_text(&record["email"], 0, 320)
+        && nullable_text(&record["userId"], 1, ID_MAX)
+        && nullable_text(&record["tenantId"], 1, ID_MAX)
+        && nullable_text(&record["displayName"], 0, DISPLAY_NAME_MAX)
+        && nullable_text(&record["email"], 0, EMAIL_MAX)
         && nullable_http_url(&record["avatarUrl"])
         && roles(&record["roles"])
         && record["created"].is_boolean()
@@ -321,7 +297,7 @@ fn account_list(value: &Value) -> bool {
             || record["activeAccountRef"]
                 .as_str()
                 .is_some_and(is_account_ref))
-        && accounts.len() <= 32
+        && accounts.len() <= ACCOUNTS_MAX
         && accounts.iter().all(account)
 }
 

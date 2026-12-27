@@ -221,6 +221,8 @@ pub fn spawn(resources: ActorResources, config: CodexRun, capacity: usize) -> Ru
                 }
                 let mut stop_consumed = completed.stopped_clean;
                 let mut open_turn = completed.open_turn;
+                // Said before it counts as kept: the next message must not go to a CLI that is gone.
+                if session.child_exit_code().is_some() { inbox.set_cli_ended(); }
                 inbox.set_retained(true);
                 if let Err(error) = resources.sink.commit(json!({"kind":"actor_parked","sessionId":current_thread,"taskCount":0,"answer":completed.answer,"answerComplete":!completed.stopped_clean,"result":{"liveTasks":[]}})) {
                     break Err(error.code);
@@ -618,10 +620,7 @@ fn drive_turn(
                             });
                         }
                         Ok(None) => {}
-                        // A turn nobody can interrupt must not go on unseen:
-                        // the app-server ends (what the agent started stays)
-                        // and the next message resumes the thread in a fresh one.
-                        Err(()) => unstoppable = !session.end_app_server().unwrap_or(false),
+                        Err(()) => unstoppable = !turn_name::end_app_server(session, &mut early, || inbox.retire_requested()),
                     }
                 }
                 if !thread.is_empty() && !turn.is_empty() {

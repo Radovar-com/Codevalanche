@@ -434,7 +434,7 @@ export function ChangedFilesCard(input: CodevalancheStudioChangedFilesCardProps)
               const canOfferSelectiveApply = Boolean(
                 input.reviewSnapshotId &&
                 (diff?.status === "modified" || diff?.status === "added" || diff?.status === "removed") &&
-                diff.diffSha256 &&
+                diff.diffSha256 && !diff.baselineUnknown &&
                 hunks.length > 0 &&
                 hunks.every((hunk) => !hunk.truncated),
               )
@@ -546,7 +546,7 @@ export function ChangedFilesCard(input: CodevalancheStudioChangedFilesCardProps)
                       aria-keyshortcuts="ArrowUp ArrowDown Home End k r"
                       onKeyDown={(event) => handleHunkListKeyDown(event, {
                         path,
-                        diffSha256: diff.diffSha256 ?? null,
+                        diffSha256: diff.baselineUnknown ? null : diff.diffSha256 ?? null,
                         hunks: diff.hunks!,
                       })}
                     >
@@ -600,7 +600,7 @@ export function ChangedFilesCard(input: CodevalancheStudioChangedFilesCardProps)
                                 {hunk.truncated ? (
                                   <span className="text-[var(--cv-warning)]">{studioT("studio.remaining.boundedPreview")}</span>
                                 ) : null}
-                                {diff.diffSha256 && !hunk.truncated ? (
+                                {diff.diffSha256 && !hunk.truncated && !diff.baselineUnknown ? (
                                   <>
                                     <ReviewDecisionButton
                                       active={hunkDecision === "accepted"}

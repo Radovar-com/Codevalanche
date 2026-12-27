@@ -26,7 +26,7 @@ fn hash_parts(parts: &[String]) -> String {
 mod skipped;
 #[path = "compare_wide.rs"]
 mod wide;
-use skipped::{created_after, may_be_skipped};
+use skipped::created_after;
 use wide::{content_id, line_key};
 fn hunk_id(path: &str, core: String, n: usize) -> String {
     format!(
@@ -452,13 +452,10 @@ fn build_compare_from_tree(
             continue;
         }
         let mut d = file_diff(&p, before, after, ignore);
-        if d["status"] == "added" && may_be_skipped(&p, &base) {
-            if created.is_none() {
-                created = Some(created_after(ctx, m, snapshot_id)?);
-            }
-            if !created.as_ref().is_some_and(|paths| paths.contains(&p)) {
-                d["baselineUnknown"] = json!(true);
-            }
+        if d["status"] == "added" {
+            let paths = match created.take() { Some(paths) => paths, None => created_after(ctx, m, snapshot_id, &base)? };
+            if paths.get(&p).map(String::as_str) != after { d["baselineUnknown"] = json!(true); }
+            created = Some(paths);
         }
         let s = d["status"]
             .as_str()
@@ -549,11 +546,9 @@ pub fn proposal(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResul
         Err(_) => return Err(refusal("selective_apply_text_unreadable")),
     };
     let after = after.as_deref();
-    let unknown = may_be_skipped(p, &base) && !created_after(ctx, m, sid)?.contains(p);
-    if before.is_none() && (after.is_none() || unknown) {
-        return Err(refusal(
-            "Selective hunk apply requires a file present in the compared snapshot or workspace.",
-        ));
+    let nothing_to_undo = || refusal("Selective hunk apply requires a file present in the compared snapshot or workspace.");
+    if before.is_none() && after.is_none() {
+        return Err(nothing_to_undo());
     }
     if before.into_iter().chain(after).any(|s| {
         s.as_bytes().contains(&0)
@@ -625,6 +620,10 @@ pub fn proposal(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResul
     } else if *choices.values().next().unwrap() {
         return Ok(json!({"action":"none","path":p,"diffSha256":d["diffSha256"]}));
     } else if after.is_some() {
+        // This removes the file, so the app must have made it and written the words it holds now.
+        if created_after(ctx, m, sid, &base)?.get(p).map(String::as_str) != after {
+            return Err(nothing_to_undo());
+        }
         ("delete", None, sha256(after.unwrap()))
     } else {
         ("create", before.map(str::to_string), "absent".to_string())

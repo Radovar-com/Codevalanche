@@ -134,7 +134,7 @@ fn a_dotted_file_the_snapshot_may_not_know_is_shown_but_never_removed() {
     std::fs::write(f.root.join("a..b.txt"), "mine\n").unwrap();
     std::fs::write(f.root.join("edited..txt"), "old\n").unwrap();
     std::fs::write(f.root.join("plain.txt"), "plain\n").unwrap();
-    // An edit does not prove that the file is new; creating it does.
+    // Neither an edit nor finding it on disk proves that the file is new; creating it does.
     f.save("edited..txt", "new\n", &tree::hash(b"old\n"));
     f.save(NOTES, "notes\n", "absent");
 
@@ -142,7 +142,7 @@ fn a_dotted_file_the_snapshot_may_not_know_is_shown_but_never_removed() {
     let compared = f.ok("GET", "compare", &query, Value::Null);
     assert_added(&compared, "a..b.txt", true);
     assert_added(&compared, "edited..txt", true);
-    assert_added(&compared, "plain.txt", false);
+    assert_added(&compared, "plain.txt", true);
     assert_added(&compared, NOTES, false);
     let changed = compared["compare"]["summary"]["changedFileCount"].clone();
     let first = compared["compare"]["files"][0]["path"].clone();
@@ -161,12 +161,11 @@ fn a_dotted_file_the_snapshot_may_not_know_is_shown_but_never_removed() {
         });
         compare::proposal(&f.ctx, &f.manifest, &body)
     };
-    for (path, content) in [("a..b.txt", "mine\n"), ("edited..txt", "new\n")] {
+    for (path, content) in [("a..b.txt", "mine\n"), ("edited..txt", "new\n"), ("plain.txt", "plain\n")] {
         let error = reject(path, content).unwrap_err();
         assert_eq!(error.code, "selective_apply_refused", "{path}");
     }
     assert_eq!(reject(NOTES, "notes\n").unwrap()["action"], "delete");
-    assert_eq!(reject("plain.txt", "plain\n").unwrap()["action"], "delete");
 
     // A later snapshot that cannot be read proves nothing about its files. It
     // does not fail the comparison.
@@ -185,7 +184,7 @@ fn a_dotted_file_the_snapshot_may_not_know_is_shown_but_never_removed() {
     let query = [("snapshotId", base.as_str())];
     let compared = f.ok("GET", "compare", &query, Value::Null);
     assert_added(&compared, NOTES, true);
-    assert_added(&compared, "plain.txt", false);
+    assert_added(&compared, "plain.txt", true);
 }
 
 /// The comparison lists the file as added, and says whether it may be older

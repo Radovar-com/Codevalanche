@@ -269,6 +269,8 @@ export const CodevalancheWorkspaceFileDiffSchema = z.object({
   addedLineCount: z.number().int().nonnegative().optional(),
   deletedLineCount: z.number().int().nonnegative().optional(),
   lineCountsUnavailable: z.boolean().optional(),
+  /** Shown as added, but the file may be older: there is no text to go back to. */
+  baselineUnknown: z.boolean().optional(),
   beforeSha256: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
   afterSha256: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
   diffSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),

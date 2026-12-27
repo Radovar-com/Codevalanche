@@ -42,6 +42,8 @@ const REGISTRY = path.join(repoRoot, "lib", "ai", "runtimePackRegistry.ts")
 // The on-demand sources and their descriptorSha256 pins live here since the
 // registry split; the registry imports them.
 const SOURCES = path.join(repoRoot, "lib", "ai", "runtimePackSources.ts")
+// The Codex package step of the installer build pins the descriptor of each processor.
+const CODEX_PACKAGE = path.join(repoRoot, "scripts", "prepare-codevalanche-codex-cli-package.mjs")
 const DESCRIPTOR_SUFFIX = ".codevalanche-runtime-pack.json"
 
 /**
@@ -64,6 +66,15 @@ export function readCodevalancheOnDemandPackPins(registrySource) {
   return { pins, signatureFiles }
 }
 
+/** The two Codex pins of the installer build: that build stops when a descriptor's bytes differ from them. */
+export function readCodevalancheCodexPackagePins(packageSource) {
+  const version = /const CODEX_PACKAGE_VERSION = "([^"]+)"/u.exec(packageSource)?.[1]
+  const pair = /const CODEX_DESCRIPTOR_SHA256 = arch === "arm64"\s*\? "([a-f0-9]{64})"\s*: "([a-f0-9]{64})"/u.exec(packageSource)
+  if (!version || !pair) return new Map()
+  return new Map([["win32-arm64", pair[1]], ["win32-x64", pair[2]]]
+    .map(([platform, sha256]) => [`codex-cli-${version}-${platform}${DESCRIPTOR_SUFFIX}`, sha256]))
+}
+
 export function verifyCodevalancheRuntimePackSignatures(options = {}) {
   const packsDir = options.packsDir ? path.resolve(options.packsDir) : PACKS_DIR
   const errors = []
@@ -76,6 +87,13 @@ export function verifyCodevalancheRuntimePackSignatures(options = {}) {
   const publicKey = crypto.createPublicKey(readFileSync(PUBLIC_KEY, "utf8"))
   const pinSource = [REGISTRY, SOURCES].filter((file) => existsSync(file)).map((file) => readFileSync(file, "utf8")).join("\n")
   const { pins, signatureFiles } = readCodevalancheOnDemandPackPins(pinSource)
+
+  if (existsSync(CODEX_PACKAGE)) {
+    for (const [name, sha256] of readCodevalancheCodexPackagePins(readFileSync(CODEX_PACKAGE, "utf8"))) {
+      if (pins.has(name) && pins.get(name) !== sha256) errors.push(`runtime_pack_descriptor_pins_disagree:${name}`)
+      else pins.set(name, sha256)
+    }
+  }
 
   const descriptors = readdirSync(packsDir).filter((name) => name.endsWith(DESCRIPTOR_SUFFIX)).sort()
   if (descriptors.length === 0) errors.push("no_runtime_pack_descriptors")

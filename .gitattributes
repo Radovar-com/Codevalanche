@@ -24,6 +24,7 @@ desktop/runtime-packs/*.pem -text
 # git hands Windows a CRLF copy the generator never wrote, so the pin fails on a
 # fresh checkout (the same trap the runtime-pack digests hit above).
 public/codevalanche-favicon.svg -text
+public/brand/import/*.svg -text
 public/codevalanche-logo.svg text eol=lf
 public/codevalanche-logo-light.svg text eol=lf
 public/codevalanche-mark.svg text eol=lf

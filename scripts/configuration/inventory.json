@@ -67506,6 +67506,11 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/contracts/limit-readings.mjs",
+          "line": 18,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/contracts/wire-facts.mjs",
           "line": 22,
           "usage": "cod"
@@ -68131,7 +68136,7 @@
       "references": [
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 503,
+          "line": 505,
           "usage": "cod"
         },
         {
@@ -68807,7 +68812,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 539,
+          "line": 541,
           "usage": "cod"
         },
         {
@@ -68904,7 +68909,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 537,
+          "line": 539,
           "usage": "cod"
         },
         {
@@ -68967,12 +68972,12 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 541,
+          "line": 543,
           "usage": "cod"
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 547,
+          "line": 549,
           "usage": "cod"
         },
         {
@@ -69057,7 +69062,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 582,
+          "line": 584,
           "usage": "cod"
         },
         {
@@ -69325,7 +69330,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 594,
+          "line": 596,
           "usage": "cod"
         },
         {
@@ -69369,7 +69374,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 513,
+          "line": 515,
           "usage": "cod"
         },
         {
@@ -69457,7 +69462,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 566,
+          "line": 568,
           "usage": "cod"
         },
         {
@@ -69614,7 +69619,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 526,
+          "line": 528,
           "usage": "cod"
         },
         {
@@ -69710,7 +69715,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 607,
+          "line": 609,
           "usage": "cod"
         },
         {
@@ -70076,7 +70081,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 629,
+          "line": 631,
           "usage": "cod"
         },
         {
@@ -70232,7 +70237,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 511,
+          "line": 513,
           "usage": "cod"
         },
         {
@@ -70405,7 +70410,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 578,
+          "line": 580,
           "usage": "cod"
         },
         {
@@ -70447,7 +70452,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 850,
+          "line": 852,
           "usage": "cod"
         },
         {
@@ -70474,7 +70479,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 695,
+          "line": 697,
           "usage": "cod"
         },
         {
@@ -70610,7 +70615,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 550,
+          "line": 552,
           "usage": "cod"
         },
         {
@@ -70697,7 +70702,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 596,
+          "line": 598,
           "usage": "cod"
         },
         {
@@ -70806,7 +70811,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 562,
+          "line": 564,
           "usage": "cod"
         },
         {
@@ -70828,7 +70833,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 564,
+          "line": 566,
           "usage": "cod"
         },
         {
@@ -71106,7 +71111,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 820,
+          "line": 822,
           "usage": "cod"
         },
         {
@@ -71201,7 +71206,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 580,
+          "line": 582,
           "usage": "cod"
         },
         {
@@ -71305,7 +71310,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 868,
+          "line": 870,
           "usage": "cod"
         },
         {
@@ -71380,7 +71385,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 776,
+          "line": 778,
           "usage": "cod"
         },
         {
@@ -71674,7 +71679,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 798,
+          "line": 800,
           "usage": "cod"
         },
         {
@@ -71863,6 +71868,11 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/contracts/limit-readings.mjs",
+          "line": 18,
+          "usage": "cod"
+        },
+        {
           "file": "scripts/contracts/wire-facts.mjs",
           "line": 22,
           "usage": "cod"
@@ -71881,6 +71891,23 @@
           "file": "scripts/disciplina/garduri/contracte.json",
           "line": 2815,
           "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
+      "purpose": "Utilitar; vezi referințele și sursa"
+    },
+    {
+      "file": "scripts/contracts/limit-readings.mjs",
+      "references": [
+        {
+          "file": "scripts/contracts/check-agent-actions.mjs",
+          "line": 474,
+          "usage": "cod"
+        },
+        {
+          "file": "tests/contracts/limit-readings.test.mjs",
+          "line": 4,
+          "usage": "harness/test"
         }
       ],
       "status": "referințe găsite",
@@ -72285,7 +72312,7 @@
         },
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 633,
+          "line": 635,
           "usage": "cod"
         },
         {
@@ -72352,7 +72379,7 @@
       "references": [
         {
           "file": "scripts/contracts/check-agent-actions.mjs",
-          "line": 474,
+          "line": 476,
           "usage": "cod"
         },
         {
@@ -74388,6 +74415,16 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/contracts/limit-readings.mjs",
+          "line": 6,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/contracts/limit-readings.mjs",
+          "line": 19,
+          "usage": "cod"
+        },
+        {
           "file": "tests/contracts/wire-facts.test.mjs",
           "line": 3,
           "usage": "harness/test"
@@ -74777,6 +74814,11 @@
         {
           "file": "scripts/contracts/guard.mjs",
           "line": 7,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/contracts/limit-readings.mjs",
+          "line": 18,
           "usage": "cod"
         },
         {
@@ -77199,6 +77241,11 @@
     {
       "file": "scripts/disciplina/structura-rust.mjs",
       "references": [
+        {
+          "file": "scripts/contracts/limit-readings.mjs",
+          "line": 17,
+          "usage": "cod"
+        },
         {
           "file": "scripts/contracts/wire-facts.mjs",
           "line": 20,

@@ -1,7 +1,7 @@
 "use client"
 import { LoadingState, EmptyState, ErrorState } from "@/components/ui/screen-states"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ChevronDown, ChevronRight } from "@/components/ui/icons"
 
@@ -24,6 +24,10 @@ import {
   formatCodevalancheDesktopImportLastSync,
   formatCodevalancheDesktopImportRunOutcome,
   listCodevalancheDesktopImportHistoryRows,
+  readImportOverview,
+  readImportResponse,
+  archiveImport,
+  type ArchiveImportInput,
   normalizeCodevalancheDesktopImportAutosyncResponse,
   normalizeCodevalancheDesktopImportChatgptExportResponse,
   normalizeCodevalancheDesktopImportRunResponse,
@@ -65,6 +69,7 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
   const router = useRouter()
   const [sources, setSources] = useState<readonly CodevalancheDesktopImportSource[] | null>(null)
   const [status, setStatus] = useState<CodevalancheDesktopImportStatus | null>(null)
+  const [{ sources: partialSources, history: partialHistory }, setPartial] = useState({ sources: false, history: false })
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<CodevalancheSettingsTranslationKey | null>(null)
   const [actionError, setActionError] = useState<CodevalancheSettingsTranslationKey | null>(null)
@@ -76,11 +81,17 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
   const [chatgptResult, setChatgptOutcome] = useState<ImportResult | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
 
+  const statusRead = useRef(0)
+  const sourcesRead = useRef(0)
   const loadStatus = useCallback(async (): Promise<CodevalancheSettingsTranslationKey | null> => {
+    const request = ++statusRead.current
     try {
       const response = await requestCodevalancheRoute(CODEVALANCHE_DESKTOP_IMPORT_STATUS_ENDPOINT, { cache: "no-store" })
-      const normalized = normalizeCodevalancheDesktopImportStatusPayload(await response.json())
-      if (!normalized.ok) return "settings.import.codevalancheCouldNotReadTheImportStatus"
+      const snapshot = await readImportOverview(response, "ImportStatus")
+      if (request !== statusRead.current) return null
+      const normalized = normalizeCodevalancheDesktopImportStatusPayload(snapshot?.data)
+      if (!snapshot || !normalized.ok) return "settings.import.codevalancheCouldNotReadTheImportStatus"
+      setPartial(partial => ({ ...partial, history: !snapshot.complete }))
       setStatus(normalized.status)
       return null
     } catch {
@@ -89,10 +100,14 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
   }, [])
 
   const loadSources = useCallback(async (): Promise<CodevalancheSettingsTranslationKey | null> => {
+    const request = ++sourcesRead.current
     try {
       const response = await requestCodevalancheRoute(CODEVALANCHE_DESKTOP_IMPORT_SOURCES_ENDPOINT, { cache: "no-store" })
-      const normalized = normalizeCodevalancheDesktopImportSourcesPayload(await response.json())
-      if (!normalized.ok) return "settings.import.codevalancheCouldNotReadWhichAppsCanBe"
+      const snapshot = await readImportOverview(response, "ImportSources")
+      if (request !== sourcesRead.current) return null
+      const normalized = normalizeCodevalancheDesktopImportSourcesPayload(snapshot?.data)
+      if (!snapshot || !normalized.ok) return "settings.import.codevalancheCouldNotReadWhichAppsCanBe"
+      setPartial(partial => ({ ...partial, sources: !snapshot.complete }))
       setSources(normalized.sources)
       return null
     } catch {
@@ -111,6 +126,8 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
     })()
     return () => {
       active = false
+      statusRead.current++
+      sourcesRead.current++
     }
   }, [loadSources, loadStatus, retryKey])
 
@@ -157,20 +174,21 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
   })
 
   async function handleAutosyncChange(enabled: boolean) {
-    if (disabled || autosyncBusy || !status) return
+    if (disabled || autosyncBusy || !status || partialHistory) return
     const previous = status
     // Optimistic: flip immediately, roll back if the server refuses.
+    statusRead.current++
     setStatus({ ...status, autosyncEnabled: enabled })
     setAutosyncBusy(true)
     setActionError(null)
     try {
       const response = await requestCodevalancheRoute(CODEVALANCHE_DESKTOP_IMPORT_AUTOSYNC_ENDPOINT, {
-        method: "POST",
+        method: archiveImport.ImportAutosync.method,
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ enabled }),
+        body: JSON.stringify({ enabled } satisfies ArchiveImportInput["ImportAutosync"]),
         cache: "no-store",
       })
-      const normalized = normalizeCodevalancheDesktopImportAutosyncResponse(await response.json())
+      const normalized = normalizeCodevalancheDesktopImportAutosyncResponse(await readImportResponse(response, "ImportAutosync"), enabled)
       if (!normalized.ok) {
         setStatus(previous)
         setActionError("settings.import.codevalancheCouldNotUpdateBackgroundSync")
@@ -196,14 +214,14 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
   }
 
   async function checkManualHistory(sourceId: string) {
-    if (disabled || runningSourceId !== null) return
+    if (disabled || partialSources || runningSourceId !== null) return
     setRunningSourceId(sourceId)
     setActionError(null)
     setRunOutcomes(({ [sourceId]: _previous, ...rest }) => rest)
     try {
       const endpoint = sourceId === "t3-code" ? CODEVALANCHE_DESKTOP_IMPORT_T3_PREVIEW_ENDPOINT : CODEVALANCHE_DESKTOP_IMPORT_ZCODE_PREVIEW_ENDPOINT
       const response = await requestCodevalancheRoute(endpoint, { cache: "no-store" })
-      const normalized = normalizeCodevalancheDesktopImportSourcesPayload(await response.json())
+      const normalized = normalizeCodevalancheDesktopImportSourcesPayload(await readImportResponse(response, "ImportSources"))
       const preview = normalized.ok && normalized.sources.find(source => source.sourceId === sourceId)
       if (!preview) {
         setActionError("settings.import.codevalancheCouldNotReadWhichAppsCanBe")
@@ -219,20 +237,20 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
   }
 
   async function handleRunImport(sourceId: string | null) {
-    if (disabled || runningSourceId !== null) return
+    if (disabled || partialSources || runningSourceId !== null) return
     setRunningSourceId(sourceId ?? ALL_SOURCES_RUNNING)
     setActionError(null)
     try {
       const response = await requestCodevalancheRoute(CODEVALANCHE_DESKTOP_IMPORT_RUN_ENDPOINT, {
-        method: "POST",
+        method: archiveImport.ImportRunPost.method,
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...(sourceId ? { sourceId } : includeZcode ? { includeZcode } : {}),
           ...(!sourceId || sourceId === "t3-code" ? { t3Preview } : {}),
-        }),
+        } satisfies ArchiveImportInput["ImportRunPost"]),
         cache: "no-store",
       })
-      const normalized = normalizeCodevalancheDesktopImportRunResponse(await response.json())
+      const normalized = normalizeCodevalancheDesktopImportRunResponse(await readImportResponse(response, "ImportRunPost"), sourceId)
       if (t3Preview && (!sourceId || sourceId === "t3-code")) {
         setSources(current => current?.map(source => source.sourceId === "t3-code"
           ? { ...source, t3Preview: undefined, available: false, conversationCount: 0, unavailableReason: "shared-profile" }
@@ -267,12 +285,12 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
     setChatgptOutcome(null)
     try {
       const response = await requestCodevalancheRoute(CODEVALANCHE_DESKTOP_IMPORT_CHATGPT_EXPORT_ENDPOINT, {
-        method: "POST",
+        method: archiveImport.ImportFile.method,
         headers: { "content-type": "application/json" },
         body: JSON.stringify(request.body),
         cache: "no-store",
       })
-      const normalized = normalizeCodevalancheDesktopImportChatgptExportResponse(await response.json())
+      const normalized = normalizeCodevalancheDesktopImportChatgptExportResponse(await readImportResponse(response, "ImportFile"))
       if (!normalized.ok) {
         setChatgptOutcome("settings.import.theChatgptExportCouldNotBeImported")
         return
@@ -329,7 +347,7 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
               </div>
               <Switch
                 checked={status?.autosyncEnabled === true}
-                disabled={disabled || autosyncBusy || status === null}
+                disabled={disabled || autosyncBusy || status === null || partialHistory}
                 aria-label={settingsT("settings.common.keepImportsInSync")}
                 onCheckedChange={(enabled) => void handleAutosyncChange(enabled)}
               />
@@ -337,7 +355,7 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
             {status?.autosyncEnabled && status.syncHealth?.healthy === false ? (
               <div className="flex items-center justify-between gap-4 border-t border-[var(--cv-border-subtle)] px-4 py-3" role="status" data-testid="codevalanche-import-sync-health">
                 <p className={SETTINGS_ROW_DESCRIPTION_CLASS}>{settingsT("settings.import.syncInterrupted")}</p>
-                <Button type="button" variant="outline" size="sm" disabled={disabled || autosyncBusy} data-testid="codevalanche-import-sync-retry" onClick={() => handleAutosyncChange(true)}>
+                <Button type="button" variant="outline" size="sm" disabled={disabled || autosyncBusy || partialHistory} data-testid="codevalanche-import-sync-retry" onClick={() => handleAutosyncChange(true)}>
                   {settingsT("settings.import.retrySync")}
                 </Button>
               </div>
@@ -347,7 +365,7 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
           <section className={SETTINGS_GROUP_CLASS}>
             <div className="flex items-center justify-between gap-4">
               <h3 className={SETTINGS_GROUP_TITLE_CLASS}>{settingsT("settings.import.detectedApps")}</h3>
-              {importableCount > 0 && <Button
+              {!partialSources && importableCount > 0 && <Button
                 type="button"
                 disabled={disabled || runningSourceId !== null}
                 onClick={() => void handleRunImport(null)}
@@ -356,8 +374,11 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
               </Button>}
             </div>
 
+            {(partialSources || (scanningCards.length === 0 && loadError)) && (
+              <ErrorState message={settingsT("settings.import.detectedAppsCouldNotBeListed")} retryLabel={settingsT("common.retry")} onRetry={() => setRetryKey(key => key + 1)} />
+            )}
             {scanningCards.length === 0 ? (
-              loadError ? <ErrorState message={settingsT("settings.import.detectedAppsCouldNotBeListed")} retryLabel={settingsT("common.retry")} onRetry={() => setRetryKey(key => key + 1)} /> : <EmptyState message={settingsT("settings.import.noImportableAppsWereFoundOnThisPc")} actionLabel={settingsT("common.refresh")} onAction={() => setRetryKey(key => key + 1)} />
+              !loadError && !partialSources && <EmptyState message={settingsT("settings.import.noImportableAppsWereFoundOnThisPc")} actionLabel={settingsT("common.refresh")} onAction={() => setRetryKey(key => key + 1)} />
             ) : sourceRows.length > 0 && (
               <ul aria-label={settingsT("settings.import.detectedApps")} className={SETTINGS_CARD_CLASS + " divide-y divide-[var(--cv-border-subtle)]"}>
                 {sourceRows.map(card => (
@@ -365,7 +386,7 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
                     <CodevalancheDesktopImportSourceCard card={card}
                       busy={runningSourceId === card.sourceId || (card.canImport && runningSourceId === ALL_SOURCES_RUNNING)}
                       outcome={displayResult(runOutcomes[card.sourceId])}
-                      disabled={disabled || runningSourceId !== null}
+                      disabled={disabled || partialSources || runningSourceId !== null}
                       onImport={() => card.canCheck ? void checkManualHistory(card.sourceId) : void handleRunImport(card.sourceId)} />
                   </li>
                 ))}
@@ -453,6 +474,9 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
                   {historyRows.length > 0 ? `(${historyRows.length})` : ""}
                 </span>
               </Button>
+              {partialHistory && (
+                <ErrorState message={settingsT("settings.import.codevalancheCouldNotReadTheImportStatus")} retryLabel={settingsT("common.retry")} onRetry={() => setRetryKey(key => key + 1)} />
+              )}
               {historyOpen ? (
                 status === null ? (
                   <ErrorState message={settingsT("settings.import.codevalancheCouldNotReadTheImportStatus")} retryLabel={settingsT("common.retry")} onRetry={() => setRetryKey(key => key + 1)} />

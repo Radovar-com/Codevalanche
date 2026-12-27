@@ -2379,17 +2379,6 @@
       "ms": 314,
       "escapes": []
     },
-    "tests/chat/codevalanche-conversation-turn-ledger-hash-domain-rename.test.mts": {
-      "verdict": "clean",
-      "hash": "876ee151d73466a1e2a155b09be7aee9",
-      "testsRun": 6,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 877,
-      "escapes": []
-    },
     "tests/limits/codevalanche-cost-surface-removal.test.mts": {
       "verdict": "clean",
       "hash": "c57017a7cbcc28c8344f68cdd67eac51",
@@ -3661,28 +3650,6 @@
       "ms": 378,
       "escapes": []
     },
-    "tests/plugins/codevalanche-desktop-connector-cancel-settlement-regression.test.mts": {
-      "verdict": "clean",
-      "hash": "919ba1cfb4caaf4397db26d7e0eb2695",
-      "testsRun": 4,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 428,
-      "escapes": []
-    },
-    "tests/agents/codevalanche-desktop-connector-launch-injection.test.mts": {
-      "verdict": "clean",
-      "hash": "589bef6aa95ea0d0295af4171652fc53",
-      "testsRun": 10,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 1141,
-      "escapes": []
-    },
     "tests/shared/codevalanche-desktop-connector-loopback-retirement-regression.test.mts": {
       "verdict": "clean",
       "hash": "d0e70c97b200b123c57bcd969bed5689",
@@ -3692,17 +3659,6 @@
       "platform": "win32",
       "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
       "ms": 3753,
-      "escapes": []
-    },
-    "tests/contracts/codevalanche-desktop-connector-oauth-contract.test.mts": {
-      "verdict": "clean",
-      "hash": "98043756226bb16991e932aad0235c72",
-      "testsRun": 14,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 5176,
       "escapes": []
     },
     "tests/shared/codevalanche-desktop-connector-refresh-429-regression.test.mts": {
@@ -8699,17 +8655,6 @@
       "ms": 2202,
       "escapes": []
     },
-    "tests/agents/codevalanche-recovery-restore-route.test.mts": {
-      "verdict": "clean",
-      "hash": "6ace152e4ea34d8e1252cc763a4948c3",
-      "testsRun": 14,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 441,
-      "escapes": []
-    },
     "tests/agents/codevalanche-recovery-run-pointer-carry.test.mts": {
       "verdict": "clean",
       "hash": "f566d4d0568118f9e89bc07336f5fca8",
@@ -8719,17 +8664,6 @@
       "platform": "win32",
       "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
       "ms": 848,
-      "escapes": []
-    },
-    "tests/agents/codevalanche-recovery-runtime-adapters.test.mts": {
-      "verdict": "clean",
-      "hash": "2543dcde3516c1e062b090c913505d84",
-      "testsRun": 23,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 1111,
       "escapes": []
     },
     "tests/agents/codevalanche-recovery-session-snapshot-store.test.mts": {
@@ -8743,17 +8677,6 @@
       "ms": 320,
       "escapes": []
     },
-    "tests/agents/codevalanche-recovery-stale-restore-degrades.test.mts": {
-      "verdict": "clean",
-      "hash": "dde6163387fde917dba1f137e762c39c",
-      "testsRun": 6,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 469,
-      "escapes": []
-    },
     "tests/agents/codevalanche-recovery-state-machine.test.mts": {
       "verdict": "clean",
       "hash": "b5c2191ceb54aef71392b13ed2e470ad",
@@ -8764,20 +8687,6 @@
       "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
       "ms": 5550,
       "escapes": []
-    },
-    "tests/codevalanche-recovery-stop-verification.test.mts": {
-      "verdict": "leak",
-      "hash": "58fa841f4d2e2e308c194125be96d7bf",
-      "testsRun": 24,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 14499,
-      "escapes": [
-        "USERPROFILE:AppData",
-        "USERPROFILE:AppData/Roaming"
-      ]
     },
     "tests/agents/codevalanche-recovery-view-model.test.mts": {
       "verdict": "clean",
@@ -10012,17 +9921,6 @@
       "platform": "win32",
       "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
       "ms": 7572,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-studio-conversation-page-spine-memo.test.mts": {
-      "verdict": "clean",
-      "hash": "befaba9eb9e8b894f137155e373572fa",
-      "testsRun": 11,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 52103,
       "escapes": []
     },
     "tests/chat/codevalanche-studio-conversation-panes.test.mts": {
@@ -11442,17 +11340,6 @@
       "platform": "win32",
       "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
       "ms": 490,
-      "escapes": []
-    },
-    "tests/codevalanche-studio-run-one-canonical-turn-copy.test.mts": {
-      "verdict": "clean",
-      "hash": "0af2314e115f6fbf297e69c694ab17d4",
-      "testsRun": 2,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 1339,
       "escapes": []
     },
     "tests/agents/codevalanche-studio-run-queue-settlement.test.mts": {
@@ -13103,20 +12990,6 @@
       "ms": 326,
       "escapes": []
     },
-    "tests/chat/codevalanche-workspace-agent-conversation-coordination.test.mts": {
-      "verdict": "leak",
-      "hash": "bda71b4ee52a89eff97522af99a1c6f9",
-      "testsRun": 17,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 11017,
-      "escapes": [
-        "USERPROFILE:AppData",
-        "USERPROFILE:AppData/Roaming"
-      ]
-    },
     "tests/agents/codevalanche-workspace-agent-loop-driver-hardening.test.mts": {
       "verdict": "leak",
       "hash": "a6113da290afb56d243313c4c42c42c3",
@@ -13688,127 +13561,6 @@
       "ms": 887,
       "escapes": []
     },
-    "tests/codevalanche-workspace-conversation-canonical-projection.test.mts": {
-      "verdict": "clean",
-      "hash": "d111762d52e308b3a3e4e8ca9f16d4a0",
-      "testsRun": 1,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 1238,
-      "escapes": []
-    },
-    "tests/codevalanche-workspace-conversation-content-projection.test.mts": {
-      "verdict": "clean",
-      "hash": "6e9cb82219a4db8b6d547a2f6b85899d",
-      "testsRun": 7,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 652,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-message-history-owner.test.mts": {
-      "verdict": "clean",
-      "hash": "4393f189dbed05e6f5d0a7c9801cfe9b",
-      "testsRun": 4,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 26658,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-message-store-checkpoint.test.mts": {
-      "verdict": "clean",
-      "hash": "a11c26065ffca1f094387d6bafad46a9",
-      "testsRun": 10,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 67705,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-message-store-concurrency.test.mts": {
-      "verdict": "clean",
-      "hash": "0769e41d472f3678c9b66571e007d2dc",
-      "testsRun": 4,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 29308,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-message-store-growth.test.mts": {
-      "verdict": "clean",
-      "hash": "635d851a9634b1f6693f37fbe9e95141",
-      "testsRun": 3,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 46351,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-message-store-integrity.test.mts": {
-      "verdict": "clean",
-      "hash": "54c9e36c18c75c90d2cce07089665cad",
-      "testsRun": 3,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 1911,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-message-store-migration.test.mts": {
-      "verdict": "clean",
-      "hash": "1d25bd7a2f497aa25fef51be20a8489f",
-      "testsRun": 9,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 6949,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-message-store-semantics.test.mts": {
-      "verdict": "clean",
-      "hash": "233dc49abf3437b3609252345606b1cb",
-      "testsRun": 8,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 67675,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-search-history.test.mts": {
-      "verdict": "clean",
-      "hash": "e04f2447f3a349cfbacf86b8c6f7551b",
-      "testsRun": 2,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 11109,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-terminal-message-wins.test.mts": {
-      "verdict": "clean",
-      "hash": "762261d37b920aaa9608c4ac6406b358",
-      "testsRun": 6,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 2561,
-      "escapes": []
-    },
     "tests/codevalanche-workspace-conversation-turn-ledger-integration.test.mts": {
       "verdict": "clean",
       "hash": "eda3cf3edbeea5d78251a27b9ea8adf2",
@@ -13818,28 +13570,6 @@
       "platform": "win32",
       "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
       "ms": 2000,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-turn-ledger-lease-fail-closed.test.mts": {
-      "verdict": "clean",
-      "hash": "9c6aced54016436018710cc8d7efaf79",
-      "testsRun": 3,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 462,
-      "escapes": []
-    },
-    "tests/chat/codevalanche-workspace-conversation-turn-ledger.test.mts": {
-      "verdict": "clean",
-      "hash": "7bdb624b0aba53308a77ff42dd87bd8d",
-      "testsRun": 12,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 1315,
       "escapes": []
     },
     "tests/shared/codevalanche-workspace-credential-path-parity.test.mts": {

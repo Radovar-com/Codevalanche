@@ -1,3 +1,4 @@
+import { workspaceRouteTargets, workspaceContractTargets } from "../../generated/contracts/workspace-routes/workspace-tree-limits.ts"
 import { flattenCodevalancheWorkspaceTree, getCodevalancheWorkspaceProjectFileKind } from "./workspaceProjectIntelligence.ts"
 import { getCodevalancheWorkspace, getCodevalancheWorkspaceTree, readCodevalancheWorkspaceFile } from "./workspaceStore.ts"
 import type { CodevalancheWorkspaceTemplateId } from "./workspaceTypes.ts"
@@ -60,8 +61,8 @@ export async function buildWorkspaceIntakeReport(workspaceId: string, knownTree?
     generationPlan: {
       objective: `Build ${workspace.name} according to the user's request and the current project source.`,
       templateDirection: "General-purpose codebase; choose the stack and structure from the task and existing files.",
-      primaryRouteTargets: routeFiles.slice(0, 8),
-      expectedContractTargets: contractFiles.slice(0, 8),
+      primaryRouteTargets: routeFiles.slice(0, workspaceRouteTargets),
+      expectedContractTargets: contractFiles.slice(0, workspaceContractTargets),
       acceptanceCriteria: [
         "Source changes are inspectable and reviewable.",
         "Local imports resolve and safety checks pass.",

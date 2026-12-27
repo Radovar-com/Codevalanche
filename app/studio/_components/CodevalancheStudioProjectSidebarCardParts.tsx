@@ -40,7 +40,7 @@ export const projectSidebarStatusLabel = (status: ProjectSidebarStatus) => t(STA
 export function CodevalancheStudioProjectSidebarStatusSlot(input: {
   title: string
   facts: CodevalancheStudioProjectCardFacts
-  model?: { provider: CodevalancheProviderDriverId | null; label: string } | null
+  model?: { provider: CodevalancheProviderDriverId | null; agentId?: string | null; label: string } | null
   signal: SidebarCardSignal | null
   ultra?: boolean
 }) {
@@ -54,7 +54,7 @@ export function CodevalancheStudioProjectSidebarStatusSlot(input: {
   return <SimpleTooltip label={hasMark ? modelTip : null} suppressed={select?.active}>
     <span className="cv-sbc-slot" data-status={status} data-selecting={select?.active ? "" : undefined} data-selectable={select ? "" : undefined}>
       {hasMark && model ? <span className="cv-sbc-mdl-icon" data-testid="sidebar-card-model" aria-label={modelTip} role="img">
-        <ProviderIcon provider={model.provider} data-testid="codevalanche-conversation-agent-icon" />
+        <ProviderIcon provider={model.provider} agentId={model.agentId} data-testid="codevalanche-conversation-agent-icon" />
       </span> : null}
       <CodevalancheStudioProjectSidebarStatusIcon status={status} request={request} badge={hasMark} />
       {select ? <Checkbox className="cv-sbc-check" data-testid="sidebar-card-select" checked={select.checked}

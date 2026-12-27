@@ -19,5 +19,5 @@ export type { CodevalancheDesktopComposerSettings, CodevalancheNotificationSetti
 export { createDefaultCodevalancheDesktopPowerSettings } from "./powerAndComputerUseSettings.ts"
 export { describeCodevalancheProviderReadiness } from "./providerReadinessCopy.ts"
 export type { CodevalancheDesktopProviderSettingsWarning } from "./providerSettings.ts"
-export { CODEVALANCHE_DESKTOP_TERMINAL_CURSOR_STYLES, CODEVALANCHE_DESKTOP_TERMINAL_SCROLLBACK_LINES } from "./terminalAndSourceControlSettings.ts"
+export { CODEVALANCHE_DESKTOP_TERMINAL_CURSOR_STYLES, CODEVALANCHE_DESKTOP_TERMINAL_SCROLLBACK_LINES, normalizeCodevalancheDesktopGitSettings } from "./terminalAndSourceControlSettings.ts"
 export type { CodevalancheDesktopTerminalCursorStyle, CodevalancheDesktopTerminalDisplaySettings, CodevalancheDesktopTerminalScrollbackLines } from "./terminalAndSourceControlSettings.ts"

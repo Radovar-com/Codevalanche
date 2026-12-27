@@ -1,3 +1,8 @@
+import { gitReadMethod, gitViews, readPrItem, readPrPage, readPrReceipt, readPrSuggestionReply, readPrTemplateReply, readPrWatch } from "../../lib/generated/contracts/workspace-routes/git-reads.ts"
+import { readGitReviewBranches } from "../../lib/codevalanche/workspace/git/readGitActivity.ts"
+import { readEffectiveGitSettings } from "../../lib/codevalanche/workspace/git/readGitPreferences.ts"
+import { readGitReview } from "../../lib/codevalanche/workspace/git/readGitStatus.ts"
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import "../_helpers/repair-r09/L2/_loader/register.mts"
 import "../helpers/codevalancheLocalizationTestBundles.mts"
 import assert from "node:assert/strict"
@@ -11,18 +16,27 @@ import * as model from "../../app/studio/_components/codevalancheStudioGitPullRe
 import { codevalanchePullRequestCheckBucket, summarizeCodevalanchePullRequestChecks, type CodevalanchePullRequestCheck } from "../../lib/codevalanche/workspace/git/prReadModel.ts"
 import { requestCodevalancheWorkspace } from "../../app/studio/_components/codevalancheStudioWorkspaceRequest.ts"
 import { canMergeCodevalancheStudioPullRequest } from "../../app/studio/_components/codevalancheStudioPullRequestActionsModel.ts"
-import { deliverPullRequestFixToConversation } from "../../app/studio/_components/codevalancheStudioPullRequestFixDelivery.ts"
+import { clearPendingPullRequestFixes, deliverPullRequestFixToConversation, enqueuePendingPullRequestFix, peekPendingPullRequestFix } from "../../app/studio/_components/codevalancheStudioPullRequestFixDelivery.ts"
 import { buildShortPullRequestFormDefaults } from "../../app/studio/_components/codevalancheStudioPullRequestFormDefaults.ts"
 import { subscribeToCodevalancheWake } from "../../lib/ui/codevalancheWakeSignal.ts"
 import { describeCodevalancheStudioPullRequestWatch } from "../../app/studio/_components/codevalancheStudioPullRequestWatch.ts"
 import { prefillCodevalancheStudioPullRequestTitle } from "../../app/studio/_components/codevalancheStudioPullRequestTitlePrefill.ts"
-import { codevalancheStudioIgnoredFilesNotice } from "../../app/studio/_components/codevalancheStudioActivityGitModel.ts"
+import { buildCodevalancheStudioActivityPullRequestFixPrompt, codevalancheStudioIgnoredFilesNotice } from "../../app/studio/_components/codevalancheStudioActivityGitModel.ts"
 import { pullRequestFormLeft } from "../../app/studio/_components/useCodevalancheStudioKeptGitText.ts"
 
 const PANEL = "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx"
+const ERRORS = "app/studio/_components/codevalancheStudioPullRequestError.ts"
 const RAW = "fatal: failed /Users/Private/pr.txt token=sk-private-pr-secret\n at GitHub.request (provider.js:12:4)"
-const detail = { number: 17, title: "Fix", state: "open", headRefName: "feature", baseRefName: "main", mergeability: "mergeable", checks: { rollup: "passing", checks: [] } }
-const summary = { ...detail, authorLogin: "fixture", draft: false, url: "https://example.invalid/pull/17" }
+const summary = { number: 17, title: "Fix", state: "open", headRefName: "feature", baseRefName: "main",
+  authorLogin: "fixture", draft: false, url: "https://example.invalid/pull/17", createdAtIso: "", updatedAtIso: "", labels: [] } as const
+const detail = { ...summary, mergeability: "mergeable", reviewDecision: "none", body: "", baseSha: "a".repeat(40),
+  headSha: "b".repeat(40), additions: 1, deletions: 1, changedFiles: 1, commitCount: 1, checks: rollup(["success"]) } as const
+const receipt = {
+  receiptVersion: 1, branch: { name: "feature" },
+  authority: { scope: "workspace.edit", approved: true, workspaceId: "workspace", tenantId: "tenant", userId: "user",
+    requestId: "request", reviewed: { statusToken: "review", stagedDigest: "staged" } },
+  rollback: { status: "not_needed", localRestoration: "none", remoteDisposition: "none", errors: [] },
+}
 const watch = (overrides = {}) => ({ active: false, lastTickAt: null, lastPlan: null, pendingFix: null, conversationId: null, merged: null, lastError: null, ...overrides })
 const textOf = (tree: any): string => typeof tree === "string" || typeof tree === "number" ? String(tree)
   : Array.isArray(tree) ? tree.map(textOf).join(" ") : tree?.props ? textOf([tree.props.message, tree.props.children]) : ""
@@ -33,7 +47,7 @@ const safe = (text: string, code?: string) => {
   assert.match(text, code ? new RegExp(code, "u") : /CV-PR-/u)
 }
 
-async function fixture(reply: (url: string, init?: RequestInit) => Response | Promise<Response> | null, options: { watch?: unknown; locale?: string } = {}) {
+async function fixture(reply: (url: string, init?: RequestInit) => Response | Promise<Response> | null, options: { watch?: unknown; locale?: string; conversationId?: string } = {}) {
   const globals = globalThis as { window?: unknown; fetch: typeof fetch }
   const previousWindow = globals.window, previousFetch = globals.fetch
   const ticks: (() => Promise<void>)[] = [], posts: string[] = []
@@ -41,6 +55,9 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
   globals.fetch = (async (url: string, init?: RequestInit) => {
     const override = await reply(String(url), init)
     if (override) return override
+    if (String(url).includes("view=changes")) return Response.json({ ok: true, changes: {
+      statusToken: "review", staged: [{ path: "file.ts" }], unstaged: [], untracked: [],
+    } })
     if (String(url).includes("view=template")) return Response.json({ ok: true, template: null, body: "", canGenerate: false })
     if (String(url).includes("view=settings")) return Response.json({ settings: { effective: { watchAndFixPullRequests: true } } })
     if (String(url).includes("?state=open")) return Response.json({ ok: true, pullRequests: [summary] })
@@ -61,10 +78,17 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
   let typed: unknown
   const keptText = { get text() { return typed }, keep: (next: (current: unknown) => unknown) => { typed = next(typed) },
     sending: false, track: (request: Promise<unknown>) => request }
+  // The error wording has its own file; it is read with the same words as the panel.
+  const errorWords = (name: string) => (new HookFixture().load(ERRORS, [name, ...["PR_ERROR_KEYS", "describeCodevalancheStudioPrError"].filter(other => other !== name)],
+    { codevalancheStudioIgnoredFilesNotice, studioT: translator.t.bind(translator) }) as unknown as { component: unknown }).component
   const h = new HookFixture().load(PANEL, [BODY, ...declarations.filter(name => name !== BODY)], {
-    ...model, codevalancheStudioIgnoredFilesNotice, describeCodevalancheStudioPullRequestWatch, studioT: translator.t.bind(translator), useRouter: () => ({ push() {} }),
+    readGitReview, readGitReviewBranches, readEffectiveGitSettings, gitViews, gitReadMethod, readPrPage, readPrItem, readPrWatch, readPrReceipt, readPrTemplateReply, readPrSuggestionReply,
+    PR_TITLE_UTF16, PR_BODY_UTF16,
+    ...model, describeCodevalancheStudioPrError: errorWords("describeCodevalancheStudioPrError"), createCodevalancheStudioPrError: errorWords("createCodevalancheStudioPrError"),
+    describeCodevalancheStudioPullRequestWatch, studioT: translator.t.bind(translator), useRouter: () => ({ push() {} }),
+    PR_TITLE_UTF16, PR_BODY_UTF16,
     Input: "input", Button: "button", LoadingState: "LoadingState", EmptyState: "EmptyState", ErrorState: "ErrorState", Textarea: "textarea", Select: "select", SelectContent: "options", SelectItem: "option", SelectTrigger: "trigger", SelectValue: "value",
-    buildCodevalancheStudioActivityPullRequestFixPrompt: () => "fix", buildStudioConversationHref: () => "/studio",
+    buildCodevalancheStudioActivityPullRequestFixPrompt, buildStudioConversationHref: () => "/studio",
     CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT: "fix", CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT: "watch-fix",
     formatCodevalancheStudioClockTime: () => "now",
     // SOL-24n 0010: project PR URLs carry the open agent conversation (none here).
@@ -83,7 +107,7 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
     readCodevalancheStudioPullRequestListResponse: (workspaceId: string) => fetch(`/api/codevalanche/workspaces/${encodeURIComponent(workspaceId)}/pull-requests?state=open`, { method: "GET", cache: "no-store" }),
     CodevalancheStudioPullRequestDiffStatsSummary: () => null,
     // Merge and line-comment controls moved to their own file; their messages are not this suite's subject.
-    CodevalancheStudioPullRequestLineComment: () => null, CodevalancheStudioPullRequestMergeAction: () => null,
+    CodevalancheStudioPullRequestLineComment: () => null, CodevalancheStudioPullRequestMergeAction: "CodevalancheStudioPullRequestMergeAction",
     CodevalancheStudioPullRequestReviewActions: () => null, CodevalancheStudioPullRequestCreatingStatus: () => null, CodevalancheStudioPullRequestFixRequestedStatus: () => null,
     // Pure helpers and ports the panel imports since 1.1.x, run for real.
     canMergeCodevalancheStudioPullRequest, deliverPullRequestFixToConversation, buildShortPullRequestFormDefaults, subscribeToCodevalancheWake,
@@ -91,7 +115,7 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
     requestCodevalancheRoute: (path: string, init?: RequestInit) => fetch(path, init),
     CODEVALANCHE_PR_DIFF_STATS_CLIENT_READ_BUDGET_MS: 35_000,
   })
-  h.render({ workspaceId: "workspace", conversationId: "thread" }); await settle(); h.render()
+  h.render({ workspaceId: "workspace", conversationId: options.conversationId ?? "thread" }); await settle(); h.render()
   return { h, posts, ticks, async settle() { await settle(); h.render() },
     async open() {
       const row = byId(h, "git-pull-request-17")
@@ -100,6 +124,137 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
     },
     cleanup() { h.unmount(); globals.fetch = previousFetch; globals.window = previousWindow },
   }
+}
+
+for (const conversationId of ["", "thread"]) {
+  test("Fix stays available when the target is " + (conversationId ? "already waiting" : "missing"), async () => {
+    const f = await fixture(url => url.endsWith("/pull-requests/17")
+      ? Response.json({ ok: true, pullRequest: { ...detail, mergeability: "conflicting" } }) : null, { conversationId })
+    try {
+      await f.open()
+      if (conversationId) enqueuePendingPullRequestFix({
+        workspaceId: "workspace", conversationId, pullRequestNumber: 16, prompt: "original", preserveDraft: true,
+      })
+      byId(f.h, "git-pull-request-ask-agent").props.onClick()
+      await f.settle()
+      assert.ok(textOf(byId(f.h, "git-pull-request-watch-error")).trim())
+      assert.ok(byId(f.h, "git-pull-request-ask-agent"))
+      if (conversationId) assert.equal(peekPendingPullRequestFix("workspace", conversationId)?.prompt, "original")
+    } finally { clearPendingPullRequestFixes(); f.cleanup() }
+  })
+}
+
+for (const stage of ["review", "save", "receipt"] as const) {
+  for (const refresh of ["a new head", "a new proposal", "unchanged details"]) {
+    test("watch proposal awaiting " + stage + " across " + refresh, async () => {
+      const changed = refresh !== "unchanged details"
+      const gate = Promise.withResolvers<boolean>()
+      const calls: string[] = [], pasted: string[] = []
+      let head = "a"
+      const status = (key: string, acknowledged = false) => watch({
+        active: true, conversationId: "thread",
+        pendingFix: { fixKey: key, prompt: "Fix " + key, acknowledgedAt: acknowledged ? "2026-01-01T00:00:00Z" : null },
+      })
+      const f = await fixture(async (url, init) => {
+        if (url.endsWith("/pull-requests/17")) return Response.json({ ok: true, pullRequest: {
+          ...detail, headSha: (refresh === "a new head" ? head : "a").repeat(40),
+        } })
+        if (!url.endsWith("/pull-requests/17/watch")) return null
+        if (init?.method !== "POST") return Response.json({ ok: true, watch: status(head) })
+        const { action, fixKey } = JSON.parse(String(init.body))
+        calls.push(action + ":" + fixKey)
+        const receipt = action === "acknowledge_fix"
+        if (stage === (receipt ? "receipt" : "review")) await gate.promise
+        return Response.json({ ok: true, watch: status(fixKey, receipt) })
+      })
+      try {
+        await f.open()
+        window.dispatchEvent = event => {
+          const paste = (event as CustomEvent).detail
+          pasted.push(paste.prompt)
+          Object.assign(paste, { outcome: "accepted", saved: stage === "save" ? gate.promise : Promise.resolve(true) })
+          return true
+        }
+        const take = () => byId(f.h, "git-pull-request-watch-open-conversation").props.onClick()
+        take()
+        await f.settle()
+        assert.deepEqual(calls, stage === "receipt" ? ["review_fix:a", "acknowledge_fix:a"] : ["review_fix:a"])
+        if (changed) head = "b"
+        await find(f.h.tree, node => typeof node.props.onRefreshDetail === "function").props.onRefreshDetail()
+        await f.settle()
+        await f.settle()
+        gate.resolve(true)
+        await f.settle()
+        assert.deepEqual(pasted, changed && stage === "review" ? [] : ["Fix a"])
+        assert.deepEqual(calls, changed && stage !== "receipt" ? ["review_fix:a"] : ["review_fix:a", "acknowledge_fix:a"])
+        if (changed) {
+          take()
+          await f.settle()
+          assert.deepEqual(calls.slice(-2), ["review_fix:b", "acknowledge_fix:b"])
+        }
+      } finally { gate.resolve(true); f.cleanup() }
+    })
+  }
+}
+
+for (const state of ["accepted", "failed", "stopped"] as const) {
+  test("the Fix panel follows the submitted revision and receipt: " + state, async () => {
+    let headSha = "b".repeat(40)
+    const f = await fixture(url => url.endsWith("/pull-requests/17")
+      ? Response.json({ ok: true, pullRequest: { ...detail, headSha, mergeability: "conflicting" } }) : null)
+    try {
+      await f.open()
+      const receipt = Promise.withResolvers<string>()
+      window.dispatchEvent = event => {
+        Object.assign((event as CustomEvent).detail, { outcome: "accepted", submission: receipt.promise })
+        return true
+      }
+      const button = () => byId(f.h, "git-pull-request-ask-agent")
+      button().props.onClick()
+      await f.settle()
+      assert.equal(button().props.disabled, true)
+      receipt.resolve(state)
+      await f.settle()
+      if (state === "accepted") {
+        assert.ok(!nodes(f.h.tree).some(node => node.props["data-testid"] === "git-pull-request-ask-agent"))
+        headSha = "c".repeat(40)
+        await find(f.h.tree, node => typeof node.props.onRefreshDetail === "function").props.onRefreshDetail()
+        await f.settle()
+      }
+      assert.equal(button().props.disabled, false)
+      const banners = nodes(byId(f.h, "git-pull-request-detail")).filter(node => node.type === "Banner" && node.props.tone === "danger")
+      assert.equal(banners.length, state === "failed" ? 1 : 0)
+    } finally { clearPendingPullRequestFixes(); f.cleanup() }
+  })
+}
+
+for (const timing of ["before", "after"]) {
+  test("a new review comment " + timing + " submission confirmation needs its own Fix", async () => {
+    let reviewComments: unknown[] = []
+    const f = await fixture(url => url.endsWith("/pull-requests/17")
+      ? Response.json({ ok: true, pullRequest: { ...detail, reviewComments, mergeability: "conflicting" } }) : null)
+    try {
+      await f.open()
+      const receipt = Promise.withResolvers<string>()
+      window.dispatchEvent = event => {
+        Object.assign((event as CustomEvent).detail, { outcome: "accepted", submission: receipt.promise })
+        return true
+      }
+      const refresh = async () => {
+        await find(f.h.tree, node => typeof node.props.onRefreshDetail === "function").props.onRefreshDetail()
+        await f.settle()
+      }
+      byId(f.h, "git-pull-request-ask-agent").props.onClick()
+      await f.settle()
+      await refresh()
+      assert.equal(byId(f.h, "git-pull-request-ask-agent").props.disabled, true)
+      if (timing === "after") { receipt.resolve("accepted"); await f.settle() }
+      reviewComments = [{ id: 8, authorLogin: "fixture", body: "Also handle the empty state", path: null, line: null, createdAt: "2026-01-02T00:00:00Z" }]
+      await refresh()
+      if (timing === "before") { receipt.resolve("accepted"); await f.settle() }
+      assert.equal(byId(f.h, "git-pull-request-ask-agent").props.disabled, false)
+    } finally { clearPendingPullRequestFixes(); f.cleanup() }
+  })
 }
 
 function rollup(states: CodevalanchePullRequestCheck["state"][]) {
@@ -129,21 +284,31 @@ test("the rollup pill stays neutral until a check passes, even with an older gre
     [rollup([]), "neutral", "No checks"],
     [rollup(["skipped", "stale"]), "neutral", "Skipped 1 · Stale 1"],
     [rollup(["neutral"]), "neutral", "Neutral 1"],
-    [{ ...rollup(["skipped", "neutral"]), rollup: "passing", passing: 1 }, "neutral", "Skipped 1 · Neutral 1"],
-    [{ ...rollup(["success", "failure"]), rollup: "passing", failing: 0 }, "danger", "1 failing / 2"],
-    [{ ...rollup(["success", "queued"]), rollup: "passing", pending: 0 }, "warning", "1 pending / 2"],
-    [{ ...rollup(["success"]), total: 2 }, "warning", "1 pending / 2"],
+    [{ ...rollup(["skipped", "neutral"]), rollup: "passing", passing: 1 }, "neutral", "Skipped 1 · Neutral 1", true],
+    [{ ...rollup(["success", "failure"]), rollup: "passing", failing: 0 }, "danger", "1 failing / 2", true],
+    [{ ...rollup(["success", "queued"]), rollup: "passing", pending: 0 }, "warning", "1 pending / 2", true],
+    [{ ...rollup(["success"]), total: 2 }, "warning", "1 pending / 2", true],
     [rollup(["skipped", "in_progress"]), "warning", "1 pending / 2"],
     [rollup(["success", "cancelled"]), "danger", "1 failing / 2"],
     [rollup(["success", "neutral", "skipped"]), "success", "1 passing / 3"],
   ] as const
-  for (const [checks, tone, label] of cases) {
+  for (const [checks, tone, label, contradictory] of cases) {
     const f = await fixture(url => url.endsWith("/pull-requests/17") ? Response.json({ ok: true, pullRequest: { ...detail, checks } }) : null)
     try {
       await f.open()
+      const state = { warning: "pending", neutral: "neutral", success: "passing", danger: "failing" }[tone]
+      // The display model still handles old summaries. A contradictory wire reply
+      // now fails before rendering and must never unlock merge controls.
+      assert.deepEqual(model.describeCodevalancheStudioPullRequestChecks({ ...detail, checks }), { label, tone: state })
+      if (contradictory) {
+        safe(textOf(byId(f.h, "git-pull-request-detail-error")), "CV-PR-002")
+        assert.equal(nodes(f.h.tree).some(node => node.props["data-testid"] === "git-pull-request-checks"
+          || node.type === "CodevalancheStudioPullRequestMergeAction"), false)
+        continue
+      }
+      assert.ok(nodes(f.h.tree).some(node => node.type === "CodevalancheStudioPullRequestMergeAction"))
       const pill = byId(f.h, "git-pull-request-checks")
       assert.equal(pill.props.tone, tone, label)
-      const state = { warning: "pending", neutral: "neutral", success: "passing", danger: "failing" }[tone]
       assert.equal(pill.props["data-tone"], state, label)
       assert.equal(textOf(pill).trim(), label)
     } finally { f.cleanup() }
@@ -166,6 +331,61 @@ test("detail request refusal and transport failure use the detail recovery messa
   }
 })
 
+for (const failure of ["contradiction", "network"] as const) {
+  test("a failed refresh withdraws obsolete checks and merge until a successful read: " + failure, async () => {
+    let count = 0
+    const f = await fixture(url => {
+      if (!url.endsWith("/pull-requests/17") || ++count !== 2) return null
+      if (failure === "network") throw new Error(RAW)
+      return Response.json({ ok: true, pullRequest: { ...detail, checks: { ...detail.checks, total: 2 } } })
+    })
+    try {
+      await f.open()
+      find(f.h.tree, node => node.type === "CodevalancheStudioPullRequestMergeAction").props.onRefused()
+      await f.settle(); await f.settle()
+      assert.equal(count, 2)
+      safe(textOf(byId(f.h, "git-pull-request-detail-error")), "CV-PR-002")
+      assert.equal(nodes(f.h.tree).some(node => node.props["data-testid"] === "git-pull-request-checks"
+        || node.type === "CodevalancheStudioPullRequestMergeAction"), false)
+      await f.open()
+      assert.equal(count, 3)
+      assert.equal(byId(f.h, "git-pull-request-checks").props.tone, "success")
+      assert.ok(nodes(f.h.tree).some(node => node.type === "CodevalancheStudioPullRequestMergeAction"))
+      assert.equal(nodes(f.h.tree).some(node => node.props["data-testid"] === "git-pull-request-detail-error"), false)
+    } finally { f.cleanup() }
+  })
+}
+
+test("a late failed refresh cannot clear a newer selection", async () => {
+  let count = 0
+  let release!: (response: Response) => void
+  const late = new Promise<Response>(resolve => { release = resolve })
+  const f = await fixture(url => url.endsWith("/pull-requests/17") && ++count === 2 ? late : null)
+  try {
+    await f.open()
+    find(f.h.tree, node => node.type === "CodevalancheStudioPullRequestMergeAction").props.onRefused()
+    await f.settle()
+    assert.equal(count, 2)
+    await f.open()
+    release(Response.json({ ok: false }, { status: 500 }))
+    await f.settle(); await f.settle()
+    assert.equal(count, 3)
+    assert.equal(byId(f.h, "git-pull-request-checks").props.tone, "success")
+    assert.equal(nodes(f.h.tree).some(node => node.props["data-testid"] === "git-pull-request-detail-error"), false)
+  } finally { f.cleanup() }
+})
+
+async function reviewAndSubmit(f: Awaited<ReturnType<typeof fixture>>) {
+  byId(f.h, "git-pull-request-create-open").props.onClick(); f.h.render(); await f.settle()
+  byId(f.h, "git-pull-request-publish-staged").props.onChange({ target: { checked: true } }); f.h.render()
+  const inputs = nodes(byId(f.h, "git-pull-request-lifecycle")).filter(node => node.type === "input")
+  inputs[0].props.onChange({ target: { value: "feature" } })
+  inputs[1].props.onChange({ target: { value: "Commit" } })
+  f.h.render()
+  byId(f.h, "git-pull-request-review-staged").props.onClick(); await f.settle()
+  byId(f.h, "git-pull-request-create").props.onSubmit({ preventDefault() {} }); await f.settle()
+}
+
 test("a pull request stopped by ignored files names them and says what to do", async () => {
   const f = await fixture((url, init) => init?.method === "POST" && url.endsWith("/pull-requests")
     ? Response.json({ ok: false, code: "ignored_files_in_the_way", error: RAW, files: ["local.env"] }, { status: 409 }) : null)
@@ -179,10 +399,9 @@ test("a pull request stopped by ignored files names them and says what to do", a
 
 test("create refusal keeps the publication receipt but hides raw warnings and rollback errors", async () => {
   const f = await fixture((url, init) => init?.method === "POST" && url.endsWith("/pull-requests")
-    ? Response.json({ ok: false, code: "raw_unknown", error: RAW, receipt: { warnings: [RAW], rollback: { status: "partial", errors: [RAW] } } }, { status: 502 }) : null)
+    ? Response.json({ ok: false, code: "raw_unknown", error: RAW, receipt: { ...receipt, warnings: [RAW], rollback: { ...receipt.rollback, status: "partial", errors: [RAW] } } }, { status: 502 }) : null)
   try {
-    byId(f.h, "git-pull-request-create-open").props.onClick(); f.h.render(); await f.settle()
-    byId(f.h, "git-pull-request-create").props.onSubmit({ preventDefault() {} }); await f.settle()
+    await reviewAndSubmit(f)
     safe(textOf(byId(f.h, "git-pull-request-create-error")), "CV-PR-003")
     safe(textOf(byId(f.h, "git-pull-request-lifecycle-receipt")))
     assert.ok(textOf(byId(f.h, "git-pull-request-lifecycle-receipt")).includes("CV-PR-011"))
@@ -247,6 +466,15 @@ for (const [code, support] of [["provider_unauthenticated", "101"], ["provider_u
   })
 }
 
+test("a description that could not be written says which step is missing, in the person's language", () => {
+  const t = createCodevalancheTranslator("en").t
+  const words = new HookFixture().load(ERRORS, ["describeCodevalancheStudioPrError", "PR_ERROR_KEYS"],
+    { codevalancheStudioIgnoredFilesNotice, studioT: t }).component as unknown as (operation: string, payload: unknown, status: number) => string
+  const say = (code: string) => words("generate", { ok: false, code, error: RAW }, 409)
+  assert.equal(say("head_unready"), t("studio.git.pr.checkoutBranch"))
+  for (const code of ["model_not_configured", "model_empty_answer", "no_commits_ahead"]) assert.equal(say(code), t("studio.git.prTemplate.generationFailed"), code)
+})
+
 test("transport failures keep the specific create, review and watch operation without inventing a GitHub installation failure", async () => {
   for (const operation of ["create", "review", "watch"] as const) {
     const f = await fixture((url, init) => {
@@ -276,10 +504,11 @@ test("transport failures keep the specific create, review and watch operation wi
 
 test("known cleanup warnings keep their cause without the disposal error text", async () => {
   const f = await fixture((url, init) => init?.method === "POST" && url.endsWith("/pull-requests")
-    ? Response.json({ ok: true, pullRequest: { url: "https://example.invalid/pr/17" }, receipt: { warnings: [`github_credential_disposal_failed:${RAW}`] } }, { status: 201 }) : null)
+    ? Response.json({ ok: true, pullRequest: { url: "https://example.invalid/pr/17" }, receipt: { ...receipt,
+      commit: { sha: detail.headSha }, push: { oid: detail.headSha, confirmation: "confirmed" },
+      pullRequest: { url: "https://example.invalid/pr/17" }, warnings: [`github_credential_disposal_failed:${RAW}`] } }, { status: 201 }) : null)
   try {
-    byId(f.h, "git-pull-request-create-open").props.onClick(); f.h.render(); await f.settle()
-    byId(f.h, "git-pull-request-create").props.onSubmit({ preventDefault() {} }); await f.settle()
+    await reviewAndSubmit(f)
     safe(textOf(byId(f.h, "git-pull-request-lifecycle-receipt")), "CV-PR-013")
     assert.ok(byId(f.h, "git-pull-request-created"))
   } finally { f.cleanup() }
@@ -306,7 +535,7 @@ test("PR editor, watch and preference text cover each language without falling b
     "studio.git.watchFixPending", "studio.git.watchFixWaitingConversation", "studio.git.openFixConversation",
     "studio.git.watchFixBlockedByDraft", "studio.git.watchConversationOpenFailed", "studio.git.watchReason.fix_already_requested"]
   const english = createCodevalancheTranslator("en")
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
+  assert.ok(CODEVALANCHE_UI_LOCALE_TAGS.length >= 18)
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const translator = createCodevalancheTranslator(locale)
     for (const key of keys) {

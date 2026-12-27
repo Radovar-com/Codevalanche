@@ -1,3 +1,5 @@
+import { CatalogRow } from "../generated/contracts/model-picker-display.ts"
+import { isRecord } from "../isRecord.ts"
 import { CODEVALANCHE_ROUTE_NO_LIMIT } from "../client-runtime/codevalancheRouteRequest.ts"
 import type { CodevalancheDesktopFetchLike } from "./local-models/codevalancheDesktopLocalModelDiscoveryClient.ts"
 import type {
@@ -47,27 +49,26 @@ function normalizeCodevalancheChatModelsFallbackReason(
  * older host sends nothing at all, which must stay a silent absence rather than
  * an empty list that reads as "no provider has a catalog".
  */
-const PROVIDER_CATALOG_STATES: ReadonlySet<string> = new Set(["fresh", "stale", "loading", "error"])
+const providerDisplay = CatalogRow.pick({ providerId: true, state: true, error: true, modelCount: true })
 
 function readCodevalancheDesktopProviderCatalogs(
   value: unknown,
 ): readonly CodevalancheProviderCatalogState[] | undefined {
   if (!Array.isArray(value)) return undefined
-  const entries = value.flatMap((entry) => {
+  return value.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return []
     const record = entry as Record<string, unknown>
-    if (typeof record.providerId !== "string" || record.providerId.length === 0) return []
-    if (typeof record.state !== "string" || !PROVIDER_CATALOG_STATES.has(record.state)) return []
-    return [{
+    // Older hosts omit counts or errors. Keep the existing display defaults.
+    const parsed = providerDisplay.safeParse({
       providerId: record.providerId,
-      state: record.state as CodevalancheProviderCatalogState["state"],
+      state: record.state,
       error: typeof record.error === "string" ? record.error : null,
       modelCount: typeof record.modelCount === "number" && Number.isFinite(record.modelCount)
         ? Math.max(0, Math.trunc(record.modelCount))
         : 0,
-    }]
+    })
+    return parsed.success && parsed.data.providerId.length > 0 ? [parsed.data] : []
   })
-  return entries
 }
 
 function readCodevalancheDesktopResponseStatus(response: { ok: boolean }): number | "unknown" {
@@ -255,6 +256,12 @@ export function completeCodevalancheDesktopModelsColdRead(fetchImpl: Codevalanch
   return operation
 }
 
+/** What the picker cannot do without; its other members are each checked where they are read. */
+function isModelsAnswer(value: unknown): value is CodevalancheDesktopModelApiResponse {
+  return isRecord(value) && Array.isArray(value.models)
+    && value.models.every((row) => isRecord(row) && typeof row.id === "string" && typeof row.label === "string")
+}
+
 async function readCodevalancheDesktopModels(
   fetchImpl: CodevalancheDesktopFetchLike,
   options?: CodevalancheDesktopModelsReadOptions,
@@ -297,9 +304,8 @@ async function readCodevalancheDesktopModels(
       }
     }
 
-    const payload = (await res.json()) as CodevalancheDesktopModelApiResponse
-    // Basic structural validation
-    if (!payload || !Array.isArray(payload.models)) {
+    const payload: unknown = await res.json()
+    if (!isModelsAnswer(payload)) {
       return {
         ...fallbackResult,
         error: "Malformed JSON response from desktop API",
@@ -346,7 +352,7 @@ async function readCodevalancheDesktopModels(
         // host stays silent instead of claiming every provider has no catalog.
         ...(() => {
           const providerCatalogs = readCodevalancheDesktopProviderCatalogs(
-            (payload as { providerCatalogs?: unknown }).providerCatalogs,
+            "providerCatalogs" in payload ? payload.providerCatalogs : undefined,
           )
           return providerCatalogs ? { providerCatalogs } : {}
         })(),

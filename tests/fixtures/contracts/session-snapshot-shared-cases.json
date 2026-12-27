@@ -1,0 +1,1241 @@
+[
+ {
+  "name": "not an object",
+  "snapshot": null,
+  "expected": {
+   "ok": false,
+   "reason": "not_an_object"
+  }
+ },
+ {
+  "name": "not an object",
+  "snapshot": [],
+  "expected": {
+   "ok": false,
+   "reason": "not_an_object"
+  }
+ },
+ {
+  "name": "not an object",
+  "snapshot": "text",
+  "expected": {
+   "ok": false,
+   "reason": "not_an_object"
+  }
+ },
+ {
+  "name": "only what is required",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": null,
+    "project": null,
+    "conversationId": null,
+    "draft": null,
+    "run": null
+   },
+   "degraded": []
+  }
+ },
+ {
+  "name": "another schema",
+  "snapshot": {
+   "schemaVersion": 2,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "unsupported_schema_version"
+  }
+ },
+ {
+  "name": "schema as text",
+  "snapshot": {
+   "schemaVersion": "1",
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "unsupported_schema_version"
+  }
+ },
+ {
+  "name": "revision -1",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": -1,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_revision"
+  }
+ },
+ {
+  "name": "revision 1.5",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 1.5,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_revision"
+  }
+ },
+ {
+  "name": "revision 3",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": "3",
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_revision"
+  }
+ },
+ {
+  "name": "revision None",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": null,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_revision"
+  }
+ },
+ {
+  "name": "revision 9007199254740992",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 9007199254740992,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_revision"
+  }
+ },
+ {
+  "name": "saved at 2026-12-06",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_saved_at"
+  }
+ },
+ {
+  "name": "saved at 2026-12-06T00:00:00Z",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00Z",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_saved_at"
+  }
+ },
+ {
+  "name": "saved at 2026-12-06T01:00:00.000+01:00",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T01:00:00.000+01:00",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_saved_at"
+  }
+ },
+ {
+  "name": "saved at ",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_saved_at"
+  }
+ },
+ {
+  "name": "saved at soon",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "soon",
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_saved_at"
+  }
+ },
+ {
+  "name": "saved at None",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": null,
+   "writerId": "w"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_saved_at"
+  }
+ },
+ {
+  "name": "writer ",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": ""
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_writer_id"
+  }
+ },
+ {
+  "name": "writer   ",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "  "
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_writer_id"
+  }
+ },
+ {
+  "name": "writer None",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": null
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_writer_id"
+  }
+ },
+ {
+  "name": "writer 7",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": 7
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_writer_id"
+  }
+ },
+ {
+  "name": "writer xxxxxxxx",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  "expected": {
+   "ok": false,
+   "reason": "invalid_writer_id"
+  }
+ },
+ {
+  "name": "identifiers with spaces around",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": " w ",
+   "tenantId": " t ",
+   "conversationId": " c ",
+   "project": {
+    "workspaceId": " p ",
+    "workspaceRoot": " /r ",
+    "label": " l "
+   }
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": "t",
+    "project": {
+     "workspaceId": "p",
+     "workspaceRoot": " /r ",
+     "label": " l "
+    },
+    "conversationId": "c",
+    "draft": null,
+    "run": null
+   },
+   "degraded": []
+  }
+ },
+ {
+  "name": "everything",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w",
+   "tenantId": "t",
+   "project": {
+    "workspaceId": "p",
+    "workspaceRoot": "/r",
+    "label": "L",
+    "extra": 1
+   },
+   "conversationId": "c",
+   "draft": {
+    "draftId": "d",
+    "body": "șir 🙂",
+    "updatedAt": "2026-12-06T00:00:01.000Z",
+    "modelId": "m",
+    "mode": "plan",
+    "attachmentIds": [
+     "a",
+     " b "
+    ],
+    "references": [
+     "r",
+     ""
+    ]
+   },
+   "run": {
+    "runId": "r",
+    "observedStatus": "running",
+    "correlationId": "k",
+    "workspaceRoot": "/r"
+   },
+   "future": true
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": "t",
+    "project": {
+     "workspaceId": "p",
+     "workspaceRoot": "/r",
+     "label": "L"
+    },
+    "conversationId": "c",
+    "draft": {
+     "draftId": "d",
+     "body": "șir 🙂",
+     "updatedAt": "2026-12-06T00:00:01.000Z",
+     "modelId": "m",
+     "mode": "plan",
+     "attachmentIds": [
+      "a",
+      "b"
+     ],
+     "references": [
+      "r",
+      ""
+     ]
+    },
+    "run": {
+     "runId": "r",
+     "observedStatus": "running",
+     "correlationId": "k",
+     "workspaceRoot": "/r"
+    }
+   },
+   "degraded": []
+  }
+ },
+ {
+  "name": "parts with their optional words missing",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w",
+   "project": {
+    "workspaceId": "p",
+    "workspaceRoot": ""
+   },
+   "draft": {
+    "body": ""
+   },
+   "run": {
+    "runId": "r",
+    "workspaceRoot": "/r"
+   }
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": null,
+    "project": {
+     "workspaceId": "p",
+     "workspaceRoot": "",
+     "label": ""
+    },
+    "conversationId": null,
+    "draft": {
+     "draftId": "",
+     "body": "",
+     "updatedAt": "",
+     "modelId": "",
+     "mode": "",
+     "attachmentIds": [],
+     "references": []
+    },
+    "run": {
+     "runId": "r",
+     "observedStatus": "",
+     "correlationId": null,
+     "workspaceRoot": "/r"
+    }
+   },
+   "degraded": []
+  }
+ },
+ {
+  "name": "optional words of another type",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w",
+   "project": {
+    "workspaceId": "p",
+    "workspaceRoot": "/r",
+    "label": 3
+   },
+   "draft": {
+    "draftId": 4,
+    "body": "b",
+    "updatedAt": "yesterday",
+    "modelId": 1,
+    "mode": null,
+    "attachmentIds": null,
+    "references": null
+   },
+   "run": {
+    "runId": "r",
+    "observedStatus": 1,
+    "correlationId": " ",
+    "workspaceRoot": "/r"
+   }
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": null,
+    "project": {
+     "workspaceId": "p",
+     "workspaceRoot": "/r",
+     "label": ""
+    },
+    "conversationId": null,
+    "draft": {
+     "draftId": "",
+     "body": "b",
+     "updatedAt": "",
+     "modelId": "",
+     "mode": "",
+     "attachmentIds": [],
+     "references": []
+    },
+    "run": {
+     "runId": "r",
+     "observedStatus": "",
+     "correlationId": null,
+     "workspaceRoot": "/r"
+    }
+   },
+   "degraded": []
+  }
+ },
+ {
+  "name": "parts that cannot be read",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w",
+   "project": {
+    "workspaceId": "p"
+   },
+   "conversationId": 5,
+   "draft": {
+    "body": 12
+   },
+   "run": []
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": null,
+    "project": null,
+    "conversationId": null,
+    "draft": null,
+    "run": null
+   },
+   "degraded": [
+    "project_unreadable",
+    "conversation_unreadable",
+    "draft_unreadable",
+    "run_unreadable"
+   ]
+  }
+ },
+ {
+  "name": "parts that are text",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w",
+   "project": "p",
+   "conversationId": " ",
+   "draft": "d",
+   "run": "r"
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": null,
+    "project": null,
+    "conversationId": null,
+    "draft": null,
+    "run": null
+   },
+   "degraded": [
+    "project_unreadable",
+    "conversation_unreadable",
+    "draft_unreadable",
+    "run_unreadable"
+   ]
+  }
+ },
+ {
+  "name": "attachment without a name",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w",
+   "draft": {
+    "body": "b",
+    "attachmentIds": [
+     "a",
+     " "
+    ]
+   }
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": null,
+    "project": null,
+    "conversationId": null,
+    "draft": null,
+    "run": null
+   },
+   "degraded": [
+    "draft_unreadable"
+   ]
+  }
+ },
+ {
+  "name": "reference that is not text",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w",
+   "draft": {
+    "body": "b",
+    "references": [
+     "a",
+     1
+    ]
+   }
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": null,
+    "project": null,
+    "conversationId": null,
+    "draft": null,
+    "run": null
+   },
+   "degraded": [
+    "draft_unreadable"
+   ]
+  }
+ },
+ {
+  "name": "too many references",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w",
+   "draft": {
+    "body": "b",
+    "references": [
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r",
+     "r"
+    ]
+   }
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": null,
+    "project": null,
+    "conversationId": null,
+    "draft": null,
+    "run": null
+   },
+   "degraded": [
+    "draft_unreadable"
+   ]
+  }
+ },
+ {
+  "name": "long emoji identifier",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w",
+   "conversationId": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂"
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": null,
+    "project": null,
+    "conversationId": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂",
+    "draft": null,
+    "run": null
+   },
+   "degraded": []
+  }
+ },
+ {
+  "name": "identifier one sign too long",
+  "snapshot": {
+   "schemaVersion": 1,
+   "revision": 3,
+   "savedAt": "2026-12-06T00:00:00.000Z",
+   "writerId": "w",
+   "conversationId": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂x"
+  },
+  "expected": {
+   "ok": true,
+   "snapshot": {
+    "schemaVersion": 1,
+    "revision": 3,
+    "savedAt": "2026-12-06T00:00:00.000Z",
+    "writerId": "w",
+    "tenantId": null,
+    "project": null,
+    "conversationId": null,
+    "draft": null,
+    "run": null
+   },
+   "degraded": [
+    "conversation_unreadable"
+   ]
+  }
+ }
+]

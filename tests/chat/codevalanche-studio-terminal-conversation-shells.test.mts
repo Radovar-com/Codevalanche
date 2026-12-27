@@ -627,11 +627,9 @@ const HARNESS_ENTRY = `
   let ended = [];
   let listener = null;
   let nextSession = 1;
-  const owner = { kind: "user", seam: "user_terminal_ui", agentId: null, agentLabel: null, agentRunId: null };
-  const record = (sessionId, workspaceRoot, workspaceId) => ({
-    sessionId, owner, shell: "powershell", cwd: workspaceRoot || "C:/workspace", workspaceRoot, pid: 4000 + live.size + 1,
-    ...(workspaceId === undefined ? {} : { workspaceId }),
-    startedAt: "2026-10-14T18:00:00.000Z",
+  const ptyFacts = require("@/tests/_helpers/codevalanchePtyReplies.ts");
+  const record = (sessionId, workspaceRoot, workspaceId) => ptyFacts.live(sessionId, {
+    workspaceRoot, workspaceId, cwd: workspaceRoot || "C:/workspace",
   });
   // The project each planned shell was opened in, as the host keeps it.
   const plannedProject = new Map();
@@ -645,19 +643,19 @@ const HARNESS_ENTRY = `
         return {
           ok: true,
           sessionId,
-          plan: { workspaceRoot: request.workspaceRoot, cwd: request.workspaceRoot, shell: request.shell ?? "powershell", risk: "allow", reason: null, owner },
+          plan: ptyFacts.plan(request),
         };
       },
       async start(request) {
         calls.push(["start", request]);
         live.set(request.sessionId, record(request.sessionId, "C:/workspace", plannedProject.get(request.sessionId)));
-        return { ok: true, sessionId: request.sessionId, pid: 4242, startedAt: "2026-10-14T18:00:00.000Z" };
+        return ptyFacts.start(request.sessionId);
       },
       async write(sessionId, data) { calls.push(["write", sessionId, data]); return { ok: true }; },
-      async resize(sessionId, cols, rows) { calls.push(["resize", sessionId, cols, rows]); return { ok: true }; },
-      async interrupt(sessionId) { calls.push(["interrupt", sessionId]); return { ok: true }; },
-      async close(sessionId) { calls.push(["close", sessionId]); live.delete(sessionId); return { ok: true }; },
-      async list() { return { ok: true, sessions: [...live.values()], ended }; },
+      async resize(sessionId, cols, rows) { calls.push(["resize", sessionId, cols, rows]); return { ok: true, cols, rows }; },
+      async interrupt(sessionId) { calls.push(["interrupt", sessionId]); return { ok: true, escalated: false }; },
+      async close(sessionId) { calls.push(["close", sessionId]); live.delete(sessionId); return ptyFacts.closed(sessionId); },
+      async list() { return { ok: true, sessions: [...live.values()], ended, supportsBoundedReplay: true }; },
       async replay() { return { ok: false }; },
       subscribe(fn) { listener = fn; return () => { listener = null; }; },
     },
@@ -690,7 +688,7 @@ const HARNESS_ENTRY = `
     seed(records) { for (const entry of records) live.set(entry.sessionId, record(entry.sessionId, entry.workspaceRoot, entry.workspaceId)); },
     // A new start: the host lists what earlier runs left open as ended, and its ids go on.
     earlier(ids) {
-      ended = ids.map((id) => ({ ...record(id, "C:/workspace", "w1"), endedAt: "2026-10-14T19:00:00.000Z", exitCode: null, closedByUser: false }));
+      ended = ids.map((id) => ptyFacts.ended(record(id, "C:/workspace", "w1"), null, false));
       nextSession = ids.length + 1;
     },
     saved() { return globalThis.localStorage.dump(); },

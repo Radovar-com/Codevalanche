@@ -605,6 +605,20 @@ mod tests {
         assert!(!p.path().join("updates").exists());
     }
     #[test]
+    fn small_updates_stay_off_unless_the_shell_turns_them_on() {
+        let p = profile();
+        let mut env = environment(p.path().to_str().unwrap());
+        assert!(!fn7_host::Configuration::parse(&env).unwrap().small_updates);
+        for (value, on) in [("", false), ("0", false), ("true", false), ("1", true)] {
+            env.insert("CODEVALANCHE_DESKTOP_SMALL_UPDATES", value);
+            assert_eq!(
+                fn7_host::Configuration::parse(&env).unwrap().small_updates,
+                on,
+                "{value}"
+            );
+        }
+    }
+    #[test]
     fn malformed_private_update_configuration_is_refused_before_service_start() {
         let p = profile();
         let mut env = environment(p.path().to_str().unwrap());

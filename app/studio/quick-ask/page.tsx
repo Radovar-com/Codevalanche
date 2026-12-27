@@ -6,6 +6,7 @@ import { CodevalancheQuickAskSurface } from "@/app/studio/_components/Codevalanc
 import {
   CODEVALANCHE_QUICK_ASK_CLOSE_ROUTE,
   CODEVALANCHE_QUICK_ASK_SHOWN_EVENT,
+  onQuickAskShown,
 } from "@/lib/desktop/codevalancheDesktopQuickAsk"
 
 function dismissQuickAsk() {
@@ -40,10 +41,10 @@ export default function CodevalancheQuickAskPage() {
   useEffect(() => {
     // The shell hides the window instead of closing it; each time it comes
     // back the field is focused again, with whatever was left in it selected.
-    const onShown = () => {
+    const onShown = onQuickAskShown(() => {
       fieldRef.current?.focus()
       fieldRef.current?.select()
-    }
+    })
     // The usual Escape handler lives on the field. A failed field can leave
     // this always-on-top window focused on Retry or on the document itself.
     const onMissingFieldKey = (event: KeyboardEvent) => {

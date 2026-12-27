@@ -1,5 +1,7 @@
 "use client"
 
+import type { ProjectCommand } from "../../../lib/generated/contracts/workspace-routes/project-commands.ts"
+import type { ProjectViewMap } from "../../../lib/generated/contracts/workspace-routes/project-views.ts"
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { Button } from "@/components/ui/button"
 import { Banner } from "@/components/ui/banner"
@@ -7,23 +9,10 @@ import { formatCodevalancheStudioDateTime, useCodevalancheStudioLocalization } f
 import { startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
 import { fetchCodevalancheStudioProjectsView, requestCodevalancheStudioProjectsAction } from "./codevalancheStudioProjectsSettingsModel"
 
-type Target = {
-  id: string
-  workspace: string
-  command: string
-  cwd: string
-  branch: string | null
-  commit: string | null
-  approvedBy: "owner" | "mode"
-}
-type Receipt = {
-  id: string; target: Target; status: "running" | "done" | "failed" | "stopped"; startedAtMs: number
-  exitCode?: number | null; stoppedBeforeStart?: boolean; timedOut?: boolean
-}
-type View = { commands: Target[]; last: Receipt | null }
+type View = ProjectViewMap["project_commands"]
+type Target = View["commands"][number]
+type Receipt = NonNullable<View["last"]>
 type CommandContext = { workspaceId: string; scope: string; editor: RefObject<HTMLTextAreaElement | null> }
-type Action = { action: "run_project_command"; expected: Target; previousId?: string }
-  | { action: "stop_project_command"; runId: string }
 
 // The composer outlives the dialog. Keep only the acknowledgement until its
 // matching result is read, including a refusal that arrived while closed.
@@ -69,7 +58,7 @@ export function ProjectCommands({ workspaceId, scope, editor }: CommandContext) 
         const expected = request?.scope === scope ? await request.ack : undefined
         if (controller.signal.aborted) return
         if (expected === null) throw new Error()
-        const value = await fetchCodevalancheStudioProjectsView<View>(workspaceId, "project_commands",
+        const value = await fetchCodevalancheStudioProjectsView(workspaceId, "project_commands",
           running ? { statusOnly: "1" } : {}, controller.signal)
         if (controller.signal.aborted || pending.get(editor) !== request) return
         if (!Array.isArray(value.commands) || value.commands.some(c => c.workspace !== workspaceId) ||
@@ -89,16 +78,13 @@ export function ProjectCommands({ workspaceId, scope, editor }: CommandContext) 
     return () => { controller.abort(); cancel?.() }
   }, [workspaceId, scope, editor, revision, running, failed])
 
-  function submit(body: Action) {
+  function submit(body: ProjectCommand) {
     if (sending.current) return
     sending.current = true
     select(undefined)
-    const ack = requestCodevalancheStudioProjectsAction(workspaceId, { ...body, confirmed: true }).then(answer => {
-      const last = answer.last as Receipt | undefined
-      if (!last || typeof last.id !== "string" || !last.id || last.target.workspace !== workspaceId) return null
-      if (body.action === "stop_project_command") return last.id === body.runId ? last.id : null
-      return last.id !== body.previousId && last.target.id === body.expected.id ? last.id : null
-    }).catch(() => null)
+    const ack = requestCodevalancheStudioProjectsAction(workspaceId, { ...body, confirmed: true })
+      .then(reply => typeof reply.commandId === "string" ? reply.commandId : null)
+      .catch(() => null)
     pending.set(editor, { scope, ack })
     setView(undefined)
     reload(n => n + 1)

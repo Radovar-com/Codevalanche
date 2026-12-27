@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
 
 test("without internet the model library says it is unavailable and does not blame the engine", async t => {

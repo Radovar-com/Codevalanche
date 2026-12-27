@@ -7,7 +7,7 @@ import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from 
 import { buildWebRemote } from '../web-remote/build.mjs'
 import postcss from 'postcss'
 import tailwind from '@tailwindcss/postcss'
-import { CODEVALANCHE_SETTINGS_MESSAGES_AR } from '../lib/localization/bundles/arSettings.ts'
+import { CODEVALANCHE_SETTINGS_MESSAGES_AR } from './helpers/localizedTexts.mts'
 let sharedCss: Promise<string> | undefined
 function actualSharedCss() {
   return sharedCss ??= (async()=>{
@@ -92,9 +92,9 @@ test('missing public config explains setup and exposes no unavailable sign-in or
   assert.equal(await page.getByRole('button', { name: 'Connect', exact: true }).count(), 0)
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.clock.runFor(500)
-  await page.getByRole('combobox', { name: 'Interface language', exact: true }).click()
+  await page.getByRole('button', { name: 'Interface language', exact: true }).click()
   await page.clock.runFor(500)
-  await page.getByRole('option', { name: /Arabic/ }).click()
+  await page.getByRole('menuitemradio', { name: /Arabic/ }).click()
   await page.waitForFunction(()=>document.documentElement.lang==='ar')
   await page.clock.runFor(500)
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl')

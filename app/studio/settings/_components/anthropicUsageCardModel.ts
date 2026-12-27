@@ -41,8 +41,9 @@ import {
   translateCodevalancheSettings as settingsT,
 } from "../../../../lib/localization/codevalancheSettingsLocalization.ts"
 import type { CodevalancheSettingsTranslationKey } from "../../../../lib/localization/codevalancheSettingsLocaleKeys.ts"
+import type { UsagePart, UsageRow, UsageWindow } from "../../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 
-export type AnthropicUsageCardSnapshot = {
+export type AnthropicUsageCardSnapshot = UsagePart<UsageRow, {
   fiveHourStatus?: string | null
   fiveHourResetsAt?: number | null
   rateLimitType?: string | null
@@ -55,16 +56,16 @@ export type AnthropicUsageCardSnapshot = {
   lastTurnCacheReadInputTokens?: number | null
   lastTurnCacheCreationInputTokens?: number | null
   lastTurnOutputTokens?: number | null
-}
+}>
 
 /** One rolling window exactly as the provider reported it (usage-store shape). */
-export type ProviderRateLimitWindowSnapshot = {
+export type ProviderRateLimitWindowSnapshot = UsagePart<UsageWindow, {
   windowName?: string | null
   windowMinutes?: number | null
   resetsAt?: number | null
   usedPercent?: number | null
   observedAt?: number | null
-}
+}>
 
 export type ProviderRateLimitWindowRow = {
   /** e.g. "5-hour", "weekly" — the provider's own window name, humanized. */

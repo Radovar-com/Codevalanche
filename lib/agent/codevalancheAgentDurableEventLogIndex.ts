@@ -1,6 +1,9 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 import fs from "node:fs"
 
+import { z } from "zod"
+import { isRecord } from "../isRecord.ts"
+import { parseCodevalancheAgentDurableAuditLine, parseJournalHead } from "./codevalancheAgentDurableEventLogJson.ts"
 import {
   readCodevalancheAgentDurableEventLogAuditSecret,
 } from "./codevalancheAgentDurableEventLogAudit.ts"
@@ -877,17 +880,7 @@ function readAuditLines(filePath: string, chunkBytes?: number, maxBytes?: number
   return lines
 }
 
-export function parseCodevalancheAgentDurableAuditLine(line: string, lineNumber: number): CodevalancheAgentDurableEventAuditEntry {
-  try {
-    const parsed = JSON.parse(line) as CodevalancheAgentDurableEventAuditEntry
-    if (parsed.v !== 1) throw new Error("unsupported_audit_version")
-    if (parsed.algorithm !== "hmac-sha256") throw new Error("unsupported_audit_algorithm")
-    if (!parsed.mac || !parsed.eventHash || !parsed.keyId) throw new Error("missing_audit_fields")
-    return parsed
-  } catch {
-    throw new Error(`invalid_codevalanche_agent_event_audit_jsonl_line:${lineNumber}`)
-  }
-}
+export { parseCodevalancheAgentDurableAuditLine }
 
 export function signCodevalancheAgentDurableAuditEntry(entry: CodevalancheAgentDurableEventAuditEntry, secret: string): string {
   const { mac: _mac, ...unsigned } = entry
@@ -923,8 +916,8 @@ export function verifyAnchor(
   let head: CodevalancheAgentDurableEventLogHead
   let anchor: CodevalancheAgentDurableEventLogHead
   try {
-    head = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ paths.headPath, "utf8")) as CodevalancheAgentDurableEventLogHead
-    anchor = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ paths.anchorPath, "utf8")) as CodevalancheAgentDurableEventLogHead
+    head = parseJournalHead(fs.readFileSync(/*turbopackIgnore: true*/ paths.headPath, "utf8"))
+    anchor = parseJournalHead(fs.readFileSync(/*turbopackIgnore: true*/ paths.anchorPath, "utf8"))
   } catch {
     return { state: "anchor-mismatch", reason: "codevalanche_agent_event_log_anchor_invalid_json" }
   }
@@ -934,6 +927,11 @@ export function verifyAnchor(
   }
   return { state: "anchor-mismatch", reason: "codevalanche_agent_event_log_anchor_head_mismatch" }
 }
+
+// Preserve the exact keys and values for the field diagnostics and MAC below.
+const headKeys = ["v", "logId", "algorithm", "keyId", "eventCount", "lastMac", "eventsBytes", "auditBytes", "mac"]
+const headDocument = z.custom<Record<string, unknown>>(value =>
+  isRecord(value) && Object.keys(value).length === headKeys.length && headKeys.every(key => Object.hasOwn(value, key)))
 
 /** The walk's head check, shared with the tail extension. */
 export function verifyHead(input: {
@@ -945,21 +943,14 @@ export function verifyHead(input: {
   /** Lot G — G2 (REL-01): check this head and its own byte bounds instead of the head file and the file sizes. */
   committedPrefix?: CodevalancheAgentDurableEventLogHead
 }): string | null {
-  let head: CodevalancheAgentDurableEventLogHead
-  if (input.committedPrefix) {
-    head = input.committedPrefix
-  } else {
-    try {
-      head = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ input.paths.headPath, "utf8")) as CodevalancheAgentDurableEventLogHead
-    } catch {
-      return "codevalanche_agent_event_log_head_invalid_json"
-    }
-  }
-  const expectedKeys = ["v", "logId", "algorithm", "keyId", "eventCount", "lastMac", "eventsBytes", "auditBytes", "mac"]
-  const actualKeys = Object.keys(head as unknown as Record<string, unknown>).sort()
-  const sortedExpected = [...expectedKeys].sort()
-  if (actualKeys.length !== sortedExpected.length || actualKeys.some((key, index) => key !== sortedExpected[index])) {
-    return "codevalanche_agent_event_log_head_invalid_shape"
+  let head: Record<string, unknown>
+  try {
+    const document = headDocument.safeParse(input.committedPrefix
+      ?? JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ input.paths.headPath, "utf8")))
+    if (!document.success) return "codevalanche_agent_event_log_head_invalid_shape"
+    head = document.data
+  } catch {
+    return "codevalanche_agent_event_log_head_invalid_json"
   }
   if (head.v !== 1) return "codevalanche_agent_event_log_head_version_mismatch"
   if (head.logId !== input.audit.logId) return "codevalanche_agent_event_log_head_log_id_mismatch"
@@ -976,7 +967,7 @@ export function verifyHead(input: {
   if (head.auditBytes !== verifiedAuditBytes) return "codevalanche_agent_event_log_head_audit_size_mismatch"
   const { mac, ...unsigned } = head
   const expectedMac = createHmac("sha256", input.secret).update(stableStringify(unsigned)).digest("hex")
-  if (!/^[a-f0-9]{64}$/.test(mac) || !timingSafeEqual(Buffer.from(expectedMac, "hex"), Buffer.from(mac, "hex"))) {
+  if (typeof mac !== "string" || !/^[a-f0-9]{64}$/.test(mac) || !timingSafeEqual(Buffer.from(expectedMac, "hex"), Buffer.from(mac, "hex"))) {
     return "codevalanche_agent_event_log_head_mac_mismatch"
   }
   return null

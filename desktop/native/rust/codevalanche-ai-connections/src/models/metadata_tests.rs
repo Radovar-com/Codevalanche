@@ -10,6 +10,8 @@ thread_local! {
 mod peer_projection;
 #[path = "coding_plan_catalog_tests.rs"]
 mod coding_plan_catalog;
+#[path = "zcode_list_tests.rs"]
+mod zcode_list_tests;
 #[path = "coding_plan_session_tests.rs"]
 mod coding_plan_session;
 
@@ -526,6 +528,31 @@ fn a_run_never_waits_for_the_model_list_to_be_read_again() {
     }
 }
 
+/// 26 Dec 2026: the first message to Claude waited 5 to 16 s before it was sent. The question for
+/// its permission mode waited for the whole model list, which Codex without a network holds up.
+#[test]
+fn a_question_about_a_connection_never_waits_for_the_model_list_to_be_read_again() {
+    let (dir, mut ctx) = fixture();
+    last_list(dir.path(), &ctx, true);
+    let (release, gate) = std::sync::mpsc::channel();
+    ctx.transport = Arc::new(Closed(std::sync::Mutex::new(gate)));
+    let owner = crate::domain::AiConnections::new(&ctx);
+    let named = |id: &'static str| move |list: &Value| {
+        list["connections"].as_array().unwrap().iter().any(|row| row["connectionId"] == id)
+    };
+    for later in [0, 600_000] {
+        ctx.now_ms += later;
+        let start = Instant::now();
+        let list = owner.connection_models(&ctx, "codex", "mine", named("mine")).unwrap();
+        assert!(start.elapsed() < std::time::Duration::from_secs(5), "the question waited {:?}", start.elapsed());
+        assert!(lists(&list));
+    }
+    // The held list says nothing of this one: the list is read again.
+    drop(release);
+    let list = owner.connection_models(&ctx, "codex", "new", named("new")).unwrap();
+    assert!(!lists(&list));
+}
+
 #[test]
 fn a_run_reads_the_list_when_the_last_one_cannot_speak_for_it() {
     let reads = |ctx: &Context| {
@@ -549,4 +576,34 @@ fn a_run_reads_the_list_when_the_last_one_cannot_speak_for_it() {
     last_list(dir.path(), &ctx, true);
     std::fs::write(dir.path().join("settings.json"), br#"{"schemaVersion":"1.0.0","defaultProviderId":null,"defaultModelId":null,"providers":[{"providerId":"codex","enabled":false,"activation":"disabled"}]}"#).unwrap();
     assert!(reads(&ctx));
+}
+
+/// 25 Dec 2026: 7 to 16 s before some messages reached their agent. The sign-in check is renewed
+/// about every minute; a list whose reading had begun just before looked read with another account.
+#[test]
+fn a_sign_in_check_renewed_while_the_list_was_read_does_not_make_the_next_message_wait() {
+    use crate::accounts::{claude, profiles::Provider};
+    let (dir, mut ctx) = fixture();
+    let (release, gate) = std::sync::mpsc::channel();
+    let owner = crate::domain::AiConnections::new(&ctx);
+    let home = Provider::Claude.home(&ctx).unwrap();
+    assert!(home.starts_with(dir.path()), "only the fixture's own home");
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::write(home.join(".credentials.json"), br#"{"claudeAiOauth":{"accessToken":"invented"}}"#).unwrap();
+    let mut renewed = ctx.clone();
+    renewed.now_ms += 2_000;
+    assert!(claude::record(&renewed, &claude::detect(&renewed, &home), "verified", None));
+    last_list(dir.path(), &ctx, true);
+    ctx.transport = Arc::new(Closed(std::sync::Mutex::new(gate)));
+    // A message from just before the check was renewed, and the next one, while no list answers.
+    for later in [0, 60_000] {
+        ctx.now_ms += later;
+        let list = owner.run_selection_models(&ctx, "codex", "codex", "mine", "last-read").unwrap();
+        assert!(lists(&list), "the message {later} ms later waited for the list to be read again");
+    }
+    // A check that says something else is another matter: the list is read again.
+    assert!(claude::record(&ctx, &claude::detect(&ctx, &home), "invalid", None));
+    drop(release);
+    let list = owner.run_selection_models(&ctx, "codex", "codex", "mine", "last-read").unwrap();
+    assert!(!lists(&list));
 }

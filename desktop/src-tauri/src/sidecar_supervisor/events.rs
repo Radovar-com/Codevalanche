@@ -1,4 +1,5 @@
 use super::*;
+use crate::commands::authorities::security_state::SidecarFrame;
 
 /// The frame both `sidecar.getState` and `sidecar.onEvent` carry.
 ///
@@ -7,14 +8,14 @@ use super::*;
 /// `getState` reader overlays the real values it can see. Both shapes satisfy
 /// `isCodevalancheDesktopHostSidecarStateEvent`.
 pub fn state_frame(snapshot: &SidecarStatusSnapshot) -> Value {
-    json!({
-        "status": snapshot.phase.as_str(),
-        "restartAttempt": snapshot.restart_attempt,
-        "maxRestarts": snapshot.max_restarts,
-        "reason": snapshot.reason.as_str(),
-        "proxyState": "unknown",
-        "identityMode": "unknown",
-        "sessionState": "unknown",
+    json!(SidecarFrame {
+        status: snapshot.phase.as_str(),
+        restart_attempt: snapshot.restart_attempt,
+        max_restarts: snapshot.max_restarts,
+        reason: snapshot.reason.as_str(),
+        proxy_state: "unknown",
+        identity_mode: "unknown",
+        session_state: "unknown",
     })
 }
 

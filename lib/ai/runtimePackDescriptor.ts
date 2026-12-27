@@ -35,12 +35,6 @@ const WINDOWS_RESERVED_PATH_STEM_PATTERN = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9
 export type CodevalancheRuntimePackOperation = "chat" | "transcribe" | "codex"
 type CodevalancheRuntimePackArtifactFormat = "gguf" | "ggml-whisper" | "native-cli"
 
-type CodevalancheRuntimePackPayloadFile = {
-  readonly file: string
-  readonly sizeBytes: number
-  readonly sha256: string
-}
-
 export type CodevalancheRuntimePackDescriptor = {
   readonly format: typeof CODEVALANCHE_RUNTIME_PACK_FORMAT | typeof CODEVALANCHE_RUNTIME_PACK_LEGACY_SIGNED_FORMAT
   readonly packId: string
@@ -64,7 +58,7 @@ export type CodevalancheRuntimePackDescriptor = {
    * The entrypoint MUST be among them. Files are named relative to the payload
    * root; a name that could traverse is refused by the reader.
    */
-  readonly payload: readonly CodevalancheRuntimePackPayloadFile[]
+  readonly payload: readonly { readonly file: string; readonly sizeBytes: number; readonly sha256: string }[]
 }
 
 /**
@@ -101,7 +95,7 @@ export function readCodevalancheRuntimePackDescriptor(value: unknown): Codevalan
   if (!protocolVersions) return null
 
   if (!Array.isArray(record.payload) || record.payload.length === 0) return null
-  const payload: CodevalancheRuntimePackPayloadFile[] = []
+  const payload: CodevalancheRuntimePackDescriptor["payload"][number][] = []
   const payloadFiles = new Set<string>()
   for (const entry of record.payload) {
     if (!entry || typeof entry !== "object") return null

@@ -1,3 +1,6 @@
+mod preview_display;
+mod rule_display;
+
 use crate::*;
 use codevalanche_computer_use_protocol::*;
 use serde_json::{Value, json};
@@ -108,7 +111,12 @@ impl ComputerUseRuntime {
         };
         HttpReply::json(
             200,
-            json!({"ok":true,"authority":s.authority,"session":session,"observation":observation}),
+            json!(preview_display::PreviewDisplay {
+                ok: true,
+                authority: s.authority,
+                session,
+                observation,
+            }),
         )
         .private()
     }
@@ -139,10 +147,10 @@ impl ComputerUseRuntime {
             }
             "upsert_rule" if request["decision"] == "deny" && nonempty(&request["appId"]) => self
                 .upsert_denied_rule(request["appId"].as_str().unwrap())
-                .map(|rule| json!({"ok":true,"rule":rule})),
+                .map(|rule| json!(rule_display::RuleUpserted { ok: true, rule })),
             "revoke_rule" if nonempty(&request["grantId"]) => self
                 .revoke_rule(request["grantId"].as_str().unwrap())
-                .map(|()| json!({"ok":true})),
+                .map(|()| json!(rule_display::RuleRevoked { ok: true })),
             "preview" => {
                 let request = if request.is_object() {
                     request.clone()

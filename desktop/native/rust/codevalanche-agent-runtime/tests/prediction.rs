@@ -1,7 +1,4 @@
-#[path = "../src/http/prediction.rs"]
-mod prediction;
-#[path = "../src/http/prediction_service.rs"]
-mod service;
+use codevalanche_agent_runtime::http::{prediction, prediction_service as service};
 pub use codevalanche_agent_runtime::{AgentContext, AgentError, AgentResult};
 use serde_json::Value;
 struct Owner {
@@ -165,6 +162,12 @@ fn composer_http_keeps_small_body_statuses_and_no_store_headers() {
         assert_eq!(response.headers["cache-control"], "no-store");
     }
 }
+
+#[test]
+fn export_composer_prediction() {
+    println!("\nCV_COMPOSER_PREDICTION {}", prediction::composer_contract());
+}
+
 #[test]
 fn composer_policy_preserves_structural_privacy_and_incumbent_action_fallback() {
     let fixture: Value = serde_json::from_str(include_str!(

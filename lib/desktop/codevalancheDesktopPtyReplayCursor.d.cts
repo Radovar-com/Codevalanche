@@ -6,26 +6,8 @@
  * declaration must never grow logic of its own.
  */
 
-export type CodevalancheDesktopPtyReplayStatus =
-  | "exact"
-  | "gap"
-  | "ahead_of_production"
-  | "unaligned_cursor"
-  | "unknown_session"
-
-export type CodevalancheDesktopPtyReplayResult = {
-  readonly status: CodevalancheDesktopPtyReplayStatus
-  readonly requestedFromOffset: number
-  /** Where the served bytes start; null when the request was refused. */
-  readonly fromOffset: number | null
-  /** Where the caller's cursor lands after writing `data`; null on refusal. */
-  readonly toOffset: number | null
-  readonly data: string
-  /** Bytes that existed, were evicted, and can never be replayed. */
-  readonly missingBytes: number
-  readonly producedBytes: number
-  readonly retainedFromOffset: number
-}
+export type CodevalancheDesktopPtyReplayStatus = import("../generated/contracts/desktop-host/index.ts").DesktopPtyReplayStatus
+export type CodevalancheDesktopPtyReplayResult = import("../generated/contracts/desktop-host/index.ts").DesktopPtyReplayResult
 
 export type CodevalancheDesktopPtyReplayLogEntry = {
   readonly text: string

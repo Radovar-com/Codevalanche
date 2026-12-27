@@ -1,3 +1,4 @@
+import type { PreviewDisplay } from "../../../lib/generated/contracts/computer-preview.ts"
 /**
  * WHAT THE COMPUTER USE PiP ASKS FOR, AND WHEN (lot E, E2 — the Studio's 5 s
  * poll law).
@@ -17,6 +18,7 @@
  *    focuses an already-open PiP (computer_use.rs, `window.set_focus()`):
  *    "Show/update without taking focus" (UX03) is NOT implemented yet.
  */
+import { isRecord } from "../../../lib/isRecord.ts"
 import { codevalancheRouteFetch } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { subscribeToCodevalancheWake } from "../../../lib/ui/codevalancheWakeSignal.ts"
 import {
@@ -63,7 +65,7 @@ export async function readComputerUsePipPreview(input: {
     })
     const body: unknown = await response.json()
     if (!response.ok || !body || typeof body !== "object") return { outcome: "unavailable" }
-    const record = body as Record<string, unknown>
+    const record = body as Partial<Record<keyof PreviewDisplay<unknown, unknown> | "error", unknown>>
     if (record.ok === false && record.error === COMPUTER_USE_PREVIEW_NO_SESSION && record.session === null) {
       // No live session to preview: only the canonical authority it carries can say ended.
       const authority = readComputerUseAuthorityUiSnapshot(record.authority)
@@ -177,9 +179,7 @@ export async function requestComputerUsePipStop(input: {
     })
     if (!response.ok) return "failed"
     const body: unknown = await response.json()
-    if (!body || typeof body !== "object") return "failed"
-    const answer = body as Record<string, unknown>
-    return answer.ok === true && answer.activeSessionId === null ? "stopped" : "failed"
+    return isRecord(body) && body.ok === true && body.activeSessionId === null ? "stopped" : "failed"
   } catch {
     return "failed"
   }
@@ -258,15 +258,15 @@ export function startComputerUsePipPolling(input: {
   }
 }
 
-function isComputerUsePipPreviewResponse(value: unknown): value is {
-  session: { id?: string; target: { id?: string; title: string | null } }
-  observation: {
+function isComputerUsePipPreviewResponse(value: unknown): value is Pick<PreviewDisplay<
+  { id?: string; target: { id?: string; title: string | null } },
+  {
     id: string
     targetId?: string
     capturedAtMs?: number
     screenshot: { mimeType: "image/png" | "image/jpeg"; dataBase64: string }
   }
-} {
+>, "session" | "observation"> {
   if (!value || typeof value !== "object") return false
   const candidate = value as Record<string, unknown>
   const session = candidate.session as { target?: { title?: unknown } } | undefined

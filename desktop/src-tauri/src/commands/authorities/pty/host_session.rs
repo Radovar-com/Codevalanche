@@ -281,21 +281,15 @@ impl PtyAuthorityImpl {
         runtime.redacted_spans += redacted.redacted_spans;
         let placed = runtime.replay.append(&redacted.text);
         let produced = runtime.replay.produced_bytes;
-        let drops = if runtime.dropped_bytes > 0 {
-            json!({ "droppedBytes": runtime.dropped_bytes, "droppedChunks": runtime.dropped_chunks })
-        } else {
-            Value::Null
-        };
+        let drops = (runtime.dropped_bytes > 0).then_some(wire::Drops {
+            dropped_bytes: runtime.dropped_bytes, dropped_chunks: runtime.dropped_chunks,
+        });
         // The durable copy mirrors the PUBLISHED stream, so a transcript can
         // never contain a secret the screen did not show.
         transcripts.append(session_id, &redacted.text, produced);
-        Some(json!({
-            "type": "data",
-            "sessionId": session_id,
-            "data": redacted.text,
-            "fromOffset": placed.start_offset,
-            "toOffset": placed.end_offset,
-            "drops": drops,
+        Some(Writer::<wire::Subscribe>::send(wire::Data {
+            tag: wire::DataTag, session_id, data: &redacted.text,
+            from_offset: placed.start_offset, to_offset: placed.end_offset, drops,
         }))
     }
 
@@ -331,20 +325,13 @@ impl PtyAuthorityImpl {
             closed_by_user,
         });
         transcripts.close(session_id, &ended_at, exit_code, runtime.replay.produced_bytes, closed_by_user);
-        let exit_frame = json!({
-            "type": "exit",
-            "sessionId": session_id,
-            "exitCode": exit_code,
-            "signal": Value::Null,
-            "endedAt": ended_at,
-            "closedByUser": closed_by_user,
-            "totalDrops": {
-                "droppedBytes": runtime.dropped_bytes,
-                "droppedChunks": runtime.dropped_chunks,
+        let exit_frame = Writer::<wire::Subscribe>::send(wire::Exit {
+            tag: wire::ExitTag, session_id, exit_code, signal: (), ended_at: &ended_at, closed_by_user,
+            total_drops: wire::Drops {
+                dropped_bytes: runtime.dropped_bytes, dropped_chunks: runtime.dropped_chunks,
             },
-            "redactedSpans": runtime.redacted_spans,
-            "nativeOperationResults": [],
-            "redactionFailedBytes": runtime.redaction_failed_bytes,
+            redacted_spans: runtime.redacted_spans, native_operation_results: [],
+            redaction_failed_bytes: runtime.redaction_failed_bytes,
         });
         Some(Settlement {
             tail_frame,

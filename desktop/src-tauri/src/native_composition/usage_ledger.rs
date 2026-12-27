@@ -85,8 +85,7 @@ fn writer(mut ledger: Ledger) -> Option<mpsc::Sender<Entry>> {
 /// The ledger line of one launch of a run; `None` when there is nothing to
 /// count (no answer began, or only the session was named so far).
 fn event(scope: &RunScope, request: &NativeToolRequest, choice: &ModelChoice, result: &ActorResult, at_ms: i64) -> Option<Value> {
-    // Claude Code counts the helpers it started apart from the conversation.
-    let counted = result.usage.as_ref().and_then(|usage| codevalanche_missions::usage::normalize(usage.get("withHelpers").unwrap_or(usage)));
+    let counted = result.usage.as_ref().and_then(codevalanche_missions::usage::of_turn);
     let status = match (&result.outcome, &counted) {
         (ActorOutcome::Observed | ActorOutcome::Failed(_), None) => return None,
         (_, None) => "unavailable",

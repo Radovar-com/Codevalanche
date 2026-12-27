@@ -1,4 +1,5 @@
 "use client"
+import { limitTypedWorkspaceName } from "../../../lib/codevalanche/workspace/workspaceTextLimits.ts"
 import { CodevalancheStudioPanelBoundary } from "./CodevalancheStudioPanelBoundary"
 import { ErrorState } from "@/components/ui/screen-states"
 import { beginCodevalancheStepSearchReveal, captureCodevalancheStepSearchReturnPoint } from "./transcript/codevalancheStepSearchReveal.ts"
@@ -27,7 +28,7 @@ import { buildStudioConversationHref, CODEVALANCHE_CONVERSATION_SEARCH_QUERY_MAX
 import { buildSidebarConversationSearchResults } from "./codevalancheStudioSidebarSearchModel"
 import { describeCodevalancheStudioWorkspaceName } from "./codevalancheStudioProjectlessTask"
 import { useListWindow } from "@/hooks/useListWindow"
-import { CODEVALANCHE_WORKSPACE_NAME_MAX_CHARS, hasVisibleCodevalancheWorkspaceName } from "@/lib/codevalanche/workspace/workspaceNamePolicy.ts"
+import { hasVisibleCodevalancheWorkspaceName } from "@/lib/codevalanche/workspace/workspaceNamePolicy.ts"
 import type { CodevalancheStudioSidebarConversationEntry } from "./codevalancheStudioSidebarOrganizerModel"
 import type { CodevalancheStudioConversationSidebar } from "./CodevalancheStudioConversationSidebar"
 import { displayCodevalancheStudioConversationTitle } from "./codevalancheStudioConversationTitleDisplay"
@@ -414,10 +415,9 @@ export function CodevalancheStudioSidebarOverlays(input: Props) {
               <Input
                 autoFocus
                 aria-label={studioT("studio.core.projectName")}
-                maxLength={CODEVALANCHE_WORKSPACE_NAME_MAX_CHARS}
                 aria-invalid={projectActionError ? true : undefined}
                 value={projectRenameValue}
-                onChange={(event) => setProjectRenameValue(event.target.value)}
+                onChange={(event) => setProjectRenameValue(limitTypedWorkspaceName(event.target))}
               />
               {projectActionError ? (
                 <p role="alert" data-testid="rename-project-error" className="text-platform-caption text-[var(--cv-danger)]">

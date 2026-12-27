@@ -1,0 +1,144 @@
+{
+  "method": "POST",
+  "path": "/api/codevalanche-desktop/agent/runs/{runId}/input",
+  "action": "agent.run",
+  "nativeSchema": "ToolInputBodySchema",
+  "request": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "id": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 512
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "timestamp": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 128
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "capabilityId": {
+        "type": "string",
+        "const": "external_agent.run"
+      },
+      "providerId": {
+        "type": "string",
+        "const": "external-agent"
+      },
+      "toolCallId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 512
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "toolInput": {
+        "anyOf": [
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "capabilityId",
+      "providerId"
+    ],
+    "additionalProperties": {}
+  },
+  "studio": {
+    "fields": {
+      "capabilityId": {
+        "type": "string"
+      },
+      "providerId": {
+        "type": "string"
+      },
+      "toolInput": {},
+      "deadlineAt": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "capabilityId",
+      "providerId",
+      "toolCallId",
+      "toolInput"
+    ]
+  },
+  "response": {
+    "$type": "CodevalancheAgentApiResponse"
+  },
+  "browser": {
+    "params": {
+      "runId": "id"
+    },
+    "payload": {
+      "id": "json",
+      "timestamp": "json",
+      "capabilityId": "json",
+      "providerId": "json",
+      "toolCallId": "json",
+      "toolInput": "json",
+      "deadlineAt": "json"
+    },
+    "requiredPayload": [],
+    "query": [],
+    "kind": "http"
+  },
+  "policy": {
+    "errors": [
+      "native_harness_binding_required"
+    ],
+    "values": {
+      "successStatus": 200
+    },
+    "limits": {
+      "toolCallId": {
+        "value": 512,
+        "unit": "unicodeScalars"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": null,
+        "unit": "ms"
+      }
+    }
+  }
+}

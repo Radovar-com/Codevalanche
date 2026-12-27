@@ -5,7 +5,7 @@ import fs from "node:fs"
 import test from "node:test"
 import { resolveAgentChatFailedRunHeldMessages } from "../../app/studio/_components/containers/agentChatHeldRunQueueDelivery.ts"
 import type { StudioChatRunPromptDraft } from "../../app/studio/_components/containers/studioComposerRunDraftStorage.ts"
-import type { StudioQueuedSteerResult } from "../../app/studio/_components/containers/agentChatQueueAuthorityClient.ts"
+import type { StudioQueuedSteerAnswer } from "../../app/studio/_components/containers/agentChatQueueAuthorityClient.ts"
 import type { StudioAction } from "../../app/studio/_state/studioReducer.ts"
 import { registerRepositoryImportResolution } from "../_helpers/sessionTestHelpers.mts"
 
@@ -76,7 +76,7 @@ test("queued Steer projects only accepted deliveries and leaves unknown outcomes
   let runId: string | null = null
   const createdAt = "2026-11-16T07:42:00.000Z"
   const queued = held("p1", "from the live snapshot")
-  const result = (status: StudioQueuedSteerResult["status"], body: string | null = null): StudioQueuedSteerResult =>
+  const result = (status: StudioQueuedSteerAnswer["status"], body: string | null = null): StudioQueuedSteerAnswer =>
     ({ status, body, reason: null, messageId: null, createdAt })
   const handlers = createAgentChatQueuedSteerActions({
     activeConversationKey: "workspace:conversation",

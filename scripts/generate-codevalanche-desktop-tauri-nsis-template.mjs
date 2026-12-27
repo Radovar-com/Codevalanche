@@ -73,6 +73,11 @@
 //      exclusively created file instead of a fixed $TEMP name, locked, and run
 //      only with Microsoft Corporation's valid Authenticode signature.
 //
+//   P24 Per-file compression (small updates, prototype, off by default): one
+//      solid block makes two installers differ everywhere after their first
+//      change. With CODEVALANCHE_INSTALLER_SEPARATE_FILES=1 in the build's
+//      environment, the unchanged files keep the same bytes in the next one.
+//
 // Usage:
 //   node scripts/generate-codevalanche-desktop-tauri-nsis-template.mjs
 //   node scripts/generate-codevalanche-desktop-tauri-nsis-template.mjs --check
@@ -878,6 +883,29 @@ export function buildCodevalancheDesktopTauriNsisTemplate(pristineText, identity
   text = patch.text
   applied.push({ id: patch.id, description: patch.description })
 
+  // P24 ----------------------------------------------------------------------
+  // Off unless the build asks: one solid block makes every byte after the first
+  // change differ, so a small update could reuse nothing of the last installer.
+  patch = applyPatch(
+    text,
+    "P24",
+    "compress each file on its own when the build asks for small updates",
+    '  SetCompressor /SOLID "{{compression}}"',
+    [
+      "  ; --- Codevalanche P24 ----------------------------------------------------",
+      "  ; Small updates reuse the unchanged files of the previous installer, which",
+      "  ; one solid block makes impossible. Read from the build's environment.",
+      '  !if "$%CODEVALANCHE_INSTALLER_SEPARATE_FILES%" == "1"',
+      '    SetCompressor "{{compression}}"',
+      "  !else",
+      '    SetCompressor /SOLID "{{compression}}"',
+      "  !endif",
+      "  ; -------------------------------------------------------------------------",
+    ].join("\n"),
+  )
+  text = patch.text
+  applied.push({ id: patch.id, description: patch.description })
+
   // P18..P22: update rollback, and no uninstall-first beside it.
   text = applyCodevalancheDesktopRollbackPatches(text, applyPatch, applied)
 
@@ -891,7 +919,7 @@ export function buildCodevalancheDesktopTauriNsisTemplate(pristineText, identity
     ";",
     "; Produced by scripts/generate-codevalanche-desktop-tauri-nsis-template.mjs from the",
     "; pristine NSIS template embedded in the exact @tauri-apps/cli the lockfile pins.",
-    "; Twenty-one named patches are applied (P1..P10, P12, P13, P15..P23); each one is",
+    "; Twenty-two named patches are applied (P1..P10, P12, P13, P15..P24); each one is",
     "; marked inline with its rationale. Re-run the generator after every CLI bump -",
     "; it fails loudly if Tauri moved or reworded any patch anchor, rather than",
     "; quietly dropping a patch. P11 and P14 are retired and their numbers are not",
@@ -900,7 +928,8 @@ export function buildCodevalancheDesktopTauriNsisTemplate(pristineText, identity
     "; P1..P5 and P17 are install-identity patches. P18..P22 are the update",
     "; rollback (desktop/src-tauri/installer-rollback.nsh) and, beside it, no",
     "; uninstall-first on the reinstall page. P23 verifies the WebView2",
-    "; bootstrapper before it runs. The rest are installer",
+    "; bootstrapper before it runs. P24 is the per-file compression small updates",
+    "; need, off by default. The rest are installer",
     "; UI: the body of P6 is desktop/src-tauri/installer-ui.nsh inlined verbatim, so",
     "; edit THAT file, not this one.",
     ";",

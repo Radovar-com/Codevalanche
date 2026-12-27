@@ -4,6 +4,7 @@
 //! compiles these sources a second time.
 pub mod secrets_store;
 pub mod connections_store;
+mod inventory_display;
 pub mod secrets_custody;
 pub mod private_acl;
 pub mod platform;

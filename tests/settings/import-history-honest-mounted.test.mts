@@ -2,8 +2,8 @@ import assert from "node:assert/strict"
 import test, { after } from "node:test"
 import { chromium, type Browser } from "@playwright/test"
 import { buildCodevalancheChromiumBundle, createCodevalancheStudioTranslatorStub } from "../_helpers/codevalancheChromiumComponentBundle.mts"
-import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../../lib/localization/bundles/en.ts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN as copy } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN as copy } from "../helpers/localizedTexts.mts"
 
 let browser: Browser | undefined
 after(async () => { await browser?.close() })

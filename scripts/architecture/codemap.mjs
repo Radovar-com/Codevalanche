@@ -296,11 +296,28 @@ function cancelResponse(fn, checker) {
     && refusedEffects(refusal.expression, values, receipt, checker)
 }
 
+// A 2xx that is not the operation's own final status cannot confirm it.
+function finalStatus(statement, condition, response, id, checker) {
+  const settled = singleVariable(statement)
+  const known = settled && constValue(settled, checker)
+  const status = node => sameBinding(receiver(node, 'status'), response, checker)
+  if (!binary(known, ts.SyntaxKind.BarBarToken)
+      || !binary(known.left, ts.SyntaxKind.EqualsEqualsEqualsToken) || !status(known.left.left)
+      || !ts.isIdentifier(known.left.right) || known.left.right.text !== 'undefined'
+      || !binary(known.right, ts.SyntaxKind.EqualsEqualsEqualsToken) || !status(known.right.left)) return false
+  const table = receiver(receiver(known.right.right, 'successStatus'), 'policy')
+  if (!table || !ts.isElementAccessExpression(table) || !ts.isIdentifier(table.expression)
+      || table.expression.text !== 'operationContracts' || !sameBinding(table.argumentExpression, id, checker)) return false
+  const test = ts.isParenthesizedExpression(condition) && condition.expression
+  return binary(test, ts.SyntaxKind.AmpersandAmpersandToken)
+    && sameBinding(receiver(test.left, 'ok'), response, checker) && missing(test.right, settled, checker)
+}
+
 function readsResponse(fn, checker) {
-  if (!fn || fn.parameters.length !== 2 || fn.body.statements.length !== 5 || fn.asteriskToken
+  if (!fn || fn.parameters.length !== 3 || fn.body.statements.length !== 6 || fn.asteriskToken
       || fn.parameters.some(p => p.dotDotDotToken || p.initializer)) return false
-  const [payload, parse, decoded, guard, end] = fn.body.statements
-  const response = fn.parameters[0].name
+  const [payload, parse, decoded, settled, guard, end] = fn.body.statements
+  const response = fn.parameters[1].name
   const value = singleVariable(payload)
   if (!value || !ts.isTryStatement(parse) || parse.finallyBlock || parse.tryBlock.statements.length !== 1
       || parse.catchClause?.block.statements.length !== 2) return false
@@ -314,12 +331,14 @@ function readsResponse(fn, checker) {
       || !sameBinding(receiver(assign.right.expression.expression, 'json'), response, checker)) return false
   const receipt = singleVariable(decoded)
   const decode = receipt && constValue(receipt, checker)
-  if (!called(decode, 1) || !sameBinding(decode.expression, fn.parameters[1].name, checker)
+  if (!called(decode, 1) || !sameBinding(decode.expression, fn.parameters[2].name, checker)
       || !sameBinding(decode.arguments[0], value, checker)
       || !ts.isReturnStatement(end) || !sameBinding(end.expression, receipt, checker)
       || !ts.isIfStatement(guard) || guard.elseStatement || !ts.isBlock(guard.thenStatement)
       || guard.thenStatement.statements.length !== 1 || !binary(guard.expression, ts.SyntaxKind.BarBarToken)
-      || !missing(guard.expression.left, receipt, checker)) return false
+      || !binary(guard.expression.left, ts.SyntaxKind.BarBarToken)
+      || !missing(guard.expression.left.left, receipt, checker)
+      || !finalStatus(settled, guard.expression.left.right, response, fn.parameters[0].name, checker)) return false
   if (!ts.isParenthesizedExpression(guard.expression.right)) return false
   const test = guard.expression.right.expression
   const reject = guard.thenStatement.statements[0]
@@ -361,9 +380,10 @@ function generatedCancel(call, name, checker) {
   if (!route || !ts.isElementAccessExpression(route) || !ts.isIdentifier(route.expression)
       || route.expression.text !== name || !same(route.argumentExpression, builder.parameters[0]?.name)) return false
   const receipt = onlyReturn(read)
-  if (!called(receipt, 2) || !same(receipt.arguments[0], read.parameters[1]?.name)) return false
+  if (!called(receipt, 3) || !ts.isStringLiteralLike(receipt.arguments[0]) || receipt.arguments[0].text !== 'runs.cancel'
+      || !same(receipt.arguments[1], read.parameters[1]?.name)) return false
   const reader = localFunction(receipt.expression, 'read', checker)
-  const decode = receipt.arguments[1]
+  const decode = receipt.arguments[2]
   if (read.parameters.length !== 2 || read.body.statements.length !== 1 || read.asteriskToken
       || read.parameters.some(p => p.dotDotDotToken || p.initializer)
       || !readsResponse(reader, checker)
@@ -372,7 +392,7 @@ function generatedCancel(call, name, checker) {
   const [runId, payload, status] = decode.body.arguments
   return same(runId, read.parameters[0].name) && same(payload, decode.parameters[0].name)
     && binary(status, ts.SyntaxKind.EqualsEqualsEqualsToken) && status.right.kind === ts.SyntaxKind.TrueKeyword
-    && same(receiver(status.left, 'ok'), receipt.arguments[0])
+    && same(receiver(status.left, 'ok'), receipt.arguments[1])
     && cancelResponse(localFunction(decode.body.expression, 'inspectCancelResponse', checker), checker)
     && route.expression
 }

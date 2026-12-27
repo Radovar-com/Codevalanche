@@ -41,3 +41,17 @@ export function keepUnsentDraftFiles<File extends { id: string | null }>(input: 
     .flatMap((entry) => entry.attachments?.map((file) => file.id) ?? []))
   return input.files.filter((file) => !file.id || !sent.has(file.id))
 }
+
+/**
+ * The messages the queue holds, read as sent ones: the page can die after the queue took a message and before the
+ * emptied box is saved, and the words then came back into the box while their message was still waiting its turn.
+ * A row without an id is only this page's own copy: nothing has taken those words yet.
+ */
+export function readQueuedAsSentEntries(prompts: readonly {
+  queueRowId?: string; body: string; displayBody?: string; createdAt: string; attachments: readonly { id: string | null }[]
+}[]): AgentChatSentEntry[] {
+  return prompts.filter((prompt) => prompt.queueRowId).map((prompt) => ({
+    kind: "user", body: prompt.displayBody ?? prompt.body, createdAt: prompt.createdAt,
+    attachments: prompt.attachments.flatMap((file) => file.id ? [{ id: file.id }] : []),
+  }))
+}

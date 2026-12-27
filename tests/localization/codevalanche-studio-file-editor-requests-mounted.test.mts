@@ -4,16 +4,29 @@ import { CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB } from '../_helpers/codeval
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
 import path from "node:path"
+import { build } from "esbuild"
 import { createRequire } from "node:module"
 import test from "node:test"
 import ts from "typescript"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN, localizedTexts } from "../helpers/localizedTexts.mts"
 import { chromium, type BrowserContext, type Page } from "@playwright/test"
 import { settled } from "../_helpers/codevalancheSettledPage.mts"
 import { ROUTE_CATALOG_SPECIFIERS, routeCatalogCommonJs } from "../helpers/routeCatalogModule.mts"
 
 const root = path.resolve(import.meta.dirname, "../..")
 const runtimeRequire = createRequire(import.meta.url)
+// The closed browser registry needs the generated reply schemas and their real Zod dependency.
+async function browserModule(file: string) {
+  const result = await build({
+    entryPoints: [path.join(root, file)],
+    alias: { zod: runtimeRequire.resolve("zod") },
+    platform: "browser", format: "cjs", bundle: true, write: false,
+  })
+  return result.outputFiles[0]!.text
+}
+const fileSnapshotReplies = await browserModule("lib/generated/contracts/workspace-routes/file-snapshot-replies.ts")
+const editorFileReplies = await browserModule("lib/generated/contracts/workspace-routes/editor-file-replies.ts")
+const resourceReplies = await browserModule("app/studio/_components/studioWorkspaceResourceReplies.ts")
 const compile = (source: string) => ts.transpileModule(source, {compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText
 
 /** Mount the production file-loading seam, without the unrelated chat/sidebar UI. */
@@ -57,6 +70,7 @@ async function compileShellFilesHook() {
   return compile(`
     const {useEffect,useMemo,useRef,useState}=require('react');
     const {recoverStudioRead,readStudioJson,StudioReadFailure,isTransientStudioReadFailure}=require('readRecovery');
+    const {readStudioFilesSelection}=require('resourceReplies');
     const {buildStudioWorkspaceFilesRequest,buildStudioWorkspacePanelsRequest,projectStudioWorkspaceFilesSelection,shouldFetchStudioWorkspaceFiles,isStudioWorkspaceFilesFailureKey,studioWorkspaceFilesFailureKey}=require('filesRequest');
     // Desktop shells pass no browser panels revision/PC scope (F-05 props).
     const panelsRevision=undefined, panelsScope=undefined;
@@ -197,12 +211,16 @@ async function mount(t: {after:(callback:()=>Promise<void>)=>void}, options: {la
     agentCopy:"app/studio/_components/codevalancheStudioAgentCopyScope.ts",
     routeRequest:"lib/client-runtime/codevalancheRouteRequest.ts",
     "../../../../lib/generated/contracts/workspace-routes/index.ts":"lib/generated/contracts/workspace-routes/index.ts",
+    "../../../codevalanche/workspace/workspacePathPolicyShared.ts":"lib/codevalanche/workspace/workspacePathPolicyShared.ts",
     "../../../../lib/desktop/codevalancheDesktopBootRequestTiming.ts":"lib/desktop/codevalancheDesktopBootRequestTiming.ts",
     "./codevalancheDesktopBootRequestsInFlight.ts":"lib/desktop/codevalancheDesktopBootRequestsInFlight.ts",
   }
   for(const [id,file] of Object.entries(sourceFiles)) modules[id]=compile(await fs.readFile(path.join(root,file),"utf8"))
+  modules["./file-snapshot-replies.ts"] = fileSnapshotReplies
+  modules.resourceReplies = resourceReplies
   Object.assign(modules, await buildCodevalancheSecretShapeBrowserModules())
   modules.englishStudio = "exports.CODEVALANCHE_STUDIO_MESSAGES_EN=" + JSON.stringify(CODEVALANCHE_STUDIO_MESSAGES_EN) + ";"
+  modules["./codevalancheEnglishTexts.ts"] = `exports.CODEVALANCHE_ENGLISH_TEXTS=${JSON.stringify(localizedTexts("en"))};exports.isCodevalancheStudioTextKey=key=>key.startsWith("studio.");`
   modules["../../../../lib/localization/codevalancheStudioLocalization.ts"] = CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB;
   // The workspace helpers' own refusal is a Studio key too (live register #84).
   modules["../../../lib/localization/codevalancheStudioLocalization.ts"] = CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB;
@@ -240,6 +258,9 @@ async function mount(t: {after:(callback:()=>Promise<void>)=>void}, options: {la
   // Astra 96: the controller registers its dirty buffer for the agent handoff
   // guard; mount the real registry so the controller's effect runs unchanged.
   modules["../agentHandoffDirtyEditors"]=compile(await fs.readFile(path.join(root,"app/studio/_components/agentHandoffDirtyEditors.ts"),"utf8"))
+  modules["../../../../lib/isRecord.ts"]=compile(await fs.readFile(path.join(root,"lib/isRecord.ts"),"utf8"))
+  modules["../../../../lib/client-runtime/codevalancheResponseBody.ts"]=compile(await fs.readFile(path.join(root,"lib/client-runtime/codevalancheResponseBody.ts"),"utf8"))
+  modules["../../../../lib/generated/contracts/workspace-routes/editor-file-replies.ts"]=editorFileReplies
   modules["next/dynamic"]=`module.exports=()=>()=>null;`
   modules["next/navigation"]=`exports.useRouter=()=>globalThis.router;`
   modules["@/app/studio/_components/codevalancheStudioFileRoute"]=`exports.buildCodevalancheStudioFileRoute=({workspaceId,path})=>JSON.stringify({workspaceId,path});`
@@ -340,7 +361,7 @@ test("a same-file lazy refresh after Save preserves edits made before the draft 
   await page.locator("textarea").fill("saved A")
   await page.evaluate(()=>globalThis.harness.save())
   await page.waitForFunction(()=>globalThis.harness.read().requests.length===2)
-  await page.evaluate(()=>globalThis.harness.finish(1,{ok:true,path:"A.txt"}))
+  await page.evaluate(()=>globalThis.harness.finish(1,{ok:true,workspace:{id:"ws"},path:"A.txt"}))
   await page.waitForFunction(()=>globalThis.harness.read().routerRefreshes===1&&!globalThis.harness.read().state.isSavingFile)
 
   // Freeze the 400 ms draft timer: the reported loss happens before any
@@ -477,14 +498,14 @@ test("saving a reloaded page writes its own edit and leaves the other page's dra
   const [request]=await first.evaluate(()=>globalThis.harness.read().requests)
   assert.equal(request.method,"PUT")
   assert.equal(JSON.parse(request.body).content,"first edit")
-  await first.evaluate(()=>globalThis.harness.finish(0,{ok:true,path:"A.txt"}))
+  await first.evaluate(()=>globalThis.harness.finish(0,{ok:true,workspace:{id:"ws"},path:"A.txt"}))
   await first.waitForFunction(()=>!globalThis.harness.read().dirty)
   await waitForKept(second,["second edit"])
   assert.equal(await shown(first),"first edit")
   assert.equal(await shown(second),"second edit")
   await second.evaluate(()=>globalThis.harness.refresh())
   await second.waitForFunction(()=>globalThis.harness.read().requests.length===1)
-  await second.evaluate(()=>globalThis.harness.finish(0,{ok:true,content:"first edit"}))
+  await second.evaluate(()=>globalThis.harness.finish(0,{ok:true,path:"A.txt",content:"first edit"}))
   await second.waitForFunction(()=>globalThis.harness.read().state.conflict?.theirs==="first edit")
   assert.equal(await shown(second),"second edit")
   assert.deepEqual(await kept(second),["second edit"])
@@ -665,7 +686,7 @@ for(const failure of ["http500","rejected"] as const) {
     await page.locator("textarea").fill("saved A")
     await page.evaluate(()=>globalThis.harness.save())
     await page.waitForFunction(()=>globalThis.harness.read().requests.length===2)
-    await page.evaluate(()=>globalThis.harness.finish(1,{ok:true,path:"A.txt"}))
+    await page.evaluate(()=>globalThis.harness.finish(1,{ok:true,workspace:{id:"ws"},path:"A.txt"}))
     await page.waitForFunction(()=>globalThis.harness.read().routerRefreshes===1&&!globalThis.harness.read().state.isSavingFile)
     const now=new Date("2026-09-09T12:00:00Z")
     await page.clock.install({time:now})
@@ -745,9 +766,9 @@ test("confirmed discard opens B's contents instead of relabeling A's dirty buffe
 test("older file reads cannot replace a newer completed read", async t=>{
   const page=await mount(t)
   await page.evaluate(()=>{globalThis.harness.refresh();globalThis.harness.refresh();})
-  await page.evaluate(()=>globalThis.harness.finish(1,{ok:true,content:"newer external A"}))
+  await page.evaluate(()=>globalThis.harness.finish(1,{ok:true,path:"A.txt",content:"newer external A"}))
   await page.waitForFunction(()=>globalThis.harness.read().state.codeContent==="newer external A")
-  await page.evaluate(()=>globalThis.harness.finish(0,{ok:true,content:"older external A"}))
+  await page.evaluate(()=>globalThis.harness.finish(0,{ok:true,path:"A.txt",content:"older external A"}))
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
   assert.equal(await page.locator("textarea").inputValue(),"newer external A")
 })
@@ -757,7 +778,7 @@ test("a late file read cannot replace another workspace's selected file", async 
   await page.evaluate(()=>globalThis.harness.refresh())
   await page.evaluate(()=>globalThis.navigate({workspaceId:"ws-other",path:"B.txt"}))
   await page.waitForFunction(()=>globalThis.harness.read().state.codeContent==="disk B")
-  await page.evaluate(()=>globalThis.harness.finish(0,{ok:true,content:"old workspace A"}))
+  await page.evaluate(()=>globalThis.harness.finish(0,{ok:true,path:"A.txt",content:"old workspace A"}))
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
   assert.equal(await page.locator("textarea").inputValue(),"disk B")
   assert.equal((await page.evaluate(()=>globalThis.harness.read())).state.serverWorkspaceId,"ws-other")
@@ -771,7 +792,7 @@ test("a late save acknowledgement cannot mark another workspace's buffer saved",
   await page.evaluate(()=>globalThis.navigate({workspaceId:"ws-other",path:"B.txt"}))
   await page.waitForFunction(()=>globalThis.harness.read().state.codeContent==="disk B")
   await page.locator("textarea").fill("unsaved B")
-  await page.evaluate(()=>globalThis.harness.finish(0,{ok:true,path:"A.txt"}))
+  await page.evaluate(()=>globalThis.harness.finish(0,{ok:true,workspace:{id:"ws"},path:"A.txt"}))
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
   const result=await page.evaluate(()=>globalThis.harness.read())
   assert.equal(result.state.codeContent,"unsaved B")
@@ -788,7 +809,7 @@ test("creating a file cannot discard edits made after its discard confirmation",
   await page.evaluate(()=>globalThis.harness.confirm())
   await page.waitForFunction(()=>globalThis.harness.read().requests.length===1)
   await page.locator("textarea").fill("newer edits A that were never approved for discard")
-  await page.evaluate(()=>globalThis.harness.finish(0,{ok:true,path:"C.txt",content:"created C"}))
+  await page.evaluate(()=>globalThis.harness.finish(0,{ok:true,workspace:{id:"ws"},path:"C.txt",content:"created C"}))
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))
   const result=await page.evaluate(()=>globalThis.harness.read())
   assert.equal(result.selection.path,"A.txt","automatic navigation must wait for newer edits")
@@ -805,7 +826,7 @@ test("file action callers receive an acknowledged success before closing their o
   await page.waitForFunction(()=>globalThis.harness.read().requests.length===1)
   const request=(await page.evaluate(()=>globalThis.harness.read())).requests[0]
   assert.deepEqual(JSON.parse(request.body),{operation:"duplicate",path:"A.txt",targetPath:"C.txt"})
-  await page.evaluate(()=>globalThis.harness.finish(0,{ok:true,path:"C.txt",content:"created C"}))
+  await page.evaluate(()=>globalThis.harness.finish(0,{ok:true,workspace:{id:"ws"},operation:"duplicate",path:"C.txt",content:"created C"}))
   await page.waitForSelector('[data-path="C.txt"]')
   assert.equal(await page.evaluate(()=>globalThis.operationResult),true)
 })
@@ -870,7 +891,7 @@ test("Save Copy emits one guarded PUT for two clicks and allows an explicit retr
   await page.locator("textarea").fill("unsaved conflict text")
   await page.evaluate(() => globalThis.harness.refresh())
   await page.waitForFunction(() => globalThis.harness.read().requests.length === 1)
-  await page.evaluate(() => globalThis.harness.finish(0, { ok: true, content: "external edit" }))
+  await page.evaluate(() => globalThis.harness.finish(0, { ok: true, path: "A.txt", content: "external edit" }))
 
   const copy = page.getByTestId("file-editor-conflict-save-copy")
   await copy.dblclick()
@@ -902,7 +923,7 @@ test("Save Copy emits one guarded PUT for two clicks and allows an explicit retr
   const retryBody = JSON.parse(retry.body)
   assert.deepEqual(retryBody, { path: retryBody.path, content: copyBody.content, expectedPreviousContentSha256: "absent" })
   assert.match(retryBody.path, /^A\.conflict-\d{8}-\d{6}\.txt$/u)
-  await page.evaluate(() => globalThis.harness.finish(2, { ok: true }))
+  await page.evaluate(path => globalThis.harness.finish(2, { ok: true, workspace: { id: "ws" }, path }), retryBody.path)
   await page.waitForFunction(expected => globalThis.harness.read().selection.path === expected, retryBody.path)
   assert.equal(await page.getByTestId("file-editor-conflict-banner").count(), 0)
   assert.equal((await page.evaluate(() => globalThis.harness.read().requests)).length, 3)

@@ -14,9 +14,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import * as ContextMenu from "@/components/ui/context-menu"
-import { PLATFORM_OVERLAY_CONTENT_CLASS, PLATFORM_OVERLAY_ITEM_CLASS } from "@/lib/ui/overlay-styles"
-import { cn } from "@/lib/utils"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { PLATFORM_FOCUS_RING_INSET_CLASS, PLATFORM_TRANSITION_COLORS_CLASS } from "@/lib/ui/interaction-styles"
 import {
@@ -32,51 +29,42 @@ import {
 
 /** f45: the installed editors, read when the control mounts; every editor until the shell answers. */
 export function useCodevalancheStudioOfferedEditors(enabled = true): CodevalancheStudioOfferedEditors & { pick: (editor: CodevalancheStudioExternalEditor) => void } {
-  const [installed, setInstalled] = useState<readonly CodevalancheStudioExternalEditor[] | null>(null)
+  const [discovery, setDiscovery] = useState<Awaited<ReturnType<typeof readCodevalancheStudioInstalledEditors>> | null>(null)
   const [preferred, setPreferred] = useState<CodevalancheStudioExternalEditor | null>(() => enabled ? readCodevalancheStudioPreferredEditor() : null)
   useEffect(() => {
     if (!enabled) return
     let live = true
-    void readCodevalancheStudioInstalledEditors().then(editors => { if (live) setInstalled(editors) })
+    void readCodevalancheStudioInstalledEditors().then(result => { if (live) setDiscovery(result) })
     return () => { live = false }
   }, [enabled])
+  // The web and older hosts cannot enumerate editors. A refusal or a broken
+  // receipt must not offer every editor as though no native method existed.
+  const installed = !discovery || discovery.status === "unavailable" ? null
+    : discovery.status === "ready" ? discovery.editors : []
   return {
     ...selectCodevalancheStudioOfferedEditors(enabled ? installed : [], preferred),
     pick: (editor) => { rememberCodevalancheStudioPreferredEditor(editor); setPreferred(editor) },
   }
 }
 
-/**
- * f45 ("Open in"): "Open in editor › VS Code / Cursor / Windsurf" for a
- * project folder, shared by the project menu and the conversation menu. Only
- * the editors installed on this PC are listed; with none, the entry hides.
- */
-export function CodevalancheStudioOpenInEditorMenu(input: { rootDir: string | null | undefined; testIdPrefix: string; kind?: "dropdown" | "context" }) {
-  const offered = useCodevalancheStudioOfferedEditors()
-  const rootDir = input.rootDir
-  if (!rootDir || offered.editors.length === 0) return null
+/** The installed editors for one folder, and opening it in one of them. No folder, no editors. */
+export function useCodevalancheStudioOpenInEditor(rootDir: string | null | undefined) {
+  const { editors } = useCodevalancheStudioOfferedEditors(Boolean(rootDir))
   async function open(editor: CodevalancheStudioExternalEditor) {
-    offered.pick(editor)
     const message = describeCodevalancheStudioEditorOpenOutcome(await openCodevalancheStudioPathInEditor(rootDir!, editor), editor)
     if (message) showToast({ kind: "error", message })
   }
-  // MENIURI-24n (M3): the right-click menu offers it too, built from the context-menu parts (a dropdown sub there would not render).
-  if (input.kind === "context") {
-    const itemClass = cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-lg")
-    return <ContextMenu.Sub>
-      <ContextMenu.SubTrigger data-testid={`${input.testIdPrefix}-open-in-editor`} className={itemClass}>
-        <CodeXml className="size-[var(--cv-icon)]" />
-        {studioT("studio.controls.projectMenu.openInEditor")}
-      </ContextMenu.SubTrigger>
-      <ContextMenu.Portal>
-        <ContextMenu.SubContent className={cn(PLATFORM_OVERLAY_CONTENT_CLASS, "z-[141] min-w-[calc(var(--cv-u)*176)] p-1 shadow-2xl")}>
-          {offered.editors.map(editor => <ContextMenu.Item key={editor.id} data-testid={`${input.testIdPrefix}-editor-${editor.id}`} onSelect={() => void open(editor.id)} className={itemClass}>
-            {editor.name}
-          </ContextMenu.Item>)}
-        </ContextMenu.SubContent>
-      </ContextMenu.Portal>
-    </ContextMenu.Sub>
-  }
+  return { editors: rootDir ? editors : [], open }
+}
+
+/**
+ * f45 ("Open in"): "Open in editor › VS Code / Cursor / Windsurf" for a
+ * project folder, in the project menu. Only the editors installed on this PC
+ * are listed; with none, the entry hides.
+ */
+export function CodevalancheStudioOpenInEditorMenu(input: { rootDir: string | null | undefined; testIdPrefix: string }) {
+  const { editors, open } = useCodevalancheStudioOpenInEditor(input.rootDir)
+  if (editors.length === 0) return null
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger data-testid={`${input.testIdPrefix}-open-in-editor`}>
@@ -85,7 +73,7 @@ export function CodevalancheStudioOpenInEditorMenu(input: { rootDir: string | nu
       </DropdownMenuSubTrigger>
       <DropdownMenuPortal>
         <DropdownMenuSubContent>
-          {offered.editors.map(editor => (
+          {editors.map(editor => (
             <DropdownMenuItem key={editor.id} data-testid={`${input.testIdPrefix}-editor-${editor.id}`} onSelect={() => void open(editor.id)}>
               {editor.name}
             </DropdownMenuItem>

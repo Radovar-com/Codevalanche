@@ -2,10 +2,12 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { chromium } from "@playwright/test"
 import { build } from "esbuild"
-import { AUTOMATION_CHANGE_KEYS, AUTOMATION_CHANGE_MESSAGES } from "../../lib/localization/bundles/automationChanges.ts"
+import { LANGUAGE_NAMES, textKeys, textsByLanguage } from "../helpers/localizedTexts.mts"
 import { buildAutomationFormFromItem } from "../../app/studio/_components/codevalancheStudioAutomationFormState.ts"
 import type { CodevalancheStudioAutomationListItem } from "../../app/studio/_components/codevalancheStudioAutomationsData.ts"
 
+const AUTOMATION_CHANGE_KEYS = textKeys("studio.automation.changes.")
+const AUTOMATION_CHANGE_MESSAGES = textsByLanguage("studio.automation.changes.")
 const item = {
   automation: {
     id: "fixture", name: "Synthetic", modelId: "model", trigger: { type: "schedule", preset: "daily", time: "09:00" },
@@ -19,8 +21,8 @@ const item = {
   },
 }
 
-test("the change check is translated in all 17 studio languages", () => {
-  assert.equal(Object.keys(AUTOMATION_CHANGE_MESSAGES).length, 18)
+test("the change check is translated in every language", () => {
+  assert.equal(Object.keys(AUTOMATION_CHANGE_MESSAGES).length, LANGUAGE_NAMES.length)
   for (const messages of Object.values(AUTOMATION_CHANGE_MESSAGES)) {
     for (const key of AUTOMATION_CHANGE_KEYS) assert.ok(messages[key]?.trim(), key)
   }
@@ -64,7 +66,7 @@ test("a local change asks once for a decision on the exact version, an unchanged
         renderCase(true)
       `,
     },
-    bundle: true, write: false, jsx: "automatic", format: "iife",
+    bundle: true, charset: "utf8", write: false, jsx: "automatic", format: "iife",
     define: { "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true, args: ["--disable-gpu"] })

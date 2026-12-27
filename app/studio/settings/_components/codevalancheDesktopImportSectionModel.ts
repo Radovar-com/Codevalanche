@@ -3,9 +3,11 @@ import {
   translateCodevalancheSettings as settingsT,
 } from "../../../../lib/localization/codevalancheSettingsLocalization.ts"
 import type { CodevalancheSettingsTranslationKey } from "../../../../lib/localization/codevalancheSettingsLocaleKeys.ts"
-import type { ImportSourceDetection } from "../../../../lib/generated/contracts/import-source/index.ts"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
+import { isRecord } from "../../../../lib/isRecord.ts"
+import { importReadPolicy, type ImportSourceDetection } from "../../../../lib/generated/contracts/import-source/index.ts"
+import { acceptsArchiveImport, archiveImport, archiveImportQuery, Autosync, Detection, ImportRun, Preview, SourceList, Status, type ArchiveImportInput } from "../../../../lib/generated/contracts/import-source/archive-import.ts"
 import { t3ImportScope } from "./t3ImportScope.ts"
+export { archiveImport, type ArchiveImportInput }
 
 // Pure presentation model for the Import settings section.
 //
@@ -14,33 +16,23 @@ import { t3ImportScope } from "./t3ImportScope.ts"
 // here so the node test runner can pin it without a DOM. The component renders
 // this model's answers; it never re-derives them.
 
-export const CODEVALANCHE_DESKTOP_IMPORT_SOURCES_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/import/sources") + "?apps=settings"
-export const CODEVALANCHE_DESKTOP_IMPORT_ZCODE_PREVIEW_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/import/sources") + "?apps=zcode"
-export const CODEVALANCHE_DESKTOP_IMPORT_T3_PREVIEW_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/import/sources") + "?apps=t3-code"
-export const CODEVALANCHE_DESKTOP_IMPORT_STATUS_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/import/status")
-export const CODEVALANCHE_DESKTOP_IMPORT_RUN_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/import/run")
-export const CODEVALANCHE_DESKTOP_IMPORT_AUTOSYNC_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/import/autosync")
-export const CODEVALANCHE_DESKTOP_IMPORT_CHATGPT_EXPORT_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/import/chatgpt-export")
+export const CODEVALANCHE_DESKTOP_IMPORT_SOURCES_ENDPOINT = archiveImportQuery("ImportSources", { apps: "settings" })
+export const CODEVALANCHE_DESKTOP_IMPORT_ZCODE_PREVIEW_ENDPOINT = archiveImportQuery("ImportSources", { apps: "zcode" })
+export const CODEVALANCHE_DESKTOP_IMPORT_T3_PREVIEW_ENDPOINT = archiveImportQuery("ImportSources", { apps: "t3-code" })
+export const CODEVALANCHE_DESKTOP_IMPORT_STATUS_ENDPOINT = archiveImport.ImportStatus.path
+export const CODEVALANCHE_DESKTOP_IMPORT_RUN_ENDPOINT = archiveImport.ImportRunPost.path
+export const CODEVALANCHE_DESKTOP_IMPORT_AUTOSYNC_ENDPOINT = archiveImport.ImportAutosync.path
+export const CODEVALANCHE_DESKTOP_IMPORT_CHATGPT_EXPORT_ENDPOINT = archiveImport.ImportFile.path
 
-export const CODEVALANCHE_DESKTOP_IMPORT_CHATGPT_EXPORT_SOURCE_ID = "chatgpt-export"
+export const CODEVALANCHE_DESKTOP_IMPORT_CHATGPT_EXPORT_SOURCE_ID = importReadPolicy.fileSource
 
 export type CodevalancheDesktopImportSource = ImportSourceDetection & {
   manualT3?: boolean
   t3Preview?: string
 }
 
-export interface CodevalancheDesktopImportRunSummary {
-  id: string
-  sourceId: string
+export type CodevalancheDesktopImportRunSummary = Omit<ReturnType<typeof ImportRun.parse>, "mode"> & {
   mode: "manual" | "autosync"
-  startedAt: string
-  finishedAt: string
-  conversationsImported: number
-  conversationsUpdated: number
-  messagesImported: number
-  /** Conversations in an imported file that were empty or unreadable. */
-  conversationsSkipped?: number
-  error: string | null
 }
 
 export interface CodevalancheDesktopImportStatus {
@@ -98,9 +90,71 @@ export function codevalancheDesktopImportSourceFallbackLabel(sourceId: string): 
 // ---------------------------------------------------------------------------
 
 function readRecord(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null
+  return isRecord(value) ? value : null
+}
+
+// Older builds omit watcher information, display labels and some counts.
+// Keep the downstream identity, history and partial-result checks.
+const runReceipt = ImportRun.partial().required({ id: true, sourceId: true })
+const sourceReceipt = Detection.partial().required({ sourceId: true, installed: true, available: true, conversationCount: true })
+const autosyncReceipt = Autosync.shape.autosync.partial({ updatedAt: true })
+const importReaders = {
+  ImportSources: SourceList.extend({ sources: sourceReceipt.array(), t3Preview: Preview.shape.t3Preview.optional() }),
+  ImportRunPost: archiveImport.ImportRunPost.response.extend({ runs: runReceipt.array() }),
+  ImportFile: archiveImport.ImportFile.response.extend({ run: runReceipt }),
+  ImportAutosync: archiveImport.ImportAutosync.response.extend({ autosync: autosyncReceipt }),
+  ImportStatus: archiveImport.ImportStatus.response.partial({ sync: true, sources: true, mappedConversationCount: true, releasedConversationCount: true })
+    .extend({ autosync: autosyncReceipt, history: runReceipt.array(), sync: Status.shape.sync.partial().optional() }),
+}
+
+// Earlier transports can omit HTTP metadata. A numeric provisional status
+// never confirms a read or a write, even if its body looks successful.
+type ImportResponse = Pick<Response, "json"> & Partial<Pick<Response, "ok" | "status">>
+
+async function readImportBody(response: ImportResponse, operation: keyof typeof importReaders) {
+  if (!acceptsArchiveImport(operation, response)) return null
+  const body: unknown = await response.json().catch(() => null)
+  if (!isRecord(body) || body.error != null || body.errorCode != null) return null
+  return body
+}
+
+export async function readImportResponse(
+  response: ImportResponse,
+  operation: keyof typeof importReaders = "ImportRunPost",
+): Promise<unknown> {
+  const body = await readImportBody(response, operation)
+  return body && importReaders[operation].safeParse(body).success ? body : null
+}
+
+// Display-only. A partial list is never a preview or a write receipt.
+export async function readImportOverview(response: ImportResponse, operation: "ImportSources" | "ImportStatus") {
+  const body = await readImportBody(response, operation)
+  const field = operation === "ImportSources" ? "sources" : "history"
+  const rows = body?.[field]
+  if (!body || !Array.isArray(rows)) return null
+  const counts = new Map<string, number>()
+  if (field === "sources") {
+    for (const row of rows) {
+      if (isRecord(row) && isId(row.sourceId)) counts.set(row.sourceId, (counts.get(row.sourceId) ?? 0) + 1)
+    }
+  }
+  const valid = rows.filter(row => field === "sources"
+    ? sourceReceipt.safeParse(row).success && isRecord(row) && isId(row.sourceId) && counts.get(row.sourceId) === 1
+    : runReceipt.safeParse(row).success && isRunReceipt(row, null, true))
+  if (rows.length && !valid.length) return null
+  const data = { ...body, [field]: valid }
+  if (!importReaders[operation].safeParse(data).success) return null
+  return { complete: rows.length === valid.length, data }
+}
+
+const isCount = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+const isId = (value: unknown): value is string => typeof value === "string" && value.trim() !== "" && value.trim() === value
+function isRunReceipt(value: unknown, source?: string | null, history = false) {
+  return isRecord(value) && isId(value.id) && isId(value.sourceId) && (!source || value.sourceId === source) &&
+    (value.mode === undefined || value.mode === "manual" || (history && value.mode === "autosync")) &&
+    (value.error == null || (typeof value.error === "string" && value.error.trim() !== "")) &&
+    (typeof value.error === "string" || isCount(value.messagesImported)) &&
+    importReadPolicy.counts.every(field => value[field] === undefined || isCount(value[field]))
 }
 
 function readString(value: unknown, fallback = ""): string {
@@ -141,17 +195,22 @@ export function normalizeCodevalancheDesktopImportSourcesPayload(
   payload: unknown,
 ): { ok: true; sources: readonly CodevalancheDesktopImportSource[] } | { ok: false; error: string } {
   const record = readRecord(payload)
-  if (!record || record.ok !== true) {
+  if (!record || record.ok !== true || record.error != null) {
     return { ok: false, error: readErrorMessage(payload, "Codevalanche could not read which apps can be imported.") }
   }
-  const raw = Array.isArray(record.sources) ? record.sources : []
+  if (!Array.isArray(record.sources)) return { ok: false, error: "Codevalanche could not read which apps can be imported." }
+  const raw = record.sources
   const sources: CodevalancheDesktopImportSource[] = []
   for (const entry of raw) {
     const source = normalizeCodevalancheDesktopImportSource(entry)
-    if (!source) continue
+    if (!source || !isRecord(entry) || !isId(entry.sourceId) || typeof entry.available !== "boolean" ||
+        typeof entry.installed !== "boolean" || !isCount(entry.conversationCount) ||
+        sources.some(other => other.sourceId === source.sourceId)) {
+      return { ok: false, error: "Codevalanche could not read which apps can be imported." }
+    }
     if (source.sourceId === "t3-code" && record.manualT3 === true) {
       const id = readString(record.t3Preview)
-      const confirmed = source.available && source.conversationCount > 0 && /^[a-f0-9]{64}$/u.test(id)
+      const confirmed = source.available && source.conversationCount > 0 && id.length === importReadPolicy.previewHex && /^[a-f0-9]+$/iu.test(id)
       sources.push({ ...source, manualT3: true, t3Preview: confirmed ? id : undefined,
         available: confirmed || (source.available && source.conversationCount === 0) })
     } else sources.push(source)
@@ -180,10 +239,13 @@ export function normalizeCodevalancheDesktopImportStatusPayload(
   payload: unknown,
 ): { ok: true; status: CodevalancheDesktopImportStatus } | { ok: false; error: string } {
   const record = readRecord(payload)
-  if (!record || record.ok !== true) {
+  if (!record || record.ok !== true || record.error != null || !Array.isArray(record.history) ||
+      record.history.some(row => !isRunReceipt(row, null, true)) ||
+      !isRecord(record.autosync) || typeof record.autosync.enabled !== "boolean" ||
+      (record.mappedConversationCount !== undefined && !isCount(record.mappedConversationCount))) {
     return { ok: false, error: readErrorMessage(payload, "Codevalanche could not read the import status.") }
   }
-  const autosync = readRecord(record.autosync) ?? {}
+  const autosync = record.autosync
   const sync = readRecord(record.sync)
   const rawSources = readRecord(record.sources) ?? {}
   const lastSyncBySource: Record<string, string | null> = {}
@@ -191,7 +253,7 @@ export function normalizeCodevalancheDesktopImportStatusPayload(
     const entry = readRecord(value)
     lastSyncBySource[sourceId] = entry ? readStringOrNull(entry.lastSyncAt) : null
   }
-  const rawHistory = Array.isArray(record.history) ? record.history : []
+  const rawHistory = record.history
   return {
     ok: true,
     status: {
@@ -208,24 +270,31 @@ export function normalizeCodevalancheDesktopImportStatusPayload(
 }
 
 export function normalizeCodevalancheDesktopImportRunResponse(
-  payload: unknown,
+  payload: unknown, sourceId?: string | null,
 ): { ok: true; runs: readonly CodevalancheDesktopImportRunSummary[] } | { ok: false; error: string } {
   const record = readRecord(payload)
-  if (!record || record.ok !== true) {
+  if (!record || record.ok !== true || record.error != null) {
     return { ok: false, error: readErrorMessage(payload, "The import did not run.") }
   }
-  const raw = Array.isArray(record.runs) ? record.runs : []
+  const raw = record.runs
+  if (!Array.isArray(raw) || (sourceId && raw.length !== 1) || raw.some(row => !isRunReceipt(row, sourceId)) ||
+      new Set(raw.map(row => row.sourceId)).size !== raw.length) {
+    return { ok: false, error: "The import did not run." }
+  }
   return { ok: true, runs: raw.map((entry, index) => normalizeCodevalancheDesktopImportRunSummary(entry, index)) }
 }
 
 export function normalizeCodevalancheDesktopImportAutosyncResponse(
-  payload: unknown,
+  payload: unknown, expected?: boolean,
 ): { ok: true; enabled: boolean; updatedAt: string | null } | { ok: false; error: string } {
   const record = readRecord(payload)
-  if (!record || record.ok !== true) {
+  if (!record || record.ok !== true || record.error != null) {
     return { ok: false, error: readErrorMessage(payload, "Codevalanche could not update background sync.") }
   }
-  const autosync = readRecord(record.autosync) ?? {}
+  const autosync = readRecord(record.autosync)
+  if (typeof autosync?.enabled !== "boolean" || (expected !== undefined && autosync.enabled !== expected)) {
+    return { ok: false, error: "Codevalanche could not update background sync." }
+  }
   return { ok: true, enabled: autosync.enabled === true, updatedAt: readStringOrNull(autosync.updatedAt) }
 }
 
@@ -233,9 +302,10 @@ export function normalizeCodevalancheDesktopImportChatgptExportResponse(
   payload: unknown,
 ): { ok: true; run: CodevalancheDesktopImportRunSummary } | { ok: false; error: string } {
   const record = readRecord(payload)
-  if (!record || record.ok !== true) {
+  if (!record || record.ok !== true || record.error != null) {
     return { ok: false, error: readErrorMessage(payload, "The ChatGPT export could not be imported.") }
   }
+  if (!isRunReceipt(record.run, importReadPolicy.fileSource)) return { ok: false, error: "The ChatGPT export could not be imported." }
   return { ok: true, run: normalizeCodevalancheDesktopImportRunSummary(record.run) }
 }
 
@@ -401,9 +471,9 @@ export function listCodevalancheDesktopImportHistoryRows(input: {
 
 export function buildCodevalancheDesktopChatgptExportRequest(
   filePath: string,
-): { ok: true; body: { filePath: string } } | { ok: false; key: CodevalancheSettingsTranslationKey; message: string } {
+): { ok: true; body: ArchiveImportInput["ImportFile"] } | { ok: false; key: CodevalancheSettingsTranslationKey; message: string } {
   const trimmed = filePath.trim()
-  if (!trimmed) {
+  if (trimmed.length < importReadPolicy.pathUtf16.min || trimmed.length > importReadPolicy.pathUtf16.max) {
     const key = "settings.import.enterThePathToConversationsJsonOrThe"
     return { ok: false, key, message: settingsT(key) }
   }

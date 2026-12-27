@@ -1,9 +1,5 @@
-// The Supabase tools a harness may be offered, and the runner that executes
-// them. Harness adapters read only this module: the runner, which reaches the
-// connection, approval and conversation stores, is registered by the desktop
-// agent runtime, so the adapters never import those stores themselves.
-import type { CodevalancheAgentRunOwnerStreamEmitter } from "../../agent/codevalancheAgentRunOwnerContracts.ts"
-
+// The Supabase tools a harness may be offered, as the engine's own list must
+// describe them. The engine runs them.
 const query = { type: "string", minLength: 1, maxLength: 64_000 }
 const schema = (properties: Record<string, unknown>, required: string[]) => ({
   type: "object",
@@ -31,27 +27,3 @@ export const SUPABASE_TOOLS = [
     inputSchema: schema({ query, migrationName: { type: "string", pattern: "^[a-z][a-z0-9_]{0,100}$" } }, ["query"]),
   },
 ]
-export function isSupabaseTool(name: unknown): name is string {
-  return SUPABASE_TOOLS.some((t) => t.name === name)
-}
-type SupabaseToolContext = {
-  runId: string
-  harnessId: "codex" | "claude-code"
-  signal: AbortSignal
-  emit: Pick<CodevalancheAgentRunOwnerStreamEmitter, "approvalRequested">
-}
-export type CodevalancheSupabaseToolRunner = (
-  context: SupabaseToolContext,
-  folder: string,
-  tool: string,
-  args: Record<string, unknown>,
-) => Promise<CodevalancheSupabaseToolResult>
-type CodevalancheSupabaseToolResult = { isError?: boolean; content: ReadonlyArray<{ type: "text"; text: string }> }
-const RUNNER = Symbol.for("codevalanche.supabase.toolRunner")
-type RunnerHolder = { [RUNNER]?: CodevalancheSupabaseToolRunner }
-export function registerCodevalancheSupabaseToolRunner(runner: CodevalancheSupabaseToolRunner | undefined): void {
-  (globalThis as RunnerHolder)[RUNNER] = runner
-}
-export function readCodevalancheSupabaseToolRunner(): CodevalancheSupabaseToolRunner | undefined {
-  return (globalThis as RunnerHolder)[RUNNER]
-}

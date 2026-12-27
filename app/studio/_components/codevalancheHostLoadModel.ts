@@ -12,7 +12,7 @@
  */
 import { writeCodevalancheWebStorageItem } from "../../../lib/ui/codevalancheRenamedWebStorage.ts"
 import { formatCodevalancheBytes } from "../../../lib/localization/codevalancheDisplayFormat.ts"
-import type { CodevalancheStudioHostLoadLocaleKey } from "../../../lib/localization/codevalancheStudioHostLoadLocaleKeys.ts"
+import type { CodevalancheStudioLocaleKey } from "../../../lib/localization/codevalancheStudioLocaleKeys.ts"
 import type {
   CodevalancheHostLoadHeavyRun,
   CodevalancheHostLoadLevel,
@@ -20,7 +20,7 @@ import type {
   CodevalancheHostLoadSnapshot,
 } from "./codevalancheHostLoadSource.ts"
 
-export type CodevalancheHostLoadTranslate = (key: CodevalancheStudioHostLoadLocaleKey, values?: Record<string, string>) => string
+export type CodevalancheHostLoadTranslate = (key: Extract<CodevalancheStudioLocaleKey, `studio.hostLoad.${string}`>, values?: Record<string, string>) => string
 
 const SIGNAL_ORDER: readonly CodevalancheHostLoadSignalId[] = ["memory", "cpu", "disk", "io"]
 const RANK: Record<CodevalancheHostLoadLevel, number> = { none: 0, elevated: 1, severe: 2 }

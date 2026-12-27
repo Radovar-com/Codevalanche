@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
 import { CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 const chosenAccountAlias = "Fixture work account with preserved source metrics"
 const consumers = {

@@ -18,7 +18,7 @@ const branch = (name: string, kind: "local" | "remote", current = false) => ({ n
 test("the Git part of Activity says what really happened", async t => {
   const bundle = await build({
     stdin: { contents: entry, resolveDir: process.cwd(), loader: "tsx" },
-    bundle: true, define: { "process.env": "{}" }, jsx: "automatic", write: false,
+    bundle: true, charset: "utf8", define: { "process.env": "{}" }, jsx: "automatic", write: false,
   })
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())

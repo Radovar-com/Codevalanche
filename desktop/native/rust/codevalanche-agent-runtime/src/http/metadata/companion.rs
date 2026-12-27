@@ -414,7 +414,35 @@ impl CompanionService {
             "../../../../../../bridge/companionProtocol.contract.json"
         ))
         .map_err(|_| "companion_protocol_invalid")?;
-        bound_history(json!({"ok":true,"workspaces":projected_workspaces,"conversations":conversations,"defaults":{"workspaceRoot":null,"modelId":null},"messageHistory":{"omittedMessageCount":left_out}}),&protocol,16*1024*1024,16*1024*1024).map_err(str::to_string)
+        #[derive(serde::Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Catalog {
+            ok: bool,
+            workspaces: Vec<Value>,
+            conversations: Vec<Value>,
+            defaults: Defaults,
+            message_history: History,
+        }
+        #[derive(serde::Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Defaults {
+            workspace_root: Option<String>,
+            model_id: Option<String>,
+        }
+        #[derive(serde::Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct History {
+            omitted_message_count: usize,
+        }
+        let catalog = Catalog {
+            ok: true,
+            workspaces: projected_workspaces,
+            conversations,
+            defaults: Defaults { workspace_root: None, model_id: None },
+            message_history: History { omitted_message_count: left_out },
+        };
+        bound_history(json!(catalog), &protocol, 16 * 1024 * 1024, 16 * 1024 * 1024)
+            .map_err(str::to_string)
     }
 }
 

@@ -13,7 +13,7 @@ type Server = { known: boolean; moved: "no" | "with-queue" | "without-queue" }
 
 async function openPage(t: TestContext) {
   const bundle = await build({
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
       import { createRoot } from "react-dom/client"

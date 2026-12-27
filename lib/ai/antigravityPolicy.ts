@@ -3,7 +3,8 @@
  * mirror of `ANTIGRAVITY_CONSUMER_TOS_STRICT` in
  * `desktop/native/rust/codevalanche-ai-connections/src/antigravity_policy.rs`.
  * Flip both together: `true` keeps Antigravity as the person's own `agy`,
- * alone (no limits reading, no handoff into it, Gemini models only).
+ * alone (no tools from the app, no handoff into it). Its models are the ones
+ * `agy` itself offers the account, whoever makes them (26 Dec 2026).
  */
 export const ANTIGRAVITY_CONSUMER_TOS_STRICT = true
 
@@ -30,14 +31,4 @@ function isAntigravityAgent(agentId: string | null | undefined): boolean {
 /** True when the switch is on and this agent is Antigravity. */
 export function antigravityRestricted(agentId: string | null | undefined): boolean {
   return ANTIGRAVITY_CONSUMER_TOS_STRICT && isAntigravityAgent(agentId)
-}
-
-/** Under the switch only Gemini models run through Antigravity; the agent's default stays. */
-export function antigravityModelAllowed(modelId: string | null | undefined): boolean {
-  if (!ANTIGRAVITY_CONSUMER_TOS_STRICT) return true
-  const id = (modelId ?? "").trim().toLowerCase()
-  if (!id) return true
-  const last = id.split("/").pop() ?? id
-  const bare = last.startsWith("acp:") ? last.slice(4) : last
-  return bare.startsWith("gemini") || bare.includes("gemini-") || bare.startsWith("orchestrator")
 }

@@ -4,7 +4,7 @@
 //! Two tiers, each all-or-nothing:
 //!
 //! - Workspace and attachment routes that need only FN-1's registry and the
-//!   admitted session: `agent-tools` (+ `/history`, `/manifest`),
+//!   admitted session: `agent-tools`,
 //!   `agent-coordination`, `agent-undo`, `ai-review-decisions` and the phone
 //!   `agent/chat-attachments` route. Composed at startup.
 //! - The run runtime (`NativeRuntime`): it opens the canonical run journal
@@ -21,7 +21,7 @@
 //! owners), FN-4's `RuntimeQuiescence` (through [`runtime_quiescence`], a
 //! late binding that refuses exactly as `None` did while no runtime holds),
 //! and FN-2's `attach_cli_activity` (the runtime's live CLI census).
-use super::projects::{AgentRuntimeOwners, CheckpointRuntimeOwner, RunPreparationOwner};
+use super::projects::{AgentRuntimeOwners, RunPreparationOwner};
 use super::agents_owners as production;
 use super::agents_queue as queue;
 use super::projects_owners::LocalDevWorkspaceAuthorization;
@@ -179,7 +179,6 @@ pub struct RunRuntimeOwners {
     pub quota: Option<Arc<QuotaService>>,
     pub materials: Option<Arc<AcceptedMaterialProducer>>,
     pub lifecycle: Option<Arc<dyn LifecycleNativeHost>>,
-    pub checkpoint: Option<Arc<dyn CheckpointRuntimeOwner>>,
     pub run_preparation: Option<Arc<dyn RunPreparationOwner>>,
     pub metadata: Option<Arc<MetadataService>>,
     pub prediction: Option<Arc<PredictionService>>,
@@ -208,7 +207,6 @@ impl RunRuntimeOwners {
             ("quota", self.quota.is_some()),
             ("materials", self.materials.is_some()),
             ("lifecycle", self.lifecycle.is_some()),
-            ("checkpoint", self.checkpoint.is_some()),
             ("run_preparation", self.run_preparation.is_some()),
             ("workspace.conversations", self.workspace.conversations.is_some()),
             ("workspace.browser", self.workspace.browser.is_some()),
@@ -309,7 +307,6 @@ fn compose_runtime_with_store(
         projects: AgentRuntimeOwners {
             recovery: Some(lifecycle.clone()),
             lifecycle: Some(lifecycle.clone()),
-            checkpoint: owners.checkpoint,
             run_preparation: owners.run_preparation,
         },
         runtime,
@@ -527,7 +524,6 @@ pub fn live_owners(values: &BTreeMap<String, String>) -> RunRuntimeOwners {
             tools: super::agents_tools::ToolEnv::from_values(values),
         })),
         lifecycle: Some(super::agents_owners_lifecycle::lifecycle_owner()),
-        checkpoint: Some(Arc::new(super::agents_owners_lifecycle::RuntimeCheckpointSources)),
         run_preparation: Some(Arc::new(super::agents_owners_lifecycle::RuntimeRunPreparation)),
         // Bound late: `register_all` creates the update authority after boot.
         host: Some(super::agents_owners_host::late_run_host()),

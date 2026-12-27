@@ -2,13 +2,14 @@
 //! window each accepted run of this conversation observed for its native
 //! session (`readAcceptedHistory`'s per-run block), and the destination
 //! model's window the plan budgets against (`resolveHandoffWindow`, over
-//! `resolveCodevalancheModelWindow` and the learned-model-window store).
+//! `model_window::resolve`, the answer the model list shows too).
 //!
 //! Pure over the replayed run state; the only read is the learned store, whose
 //! path the caller passes. A local engine's or LM Studio's loaded window is the
 //! caller's (`native_tokens`), never read here.
 use crate::runtime::native_plans_context::session_key;
 use crate::workspace::queue_transport::{classify_selection, Selection};
+use codevalanche_ai_connections::models::model_window::{self, WindowOrigin};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -96,19 +97,9 @@ pub fn find_latest_occupancy_report(tool_calls: &Value, selected_model_id: &str)
     })
 }
 
-/// The drivers whose window the harness knows natively (`NATIVE_CLOUD_ROUTES`).
-fn native_cloud_drivers(harness_id: &str) -> Option<&'static [&'static str]> {
-    match harness_id {
-        "claude-code" => Some(&["anthropic", "anthropic-cli"]),
-        "codex" => Some(&["codex", "openai"]),
-        _ => None,
-    }
-}
-
 /// `isCodevalancheNativeCloudModelWindowRoute`.
 pub fn is_native_cloud_model_window_route(harness_id: &str, driver_id: &str) -> bool {
-    let Some(drivers) = native_cloud_drivers(harness_id) else { return false };
-    qualified(&format!("{driver_id}:model")).is_some_and(|(driver, _)| drivers.contains(&driver.as_str()))
+    model_window::is_native_route(harness_id, driver_id)
 }
 
 /// `resolveCodevalancheApiKeyHarnessGateway(driverId)?.harnessId` (`CODEVALANCHE_API_KEY_HARNESS_GATEWAYS`).
@@ -213,16 +204,6 @@ fn js_string(value: Option<&Value>) -> String {
 // B) The destination model's window
 // ---------------------------------------------------------------------------
 
-/// Where the window came from (`CodevalancheModelWindowSource`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WindowSource {
-    Native,
-    Learned,
-    HarnessDefault,
-    Catalog,
-    Estimate,
-}
-
 /// `resolveHandoffWindow`'s answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HandoffWindow {
@@ -246,204 +227,16 @@ impl HandoffWindow {
     }
 }
 
-/// Codex 0.179.0's bundled catalog (`codexCliLocalEngineFallbackMetadata.generated.json`
-/// `nativeCatalog`): slug, `context_window`, `effective_context_window_percent`.
-const CODEX_NATIVE_CATALOG: &[(&str, u64, Option<u64>)] = &[
-    ("gpt-6.3-astra", 272_000, None),
-    ("gpt-6.2-sol", 500_000, None),
-    ("gpt-6.2-astra", 272_000, None),
-    ("gpt-6-astra", 272_000, None),
-    ("gpt-6.1-sol", 500_000, None),
-    ("gpt-6.1-terra", 500_000, None),
-    ("gpt-6-sol", 272_000, None),
-    ("gpt-6-luna", 272_000, None),
-    ("gpt-5.6-sol", 272_000, None),
-    ("gpt-5.6-terra", 272_000, None),
-    ("gpt-5.6-luna", 272_000, None),
-    ("gpt-daybreak-blue-latest", 272_000, None),
-    ("gpt-daybreak-red-latest", 372_000, None),
-    ("gpt-5.5", 272_000, None),
-    ("codex-auto-review", 272_000, None),
-];
-const CODEX_DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT: u64 = 95;
-/// `CODEVALANCHE_CODEX_DEFAULT_WINDOW_TOKENS`: the fallback model, 272 000 x 95%.
-pub const CODEX_DEFAULT_WINDOW_TOKENS: u64 = 272_000 * 95 / 100;
-/// `CODEVALANCHE_CLAUDE_CODE_DEFAULT_WINDOW_TOKENS`.
-pub const CLAUDE_CODE_DEFAULT_WINDOW_TOKENS: u64 = 200_000;
-
-/// `CODEVALANCHE_MODEL_CAPABILITY_MANIFEST`: model id and window only.
-const CAPABILITY_MANIFEST_WINDOWS: &[(&str, u64)] = &[
-    ("gemini:gemini-2.5-flash-lite", 1_000_000),
-    ("gemini:gemini-2.5-flash", 1_000_000),
-    ("gemini:gemini-3.5-flash", 1_000_000),
-    ("gemini:gemini-3.1-pro", 1_000_000),
-    ("openai:gpt-4o-mini", 128_000),
-    ("openai:gpt-5-mini", 400_000),
-    ("openai:gpt-5.4", 400_000),
-    ("openai:gpt-5.5", 400_000),
-    ("claude:claude-fable-5-2", 200_000),
-    ("claude:claude-fable-5-1", 200_000),
-    ("claude:claude-opus-5-6", 1_000_000),
-    ("claude:claude-opus-5-5", 1_000_000),
-    ("claude:claude-sonnet-5-6", 1_000_000),
-    ("claude:claude-sonnet-5-5", 1_000_000),
-    ("claude:claude-haiku-5-5", 1_000_000),
-    ("claude:claude-opus-5", 200_000),
-    ("claude:claude-opus-4-8", 200_000),
-    ("claude:claude-opus-4-7", 200_000),
-    ("claude:claude-fable-5", 200_000),
-    ("claude:claude-sonnet-5", 1_000_000),
-    ("claude:claude-haiku-4-5-20251001", 200_000),
-    ("anthropic:claude-3-5-haiku-latest", 200_000),
-    ("zai:glm-5.2", 1_000_000),
-    ("zai:glm-5-turbo", 200_000),
-    ("zai-plan:glm-5.2", 1_000_000),
-    ("zai-plan:glm-5-turbo", 200_000),
-];
-
-/// `readCodevalancheCodexCatalogModelWindow`.
-pub fn codex_catalog_model_window(selected_model_id: &str) -> Option<u64> {
-    let (driver, model) = qualified(selected_model_id)?;
-    if driver != "codex" && driver != "openai" {
-        return None;
-    }
-    let (_, window, percent) = CODEX_NATIVE_CATALOG.iter().find(|(slug, ..)| *slug == model)?;
-    let percent = percent.filter(|p| *p > 0).unwrap_or(CODEX_DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT).min(100);
-    Some(window * percent / 100)
-}
-
-/// `readCodevalancheClaudeCodeSuffixWindow`: Claude Code's `[1m]` variant.
-pub fn claude_code_suffix_window(selected_model_id: &str) -> Option<u64> {
-    crate::projection::js_trim(selected_model_id).to_lowercase().ends_with("[1m]").then_some(1_000_000)
-}
-
-/// `readCodevalancheGeminiCliTokenLimit` (Gemini CLI 0.63.0 `tokenLimit`).
-pub fn gemini_cli_token_limit(selected_model_id: &str) -> Option<u64> {
-    let (driver, model) = qualified(selected_model_id)?;
-    (driver == "gemini").then(|| match model.as_str() {
-        "gemma-4-31b-it" | "gemma-4-26b-a4b-it" => 256_000,
-        _ => 1_048_576,
-    })
-}
-
-/// `readCodevalancheHarnessDefaultModelWindow`: never for a local route.
-pub fn harness_default_model_window(selected_model_id: &str, harness_id: &str) -> Option<u64> {
-    let (driver, _) = qualified(selected_model_id)?;
-    if matches!(driver.as_str(), "creator-local" | "codevalanche-local" | "lmstudio" | "openai-compatible-local") {
-        return None;
-    }
-    match harness_id {
-        "claude-code" => Some(CLAUDE_CODE_DEFAULT_WINDOW_TOKENS),
-        "codex" => Some(CODEX_DEFAULT_WINDOW_TOKENS),
-        _ => None,
-    }
-}
-
-/// `findCatalogRow` over the remote catalog's rows (`{modelId, contextWindowTokens}`)
-/// then the built-in manifest: exact matches first, then the same model on the other Anthropic route.
-fn catalog_window(remote: &[Value], selected_model_id: &str) -> Option<u64> {
-    let rows: Vec<(&str, &Value)> = remote.iter().filter_map(|r| Some((r["modelId"].as_str()?, &r["contextWindowTokens"]))).collect();
-    let manifest: Vec<(&str, Value)> = CAPABILITY_MANIFEST_WINDOWS.iter().map(|(id, w)| (*id, json!(w))).collect();
-    let catalogs: [Vec<(&str, &Value)>; 2] = [rows, manifest.iter().map(|(id, w)| (*id, w)).collect()];
-    for catalog in &catalogs {
-        if let Some((_, window)) = catalog.iter().find(|(id, _)| is_same_model_selection(id, selected_model_id)) {
-            return positive(window);
-        }
-    }
-    let (driver, model) = qualified(selected_model_id)?;
-    let anthropic = |d: &str| d == "anthropic" || d == "anthropic-cli";
-    if !anthropic(&driver) {
-        return None;
-    }
-    for catalog in &catalogs {
-        if let Some((_, window)) = catalog.iter().find(|(id, _)| qualified(id).is_some_and(|(d, m)| anthropic(&d) && m == model)) {
-            return positive(window);
-        }
-    }
-    None
-}
-
-/// `resolveCodevalancheModelWindow` (`codevalancheModelWindowResolver.ts`):
-/// native, learned, the harness's own naming, catalog, harness default, estimate.
-pub fn resolve_model_window(selected_model_id: &str, harness_id: &str, native: Option<u64>, learned: Option<u64>, remote_catalog: &[Value]) -> (Option<u64>, WindowSource) {
-    let selected = crate::projection::js_trim(selected_model_id);
-    let pinned = match harness_id {
-        "codex" => codex_catalog_model_window(selected),
-        "claude-code" => claude_code_suffix_window(selected),
-        "gemini-cli" => gemini_cli_token_limit(selected),
-        _ => None,
-    };
-    let positive = |v: Option<u64>| v.filter(|n| *n > 0 && *n as f64 <= MAX_SAFE_INTEGER);
-    if let Some(n) = positive(native) {
-        return (Some(n), WindowSource::Native);
-    }
-    if let Some(n) = positive(learned) {
-        return (Some(n), WindowSource::Learned);
-    }
-    if let Some(n) = positive(pinned) {
-        return (Some(n), WindowSource::Native);
-    }
-    if let Some(n) = catalog_window(remote_catalog, selected) {
-        return (Some(n), WindowSource::Catalog);
-    }
-    if let Some(n) = harness_default_model_window(selected, harness_id) {
-        return (Some(n), WindowSource::HarnessDefault);
-    }
-    (None, WindowSource::Estimate)
-}
-
-/// `learned-model-windows.json` in the desktop user-data dir.
-pub const LEARNED_MODEL_WINDOW_STORE: &str = "learned-model-windows.json";
-const LEARNED_MAX_STORE_BYTES: u64 = 64 * 1024;
-const LEARNED_MAX_TOKENS: u64 = 100_000_000;
-
-/// `readCodevalancheLearnedModelWindowKey`: `(harnessId, canonical qualified id)`.
-fn learned_key(harness_id: &str, selected_model_id: &str) -> Option<String> {
-    let drivers = native_cloud_drivers(harness_id)?;
-    let (driver, model) = qualified(selected_model_id)?;
-    let id = format!("{driver}:{model}");
-    (drivers.contains(&driver.as_str()) && id.encode_utf16().count() <= 256).then_some(id)
-}
-
-/// `readCodevalancheLearnedModelWindow(...).windowTokens`: the window this
-/// harness last reported for this model on a native cloud route, from the store
-/// at `store_path` (the user-data dir joined with [`LEARNED_MODEL_WINDOW_STORE`]).
-/// Never fails: anything it cannot vouch for reads as `None`.
-pub fn read_learned_model_window(store_path: &Path, harness_id: &str, selected_model_id: &str) -> Option<u64> {
-    let key = learned_key(harness_id, selected_model_id)?;
-    if std::fs::metadata(store_path).ok()?.len() > LEARNED_MAX_STORE_BYTES {
-        return None;
-    }
-    let document: Value = serde_json::from_str(&std::fs::read_to_string(store_path).ok()?).ok()?;
-    if document["format"] != "codevalanche.desktop.learned_model_windows.v1" {
-        return None;
-    }
-    let tokens = |v: &Value| positive(v).filter(|n| *n <= LEARNED_MAX_TOKENS);
-    document["entries"].as_array()?.iter().find_map(|row| {
-        let harness = row["harnessId"].as_str()?;
-        let model = row["modelId"].as_str()?;
-        let window = tokens(&row["windowTokens"])?;
-        let max_output_ok = match row.get("maxOutputTokens") {
-            Some(Value::Null) => true,
-            Some(v) => tokens(v).is_some(),
-            None => false,
-        };
-        let observed_ok = row["observedAt"].as_str().is_some_and(|s| chrono::DateTime::parse_from_rfc3339(s).is_ok());
-        let entry_key = learned_key(harness, model)?;
-        (entry_key == model && max_output_ok && observed_ok && harness == harness_id && entry_key == key).then_some(window)
-    })
-}
-
 /// What `resolveHandoffWindow` reads besides the plan: the learned store, the
-/// installed remote catalog, and a local engine's or LM Studio's loaded window.
+/// declared windows, and a local engine's or LM Studio's loaded window.
 #[derive(Default)]
 pub struct WindowSources {
     /// `learned-model-windows.json` in the desktop user-data dir; `None` without one.
     pub learned_store: Option<PathBuf>,
-    /// The installed remote model catalog's window rows
-    /// (`listCodevalancheRemoteModelWindowRows`: `{modelId, contextWindowTokens}`);
-    /// empty for the built-in manifest only.
-    pub remote_catalog: Vec<Value>,
+    /// The declared windows the model list shows now: the shipped list with the
+    /// accepted signed one over it, read for each handoff because a new signed
+    /// list arrives while the app runs. `None`: the shipped list only.
+    pub declared: Option<Box<dyn Fn() -> model_window::DeclaredWindows + Send + Sync>>,
     /// `(driverId, selectedModelId)` to the loaded window of a Codevalanche-served
     /// local model (`resolveCodevalancheLocalEngineContextWindow(..).effectiveTokens`)
     /// or LM Studio's last `loaded_context_length`; called only for
@@ -453,9 +246,9 @@ pub struct WindowSources {
 
 impl WindowSources {
     /// The learned store under `user_data_dir` (`CODEVALANCHE_DESKTOP_USER_DATA_DIR`,
-    /// absolute only), no remote catalog, no local reading.
+    /// absolute only), the shipped list, no local reading.
     pub fn from_user_data_dir(user_data_dir: Option<&Path>) -> Self {
-        WindowSources { learned_store: user_data_dir.filter(|d| d.is_absolute()).map(|d| d.join(LEARNED_MODEL_WINDOW_STORE)), ..Default::default() }
+        WindowSources { learned_store: user_data_dir.filter(|d| d.is_absolute()).map(|d| d.join(model_window::LEARNED_STORE)), ..Default::default() }
     }
 }
 
@@ -470,13 +263,14 @@ pub fn resolve(sources: &WindowSources, selected_model_id: &str, destination: &V
     };
     let learned = match observed.filter(|n| *n > 0) {
         Some(n) => Some(n),
-        None => sources.learned_store.as_deref().and_then(|path| read_learned_model_window(path, harness, selected_model_id)),
+        None => sources.learned_store.as_deref().and_then(|path| model_window::learned(path, harness, selected_model_id)),
     };
-    let (window_tokens, source) = resolve_model_window(selected_model_id, harness, native, learned, &sources.remote_catalog);
+    let declared = sources.declared.as_ref().map_or_else(model_window::DeclaredWindows::shipped, |read| read());
+    let (window_tokens, source) = model_window::resolve(&declared, selected_model_id, harness, native, learned);
     HandoffWindow {
         window_tokens,
-        estimated: matches!(source, WindowSource::Catalog | WindowSource::Estimate),
-        harness_default: source == WindowSource::HarnessDefault,
+        estimated: matches!(source, WindowOrigin::Catalog | WindowOrigin::Estimate),
+        harness_default: source == WindowOrigin::HarnessDefault,
     }
 }
 

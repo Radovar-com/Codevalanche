@@ -1,3 +1,4 @@
+import { readPrAcknowledgement, readBranchPr } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import { useCallback, useEffect, useState } from "react"
 
 import { showToast } from "../../../components/ui/toast"
@@ -13,23 +14,30 @@ export function useCodevalancheStudioGitLineComment({ workspaceId, request, open
   readonly openPullRequestUrl: (workspaceId: string, branch: string) => string
   readonly snapshot: CodevalancheStudioGitChangesSnapshot | null
 }) {
-  const [activeOpenPr, setActiveOpenPr] = useState<{ number: number; headSha: string } | null>(null)
+  const [lookup, setLookup] = useState<{
+    workspaceId: string; branch: string; readAtHead: string | null
+    target: { number: number; headSha: string }
+  } | null>(null)
+  // Hide a previous target during render, before the next effect starts.
+  const activeOpenPr = lookup && lookup.workspaceId === workspaceId && lookup.branch === snapshot?.branch &&
+    lookup.readAtHead === snapshot.headSha ? lookup.target : null
   useEffect(() => {
-    if (!workspaceId || !snapshot?.branch) { setActiveOpenPr(null); return }
+    if (!workspaceId || !snapshot?.branch) { setLookup(null); return }
+    const branch = snapshot.branch
     let cancelled = false
-    void request(openPullRequestUrl(workspaceId, snapshot.branch), { cache: "no-store" })
-      .then((res) => res.json().catch(() => null))
-      .then((payload: { ok?: boolean; pullRequests?: readonly { number?: number; headRefOid?: string; headSha?: string }[] } | null) => {
+    void request(openPullRequestUrl(workspaceId, branch), { cache: "no-store" })
+      .then((res) => readBranchPr(res, branch))
+      .then((payload) => {
         if (cancelled) return
-        const pr = payload?.ok ? payload.pullRequests?.[0] : null
+        const pr = payload?.match
         const headSha = pr?.headSha || pr?.headRefOid || snapshot.headSha || ""
-        if (pr && typeof pr.number === "number" && headSha) {
-          setActiveOpenPr({ number: pr.number, headSha })
+        if (pr && headSha && (!snapshot.headSha || headSha === snapshot.headSha)) {
+          setLookup({ workspaceId, branch, readAtHead: snapshot.headSha, target: { number: pr.number, headSha } })
         } else {
-          setActiveOpenPr(null)
+          setLookup(null)
         }
       })
-      .catch(() => { if (!cancelled) setActiveOpenPr(null) })
+      .catch(() => { if (!cancelled) setLookup(null) })
     return () => { cancelled = true }
   }, [openPullRequestUrl, request, snapshot?.branch, snapshot?.headSha, workspaceId])
 
@@ -38,8 +46,7 @@ export function useCodevalancheStudioGitLineComment({ workspaceId, request, open
     const commentRequest = buildCodevalancheStudioPullRequestLineCommentRequest(workspaceId, activeOpenPr.number, activeOpenPr.headSha, comment)
     try {
       const response = await request(commentRequest.url, commentRequest.init)
-      const payload = await response.json().catch(() => null) as { ok?: unknown } | null
-      const ok = response.ok && payload?.ok === true
+      const ok = await readPrAcknowledgement(response)
       showToast(ok ? { kind: "success", message: studioT("studio.git.lineComment.sent") } : { kind: "error", message: studioT("studio.git.lineComment.failed") })
       return ok
     } catch {

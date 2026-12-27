@@ -12,7 +12,6 @@ import {
   isSafeCodevalancheWorkspaceProducedAttachmentPath,
   resolveCodevalancheWorkspaceProducedAttachmentMimeType,
 } from "../../lib/codevalanche/workspace/workspaceProducedAttachments.ts"
-import { CodevalancheWorkspaceConversationMessageAttachmentSchema } from "../../lib/codevalanche/workspace/workspaceConversationMessages.ts"
 import { buildProducedChatAttachmentPreviewUrl } from "../../app/studio/_components/codevalancheStudioChatPanelModel.ts"
 
 async function stageWorkspace() {
@@ -49,11 +48,6 @@ test("only previewable files the run really wrote are offered", async () => {
   for (const attachment of produced) {
     assert.equal(attachment.origin, "agent")
     assert.ok(attachment.sizeBytes > 0)
-    // The persisted shape has to be the one the transcript schema accepts.
-    assert.equal(
-      CodevalancheWorkspaceConversationMessageAttachmentSchema.safeParse(attachment).success,
-      true,
-    )
   }
   await fs.rm(root, { recursive: true, force: true })
 })
@@ -122,16 +116,4 @@ test("the transcript resolves an agent-produced chip to the produced-asset route
   )
   assert.equal(buildProducedChatAttachmentPreviewUrl("ws", null), null)
   assert.equal(buildProducedChatAttachmentPreviewUrl("", "a.png"), null)
-})
-
-test("a message written before the outbound half existed still parses", () => {
-  const legacy = CodevalancheWorkspaceConversationMessageAttachmentSchema.safeParse({
-    id: "att_1",
-    fileName: "a.png",
-    mimeType: "image/png",
-    sizeBytes: 10,
-    kind: "image",
-  })
-  assert.equal(legacy.success, true)
-  assert.equal(legacy.success ? legacy.data.origin : "unreachable", undefined)
 })

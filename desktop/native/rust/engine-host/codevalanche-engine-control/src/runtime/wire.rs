@@ -84,23 +84,30 @@ pub fn translate_openai_buffered_to_native(tag: &str, parsed: &Value) -> Value {
 /// zeros nobody measured (the same law `usage_to_metrics` already follows).
 pub fn codevalanche_usage_extension(timings: Option<&Value>) -> Option<Value> {
     let timings = timings.filter(|value| value.is_object())?;
-    let mut extension = serde_json::Map::new();
-    for (llama_key, product_key) in [
-        ("prompt_n", "promptTokens"),
-        ("prompt_ms", "promptMs"),
-        ("predicted_n", "predictedTokens"),
-        ("predicted_ms", "predictedMs"),
-    ] {
-        if let Some(number) = timings.get(llama_key).and_then(Value::as_f64) {
-            if number.is_finite() && number >= 0.0 {
-                extension.insert(product_key.to_string(), json!(number));
-            }
-        }
-    }
-    if extension.is_empty() {
-        return None;
-    }
-    Some(Value::Object(extension))
+    let measured = |key: &str| timings.get(key).and_then(Value::as_f64)
+        .filter(|number| number.is_finite() && *number >= 0.0);
+    let extension = MeasuredTiming {
+        prompt_tokens: measured("prompt_n"),
+        prompt_ms: measured("prompt_ms"),
+        predicted_tokens: measured("predicted_n"),
+        predicted_ms: measured("predicted_ms"),
+    };
+    (extension != MeasuredTiming::default()).then(|| json!(extension))
+}
+
+use serde::Serialize;
+
+#[derive(Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MeasuredTiming {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt_tokens: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt_ms: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub predicted_tokens: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub predicted_ms: Option<f64>,
 }
 
 /// Put the extension on a `usage` object in place. When the response carries

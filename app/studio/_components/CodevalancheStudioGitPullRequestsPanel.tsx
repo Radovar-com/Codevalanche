@@ -1,4 +1,11 @@
 "use client"
+import { readEffectiveGitSettings, type GitPreferenceValues } from "../../../lib/codevalanche/workspace/git/readGitPreferences.ts"
+
+import { readGitReviewBranches } from "../../../lib/codevalanche/workspace/git/readGitActivity.ts"
+
+import { readGitReview } from "../../../lib/codevalanche/workspace/git/readGitStatus.ts"
+import { gitViews, gitReadMethod } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 
 import { LoadingState, EmptyState, ErrorState } from "@/components/ui/screen-states"
@@ -27,7 +34,6 @@ import {
 import {
   buildCodevalancheStudioActivityPullRequestFixPrompt,
   CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT,
-  codevalancheStudioIgnoredFilesNotice,
 } from "@/app/studio/_components/codevalancheStudioActivityGitModel"
 import { pullRequestFormLeft, useCodevalancheStudioKeptGitText, type KeptPullRequestForm } from "./useCodevalancheStudioKeptGitText.ts"
 import { buildStudioConversationHref } from "@/app/studio/_components/codevalancheStudioConversationData"
@@ -40,68 +46,15 @@ import { CODEVALANCHE_PR_DIFF_STATS_CLIENT_READ_BUDGET_MS } from "./useCodevalan
 import { CodevalancheStudioPullRequestReviewActions } from "./CodevalancheStudioPullRequestReviewActions.tsx"
 import { CodevalancheStudioPullRequestLineComment, CodevalancheStudioPullRequestMergeAction } from "./CodevalancheStudioPullRequestMergeAndComment.tsx"
 import { canMergeCodevalancheStudioPullRequest } from "./codevalancheStudioPullRequestActionsModel.ts"
+import { readPrPage, readPrItem, readPrWatch, readPrReceipt, readPrTemplateReply, readPrSuggestionReply, type GitPrReceipt } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import { describeCodevalancheStudioPullRequestWatch, type CodevalancheStudioPullRequestWatch as WatchStatus } from "./codevalancheStudioPullRequestWatch.ts"
 import { deliverPullRequestFixToConversation } from "./codevalancheStudioPullRequestFixDelivery.ts"
 import { buildShortPullRequestFormDefaults } from "./codevalancheStudioPullRequestFormDefaults.ts"
+import { createCodevalancheStudioPrError, describeCodevalancheStudioPrError } from "./codevalancheStudioPullRequestError.ts"
 import { requestCodevalancheWorkspace } from "./codevalancheStudioWorkspaceRequest.ts"
 import { subscribeToCodevalancheWake } from "@/lib/ui/codevalancheWakeSignal"
 
-type PanelGitSettings = {
-  createDraftPullRequests: boolean
-  branchPrefix: string
-  watchAndFixPullRequests: boolean
-  autoMergeWhenReady: boolean
-  pullRequestMergeMethod: string
-}
-
 const WATCH_POLL_MS = 15_000
-
-const PR_ERROR_KEYS = {
-  list: "studio.git.prError.list", detail: "studio.git.prError.detail", create: "studio.git.prError.create",
-  review: "studio.git.prError.review", watch: "studio.git.prError.watch", conversation: "studio.git.prError.conversation",
-  warning: "studio.git.prError.warning", rollback: "studio.git.prError.restorePartial",
-} as const
-type PrErrorOperation = keyof typeof PR_ERROR_KEYS
-
-/** Only closed codes and owned copy reach this panel. */
-export function describeCodevalancheStudioPrError(operation: PrErrorOperation, cause?: unknown, status?: number): string {
-  const record = cause && typeof cause === "object" ? cause as { code?: unknown; error?: unknown; message?: unknown; httpStatus?: unknown; files?: readonly string[] } : {}
-  const code = typeof record.code === "string" ? record.code
-    : typeof cause === "string" ? cause : typeof record.error === "string" ? record.error : typeof record.message === "string" ? record.message : ""
-  switch (code) {
-    case "provider_unauthenticated":
-      return `${studioT("studio.git.pr.action.signInGh")} ${studioT("studio.git.pr.summary.signedOut")} (CV-PR-101)`
-    case "provider_unavailable": return studioT("studio.git.prError.providerUnavailable")
-    case "repository_not_on_forge":
-      return `${studioT("studio.git.pr.action.addGithubRemote")} ${studioT("studio.git.pr.summary.noRemote")} (CV-PR-102)`
-    case "git_not_installed":
-      return `${studioT("studio.git.notInstalledNextStep")} ${studioT("studio.git.notInstalled")} (CV-PR-103)`
-    case "repository_not_initialized":
-      return `${studioT("studio.git.initializeGit")}. ${studioT("studio.git.notARepositoryYet")} (CV-PR-104)`
-    case "inside_another_repository":
-      return `${studioT("studio.git.openContainingRepository")} ${studioT("studio.git.insideAnotherRepository")} (CV-PR-107)`
-    case "watch_disabled": return `${studioT("studio.git.watchDisabledHint")} (CV-PR-105)`
-    case "watch_fix_changed": return studioT("studio.git.watchConversationOpenFailed")
-    case "watch_stop_not_saved": return studioT("studio.git.prError.stopNotSaved")
-    case "watch_not_found":
-    case "pull_request_not_found": return studioT("studio.git.prError.missing")
-    case "pull_request_template_unreadable": return studioT("studio.git.prTemplate.unreadable")
-    case "ignored_files_in_the_way": return codevalancheStudioIgnoredFilesNotice(record.files) ?? studioT(PR_ERROR_KEYS[operation])
-    case "status_stale":
-    case "remote_conflict":
-    case "repository_mismatch": return studioT("studio.git.prError.reviewChanged")
-  }
-  if (code === studioT("studio.git.pr.reviewStagedFirst") || code === studioT("studio.git.pr.chooseWorkspace")) return `${code} (CV-PR-015)`
-  if (status === 401 || record.httpStatus === 401) return `${studioT("studio.account.restoreFailedAction")}. ${studioT("studio.account.error.sessionExpired")} (CV-PR-106)`
-  if (operation === "warning" && code.split(":", 1)[0] === "github_credential_disposal_failed") return studioT("studio.git.prError.cleanup")
-  return studioT(PR_ERROR_KEYS[operation])
-}
-
-function createCodevalancheStudioPrError(operation: PrErrorOperation, payload: unknown, status?: number): Error & { code?: string; httpStatus?: number } {
-  const code = payload && typeof payload === "object" && "code" in payload && typeof payload.code === "string" ? payload.code : undefined
-  const files = payload && typeof payload === "object" && "files" in payload ? payload.files : undefined
-  return Object.assign(new Error(describeCodevalancheStudioPrError(operation, payload, status)), { code, files, httpStatus: status })
-}
 
 /**
  * The pull request view of the Changes workbench.
@@ -139,7 +92,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     return () => { detailOwnerActive.current = false; detailReadSequence.current += 1; detailReadController.current?.abort() }
   }, [])
   /** The effective Git settings for this workspace (draft default, prefix, watch). */
-  const [gitSettings, setGitSettings] = useState<PanelGitSettings | null>(null)
+  const [gitSettings, setGitSettings] = useState<GitPreferenceValues | null>(null)
   /** `undefined` until the engine has answered: an unread watch is not a stopped one. */
   const [watch, setWatch] = useState<WatchStatus | null | undefined>(undefined)
   const [watchReadState, setWatchReadState] = useState<"read" | "unread">("read")
@@ -148,8 +101,14 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
   const [watchBusy, setWatchBusy] = useState(false)
   const [watchHandover, setWatchHandover] = useState<"draft_not_empty" | null>(null)
   const watchRead = useRef(0)
+  const proposalInFlight = useRef<{ headSha: string; fixKey: string } | null>(null)
   const router = useRouter()
-  const [resolveRequested, setResolveRequested] = useState(false)
+  const [resolution, setResolution] = useState<{
+    workspace: string; number: number; headSha: string; prompt: string; conversation: string; state: "waiting" | "accepted" | "failed"
+  } | null>(null)
+  const resolveState = resolution && resolution.workspace === workspaceId && resolution.number === detail?.number
+    && resolution.conversation === (watch?.conversationId || input.conversationId) ? resolution.state : null
+  const resolveRequested = resolveState === "accepted"
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const { text: typed, keep: keepTyped, sending: creating, track: trackCreate } = useCodevalancheStudioKeptGitText<KeptPullRequestForm>(workspaceId, "pull-request")
   // The states hold what the form fills in by itself; typed text stands in front of it.
@@ -178,9 +137,9 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     void (async () => {
       try {
         const response = await requestCodevalancheWorkspace(workspaceId, "/pull-requests?view=template", { cache: "no-store", signal })
-        const draft = await response.json()
+        const draft = await readPrTemplateReply(response)
         if (signal.aborted) return
-        if (!response.ok || !draft?.ok || typeof draft.body !== "string") {
+        if (!draft.ok) {
           setCreateError(describeCodevalancheStudioPrError("create", draft, response.status))
           return
         }
@@ -193,27 +152,24 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     void (async () => {
       try {
         const [gitRes, changesRes] = await Promise.all([
-          requestCodevalancheWorkspace(workspaceId, `/git?view=activity-git`, { cache: "no-store" }),
-          requestCodevalancheWorkspace(workspaceId, `/git?view=changes`, { cache: "no-store" }),
+          requestCodevalancheWorkspace(workspaceId, `/git?view=${gitViews.activity}`, { method: gitReadMethod, cache: "no-store" }),
+          requestCodevalancheWorkspace(workspaceId, `/git?view=${gitViews.changes}`, { method: gitReadMethod, cache: "no-store" }),
         ])
-        const gitPayload = await gitRes.json().catch(() => null) as { state?: { currentBranch?: string; defaultBranch?: string } } | null
-        const changesPayload = await changesRes.json().catch(() => null) as {
-          ok?: boolean
-          changes?: { statusToken?: string; staged?: readonly { path?: string }[]; unstaged?: readonly { path?: string }[]; untracked?: readonly { path?: string }[] }
-        } | null
-        const stagedPaths = (changesPayload?.changes?.staged ?? []).map((e) => e.path?.trim() || "").filter(Boolean)
+        const activity = readGitReviewBranches(await gitRes.json().catch(() => null), gitRes.ok)
+        const changesPayload = changesRes.ok ? readGitReview(await changesRes.json().catch(() => null)) : null
+        const stagedPaths = (changesPayload?.changes?.staged ?? []).map(e => e.path)
         const allChangedPaths = [
           ...stagedPaths,
-          ...(changesPayload?.changes?.unstaged ?? []).map((e) => e.path?.trim() || "").filter(Boolean),
-          ...(changesPayload?.changes?.untracked ?? []).map((e) => e.path?.trim() || "").filter(Boolean),
+          ...(changesPayload?.changes?.unstaged ?? []).map(e => e.path),
+          ...(changesPayload?.changes?.untracked ?? []).map(e => e.path),
         ]
-        if (signal.aborted) return
-        setBranches({ head: gitPayload?.state?.currentBranch || "", base: gitPayload?.state?.defaultBranch || "main" })
+        if (signal.aborted || !activity) return
+        setBranches({ head: activity.currentBranch || "", base: activity.defaultBranch || "main" })
         if (edited.current.options) return
         if (changesPayload?.ok && changesPayload.changes?.statusToken && stagedPaths.length > 0) setPublishStaged(true)
         const defaults = buildShortPullRequestFormDefaults({
-          currentBranch: gitPayload?.state?.currentBranch ?? null,
-          defaultBranch: gitPayload?.state?.defaultBranch ?? null,
+          currentBranch: activity.currentBranch ?? null,
+          defaultBranch: activity.defaultBranch ?? null,
           branchPrefix: gitSettings?.branchPrefix ?? null,
           changedPaths: allChangedPaths,
         })
@@ -243,29 +199,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
   const [stagedReviewError, setStagedReviewError] = useState<string | null>(null)
   const [createError, setCreateError] = useState<string | null>(null)
   const [createdUrl, setCreatedUrl] = useState<string | null>(null)
-  const [lifecycleReceipt, setLifecycleReceipt] = useState<{
-    warnings?: readonly string[]
-    authority?: {
-      scope?: string
-      approved?: boolean
-      tenantId?: string
-      userId?: string
-      requestId?: string
-      workspaceId?: string
-      reviewed?: { statusToken?: string; stagedDigest?: string } | null
-    }
-    branch?: { name?: string }
-    commit?: { sha?: string }
-    push?: { oid?: string; confirmation?: string }
-    pullRequest?: { url?: string }
-    repository?: { nameWithOwner?: string; visibility?: string }
-    rollback?: {
-      status?: string
-      localRestoration?: string
-      remoteDisposition?: string
-      errors?: readonly string[]
-    }
-  } | null>(null)
+  const [lifecycleReceipt, setLifecycleReceipt] = useState<GitPrReceipt | null>(null)
 
   const view = useMemo(
     () => buildCodevalancheStudioPullRequestsView({ response, loading }),
@@ -280,10 +214,12 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     setReadError(null)
     try {
       const res = await readCodevalancheStudioPullRequestListResponse(workspaceId)
-      const body = await res.json() as CodevalancheStudioPullRequestsResponse
+      const body = await readPrPage(res)
       if (seq !== requestSeq.current) return
-      if (body.ok) setResponse(body)
-      else setReadError(body)
+      if (body.ok) {
+        setResponse(body)
+        if (body.incomplete) setReadError({ ok: false, code: "payload_invalid" })
+      } else setReadError(body)
     } catch {
       if (seq === requestSeq.current) setReadError({ ok: false, code: "pull_request_unavailable", error: describeCodevalancheStudioPrError("list") })
     } finally {
@@ -310,12 +246,12 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
   useEffect(() => {
     if (!workspaceId) return
     let cancelled = false
-    void requestCodevalancheWorkspace(workspaceId, `/git?view=settings`, { cache: "no-store" })
-      .then((res) => res.json().catch(() => null))
-      .then((payload: { settings?: { effective?: PanelGitSettings } } | null) => {
-        if (cancelled || !payload?.settings?.effective) return
-        setGitSettings(payload.settings.effective)
-        setCreateDraft(payload.settings.effective.createDraftPullRequests === true)
+    void requestCodevalancheWorkspace(workspaceId, `/git?view=${gitViews.settings}`, { method: gitReadMethod, cache: "no-store" })
+      .then(async res => readEffectiveGitSettings(await res.json().catch(() => null), res.ok))
+      .then(effective => {
+        if (cancelled || !effective) return
+        setGitSettings(effective)
+        if (effective.createDraftPullRequests !== undefined) setCreateDraft(effective.createDraftPullRequests)
       })
       .catch(() => undefined)
     return () => { cancelled = true }
@@ -324,7 +260,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
   const readWatch = useCallback(async (number: number) => {
     if (!workspaceId) return null
     const res = await requestCodevalancheWorkspace(workspaceId, `/pull-requests/${number}/watch`, { cache: "no-store" })
-    const payload = await res.json().catch(() => ({})) as { ok?: boolean; watch?: WatchStatus | null; code?: string; error?: string }
+    const payload = await readPrWatch(res, workspaceId, number)
     if (!res.ok || !payload.ok) throw createCodevalancheStudioPrError("watch", payload, res.status)
     return payload.watch ?? null
   }, [workspaceId])
@@ -337,7 +273,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
       cache: "no-store",
       body: JSON.stringify(body),
     })
-    const payload = await res.json().catch(() => ({})) as { ok?: boolean; watch?: WatchStatus | null; code?: string; error?: string }
+    const payload = await readPrWatch(res, workspaceId, number)
     if (!res.ok || !payload.ok) {
       throw createCodevalancheStudioPrError("watch", payload, res.status)
     }
@@ -383,6 +319,11 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
       try {
         const status = await readWatch(number)
         if (!current()) return
+        const proposal = proposalInFlight.current
+        if (proposal && (!status?.active || status.lastError || status.pendingFix?.fixKey !== proposal.fixKey || status.pendingFix.acknowledgedAt)) {
+          proposalInFlight.current = null
+          setWatchBusy(false)
+        }
         setWatch(status)
         setWatchReadState("read")
       } catch {
@@ -408,7 +349,9 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     const pending = watch?.pendingFix
     if (!detail || !workspaceId || !conversationId || watchBusy || !pending || pending.acknowledgedAt) return
     const seq = detailRequestSeq.current
-    const current = () => detailOwnerActive.current && seq === detailRequestSeq.current
+    const proposal = { headSha: detail.headSha, fixKey: pending.fixKey }
+    proposalInFlight.current = proposal
+    const current = () => detailOwnerActive.current && seq === detailRequestSeq.current && proposalInFlight.current === proposal
     setWatchBusy(true)
     setWatchError(null)
     try {
@@ -441,7 +384,10 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     } catch (error) {
       if (current()) setWatchError(describeCodevalancheStudioPrError("watch", error))
     } finally {
-      if (current()) setWatchBusy(false)
+      if (current()) {
+        proposalInFlight.current = null
+        setWatchBusy(false)
+      }
     }
   }
 
@@ -450,41 +396,44 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     const prompt = buildCodevalancheStudioActivityPullRequestFixPrompt(readCodevalancheStudioPullRequestFixInput(detail))
     const targetConversationId = watch?.conversationId || input.conversationId || null
     if (targetConversationId) {
-      deliverPullRequestFixToConversation({
+      const request = { workspace: workspaceId, number: detail.number, headSha: detail.headSha, prompt, conversation: targetConversationId, state: "waiting" } as const
+      const busy = studioT("studio.queue.conversationBusy")
+      const clearBusy = () => setWatchError(current => current === busy ? null : current)
+      const result = deliverPullRequestFixToConversation({
+        pendingNotice: { owner: setWatchError, clear: clearBusy },
         workspaceId,
         conversationId: targetConversationId,
         pullRequestNumber: detail.number,
         prompt,
+        onSubmission: state => setResolution(current => current !== request ? current
+          : state === "stopped" ? null : { ...request, state }),
         navigate: (wsId, convId) => router.push(buildStudioConversationHref(wsId, convId)),
       })
-      setResolveRequested(true)
+      if (!result.delivered) {
+        if (result.reason === "pending") setWatchError(current => current ?? busy)
+        else setWatchError(studioT("studio.start.couldNotStartTask"))
+        return
+      }
+      clearBusy()
+      // Navigation only puts the request in an inbox. The open chat can confirm its submission.
+      setResolution(result.mode === "immediate" ? request : null)
       return
     }
-    window.dispatchEvent(new CustomEvent(CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, {
-      detail: { workspaceId, conversationId: input.conversationId, pullRequestNumber: detail.number, prompt },
-    }))
-    setResolveRequested(true)
+    setWatchError(studioT("studio.git.watchConversationOpenFailed"))
   }, [detail, input.conversationId, router, watch?.conversationId, workspaceId])
 
   const readReviewedStagedChanges = useCallback(async () => {
     if (!workspaceId) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prChooseWorkspace, studioT("studio.git.pr.chooseWorkspace"))
     setReviewedStaged(null)
     setStagedReviewError(null)
-    const statusResponse = await requestCodevalancheWorkspace(workspaceId, `/git?view=changes`,
-      { method: "GET", cache: "no-store" },
+    const statusResponse = await requestCodevalancheWorkspace(workspaceId, `/git?view=${gitViews.changes}`,
+      { method: gitReadMethod, cache: "no-store" },
     )
-    const statusPayload = await statusResponse.json().catch(() => ({})) as {
-      ok?: boolean
-      code?: string
-      error?: string
-      changes?: { statusToken?: string; staged?: readonly { path?: string }[] }
-    }
+    const statusPayload = readGitReview(await statusResponse.json().catch(() => null))
     if (!statusResponse.ok || !statusPayload.ok || !statusPayload.changes?.statusToken) {
       throw createCodevalancheStudioPrError("review", statusPayload, statusResponse.status)
     }
-    const paths = (statusPayload.changes.staged ?? [])
-      .map((entry) => entry.path?.trim() || "")
-      .filter(Boolean)
+    const paths = statusPayload.changes.staged.map(entry => entry.path)
     const snapshot = { statusToken: statusPayload.changes.statusToken, paths }
     setReviewedStaged(snapshot)
     setStagedReviewError(paths.length === 0 ? studioT("studio.git.pr.noStagedFiles") : null)
@@ -510,12 +459,12 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
         method: "POST", headers: { "Content-Type": "application/json" }, signal,
         body: JSON.stringify({ generate: "description", base }),
       })
-      const data = await response.json()
+      const data = await readPrSuggestionReply(response)
       if (signal.aborted || revision !== edited.current) return
-      if (data?.code === "pull_request_template_unreadable") {
-        setTemplate(null)
-        setCreateError(studioT("studio.git.prTemplate.unreadable"))
-      } else if (response.ok && data?.ok && typeof data.suggestion?.body === "string" && data.suggestion.body.trim()) {
+      if (!data.ok) {
+        if (data.code === "pull_request_template_unreadable") setTemplate(null)
+        setCreateError(describeCodevalancheStudioPrError("generate", data, response.status))
+      } else if (data.suggestion.body.trim()) {
         keepTyped((current) => ({ ...current, body: data.suggestion.body }))
       } else setCreateError(studioT("studio.git.prTemplate.generationFailed"))
     } catch {
@@ -561,43 +510,15 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
             // saved `createDraftPullRequests` default and publish a draft the
             // user had explicitly unticked (18.6). Unread settings and an
             // untouched box say nothing, so the route uses the saved default.
-            ...(gitSettings || typed?.draft !== undefined ? { draft: createDraft } : {}),
+            ...(gitSettings?.createDraftPullRequests !== undefined || typed?.draft !== undefined ? { draft: createDraft } : {}),
             ...(lifecycle ? { lifecycle } : {}),
           }),
         },
       )
-      const payload = await response.json().catch(() => ({})) as {
-        ok?: boolean
-        code?: string
-        error?: string
-        pullRequest?: { url?: string }
-        receipt?: {
-          warnings?: readonly string[]
-          authority?: {
-            scope?: string
-            approved?: boolean
-            tenantId?: string
-            userId?: string
-            requestId?: string
-            workspaceId?: string
-            reviewed?: { statusToken?: string; stagedDigest?: string } | null
-          }
-          branch?: { name?: string }
-          commit?: { sha?: string }
-          push?: { oid?: string; confirmation?: string }
-          pullRequest?: { url?: string }
-          repository?: { nameWithOwner?: string; visibility?: string }
-          rollback?: {
-            status?: string
-            localRestoration?: string
-            remoteDisposition?: string
-            errors?: readonly string[]
-          }
-        }
-      }
+      const payload = await readPrReceipt(response, workspaceId, lifecycle)
       if (payload.receipt) setLifecycleReceipt(payload.receipt)
-      if (payload.code === "pull_request_template_unreadable") setTemplate(null)
-      if (!response.ok || !payload.ok || !payload.pullRequest?.url) {
+      if (!payload.ok && payload.code === "pull_request_template_unreadable") setTemplate(null)
+      if (!payload.ok) {
         throw createCodevalancheStudioPrError("create", payload, response.status)
       }
       formRead.current?.abort()
@@ -643,6 +564,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     // previous one; re-reading the same one does not.
     if (clearCurrent) {
       ++detailRequestSeq.current
+      proposalInFlight.current = null
       setWatch(undefined)
       setWatchReadState("read")
       setWatchBusy(false)
@@ -655,14 +577,14 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     setDetailError(null)
     setWatchError(null)
     setWatchHandover(null)
-    setResolveRequested(false)
+    if (clearCurrent) setResolution(null)
     try {
       const { res, body } = await Promise.race([
         (async () => {
           const res = await requestCodevalancheWorkspace(workspaceId, `/pull-requests/${number}`,
             { method: "GET", cache: "no-store", signal: controller.signal },
           )
-          const body = await res.json() as { ok?: boolean; pullRequest?: CodevalanchePullRequestDetail; code?: string; error?: string }
+          const body = await readPrItem(res, number)
           return { res, body }
         })(),
         new Promise<never>((_resolve, reject) => {
@@ -673,14 +595,30 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
         }),
       ])
       if (!detailOwnerActive.current || sequence !== detailReadSequence.current) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prReadFailed, studioT("studio.git.pr.readFailed"))
-      if (!res.ok || !body.ok || !body.pullRequest || body.pullRequest.number !== number) {
+      if (!body.ok) {
         setDetailError(describeCodevalancheStudioPrError("detail", body, res.status))
         throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prReadFailed, studioT("studio.git.pr.readFailed"))
       }
-      setDetail(body.pullRequest)
+      const next = body.pullRequest
+      // Only a proposal is tied to a revision. A watch start or stop still belongs to the pull request.
+      if (proposalInFlight.current && (proposalInFlight.current.headSha !== next.headSha || next.state !== "open")) {
+        proposalInFlight.current = null
+        ++watchRead.current
+        setWatch(undefined)
+        setWatchBusy(false)
+      }
+      // Refreshing unchanged details keeps the receipt. A new review can change the request even on the same commit.
+      setResolution(current => current && current.headSha === next.headSha
+        && current.prompt === buildCodevalancheStudioActivityPullRequestFixPrompt(readCodevalancheStudioPullRequestFixInput(next))
+        ? current : null)
+      setDetail(next)
       setDetailReadVersion(current => current + 1)
     } catch (error) {
       if (detailOwnerActive.current && sequence === detailReadSequence.current) {
+        // A refresh after a review or merge cannot leave the old checks and
+        // actions available. Fence any outstanding proposal for the old head.
+        ++detailRequestSeq.current
+        setDetail(null)
         setDetailError(current => current ?? describeCodevalancheStudioPrError("detail"))
       }
       throw error
@@ -722,7 +660,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
         >
           <Input
             aria-label={studioT("studio.remaining.pullRequestTitle")}
-            maxLength={256}
+            maxLength={PR_TITLE_UTF16}
             value={createTitle}
             onChange={(event) => { keepTyped((current) => ({ ...current, title: event.target.value })) }}
             placeholder={studioT("studio.remaining.pullRequestTitle")}
@@ -730,7 +668,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
           />
           <Textarea
             aria-label={studioT("studio.remaining.pullRequestDescription")}
-            maxLength={20000}
+            maxLength={PR_BODY_UTF16}
             value={createBody}
             onChange={(event) => { edited.current = { ...edited.current }; keepTyped((current) => ({ ...current, body: event.target.value })) }}
             placeholder={studioT("studio.remaining.leaveBlankToUseTheRepositoryPullRequestTemplate")}
@@ -912,12 +850,13 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
             (resolveRequested ? <CodevalancheStudioPullRequestFixRequestedStatus /> : <Button variant="native" size="unstyled" className="cv-text-target"
               type="button"
               data-testid="git-pull-request-ask-agent"
-
+              disabled={resolveState === "waiting"}
               onClick={askAgentToResolve}
             >
               {studioT("studio.git.askAgentToResolve")}
             </Button>)
           ) : null}
+          {resolveState === "failed" && !watchError ? <Banner tone="danger">{studioT("studio.start.couldNotStartTask")}</Banner> : null}
           {detail.state === "open" ? <CodevalancheStudioPullRequestLineComment key={`${workspaceId}:${detail.number}`} workspaceId={workspaceId!} number={detail.number}
             baseSha={detail.baseSha} headSha={detail.headSha} onCommented={() => readDetail(detail.number, false)} /> : null}
           {detail.state === "open" ? <CodevalancheStudioPullRequestReviewActions workspaceId={workspaceId!} number={detail.number} onReviewed={() => readDetail(detail.number, false)} /> : null}
@@ -966,7 +905,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
             {watch?.lastError ? <Banner tone="danger">{describeCodevalancheStudioPrError("watch", watch.lastError)}</Banner> : null}
             {watchReadState === "unread" && !watchError ? <Banner tone="danger">{studioT("studio.git.prError.watch")}</Banner> : null}
             {watchError ? <Banner tone="danger" data-testid="git-pull-request-watch-error">{watchError}</Banner> : null}
-            {!watch?.active && gitSettings && !gitSettings.watchAndFixPullRequests ? <p>{studioT("studio.git.watchDisabledHint")}</p> : null}
+            {!watch?.active && gitSettings?.watchAndFixPullRequests === false ? <p>{studioT("studio.git.watchDisabledHint")}</p> : null}
           </div>
         </Card>
       ) : null}

@@ -17,17 +17,12 @@ import {
 } from "@/lib/ui/settings-layout-styles.ts"
 import { connectDesktopService } from "../../../../lib/client-runtime/codevalancheConnectorWait.ts"
 import { openCodevalancheDesktopConnectorSignInPage } from "./codevalancheDesktopPluginsSectionModel.ts"
-import type { SupabaseBinding, SupabaseProject } from "@/lib/desktop/supabase/codevalancheSupabaseService.ts"
+import type { z } from "zod"
 import { InlineError } from "@/components/ui/screen-states"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
+import { savedResult, SupabaseSettingsPage } from "../../../../lib/generated/contracts/workspace-routes/supabase-result-view.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
-type Snapshot = {
-  available: boolean
-  state: string
-  projects: SupabaseProject[]
-  binding: SupabaseBinding | null
-  results: string[]
-}
+type Snapshot = Omit<z.infer<typeof SupabaseSettingsPage>, "ok" | "error">
 const ROUTE = codevalancheRoutePath("/api/codevalanche-desktop/supabase")
 const CONNECTORS = codevalancheRoutePath("/api/codevalanche-desktop/connectors")
 async function request(url: string, body?: unknown, signal?: AbortSignal) {
@@ -60,11 +55,11 @@ export function CodevalancheSupabaseSection({ workspaceId, reconnect }: {
   const refresh = useCallback(
     async (signal?: AbortSignal) => {
       const current = ++generation.current
-      const value = await request(
+      const value = SupabaseSettingsPage.parse(await request(
         ROUTE + (workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ""),
         undefined,
         signal,
-      )
+      ))
       if (current === generation.current && workspaceRef.current === workspaceId) {
         if (!reconnectOnly) {
           setSnapshot(value)
@@ -72,13 +67,13 @@ export function CodevalancheSupabaseSection({ workspaceId, reconnect }: {
           return true
         }
         // A stored session alone says nothing about access to this folder's project.
-        const binding: SupabaseBinding | null = value.binding
+        const { binding } = value
         const identity = JSON.stringify([binding?.project?.id,binding?.project?.name,binding?.revision,binding?.allowChanges])
         reviewedBinding.current ??= identity
         const verified = !!binding?.revision && reviewedBinding.current === identity && value.available === true
           && (!value.error || (value.state === "needs_sign_in" && value.error === "supabase_sign_in_again"))
-          && (value.state === "connected" ? Array.isArray(value.projects) && value.projects.some((project:SupabaseProject) =>
-            project?.id === binding.project?.id && project?.name === binding.project?.name)
+          && (value.state === "connected" ? value.projects.some(project =>
+            project.id === binding.project.id && project.name === binding.project.name)
             : value.state === "needs_sign_in" || value.state === "disconnected")
         setSnapshot({available:value.available,state:value.state,binding,projects:[],results:[]})
         setError(!verified && value.available !== false)
@@ -342,7 +337,11 @@ export function CodevalancheSupabaseSection({ workspaceId, reconnect }: {
                             workspaceId,
                             resultId: snapshot.results.at(-1),
                           })
-                          if (isCurrent()) setFull(value.text)
+                          if (isCurrent()) {
+                            const result = savedResult.safeParse(value).data
+                            if (!result?.ok) throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.supabaseRequestFailed, "")
+                            setFull(result.text)
+                          }
                         })
                       }
                     >

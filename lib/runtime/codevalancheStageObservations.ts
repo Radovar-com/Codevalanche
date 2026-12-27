@@ -170,4 +170,3 @@ export function createCodevalancheStageObservations(input: {
   return { measureSync, measureAsync, snapshot, finish }
 }
 
-export type CodevalancheStageObserver = ReturnType<typeof createCodevalancheStageObservations>

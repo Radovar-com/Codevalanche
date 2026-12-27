@@ -21,7 +21,7 @@ import {
   readCodevalancheOnboardingProvidersEvidence,
   readCodevalancheOnboardingRunConversationCount,
 } from "@/lib/desktop/onboarding/codevalancheOnboardingSources"
-import { readCodevalancheOnboardingSpacePayload } from "@/lib/desktop/onboarding/codevalancheOnboardingSpaceClient"
+import { onboardingSpace, readCodevalancheOnboardingSpaceResult } from "@/lib/desktop/onboarding/codevalancheOnboardingSpaceClient"
 import type { CodevalancheOnboardingSettings } from "@/lib/desktop/onboarding/codevalancheOnboardingSettings"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 
@@ -248,16 +248,28 @@ export function useCodevalancheOnboardingEvidence(
         // Two requests, one slice: the Local AI route owns the model and engine
         // facts, and the onboarding space route owns the one measurement it does
         // not take. Both must land before the slice can answer "does it fit".
+        let httpStatus = 0
         const [status, space] = await Promise.all([
           readJson(codevalancheDesktopLocalAiRequests.GET().path),
-          readJson(codevalancheRoutePath("/api/codevalanche-desktop/onboarding")),
-        ])
-        patch({
-          localAi: readCodevalancheOnboardingLocalAiEvidence(
-            status,
-            readCodevalancheOnboardingSpacePayload(space),
+          readCodevalancheOnboardingJsonWithin(async (url, init) => {
+            const response = await fetchImpl(url, init)
+            httpStatus = response.status
+            return response
+          }, codevalancheRoutePath(onboardingSpace.tail), {
+            method: onboardingSpace.method, cache: "no-store", signal: controller.signal,
+          }, CODEVALANCHE_ONBOARDING_READ_DEADLINE_MS).then(
+            payload => readCodevalancheOnboardingSpaceResult(payload, httpStatus),
+            () => readCodevalancheOnboardingSpaceResult(null, 0),
           ),
-        })
+        ])
+        if (!controller.signal.aborted) {
+          patch({
+            localAi: {
+              ...readCodevalancheOnboardingLocalAiEvidence(status, space.supplement),
+              spaceRead: space.kind,
+            },
+          })
+        }
       } catch (error) {
         if (!controller.signal.aborted) {
           patch({

@@ -1,6 +1,6 @@
 {
  "despre": "Avertismentele gardului „organizare” moștenite. Lista poate doar să scadă.",
- "total": 407,
+ "total": 402,
  "avertismente": {
   "fixture-unused:tests/_fixtures/astra-94/chat.tsx": 1,
   "fixture-unused:tests/_fixtures/astra-94/green-5mp.pdf": 1,
@@ -223,14 +223,9 @@
   "test-without-zone:tests/codevalanche-connections-ai-run-credentials.test.mts": 1,
   "test-without-zone:tests/codevalanche-connections-ai-ui-mounted.test.mts": 1,
   "test-without-zone:tests/codevalanche-connections-section-mounted.test.mts": 1,
-  "test-without-zone:tests/codevalanche-conversation-import-current-interleave.test.mts": 1,
-  "test-without-zone:tests/codevalanche-conversation-import-record-contract.test.mts": 1,
-  "test-without-zone:tests/codevalanche-conversation-import-state-unreadable.test.mts": 1,
   "test-without-zone:tests/codevalanche-conversation-pr-bar-model.test.mts": 1,
-  "test-without-zone:tests/codevalanche-conversation-turn-ledger-branch-migration.test.mts": 1,
   "test-without-zone:tests/codevalanche-coordinator-authored-ar-plurals.test.mts": 1,
   "test-without-zone:tests/codevalanche-desktop-codex-steer-continuation.test.mts": 1,
-  "test-without-zone:tests/codevalanche-diff-stats-command-stop-receipt.test.mts": 1,
   "test-without-zone:tests/codevalanche-figma-composer-clears-after-send.test.mts": 1,
   "test-without-zone:tests/codevalanche-kernel-host-packaging.test.mts": 1,
   "test-without-zone:tests/codevalanche-mission-evidence.test.mts": 1,

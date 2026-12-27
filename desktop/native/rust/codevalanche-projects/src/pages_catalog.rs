@@ -4,7 +4,7 @@ use crate::{
     files::{lease::DirectoryLease, tree},
     fs, registry, ProjectsContext, ProjectsError, ProjectsResult,
 };
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::{collections::BTreeSet, path::Path};
 
 pub fn read_working_html(
@@ -92,9 +92,10 @@ pub fn detail(
     if source.len() != version.bytes || tree::hash(source.as_bytes()) != version.sha256 {
         return Err(store::corrupt());
     }
-    Ok(
-        json!({"ok":true,"workspaceId":project,"pageId":id,"version":number,"source":source,"page":page}),
-    )
+    Ok(super::replies::PageDetail {
+        ok: super::replies::Yes, workspace_id: project.into(), page_id: id,
+        version: number, source, page,
+    }.body())
 }
 
 pub fn read_version(

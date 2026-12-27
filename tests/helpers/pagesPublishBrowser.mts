@@ -1,10 +1,10 @@
+import { localizedSource, localizedTexts } from "./localizedTexts.mts"
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import ts from 'typescript'
 import postcss from 'postcss'
 import tailwind from '@tailwindcss/postcss'
-import { studioBundleRequire } from '../_helpers/studioBundleRequire.mts'
 
 const resolver = createRequire(import.meta.url)
 export async function publishBrowserAssets() {
@@ -42,11 +42,7 @@ export async function publishBrowserAssets() {
   const dom = await add(resolver.resolve('react-dom/client'))
   const bundles: Record<string, object> = {}
   for (const locale of ['en', 'ro', 'ar']) {
-    const source = await fs.readFile(`lib/localization/bundles/${locale}Studio.ts`, 'utf8')
-    const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
-    const mod = { exports: {} as Record<string, object> }
-    new Function('exports', 'require', compiled)(mod.exports, studioBundleRequire)
-    bundles[locale] = Object.values(mod.exports)[0]
+    bundles[locale] = localizedTexts(`${locale}Studio`)
   }
   const script = `const process={env:{NODE_ENV:'development'}}; const modules=${JSON.stringify(modules)}; const cache={}; const bundles=${JSON.stringify(bundles)};
   function require(id){if(id===-1)return {useCodevalancheStudioLocalization:()=>({t:(key,values={})=>Object.entries(values).reduce((s,[k,v])=>s.replaceAll('{'+k+'}',String(v)),bundles[window.locale||'en'][key]||key)})}; if(cache[id])return cache[id].exports; const m=cache[id]={exports:{}};new Function('require','module','exports',modules[id])(require,m,m.exports);return m.exports;}

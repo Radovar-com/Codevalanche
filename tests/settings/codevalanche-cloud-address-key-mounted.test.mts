@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { CODEVALANCHE_SETTINGS_MESSAGES_RO as ro } from "../../lib/localization/bundles/roSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_RO as ro } from "../helpers/localizedTexts.mts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
 type Fixture = typeof window & { mount(hasKey: boolean): void; sent: unknown[][] }

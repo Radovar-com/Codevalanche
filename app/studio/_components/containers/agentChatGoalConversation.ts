@@ -1,4 +1,5 @@
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { readCreatedConversation } from "../../../../lib/generated/contracts/workspace-routes/chat-replies.ts"
 import { codevalancheCreateWorkspaceConversationRequest } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 import {
   createCodevalancheStudioMessage,
@@ -117,8 +118,8 @@ export async function createAgentChatGoalConversation(input: {
         body: JSON.stringify({ title: buildGoalConversationTitle(input.objective), idempotencyKey: input.idempotencyKey }),
       },
     )
-    const payload = await response.json().catch(() => ({})) as { conversation?: { id?: unknown } }
-    const conversationId = typeof payload.conversation?.id === "string" ? payload.conversation.id.trim() : ""
+    const payload = readCreatedConversation(response.ok, await response.json().catch(() => null), { workspaceId: input.workspaceId }, response.status)
+    const conversationId = payload.conversation?.id
     if (!response.ok || !conversationId) return refusal
     return { ok: true, conversationId }
   } catch {

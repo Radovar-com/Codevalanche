@@ -39,20 +39,6 @@ pub fn safe_environment(source: &Env) -> Env {
     env
 }
 
-/// Beside the bundle, not inside it: `resources/config/provider/zcode-builtin.json`.
-fn builtin_provider_config_path(ctx: &fn2::Context, bundle: &Path) -> PathBuf {
-    if let Some(configured) = ctx.env("CODEVALANCHE_ZCODE_BUILTIN_PROVIDER_CONFIG_PATH").map(|v| fn2::trim_ecma(v).to_owned()).filter(|v| !v.is_empty()) {
-        return PathBuf::from(configured);
-    }
-    bundle
-        .parent()
-        .and_then(Path::parent)
-        .unwrap_or(Path::new(""))
-        .join("config")
-        .join("provider")
-        .join("zcode-builtin.json")
-}
-
 /// `zcode.cjs version` on one runtime: the first line, when it exits 0 and reads like a version.
 fn read_version(runtime: &Runtime, bundle: &Path, env: &Env) -> Option<String> {
     let mut command = Command::new(&runtime.executable);
@@ -83,7 +69,8 @@ pub fn inspect(ctx: &fn2::Context, env: &Env) -> Installation {
     let base = fn2::accounts::zcode::installation(ctx);
     let path = |key: &str| base[key].as_str().map(PathBuf::from).unwrap_or_default();
     let bundle = path("bundlePath");
-    let builtin = builtin_provider_config_path(ctx, &bundle);
+    // Beside the bundle, not inside it.
+    let builtin = fn2::models::zcode::bundled_list(ctx, &bundle).unwrap_or_default();
     let mut installation = Installation {
         ready: base["ready"] == true,
         bundle_path: bundle.clone(),
@@ -111,26 +98,17 @@ pub fn inspect(ctx: &fn2::Context, env: &Env) -> Installation {
             break;
         }
     }
+    if contract::lists_models(&installation.version) {
+        if let Some(newest) = fn2::models::zcode::newest_list(ctx, &bundle, &installation.provider_config_path) {
+            installation.builtin_provider_config_path = newest;
+        }
+    }
     installation
 }
 
 /// `loadZCodeCodingPlanApiKey`: `Err` is Node's message.
 pub fn load_api_key(provider_config_path: &Path) -> Result<String, &'static str> {
     let text = std::fs::read_to_string(provider_config_path).map_err(|_| "zcode_subscription_provider_config_unreadable")?;
-    let parsed: Value = serde_json::from_str(&text).map_err(|_| "zcode_subscription_provider_config_unreadable")?;
-    let provider = &parsed["provider"][contract::CODING_PLAN_PROVIDER_ID];
-    if provider["enabled"] != true
-        || provider["kind"] != "anthropic"
-        || provider["source"] != "custom"
-        || provider["options"]["baseURL"] != "https://api.z.ai/api/anthropic"
-        || provider["options"]["apiKeyRequired"] != true
-    {
-        return Err("zcode_subscription_provider_config_invalid");
-    }
-    provider["options"]["apiKey"]
-        .as_str()
-        .map(fn2::trim_ecma)
-        .filter(|key| !key.is_empty())
-        .map(str::to_owned)
-        .ok_or("zcode_subscription_provider_config_invalid")
+    let parsed = fn2::json_compat::from_str(&text).map_err(|_| "zcode_subscription_provider_config_unreadable")?;
+    fn2::accounts::zcode::coding_plan_key(&parsed).ok_or("zcode_subscription_provider_config_invalid")
 }

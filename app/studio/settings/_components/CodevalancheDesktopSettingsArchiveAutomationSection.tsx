@@ -7,6 +7,7 @@ import { DialogSurface } from "@/components/ui/dialog"
 import type { ReactNode } from "react"
 import { Input } from "@/components/ui/input"
 import { useId, useRef, useState } from "react"
+import { readArchivePlan } from "../../../../lib/codevalanche/workspace/readArchivePlan.ts"
 import { CodevalancheSettingsError } from "./codevalancheSettingsErrors.ts"
 
 import { Button } from "@/components/ui/button"
@@ -33,16 +34,9 @@ import {
   unarchiveCodevalancheAppArchiveEntries,
 } from "./codevalancheAppArchiveModel"
 import { CodevalancheSettingsRow } from "./CodevalancheSettingsRow"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
+import { archiveImportQuery, acceptsArchiveImport } from "../../../../lib/generated/contracts/import-source/archive-import.ts"
 
 export const CODEVALANCHE_ARCHIVE_AUTOMATION_TEST_ID = "codevalanche-archive-automation"
-
-type SweepPlanResponse = {
-  readonly ok?: boolean
-  readonly confirmation?: CodevalancheArchiveFirstEnableConfirmation
-  readonly unevaluatedWorkspaceIds?: readonly string[]
-  readonly error?: string
-}
 
 /**
  * R2-11: whether a new "Archive after" value can be saved at once, or first
@@ -147,15 +141,13 @@ export function CodevalancheDesktopSettingsArchiveAutomationSection(input: {
     setSummary(null)
     try {
       const response = await fetchImpl(
-        `${codevalancheRoutePath("/api/codevalanche-desktop/archive/sweep-plan")}?preview=1&previewDays=${encodeURIComponent(String(days))}`,
+        archiveImportQuery("ArchiveSweep", { preview: "1", previewDays: String(days) }),
         { cache: "no-store" },
       )
-      const body = await response.json().catch(() => null) as SweepPlanResponse | null
+      const body = readArchivePlan(await response.json().catch(() => null), days)
       if (currentSettingsKey.current !== settingsKey) return
-      if (!response.ok || body?.ok !== true || !body.confirmation) {
-        throw new CodevalancheSettingsError(body?.error || "archive_sweep_plan_failed")
-      }
-      const unevaluatedIds = body.unevaluatedWorkspaceIds ?? []
+      if (!acceptsArchiveImport("ArchiveSweep", response) || !body) throw new CodevalancheSettingsError("archive_sweep_plan_failed")
+      const unevaluatedIds = body.unevaluatedWorkspaceIds
       if (options.saveWhenNothingEligible && body.confirmation.eligibleCount === 0 && unevaluatedIds.length === 0) {
         void input.onChange(next)
         return
@@ -350,7 +342,7 @@ export function CodevalancheDesktopSettingsArchiveAutomationSection(input: {
           >
             <SelectTrigger presentation="caption" size="default"
               aria-label={translator.t("settings.archive.after.label")}
-              className="w-[calc(var(--cv-u)*190)] shrink-0"
+              className="min-w-48 max-w-md shrink-0"
             >
               <SelectValue />
             </SelectTrigger>

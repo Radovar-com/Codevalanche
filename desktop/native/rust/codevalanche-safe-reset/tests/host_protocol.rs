@@ -269,6 +269,8 @@ fn three_cold_host_resets_keep_nested_project_and_remove_owned_credentials() {
         );
         let apply: Value = serde_json::from_slice(&apply.stdout).unwrap();
         assert_eq!(apply["ok"], true, "cycle {cycle}: {apply}");
+        assert_eq!(apply["report"]["planId"], preview["plan"]["planId"], "the receipt names the confirmed plan");
+        assert_eq!(apply["report"]["completed"], true, "cycle {cycle}: {apply}");
         assert_eq!(
             fs::read_to_string(project.join("keep.txt")).unwrap(),
             "persistent project bytes"

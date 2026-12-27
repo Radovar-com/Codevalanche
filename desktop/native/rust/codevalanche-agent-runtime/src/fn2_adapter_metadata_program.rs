@@ -19,16 +19,17 @@ impl Fn2AiPort {
         }
         let snapshot = self.owner.snapshot(&self.now()).map_err(refusal)?;
         let mut laps = codevalanche_projects::answer_steps::Laps::start();
-        let metadata = self.owner.selection_models(&snapshot.context, &query.driver_id)
-            .map_err(|_| refusal("native_metadata_unavailable"));
-        laps.lap("models");
-        let metadata = metadata?;
         let configured = || accounts::configured_slot_resolves(&snapshot.context, &query.driver_id, &query.connection_id)
             || managed::saved_profile(&snapshot.context, &query.driver_id, &query.connection_id).is_some();
-        verify_metadata_connection(
-            &metadata, &query.driver_id, &query.connection_id,
+        let verify = |metadata: &_| verify_metadata_connection(
+            metadata, &query.driver_id, &query.connection_id,
             query.native_account_ref.as_deref(), configured,
-        )?;
+        );
+        let metadata = self.owner
+            .connection_models(&snapshot.context, &query.driver_id, &query.connection_id, |held| verify(held).is_ok())
+            .map_err(|_| refusal("native_metadata_unavailable"));
+        laps.lap("models");
+        verify(&*metadata?)?;
         let provider = match query.harness_id.as_str() {
             "codex" => Provider::Codex,
             "claude-code" => Provider::Claude,

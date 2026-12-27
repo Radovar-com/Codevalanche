@@ -3,7 +3,7 @@ import fs from "node:fs/promises"
 import path from "node:path"
 import test from "node:test"
 
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
 const MENU = "app/studio/_components/CodevalancheConversationOptionsMenu.tsx"
@@ -26,10 +26,15 @@ test("both conversation menus show natural Romanian action labels", async () => 
     deleteChat: "Șterge conversația",
   } as const
 
+  // Owner, 26 Dec 2026: Fork stays beside the open conversation's title; a right-click is shorter.
+  const besideTheTitleOnly = new Set(["forkChat"])
   for (const [name, expected] of Object.entries(labels)) {
     const key = `studio.remaining.${name}` as keyof typeof CODEVALANCHE_STUDIO_MESSAGES_RO
     assert.equal(CODEVALANCHE_STUDIO_MESSAGES_RO[key], expected, key)
-    for (const [menu, body] of Object.entries(menus)) assert.ok(body.includes(`studioT("${key}")`), `${key} must serve the ${menu} menu`)
+    for (const [menu, body] of Object.entries(menus)) {
+      const expectedThere = menu === "..." || !besideTheTitleOnly.has(name)
+      assert.equal(body.includes(`studioT("${key}")`), expectedThere, `${key} in the ${menu} menu`)
+    }
   }
 })
 
@@ -41,7 +46,7 @@ test("Rename, Archive and Delete dialogs use Romanian copy", async () => {
     "studio.controls.confirm.archiveChatTitle": "Arhivezi această conversație?",
     "studio.controls.confirm.archiveChatDescription": "Conversația dispare din lista principală. O poți restaura din Conversații arhivate.",
     "studio.controls.confirm.deleteChatTitle": "Ștergi această conversație?",
-    "studio.controls.confirm.deleteChatDescription": "Conversația, mesajele și atașamentele ei sunt scoase din istoricul propriu al Codevalanche. Nu se poate anula. Codevalanche șterge doar copiile locale ale sesiunilor Claude Code și Codex pe care le poate identifica drept proprii. Istoricul extern și copiile de siguranță mai vechi pot păstra conversațiile șterse. Fișierele salvate în proiect rămân pe disc.",
+    "studio.controls.confirm.deleteChatDescription": "Nu se poate anula. Fișierele salvate în proiect rămân pe disc.",
   } as const
 
   for (const [key, expected] of Object.entries(labels)) {

@@ -15,7 +15,7 @@ import { buildStudioChatAttachmentBatchId } from "./studioChatAttachmentModel"
 import "./agentChatLostFollowUpStorage.ts"
 import { normalizeStoredComposerDraftAttachment } from "./studioComposerDraftAttachmentStorage.ts"
 import { readRecoveredSessionDraft } from "./studioRecoveredSessionDraft.ts"
-import { isDurableDraftAlreadySent, keepUnsentDraftFiles } from "./agentChatDurableDraftAlreadySent.ts"
+import { isDurableDraftAlreadySent, keepUnsentDraftFiles, readQueuedAsSentEntries } from "./agentChatDurableDraftAlreadySent.ts"
 import { readAgentChatSavedConversationModel } from "./agentChatSavedConversationModel.ts"
 import { buildAgentChatWorkspaceRevisionTransition } from "./agentChatWorkspaceRevisionTransition"
 import { resolveAgentChatWorkspaceRevisionSensitiveBaseline } from "./agentChatWorkspaceRevisionBaseline"
@@ -733,15 +733,16 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
   }, [activeConversationKey, isActiveConversationChatStateCurrent, modelAuthorityIdentity, savedConversationModelKey,
     chat.chatConfiguredConnectionInventory, chat.chatModelOptions, chat.chatModelConnections, chat.chatModelsStatus])
   // The transcript can arrive after the saved draft: words put back from the
-  // saved copy leave the box once the conversation shows them as sent, as
-  // long as the person has not touched them.
+  // saved copy leave the box once the conversation shows them as sent, or the
+  // queue holds them, as long as the person has not touched them.
   useEffect(() => {
     const restored = durableRestoreRef.current
     if (!restored || restored.conversationKey !== activeConversationKey) return
     const live = composerDraftRef.current?.body ?? ""
     if (live !== restored.body) { durableRestoreRef.current = null; return }
+    const queued = readQueuedAsSentEntries(chat.queuedPrompts)
     if (restored.withFiles) {
-      const unsent = (files: StudioChatState["pendingChatAttachments"]) => keepUnsentDraftFiles({ files, updatedAt: restored.updatedAt, entries: input.conversation?.entries })
+      const unsent = (files: StudioChatState["pendingChatAttachments"]) => keepUnsentDraftFiles({ files, updatedAt: restored.updatedAt, entries: [...input.conversation?.entries ?? [], ...queued] })
       const files = composerDraftRef.current?.attachments ?? []
       const kept = unsent(files)
       if (kept.length < files.length) {
@@ -749,11 +750,12 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
         dispatch({ type: "chat/setPendingAttachments", attachments: unsent(chat.pendingChatAttachments) })
       }
     }
-    if (!isDurableDraftAlreadySent({ draft: restored, entries: input.conversation?.entries })) return
+    if (!isDurableDraftAlreadySent({ draft: restored, entries: input.conversation?.entries })
+      && !isDurableDraftAlreadySent({ draft: restored, entries: queued })) return
     durableRestoreRef.current = null
     patchActiveComposerDraft({ body: "" })
     dispatch({ type: "chat/setPrompt", prompt: "" })
-  }, [activeConversationKey, input.conversation?.entries])
+  }, [activeConversationKey, input.conversation?.entries, chat.queuedPrompts, chat.agentPrompt])
   /**
    * THE LAST RUNG OF THE MODEL CHAIN (audit 2026-09-11 §5.2 point 4).
    *

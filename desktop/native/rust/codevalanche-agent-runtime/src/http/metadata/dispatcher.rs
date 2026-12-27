@@ -1,7 +1,7 @@
 //! In-process desktop metadata route composition. Session/action admission is
 //! supplied by the ingress, then the concrete workspace is rechecked here.
 use super::{
-    commands::{expansion_input, CommandRequest, CommandService},
+    commands::{expansion_input, wire as command_wire, CommandRequest, CommandService},
     companion::CompanionService,
     permissions::PermissionService,
     route_input::{parse_strings, refusal, StringField},
@@ -217,17 +217,14 @@ impl MetadataService {
             ) {
                 Ok(parsed) => parsed,
                 Err(issues) => {
-                    return MetadataResponse::command_json(
-                        400,
-                        refusal("exact_harness_workspace_connection_required", issues),
-                    )
+                    return command_wire::bad_query(refusal("exact_harness_workspace_connection_required", issues))
                 }
             };
             let field = |index: usize| parsed[index].clone().unwrap_or_default();
             let (root, harness, connection, driver) = (field(0), field(1), field(2), field(3));
             let root = match resolve_root(ctx, &root, "workspace.read", lease) {
                 Ok(v) => v,
-                Err(e) => return MetadataResponse::command_json(400, json!({"error":e})),
+                Err(e) => return command_wire::bad_query(json!({"error":e})),
             };
             let input = CommandRequest {
                 workspace_root: root,
@@ -249,8 +246,8 @@ impl MetadataService {
                 return denied();
             }
             return match result {
-                Ok(value) => MetadataResponse::command_json(200, value),
-                Err(error) => MetadataResponse::command_json(503, json!({"error":error.code})),
+                Ok(value) => command_wire::catalog(value),
+                Err(error) => command_wire::unavailable(error.code),
             };
         }
         if request.method != "POST" {
@@ -263,7 +260,7 @@ impl MetadataService {
             .map(|(_, v)| v.as_str());
         let body = match expansion_input(raw_body.unwrap_or(&[]), length) {
             Ok(v) => v,
-            Err(refusal) => return MetadataResponse::command_json(400, refusal),
+            Err(refusal) => return command_wire::bad_input(refusal),
         };
         let root = match resolve_root(
             ctx,
@@ -272,7 +269,7 @@ impl MetadataService {
             lease,
         ) {
             Ok(v) => v,
-            Err(e) => return MetadataResponse::command_json(400, json!({"error":e})),
+            Err(e) => return command_wire::bad_input(json!({"error":e})),
         };
         let input = CommandRequest {
             workspace_root: root,
@@ -297,7 +294,7 @@ impl MetadataService {
             return denied();
         }
         match result {
-            Ok(value) => MetadataResponse::command_json(200, value),
+            Ok(value) => command_wire::prompt(value),
             Err(error) => {
                 let code = if error.code.starts_with("prompt-")
                     || error.code.starts_with("command-binding-")
@@ -306,7 +303,7 @@ impl MetadataService {
                 } else {
                     "prompt-expansion-unavailable".into()
                 };
-                MetadataResponse::command_json(409, json!({"error":code}))
+                command_wire::rejected(code)
             }
         }
     }

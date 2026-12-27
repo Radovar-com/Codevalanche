@@ -74,11 +74,13 @@ pub struct Frame {
 }
 impl Frame {
     pub fn json(&self) -> Json {
-        Json::object()
-            .with("width", u64::from(self.width))
-            .with("height", u64::from(self.height))
-            .with("dataBase64", self.data_base64.as_str())
-            .with("sequence", self.sequence)
+        use crate::preview_wire::Field;
+        crate::preview_replies::StreamFrame {
+            width: self.width.into(),
+            height: self.height.into(),
+            data_base64: &self.data_base64,
+            sequence: self.sequence,
+        }.write()
     }
 }
 

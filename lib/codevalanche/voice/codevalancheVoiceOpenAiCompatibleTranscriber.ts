@@ -234,21 +234,16 @@ export async function transcribeWithCodevalancheVoiceOpenAiCompatible(
       )
     }
 
-    let payload: { text?: unknown; language?: unknown; language_probabilities?: unknown } | null = null
+    let payload: unknown
     try {
-      payload = (await response.json()) as { text?: unknown; language?: unknown; language_probabilities?: unknown }
+      payload = await response.json()
     } catch {
       payload = null
     }
     if (controller.signal.aborted) throw new CodevalancheVoiceTranscriptionError("unavailable", "Transcription timed out.")
-    // whisper.cpp's verbose reply names the language in full ("romanian") and
-    // keys its probabilities by subtag; the subtag is what a request can send
-    // back, so it is read from the most probable entry.
-    const top = verbose ? readCodevalancheVoiceTopLanguage(payload?.language_probabilities) : null
-    const detectedSubtag = top?.language ?? null
-
-    const text = typeof payload?.text === "string" ? joinCodevalancheVoiceTranscriptLines(payload.text) : ""
-    if (!text) {
+    const reply = readCodevalancheVoiceTranscriptionReply(payload, verbose)
+    const text = reply ? joinCodevalancheVoiceTranscriptLines(reply.text) : ""
+    if (!reply || !text) {
       // An empty transcript is a REFUSAL, not an empty success. Appending "" to
       // the draft would leave the user staring at an unchanged composer with no
       // idea whether anything was heard.
@@ -260,13 +255,34 @@ export async function transcribeWithCodevalancheVoiceOpenAiCompatible(
 
     return {
       text,
-      detectedLanguage: detectedSubtag ?? (typeof payload?.language === "string" ? payload.language : null),
-      detectedLanguageConfidence: top?.probability ?? null,
+      detectedLanguage: reply.detectedLanguage,
+      detectedLanguageConfidence: reply.detectedLanguageConfidence,
       engine: target.label,
     }
   } finally {
     clearTimeout(timeout)
     request.signal?.removeEventListener("abort", abortFromCaller)
+  }
+}
+
+function fields(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function scalarString(value: unknown): value is string {
+  return typeof value === "string" && !/[\uD800-\uDFFF]/u.test(value)
+}
+
+export function readCodevalancheVoiceTranscriptionReply(value: unknown, verbose: boolean) {
+  if (!fields(value) || !Object.hasOwn(value, "text") || !scalarString(value.text) || !value.text.trim()) return null
+  const language = Object.hasOwn(value, "language") && scalarString(value.language) ? value.language : null
+  const top = verbose && Object.hasOwn(value, "language_probabilities")
+    ? readCodevalancheVoiceTopLanguage(value.language_probabilities)
+    : null
+  return {
+    text: value.text,
+    detectedLanguage: top?.language ?? language,
+    detectedLanguageConfidence: top?.probability ?? null,
   }
 }
 
@@ -276,10 +292,10 @@ export function readCodevalancheVoiceMostProbableLanguage(probabilities: unknown
 }
 
 function readCodevalancheVoiceTopLanguage(probabilities: unknown): { language: string; probability: number } | null {
-  if (!probabilities || typeof probabilities !== "object" || Array.isArray(probabilities)) return null
+  if (!fields(probabilities)) return null
   let best: string | null = null
   let bestProbability = -1
-  for (const [code, value] of Object.entries(probabilities as Record<string, unknown>)) {
+  for (const [code, value] of Object.entries(probabilities)) {
     if (!/^[a-z]{2,3}$/.test(code) || typeof value !== "number" || !Number.isFinite(value)) continue
     if (value > bestProbability) {
       best = code

@@ -42,12 +42,6 @@ type CodevalancheManagedEngineProcessIdentity = {
   readonly executableIdentity: string
 }
 
-export type CodevalancheManagedEngineHealthDocument = CodevalancheManagedEngineProcessIdentity & {
-  readonly ok: true
-  readonly engineName: string
-  readonly generation: number
-}
-
 export type CodevalancheManagedEngineLockRecord = CodevalancheManagedEngineProcessIdentity & {
   readonly port: number
   readonly token: string

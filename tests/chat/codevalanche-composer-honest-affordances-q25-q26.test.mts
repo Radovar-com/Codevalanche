@@ -8,6 +8,7 @@
  * Q26: "+ ▸ Create" offered Presentation / Document / Spreadsheet, all three
  * disabled, with no reason and nothing in this build behind them.
  */
+import { localizedSource } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import path from "node:path"
@@ -33,7 +34,7 @@ test("the placeholder mentions / only when the selected harness declared command
   const panel = readCodevalancheStudioChatPanelSource()
   assert.match(panel, /studioT\(resolveCodevalancheStudioNewTaskPlaceholderKey\(\{ commands: slashMenuCommands \}\)\)/)
   assert.doesNotMatch(panel, /\? studioT\("studio\.core\.askCodevalancheAnythingTypeForCommands"\)/)
-  const english = read("lib/localization/bundles/enStudio.ts")
+  const english = localizedSource("enStudio")
   assert.match(english, /"studio\.core\.askCodevalancheAnything": "Ask Codevalanche anything"/)
 })
 

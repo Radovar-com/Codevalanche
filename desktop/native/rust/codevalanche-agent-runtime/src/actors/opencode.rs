@@ -38,7 +38,7 @@ impl OpenCodeRun {
         let a = &self.admitted;
         let mut key = vec!["opencode".into(), self.helper.display().to_string(), a.connection_id.clone(), a.revision.to_string(),
             a.command.display().to_string(), a.cwd.display().to_string(), a.native_provider_id.clone(), a.installation_version.clone(),
-            format!("{:?}", a.model_id), self.can_ask.to_string()];
+            format!("{:?}", a.model_id), format!("{:?}", a.effort), self.can_ask.to_string()];
         key.push(self.project_full_access().to_string());
         key.extend(a.args.iter().cloned());
         key
@@ -71,6 +71,15 @@ fn approval_scope(method: &str) -> &'static str {
         "webfetch" | "websearch" => "network",
         _ => "fs.write",
     }
+}
+
+/// What OpenCode would stop asking about, for this session: the permission and
+/// its patterns. It offers nothing to remember when `always` is empty.
+fn always_offer(request: &Value) -> Option<Vec<String>> {
+    let permission = request["permission"].as_str()?;
+    let rules: Vec<String> = request["always"].as_array()?.iter().filter_map(Value::as_str).filter(|pattern| !pattern.is_empty())
+        .map(|pattern| if pattern == "*" { permission.to_owned() } else { format!("{permission}({pattern})") }).collect();
+    (!rules.is_empty()).then_some(rules)
 }
 
 /// `askUserQuestion`: OpenCode's questions as the question card, or `None` where
@@ -128,7 +137,7 @@ pub fn question_response(params: &Value, answers: &Value) -> Value {
 }
 
 enum Card {
-    Permission { ticket: u64 },
+    Permission { ticket: u64, always: bool },
     Question { ticket: u64 },
 }
 
@@ -248,9 +257,13 @@ impl<'a> Live<'a> {
                     }
                     let card_id = format!("native_opencode_{}_{}", request["id"].as_str().unwrap_or_default(), uuid_dashed());
                     let preview = json!({"patterns": request["patterns"], "metadata": request["metadata"]}).to_string();
-                    let card = json!({"harnessId":"opencode","method":method,"title":self.cleanse(&method),"cwd":self.run.admitted.cwd,"commandPreview":self.cleanse(&preview)});
+                    let mut card = json!({"harnessId":"opencode","method":method,"title":self.cleanse(&method),"cwd":self.run.admitted.cwd,"commandPreview":self.cleanse(&preview)});
+                    let offer = always_offer(&request);
+                    if let Some(rules) = &offer {
+                        card["allowAlways"] = json!({"scope":"session","rules":rules.iter().map(|rule| self.cleanse(rule)).collect::<Vec<_>>()});
+                    }
                     self.commit(json!({"kind":"native_request","id":card_id,"method":method,"params":{"permission":method},"card":{"scope":approval_scope(&method),"nativeRequest":card}}))?;
-                    self.cards.insert(card_id, Card::Permission { ticket });
+                    self.cards.insert(card_id, Card::Permission { ticket, always: offer.is_some() });
                 }
                 Out::Question { ticket, request } => {
                     let native = request["id"].as_str().unwrap_or_default().to_owned();
@@ -281,10 +294,10 @@ impl<'a> Live<'a> {
                     self.commit(json!({"kind":"decision","id":id,"result":result}))?;
                     let card = id.as_str().unwrap_or_default().to_owned();
                     let reply = match self.cards.remove(&card) {
-                        Some(Card::Permission { ticket }) => {
+                        Some(Card::Permission { ticket, always }) => {
                             let reply = match result["decision"].as_str() {
-                                Some("allow_once") => "once",
-                                Some("allow_session") => "always",
+                                Some("allow_session") if always => "always",
+                                Some("allow_once" | "allow_session") => "once",
                                 _ => "reject",
                             };
                             let outs = self.client().permission_answer(ticket, Some(reply.into()));
@@ -520,7 +533,7 @@ impl<'a> Live<'a> {
         let session_id = self.session_id.clone().ok_or_else(|| fail("opencode_held_session_gone"))?;
         let text = self.turn.as_ref().map_or_else(|| self.run.prompt.clone(), |turn| turn.0.clone());
         let model = self.run.admitted.model_id.clone();
-        let completed = self.call(Call::Prompt(PromptRequest { session_id: session_id.clone(), text, model_id: model, agent: None, variant: None }))?;
+        let completed = self.call(Call::Prompt(PromptRequest { session_id: session_id.clone(), text, model_id: model, agent: None, variant: self.run.admitted.effort.clone() }))?;
         self.current()?;
         if completed["finish"] != "stop" {
             return Err(fail("opencode_turn_incomplete"));
@@ -656,8 +669,12 @@ pub fn spawn(resources: ActorResources, config: OpenCodeRun, capacity: usize) ->
                 other => other,
             }
         })();
+        let sink = latest.as_ref().unwrap_or(&resources).sink.as_ref();
+        if let Err(HttpError { native: Some(native), .. }) = &turn {
+            crate::runtime::agent_failure::tell(sink, native);
+        }
         let failure = super::process_result::report(
-            latest.as_ref().unwrap_or(&resources).sink.as_ref(),
+            sink,
             inbox.identity(),
             turn.map_err(|error| error.code),
             usage,

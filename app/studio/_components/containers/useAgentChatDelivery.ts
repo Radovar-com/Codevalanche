@@ -329,11 +329,12 @@ export function useAgentChatDelivery(
     })
   useAgentChatPullRequestFixEvents({
     input, chat, dispatch, patchActiveComposerDraft, chatInputRef, modelAuthorityEpoch,
+    isDraftCurrent: isActiveConversationChatStateCurrent,
     isCurrent: isActiveConversationChatStateCurrent && !transcript.isReadingSavedModel && chat.chatModelsStatus !== "loading",
     waitForPermission: nativePermissionAdmission.wait,
     reportFailure: () => input.setError(createCodevalancheStudioMessage("studio.start.couldNotStartTask")),
     submitFix: async prompt => {
-      if (input.readOnlyReason || !hasCurrentModelAuthority() || activeConversationKeyRef.current !== activeConversationKey) return
+      if (input.readOnlyReason || !hasCurrentModelAuthority() || activeConversationKeyRef.current !== activeConversationKey) return false
       const captured = chat.selectedChatRunChoice ?? chat.selectedChatModelChoice
       const runnable = captured ? isAgentChatSelectedRunChoiceAvailable({
         choice: captured, inventory: chat.chatConfiguredConnectionInventory, resolved: resolvedModelSelection,
@@ -341,13 +342,13 @@ export function useAgentChatDelivery(
       }) : resolvedModelSelection.runnable
       if (!runnable || chat.chatModelsReadOnlyPresentation) {
         input.setError(createCodevalancheStudioMessage("studio.runFlow.selectExactBinding"))
-        return
+        return false
       }
       if (composerDraftRef.current?.executionContext?.environment
         || isSubmittingRef.current.get(activeConversationKey)?.admissionToken || pendingRecoveryChoices.hasPending(activeConversationKey)
         || readPendingHandoffRunId() || admissionCancelLatchRef.current.hasPendingInitialStart(activeConversationKey)) {
         input.setError(createCodevalancheStudioMessage("studio.queue.conversationBusy"))
-        return
+        return false
       }
       const rows = readQueuedPrompts()
       const queue = isDraftWorkspaceConversationId(input.conversationId) || readWorkingRun("submit").isRunning
@@ -357,6 +358,7 @@ export function useAgentChatDelivery(
       if ((!result || (!result.accepted && result.reason === "not_started")) && hasCurrentModelAuthority()) {
         input.setError(createCodevalancheStudioMessage("studio.start.couldNotStartTask"))
       }
+      return !!result && result.accepted === true
     },
   })
   const submitEntryActions = createAgentChatSubmitEntryActions({

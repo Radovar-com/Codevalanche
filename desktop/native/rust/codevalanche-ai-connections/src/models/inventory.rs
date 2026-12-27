@@ -7,6 +7,8 @@ use std::{
     path::PathBuf,
     sync::{atomic::Ordering, Condvar, Mutex},
 };
+#[path = "inventory/display.rs"]
+mod display;
 #[path = "inventory/freshness.rs"]
 mod freshness;
 use freshness::update_in_progress;
@@ -99,7 +101,7 @@ impl Cache {
     pub fn resolve(&self, service: &ModelsService, ctx: &Context, request: &Request) -> Response {
         let mut steps = Vec::new();
         let response = match self.resolve_inner(service, ctx, request, true, &mut steps) {
-            Ok((inventory, _)) => Response::json(200, json!({"ok":true,"inventory":inventory})),
+            Ok((inventory, _)) => display::reply(inventory),
             Err(error) => error,
         };
         with_steps(response, &steps, true)
@@ -540,6 +542,10 @@ fn parts(ctx: &Context, inventory: Option<&Value>) -> Parts {
         let proof = accounts::claude::fingerprint(std::path::Path::new(path));
         machine.update(format!("zcode:{}", proof.is_some()));
         state.update(proof.unwrap_or_default());
+        // A newer list from ZCode is a new world: the models are asked for again.
+        if let Some(bundle) = zcode["bundlePath"].as_str() {
+            paths.extend(super::zcode::newest_list(ctx, std::path::Path::new(bundle), std::path::Path::new(path)));
+        }
     }
     credentials.insert("zcode".into(), format!("{:x}", state.finalize()));
     if let Some(resources) = ctx.env("CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH") {

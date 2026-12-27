@@ -1511,15 +1511,8 @@ fn reading_one_old_run_holds_it_and_the_recent_runs_only_and_receipts_hold_nothi
     assert!(after_one.contains(&"run_fixture".to_owned()));
     assert!(!after_one.contains(&recent[0]), "the oldest of the others stays on disk");
 
-    let all = store.list_all_events_for_wire().unwrap();
-    assert_eq!(all.len(), 2 + snapshot::RECENT_RUNS_HELD);
-    assert_eq!(all[0].try_value().unwrap()["runId"], "run_fixture", "runs in first-seen order");
-    assert_eq!(all[1].try_value().unwrap()["runId"], recent[0].as_str());
-    assert_eq!(held(&store), after_one, "a receipt read pins nothing");
-
     assert_eq!(store.read_run(&recent[0]).unwrap().len(), 1);
     assert_eq!(held(&store).len(), 2 + snapshot::RECENT_RUNS_HELD);
-    assert_eq!(store.list_all_events_for_wire().unwrap().len(), 2 + snapshot::RECENT_RUNS_HELD);
 }
 
 /// Owner, 8 Nov 2026: after a compaction swap the index is rebuilt from a walk
@@ -1556,42 +1549,6 @@ fn a_compaction_rebuild_keeps_held_only_what_was_held() {
     // Opening one run held it and the recent ones; they stay held, whole.
     assert_eq!(after, [("run_fixture".to_owned(), true, 1), ("run_other".to_owned(), true, 2)]);
     assert_eq!(store.read_run("run_other").unwrap().len(), 2);
-    assert_eq!(store.list_all_events_for_wire().unwrap().len(), 3);
-}
-
-/// Owner, 8 Nov 2026: a project checkpoint's receipts read only the runs that
-/// may reference its workspace, keep nothing, and answer exactly what the
-/// projection over every event answers.
-#[test]
-fn checkpoint_receipts_read_only_their_workspace_and_match_the_full_projection() {
-    use crate::runtime::checkpoint_receipts::{checkpoint_receipts, project};
-    let (_tmp, config) = fixture();
-    let store = RuntimeStore::open_for_desktop(config.clone()).unwrap();
-    for (id, root) in [("run_a", "local:C:/ws/a"), ("run_b", "local:C:/ws/b"), ("run_c", "")] {
-        let started = json!({
-            "actor":{"id":"fixture","kind":"local_user"},
-            "workspace":{"id":"workspace_fixture","rootRef":root},
-            "permissionSnapshot":[], "goal":id
-        });
-        store.append(id, "run.started", &started, &config.created_at).unwrap();
-        store.append(id, "budget.updated", &json!({"entries":[]}), &config.created_at).unwrap();
-    }
-    checkpoint(&store);
-    drop(store);
-    let store = RuntimeStore::open_for_desktop(config).unwrap();
-    verify(&store);
-    let all = store.list_all_events_for_wire().unwrap().iter().map(|e| e.try_value().unwrap()).collect::<Vec<_>>();
-    assert_eq!(all.len(), 6);
-    let truth = store.runtime_truth().unwrap();
-    for root in [r"C:\ws\a", "C:/WS/b", r"C:\elsewhere"] {
-        let read = checkpoint_receipts(&store, root).unwrap().to_value();
-        assert_eq!(read, project(root, &all, Some(&truth)).unwrap().to_value(), "{root}");
-    }
-    let picked = store
-        .list_events_for_wire_where(|summary, _| summary["workspaceRootRef"] == "local:C:/ws/a")
-        .unwrap();
-    assert_eq!(picked.len(), 2);
-    assert!(store.lock().unwrap().runs.iter().all(|(_, run)| !run.history_loaded), "nothing is pinned");
 }
 
 /// Owner, 9 Nov 2026 (1.1.37 still 2.9 GB on a 359 MB journal): the run
@@ -2027,7 +1984,7 @@ fn staged_publication_keeps_what_was_loaded_or_added_since() {
     let published = publish_live(&store, &config, staged, sha256);
     assert!(matches!(published, Published::Check(_)));
     assert_eq!(store.finish_published(published), Ok(()));
-    assert_eq!(store.list_all_events_for_wire().unwrap().len(), 1);
+    assert_eq!(store.read_run("run_fixture").unwrap().len(), 1);
     // A staged run that moved on is not put back as it was.
     let staged = staged_live(&store, &config, &["run_fixture"]);
     let sha256 = staged.sha256();

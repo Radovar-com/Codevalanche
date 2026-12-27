@@ -1,3 +1,5 @@
+import { verifyActionOwnerEvidence } from "./operation-inventory.mjs"
+
 // The same pure projection is used for generation, parity and in-memory mutation checks.
 const clients = { "runs.approve": "approveRun", "runs.question": "answerQuestion", "runs.cancel": "cancelRun" }
 const quote = value => JSON.stringify(value)
@@ -23,6 +25,7 @@ function vocabulary(values, path) {
 
 function checkPolicy(id, policy) {
   requireRule(record(policy) && record(policy.limits) && record(policy.values) && record(policy.deadlines), id + ".policy")
+  requireRule(Number.isSafeInteger(policy.successStatus) && policy.successStatus >= 200 && policy.successStatus < 300, id + ".successStatus")
   vocabulary(policy.errors, id + ".errors")
   for (const [key, entries] of Object.entries(policy.values)) vocabulary(entries, id + ".values." + key)
   for (const [key, bound] of Object.entries(policy.limits)) {
@@ -141,7 +144,7 @@ function validator(schema, path) {
 // No transport is installed here. The caller supplies command headers, scheduling and retries.
 const runtime = `
 type Action = keyof typeof operationContracts
-type ResponseLike = { ok: boolean; json(): Promise<unknown> }
+type ResponseLike = { ok: boolean; status?: number; json(): Promise<unknown> }
 type Send = (path: string, init: { method: string; body: string }) => Promise<ResponseLike>
 type Prepared = { path: string; method: string; body: string }
 
@@ -165,11 +168,13 @@ export function isApprovalId(value: unknown): value is string {
   return requests["runs.approve"].shape.approvalId.safeParse(value).success
 }
 
+function validRunId(id: Action, runId: string) {
+  return typeof runId === "string" && runId.length > 0 && !hasControl(runId) && runId !== "." && runId !== ".." &&
+    Array.from(runId).length <= operationContracts[id].policy.limits.runId.value
+}
+
 function prepare(id: Action, runId: string, input: AgentActionRequests[Action]): Prepared {
-  if (typeof runId !== "string" || !runId.length || hasControl(runId) || runId === "." || runId === ".." ||
-      Array.from(runId).length > operationContracts[id].policy.limits.runId.value) {
-    throw new TypeError("Invalid run id")
-  }
+  if (!validRunId(id, runId)) throw new TypeError("Invalid run id")
   // Serialize once. Validate exactly the bytes to be posted, including custom toJSON results.
   const body = JSON.stringify(input)
   if (typeof body !== "string") throw new TypeError("Invalid action body")
@@ -233,10 +238,33 @@ function inspectCancelResponse(runId: string, body: unknown, httpOk: boolean) {
 
 function inspectDecision<T extends {
   ok: boolean; resumed?: boolean; nextRunId?: string; delivered?: boolean
-}>(runId: string, receipt: T | null) {
+  state?: { status: string }; error?: string | null; code?: unknown
+}>(id: "runs.approve" | "runs.question", runId: string, receipt: T | null, status?: number) {
   if (!receipt) return null
+  // A server or transport failure cannot retire a decision or blame an input field.
+  // Keep the text of unrelated failures and allow older adapters without a status.
+  const policy = operationContracts[id].policy
+  if (status !== undefined && status !== policy.successStatus &&
+      !(Number.isInteger(status) && status >= 400 && status < 500)) {
+    const values = policy.values
+    if (values.closedRequestErrors.some(code => receipt.code === code || receipt.error === code) ||
+        values.terminalErrorPrefix.some(prefix => receipt.error?.startsWith(prefix)) ||
+        ("invalidFormErrors" in values && values.invalidFormErrors.some(code => receipt.error === code))) return null
+  }
+  if (receipt.state && !agentMessageRunStatuses.some(status => status === receipt.state?.status)) return null
+  const error = receipt.error
+  if (error) {
+    for (const prefix of operationContracts[id].policy.values.terminalErrorPrefix) {
+      if (!error.startsWith(prefix)) continue
+      // Only a terminal event belonging to this run can retire its decision card.
+      const owner = prefix + runId + ":"
+      const event = error.slice(owner.length)
+      if (!error.startsWith(owner) || !Object.hasOwn(agentMessageRunEventLabels, event) ||
+          !agentMessageRunStatuses.some(status => event === "run." + status)) return null
+    }
+  }
   if (receipt.resumed === true && (!receipt.ok || !receipt.nextRunId?.trim() || receipt.delivered === true)) return null
-  if (receipt.nextRunId !== undefined && (!receipt.ok || receipt.resumed !== true || receipt.nextRunId === runId)) return null
+  if (receipt.nextRunId !== undefined && (!receipt.ok || receipt.resumed !== true || receipt.nextRunId === runId || !validRunId(id, receipt.nextRunId))) return null
   if (!receipt.ok && receipt.delivered === true) return null
   return receipt
 }
@@ -247,7 +275,7 @@ export function isAgentActionTimeout(error: unknown): boolean {
 }
 
 async function read<T extends { ok: boolean }>(
-  response: ResponseLike, decode: (body: unknown) => T | null,
+  id: Action, response: ResponseLike, decode: (body: unknown) => T | null,
 ) {
   let payload: unknown
   try {
@@ -257,12 +285,40 @@ async function read<T extends { ok: boolean }>(
     payload = null
   }
   const receipt = decode(payload)
-  if (!receipt || (receipt.ok && response.ok !== true)) {
+  // Older host adapters omit the status. A 2xx alone cannot confirm a final decision.
+  const finalStatus = response.status === undefined || response.status === operationContracts[id].policy.successStatus
+  if (!receipt || (response.ok && !finalStatus) || (receipt.ok && response.ok !== true)) {
     return { ok: false, requestId: "unknown", error: "invalid_agent_protocol_response" } as const
   }
   return receipt
 }
 `
+
+// The serial Rust export can run alone or inside the full named suite.
+// Generating a changed document never replaces the independent build gate.
+export function nativeActionExport(stdout) {
+  const marker = "CV_AGENT_ACTIONS_WIRE "
+  const owner = "test http::runs::action_routes::tests::export_agent_action_contracts ..."
+  const rows = stdout.split(/\r?\n/u).map(row => row.trimEnd()).filter(Boolean)
+  const count = /^running ([1-9]\d*) tests?$/u.exec(rows.shift() ?? "")?.[1]
+  const passed = /^test result: ok\. (\d+) passed; 0 failed; 0 ignored; 0 measured; \d+ filtered out; finished in \d+(?:\.\d+)?s$/u.exec(rows.pop() ?? "")?.[1]
+  const index = rows.indexOf(owner)
+  const payload = rows[index + 1]
+  requireRule(count && count === passed && index !== -1 &&
+    payload?.startsWith(marker) && rows[index + 2] === "ok", "unconfirmed native action export")
+  rows.splice(index, 3, owner + " ok")
+  requireRule(rows.length === Number(count) && new Set(rows).size === rows.length &&
+    rows.every(row => /^test [\w:]+ \.\.\. ok$/u.test(row)), "incomplete native action export")
+  const { messages, actionOwners, ...document } = JSON.parse(payload.slice(marker.length))
+  requireRule(record(messages) && Object.keys(document).length === 1 && record(document.operations), "native action export")
+  verifyActionOwnerEvidence({ source: marker.trim(), actionOwners, operations: document.operations }, document.operations)
+  renderAgentActions(document)
+  return { document, messages }
+}
+
+export function nativeActionDocument(stdout) {
+  return nativeActionExport(stdout).document
+}
 
 export function renderAgentActions(document) {
   const operations = canonical(document?.operations)
@@ -298,7 +354,7 @@ export function renderAgentActions(document) {
     const cancel = id === "runs.cancel"
     methods.push(`
 async function read${name[0].toUpperCase() + name.slice(1)}(runId: string, response: ResponseLike): Promise<AgentActionResponses[${key}]> {
-  return read(response, body => ${cancel ? "inspectCancelResponse(runId, body, response.ok === true)" : "inspectDecision(runId, inspect(responses[" + key + "], runId, body))"})
+  return read(${key}, response, body => ${cancel ? "inspectCancelResponse(runId, body, response.ok === true)" : "inspectDecision(" + key + ", runId, inspect(responses[" + key + "], runId, body), response.status)"})
 }
 
 export const ${name} = Object.assign(
@@ -345,7 +401,7 @@ export const ${name} = Object.assign(
   return [
     "// Generated by scripts/contracts/generate-message-contract.mjs.",
     'import { z } from "zod"',
-    'import { agentMessageRoutes, type AgentMessageRequests } from "../agent-message/index.ts"',
+    'import { agentMessageRoutes, agentMessageRunStatuses, agentMessageRunEventLabels, type AgentMessageRequests } from "../agent-message/index.ts"',
     "",
     "export const operationContracts = " + JSON.stringify(operations, null, 2) + " as const",
     "",

@@ -1,4 +1,4 @@
-//! Undo/Redo preparation over the real turn journal: dead owners recover, a
+//! Undo/Redo preparation over the real turn journal: dead owners' turns close, a
 //! live turn stays, and nothing is stopped. Without the run host the route
 //! refuses as Node does without its native host.
 use super::*;
@@ -48,10 +48,10 @@ fn a_finished_turn_without_writers_undoes_and_redoes() {
     fs::write(f.root.join("a.txt"), b"after").unwrap();
     store.finish("run-1", 2).unwrap();
     let guard = Guard { dead: vec![], stops: Default::default() };
-    prepare(&guard, &store, 3).unwrap();
+    prepare(&guard, &store, 3, unheard).unwrap();
     assert_eq!(store.undo("run-1", 4).unwrap().status, TurnStatus::Undone);
     assert_eq!(fs::read(f.root.join("a.txt")).unwrap(), b"before");
-    prepare(&guard, &store, 5).unwrap();
+    prepare(&guard, &store, 5, unheard).unwrap();
     store.redo("run-1", 6).unwrap();
     assert_eq!(fs::read(f.root.join("a.txt")).unwrap(), b"after");
 }
@@ -64,10 +64,14 @@ fn an_active_turn_whose_owner_died_recovers_without_any_writer_proof() {
     store.begin_with_owner("run-1", 1, std::process::id()).unwrap();
     fs::write(f.root.join("a.txt"), b"partial").unwrap();
     let guard = Guard { dead: vec![std::process::id()], stops: Default::default() };
-    prepare(&guard, &store, 2).unwrap();
+    prepare(&guard, &store, 2, unheard).unwrap();
     let turn = store.list().unwrap().into_iter().find(|t| t.id == "run-1").unwrap();
-    assert_eq!(turn.status, TurnStatus::Interrupted);
-    assert_eq!(fs::read(f.root.join("a.txt")).unwrap(), b"before");
+    assert_eq!(turn.status, TurnStatus::Complete);
+    assert_eq!(fs::read(f.root.join("a.txt")).unwrap(), b"partial");
+}
+
+fn unheard(_: &str) -> ProjectsResult<Option<i64>> {
+    Ok(None)
 }
 
 /// As the shell's own guard: the journal says whether the turn's owner still runs.
@@ -78,8 +82,8 @@ impl TurnRecoveryGuard for JournalGuard {
     }
 }
 
-/// A crash left a turn in one zone, and the app came back with the process number it had: an
-/// Undo puts that turn's files back and leaves the agent now working in another zone alone.
+/// A crash left a turn in one zone, and the app came back with the process number it had: an Undo
+/// closes that turn, whose own Undo still works, and leaves the agent now working in another zone alone.
 #[test]
 #[cfg(any(windows, target_os = "linux"))]
 fn a_dead_turn_with_this_process_number_does_not_take_a_live_one_with_it() {
@@ -97,9 +101,11 @@ fn a_dead_turn_with_this_process_number_does_not_take_a_live_one_with_it() {
     let mut saved: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
     saved["ownerStart"] = json!("0".repeat(64));
     fs::write(&manifest, saved.to_string()).unwrap();
-    prepare(&JournalGuard, &store, now_ms()).unwrap();
+    prepare(&JournalGuard, &store, now_ms(), |_| Ok(Some(now_ms()))).unwrap();
     let status = |id: &str| store.record(id).unwrap().unwrap().status;
-    assert_eq!((status("docs"), status("src")), (TurnStatus::Interrupted, TurnStatus::Active));
+    assert_eq!((status("docs"), status("src")), (TurnStatus::Complete, TurnStatus::Active));
+    assert_eq!(fs::read(f.root.join("docs/a.txt")).unwrap(), b"by the agent");
+    store.undo("docs", now_ms()).unwrap();
     assert_eq!(fs::read(f.root.join("docs/a.txt")).unwrap(), b"before");
     assert_eq!(fs::read(f.root.join("src/a.txt")).unwrap(), b"by the agent");
 }
@@ -114,7 +120,7 @@ fn a_live_turn_is_kept_and_undo_waits_for_it() {
     store.finish("run-1", 2).unwrap();
     store.begin_with_owner("run-2", 3, std::process::id()).unwrap();
     let guard = Guard { dead: vec![], stops: Default::default() };
-    prepare(&guard, &store, 4).unwrap();
+    prepare(&guard, &store, 4, unheard).unwrap();
     let run2 = store.list().unwrap().into_iter().find(|t| t.id == "run-2").unwrap();
     assert_eq!(run2.status, TurnStatus::Active);
     assert_eq!(store.undo("run-1", 5).unwrap_err().code, codevalanche_fs_journal::FsErrorCode::LockBusy);
@@ -128,7 +134,7 @@ fn an_unknown_owner_is_not_claimed_dead() {
     let guard = Guard { dead: vec![], stops: Default::default() };
     // The owner's death is not claimed; what the journal concludes on its
     // own is the journal's (as Node's `recover` with no dead owners).
-    prepare(&guard, &store, 2).unwrap();
+    prepare(&guard, &store, 2, unheard).unwrap();
     assert!(guard.stops.get() >= 1);
 }
 

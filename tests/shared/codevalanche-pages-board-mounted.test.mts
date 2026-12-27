@@ -11,7 +11,7 @@ import {
 const page = (pageId: string, title: string, createdAt: string, conversationId: string | null = null) =>
   ({ pageId, title, latestVersion: 1, kind: "html", supported: true, createdAt, createdBy: { agent: "codex", conversationId } })
 const board = (boardId: string, title: string, frames: [string, string][]) =>
-  ({ boardId, title, version: 1, notes: [], frames: frames.map(([pageId, name], index) => ({ pageId, name, x: index * 100, y: 0, width: 90, height: 60 })) })
+  ({ boardId, title, version: 1, notes: [], frames: frames.map(([pageId, name], index) => ({ pageId, name, version: 1, locked: false, agentChanged: false, x: index * 100, y: 0, width: 90, height: 60 })) })
 const answer = (workspaceId: string, pages: unknown[], boards: unknown[] = []) => ({ ok: true, workspaceId, documents: [], pages, boards })
 const shop = answer("shop", [page("p1", "Weekly plan", "2026-12-20T10:00:00Z", "chat-1"), page("p2", "Hero A", "2026-12-22T10:00:00Z")], [board("b1", "Landing", [["p2", "Hero A"]])])
 const api = answer("api", [page("p3", "Latency report", "2026-12-21T10:00:00Z")])
@@ -199,7 +199,7 @@ test("a page whose saved file changed can be deleted, and the version before it 
     import React from 'react';import {createRoot} from 'react-dom/client';
     import {CodevalancheStudioPublishedPage} from '@/app/studio/_components/CodevalancheStudioPublishedPage';
     window.__calls=[];
-    window.fetch=async(url,init)=>{if(init?.method==="POST"){window.__calls.push([JSON.parse(init.body).action,JSON.parse(init.body).pageId]);return Response.json({ok:true})}
+    window.fetch=async(url,init)=>{if(init?.method==="POST"){window.__calls.push([JSON.parse(init.body).action,JSON.parse(init.body).pageId]);return Response.json({ok:true,workspaceId:"shop",pageId:"p1"})}
       return Response.json({ok:false,code:"page_data_invalid"},{status:409})};
     createRoot(document.getElementById('root')).render(<CodevalancheStudioPublishedPage workspaceId="shop" page={{pageId:"p1",title:"Weekly plan",latestVersion:3}}/>);globalThis.__ready=true;
   ` }))

@@ -37,7 +37,7 @@ globalThis.fetch=async(url)=>{
   const conversationId=id==='cws_old'?'cwc_old':'cwc_coordinator';
   if(rest==='') return json({ok:true,workspace:{id,name:project.name,templateId:'general_code_project'},studioModelPreference:null});
   if(rest.startsWith('/conversations')) return json({ok:true,conversations:[{id:conversationId,title:'New conversation',archived:false,updatedAt:'2026-11-09T16:08:14.540Z'}]});
-  if(rest.startsWith('/conversation?')) return json({ok:true,slice:{conversationReport:{workspaceId:id,entries:[],promptPresets:[]},agentLoopHistory:[]},page:{total:0,olderRemaining:0}});
+  if(rest.startsWith('/conversation?')) return json({ok:true,slice:{selectedConversationId:conversationId,selectedConversationArchived:false,conversationReport:{workspaceId:id,entries:[],promptPresets:[]},agentLoopHistory:[]},page:{total:0,olderRemaining:0}});
   return json({ok:false,error:'unknown'},404);
 };
 const root=createRoot(document.getElementById('root'));

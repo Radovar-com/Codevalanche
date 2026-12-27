@@ -1,0 +1,130 @@
+{
+  "status": 200,
+  "response": {
+    "type": "object",
+    "required": [
+      "ok",
+      "generatedAt",
+      "servers"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "generatedAt": {
+        "type": "string"
+      },
+      "servers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "pid",
+            "displayName",
+            "command",
+            "args",
+            "ports",
+            "addresses"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "pid": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "workspaceId": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "command": {
+              "type": "string"
+            },
+            "args": {
+              "type": "string"
+            },
+            "ports": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65535
+              }
+            },
+            "addresses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "host",
+                  "port",
+                  "url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "host": {
+                    "type": "string"
+                  },
+                  "port": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "error": {
+        "type": "string"
+      },
+      "launchServers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "name",
+            "port",
+            "url",
+            "source",
+            "running"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "url": {
+              "type": "string"
+            },
+            "source": {
+              "const": "launch.json"
+            },
+            "running": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}

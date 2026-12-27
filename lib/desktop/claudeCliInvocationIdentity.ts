@@ -1,11 +1,9 @@
-import type { CodevalancheAgentReasoningEffort } from "../agent/codevalancheAgentPlatformKernel.ts"
 import { isCodevalancheHarnessDefaultModelId } from "../ai/codevalancheHarnessDefaultModel.ts"
 import { classifyCodevalancheModelSelection } from "../ai/codevalancheProviderContracts.ts"
 import { decodeCodevalancheAgentDefaultChoice } from "../ai/codevalancheAgentDefaultChoiceCodec.ts"
 import type { CodevalancheAgentDefaultChoice } from "../ai/codevalancheProviderContracts.ts"
 import {
   getCodevalancheDesktopClaudeCliModelCapability,
-  type CodevalancheDesktopClaudeCliReasoningEffort,
 } from "./codevalancheDesktopClaudeCliModels.ts"
 import { CODEVALANCHE_CLAUDE_CODE_ULTRACODE_EFFORT, isCodevalancheClaudeCliModelAlias } from "./codevalancheDesktopClaudeCliLiveModels.ts"
 
@@ -40,7 +38,7 @@ export function assertClaudeCliSelectedModelId(value: string | null | undefined,
 
 export function normalizeClaudeCliReasoningEffort(
   modelId: string | null | undefined,
-  value: CodevalancheAgentReasoningEffort | CodevalancheDesktopClaudeCliReasoningEffort | null | undefined,
+  value: string | null | undefined,
 ): string | undefined {
   assertClaudeCliModelId(modelId)
   if (!modelId?.trim() && value == null) return undefined

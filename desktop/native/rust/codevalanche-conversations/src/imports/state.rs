@@ -47,7 +47,9 @@ impl StateStore {
         let _guard = lock
             .lock()
             .map_err(|_| failure("Import state lock unavailable."))?;
-        let (mut state, unreadable) = self.load_checked();
+        // A file that is there but cannot be read now (held by another program) is not an empty
+        // state: the import would run again from nothing and be saved over the real one.
+        let (mut state, unreadable) = self.read_checked()?;
         let newer = self.written_by_a_newer_build();
         let (result, save) = operation(&mut state)?;
         if save {
@@ -74,19 +76,22 @@ impl StateStore {
     /// imported before was imported again. Now only that record is left out, and the file as it
     /// was is kept beside the new one ([Self::keep_aside]) before the save.
     pub fn load_checked(&self) -> (ImportState, bool) {
+        self.read_checked().unwrap_or_else(|_| (ImportState::default(), true))
+    }
+    fn read_checked(&self) -> std::io::Result<(ImportState, bool)> {
         let bytes = match std::fs::read(&self.path) {
             Ok(bytes) => bytes,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (ImportState::default(), false),
-            Err(_) => return (ImportState::default(), true),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((ImportState::default(), false)),
+            Err(e) => return Err(e),
         };
         let Some(mut state) = serde_json::from_slice::<ImportState>(&bytes).ok().filter(|s| s.version == 1) else {
-            return (ImportState::default(), true);
+            return Ok((ImportState::default(), true));
         };
         let before = (state.conversations.len(), state.history.len());
         state.conversations.retain(|_, r| known_record(r));
         state.history.retain(known_run);
         let left_out = before != (state.conversations.len(), state.history.len());
-        (state, left_out)
+        Ok((state, left_out))
     }
     /// Keeps the file as one copy beside it, `conversation-imports.json.corrupt`; an error when
     /// the copy could not be made, and the caller then does not save (FINAL-8b).

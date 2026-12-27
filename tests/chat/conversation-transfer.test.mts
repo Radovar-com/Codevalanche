@@ -8,6 +8,10 @@ import { loadCodevalancheLocaleBundle } from "../../lib/localization/codevalanch
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
 
 const transcript = '{"format":"codevalanche.conversation.v1","transcript":{"title":"Synthetic","messages":[{"role":"user","body":"first"},{"role":"assistant","body":"second"}]},"sha256":"test"}'
+const pendingMessages = [
+  { role: "user", title: "Question", body: "first", createdAt: "2026-01-01T00:00:00.000Z" },
+  { role: "assistant", title: "Reply", body: "second", createdAt: "2026-01-01T00:00:01.000Z" },
+]
 
 test("the project sees a read-only preview before committing the exact chosen file", async () => {
   const requests: Array<{ path: string; method?: string; body: BodyInit | null | undefined }> = []
@@ -18,7 +22,7 @@ test("the project sees a read-only preview before committing the exact chosen fi
         { role: "assistant", title: "Reply", body: "second", createdAt: "2026-01-01T00:00:01.000Z" },
       ] })
     }
-    return Response.json({ conversationId: "copy", total: 2, pending: 0, imported: 1, createdConversation: false })
+    return Response.json({ conversationId: "cwc_transfer_" + "1".repeat(64), total: 2, pending: 0, imported: 1, createdConversation: false })
   })
   const file = new File([transcript], "conversation.json")
   const prepared = await transfer.preview("project B", file)
@@ -26,7 +30,7 @@ test("the project sees a read-only preview before committing the exact chosen fi
     { role: "assistant", title: "Reply", body: "second", createdAt: "2026-01-01T00:00:01.000Z" },
   ])
   assert.deepEqual(requests, [{ path: "/api/codevalanche/workspaces/project%20B/conversations/transfer/preview", method: "POST", body: transcript }])
-  assert.equal((await prepared.commit()).conversationId, "copy")
+  assert.equal((await prepared.commit()).conversationId, "cwc_transfer_" + "1".repeat(64))
   assert.deepEqual(requests[1], { path: "/api/codevalanche/workspaces/project%20B/conversations/transfer/import", method: "POST", body: transcript })
 })
 
@@ -103,7 +107,7 @@ for (const operation of ["preview", "import"] as const) {
         })))
       }
       if (operation === "import") {
-        return Promise.resolve(Response.json({ title: "Synthetic", total: 2, pending: 2, messages: [] }))
+        return Promise.resolve(Response.json({ title: "Synthetic", total: 2, pending: 2, willCreateConversation: true, messages: pendingMessages }))
       }
       return new Promise<Response>((_resolve, reject) => {
         signal?.addEventListener("abort", () => reject(signal.reason), { once: true })
@@ -137,6 +141,13 @@ for (const operation of ["preview", "import"] as const) {
   })
 }
 
+/** Languages whose own word is written exactly as in English. */
+const SAME_WORD: Record<string, readonly string[]> = {
+  "studio.transfer.agent": ["az", "cs", "da", "fil", "hr", "ig", "mg", "nl", "pl", "sk", "ta", "uz"],
+  "studio.transfer.user": ["fil"],
+  "studio.transfer.assistant": ["fil"],
+}
+
 test("the registered bundle delivers the transfer copy in every supported locale", async () => {
   const english = (await loadCodevalancheLocaleBundle("en"))!.messages
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
@@ -144,7 +155,8 @@ test("the registered bundle delivers the transfer copy in every supported locale
     assert.ok(bundle)
     for (const key of CONVERSATION_TRANSFER_LOCALE_KEYS) {
       assert.ok(typeof bundle.messages[key] === "string" && bundle.messages[key].trim(), `${locale}: ${key}`)
-      if (locale !== "en") assert.notEqual(bundle.messages[key], english[key], `${locale}: ${key}`)
+      if (SAME_WORD[key]?.includes(locale)) assert.equal(bundle.messages[key], english[key], locale)
+      else if (locale !== "en") assert.notEqual(bundle.messages[key], english[key], `${locale}: ${key}`)
     }
   }
 })
@@ -174,8 +186,8 @@ test("all transfer operations follow the generated path, query and method", asyn
   const { createConversationTransfer: create } = await import(client.href) as typeof import("../../lib/desktop/conversation-transfer/conversationTransferClient.ts")
   const workspaceId = "project /?#%é"
   const conversationId = "chat/?#%"
-  const preview = { title: "Synthetic", total: 2, pending: 1, willCreateConversation: false, messages: [] }
-  const receipt = { conversationId: "copy", total: 2, pending: 0, imported: 1, createdConversation: false }
+  const preview = { title: "Synthetic", total: 2, pending: 1, willCreateConversation: false, messages: pendingMessages.slice(1) }
+  const receipt = { conversationId: "cwc_transfer_" + "1".repeat(64), total: 2, pending: 0, imported: 1, createdConversation: false }
   const responses = [new Response(transcript), Response.json(preview), Response.json(receipt)]
   const calls: Array<{ path: string; init?: RequestInit }> = []
   t.mock.method(globalThis, "fetch", async (path: string, init?: RequestInit) => {

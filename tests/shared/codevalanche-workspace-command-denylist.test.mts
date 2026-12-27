@@ -6,7 +6,8 @@ import test from "node:test"
 import {
   classifyWorkspaceCommandRisk,
   findBlockedWorkspaceCommandReason,
-} from "../../lib/codevalanche/workspace/workspaceCommandRunner.ts"
+  hasOutsideWorkspaceDeleteTarget,
+} from "../../lib/codevalanche/workspace/workspaceCommandDenylist.ts"
 
 const workspaceRoot = path.join(os.tmpdir(), "codevalanche-workspace-denylist")
 
@@ -113,19 +114,7 @@ test("workspace command classifier never allows dynamic PowerShell destructive f
 })
 
 test("delete target analysis resolves traversal against the supplied cwd", () => {
-  const deepCwd = path.join(workspaceRoot, "deep")
-  assert.equal(
-    classifyWorkspaceCommandRisk("Remove-Item ..\\sibling -Recurse", {
-      cwd: deepCwd,
-      workspaceRoot,
-    }).risk,
-    "allow",
-  )
-  assert.equal(
-    classifyWorkspaceCommandRisk("Remove-Item ..\\..\\outside -Recurse", {
-      cwd: deepCwd,
-      workspaceRoot,
-    }).risk,
-    "blocked",
-  )
+  const scope = { cwd: path.join(workspaceRoot, "deep"), workspaceRoot }
+  assert.equal(hasOutsideWorkspaceDeleteTarget("Remove-Item ..\\sibling -Recurse", scope), false)
+  assert.equal(hasOutsideWorkspaceDeleteTarget("Remove-Item ..\\..\\outside -Recurse", scope), true)
 })

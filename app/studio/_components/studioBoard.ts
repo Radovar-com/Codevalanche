@@ -1,3 +1,6 @@
+import { z } from "zod"
+import { Board, BoardAuthor, BoardDetail, Frame, Note } from "../../../lib/generated/contracts/workspace-routes/page-owner-replies.ts"
+
 export type Size = {width:number;height:number}
 export type Point = {x:number;y:number}
 export type View = Point & {zoom:number}
@@ -8,12 +11,29 @@ export type StudioBoard = {
   createdByRunId?:string;createdBy?:{agent:string;conversationId:string|null}
 }
 export const newBoard = (title:string):StudioBoard=>({boardId:"",title,version:0,frames:[],notes:[]})
-export function readBoards(rows:unknown):StudioBoard[] {
-  return Array.isArray(rows)?rows.filter(row=>row && typeof row.boardId==="string" && row.boardId && typeof row.title==="string"
-    && Number.isSafeInteger(row.version) && row.version>0 && Array.isArray(row.frames) && Array.isArray(row.notes)
-    && row.frames.every((f:StudioFrame)=>f && typeof f.pageId==="string" && f.pageId && typeof f.name==="string" &&
-      [f.x,f.y,f.width,f.height].every(Number.isFinite) && f.width>0 && f.height>0)
-    && row.notes.every((n:BoardNote)=>n && typeof n.text==="string" && Number.isFinite(n.x) && Number.isFinite(n.y))):[]
+const frame = Frame.loose().partial({ agentChanged: true }).extend({
+  pageId: Frame.shape.pageId.min(1), width: Frame.shape.width.positive(), height: Frame.shape.height.positive(),
+})
+const note = Note.loose().extend({ kind: z.enum(["note", "heading"]) })
+const boardRow = Board.loose().partial({ chosen: true, link: true }).extend({
+  boardId: Board.shape.boardId.min(1), version: Board.shape.version.positive(),
+  createdBy: BoardAuthor.loose().optional(), frames: z.array(frame), notes: z.array(note),
+})
+const detail = BoardDetail.loose().extend({ board: boardRow, versions: z.unknown().optional() })
+
+export function readBoards(rows: unknown): StudioBoard[] {
+  return Array.isArray(rows) ? rows.flatMap(raw => {
+    const row = boardRow.safeParse(raw).data
+    return row ? [row] : []
+  }) : []
+}
+
+export function readBoardDetail(raw: unknown, workspace: string, id: string, status: number) {
+  const data = detail.safeParse(raw).data
+  if (status !== 200 || !data || data.workspaceId !== workspace || data.board.boardId !== id) return null
+  const versions = Array.isArray(data.versions)
+    ? data.versions.filter((v): v is number => typeof v === "number" && Number.isSafeInteger(v)) : []
+  return { board: data.board, versions }
 }
 /** A board whose file could not be read: listed by the name it still has, never opened. */
 export type DamagedBoard = {boardId:string;title:string|null}

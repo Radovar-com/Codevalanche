@@ -13,18 +13,6 @@
    "cate": 1,
    "motiv": "Importul din GitHub: o clonare poate dura minute și are deja cheia ei de pornire; nu e pas zilnic (FINAL-17)."
   },
-  "app/studio/vitrina/_components/CodevalancheCoverageGallery.tsx": {
-   "cate": 1,
-   "motiv": "Vitrina internă: citește un JSON static al aplicației, cu oprire la ieșire; nu e ecran zilnic."
-  },
-  "app/studio/vitrina/_components/CodevalancheIconComparisonPanel.tsx": {
-   "cate": 1,
-   "motiv": "Vitrina internă: citește un JSON static al aplicației, cu oprire la ieșire; nu e ecran zilnic."
-  },
-  "app/studio/vitrina/_components/CodevalancheVitrinaColorSources.tsx": {
-   "cate": 1,
-   "motiv": "Vitrina internă: citește un JSON static al aplicației, cu oprire la ieșire; nu e ecran zilnic."
-  },
   "app/studio/_components/useCodevalancheAndroidDevice.ts": {
    "cate": 1,
    "motiv": "Fluxul de stare al telefonului Android (EventSource): e un flux deschis cât timp telefonul rulează, nu o cerere finită; se redeschide după 1 s, 2 s, 4 s … cel mult 30 s."
@@ -47,10 +35,6 @@
   "app/studio/_components/codevalancheStudioAutomationsData.ts": {
    "cate": 1,
    "motiv": "Scrierile automatizărilor (salvare, pornire, oprire, ștergere) așteaptă serverul: un termen care expiră pe ecran ar spune „a eșuat” despre o scriere care poate s-a făcut."
-  },
-  "app/studio/_components/codevalancheStudioProjectsAttentionStore.ts": {
-   "cate": 1,
-   "motiv": "Flux de atenție al proiectelor, deschis cât stă ecranul; pornirea lui are termenul local de 35 s până la antete, apoi îl oprește semnalul ecranului."
   },
   "app/studio/_components/codevalancheStudioProjectsSettingsModel.ts": {
    "cate": 1,

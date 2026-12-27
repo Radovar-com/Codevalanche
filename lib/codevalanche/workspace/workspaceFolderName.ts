@@ -1,5 +1,4 @@
-import { truncateCodevalancheText } from "../text/codevalancheTextBoundary.ts"
-import { CODEVALANCHE_WORKSPACE_NAME_MAX_CHARS } from "./workspaceNamePolicy.ts"
+import { limitWorkspaceName } from "./workspaceTextLimits.ts"
 
 /**
  * The project name a folder gives: its last segment, at most as long as the
@@ -8,5 +7,5 @@ import { CODEVALANCHE_WORKSPACE_NAME_MAX_CHARS } from "./workspaceNamePolicy.ts"
  */
 export function codevalancheWorkspaceNameFromFolder(folderPath: string): string {
   const segment = folderPath.split(/[\\/]+/).map(part => part.trim()).filter(Boolean).at(-1) ?? ""
-  return truncateCodevalancheText(segment, CODEVALANCHE_WORKSPACE_NAME_MAX_CHARS).trimEnd()
+  return limitWorkspaceName(segment).trimEnd()
 }

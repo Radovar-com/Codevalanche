@@ -13,6 +13,7 @@ import { buildCodevalancheDesktopSettingsProfileKey } from "@/lib/desktop/settin
 import { useStudioChatOpeningModelsRead, useStudioChatPublishedModels } from "./useStudioChatPublishedModels.ts"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
 import { subscribeToCodevalancheWake } from "@/lib/ui/codevalancheWakeSignal" // Lot C — C8
+import { StudioModels } from "@/lib/generated/contracts/model-picker-display"
 import { createStudioChatModelDiscovery, type StudioChatModelDiscoveryInput } from "./studioChatModelDiscovery.ts"
 import { replaceStudioConversationChatAuthoritySurface } from "./useStudioConversationChatStates.ts"
 import type { useStudioRunAuthorityFence } from "./useStudioRunController.ts"
@@ -69,7 +70,7 @@ export function useAgentChatModelCatalog({
         if (!response.ok) {
           throw new Error(`codevalanche_models_route_status_${response.status}`) // Lot G — G1 (UI-14 part 2): never shown; discovery keeps its fallback
         }
-        return response.json()
+        return StudioModels.parse(await response.json())
       },
       fetchDesktopRuntimeModels: () => fetchCodevalancheDesktopRuntimeModelsForStudioPicker(codevalancheRouteFetch),
       mergeModelsWithDesktopRuntimeModels: mergeCodevalancheStudioChatModelsWithDesktopRuntimeModels,

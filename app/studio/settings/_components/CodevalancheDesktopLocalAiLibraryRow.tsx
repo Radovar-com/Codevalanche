@@ -10,7 +10,7 @@
  */
 
 import { useState } from "react"
-import { Ellipsis as MoreHorizontal } from "@/components/ui/icons"
+import { Ellipsis as MoreHorizontal, Trash2, type IconComponent } from "@/components/ui/icons"
 
 import { Spinner } from "@/app/_components/Spinner"
 import { Button } from "@/components/ui/button"
@@ -37,6 +37,7 @@ const DOT_TONE: Record<CodevalancheLocalAiRowTone, string> = {
 export type CodevalancheLocalAiLibraryRowMenuItem = {
   readonly id: string
   readonly label: string
+  readonly icon: IconComponent
   readonly onSelect: () => void
   readonly testId?: string
 }
@@ -191,11 +192,13 @@ function RowMenu(input: {
       <DropdownMenuContent align="end">
         {input.menu.map((item) => (
           <DropdownMenuItem key={item.id} data-testid={item.testId} onSelect={item.onSelect}>
+            <item.icon aria-hidden />
             {item.label}
           </DropdownMenuItem>
         ))}
         {input.remove ? (
           <DropdownMenuItem variant="destructive" data-testid={`${input.testId}-remove`} onSelect={input.onAskRemove}>
+            <Trash2 aria-hidden />
             {settingsT("settings.localModels.library.removeFromComputer")}
           </DropdownMenuItem>
         ) : null}

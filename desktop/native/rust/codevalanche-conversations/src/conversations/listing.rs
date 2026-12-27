@@ -2,12 +2,23 @@
 //! Keep normalized rows only across verified revisions. Authorization and deletion
 //! checks run on every request, including hits.
 use super::*;
+mod http_row;
+pub(crate) use http_row::list_schema;
 use codevalanche_projects::fs::verified_file_revision;
 use std::{
     collections::VecDeque,
     path::PathBuf,
     sync::{Arc, Mutex, OnceLock, Weak},
 };
+
+/// An activity saved with a time that has not come yet: the computer's clock went back since.
+/// Until that time the card would keep it over every later reply, a failed one included.
+/// An order that names no time is not from the future; it stays as it was written.
+pub(super) fn ahead_of_the_clock(order: &JsString) -> bool {
+    let order = order.to_utf8_lossy();
+    let time = order.split('|').next().and_then(|time| chrono::DateTime::parse_from_rfc3339(time).ok());
+    time.is_some_and(|time| time > chrono::Utc::now() + chrono::Duration::seconds(1))
+}
 
 #[derive(PartialEq)]
 struct Key {
@@ -121,7 +132,7 @@ fn key(row: &Summary) -> (bool, &str, &str) {
 
 impl Snapshot {
     pub(crate) fn full(&self) -> Result<(String, Option<String>)> {
-        Ok((serde_json::to_string(&self.rows)?, self.revision.clone()))
+        Ok((serde_json::to_string(&http_row::Rows(self.rows.iter()))?, self.revision.clone()))
     }
 
     pub(crate) fn len(&self) -> usize {
@@ -151,7 +162,7 @@ impl Snapshot {
         } else {
             None
         };
-        let page: Vec<_> = order[start..end].iter().map(|&i| &self.rows[i]).collect();
-        Ok((serde_json::to_string(&page)?, next))
+        let page = order[start..end].iter().map(|&i| &self.rows[i]);
+        Ok((serde_json::to_string(&http_row::Rows(page))?, next))
     }
 }

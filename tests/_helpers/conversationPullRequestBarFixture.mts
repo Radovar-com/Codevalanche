@@ -36,7 +36,7 @@ async function answer(engine: PullRequestBarEngine, request: GitPanelRequest): P
   const entries = engine.changed.map(file => ({ path: file, indexStatus: " ", worktreeStatus: "M", renamedFrom: null }))
   if (query.view === "activity") return { body: { ok: true, activity: { generatedAt: "2026-01-01T10:00:00Z", isGitRepo: true, changedFileCount: entries.length } } }
   if (query.view === "activity-git") return { body: { ok: true, state: { initialized: true, repositoryRoot: "/demo", currentBranch: engine.branch, detached: false, defaultBranch: "main",
-    upstream: `origin/${engine.branch}`, ahead: engine.ahead ?? 0, behind: 0, staged: 0, unstaged: entries.length, untracked: 0, conflicted: 0, dirty: entries.length > 0, remotes: [{ name: "origin" }], branches: [] } } }
+    upstream: `origin/${engine.branch}`, ahead: engine.ahead ?? 0, behind: 0, staged: 0, unstaged: entries.length, untracked: 0, conflicted: 0, dirty: entries.length > 0, headSha: "a".repeat(40), remotes: ["origin"], branches: [] } } }
   if (query.view === "changes") return { body: { ok: true, changes: { repositoryRoot: "/demo", statusToken: "token", branch: engine.branch, headSha: "a".repeat(40), staged: [], unstaged: entries, untracked: [], diffTotals: null } } }
   if (query.view === "settings") return { body: { ok: true, settings: { effective: { createDraftPullRequests: true, branchPrefix: "", pullRequestMergeMethod: "merge" } } } }
   if (query.view === "template") return { body: { ok: true, template: null, body: "", canGenerate: false } }
@@ -47,8 +47,8 @@ async function answer(engine: PullRequestBarEngine, request: GitPanelRequest): P
   }
   if (one) {
     const headRefName = Object.keys(engine.open).find(branch => engine.open[branch] === Number(one[1]))
-    return { body: { ok: true, pullRequest: { number: Number(one[1]), title: "Change", url: `https://example.invalid/pull/${one[1]}`, state: "open", draft: false,
-      headRefName, baseRefName: "main", mergeability: "mergeable", reviewDecision: "none", reviewComments: [], checks: { rollup: "passing", checks: [] } } } }
+    return { body: { ok: true, pullRequest: { number: Number(one[1]), title: "Change", url: `https://example.invalid/pull/${one[1]}`, state: "open", draft: false, headSha: "a".repeat(40),
+      headRefName, baseRefName: "main", mergeability: "mergeable", reviewDecision: "none", reviewComments: [], checks: { rollup: "none", total: 0, passing: 0, failing: 0, pending: 0, skipped: 0, neutral: 0, checks: [] } } } }
   }
   if (path.endsWith("/pull-requests") && method === "POST") return { status: 201, body: { ok: true, pullRequest: { url: "https://example.invalid/pull/99", template: null } } }
   if (path.endsWith("/pull-requests")) {

@@ -1,11 +1,12 @@
 "use client"
+import { readPageKeepReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import { comparableResults, resultFileUrl } from "./codevalancheStudioResultVersions.ts"
 import dynamic from "next/dynamic"
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react"
 import { EmptyState } from "@/components/ui/screen-states"
-import { Check, Copy, Ellipsis as MoreHorizontal, ExternalLink, FolderOpen, ZoomIn, ZoomOut } from "@/components/ui/icons"
+import { Check, Copy, Ellipsis as MoreHorizontal, ExternalLink, FolderOpen, ZoomIn, ZoomOut, AppWindow, Columns2 } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import { Banner } from "@/components/ui/banner"
 import { SegmentedControl } from "@/components/ui/segmented-control"
@@ -37,7 +38,7 @@ import {
   type CodevalancheStudioArtifactFilter,
 } from "./codevalancheStudioArtifactFilters.ts"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys.ts"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+import { producedAttachmentUrl } from "../../../lib/agent/codevalancheWorkspaceAttachments.ts"
 
 const ResultComparison = dynamic(() => import("./CodevalancheStudioResultComparison.tsx").then(module => module.CodevalancheStudioResultComparison), { ssr: false })
 
@@ -139,20 +140,20 @@ export function CodevalancheStudioArtifactsView(input: {
       const response = await postStudioPage({
         action: "keepAsPage", expectedWorkspaceId: state.workspaceId, path, requestId: request.id, ...(agentConversationId ? { agentConversationId } : {}),
       })
-      const body = await pageResult(response)
-      if (typeof body.pageId !== "string") throw Error()
+      const receipt = readPageKeepReceipt(await pageResult(response), state.workspaceId, response.status)
+      if (!receipt) throw Error()
       if (keeping.current === request) keeping.current = null
       if (placeRef.current !== place) return
       state.refresh()
-      state.openPageId(body.pageId, null)
+      state.openPageId(receipt.pageId, null)
     } catch (cause) { if (placeRef.current === place) setKeepError({ scope: place, key: pageFailureKey(cause, "studio.artifacts.error") }) }
   }
   const menu = (path: string, missing = false, origin?: WorkspaceArtifact) => <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={t("studio.artifacts.more")}><MoreHorizontal aria-hidden className="size-[var(--cv-icon)]" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
-    {(!origin?.fromAgentCopy || origin.conversationId === state.conversationId) ? <DropdownMenuItem onSelect={() => state.onShowInFiles(path)}>{t("studio.artifacts.showFiles")}</DropdownMenuItem> : null}
-    {!missing && state.canOpenExternally ? <DropdownMenuItem onSelect={() => void state.openDefault(path, origin)}>{t("studio.artifacts.openDefault")}</DropdownMenuItem> : null}
-    {origin && others(origin).length ? <DropdownMenuItem onSelect={() => compareWith(origin, others(origin)[0]!)}>{t(others(origin)[0]!.path === origin.path ? "studio.coordinator.compare.variants" : "studio.coordinator.compare.with")}</DropdownMenuItem> : null}
-    <DropdownMenuItem onSelect={() => void copy(origin?.fromAgentCopy || state.selectedOrigin?.agentConversationId ? path : fullPath(path))}>{t("studio.artifacts.copyPath")}</DropdownMenuItem>
-    {!missing && !origin?.fromAgentCopy && /\.html$/iu.test(path) ? <DropdownMenuItem onSelect={() => void keep(path, origin ? undefined : unrecordedCopy)}>{t("studio.artifacts.keepAsPage")}</DropdownMenuItem> : null}
+    {(!origin?.fromAgentCopy || origin.conversationId === state.conversationId) ? <DropdownMenuItem onSelect={() => state.onShowInFiles(path)}><FolderOpen aria-hidden />{t("studio.artifacts.showFiles")}</DropdownMenuItem> : null}
+    {!missing && state.canOpenExternally ? <DropdownMenuItem onSelect={() => void state.openDefault(path, origin)}><ExternalLink aria-hidden />{t("studio.artifacts.openDefault")}</DropdownMenuItem> : null}
+    {origin && others(origin).length ? <DropdownMenuItem onSelect={() => compareWith(origin, others(origin)[0]!)}><Columns2 aria-hidden />{t(others(origin)[0]!.path === origin.path ? "studio.coordinator.compare.variants" : "studio.coordinator.compare.with")}</DropdownMenuItem> : null}
+    <DropdownMenuItem onSelect={() => void copy(origin?.fromAgentCopy || state.selectedOrigin?.agentConversationId ? path : fullPath(path))}><Copy aria-hidden />{t("studio.artifacts.copyPath")}</DropdownMenuItem>
+    {!missing && !origin?.fromAgentCopy && /\.html$/iu.test(path) ? <DropdownMenuItem onSelect={() => void keep(path, origin ? undefined : unrecordedCopy)}><AppWindow aria-hidden />{t("studio.artifacts.keepAsPage")}</DropdownMenuItem> : null}
   </DropdownMenuContent></DropdownMenu>
   const others = (row: WorkspaceArtifact | undefined) => row && state.compare ? comparableResults(state.documents, row) : []
   const compareWith = (row: WorkspaceArtifact, other: WorkspaceArtifact) => state.compare!({ a: { row, version: null }, b: { row: other, version: null }, chosen: "a" })
@@ -314,7 +315,7 @@ function ArtifactFallback(input: { onOpen?: () => void }) {
 /** The picture from the place of its record; one that no record names (a link in a message) from the thread's copy, or the project when it has none. */
 function imageUrl(workspaceId: string, path: string, modifiedAt: string | null, record: WorkspaceArtifact | undefined, agentConversationId: string | undefined): string {
   return record ? resultFileUrl(workspaceId, record, null, modifiedAt)
-    : `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments/produced", workspaceId)}?${new URLSearchParams({ path, v: modifiedAt ?? "", ...(agentConversationId ? { agentConversationId } : {}) })}`
+    : producedAttachmentUrl(workspaceId, path, { modifiedAt, agentConversationId })
 }
 
 function ArtifactImage(input: { title: string; url: string; onOpen?: () => void }) {

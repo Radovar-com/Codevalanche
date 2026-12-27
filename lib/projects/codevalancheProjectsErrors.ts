@@ -1,5 +1,5 @@
 /** Public Projects failures: exact machine codes, never arbitrary exception text. */
-export const PROJECTS_ERROR_MESSAGE_KEYS = [
+const PROJECTS_ERROR_MESSAGE_KEYS = [
   "studio.projects.errors.authorization", "studio.projects.errors.changed", "studio.projects.errors.invalid",
   "studio.projects.errors.unavailable", "studio.projects.errors.failed",
   // n10 F3-V3: the project's saved settings cannot be read; no new agent starts until they are reset.

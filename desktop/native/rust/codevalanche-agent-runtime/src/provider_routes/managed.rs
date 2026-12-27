@@ -349,7 +349,7 @@ pub fn api_key_launch(input: &super::launch::LaunchInput<'_>) -> AgentResult<(En
     let root = super::launch::claude_continuity_root(&bound.env).ok_or_else(|| AgentError::new(409, "claude_local_session_root_required", "claude_local_session_root_required"))?;
     let model = choice.model_id.as_str();
     if model.is_empty() || model.eq_ignore_ascii_case("auto") {
-        return Err(AgentError::new(409, "ambiguous_model", "Claude CLI execution requires an exact model selection; Auto must be resolved before provider dispatch."));
+        return Err(AgentError::new(409, "ambiguous_model", "ambiguous_model"));
     }
     let home = super::claude_home::create_home(
         ANTHROPIC_API_BASE,

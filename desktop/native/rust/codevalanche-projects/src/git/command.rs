@@ -1,8 +1,10 @@
 //! Index selection, read authority and configuration for Git commands.
 use super::{
     BTreeMap, CONFIG_READ_TIMEOUT, Duration, Instant, Keep, Path, PathBuf, ProjectsResult,
-    execute_index_capture, git_path, inspect_config, page_paths, private, trusted_executable,
+    execute_index_capture, inspect_config, page_paths, private, trusted_executable,
 };
+
+const GIT_COMMAND_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub(super) fn execute(
     root: &Path,
@@ -25,7 +27,7 @@ pub(super) fn execute_index(
         stdin,
         difference,
         index,
-        Duration::from_secs(30),
+        GIT_COMMAND_TIMEOUT,
     )
 }
 fn execute_index_timeout(
@@ -97,7 +99,7 @@ pub(super) fn verb<'a>(args: &[&'a str]) -> &'a str {
 /// Commands that can change the index, the files, a branch or the commits.
 pub(super) fn writes(args: &[&str]) -> bool {
     [
-        "add", "apply", "branch", "checkout", "commit", "fetch", "init", "merge", "pull", "push",
+        "add", "apply", "branch", "checkout", "checkout-index", "commit", "fetch", "init", "merge", "pull", "push",
         "reset", "restore", "rm", "switch", "update-index", "update-ref", "worktree",
     ].contains(&verb(args)) && !only_reads(args)
 }
@@ -149,22 +151,6 @@ pub fn changed_files(root: &Path) -> ProjectsResult<String> {
 
 pub fn run(root: &Path, args: &[&str]) -> ProjectsResult<String> {
     Ok(String::from_utf8_lossy(&execute(root, args, None, false)?).into_owned())
-}
-
-pub fn checkpoint_run(
-    root: &Path,
-    git_dir: &Path,
-    index: &Path,
-    args: &[&str],
-    stdin: Option<&[u8]>,
-) -> ProjectsResult<Vec<u8>> {
-    let mut all = vec![
-        format!("--git-dir={}", git_path(git_dir)),
-        format!("--work-tree={}", git_path(root)),
-    ];
-    all.extend(args.iter().map(|s| s.to_string()));
-    let all = all.iter().map(String::as_str).collect::<Vec<_>>();
-    execute_index(root, &all, stdin, false, Some(index))
 }
 
 /// The filter the attributes give a file, as `git check-attr` sees them with

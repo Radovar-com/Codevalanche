@@ -1,14 +1,9 @@
 import { getCodevalancheTimePresentation } from "../localization/codevalancheLocalePresentationRef.ts"
 import { formatCodevalancheDate } from "../localization/codevalancheTimeFormat.ts"
 
-export type CodevalancheDesktopBuildInfo = {
-  appName: string
-  version: string
-  commit: string
-  buildLabel: string
-  channel: string
-  generatedAt: string
-}
+import { invokeDesktopBuildInfo, type DesktopBuildInfo as CodevalancheDesktopBuildInfo } from "../generated/contracts/desktop-host/index.ts"
+
+export type { CodevalancheDesktopBuildInfo }
 
 type CodevalancheDesktopBuildInfoGlobalLike = {
   codevalancheDesktop?: {
@@ -16,35 +11,12 @@ type CodevalancheDesktopBuildInfoGlobalLike = {
   }
 }
 
-function readBuildInfoText(value: unknown): string {
-  return typeof value === "string" ? value.trim() : ""
-}
-
-// Reads the running desktop build's real version/date/commit from the preload
-// bridge. Returns null in the web fallback (no bridge) or on any bridge error,
-// so callers keep a graceful fallback instead of surfacing a broken dialog.
+// The title bar uses the fallback for every unsuccessful outcome.
 export async function getCodevalancheDesktopBuildInfoFromGlobal(
   globalLike: CodevalancheDesktopBuildInfoGlobalLike = globalThis as CodevalancheDesktopBuildInfoGlobalLike,
-): Promise<CodevalancheDesktopBuildInfo | null> {
+) {
   const getBuildInfo = globalLike.codevalancheDesktop?.getBuildInfo
-  if (typeof getBuildInfo !== "function") return null
-  try {
-    const result = await (getBuildInfo as () => Promise<unknown>)()
-    if (!result || typeof result !== "object") return null
-    const candidate = result as Record<string, unknown>
-    const version = readBuildInfoText(candidate.version)
-    if (!version) return null
-    return {
-      appName: readBuildInfoText(candidate.appName) || "Codevalanche",
-      version,
-      commit: readBuildInfoText(candidate.commit),
-      buildLabel: readBuildInfoText(candidate.buildLabel),
-      channel: readBuildInfoText(candidate.channel),
-      generatedAt: readBuildInfoText(candidate.generatedAt),
-    }
-  } catch {
-    return null
-  }
+  return invokeDesktopBuildInfo(typeof getBuildInfo === "function" ? () => getBuildInfo() : undefined)
 }
 
 // "2026-07-08T13:18:56.734Z" -> "Jul 8, 2026" in the CURRENT interface

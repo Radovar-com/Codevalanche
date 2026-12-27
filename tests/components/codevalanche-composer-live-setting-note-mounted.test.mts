@@ -148,7 +148,7 @@ async function holdRunPermissionAnswer(page: MountedPage, applied: "live" | "nex
   const released = new Promise<void>((resolve) => { release = resolve })
   await page.route("**/api/codevalanche-desktop/agent/runs/run_working/permission-mode", async (route) => {
     await released
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, applied }) })
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, applied, runId: "run_working" }) })
   })
   return release
 }
@@ -260,4 +260,35 @@ test("the container's note belongs to the conversation the pick was made in, and
   assert.equal(await shown(), "effort:next_turn", "4 s after the newest pick it still shows")
   await page.clock.runFor(2_500)
   await page.waitForFunction(() => document.querySelector("[data-testid='note']")?.textContent === "none")
+})
+
+test("a late permission receipt cannot replace a later pick in the same conversation", async t => {
+  const { page } = await mountMotionRegression(t, { stubsByModule: {}, entry: `
+    import React from "react";
+    import { createRoot } from "react-dom/client";
+    import { useAgentChatLiveSettingNote } from "@/app/studio/_components/containers/useAgentChatLiveSettingNote";
+    import { withAgentChatLiveNativePermission } from "@/app/studio/_components/containers/agentChatLiveNativePermission";
+    const pending = new Map();
+    window.fetch = url => new Promise(resolve => pending.set(String(url).split("/").at(-2), resolve));
+    function Probe() {
+      const { note, report } = useAgentChatLiveSettingNote("same");
+      const [run, setRun] = React.useState("first");
+      const pick = withAgentChatLiveNativePermission(() => setRun("second"), () => run, report);
+      window.pick = value => pick({ contractId: "example", value, native: {} });
+      window.pending = pending;
+      window.__ready = true;
+      return <output data-run={run}>{note?.applied ?? "none"}</output>;
+    }
+    createRoot(document.getElementById("root")).render(<Probe />);
+  ` })
+  await page.locator("output").waitFor()
+  await page.evaluate("window.pick('one')")
+  await page.waitForFunction(() => document.querySelector("output")?.dataset.run === "second")
+  await page.evaluate("window.pick('two')")
+  await page.waitForFunction("window.pending.size === 2")
+  await page.evaluate('window.pending.get("second")(Response.json({ok:true,runId:"second",applied:"next_turn",reason:"run_not_live"}))')
+  await page.waitForFunction(() => document.querySelector("output")?.textContent === "next_turn")
+  await page.evaluate('window.pending.get("first")(Response.json({ok:true,runId:"first",applied:"live"}))')
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+  assert.equal(await page.locator("output").innerText(), "next_turn")
 })

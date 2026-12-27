@@ -1,5 +1,5 @@
-//! History rows, running work and the projection redaction against the actual
-//! Node owners (`scripts/fn3/runs-history-extra-oracle.mts`).
+//! History rows, running work and the projection redaction. The screen answers the same cases in
+//! `tests/contracts/run-history-shared-cases.test.mts`.
 use codevalanche_agent_runtime::http::runs::{history, redaction};
 use serde_json::Value;
 

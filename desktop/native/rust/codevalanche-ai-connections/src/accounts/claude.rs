@@ -126,6 +126,11 @@ fn identity_conflict(ctx: &Context, home: &Path) -> bool {
 }
 
 pub fn detect(ctx: &Context, home: &Path) -> Status {
+    detect_within(ctx, home, 0)
+}
+/// `ahead_ms`: how much later than this request the check may have been made. A long request, or
+/// one beside it, renews the check while the first still carries the time it began with.
+pub(crate) fn detect_within(ctx: &Context, home: &Path, ahead_ms: i64) -> Status {
     let executable = process::executable(ctx, Provider::Claude);
     let path = home.join(".credentials.json");
     let fingerprint = fingerprint(&path).or_else(|| {
@@ -143,7 +148,7 @@ pub fn detect(ctx: &Context, home: &Path) -> Status {
                 .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
                 .is_some_and(|at| {
                     let age = ctx.now_ms - at.timestamp_millis();
-                    (0..=12 * 60 * 60 * 1000).contains(&age)
+                    (-ahead_ms..=12 * 60 * 60 * 1000).contains(&age)
                 })
             && matches!(
                 v["state"].as_str(),
@@ -535,6 +540,10 @@ fn probe_live(ctx: &Context, home: &Path, mut status: Status, cwd: Option<&Path>
     )
 }
 pub fn body(ctx: &Context, status: &Status, version: bool) -> Value {
+    json!(display(ctx, status, version))
+}
+
+pub(super) fn display(ctx: &Context, status: &Status, version: bool) -> super::display::ClaudeDisplay {
     let signed = status.signed_in();
     let version = if version && signed {
         status
@@ -557,7 +566,19 @@ pub fn body(ctx: &Context, status: &Status, version: bool) -> Value {
         None
     };
     let account = signed.then(|| status.account.clone()).flatten();
-    json!({"ok":true,"installed":status.installed,"signedIn":signed,"credentialPresent":status.present,"verificationState":status.state,"executable":status.executable,"version":version,"accountRef":account,"connectionId":account.as_ref().map(|a|profiles::connection_id("anthropic-cli",a)),"plan":if signed{status.plan.clone()}else{None},"verificationPending":status.installed&&status.present&&status.state=="unverified"&&!status.recorded})
+    super::display::ClaudeDisplay {
+        ok: true,
+        installed: status.installed,
+        signed_in: signed,
+        credential_present: status.present,
+        verification_state: status.state.to_owned(),
+        executable: status.executable.clone(),
+        version,
+        connection_id: account.as_ref().map(|a| profiles::connection_id("anthropic-cli", a)),
+        account_ref: account,
+        plan: if signed { status.plan.clone() } else { None },
+        verification_pending: status.installed && status.present && status.state == "unverified" && !status.recorded,
+    }
 }
 
 #[cfg(test)]

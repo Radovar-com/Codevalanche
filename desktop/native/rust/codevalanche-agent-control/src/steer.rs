@@ -63,26 +63,27 @@ pub fn body_hash(message: &str) -> String {
 }
 /// The refusals that surely left the turn without the words. A code that is
 /// not here counts as unknown, so a new refusal of an actor is added here.
+const STEER_DEFINITE_REFUSALS: &[&str] = &[
+    "run_not_live",
+    "run_not_live_or_identity_missing",
+    "message_empty",
+    "message_identity_required",
+    "message_identity_conflict",
+    "stdin_closed",
+    "turn_rejected",
+    // Gemini takes no words during a turn; Pi answered that it did not take these.
+    "gemini_cli_follow_up_unsupported",
+    "pi_steer_refused",
+    // Refused before the program was sent anything.
+    "retained_cli_check_failed",
+    "actor_stopping",
+    "actor_closed",
+    "actor_handed_over",
+    "actor_mailbox_full",
+];
+
 pub fn definite_refusal(error: &str) -> bool {
-    matches!(
-        error,
-        "run_not_live"
-            | "run_not_live_or_identity_missing"
-            | "message_empty"
-            | "message_identity_required"
-            | "message_identity_conflict"
-            | "stdin_closed"
-            | "turn_rejected"
-            // Gemini takes no words during a turn; Pi answered that it did not take these.
-            | "gemini_cli_follow_up_unsupported"
-            | "pi_steer_refused"
-            // Refused before the program was sent anything.
-            | "retained_cli_check_failed"
-            | "actor_stopping"
-            | "actor_closed"
-            | "actor_handed_over"
-            | "actor_mailbox_full"
-    )
+    STEER_DEFINITE_REFUSALS.contains(&error)
 }
 fn hex64(value: &Value) -> bool {
     value.as_str().is_some_and(|s| {

@@ -175,12 +175,10 @@ export type CodevalancheAgentRunWorkerLeaseLiveness = "live" | "dead" | "missing
 /**
  * The full classification, not the boolean.
  *
- * `isCodevalancheAgentRunWorkerLeaseActive` folds "unknown" into "active" because
- * its callers are deciding whether it is safe to MUTATE, and there "we cannot
- * tell" must behave like "yes". Session recovery is deciding what to TELL the
- * user, and there the same fold would print "still running" over a lease we
- * simply failed to read. Both readings are correct for their own question, so
- * the classification is exposed and each caller answers its own.
+ * Whoever decides if it is safe to MUTATE must treat "unknown" as "live".
+ * Session recovery decides what to TELL the user, and there the same fold
+ * would print "still running" over a lease we simply failed to read. So the
+ * classification is exposed and each caller answers its own question.
  */
 export function readCodevalancheAgentRunWorkerLeaseLiveness(input: {
   rootDir: string
@@ -198,25 +196,6 @@ export function readCodevalancheAgentRunWorkerLeaseLiveness(input: {
     readProcessStartFingerprint:
       input.readProcessStartFingerprint ?? readCanonicalProcessStartFingerprint,
   })
-}
-
-/** The lease names this very process: the run belongs to the app that is asking. */
-export function isCodevalancheAgentRunWorkerLeaseHeldHere(input: { rootDir: string; runId: string }): boolean {
-  const lease = readCodevalancheAgentRunWorkerLease(
-    resolveCodevalancheAgentRunWorkerLeasePath(input.rootDir, input.runId),
-  )
-  return lease !== null && lease !== "invalid" && lease.processId === process.pid
-}
-
-export function isCodevalancheAgentRunWorkerLeaseActive(input: {
-  rootDir: string
-  runId: string
-  nowMs?: number
-  isProcessAlive?: (pid: number) => boolean
-  readProcessStartFingerprint?: (pid: number) => string | null
-}): boolean {
-  const liveness = readCodevalancheAgentRunWorkerLeaseLiveness(input)
-  return liveness === "live" || liveness === "unknown"
 }
 
 export function removeCodevalancheAgentRunWorkerLeaseIfDead(input: {

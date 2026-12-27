@@ -129,7 +129,6 @@ pub fn persist(ctx: &AgentContext, write: &TranscriptWrite) -> AgentResult<()> {
     if write.metadata["recoveredReplyOnlyIfMissing"] == true && added.is_empty() {
         return Ok(());
     }
-    // 1.1.36, bug 11: the model-written recap, on its own thread (never waited for).
-    crate::native_composition::agents_recap::schedule(ctx, write);
+    crate::native_composition::agents_recap::save(ctx, write);
     Ok(())
 }

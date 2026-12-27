@@ -20,7 +20,7 @@ import test from "node:test"
 
 import { CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 
 const ENTRY = `
   import React from "react";

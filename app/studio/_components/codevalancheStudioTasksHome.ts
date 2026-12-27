@@ -1,4 +1,5 @@
 "use client"
+import { readCreatedProject } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
@@ -69,15 +70,11 @@ async function requestCodevalancheStudioTasksHomeWorkspace(): Promise<string> {
       reservedRole: "tasks_home",
     }),
   })
-  const payload = await response.json().catch(() => ({})) as {
-    ok?: boolean
-    workspace?: { id?: string }
-    error?: string
-  }
-  const createdId = payload.workspace?.id
-  if (!response.ok || payload.ok === false || !createdId) {
+  const payload = await readCreatedProject(response, { role: "tasks_home" })
+  if (!payload.ok) {
     throw createCodevalancheStudioRequestError(payload, studioT("studio.controls.project.tasksHomeFailed"))
   }
+  const createdId = payload.workspace.id
   rememberCodevalancheStudioTasksHomeWorkspaceId(createdId)
   return createdId
 }

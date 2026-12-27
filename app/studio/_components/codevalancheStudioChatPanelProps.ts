@@ -240,6 +240,8 @@ export type CodevalancheStudioChatPanelProps = {
   nativeChatModelOptions?: readonly CodevalancheChatModelOption[]
   chatModelAccountSelections?: Readonly<Record<string, string>>
   selectedChatModel: CodevalancheChatModelOption | null
+  /** Whose reasoning levels the effort control offers: the model above, or a connected agent's. */
+  selectedEffortModel: CodevalancheChatModelOption | null
   composerExecutionContext?: CodevalancheComposerExecutionContext
   onChangeComposerExecutionContext?: (context: CodevalancheComposerExecutionContext) => void
   nativePermissionCatalog: CodevalancheNativePermissionCatalog | null

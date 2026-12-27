@@ -6,7 +6,7 @@ import {
   decorateDesktopProtocolRunningStatusLabel,
 } from "../../lib/agent/codevalancheChatLiveState.ts"
 import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 
 const line = (seq: number, value: unknown) => ({
   v: 1, runId: "run_automation_1", seq, ts: "2026-12-23T22:00:00.000Z", kind: "tool.stdout", payloadV: 1,

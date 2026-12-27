@@ -122,3 +122,13 @@ test("default native app cleanup removes its owned temporary container", t => {
   assert.equal(result.cleaned, true)
   assert.equal(result.parentExists, false)
 })
+
+test("the window controls are found after more language chunks than one language ever had", t => {
+  const root = nativeFixture(t), chunks = "resources/app/studio-static/_next/static/chunks"
+  fixtureFile(root, `${chunks}/1-language.js`, "x".repeat(30 * 1024 * 1024))
+  fixtureFile(root, `${chunks}/2-studio.js`, "other code")
+  const missing = () => verifyCodevalancheDesktopTauriArtifact({ root, expectRuntimePacks: false }).errors.some(error => error.startsWith("tauri_artifact_ui_marker_"))
+  assert.equal(missing(), true, "a build without the component is still refused")
+  fixtureFile(root, `${chunks}/2-studio.js`, "codevalanche-window-controls")
+  assert.equal(missing(), false)
+})

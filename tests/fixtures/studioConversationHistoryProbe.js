@@ -20,8 +20,8 @@ const { useStudioConversationHistory } = require("history")
 const { mergeStudioConversationHistoryPage } = require("./studioConversationResource.ts")
 
 const THREADS = {
-  cwc_a: Array.from({ length: 6 }, (_, index) => ({ id: "a" + index, createdAt: "2026-09-12T00:00:0" + index + "Z" })),
-  cwc_b: Array.from({ length: 4 }, (_, index) => ({ id: "b" + index, createdAt: "2026-09-12T01:00:0" + index + "Z" })),
+  cwc_a: Array.from({ length: 6 }, (_, index) => ({ id: "a" + index, kind: "user", body: "a" + index, createdAt: "2026-09-12T00:00:0" + index + "Z" })),
+  cwc_b: Array.from({ length: 4 }, (_, index) => ({ id: "b" + index, kind: "user", body: "b" + index, createdAt: "2026-09-12T01:00:0" + index + "Z" })),
 }
 const PAGE_SIZE = 2
 
@@ -35,7 +35,7 @@ function sliceOf(conversationId, entries, total) {
   return {
     selectedConversationId: conversationId,
     selectedConversationArchived: false,
-    conversationReport: { entries, entryTotal: total },
+    conversationReport: { workspaceId: "cws_a", entries, entryTotal: total },
     agentLoopHistory: [],
     sourceDecisionDiagnostics: [],
     startProvenance: null,

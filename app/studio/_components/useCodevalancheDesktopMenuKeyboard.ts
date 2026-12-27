@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 
+import { invokeMenuShellAction } from "../../../lib/generated/contracts/desktop-host/index.ts"
 import { readCodevalancheDesktopModeFromGlobal } from "../../../lib/desktop/codevalancheDesktopModeClient.ts"
 import { CODEVALANCHE_FRAME_WHEEL_ZOOM_MESSAGE } from "../../../lib/desktop/codevalancheDesktopLiveVisualFrame.ts"
 import {
@@ -21,7 +22,7 @@ import {
   resolveCodevalancheKeyboardPlatform,
 } from "../../../lib/ui/keyboard-shortcuts.ts"
 
-type CodevalancheDesktopMenuShellDoor = (menuId: string) => unknown
+type CodevalancheDesktopMenuShellDoor = (menuId: string) => ReturnType<typeof invokeMenuShellAction>
 
 type CodevalancheDesktopMenuKeyboardGlobal = Parameters<typeof readCodevalancheDesktopModeFromGlobal>[0] & {
   codevalancheDesktop?: { windowControls?: { runMenuShellAction?: unknown } }
@@ -54,7 +55,7 @@ export function readCodevalancheDesktopMenuKeyRouting(
 
 function readShellDoor(globalLike: CodevalancheDesktopMenuKeyboardGlobal): CodevalancheDesktopMenuShellDoor | null {
   const door = globalLike?.codevalancheDesktop?.windowControls?.runMenuShellAction
-  return typeof door === "function" ? (door as CodevalancheDesktopMenuShellDoor) : null
+  return typeof door === "function" ? menuId => invokeMenuShellAction(menuId, value => door(value)) : null
 }
 
 function runShellAction(door: CodevalancheDesktopMenuShellDoor | null, menuId: string): void {

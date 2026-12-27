@@ -7,6 +7,7 @@
  * project's list. The owner's rule: the conversation appears with its first
  * message.
  */
+import { localizedSource } from "../helpers/localizedTexts.mts"
 import "../_helpers/declareTestRuntime.mts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
@@ -64,29 +65,6 @@ test("an empty side chat from before the mark stays out of the list without this
   const explicitlyPlain = { ...legacy, id: "explicit", sideChat: false }
   assert.deepEqual(hideCodevalancheStudioUnusedSideChatConversation([explicitlyPlain], null).map((entry) => entry.id), ["explicit"])
 })
-test("the ledger keeps the side chat mark, and only on side chats", async () => {
-  registerRepositoryImportResolution()
-  const { createCodevalancheWorkspace } = await import("../../lib/codevalanche/workspace/workspaceStore.ts")
-  const { createWorkspaceConversation, listWorkspaceConversations } = await import("../../lib/codevalanche/workspace/workspaceConversations.ts")
-  const root = await mkdtemp(path.join(os.tmpdir(), "codevalanche-side-chat-mark-"))
-  try {
-    await withLocalDevSession(() => withEnv({
-      CODEVALANCHE_WORKSPACE_ROOT: path.join(root, "registry"),
-      CODEVALANCHE_WORKSPACE_GIT_INIT: "0",
-    }, async () => {
-      const workspace = await createCodevalancheWorkspace({ name: "Side chat mark", templateId: "general_code_project" })
-      const side = await createWorkspaceConversation({ workspaceId: workspace.id, title: "Side chat", sideChat: true })
-      const plain = await createWorkspaceConversation({ workspaceId: workspace.id, title: "Plain" })
-      const listed = await listWorkspaceConversations({ workspaceId: workspace.id })
-      assert.equal(listed.find((entry) => entry.id === side.id)?.sideChat, true)
-      assert.equal("sideChat" in listed.find((entry) => entry.id === plain.id)!, false, "every other row reads exactly as before")
-      assert.deepEqual(hideCodevalancheStudioUnusedSideChatConversation(listed, null).map((entry) => entry.id), [plain.id])
-    }))
-  } finally {
-    await rm(root, { recursive: true, force: true })
-  }
-})
-
 test("every project list uses the side chat the panel remembers for that project", () => {
   const stored: Record<string, string> = {
     [buildCodevalancheStudioSideChatStorageKey("ws-a")]: "side-a",
@@ -125,6 +103,6 @@ test("the hook, the sidebar and the organizer lists share one storage key and on
 test("with a project selected, the empty chat no longer asks to create or select one", () => {
   const panel = readCodevalancheStudioChatPanelSource()
   assert.match(panel, /input\.selectedWorkspace\s*\? studioT\("studio\.core\.askTheAgentAnythingAboutThisProject"\)\s*: studioT\("studio\.core\.createAWorkspaceOrSelectOneThenChatWithTheAgentHere"\)/)
-  const english = read("lib/localization/bundles/enStudio.ts")
+  const english = localizedSource("enStudio")
   assert.match(english, /"studio\.core\.askTheAgentAnythingAboutThisProject": "Ask the agent anything about this project\."/)
 })

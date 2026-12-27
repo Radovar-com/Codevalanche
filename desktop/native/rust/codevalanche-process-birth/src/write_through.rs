@@ -145,6 +145,41 @@ pub fn move_no_replace_write_through(_from: &Path, _to: &Path) -> std::io::Resul
     Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "atomic no-replace move unavailable"))
 }
 
+/// Delete the very file `file` has open, not whatever holds its name by now. The name is gone once
+/// `file` closes, also under another reader, where the disk can do that.
+#[cfg(windows)]
+pub fn delete_open_entry(file: &std::fs::File) -> io::Result<()> {
+    use std::os::windows::io::AsRawHandle;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn SetFileInformationByHandle(
+            handle: crate::Handle,
+            class: i32,
+            info: *const core::ffi::c_void,
+            bytes: u32,
+        ) -> i32;
+    }
+    const DISPOSITION_EX: i32 = 21;
+    const DISPOSITION: i32 = 4;
+    // DELETE | POSIX_SEMANTICS | IGNORE_READONLY_ATTRIBUTE.
+    let flags: u32 = 0x01 | 0x02 | 0x10;
+    // SAFETY: `file` owns the handle during the call; FILE_DISPOSITION_INFO_EX is one DWORD, alive
+    // through it.
+    if unsafe {
+        SetFileInformationByHandle(file.as_raw_handle().cast(), DISPOSITION_EX, (&flags as *const u32).cast(), 4)
+    } != 0 {
+        return Ok(());
+    }
+    let delete: u8 = 1;
+    // SAFETY: the same handle; FILE_DISPOSITION_INFO is one BOOLEAN, alive through the call.
+    if unsafe {
+        SetFileInformationByHandle(file.as_raw_handle().cast(), DISPOSITION, (&delete as *const u8).cast(), 1)
+    } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     #[allow(unused_imports)]

@@ -409,7 +409,7 @@ function assignRoutes(routeEntries, graph) {
 }
 
 /** Static candidates and import reachability only. No UI is launched or marked verified. */
-export function buildVitrinaCoverage(root = REPOSITORY) {
+function buildVitrinaCoverage(root = REPOSITORY) {
   const tracked = new Set(trackedSources(root))
   const candidates = [...tracked].filter(file => !INTERNAL_GALLERY.test(file))
   /** @type {Map<string, string[]>} */

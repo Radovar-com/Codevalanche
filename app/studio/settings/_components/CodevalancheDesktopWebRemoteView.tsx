@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { SETTINGS_CARD_CLASS, SETTINGS_GROUP_CLASS, SETTINGS_GROUP_TITLE_CLASS, SETTINGS_ROW_DESCRIPTION_CLASS, SETTINGS_ROW_LABEL_CLASS } from "@/lib/ui/settings-layout-styles"
 import type { WebRemoteInvitation, WebRemoteOwnerCommand, WebRemoteSnapshot } from "@/lib/desktop/codevalancheDesktopWebRemoteContracts"
-import type { CodevalancheStudioWebRemoteLocaleKey } from "@/lib/localization/codevalancheStudioWebRemoteLocaleKeys"
+import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys"
 import { CodevalancheWebRemoteMatchingCode } from "../../_components/CodevalancheWebRemoteMatchingCode"
 
-export type WebRemoteTranslate = (key: CodevalancheStudioWebRemoteLocaleKey, values?: Readonly<Record<string, string | number>>) => string
+export type WebRemoteTranslate = (key: Extract<CodevalancheStudioLocaleKey, `webRemote.${string}`>, values?: Readonly<Record<string, string | number>>) => string
 export function CodevalancheDesktopWebRemoteView(input: {
   snapshot: WebRemoteSnapshot | null
   busy: boolean
@@ -57,7 +57,7 @@ export function CodevalancheDesktopWebRemoteView(input: {
           </div>
           {!input.busy ? <Button type="button" variant="ghost" onClick={() => input.onCommand({ action: "revoke", requestId: browser.requestId })}>{t("webRemote.revoke")}</Button> : null}
         </div>)}
-        {state.browsers.length > 0 && !input.busy ? <Button type="button" variant="secondary" className="mt-4" onClick={() => input.onCommand({ action: "logout-all" })}>{t("webRemote.logoutAll")}</Button> : null}
+        {state.browsers.length > 0 && !input.busy ? <Button type="button" variant="secondary" className="mt-4 h-auto min-h-[var(--cv-control-md)] max-w-full whitespace-normal" onClick={() => input.onCommand({ action: "logout-all" })}>{t("webRemote.logoutAll")}</Button> : null}
         <p className="mt-4 text-xs text-[var(--cv-fg-muted)]">{t("webRemote.expiryHelp")}</p>
       </div> : null}
     </div>

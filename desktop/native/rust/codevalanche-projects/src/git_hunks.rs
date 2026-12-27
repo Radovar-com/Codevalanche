@@ -47,7 +47,8 @@ pub(super) fn with_its_origin(root: &Path, args: Vec<&str>, group: &str) -> Proj
     let staged = status_entries(root)?.staged;
     let mut args: Vec<&str> = args;
     let path = args.pop().unwrap_or_default();
-    let Some(origin) = staged.iter().find(|entry| entry["path"] == path).and_then(renamed_from) else { return Ok(alone) };
+    let Some(origin) = staged.iter().find(|entry| entry.path == path)
+        .and_then(|entry| entry.renamed_from.as_deref().filter(|_| entry.index_status == "R")) else { return Ok(alone) };
     args.extend([origin, path]);
     execute(root, &args, None, false)
 }

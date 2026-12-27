@@ -98,7 +98,11 @@ export function codevalancheSessionUnavailableRetryDelayMs(attempt: number): num
   return steps[Math.min(Math.max(0, Math.trunc(attempt)), steps.length - 1)]!
 }
 
-export type CodevalancheSession = {
+import { MODES, isAccountState } from "../../generated/contracts/account-state-view.ts"
+import type { SessionDisplay } from "../../generated/contracts/session-display.ts"
+
+// The existing client narrows the identity fields supplied by different providers.
+export type CodevalancheSession = SessionDisplay & {
   tenantId: string
   userId: string
   /** The account itself, when its session opens the projects already on this computer. */
@@ -109,14 +113,6 @@ export type CodevalancheSession = {
   avatarUrl: string | null
   authProvider: string
   identitySource: string
-  entitlementsSource: string
-  sourceVersion: string | null
-  globalRoles: string[]
-  projectRoles: Record<string, string[]>
-  apps: string[]
-  requestId: string
-  identityAdapter: string
-  enterpriseRequired: boolean
   /** Nobody else has used this computer. Absent when the shell cannot tell. */
   soleLocalIdentity?: boolean
   /** Guest has work here that this account's list does not show; `wasOpen` when the account used to open it. */
@@ -662,6 +658,8 @@ function applyShellRestoring(restoring: boolean): void {
   }
 }
 
+const interactiveModes: ReadonlySet<string | null | undefined> = new Set(MODES)
+
 function attach(): void {
   const store = state()
   if (store.detach || typeof window === "undefined") return
@@ -673,27 +671,31 @@ function attach(): void {
   const refresh = (info?: { readonly signal?: AbortSignal }): Promise<void> =>
     refreshCodevalancheSession(info?.signal ? { signal: info.signal } : {})
   const host = window as Window & { codevalancheDesktop?: { accountAuth?: {
-    onState?: (callback: (state: { phase?: string; mode?: string | null }) => void) => (() => void)
+    onState?: (callback: (state: unknown) => void) => (() => void)
   } } }
   let unsubscribe: (() => void) | undefined
   try {
-    unsubscribe = host.codevalancheDesktop?.accountAuth?.onState?.((frame) => {
+    unsubscribe = host.codevalancheDesktop?.accountAuth?.onState?.((state) => {
+      const frame = isAccountState(state) ? state : null
       // Cancel keeps its interactive mode; logout still publishes idle/null.
       // Both recheck the session, but only logout consumes refusal tolerance.
       const cancelledLogin = frame?.phase === "idle"
-        && ["signin", "signup", "google", "apple", "github"].includes(frame.mode ?? "")
+        && interactiveModes.has(frame.mode)
       if (frame?.phase === "restoring") applyShellRestoring(true)
       if (frame?.phase === "idle" || frame?.phase === "error") {
         applyShellRestoring(false)
         // A failed interactive login does not prove the previous session ended.
         const interactiveFailure = frame.phase === "error"
-          && ["signin", "signup", "google", "apple", "github"].includes(frame.mode ?? "")
+          && interactiveModes.has(frame.mode)
         if (!interactiveFailure && !cancelledLogin) announceCodevalancheSessionSignOut()
       }
       if (frame?.phase === "success") applyShellRestoring(false)
       if (frame?.phase === "success" || frame?.phase === "idle" || frame?.phase === "error") void refresh()
     })
-  } catch { /* The wake signal still recovers when an older host cannot subscribe. */ }
+  } catch {
+    // The wake signal still recovers when an older host cannot subscribe.
+    unsubscribe = undefined
+  }
   // THE WAKE, NOT THE EVENT (plan P3, criterion 1).
   //
   // This was `window.addEventListener("focus", refresh)`, which made the store

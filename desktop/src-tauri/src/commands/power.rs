@@ -37,13 +37,13 @@ include!("power_wire_constants.generated.rs");
 // Owner, 12 Oct 2026: `terminal_command` went with the terminal's Commands view,
 // its only publisher.
 const QUALIFYING_KINDS: &[&str] = &["agent_run", "automation_run"];
-const HOLD_REASONS: &[&str] = &[
+pub(super) const HOLD_REASONS: &[&str] = &[
     "holding",
     "setting_off",
     "no_qualifying_work",
     "authority_unavailable",
 ];
-const ACTIVITY_STATES: &[&str] = &["active", "idle", "locked", "low_power"];
+pub(super) const ACTIVITY_STATES: &[&str] = &["active", "idle", "locked", "low_power"];
 const LID_CLOSE_ACTIONS: &[&str] = &[
     "do_nothing",
     "sleep",
@@ -197,6 +197,22 @@ mod tests {
         fn invoke(&self, _path: &str, _request: &Value) -> Value {
             self.0.clone()
         }
+    }
+
+    #[test]
+    fn shell_reply_power_ids_use_rust_whitespace_and_utf16() {
+        let accepts = |id: &str| validate_request(
+            "power.publishActivity",
+            &json!({"claims":[{"kind":"agent_run","workId":id}]}),
+        ).is_ok();
+        let cases: Vec<(String, bool)> =
+            serde_json::from_str(include_str!("shell_reply/power-work-ids.json")).unwrap();
+        for (id, valid) in cases {
+            assert_eq!(accepts(&id), valid, "{id:?}");
+        }
+        let edge = "🌍".repeat(MAX_WORK_ID / 2) + &"x".repeat(MAX_WORK_ID % 2);
+        assert!(accepts(&edge));
+        assert!(!accepts(&(edge + "x")));
     }
 
     fn status_frame() -> Value {

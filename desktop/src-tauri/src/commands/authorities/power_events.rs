@@ -50,6 +50,7 @@ use std::thread;
 use std::time::Duration;
 
 use serde_json::{json, Value};
+use crate::commands::shell_reply::{Flag, Interruption, PowerEvent, SleepKind};
 
 /// The wall-clock overshoot that counts as a suspend.
 ///
@@ -90,18 +91,18 @@ pub fn sleep_interruption_frame(
     resumed_at_ms: u64,
     active_task_count_at_suspend: usize,
 ) -> Value {
-    json!({
-        "type": "sleepInterruption",
-        "suspendedAtMs": suspended_at_ms,
-        "resumedAtMs": resumed_at_ms,
-        "activeTaskCountAtSuspend": active_task_count_at_suspend,
+    PowerEvent::send(Interruption {
+        kind: SleepKind,
+        suspended_at_ms,
+        resumed_at_ms,
+        active_task_count_at_suspend,
         // The process was not running. A frame claiming otherwise is refused by
         // the reader, which is the guarantee this constant carries.
-        "executedWhileSuspended": false,
+        executed_while_suspended: Flag,
         // Work was in flight and has now been accounted for. With nothing in
         // flight there was nothing to reconcile, and saying otherwise would put
         // an incident in front of a user who did not have one.
-        "reconciled": active_task_count_at_suspend > 0,
+        reconciled: active_task_count_at_suspend > 0,
     })
 }
 

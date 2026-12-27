@@ -1,3 +1,4 @@
+import type { ImportedProjectIdentity } from "../../../lib/generated/contracts/github-import.ts"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import { seedCodevalancheStudioFirstRunComposerDraft } from "./codevalancheStudioFirstRunPromptSeed.ts"
@@ -101,7 +102,7 @@ async function createProject(request: CodevalancheStudioNewHubRequest, ports: Co
       method: "POST", headers: { ...json, "x-codevalanche-desktop-workspace-picker-proof": request.context.pickerProof },
       body: JSON.stringify({ source: request.context.source, destinationParent: request.context.destinationParent,
         startRequestId: request.startRequestId ?? ports.requestId?.() ?? createCodevalancheStudioNewHubRequestId() }),
-    }))
+    })) satisfies ImportedProjectIdentity
     return created
   }
   return await readWorkspace(await ports.fetch(codevalancheRoutePath("/api/codevalanche/workspaces"), {

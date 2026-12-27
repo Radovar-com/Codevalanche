@@ -321,6 +321,23 @@ fn native_authority_still_passes_through_original_conformance_gate() {
     );
 }
 #[test]
+fn the_conformance_gate_keeps_escaping_imports_and_keys_out() {
+    let (_t, ctx, m) = setup();
+    let write = |path: &str, content: String| {
+        let mut mutation = request();
+        mutation.files[0].relative_path = path.into();
+        mutation.files[0].content = Some(content);
+        mutate_with_authority(&ctx, &m, &mutation, &Authority::valid())
+    };
+    let escaped = write("src/main.ts", "import value from '../../outside'".into()).unwrap_err();
+    assert!(escaped.message.contains("Local import escapes the workspace"), "{}", escaped.message);
+    let key = format!("export const key = '{}{}'", "AKIA", "A".repeat(16));
+    let secret = write("src/key.ts", key).unwrap_err();
+    assert!(secret.message.contains("A credential-like value is embedded in source"), "{}", secret.message);
+    assert!(!secret.message.contains("AKIA"));
+    assert!(!ctx.root(&m).unwrap().join("src").exists());
+}
+#[test]
 fn admitted_noop_can_commit_its_serialized_transition_without_fake_file_receipt() {
     let (_t, ctx, m) = setup();
     let root = ctx.root(&m).unwrap();

@@ -1,3 +1,5 @@
+import { isVisualImageId } from "../../../lib/agent/codevalancheVisualAttachments.ts"
+
 /** The animated ASCII canvases (components/ui/ascii-canvas), selectable as conversation backgrounds. */
 export const STUDIO_VISUAL_MOTIONS = ['aurora', 'knot', 'tunnel', 'terrain', 'helix', 'flux'] as const
 export type StudioVisualMotion = typeof STUDIO_VISUAL_MOTIONS[number]
@@ -47,7 +49,7 @@ export function sanitizeStudioAppearance(value: unknown): StudioVisual | null {
   if (item.kind === 'preset' && typeof item.id === 'string' && presetIds.has(item.id)) return { kind: 'preset', id: item.id as StudioCoverPresetId }
   if (item.kind === 'pro-ascii' && typeof item.variant === 'string' && proAsciiIds.has(item.variant)) return { kind: 'pro-ascii', variant: item.variant as StudioProAsciiVariant }
   if (item.kind === 'motion' && typeof item.variant === 'string' && (STUDIO_VISUAL_MOTIONS as readonly string[]).includes(item.variant)) return { kind: 'motion', variant: item.variant as StudioVisualMotion }
-  if (item.kind === 'image' && typeof item.id === 'string' && /^[a-f0-9]{64}$/.test(item.id)) return { kind: 'image', id: item.id }
+  if (item.kind === 'image' && isVisualImageId(item.id)) return { kind: 'image', id: item.id }
   return null
 }
 

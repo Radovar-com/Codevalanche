@@ -16,7 +16,7 @@ export type SidebarSearchPhaseOutcome = {
   failure?: CodevalancheFailureText
 }
 type Outcomes = Record<string, SidebarSearchPhaseOutcome>
-type ReadState<T> = { key: string; data: Record<string, T[]>; outcomes: Outcomes }
+type SearchAnswers<T> = { key: string; data: Record<string, T[]>; outcomes: Outcomes }
 
 function failedOutcome(error: unknown, sentence: string): SidebarSearchPhaseOutcome {
   const status = error && typeof error === "object" && "status" in error ? error.status : undefined
@@ -67,8 +67,8 @@ export function useCodevalancheStudioSidebarSearch(workspaceIds: readonly string
   const query = searchQuery.trim()
   const summaryKey = JSON.stringify([scopeKey, selectedWorkspaceId, searchOpen])
   const bodyKey = JSON.stringify([scopeKey, query, searchOpen])
-  const [summaries, setSummaries] = useState<ReadState<CodevalancheWorkspaceConversationSummary>>({ key: "", data: {}, outcomes: {} })
-  const [bodies, setBodies] = useState<ReadState<CodevalancheWorkspaceConversationSearchHit>>({ key: "", data: {}, outcomes: {} })
+  const [summaries, setSummaries] = useState<SearchAnswers<CodevalancheWorkspaceConversationSummary>>({ key: "", data: {}, outcomes: {} })
+  const [bodies, setBodies] = useState<SearchAnswers<CodevalancheWorkspaceConversationSearchHit>>({ key: "", data: {}, outcomes: {} })
 
   useEffect(() => {
     if (!searchOpen) return

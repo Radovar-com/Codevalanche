@@ -99,19 +99,70 @@
       "modelId": "acp:gemini-4-neon",
       "source": "live-discovery",
       "scope": "connection",
-      "label": "Gemini 4 Neon"
+      "label": "Gemini 4 Neon",
+      "reasoningEfforts": [
+        {
+          "id": "low",
+          "label": "Low"
+        },
+        {
+          "id": "medium",
+          "label": "Medium"
+        },
+        {
+          "id": "high",
+          "label": "High"
+        },
+        {
+          "id": "xhigh",
+          "label": "Extra"
+        }
+      ],
+      "defaultReasoningEffort": "high"
     },
     {
       "modelId": "acp:gemini-4-argon",
       "source": "live-discovery",
       "scope": "connection",
-      "label": "Gemini 4 Argon"
+      "label": "Gemini 4 Argon",
+      "reasoningEfforts": [
+        {
+          "id": "low",
+          "label": "Low"
+        },
+        {
+          "id": "medium",
+          "label": "Medium"
+        },
+        {
+          "id": "high",
+          "label": "High"
+        }
+      ]
     },
     {
       "modelId": "acp:gemini-4-hydrogen",
       "source": "live-discovery",
       "scope": "connection",
-      "label": "Gemini 4 Hydrogen"
+      "label": "Gemini 4 Hydrogen",
+      "reasoningEfforts": [
+        {
+          "id": "low",
+          "label": "Low"
+        },
+        {
+          "id": "medium",
+          "label": "Medium"
+        },
+        {
+          "id": "high",
+          "label": "High"
+        },
+        {
+          "id": "xhigh",
+          "label": "Extra"
+        }
+      ]
     },
     {
       "modelId": "acp:gemini-pro-orchestrator-neon",
@@ -129,19 +180,61 @@
       "modelId": "acp:gemini-3.8-flash",
       "source": "live-discovery",
       "scope": "connection",
-      "label": "Gemini 3.8 Flash"
+      "label": "Gemini 3.8 Flash",
+      "reasoningEfforts": [
+        {
+          "id": "low",
+          "label": "Low"
+        },
+        {
+          "id": "medium",
+          "label": "Medium"
+        },
+        {
+          "id": "high",
+          "label": "High"
+        }
+      ]
     },
     {
       "modelId": "acp:claude-opus-5-5",
       "source": "live-discovery",
       "scope": "connection",
-      "label": "Claude Opus 5.5"
+      "label": "Claude Opus 5.5",
+      "reasoningEfforts": [
+        {
+          "id": "low",
+          "label": "Low"
+        },
+        {
+          "id": "medium",
+          "label": "Medium"
+        },
+        {
+          "id": "high",
+          "label": "High"
+        }
+      ]
     },
     {
       "modelId": "acp:claude-sonnet-5-5",
       "source": "live-discovery",
       "scope": "connection",
-      "label": "Claude Sonnet 5.5"
+      "label": "Claude Sonnet 5.5",
+      "reasoningEfforts": [
+        {
+          "id": "low",
+          "label": "Low"
+        },
+        {
+          "id": "medium",
+          "label": "Medium"
+        },
+        {
+          "id": "high",
+          "label": "High"
+        }
+      ]
     },
     {
       "modelId": "acp:gpt-oss-120b-medium",

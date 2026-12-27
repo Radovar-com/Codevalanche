@@ -1,6 +1,7 @@
 mod common;
 use common::*;
 use creator_native_updates::{HttpRequest, HttpResponse, HttpTransport, NativeUpdateService};
+use serde_json::json;
 use std::{
     fs,
     io::{self, Cursor, Read},
@@ -353,4 +354,34 @@ fn a_cancelled_version_stays_cancelled_until_the_person_asks_or_a_newer_one_appe
     assert_eq!(service.snapshot()["status"], "ready_to_install");
     drop(service);
     assert!(restarted(&doc).snapshot().get("downloadCancelled").is_none());
+}
+
+/// L43: the automatic download had decided to go on before the person pressed Pause or Cancel, and asked after it.
+#[test]
+fn an_automatic_download_decided_before_a_pause_or_a_cancel_does_not_undo_it() {
+    for (cancelled, status) in [(false, "paused"), (true, "available")] {
+        let root = Root::new();
+        let (service, entered, release) = gated(&root);
+        assert!(service.check().ok);
+        let automatic = json!({"action":"download","automatic":true});
+        assert_eq!(service.handle_download("POST", &automatic).0, 202, "nobody stopped it");
+        entered.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(service.pause().ok);
+        release.send(()).unwrap();
+        service.settle();
+        if cancelled {
+            assert!(service.cancel().ok);
+        }
+        assert_eq!(service.snapshot()["status"], status);
+
+        let (code, late) = service.handle_download("POST", &automatic);
+        assert_eq!((code, &late["error"]), (409, &json!("no_update_candidate")), "{status}");
+        service.settle();
+        assert_eq!(service.snapshot()["status"], status);
+
+        // The person's own click still starts it.
+        assert_eq!(service.handle_download("POST", &json!({"action":"download"})).0, 202, "{status}");
+        service.settle();
+        assert_eq!(service.snapshot()["status"], "ready_to_install", "{status}");
+    }
 }

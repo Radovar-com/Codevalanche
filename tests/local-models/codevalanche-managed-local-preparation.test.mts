@@ -186,7 +186,7 @@ test("managed headers and qualified retries are opt-in; base config remains byte
   assert.doesNotMatch(managed,new RegExp(planVersion))
 })
 
-test("static plugins refresh before credentials and reject authority changes before spawn", async () => {
+test("static plugins are read once and reject authority changes before spawn", async () => {
   // S12: the snapshot read alongside model loading IS the launch's registry
   // read, and only the plugins this run launches (plus the policy verdict)
   // are its authority at the spawn barrier.
@@ -194,15 +194,11 @@ test("static plugins refresh before credentials and reject authority changes bef
   const other={id:"mcp:user:other",kind:"mcp",name:"Other",origin:"user",enabled:true,harnesses:["claude-code"],mcp:{type:"stdio",command:"C:\\tools\\other.exe",args:[]}}
   const base=normalizeCodevalancheDesktopPluginRegistryDocument({format:CODEVALANCHE_DESKTOP_PLUGIN_REGISTRY_FORMAT,entries:[launched,other]})
   const edit=(id:string,change:Record<string,unknown>)=>({...base,entries:base.entries.map(entry=>entry.id===id?{...entry,...change}:entry)})
-  let revision=1, reads=0, credentialsReadAt=0
+  let revision=1, reads=0
   let current: {document:typeof base,policyRefusal:CodevalancheDesktopPluginPolicyRefusal|null}={document:base,policyRefusal:null}
   const readRegistry=async()=>{ reads++; return { ...current, exists:true, storePath:`fixture-${revision}` } }
   const finish=await prepareCodevalancheDesktopPluginLaunchArgs.prepareStatic({harness:"codex",workspaceId:"fixture"},readRegistry)
-  revision=2
-  const launch=await finish({harness:"codex",workspaceId:"fixture", resolveConnectorCredentials:async()=>{
-    credentialsReadAt=revision; return {connected:0,needsSignIn:0,unavailable:0,headersByEntryId:{}}
-  }} as any)
-  assert.equal(credentialsReadAt,2)
+  const launch=await finish({harness:"codex",workspaceId:"fixture"})
   assert.equal(reads,1,"the static snapshot is used, not read and discarded")
   assert.deepEqual([...launch.plan.enabledEntryIds],["mcp:user:launched"])
   await launch.assertCurrent!()

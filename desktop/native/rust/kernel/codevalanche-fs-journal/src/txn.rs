@@ -741,6 +741,11 @@ impl Transaction {
                 return Err(error);
             }
 
+            if let Err(error) = refuse_later_edits(&self.context.limits, &self.plan.ops, &self.prepared, index) {
+                self.refuse(index, &error);
+                return Err(error);
+            }
+
             // Recorded before the mutation, not after: an operation that fails
             // halfway through has still changed something, and rollback has to
             // reach it.
@@ -876,7 +881,7 @@ impl Transaction {
         }
 
         for target in prepared.undo.iter().rev() {
-            if renamed_back == Some(&target.absolute) {
+            if renamed_back == Some(&target.absolute) || holds_other_files(&self.plan.ops[index], target) {
                 continue;
             }
             if let Err(error) = restore(&self.blobs, &self.context.limits, target) {

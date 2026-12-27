@@ -1,0 +1,1968 @@
+{
+  "CreatedProject": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "workspace"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "workspace": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "fidelityMode": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "gitInitialized": {
+            "type": "boolean"
+          },
+          "gitManagement": {
+            "type": "string"
+          },
+          "latestCommitSha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projectContextId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rootDir": {
+            "type": "string"
+          },
+          "reservedRole": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coordinatorSummary": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "folderProblem": {
+            "type": "string"
+          },
+          "projectsArchived": {
+            "type": "boolean"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "startRequestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lifecycle": {
+            "type": "string"
+          }
+        }
+      },
+      "existing": {
+        "type": "boolean"
+      }
+    }
+  },
+  "UpdatedProject": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "workspace",
+      "studioModelPreference",
+      "result"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "workspace": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "fidelityMode": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "gitInitialized": {
+            "type": "boolean"
+          },
+          "gitManagement": {
+            "type": "string"
+          },
+          "latestCommitSha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projectContextId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rootDir": {
+            "type": "string"
+          },
+          "reservedRole": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coordinatorSummary": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "folderProblem": {
+            "type": "string"
+          },
+          "projectsArchived": {
+            "type": "boolean"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "startRequestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lifecycle": {
+            "type": "string"
+          }
+        }
+      },
+      "studioModelPreference": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "modelId",
+              "reasoningEffort"
+            ],
+            "properties": {
+              "modelId": {
+                "type": "string"
+              },
+              "reasoningEffort": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workspace",
+          "studioModelPreference"
+        ],
+        "properties": {
+          "workspace": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "tenantId": {
+                "type": "string"
+              },
+              "ownerId": {
+                "type": "string"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "slug": {
+                "type": "string"
+              },
+              "templateId": {
+                "type": "string"
+              },
+              "fidelityMode": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              },
+              "gitInitialized": {
+                "type": "boolean"
+              },
+              "gitManagement": {
+                "type": "string"
+              },
+              "latestCommitSha": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "projectContextId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rootDir": {
+                "type": "string"
+              },
+              "reservedRole": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "coordinatorSummary": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "folderProblem": {
+                "type": "string"
+              },
+              "projectsArchived": {
+                "type": "boolean"
+              },
+              "brief": {
+                "type": "string"
+              },
+              "startRequestId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lifecycle": {
+                "type": "string"
+              }
+            }
+          },
+          "studioModelPreference": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": true,
+                "required": [
+                  "modelId",
+                  "reasoningEffort"
+                ],
+                "properties": {
+                  "modelId": {
+                    "type": "string"
+                  },
+                  "reasoningEffort": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conversationListStorageStamp": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "RemovedProject": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "result"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "workspaceId",
+          "kind",
+          "codeFolder",
+          "deleted",
+          "kept",
+          "warnings",
+          "alreadyDeleted"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "codeFolder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alreadyDeleted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "Pending": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "result"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "workspaceId",
+          "pending"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "pending": {
+            "const": true
+          }
+        }
+      }
+    }
+  },
+  "WorkspaceDetail": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "workspace",
+      "tree",
+      "treeTruncated",
+      "studioModelPreference"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "workspace": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "fidelityMode": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "gitInitialized": {
+            "type": "boolean"
+          },
+          "gitManagement": {
+            "type": "string"
+          },
+          "latestCommitSha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projectContextId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rootDir": {
+            "type": "string"
+          },
+          "reservedRole": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coordinatorSummary": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "folderProblem": {
+            "type": "string"
+          },
+          "projectsArchived": {
+            "type": "boolean"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "startRequestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lifecycle": {
+            "type": "string"
+          }
+        }
+      },
+      "tree": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "name",
+            "kind"
+          ],
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "file",
+                "directory"
+              ]
+            },
+            "ignored": {
+              "type": "boolean"
+            },
+            "children": {
+              "type": "array",
+              "items": {}
+            },
+            "size": {
+              "type": "integer"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "treeTruncated": {
+        "type": "boolean"
+      },
+      "studioModelPreference": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "modelId",
+              "reasoningEffort"
+            ],
+            "properties": {
+              "modelId": {
+                "type": "string"
+              },
+              "reasoningEffort": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "conversationListStorageStamp": {
+        "type": "string"
+      }
+    }
+  },
+  "RecoveryRead": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "configured",
+      "load",
+      "plan",
+      "resume"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "configured": {
+        "const": true
+      },
+      "load": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "snapshot": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "degraded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          },
+          "previousReason": {
+            "type": "string"
+          }
+        }
+      },
+      "plan": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "run"
+        ],
+        "properties": {
+          "run": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "runId",
+              "disposition",
+              "availableActions"
+            ],
+            "properties": {
+              "runId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "disposition": {
+                "type": "string"
+              },
+              "availableActions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "conversationId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "liveness": {
+                "type": "string"
+              },
+              "finished": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "toolCallId",
+                    "capabilityId",
+                    "providerId",
+                    "startedAt",
+                    "errorCode"
+                  ],
+                  "properties": {
+                    "toolCallId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "capabilityId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "providerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "startedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "errorCode": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "failed": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "toolCallId",
+                    "capabilityId",
+                    "providerId",
+                    "startedAt",
+                    "errorCode"
+                  ],
+                  "properties": {
+                    "toolCallId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "capabilityId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "providerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "startedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "errorCode": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "inFlight": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "toolCallId",
+                    "capabilityId",
+                    "providerId",
+                    "startedAt",
+                    "errorCode"
+                  ],
+                  "properties": {
+                    "toolCallId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "capabilityId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "providerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "startedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "errorCode": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "unverified": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "required": [
+                    "toolCallId",
+                    "capabilityId",
+                    "providerId",
+                    "startedAt",
+                    "errorCode"
+                  ],
+                  "properties": {
+                    "toolCallId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "capabilityId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "providerId": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "startedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "errorCode": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "changedFiles": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "hasReviewableChanges": {
+                "type": "boolean"
+              }
+            }
+          },
+          "session": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "runPointerMatchesReport": {
+            "type": "boolean"
+          },
+          "availableActions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "resume": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "execute",
+          "skip",
+          "requiresDecision"
+        ],
+        "properties": {
+          "execute": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": [
+                "toolCallId",
+                "capabilityId",
+                "providerId",
+                "startedAt",
+                "errorCode"
+              ],
+              "properties": {
+                "toolCallId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "capabilityId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "providerId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "startedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "errorCode": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "skip": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": [
+                "toolCallId",
+                "reason"
+              ],
+              "properties": {
+                "toolCallId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "requiresDecision": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": [
+                "toolCallId",
+                "capabilityId",
+                "providerId",
+                "startedAt",
+                "errorCode"
+              ],
+              "properties": {
+                "toolCallId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "capabilityId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "providerId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "startedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "errorCode": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "SnapshotSaved": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "state",
+      "revision",
+      "savedAt"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "state": {
+        "type": "string"
+      },
+      "revision": {
+        "type": "integer"
+      },
+      "savedAt": {
+        "type": "string"
+      }
+    }
+  },
+  "SnapshotHeld": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "state",
+      "stored"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "state": {
+        "type": "string"
+      },
+      "stored": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "earlierRun": {
+        "type": "boolean"
+      }
+    }
+  },
+  "SnapshotError": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "error"
+    ],
+    "properties": {
+      "ok": {
+        "const": false
+      },
+      "error": {
+        "type": "string"
+      }
+    }
+  },
+  "ResumeDone": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "state",
+      "result"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "state": {
+        "type": "string"
+      },
+      "result": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": true
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  },
+  "ResumeUncertain": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "state",
+      "claimedAt"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "state": {
+        "type": "string"
+      },
+      "claimedAt": {
+        "type": "string"
+      }
+    }
+  },
+  "RecoveryEnded": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "outcome",
+      "inventoryScope",
+      "inventoryUnavailableReason"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "outcome": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "inventoryScope": {
+        "anyOf": [
+          {
+            "type": "string",
+            "enum": [
+              "worker_and_descendants",
+              "worker_lease_only",
+              "none"
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "inventoryUnavailableReason": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  },
+  "directory": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "workspaces"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "workspaces": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tenantId": {
+              "type": "string"
+            },
+            "ownerId": {
+              "type": "string"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "slug": {
+              "type": "string"
+            },
+            "templateId": {
+              "type": "string"
+            },
+            "fidelityMode": {
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            },
+            "gitInitialized": {
+              "type": "boolean"
+            },
+            "gitManagement": {
+              "type": "string"
+            },
+            "latestCommitSha": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "projectContextId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rootDir": {
+              "type": "string"
+            },
+            "reservedRole": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "coordinatorSummary": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "folderProblem": {
+              "type": "string"
+            },
+            "projectsArchived": {
+              "type": "boolean"
+            },
+            "brief": {
+              "type": "string"
+            },
+            "startRequestId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lifecycle": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "unavailableWorkspaces": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tenantId": {
+              "type": "string"
+            },
+            "ownerId": {
+              "type": "string"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "slug": {
+              "type": "string"
+            },
+            "templateId": {
+              "type": "string"
+            },
+            "fidelityMode": {
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            },
+            "gitInitialized": {
+              "type": "boolean"
+            },
+            "gitManagement": {
+              "type": "string"
+            },
+            "latestCommitSha": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "projectContextId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rootDir": {
+              "type": "string"
+            },
+            "reservedRole": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "coordinatorSummary": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "folderProblem": {
+              "type": "string"
+            },
+            "projectsArchived": {
+              "type": "boolean"
+            },
+            "brief": {
+              "type": "string"
+            },
+            "startRequestId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lifecycle": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "selection": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "workspace",
+      "studioModelPreference"
+    ],
+    "properties": {
+      "workspace": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "fidelityMode": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "gitInitialized": {
+            "type": "boolean"
+          },
+          "gitManagement": {
+            "type": "string"
+          },
+          "latestCommitSha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projectContextId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rootDir": {
+            "type": "string"
+          },
+          "reservedRole": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coordinatorSummary": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "folderProblem": {
+            "type": "string"
+          },
+          "projectsArchived": {
+            "type": "boolean"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "startRequestId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lifecycle": {
+            "type": "string"
+          }
+        }
+      },
+      "studioModelPreference": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "modelId",
+              "reasoningEffort"
+            ],
+            "properties": {
+              "modelId": {
+                "type": "string"
+              },
+              "reasoningEffort": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "conversationListStorageStamp": {
+        "type": "string"
+      }
+    }
+  },
+  "start": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ok",
+      "startRequestId",
+      "status",
+      "workspace"
+    ],
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "startRequestId": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "workspace": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "tenantId": {
+                "type": "string"
+              },
+              "ownerId": {
+                "type": "string"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "slug": {
+                "type": "string"
+              },
+              "templateId": {
+                "type": "string"
+              },
+              "fidelityMode": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              },
+              "gitInitialized": {
+                "type": "boolean"
+              },
+              "gitManagement": {
+                "type": "string"
+              },
+              "latestCommitSha": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "projectContextId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rootDir": {
+                "type": "string"
+              },
+              "reservedRole": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "coordinatorSummary": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "folderProblem": {
+                "type": "string"
+              },
+              "projectsArchived": {
+                "type": "boolean"
+              },
+              "brief": {
+                "type": "string"
+              },
+              "startRequestId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lifecycle": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  }
+}

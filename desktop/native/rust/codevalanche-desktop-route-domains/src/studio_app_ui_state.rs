@@ -3,6 +3,9 @@
 pub mod js_json;
 mod model_choice;
 mod read_cache;
+#[path = "studio_app_ui_reply.rs"]
+mod reply;
+use reply::{error, ok, validation_error};
 mod storage;
 mod write_order;
 
@@ -16,11 +19,16 @@ use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 use storage::*;
 
+const INVALID_UPDATE: &str = "Invalid Studio UI state update.";
+
 const FILE_NAME: &str = "studio-ui-state.json";
 const PRIVATE_DIRECTORY: &str = ".creator-private";
 const RELATIVE_FILE: &str = ".creator-private/studio-ui-state.json";
 const MAX_DOCUMENT_BYTES: u64 = 4 * 1024 * 1024;
 const SCHEMA_TYPE_ERROR: &str = "Cannot convert object to primitive value";
+const COLLAPSED_IDS: usize = 2000;
+const SIDEBAR_UNITS: usize = 200000;
+const PREFERENCE_UNITS: usize = 32000;
 const PATCH_FIELDS: [&str; 6] = [
     "lastModelPreference",
     model_choice::FIELD,
@@ -254,22 +262,11 @@ fn set(value: &mut J, key: &str, next: J) {
     }
 }
 fn response(status: u16, no_store: bool, body: J) -> Value {
+    #[cfg(test)]
+    let status = reply::probe::status(status);
     let body_json = js_json::stringify(&body, false);
     js_json::discard(body);
     json!({"status":status,"noStore":no_store,"bodyJson":body_json})
-}
-fn ok(document: J) -> J {
-    object(vec![("ok", J::Bool(true)), ("studioUiState", document)])
-}
-fn error(message: &str) -> J {
-    object(vec![("ok", J::Bool(false)), ("error", string(message))])
-}
-fn validation_error(issues: Vec<J>) -> J {
-    object(vec![
-        ("ok", J::Bool(false)),
-        ("error", string("Invalid Studio UI state update.")),
-        ("issues", J::Array(issues.into_iter().take(20).collect())),
-    ])
 }
 fn issue(code: &str, path: Vec<J>, message: &str) -> J {
     issue_units(code, path, units(message))
@@ -280,26 +277,18 @@ fn issue_units(code: &str, path: Vec<J>, mut message: JsString) -> J {
         message.truncate(200);
         message.push(0x2026);
     }
-    object(vec![
-        ("code", string(code)),
-        (
-            "path",
-            J::Array(
-                path.into_iter()
-                    .take(10)
-                    .map(|segment| match segment {
-                        J::String(mut text) if text.len() > 100 => {
-                            text.truncate(100);
-                            text.push(0x2026);
-                            J::String(text)
-                        }
-                        other => other,
-                    })
-                    .collect(),
-            ),
-        ),
-        ("message", J::String(message)),
-    ])
+    let path = path.into_iter()
+        .take(10)
+        .map(|segment| match segment {
+            J::String(mut text) if text.len() > 100 => {
+                text.truncate(100);
+                text.push(0x2026);
+                J::String(text)
+            }
+            other => other,
+        })
+        .collect();
+    reply::issue(code, path, message)
 }
 fn invalid_type(expected: &str, value: Option<&J>, path: Vec<J>) -> J {
     let received = match value {
@@ -558,13 +547,13 @@ impl Validation {
         let J::Array(values) = value else {
             self.issues
                 .push(invalid_type("array", Some(value), path.to_vec()));
-            self.length_checks(value, path, 0, 2000);
+            self.length_checks(value, path, 0, COLLAPSED_IDS);
             return None;
         };
         // The installed Zod array cap refuses the raw oversized container
         // before parsing any element, so no element issue may precede it.
-        if values.len() > 2000 {
-            self.length_checks(value, path, 0, 2000);
+        if values.len() > COLLAPSED_IDS {
+            self.length_checks(value, path, 0, COLLAPSED_IDS);
             return None;
         }
         let values = values
@@ -600,7 +589,7 @@ impl Validation {
                 if matches!(value, J::Null) {
                     Some(J::Null)
                 } else {
-                    self.string(Some(value), &path, false, 0, 200000)
+                    self.string(Some(value), &path, false, 0, SIDEBAR_UNITS)
                 }
             }
             "rendererPreferences" => {
@@ -624,7 +613,7 @@ impl Validation {
                             &extended(&path, J::String(key.clone())),
                             false,
                             0,
-                            32000,
+                            PREFERENCE_UNITS,
                         )
                     };
                     if let Some(value) = next {
@@ -782,7 +771,7 @@ fn merge_preferences(existing: &J, patch: &J) -> J {
     let mut panes = next.iter().filter(|(key, _)| pane_key(key)).count();
     for (key, value) in patch {
         let J::String(text) = value else { continue };
-        if text.len() > 32000 || !renderer_key(key) {
+        if text.len() > PREFERENCE_UNITS || !renderer_key(key) {
             continue;
         }
         if let Some(&index) = positions.get(key) {
@@ -846,7 +835,7 @@ fn normalize(raw: &J) -> Result<Option<J>, String> {
                         .iter()
                         .filter(|(key, value)| {
                             renderer_key(key)
-                                && matches!(value,J::String(text) if text.len()<=32000)
+                                && matches!(value,J::String(text) if text.len()<=PREFERENCE_UNITS)
                         })
                         .cloned()
                         .collect(),

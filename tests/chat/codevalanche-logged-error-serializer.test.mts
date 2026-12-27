@@ -17,12 +17,11 @@ import { pathToFileURL } from "node:url"
  */
 
 const loggerUrl = pathToFileURL(path.resolve("lib/observability/logger.ts")).href
-const transcriptUrl = pathToFileURL(path.resolve("app/api/codevalanche-desktop/agent/_runtimeTranscript.ts")).href
 
-async function logLines(script: string, extraArgs: readonly string[] = []) {
+async function logLines(script: string) {
   const userData = await fs.mkdtemp(path.join(os.tmpdir(), "codevalanche-logged-error-"))
   try {
-    const result = spawnSync(process.execPath, ["--experimental-strip-types", ...extraArgs, "--input-type=module", "--eval", [
+    const result = spawnSync(process.execPath, ["--experimental-strip-types", "--input-type=module", "--eval", [
       `process.env.CODEVALANCHE_DESKTOP_USER_DATA_DIR = ${JSON.stringify(userData)};`,
       'process.env.CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH = "C:/Codevalanche/resources"; process.env.CODEVALANCHE_LOG_LEVEL = "info";',
       `const { createLogger, flushObservabilityLogs } = await import(${JSON.stringify(loggerUrl)}); const logger = createLogger("serializer.probe");`,
@@ -83,16 +82,4 @@ test("the redaction rules still apply to a serialized error's fields", async () 
   assert.equal(lines.find((line) => line.msg === "plain secret")!.error.token, "[redacted]")
   assert.equal(lines.find((line) => line.msg === "error secret")!.error.apiKey, "[redacted]")
   assert.doesNotMatch(text, /plain-object-secret-sentinel|error-secret-sentinel/)
-})
-
-test("a transcript persistence failure is logged with the error's own code and stack, not a flattened copy", async () => {
-  const { lines } = await logLines([
-    `const { logCodevalancheDesktopAgentConversationPersistenceFailure } = await import(${JSON.stringify(transcriptUrl)});`,
-    'logCodevalancheDesktopAgentConversationPersistenceFailure({ runId: "run_probe", workspaceRoot: null, conversationId: "mobile_probe",',
-    '  error: Object.assign(new Error("Conversation not found."), { code: "conversation_not_found" }) });',
-  ].join(" "), ["--experimental-specifier-resolution=node", "--import", "./scripts/prepare-contained-fs-test-probe.mjs"])
-  const line = lines.find((entry) => entry.msg === "codevalanche_desktop_agent_conversation_messages_persist_failed")!
-  assert.equal(line.error.message, "Conversation not found.")
-  assert.equal(line.error.code, "conversation_not_found")
-  assert.match(line.error.stack, /^Error: Conversation not found\./)
 })

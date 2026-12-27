@@ -2,8 +2,20 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { createHookHost, deferred, loadWholeModule } from "../_helpers/repair-r13/searchReplaceHookHarness.mts"
 
-const match = (id: string) => ({ matchId: id, matchText: "foo", startOffset: 0, endOffset: 3, byteStart: 0, byteEnd: 3 })
-const report = { files: ["a.txt", "b.txt"].map(path => ({ path, contentSha256: path, matches: [match(path)] })), matchCount: 2, fileCount: 2, skippedFiles: [], truncated: false }
+import { preview, applied } from "../_helpers/searchReplacementPlan.mts"
+
+const report = {
+  workspaceId: "w", query: "foo", caseSensitive: false, wholeWord: false, includePatterns: [], excludePatterns: [],
+  files: ["a.txt", "b.txt"].map(path => ({
+    path, contentSha256: "a".repeat(64), sizeBytes: 3, matchCount: 1, truncated: false,
+    matches: [{
+      matchId: path + ":0", matchText: "foo", startOffset: 0, endOffset: 3, byteStart: 0, byteEnd: 3,
+      lineNumber: 1, columnNumber: 1, linePreview: "foo", previewMatchStart: 0, previewMatchEnd: 3,
+    }],
+  })),
+  matchCount: 2, fileCount: 2, scannedFileCount: 2, skippedFiles: [], truncated: false, truncationReason: null,
+  generatedAt: "2000-01-01T00:00:00Z",
+}
 
 /** The panel's controller over an engine whose previews and replacements are answered by the test. */
 function panel() {
@@ -50,10 +62,10 @@ test("a preview retired by an edit in one of its files gives the panel back, and
     void now().onPreviewReplacement()
     assert.deepEqual(waiting[1].selections.map(selection => selection.path), ["a.txt"])
     assert.equal(now().state.status, "planning")
-    await waiting[0].answer(late === "answer" ? { plan: { planSha256: "old" } } : { error: "old" }, late === "answer")
+    await waiting[0].answer(late === "answer" ? { plan: preview(undefined, "d") } : { error: "old" }, late === "answer")
     assert.deepEqual([now().state.status, now().state.plan, now().state.error], ["planning", null, null], "the newer preview still waits for its own answer")
-    await waiting[1].answer({ plan: { planSha256: "new" } })
-    assert.deepEqual([now().state.status, now().state.plan.planSha256], ["preview", "new"])
+    await waiting[1].answer({ plan: preview(["a.txt"], "e") })
+    assert.deepEqual([now().state.status, now().state.plan.planSha256], ["preview", "e".repeat(64)])
 
     assert.deepEqual([edit().state.status, now().state.plan], ["results", null], "a shown preview goes with the files it named")
   }
@@ -64,7 +76,7 @@ test("an edit in a file without results keeps the preview", async () => {
   await found()
   void now().onPreviewReplacement()
   assert.equal(edit("notes.md").state.status, "planning")
-  await waiting[0].answer({ plan: { planSha256: "p" } })
+  await waiting[0].answer({ plan: preview() })
   assert.equal(now().state.status, "preview")
 })
 
@@ -73,9 +85,24 @@ test("an edit while the replacement is applied leaves its answer to the engine",
   await found()
   void now().onPreviewReplacement()
   now()
-  await waiting[0].answer({ plan: { planSha256: "p" } })
+  await waiting[0].answer({ plan: preview() })
   void now().onApplyReplacement()
   assert.equal(edit("b.txt").state.status, "applying")
-  await waiting[1].answer({ result: { runId: "r", undoSnapshotId: "u", changedPaths: ["a.txt"], plan: { fileCount: 1, matchCount: 1 } } })
+  await waiting[1].answer({ result: applied })
   assert.equal(now().state.status, "applied")
+})
+
+test("a replacement preview belongs to exactly the selected files and text", async () => {
+  for (const change of [
+    { workspaceId: "other" }, { query: "bar" }, { replacement: "else" },
+    { fileCount: 1 }, { matchCount: 4 }, { selectedCount: 1 }, { totalByteDelta: 0 },
+    { planSha256: "short" }, { files: null }, preview(["a.txt", "a.txt"]), preview(["a.txt", "x.txt"]),
+  ]) {
+    const { waiting, now, found } = panel()
+    await found()
+    void now().onPreviewReplacement()
+    await waiting[0].answer({ plan: { ...preview(), ...change } })
+    assert.equal(now().state.plan, null)
+    assert.ok(now().state.error)
+  }
 })

@@ -41,6 +41,8 @@
  * a repeat inside one window is still silent.
  */
 
+import { readCodevalancheLimitsUsageAnswer } from "../../../../lib/desktop/limits/index.ts"
+import type { UsageFields, UsageRow } from "../../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 import { classifyCodevalancheModelSelection } from "../../../../lib/ai/codevalancheProviderContracts.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import type { ApplicationErrorInfo } from "../../../../lib/errors/applicationError.ts"
@@ -261,8 +263,8 @@ export async function readCodevalancheDesktopUsageProviders(input: {
   try {
     const response = await (fetchImpl ?? readCodevalancheDesktopUsageRoute)(codevalancheRoutePath("/api/codevalanche-desktop/usage"), { signal })
     if (!response.ok || signal?.aborted) return null
-    const body = await response.json() as { providers?: Record<string, unknown> } | null
-    return body && !signal?.aborted ? body.providers ?? {} : null
+    const answer = readCodevalancheLimitsUsageAnswer(await response.json())
+    return answer && !signal?.aborted ? answer.providers ?? {} : null
   } catch {
     return null
   }
@@ -325,7 +327,7 @@ export function parseCodevalancheDesktopRateLimitSignalEntry(
   value: unknown,
 ): CodevalancheDesktopRateLimitSignal | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null
-  const record = value as Record<string, unknown>
+  const record: UsageFields<UsageRow> = value
   const rawStatus = record.fiveHourStatus
   const resetsAt = record.fiveHourResetsAt
   const rateLimitType = record.rateLimitType

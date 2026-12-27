@@ -10,8 +10,8 @@
  *
  * KEYS ARE STABLE, VALUES ARE NOT. A key is an identifier the code holds
  * forever; the English text behind it may be rewritten. That is why the code
- * never keys off the English sentence, and why `codevalancheLocaleKeys.ts` — not
- * `en.ts` — is the inventory every bundle is checked against.
+ * never keys off the English sentence, and why `codevalancheEnglishTexts.ts`, not
+ * any translation, is the inventory every language is checked against.
  */
 
 /**

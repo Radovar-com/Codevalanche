@@ -38,6 +38,22 @@ impl AtomicWrite {
             }
         }
     }
+    /// Publish only where nothing holds the name: whoever saved there since the replay removed it
+    /// keeps that file. The stage needs a retained parent.
+    pub(crate) fn commit_new(mut self, filesystem: &crate::capability::WorkspaceFs) -> FsResult<()> {
+        self.finish(|writer| {
+            let parent = writer.authority.as_ref()
+                .ok_or_else(|| FsError::transaction_state("replay needs a retained directory"))?;
+            publish_new(filesystem, parent, &writer.temp, &writer.target).map_err(|error| {
+                if error.kind() == std::io::ErrorKind::AlreadyExists {
+                    FsError::stale_baseline(&writer.target, "file appeared during restore")
+                } else {
+                    crate::capability::io_error(error, &writer.target)
+                }
+            })
+        })
+    }
+
     /// Open a staging file for an application-owned record that refuses a read-only target.
     pub fn begin_writable(target: &Path, options: &AtomicWriteOptions, limits: &FsLimits) -> FsResult<Self> {
         refuse_read_only(target)?;
@@ -432,6 +448,65 @@ fn os_rename(temp: &Path, target: &Path) -> std::io::Result<()> {
     return fs::rename(temp, target);
 }
 
+#[cfg(windows)]
+fn publish_new(filesystem: &crate::capability::WorkspaceFs, _: &cap_std::fs::Dir, temp: &Path, target: &Path) -> std::io::Result<()> {
+    // The move goes by path: every folder above it stays the one that was checked.
+    let _pins = filesystem.pin_replay_parent(target).map_err(std::io::Error::other)?;
+    super::AtomicWrite::wait_out_busy(|| {
+        let moved = move_entry_no_replace(temp, target);
+        // A name that is taken is an answer, whatever error the disk gave.
+        match moved {
+            Err(_) if fs::symlink_metadata(target).is_ok() => Err(std::io::ErrorKind::AlreadyExists.into()),
+            other => other,
+        }
+    })
+}
+
+#[cfg(not(windows))]
+fn publish_new(_: &crate::capability::WorkspaceFs, parent: &cap_std::fs::Dir, temp: &Path, target: &Path) -> std::io::Result<()> {
+    use std::io::ErrorKind;
+    let (Some(stage), Some(leaf)) = (temp.file_name(), target.file_name()) else {
+        return Err(ErrorKind::InvalidInput.into());
+    };
+    #[cfg(target_os = "linux")]
+    match rustix::fs::renameat_with(parent, stage, parent, leaf, rustix::fs::RenameFlags::NOREPLACE) {
+        Ok(()) => return Ok(()),
+        Err(rustix::io::Errno::EXIST) => return Err(ErrorKind::AlreadyExists.into()),
+        // Not every disk has it.
+        Err(_) => {}
+    }
+    match parent.hard_link(stage, parent, leaf) {
+        Ok(()) => return parent.remove_file(stage),
+        Err(error) if error.kind() == ErrorKind::AlreadyExists => return Err(error),
+        Err(_) => {}
+    }
+    // A disk with neither: look, then rename. Refusing here would leave the file missing.
+    match parent.symlink_metadata(leaf) {
+        Ok(_) => Err(ErrorKind::AlreadyExists.into()),
+        Err(error) if error.kind() == ErrorKind::NotFound => parent.rename(stage, parent, leaf),
+        Err(error) => Err(error),
+    }
+}
+
+#[cfg(windows)]
+impl super::AtomicWrite {
+    /// Repeats `act` while another program holds the file for a moment, as `os_rename` does.
+    pub(crate) fn wait_out_busy<T>(mut act: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+        let started = std::time::Instant::now();
+        let mut pause = std::time::Duration::from_millis(1);
+        loop {
+            match act() {
+                // 5 = access denied, 32 = sharing violation.
+                Err(error) if matches!(error.raw_os_error(), Some(5) | Some(32)) && started.elapsed() < RENAME_BUSY_BUDGET => {
+                    std::thread::sleep(pause);
+                    pause = (pause * 2).min(std::time::Duration::from_millis(50));
+                }
+                other => return other,
+            }
+        }
+    }
+}
+
 /// How long a replace waits out another writer holding the same target.
 #[cfg(windows)]
 const RENAME_BUSY_BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
@@ -667,6 +742,19 @@ pub fn replace_entry(from: &Path, to: &Path) -> std::io::Result<()> {
 /// install that must never overwrite a concurrent winner. Write-through on Windows.
 pub fn move_entry_no_replace(from: &Path, to: &Path) -> std::io::Result<()> {
     codevalanche_process_birth::move_no_replace_write_through(from, to)
+}
+
+/// Publishes a staged file under a name nobody holds yet; it never has two names on a disk
+/// that can move without replacing. Elsewhere the link refuses a taken name just the same,
+/// and the staged name goes at once: a file with two names is refused by its readers.
+pub fn publish_staged_no_replace(staged: &Path, to: &Path) -> std::io::Result<()> {
+    match move_entry_no_replace(staged, to) {
+        Err(error) if matches!(error.kind(), std::io::ErrorKind::InvalidInput | std::io::ErrorKind::Unsupported) => {
+            link_new(staged, to)?;
+            fs::remove_file(staged)
+        }
+        moved => moved,
+    }
 }
 
 /// Publish a document without truncating the user's last complete version.

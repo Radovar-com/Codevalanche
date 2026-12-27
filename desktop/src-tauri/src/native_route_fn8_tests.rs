@@ -82,3 +82,27 @@ fn native_boot_timeline_preserves_its_interactive_contract_and_get_owner() {
         assert_eq!(response.headers, vec![("content-type".into(), "application/json".into())]);
     }
 }
+
+#[test]
+fn information_boot_post() {
+    let mut total = 0;
+    for (seen, outcome) in [(false, "marked"), (true, "already-marked")] {
+        let emit = || {
+            let handler = BootTimeline::with_latch(Arc::new(Reader), Arc::new(AtomicBool::new(seen)));
+            let reply = call(&handler, Method::POST);
+            assert_eq!(reply.headers, vec![("content-type".to_owned(), "application/json".to_owned())]);
+            (reply.status, serde_json::from_slice::<Value>(&reply.body).unwrap())
+        };
+        assert_eq!(emit().1["outcome"], outcome);
+        total += wire::verify_message("signal", 200, Signal::schema(), 2, emit);
+    }
+    assert_eq!(total, 14);
+    let handler = BootTimeline::with_latch(Arc::new(Reader), Arc::new(AtomicBool::new(false)));
+    let (read, action) = handler.methods()[0];
+    println!("\nCV_INFO_ROUTE {}", serde_json::json!({"id":"bootRead","method":read,"path":BOOT_TIMELINE,
+        "action":action,"requestBytes":handler.max_body(&Method::GET,action),"statuses":[200],"deadlines":{"nativeMs":null}}));
+    let (method, action) = handler.methods()[1];
+    println!("\nCV_INFO_ROUTE {}", serde_json::json!({"id":"bootSignal","mutations":total,"method":method,
+        "action":action,"path":BOOT_TIMELINE,"requestBytes":handler.max_body(&Method::POST,action),
+        "body":"ignored","responses":{"200":Signal::schema()},"deadlines":{"nativeMs":null}}));
+}

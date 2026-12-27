@@ -1,5 +1,6 @@
 "use client"
 
+import { readResponseBody } from "../../../../lib/client-runtime/codevalancheResponseBody.ts"
 import { LoadingState } from "@/components/ui/screen-states"
 import { translateCodevalancheStudio as studioT, type CodevalancheStudioDisplayMessage } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 
@@ -19,7 +20,6 @@ import {
   preserveCodevalancheStudioFileLineEndings,
   suggestDuplicatedFilePath,
   type FileOperationKind,
-  type FileTemplateId,
 } from "@/app/studio/_components/CodevalancheStudioCodeWorkspace.helpers"
 import { mergeThreeWayText } from "@/app/studio/_state/threeWayTextMerge"
 import type { CodeWorkspaceInput } from "@/app/studio/_components/CodevalancheStudioCodeWorkspace"
@@ -33,6 +33,7 @@ import {
 } from "@/app/studio/_state/studioReducer"
 import { isUnsureStudioFileDraft } from "@/app/studio/_state/studioFileEditorSlice"
 import type {
+  CodevalancheWorkspaceNewFileChoice,
   CodevalancheWorkspaceManifest,
   CodevalancheWorkspaceTreeEntry,
 } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
@@ -55,6 +56,7 @@ import { fileActionError, presentFileActionFailure, presentFileEditorFailure, ta
 import { dispatchCodevalancheStudioWorkspaceFilesChanged } from "@/app/studio/_components/codevalancheStudioWorkspaceFilesEvent"
 import { scopeCodevalancheAgentCopyUrl } from "../codevalancheStudioAgentCopyScope.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
+import { isEditorFileConflict, readEditorFile, readEditorFileWrite } from "../../../../lib/generated/contracts/workspace-routes/editor-file-replies.ts"
 import { codevalancheWorkspaceFileOperationRequests, codevalancheWorkspaceFilesRequests } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 const CodeWorkspace = dynamic<CodeWorkspaceInput>(
@@ -542,17 +544,18 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
           expectedPreviousContentSha256,
         }),
       })
-      const payload = await response.json()
+      const body: unknown = await response.json()
       if (!isCurrent()) return
-      if (!response.ok) {
-        if (response.status === 409 && payload?.code === "workspace_file_conflict") {
+      const payload = readEditorFileWrite(body, response.ok, selectedWorkspace.id, selectedPath, "save")
+      if (!payload) {
+        if (isEditorFileConflict(body, response.status)) {
           await reconcileFromServer()
           return
         }
-        throw fileActionError("save", payload, response.status)
+        throw fileActionError("save", body, response.status)
       }
 
-      dispatch({ type: "fileEditor/markSaved", content: savedContent, written: payload?.content })
+      dispatch({ type: "fileEditor/markSaved", content: savedContent, written: payload.content })
       startTransition(() => { dispatchCodevalancheStudioWorkspaceFilesChanged(); router.refresh() })
     } catch (saveError) {
       if (!isCurrent()) return
@@ -651,10 +654,10 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
           expectedPreviousContentSha256: "absent",
         }),
       })
-      const payload = await response.json()
+      const body: unknown = await response.json()
       if (!isCurrent()) return
-      if (!response.ok) {
-        throw fileActionError("saveCopy", payload, response.status)
+      if (!readEditorFileWrite(body, response.ok, selectedWorkspace.id, copyPath, "save")) {
+        throw fileActionError("saveCopy", body, response.status)
       }
       if (preserveNewerEditorBuffer(studioT("studio.files.action.savedCopy", { path: copyPath }))) return
       dispatch({ type: "fileEditor/resolveConflictReloadTheirs" })
@@ -690,30 +693,14 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
       throw error
     })
     if (!response || !isCurrent() || seq !== serverReadSeqRef.current) return
-    let content: string | null = null
-    if (response.ok) {
-      const payload = await response.json().catch(() => null)
-      if (!isCurrent() || seq !== serverReadSeqRef.current) return
-      if (typeof payload?.content !== "string") {
-        input.setError(presentFileEditorFailure(payload, studioT("studio.failure.fileRead")))
-        return
-      }
-      // Another folder answered: the Shell reads the files again and says which.
-      if ((payload.agentCopy ?? null) !== agentCopy) {
-        dispatchCodevalancheStudioWorkspaceFilesChanged(selectedWorkspace.id)
-        return
-      }
-      content = payload.content
-    } else if (response.status === 422) {
-      const payload = await response.json().catch(() => null)
-      if (!isCurrent() || seq !== serverReadSeqRef.current) return
-      if (
-        (payload?.kind !== "binary" && payload?.kind !== "not_utf8" && payload?.kind !== "too_large")
-        || !Number.isFinite(payload?.sizeBytes)
-      ) {
-        input.setError(presentFileEditorFailure(payload, studioT("studio.failure.fileRead")))
-        return
-      }
+    const body: unknown = await readResponseBody(response)
+    if (!isCurrent() || seq !== serverReadSeqRef.current) return
+    const payload = readEditorFile(body, response.status, selectedPath)
+    if (!payload) {
+      input.setError(presentFileEditorFailure(body, studioT("studio.failure.fileRead")))
+      return
+    }
+    if (payload.state === "unsupported") {
       dispatch({
         type: "fileEditor/reconcileServerUnsupported",
         workspaceId: selectedWorkspace.id,
@@ -724,12 +711,13 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
         seq,
       })
       return
-    } else if (response.status !== 404) {
-      const payload = await response.json().catch(() => null)
-      if (!isCurrent() || seq !== serverReadSeqRef.current) return
-      input.setError(presentFileEditorFailure(payload, studioT("studio.failure.fileRead")))
+    }
+    // Another folder answered: the Shell reads the files again and says which.
+    if (payload.state === "text" && payload.agentCopy !== agentCopy) {
+      dispatchCodevalancheStudioWorkspaceFilesChanged(selectedWorkspace.id)
       return
     }
+    const content = payload.state === "text" ? payload.content : null
     dispatch({
       type: "fileEditor/reconcileServerFile",
       workspaceId: selectedWorkspace.id,
@@ -772,10 +760,11 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
           title: state.newFileTitle.trim() || undefined,
         }),
       })
-      const payload = await response.json()
+      const body: unknown = await response.json()
       if (!isCurrent()) return false
-      if (!response.ok || !payload?.path) {
-        throw fileActionError("create", payload, response.status)
+      const payload = readEditorFileWrite(body, response.ok, selectedWorkspace.id, path, "create")
+      if (!payload) {
+        throw fileActionError("create", body, response.status)
       }
       dispatchCodevalancheStudioWorkspaceFilesChanged(selectedWorkspace.id)
       if (preserveNewerEditorBuffer(studioT("studio.files.action.created", { path: payload.path }))) return true
@@ -824,10 +813,11 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
           targetPath,
         }),
       })
-      const payload = await response.json()
+      const body: unknown = await response.json()
       if (!isCurrent()) return false
-      if (!response.ok || !payload?.path) {
-        throw fileActionError(operation, payload, response.status)
+      const payload = readEditorFileWrite(body, response.ok, selectedWorkspace.id, targetPath, operation)
+      if (!payload) {
+        throw fileActionError(operation, body, response.status)
       }
       if (preserveNewerEditorBuffer(studioT(operation === "rename" ? "studio.files.action.renamed" : "studio.files.action.duplicated", { from: selectedPath, to: payload.path }))) return true
 
@@ -881,10 +871,10 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
           path: selectedPath,
         }),
       })
-      const payload = await response.json()
+      const body: unknown = await response.json()
       if (!isCurrent()) return false
-      if (!response.ok) {
-        throw fileActionError("delete", payload, response.status)
+      if (!readEditorFileWrite(body, response.ok, selectedWorkspace.id, selectedPath, "delete")) {
+        throw fileActionError("delete", body, response.status)
       }
       dispatchCodevalancheStudioWorkspaceFilesChanged(selectedWorkspace.id)
       if (preserveNewerEditorBuffer(studioT("studio.files.action.deleted", { path: selectedPath }))) return true
@@ -967,7 +957,7 @@ export function FileEditorContainer(input: FileEditorContainerProps) {
         onDeleteSelectedFile={controller.onDeleteSelectedFile}
         onChangeNewFilePath={(path) => dispatch({ type: "fileEditor/setNewFilePath", path })}
         onChangeNewFileTemplate={(template) => {
-          dispatch({ type: "fileEditor/setNewFileTemplate", template: template as FileTemplateId })
+          dispatch({ type: "fileEditor/setNewFileTemplate", template: template as CodevalancheWorkspaceNewFileChoice })
           dispatch({
             type: "fileEditor/setNewFilePath",
             path: state.newFilePath.trim() && !isDefaultNewFilePath(state.newFilePath)

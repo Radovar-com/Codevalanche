@@ -161,7 +161,7 @@ test("R6: refused comment save preserves the typed draft; confirmed save clears 
 
 test("R6: a successful POST returns its confirmed comment without a follow-up read", async () => {
   let calls = 0
-  const record = { kind: "comment", id: "cwarc_1", runId: "run", path: "src/a.ts", scope: "hunk", hunkId: HUNK, diffSha256: DIFF, comment: "saved", revision: 1, createdAt: "2026-09-26T00:00:00.000Z" }
+  const record = { kind: "comment", workspaceId: "ws", id: "cwarc_1", commentId: "cwarc_1", deleted: false, runId: "run", path: "src/a.ts", scope: "hunk", hunkId: HUNK, diffSha256: DIFF, comment: "saved", revision: 1, createdAt: "2026-09-26T00:00:00.000Z" }
   const saved = await persistCodevalancheStudioAiReviewComment({
     workspaceId: "ws", runId: "run", path: "src/a.ts", hunkId: HUNK, diffSha256: DIFF, comment: "saved",
     fetchImpl: async () => { calls++; return new Response(JSON.stringify({ ok: true, decision: record }), { status: 201 }) },
@@ -286,6 +286,7 @@ test("R6: an edit returns the confirmed revision under the original thread ID", 
   const saved = await persistCodevalancheStudioAiReviewCommentEdit({
     workspaceId: "ws", commentId: "cwarc_original", expectedRevision: 1, comment: "Edited note",
     fetchImpl: async () => new Response(JSON.stringify({ ok: true, decision: {
+      kind: "comment", workspaceId: "ws", runId: "run", path: "src/a.ts", scope: "hunk", hunkId: HUNK, diffSha256: DIFF, deleted: false,
       id: "cwarc_revision", commentId: "cwarc_original", comment: "Edited note", revision: 2,
       createdAt: "2026-09-26T00:00:00.000Z",
     } }), { status: 200 }),

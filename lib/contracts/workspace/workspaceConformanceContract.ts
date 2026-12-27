@@ -11,11 +11,7 @@ const CodevalancheWorkspaceConformanceIssueSchema = z.object({
   message: z.string().min(1),
 })
 
-
-
 export type CodevalancheWorkspaceConformanceIssue = z.infer<typeof CodevalancheWorkspaceConformanceIssueSchema>
-
-
 
 const CodevalancheWorkspaceConformanceSummarySchema = z.object({
   issueCount: z.number().int().nonnegative(),
@@ -28,14 +24,6 @@ const CodevalancheWorkspaceConformanceGateSchema = z.object({
   blockers: z.array(z.string().min(1)),
   warnings: z.array(z.string().min(1)),
 })
-
-
-
-export type CodevalancheWorkspaceConformanceGate = z.infer<
-  typeof CodevalancheWorkspaceConformanceGateSchema
->
-
-
 
 export const CodevalancheWorkspaceConformanceReportSchema = z.object({
   workspaceId: z.string().min(1),

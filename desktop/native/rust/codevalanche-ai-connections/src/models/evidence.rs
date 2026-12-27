@@ -486,9 +486,9 @@ pub(super) fn runtime_with_catalog(
     }
     if id == "zai-plan" {
         if let Some(rows) = plan {
-            let (answer, models) = super::zcode::observe_catalog(ctx);
+            let (answer, models, listed) = super::zcode::observe_catalog(ctx);
             if answer["status"] == "ready" && answer["connection"]["kind"] == "runnable" {
-                *rows = super::zcode::verified_builtin_rows();
+                *rows = if listed { Vec::new() } else { super::zcode::verified_builtin_rows() };
                 rows.extend(super::details::coding_plan_rows(&models));
             }
             return answer;

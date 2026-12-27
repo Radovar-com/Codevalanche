@@ -707,21 +707,20 @@ impl NativeRuntime {
                     )
                 };
             }
-            let failure_message = if protocol == "zcode" {
-                sink.failure_message.lock().map_err(|_| fail("run_owner_poisoned"))?.take()
-            } else if protocol == "claude" {
+            let (failure_message, subscription_detail) = if protocol == "claude" {
                 let completed = sink.private_result.lock().map_err(|_| fail("run_owner_poisoned"))?.as_ref().is_some_and(|r| r.outcome == crate::actors::ActorOutcome::Completed);
                 let report = sink.claude_report.lock().map_err(|_| fail("run_owner_poisoned"))?.take();
                 self.file_claude_completion(id, &mut completion, completed, report, model.as_ref())?
             } else {
-                None
+                let words = sink.failure_message.lock().map_err(|_| fail("run_owner_poisoned"))?.take();
+                (super::agent_failure::settle(&mut completion.failure, words), None)
             };
             // A failure the reservation itself raised (a managed engine that
             // died, refused or changed) is filed with its own sentence.
             // n10 S3b: a failure that names what the owner must fix (its
             // code, sentence and fields) is filed with them.
             let failure_detail = sink.failure_detail.lock().map_err(|_| fail("run_owner_poisoned"))?.take()
-                .filter(|d| completion.failure.as_deref().is_some_and(|code| d["code"] == code));
+                .filter(|d| completion.failure.as_deref().is_some_and(|code| d["code"] == code)).or(subscription_detail);
             let failure_message = failure_message.or_else(|| failure_detail.as_ref().and_then(|d| d["message"].as_str().map(str::to_owned)));
             let failure_message = failure_message.or_else(|| completion.failure.as_deref().and_then(|code| model.failure_message(code)));
             let failure_message = public_failure_message(failure_message, model.private_environment_values());
@@ -1944,6 +1943,7 @@ impl RunSink {
             } else if tool["title"].is_string() {
                 card["commandPreview"] = tool["title"].clone();
             }
+            crate::actors::acp_connection::offer_always(&mut card, params);
             return (scope, card);
         }
         let mut projection =

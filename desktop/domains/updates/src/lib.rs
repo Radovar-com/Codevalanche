@@ -8,6 +8,7 @@ pub use events::{NativeListener, Subscription};
 mod feed;
 mod installer_files;
 mod remote_features;
+mod small_updates;
 mod storage;
 pub use feed::{compare_versions, rollout_bucket};
 mod transport;

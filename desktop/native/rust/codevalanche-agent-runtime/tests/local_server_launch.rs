@@ -390,6 +390,11 @@ fn local_server_runs_get_an_isolated_home_pointing_at_the_server() {
     let ctx = context(&world, &profile, raw.clone());
     let choice = |harness: &str, model: &str| ModelChoice { connection_id: "c".into(), driver_id: "lmstudio".into(), model_id: model.into(), harness_id: harness.into() };
 
+    // Without a model the refusal is its code, in `message` too.
+    let unchosen = choice("claude-code", "");
+    let refused = launched(launch::route_of("claude-code", "lmstudio").unwrap(), &launch_input(&ctx, &raw, &unchosen)).err().unwrap();
+    assert_eq!((refused.code.as_str(), refused.message.as_str()), ("ambiguous_model", "ambiguous_model"));
+
     // Codex: a generated home that names the server, with the loaded window.
     let codex = choice("codex", "m2");
     let env = launched(launch::route_of("codex", "lmstudio").unwrap(), &launch_input(&ctx, &raw, &codex)).unwrap();

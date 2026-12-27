@@ -75,3 +75,17 @@ fn every_spelling_of_the_folder_above_stays_refused() {
     }
     assert!(files::tree::readable("a...").is_err(), "Windows drops the dots at the end of a name");
 }
+
+#[test]
+fn retained_bytes_12_nested_optional_route_and_dotted_sibling_are_searchable() {
+    let (_t, ctx, m, root) = project();
+    for path in ["app/[[...parts]]/page.tsx", "app/[[...parts]]/note..old.md"] {
+        let file = root.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "needle\n").unwrap();
+        assert!(studio::read_files(&ctx, &m, Some(path)).unwrap().to_string().contains("needle"));
+    }
+    let query = BTreeMap::from([("query".into(), "needle".into())]);
+    let found = search::handle(&ctx, &m, "GET", "", &query, &Value::Null).unwrap();
+    assert_eq!(found["report"]["fileCount"], 3);
+}

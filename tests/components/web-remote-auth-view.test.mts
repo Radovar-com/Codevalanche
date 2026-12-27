@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB } from '../_helpers/codevalancheChromiumComponentBundle.mts'
-import { CODEVALANCHE_WEB_REMOTE_MESSAGES_EN } from '../../lib/localization/bundles/enWebRemote.ts'
+import { CODEVALANCHE_WEB_REMOTE_MESSAGES_EN } from '../helpers/localizedTexts.mts'
 import { scaleOwnedClasses } from '../_helpers/codevalancheScaleOwned.mts'
 
 const stubsByModule = { 'lib/localization/codevalancheStudioLocalization': CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB }

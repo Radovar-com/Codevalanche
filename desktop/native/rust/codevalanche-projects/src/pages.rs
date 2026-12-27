@@ -359,6 +359,9 @@ fn publish_inner(
 mod person;
 pub use person::{edit_version, keep_file_as_page, keep_file_as_page_from, read_draft, restore_version, restore_version_at, write_draft};
 
+#[path = "pages_replies.rs"]
+mod replies;
+
 #[path = "pages_catalog.rs"]
 mod catalog;
 pub use catalog::{

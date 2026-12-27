@@ -25,7 +25,7 @@ import { CODEVALANCHE_COMPOSER_DEFAULT_FOLLOW_UP_BEHAVIOR } from "../../lib/ai/c
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import "../helpers/codevalancheLocalizationTestBundles.mts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { createCodevalancheTranslator } from "../../lib/localization/codevalancheLocaleMessages.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
 

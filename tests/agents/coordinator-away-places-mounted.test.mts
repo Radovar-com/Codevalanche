@@ -16,8 +16,8 @@ const changes: AwayVisit["changes"] = [
   { identity: "worker:Build", kind: "verified", agentId: "Build", title: "Build", attempt: 2, recovered: true, failedRunId: "run-1", state: { attempt: 2 }, request: { id: "run-new", current: true, atMs: Date.UTC(2026, 11, 22, 9) } },
   { identity: "worker:Docs", kind: "working", agentId: "Docs", title: "Docs", attempt: 1, state: { attempt: 1 }, request: { id: "run-old", current: false, atMs: Date.UTC(2026, 11, 21, 8, 5) } },
 ]
-const question = (id: string) => ({ requestId: id, state: "open", question: `Question ${id}`, options: [{ label: "a", consequence: "" }, { label: "b", consequence: "" }], recommended: 0, atMs: 1 })
-const overview = { coordinatorConversationId: "coord", tasks: [], ownerQuestions: [question("q1"), question("q2")], checkRequests: [{ id: "c1", command: "npm test", cwd: "C:/lab", agentId: "Build", atMs: 1 }],
+const question = (id: string) => ({ requestId: id, state: "open", question: `Question ${id}`, options: [{ label: "a", consequence: "The first way." }, { label: "b", consequence: "The second way." }], recommended: 0, atMs: 1 })
+const overview = { coordinatorConversationId: "coord", threads: [], tasks: [], ownerQuestions: [question("q1"), question("q2")], checkRequests: [{ id: "c1", command: "npm test", cwd: "C:/lab", agentId: "Build", atMs: 1 }],
   ownerDecisions: { open: 1, items: [{ decisionId: "question:q2", kind: "coordinator_question", state: "open", author: { kind: "coordinator" }, destination: { conversationId: "coord", runId: null, agentId: null }, requestRef: "q2" }] },
   missionResult: { workers: people } }
 const since = Date.UTC(2026, 11, 22, 10)
@@ -136,7 +136,7 @@ test("the news that the Coordinator's question closed opens its conversation and
       window.__surface={workspaceId:'w1',conversationId:'coord',overview:{tasks:[],ownerDecisions:decisions},
         openThread:(id,ref)=>{window.__opened.push([id,ref??null]);return ref?.startsWith('coordinator-decision:')?false:undefined}};
       window.fetch=async(url,init)=>{if(init?.method==='POST'){window.__posts.push(...Object.keys(JSON.parse(init.body).seen??{}));return Response.json({ok:true,visit:{atMs:2}})}
-        return Response.json({ok:true,view:{ownerDecisions:decisions,missionResult:{workers:[]},visit:${JSON.stringify(visit)}}})};
+        return Response.json({ok:true,view:{coordinatorConversationId:'coord',threads:[],ownerDecisions:decisions,missionResult:{workers:[]},visit:${JSON.stringify(visit)}}})};
       createRoot(document.getElementById('root')).render(<Line/>);window.__ready=true;`,
   }), { viewport: { width: 900, height: 700 } })
   await page.locator('[data-identity="decision:question:q2"]').click()

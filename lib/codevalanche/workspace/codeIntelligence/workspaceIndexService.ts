@@ -17,10 +17,6 @@ import {
   WORKSPACE_IGNORE_STACK_CONTRACT,
   type WorkspaceIndexedFile,
   type WorkspaceIndexService,
-  type WorkspaceIndexSnapshot,
-  type WorkspaceSearchReport,
-  type WorkspaceSearchResult,
-  type WorkspaceSearchService,
 } from "./types.ts"
 
 export function createWorkspaceIndexService(): WorkspaceIndexService {
@@ -48,90 +44,6 @@ export function createWorkspaceIndexService(): WorkspaceIndexService {
         implementation: "inventory_facade",
       }
     },
-  }
-}
-
-export function createWorkspaceSearchService(): WorkspaceSearchService {
-  return {
-    async search(input) {
-      const query = input.query.trim()
-      if (!query) {
-        return searchReport(input.index, query, [])
-      }
-
-      const lowerQuery = query.toLowerCase()
-      const maxResults = Math.max(1, Math.min(input.maxResults ?? 60, 120))
-      const includePathMatches = input.includePathMatches ?? true
-      const candidates: Array<{
-        result: WorkspaceSearchResult
-        occurrenceRank: number
-      }> = []
-
-      for (const file of input.index.files) {
-        if (includePathMatches && file.path.toLowerCase().includes(lowerQuery)) {
-          candidates.push({
-            occurrenceRank: 0,
-            result: {
-              path: file.path,
-              lineNumber: 1,
-              linePreview: `Path match: ${file.path}`,
-              matchType: "path",
-              score: 90,
-              reason: "path_substring",
-            },
-          })
-        }
-
-        if (file.content === null) continue
-
-        const lines = file.content.replace(/\r\n/g, "\n").split("\n")
-        let occurrenceRank = 0
-        for (let index = 0; index < lines.length; index += 1) {
-          const line = lines[index] ?? ""
-          if (line.toLowerCase().includes(lowerQuery)) {
-            candidates.push({
-              occurrenceRank,
-              result: {
-                path: file.path,
-                lineNumber: index + 1,
-                linePreview: line.trim().slice(0, 240),
-                matchType: "content",
-                score: 70,
-                reason: "content_substring",
-              },
-            })
-            occurrenceRank += 1
-            if (occurrenceRank >= maxResults) break
-          }
-        }
-      }
-
-      const results = candidates
-        .sort((left, right) =>
-          right.result.score - left.result.score ||
-          left.occurrenceRank - right.occurrenceRank ||
-          compareText(left.result.path, right.result.path) ||
-          left.result.lineNumber - right.result.lineNumber
-        )
-        .slice(0, maxResults)
-        .map(({ result }) => result)
-
-      return searchReport(input.index, query, results)
-    },
-  }
-}
-
-function searchReport(
-  index: WorkspaceIndexSnapshot,
-  query: string,
-  results: WorkspaceSearchResult[],
-): WorkspaceSearchReport {
-  return {
-    query,
-    resultCount: results.length,
-    results,
-    indexRootHash: index.rootHash,
-    generatedAt: new Date().toISOString(),
   }
 }
 

@@ -77,7 +77,7 @@ export function CodevalancheStudioSidebarUpdateNotice({ placement = "sidebar" }:
         return { ok: result.ok, automaticDownload }
       },
       readState: readCodevalancheDesktopUpdateState,
-      sendCommand: sendCodevalancheDesktopUpdateCommand,
+      sendCommand: (action) => sendCodevalancheDesktopUpdateCommand(action, undefined, true),
       // The answer paces the next automatic ask (#137): blocked waits quietly.
       scheduleReadyInstall: version => installCoordinator.request(version, "install", true),
       cancelReadyInstall: () => installCoordinator.owner.cancelAutomatic(),

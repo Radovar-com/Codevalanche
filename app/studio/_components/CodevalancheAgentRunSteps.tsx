@@ -1,5 +1,5 @@
 "use client"
-import { formatCodevalancheCompactTokens, formatCodevalancheDuration as formatSharedDuration } from "../../../lib/localization/codevalancheDisplayFormat.ts"
+import { formatCodevalancheDuration as formatSharedDuration } from "../../../lib/localization/codevalancheDisplayFormat.ts"
 import { classifyCodevalancheAgentRunStepOutcome, codexCommandMayStillRun, readCodevalancheAgentRunStepExitCode } from "./codevalancheAgentRunStepExit.ts"
 import { DisclosureChevron } from "@/components/ui/disclosure-chevron"
 
@@ -34,7 +34,6 @@ import type {
   CodevalancheAgentRunStep,
   CodevalancheAgentRunStepsSnapshot,
 } from "@/lib/agent/codevalancheAgentRunSteps"
-import { parseCodevalancheNativeCompactionNote } from "@/lib/agent/codevalancheAgentRunSteps"
 import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys"
 import { readBrowserVisibilitySource, startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
@@ -50,6 +49,7 @@ import {
   rememberCodevalancheAgentRunStepsExpanded,
   useCodevalancheAgentRunStepsExpanded,
 } from "./CodevalancheAgentRunStepsHeader"
+import { AgentRunCompactionMarkers, AgentRunStepsNotes, describeCodevalancheNativeCompaction } from "./CodevalancheAgentRunStepsNotes"
 import { isHarnessNote, summarizeCodevalancheAgentRunSteps } from "./codevalancheAgentRunStepsSummary"
 import { describeCodevalancheAgentRunWarning } from "./codevalancheAgentRunNotice.ts"
 import { isCodevalancheReactionTool } from "./codevalancheMessageReactions.ts"
@@ -202,7 +202,7 @@ export function AgentRunStepsDisclosure({
           </>
         ) : null}
       </AgentRunStepsToggle>
-      {expanded ? null : <AgentRunCompactionMarkers snapshot={view.snapshot} />}
+      <AgentRunStepsNotes view={view} expanded={expanded} />
       <div id={regionId} hidden={!expanded} data-testid="codevalanche-agent-run-steps-region">
         {expanded && view.snapshot ? <AgentRunStepList snapshot={view.snapshot} live={false} /> : null}
       </div>
@@ -253,7 +253,7 @@ function useAgentRunStepsNearViewportLoad(runId: string, runOver: boolean, view:
     if (!near) return
     void loadCodevalancheAgentRunSteps(runId, { runOver, force: attempt > 0 })
   }, [near, runId, runOver, attempt])
-  const failed = near && view.loadState === "error" && !view.snapshot
+  const failed = near && view.loadState === "error" && (!view.snapshot || view.source === "fetched")
   useEffect(() => {
     if (!failed || attempt >= AGENT_RUN_STEPS_RETRY_DELAYS_MS.length) return
     const timer = setTimeout(() => setAttempt((value) => value + 1), AGENT_RUN_STEPS_RETRY_DELAYS_MS[attempt])
@@ -335,7 +335,7 @@ function AgentRunStepsUnderStatusLine({ runId }: { runId: string }) {
   }
   return (
     <div data-testid="codevalanche-agent-run-steps-live" className="px-1">
-      {expanded ? null : <AgentRunCompactionMarkers snapshot={view.snapshot} />}
+      <AgentRunStepsNotes view={view} expanded={expanded} />
       <div id={codevalancheAgentRunStepsRegionId(runId)} hidden={!expanded} data-testid="codevalanche-agent-run-steps-region">
         {expanded ? <AgentRunStepList snapshot={view.snapshot} live /> : null}
       </div>
@@ -409,7 +409,7 @@ function AgentRunStepsLiveDisclosure({ runId }: { runId: string }) {
           ))}
         </ol>
       ) : null}
-      {expanded ? null : <AgentRunCompactionMarkers snapshot={view.snapshot} />}
+      <AgentRunStepsNotes view={view} expanded={expanded} />
       <div id={regionId} hidden={!expanded} data-testid="codevalanche-agent-run-steps-region">
         {expanded && view.snapshot ? <AgentRunStepList snapshot={view.snapshot} live /> : null}
       </div>
@@ -747,45 +747,8 @@ function AgentRunRecordedAgentDetail({ runId, childId, running }: { runId: strin
   )
 }
 
-/**
- * F5: "Context compacted automatically · 154,000 tokens before", from what the harness reported.
- * #141: with what it left too, "Context compacted automatically (367k → 10k)".
- */
-function describeCodevalancheNativeCompaction(text: string): string {
-  const note = parseCodevalancheNativeCompactionNote(text)
-  const label = studioT(note.trigger === "auto" ? "studio.steps.compaction.auto"
-    : note.trigger === "manual" ? "studio.steps.compaction.manual" : "studio.steps.compaction")
-  if (note.tokensBefore !== null && note.tokensAfter !== null) {
-    return studioT("studio.steps.compaction.fromTo", { label, before: formatCodevalancheCompactTokens(note.tokensBefore), after: formatCodevalancheCompactTokens(note.tokensAfter) })
-  }
-  if (note.tokensAfter !== null) return `${label} · ${studioT("studio.steps.compaction.tokensAfter", { tokens: note.tokensAfter })}`
-  return note.tokensBefore === null ? label
-    : `${label} · ${studioT("studio.steps.compaction.tokensBefore", { tokens: note.tokensBefore })}`
-}
-
 function hasCodevalancheAgentRunCompaction(snapshot: CodevalancheAgentRunStepsSnapshot | null): boolean {
   return (snapshot?.narration ?? []).some((item) => item.kind === "compaction")
-}
-
-/**
- * #141 (12 Oct 2026): a compaction the harness reported is said in the
- * conversation, not only inside the folded steps: Claude Code compacted the
- * owner's session three times and nothing on screen said so. Folded, each one
- * is a quiet line under the steps' header; opened, it sits among the steps.
- */
-function AgentRunCompactionMarkers({ snapshot }: { snapshot: CodevalancheAgentRunStepsSnapshot | null }) {
-  const compactions = (snapshot?.narration ?? []).filter((item) => item.kind === "compaction")
-  if (compactions.length === 0) return null
-  return (
-    <ul className="mt-1 space-y-1" data-testid="codevalanche-agent-run-compaction-markers">
-      {compactions.map((item) => (
-        <li key={item.id} data-testid="codevalanche-agent-run-compaction-marker" className="flex items-center gap-2 px-2 text-platform-caption leading-[1.5] text-[var(--cv-fg-muted)]">
-          <FoldVertical aria-hidden="true" className="size-[var(--cv-icon)] shrink-0" />
-          <p className="min-w-0 flex-1 break-words">{describeCodevalancheNativeCompaction(item.text)}</p>
-        </li>
-      ))}
-    </ul>
-  )
 }
 
 /**

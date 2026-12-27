@@ -3,6 +3,7 @@ import type {
   CodevalancheWorkspaceManifest,
   CodevalancheWorkspacePrimarySource,
   CodevalancheWorkspaceSummary,
+  CodevalancheWorkspaceTemplateId,
   CodevalancheWorkspaceTreeEntry,
 } from "./workspaceSchemas.ts"
 
@@ -13,5 +14,5 @@ export type {
   CodevalancheWorkspacePrimarySource,
 }
 
-export type CodevalancheWorkspaceTemplateId = "general_code_project"
+export type { CodevalancheWorkspaceTemplateId }
 export type { CodevalancheWorkspaceFidelityMode }

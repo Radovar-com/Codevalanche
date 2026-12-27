@@ -250,7 +250,7 @@ pub(crate) fn normalize(v: Value) -> Value {
         } else if harnesses.is_empty() {
             harnesses = vec![json!("claude-code"), json!("codex")]
         }
-        let mut row = json!({"id":id,"kind":kind,"name":short(text(&raw["name"]).trim(),120),"nativeKey":native,"description":description,"origin":origin,"sourceLabel":short(text(&raw["sourceLabel"]).trim(),80),"catalogId":raw["catalogId"].as_str().filter(|s|!s.trim().is_empty()).map(str::trim),"iconId":raw["iconId"].as_str().filter(|s|!s.trim().is_empty()).unwrap_or("generic").trim(),"enabled":raw["enabled"]==true,"harnessManaged":raw["harnessManaged"]==true,"harnesses":harnesses,"mcp":mcp,"pluginDir":raw["pluginDir"].as_str().filter(|s|!s.trim().is_empty()),"builtinToolNames":raw["builtinToolNames"].as_array().map(|a|a.iter().filter(|v|v.is_string()).cloned().collect::<Vec<_>>()).unwrap_or_default(),"addedAt":raw["addedAt"].as_str().unwrap_or("1970-01-01T00:00:00.000Z"),"updatedAt":raw["updatedAt"].as_str().unwrap_or("1970-01-01T00:00:00.000Z"),"projectPath":project});
+        let mut row = json!({"id":id,"kind":kind,"name":short(text(&raw["name"]).trim(),120).trim_end(),"nativeKey":native,"description":description,"origin":origin,"sourceLabel":short(text(&raw["sourceLabel"]).trim(),80),"catalogId":raw["catalogId"].as_str().filter(|s|!s.trim().is_empty()).map(str::trim),"iconId":raw["iconId"].as_str().filter(|s|!s.trim().is_empty()).unwrap_or("generic").trim(),"enabled":raw["enabled"]==true,"harnessManaged":raw["harnessManaged"]==true,"harnesses":harnesses,"mcp":mcp,"pluginDir":raw["pluginDir"].as_str().filter(|s|!s.trim().is_empty()),"builtinToolNames":raw["builtinToolNames"].as_array().map(|a|a.iter().filter(|v|v.is_string()).cloned().collect::<Vec<_>>()).unwrap_or_default(),"addedAt":raw["addedAt"].as_str().unwrap_or("1970-01-01T00:00:00.000Z"),"updatedAt":raw["updatedAt"].as_str().unwrap_or("1970-01-01T00:00:00.000Z"),"projectPath":project});
         if raw["privateLaunchValues"] == true && kind == "mcp" {
             row["privateLaunchValues"] = true.into()
         }
@@ -264,7 +264,7 @@ pub(crate) fn normalize(v: Value) -> Value {
         seen.insert(id.to_owned());
         entries.push(row);
     }
-    for builtin in out["entries"].as_array().unwrap() {
+    for builtin in out["entries"].as_array().into_iter().flatten() {
         if let Some(row) = entries.iter_mut().find(|e| e["id"] == builtin["id"]) {
             let enabled = row["enabled"].clone();
             let updated = row["updatedAt"].clone();
@@ -520,7 +520,7 @@ pub(crate) fn create(
     now: i64,
 ) -> Value {
     let name = short(name.trim(), 120);
-    let canonical = canonical(&name);
+    let canonical = canonical(name.trim_end());
     let slug = name
         .to_lowercase()
         .chars()
@@ -556,7 +556,7 @@ pub(crate) fn create(
             text(&t["command"]).into()
         }
     });
-    json!({"id":format!("mcp:{origin}:{identity}"),"kind":"mcp","name":name,"nativeKey":null,"description":short(description.trim(),400),"origin":origin,"sourceLabel":source,"catalogId":catalog,"iconId":icon,"enabled":true,"harnessManaged":false,"harnesses":["claude-code","codex"],"mcp":t,"pluginDir":null,"builtinToolNames":[],"addedAt":stamp(now),"updatedAt":stamp(now)})
+    json!({"id":format!("mcp:{origin}:{identity}"),"kind":"mcp","name":name.trim_end(),"nativeKey":null,"description":short(description.trim(),400),"origin":origin,"sourceLabel":source,"catalogId":catalog,"iconId":icon,"enabled":true,"harnessManaged":false,"harnesses":["claude-code","codex"],"mcp":t,"pluginDir":null,"builtinToolNames":[],"addedAt":stamp(now),"updatedAt":stamp(now)})
 }
 pub(crate) fn remove(doc: &mut Value, id: &str) -> bool {
     let entries = doc["entries"].as_array_mut().unwrap();
@@ -609,7 +609,7 @@ impl Services {
                 .get("workspaceId")
                 .is_some_and(|s| crate::zod_len(s) > 4096)
         {
-            return Response::error(400, "plugins_query_invalid");
+            return public_catalog::refused(400, "plugins_query_invalid");
         }
         let ws = if r.method == "GET" {
             r.query.get("workspaceId").map(String::as_str)
@@ -620,29 +620,25 @@ impl Services {
         .map(str::trim);
         if r.method == "GET" {
             return match read(c) {
-                Ok(doc) => Response::json(200, self.snapshot(c, &doc, ws)),
-                Err(e) => Response::error(409, &e),
+                Ok(doc) => public_catalog::page(self.snapshot(c, &doc, ws)),
+                Err(e) => public_catalog::refused(409, &e),
             };
         }
-        if crate::json_compat::to_vec(&r.body)
-            .expect("serializable JSON value")
-            .len()
-            > 1048576
-        {
-            return Response::error(413, "plugins_body_too_large");
+        if crate::json_compat::to_vec(&r.body).map_or(true, |body| body.len() > 1048576) {
+            return public_catalog::refused(413, "plugins_body_too_large");
         }
         let b = &r.body;
         if b.get("workspaceId").is_some_and(|v| {
             !v.is_null() && !v.as_str().is_some_and(|s| crate::zod_len(s) <= 4096)
         }) {
-            return Response::error(400, "action_required");
+            return public_catalog::refused(400, "action_required");
         }
         if !b.is_object()
             || !b["action"]
                 .as_str()
                 .is_some_and(|s| crate::zod_len(s) <= 64)
         {
-            return Response::error(400, "action_required");
+            return public_catalog::refused(400, "action_required");
         }
         for (key, max, error) in [
             ("entryId", 512, "entry_and_enabled_required"),
@@ -655,14 +651,14 @@ impl Services {
             if b.get(key)
                 .is_some_and(|v| !v.as_str().is_some_and(|s| crate::zod_len(s) <= max))
             {
-                return Response::error(400, error);
+                return public_catalog::refused(400, error);
             }
         }
         if b.get("enabled").is_some_and(|v| !v.is_boolean()) {
-            return Response::error(400, "entry_and_enabled_required");
+            return public_catalog::refused(400, "entry_and_enabled_required");
         }
         if b.get("transport").is_some_and(|v| !v.is_object()) {
-            return Response::error(400, "name_and_transport_required");
+            return public_catalog::refused(400, "name_and_transport_required");
         }
         // A download is outside the policy lock. Fixed catalog data alone reaches argv.
         let mut action = text(&b["action"]).to_owned();
@@ -683,11 +679,11 @@ impl Services {
             return figma::sign_in(c, r, ws, client_gone);
         }
         if action == "check_codex_plugins" {
-            let Some(ids)=import::available_codex(c) else {return Response::error(409,"plugin_marketplace_unavailable")};
-            let Ok(doc)=read(c) else{return Response::error(409,"plugins_unavailable")};
+            let Some(ids)=import::available_codex(c) else {return public_catalog::refused(409,"plugin_marketplace_unavailable")};
+            let Ok(doc)=read(c) else{return public_catalog::refused(409,"plugins_unavailable")};
             let mut result=self.snapshot(c,&doc,ws);
             result["codexAvailable"]=ids.into();
-            return Response::json(200,result);
+            return public_catalog::page(result);
         }
         if action == "install_catalog" {
             if let Some(mut cat) = catalog::find(text(&b["catalogId"])) {
@@ -711,14 +707,14 @@ impl Services {
                             ))
                         }
                         Err((error, _)) if error == "plugin_marketplace_unavailable" => {
-                            return Response::error(409, "plugin_marketplace_unavailable");
+                            return public_catalog::refused(409, "plugin_marketplace_unavailable");
                         }
                         Err((error, detail)) => {
                             let mut result = json!({"ok":false,"error":error});
                             if let Some(detail) = detail {
                                 result["detail"] = detail.into()
                             }
-                            return Response::json(502, result);
+                            return public_catalog::failure(502, result);
                         }
                     }
                 }
@@ -730,17 +726,17 @@ impl Services {
         let guard = lock.lock().unwrap_or_else(|p| p.into_inner());
         let mut doc = match read_locked(c, false) {
             Ok(v) => v,
-            Err(e) => return Response::error(409, &e),
+            Err(e) => return public_catalog::refused(409, &e),
         };
         let mut detail = json!({});
         match action.as_str() {
             "set_enabled" => {
                 let id = text(&b["entryId"]);
                 if !valid_id(id) || !b["enabled"].is_boolean() {
-                    return Response::error(400, "entry_and_enabled_required");
+                    return public_catalog::refused(400, "entry_and_enabled_required");
                 }
                 if !local_mcp::toggle_current(&doc, b, ws, toggle_root.as_deref().and_then(Path::to_str)) {
-                    return Response::error(409, "local_check_unavailable");
+                    return public_catalog::refused(409, "local_check_unavailable");
                 }
                 let Some(row) = doc["entries"]
                     .as_array_mut()
@@ -748,10 +744,10 @@ impl Services {
                     .iter_mut()
                     .find(|e| e["id"] == id)
                 else {
-                    return Response::error(404, "plugin_not_found");
+                    return public_catalog::refused(404, "plugin_not_found");
                 };
                 if row["kind"] == "builtin" {
-                    return Response::error(409, "builtin_managed_in_settings");
+                    return public_catalog::refused(409, "builtin_managed_in_settings");
                 }
                 let same = row["enabled"] == b["enabled"];
                 if text(&b["scope"]) == "workspace" && ws.is_some() {
@@ -778,7 +774,7 @@ impl Services {
             "remove" => {
                 let id = text(&b["entryId"]);
                 if !valid_id(id) {
-                    return Response::error(400, "entry_required");
+                    return public_catalog::refused(400, "entry_required");
                 }
                 if let Ok(records) = oauth::read_store(c) {
                     if let Some((cid, _)) = records.iter().find(|(_, v)| v["entryId"] == id) {
@@ -789,24 +785,24 @@ impl Services {
                                 Ok(doc) => {
                                     let mut v = self.snapshot(c, &doc, ws);
                                     v["revoked"] = revoked.into();
-                                    Response::json(200, v)
+                                    public_catalog::page(v)
                                 }
-                                Err(e) => Response::error(409, &e),
+                                Err(e) => public_catalog::refused(409, &e),
                             },
-                            Err(e) => Response::error(500, &e),
+                            Err(e) => public_catalog::refused(500, &e),
                         };
                     }
                 }
                 if !remove(&mut doc, id) {
-                    return Response::error(409, "plugin_not_removable");
+                    return public_catalog::refused(409, "plugin_not_removable");
                 }
             }
             "add_mcp" => {
                 let Some(t) = transport(&b["transport"]) else {
-                    return Response::error(400, "name_and_transport_required");
+                    return public_catalog::refused(400, "name_and_transport_required");
                 };
                 if text(&b["name"]).trim().is_empty() {
-                    return Response::error(400, "name_and_transport_required");
+                    return public_catalog::refused(400, "name_and_transport_required");
                 }
                 let mut row = create(
                     text(&b["name"]),
@@ -822,12 +818,12 @@ impl Services {
                     e["origin"] == "user"
                         && canonical(text(&e["name"])) == canonical(text(&row["name"]))
                 }) {
-                    return Response::error(409, "plugin_already_exists");
+                    return public_catalog::refused(409, "plugin_already_exists");
                 }
                 if doc["entries"]
                     .as_array()
-                    .unwrap()
-                    .iter()
+                    .into_iter()
+                    .flatten()
                     .any(|e| e["id"] == row["id"])
                 {
                     row["id"] = format!(
@@ -839,27 +835,27 @@ impl Services {
                 }
                 if doc["entries"]
                     .as_array()
-                    .unwrap()
-                    .iter()
+                    .into_iter()
+                    .flatten()
                     .any(|e| e["id"] == row["id"])
                 {
-                    return Response::error(409, "plugin_already_exists");
+                    return public_catalog::refused(409, "plugin_already_exists");
                 }
                 detail["entryId"] = row["id"].clone();
                 upsert(&mut doc, row)
             }
             "install_catalog" => {
                 let Some(cat) = catalog::find(text(&b["catalogId"])) else {
-                    return Response::error(404, "catalog_entry_not_found");
+                    return public_catalog::refused(404, "catalog_entry_not_found");
                 };
                 if cat["install"]["kind"] != "mcp-http" {
-                    return Response::json(
+                    return public_catalog::failure(
                         409,
                         json!({"ok":false,"error":"catalog_entry_not_installable_here","installCommand":catalog::command(&cat)}),
                     );
                 }
                 if matches!(text(&cat["id"]), "lovable" | "gmail" | "google-drive" | "github") {
-                    return Response::error(409, "connector_sign_in_required");
+                    return public_catalog::refused(409, "connector_sign_in_required");
                 }
                 let row = create(
                     text(&cat["name"]),
@@ -878,7 +874,7 @@ impl Services {
                 let source = text(&b["source"]);
                 match import::all(c, &mut doc, source) {
                     Ok(v) => detail["imported"] = v,
-                    Err(e) => return Response::error(500, &e),
+                    Err(e) => return public_catalog::refused(500, &e),
                 }
             }
             "adopt_installed_plugin" => {
@@ -886,11 +882,11 @@ impl Services {
                     (text(&b["source"]).into(), text(&b["entryId"]).into(), None)
                 });
                 if !["codex", "claude-code"].contains(&source.as_str()) || id.is_empty() {
-                    return Response::error(400, "unknown_action");
+                    return public_catalog::refused(400, "unknown_action");
                 }
                 let imported = import::read(c, &source, codex_home.as_deref());
                 let Some(row) = imported.entries.into_iter().find(|e| e["id"] == id) else {
-                    return Response::error(502, "plugin_install_failed");
+                    return public_catalog::refused(502, "plugin_install_failed");
                 };
                 detail["entryId"] = row["id"].clone();
                 upsert(&mut doc, row)
@@ -910,11 +906,11 @@ impl Services {
                 doc["imports"] = json!({"claudeCode":null,"codex":null});
                 detail["undoneImport"] = json!({"removed":ids.len()})
             }
-            _ => return Response::error(400, "unknown_action"),
+            _ => return public_catalog::refused(400, "unknown_action"),
         }
         local_mcp::invalidate(&mut doc, &action, text(&b["entryId"]));
         if let Err(e) = write_locked(c, &doc) {
-            return Response::error(500, &e);
+            return public_catalog::refused(500, &e);
         }
         drop(guard);
         let mut snapshot = self.snapshot(c, &doc, ws);
@@ -922,7 +918,7 @@ impl Services {
             .as_object_mut()
             .unwrap()
             .extend(detail.as_object().unwrap().clone());
-        Response::json(200, snapshot)
+        public_catalog::page(snapshot)
     }
     pub(crate) fn snapshot(&self, c: &Context, doc: &Value, ws: Option<&str>) -> Value {
         let mut entries = doc["entries"].clone();

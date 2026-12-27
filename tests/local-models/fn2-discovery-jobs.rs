@@ -170,6 +170,33 @@ fn discovered_resume_reuses_immutable_register_coordinates_and_keeps_receipt_pro
 }
 
 #[test]
+fn catalog_recommendations_respect_saved_limits_even_with_plenty_of_memory() {
+    let (_dir, ctx) = fixture();
+    let catalog = load_catalog().unwrap();
+    let starter = catalog.iter().find(|m| m.tag == "qwen3.8:27b").unwrap();
+    for limit in [starter.total_size_bytes(), starter.total_size_bytes() - 1, 8_000_000_000] {
+        settings::write(&ctx, &json!({"loadGuardrails":"custom","customMaxModelBytes":limit}), &[]).unwrap();
+        let response = status::build_with_probe(&ctx, Value::Null, vec![], &json!({}), || {
+            codevalanche_engine_control::hardware::HardwareProfile {
+                total_ram_bytes: Some(64 << 30), available_ram_bytes: Some(64 << 30), logical_cpu_count: 8,
+                physical_cpu_count: 4, gpus: vec![], primary_gpu_index: None, gpu_probe_status: "observed",
+                gpu_vram_source: None,
+            }
+        }).unwrap();
+        let rows = response["hardware"]["agentModels"].as_array().unwrap();
+        assert!(!rows.is_empty());
+        for row in rows {
+            let model = catalog.iter().find(|m| row["modelId"] == m.model_id).unwrap();
+            assert_eq!(row["withinLoadBudget"], model.total_size_bytes() <= limit);
+            if model.model_id == starter.model_id {
+                assert_eq!(row["verdict"], "runnable");
+                assert_eq!(row["withinLoadBudget"] == true, response["firstRun"]["hardwareVerdict"] != "insufficient");
+            }
+        }
+    }
+}
+
+#[test]
 fn catalog_fit_reaches_settings() {
     let (_dir, ctx) = fixture();
     for (ram, expected) in [(Some(128u64 << 30), "runnable"), (Some(4u64 << 30), "insufficient"), (None, "unverified")] {

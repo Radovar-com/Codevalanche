@@ -107,8 +107,9 @@ export const CodevalancheStudioComposerTextarea = memo(function CodevalancheStud
       aria-controls={slashCommandMenuOpen ? slashMenuId : undefined}
       aria-activedescendant={activeSlashCommandDescendant}
       // Read-only: the reason is the notice above, at AA contrast. The
-      // normal placeholder would contradict it, so the slot is left empty.
-      placeholder={suggestion ? "" : placeholder}
+      // normal placeholder would contradict it, so the slot is left blank: a space, because an
+      // empty field takes the interface's direction only while it shows a placeholder.
+      placeholder={suggestion ? " " : placeholder}
       className={[
         // A cut-off half line signals that more text continues below.
         "max-h-[var(--cv-size-composer-textarea-max-h)] w-full flex-1 resize-none rounded-none border-0 !px-0 !py-[calc((var(--cv-control-md)-1lh)/2)] text-platform-label text-[var(--codevalanche-neutral-900)] shadow-none disabled:cursor-not-allowed disabled:text-[var(--ui-text-placeholder)]",

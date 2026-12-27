@@ -1,5 +1,4 @@
-import { SUPABASE_TOOLS, isSupabaseTool, readCodevalancheSupabaseToolRunner } from "./supabase/codevalancheSupabaseToolCatalog.ts"
-import { supabaseToolsAvailable } from "./supabase/codevalancheSupabaseService.ts"
+import { SUPABASE_TOOLS } from "./supabase/codevalancheSupabaseToolCatalog.ts"
 import { randomUUID } from "node:crypto"
 import { createServer, type Server } from "node:http"
 import { mkdtemp, rm } from "node:fs/promises"
@@ -344,7 +343,7 @@ export async function prepareCodevalancheDesktopClaudePermissionBridge(input: {
   const peerOfferBytes = JSON.stringify({ tools: peerTools, summaries: buildCodevalancheToolSummaries(peerTools) })
   if (customPeerOffer) await writeScratchFile(peerOfferPath, peerOfferBytes, { encoding: "utf8", mode: 0o600 })
   const serverEnv = {
-    CODEVALANCHE_SUPABASE_ENABLED: supabaseToolsAvailable() && readCodevalancheSupabaseToolRunner() ? "1" : "0",
+    CODEVALANCHE_SUPABASE_ENABLED: "0", // run by the engine alone
     CODEVALANCHE_PERMISSION_URL: url,
     CODEVALANCHE_PERMISSION_TOKEN: token,
     CODEVALANCHE_COMPUTER_USE_ENABLED: input.computerUseHost ? "1" : "0",
@@ -403,11 +402,6 @@ export async function prepareCodevalancheDesktopClaudePermissionBridge(input: {
       if (controller) controller.abort("mcp_request_cancelled")
       else cancelledComputerCalls.add(parsed.callNonce)
       return { ok: true }
-    }
-    if (parsed.kind === "supabase" && isSupabaseTool(parsed.tool)) {
-      const runSupabaseTool = readCodevalancheSupabaseToolRunner()
-      if (!runSupabaseTool) throw new Error("supabase_tool_unavailable")
-      return runSupabaseTool({runId:input.runId,harnessId:"claude-code",signal:lifecycle.signal,emit:input.emit},input.workspaceRoot,parsed.tool,isRecord(parsed.arguments)?parsed.arguments:{})
     }
     if (parsed.kind === "peer") {
       if (!input.peerHost || !isCodevalanchePeerToolName(parsed.tool, input.peerHost) || typeof parsed.callId !== "string") throw new Error("peer_tool_unavailable")

@@ -11,6 +11,7 @@
 
 use serde_json::Value;
 
+use super::selection_reply::{Bridge, BridgeError, Flag};
 use super::validation::{empty_request, is_canonical_absolute_path, Checked, Refusal};
 
 pub const PATHS: &[&str] = &[
@@ -19,8 +20,8 @@ pub const PATHS: &[&str] = &[
     "pickWorkspaceFolder",
 ];
 
-const REQUEST_INVALID: &str = "workspace_selection_request_invalid";
-const RESULT_INVALID: &str = "workspace_selection_result_invalid";
+pub(super) const REQUEST_INVALID: &str = "workspace_selection_request_invalid";
+pub(super) const RESULT_INVALID: &str = "workspace_selection_result_invalid";
 
 pub trait WorkspaceSelectionAuthority {
     fn invoke(&self, path: &str, request: &Value) -> Value;
@@ -88,18 +89,22 @@ pub fn validate_response(path: &str, response: &Value) -> Checked<()> {
     }
 }
 
+pub(super) fn refused(refusal: Refusal) -> Value {
+    Bridge::Refused { ok: Flag, error: BridgeError(refusal.code()) }.wire()
+}
+
 pub fn dispatch<A: WorkspaceSelectionAuthority>(
     authority: &A,
     path: &str,
     request: &Value,
 ) -> Value {
     if let Err(refusal) = validate_request(path, request) {
-        return refusal.to_value();
+        return refused(refusal);
     }
     let response = authority.invoke(path, request);
     match validate_response(path, &response) {
         Ok(()) => response,
-        Err(refusal) => refusal.to_value(),
+        Err(refusal) => refused(refusal),
     }
 }
 

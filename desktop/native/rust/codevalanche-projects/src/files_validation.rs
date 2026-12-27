@@ -1,5 +1,8 @@
 use crate::{ProjectsError, ProjectsResult};
 use serde_json::{json, Value};
+
+use super::WORKSPACE_FILE_TITLE_SCALARS;
+
 pub fn type_name(v: Option<&Value>) -> &'static str {
     match v {
         None => "undefined",
@@ -165,7 +168,7 @@ pub fn validate(method: &str, tail: &str, body: &Value) -> ProjectsResult<()> {
                     Some(title),
                     json!(["title"]),
                     0,
-                    Some(120),
+                    Some(WORKSPACE_FILE_TITLE_SCALARS),
                     false,
                 ));
             }
@@ -222,5 +225,18 @@ pub fn validate(method: &str, tail: &str, body: &Value) -> ProjectsResult<()> {
                 issues
             },
         ))
+    }
+}
+
+#[test]
+fn workspace_file_title_scalar_boundary() {
+    assert_eq!(WORKSPACE_FILE_TITLE_SCALARS, 120);
+    let accepts = |title: &str| validate("POST", "files", &json!({"path":"a.txt","title":title})).is_ok();
+    assert!(accepts(""));
+    assert!(validate("POST", "files", &json!({"path":"a.txt"})).is_ok());
+    for unit in ["a", "🌍"] {
+        let exact = unit.repeat(WORKSPACE_FILE_TITLE_SCALARS);
+        assert!(accepts(&exact));
+        assert!(!accepts(&format!("{exact}x")));
     }
 }

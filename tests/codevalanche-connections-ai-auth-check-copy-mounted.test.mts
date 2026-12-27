@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "./helpers/localizedTexts.mts"
 import { mountMotionRegression } from "./_helpers/codevalancheMotionRegression.mts"
 
 test("official authentication check keeps its own explanation while API model discovery retains catalog copy", async t => {

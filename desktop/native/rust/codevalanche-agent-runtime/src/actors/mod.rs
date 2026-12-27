@@ -26,6 +26,8 @@ pub(crate) mod process_result;
 mod queued_sink;
 mod start;
 pub(crate) mod stop_id;
+#[cfg(debug_assertions)]
+mod stop_moment;
 mod owned_idle;
 pub use owned_idle::TurnHandoff;
 pub mod subagent;

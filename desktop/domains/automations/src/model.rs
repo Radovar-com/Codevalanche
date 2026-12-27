@@ -9,6 +9,10 @@ use sha2::{Digest, Sha256};
 use std::{fmt, path::PathBuf};
 use unicode_normalization::UnicodeNormalization;
 
+const AUTOMATION_NAME_SCALARS: usize = 120;
+const AUTOMATION_DESCRIPTION_SCALARS: usize = 500;
+const AUTOMATION_STOP_CONDITION_SCALARS: usize = 2000;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DomainError {
     pub status: u16,
@@ -338,7 +342,7 @@ pub fn validate_body(v: &Value) -> Result<()> {
         ("name", 2048),
         ("description", 100_000),
         ("instructions", 2_000_000),
-        ("stopCondition", 2_000),
+        ("stopCondition", AUTOMATION_STOP_CONDITION_SCALARS),
         ("modelId", 512),
         ("connectionId", 512),
         ("harnessId", 512),
@@ -418,14 +422,14 @@ pub fn create_definition(
             "codevalanche_desktop_automation_limit_reached:100",
         ));
     }
-    if name.chars().count() > 120
+    if name.chars().count() > AUTOMATION_NAME_SCALARS
         || d["description"]
             .as_str()
             .unwrap_or("")
             .trim()
             .chars()
             .count()
-            > 500
+            > AUTOMATION_DESCRIPTION_SCALARS
     {
         return Err(bad());
     }
@@ -628,7 +632,9 @@ pub fn patch_definition(a: &Automation, p: &Value, now: i64) -> Result<Automatio
     }
     b = serde_json::from_value(raw)?;
     b.configure_watch(p)?;
-    if b.name.chars().count() > 120 || b.description.chars().count() > 500 {
+    if b.name.chars().count() > AUTOMATION_NAME_SCALARS
+        || b.description.chars().count() > AUTOMATION_DESCRIPTION_SCALARS
+    {
         return Err(bad());
     }
     if b.kind != "thread_retention"

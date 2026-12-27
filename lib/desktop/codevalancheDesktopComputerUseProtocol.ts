@@ -1,5 +1,7 @@
 import { COMPUTER_USE_PROTOCOL_VERSION } from "../generated/contracts/wire-constants/wire-constants.ts"
 import { isRecord } from "../isRecord.ts"
+import type { CodevalancheComputerUseControlTier, CodevalancheComputerUseApplication, CodevalancheComputerUseApplicationRule, CodevalancheComputerUseSession, CodevalancheComputerUseCapabilitySnapshot, CodevalancheComputerUseTarget, CodevalancheComputerUseApplicationIdentity } from "./codevalancheDesktopComputerUseTypes.ts"
+export type { CodevalancheComputerUseControlTier, CodevalancheComputerUseApplication, CodevalancheComputerUseApplicationRule, CodevalancheComputerUseSession, CodevalancheComputerUseCapabilitySnapshot, CodevalancheComputerUseApplicationIdentity } from "./codevalancheDesktopComputerUseTypes.ts"
 
 /** `codevalanche_computer_use_protocol::PROTOCOL_VERSION` (generated). */
 export const CODEVALANCHE_COMPUTER_USE_PROTOCOL_VERSION = COMPUTER_USE_PROTOCOL_VERSION
@@ -30,42 +32,6 @@ export type CodevalancheComputerUseError = Readonly<{
   retryable: boolean
 }>
 
-export type CodevalancheComputerUseControlTier = "full" | "view_only" | "click_only" | "denied"
-
-type CodevalancheComputerUseTarget = Readonly<{
-  id: string
-  appId: string
-  title: string | null
-  bounds: Readonly<{ x: number; y: number; width: number; height: number }>
-  scaleFactor: number
-  controlTier: CodevalancheComputerUseControlTier
-}>
-
-export type CodevalancheComputerUseApplicationIdentity = Readonly<{
-  canonicalId: string
-  digest: string
-}>
-
-export type CodevalancheComputerUseApplication = Readonly<{
-  id: string
-  identity: CodevalancheComputerUseApplicationIdentity
-  displayName: string
-  isRunning: boolean
-  windows: readonly CodevalancheComputerUseTarget[]
-}>
-
-export type CodevalancheComputerUseApplicationRule = Readonly<{
-  grantId: string
-  identity: CodevalancheComputerUseApplicationIdentity
-  displayName: string
-  controlTier: CodevalancheComputerUseControlTier
-  decision: "allow" | "deny"
-  scope: "once" | "session" | "always"
-  sessionId: string | null
-  approvedAtMs: number
-  revokedAtMs: number | null
-}>
-
 export type CodevalancheComputerUseScreenshot = Readonly<{
   id: string
   mimeType: "image/png" | "image/jpeg"
@@ -89,24 +55,6 @@ export type CodevalancheComputerUseObservation = Readonly<{
   capturedAtMs: number
   screenshot: CodevalancheComputerUseScreenshot | null
   accessibility: CodevalancheComputerUseAccessibilityState | null
-}>
-
-export type CodevalancheComputerUseSession = Readonly<{
-  id: string
-  runId: string
-  turnId: string
-  target: CodevalancheComputerUseTarget
-  startedAtMs: number
-}>
-
-export type CodevalancheComputerUseCapabilitySnapshot = Readonly<{
-  platform: "windows" | "macos" | "unsupported"
-  capture: boolean
-  accessibility: boolean
-  input: boolean
-  globalEscape: boolean
-  screenRecordingPermission: "granted" | "denied" | "not_required" | "unknown"
-  accessibilityPermission: "granted" | "denied" | "not_required" | "unknown"
 }>
 
 export const CODEVALANCHE_COMPUTER_USE_UNAVAILABLE_CAPABILITIES: CodevalancheComputerUseCapabilitySnapshot = Object.freeze({

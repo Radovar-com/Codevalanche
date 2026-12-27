@@ -1,3 +1,4 @@
+import { gitSettingsDefaults, gitMergeMethods, gitPrefixUtf16, gitInstructionsUtf16 } from "../../generated/contracts/workspace-routes/git-preferences.ts"
 import type { CodevalancheDesktopShellKind } from "../codevalancheDesktopTerminalTypes.ts"
 import { CODEVALANCHE_DESKTOP_SHELLS } from "../platform/terminal.ts"
 
@@ -64,12 +65,8 @@ export type CodevalancheDesktopDiffSettings = {
 }
 
 /** How a pull request is merged when Codevalanche merges it for the user. */
-export type CodevalancheDesktopGitMergeMethod = "merge" | "squash" | "rebase"
-export const CODEVALANCHE_DESKTOP_GIT_MERGE_METHODS: readonly CodevalancheDesktopGitMergeMethod[] = [
-  "merge",
-  "squash",
-  "rebase",
-]
+export type CodevalancheDesktopGitMergeMethod = typeof gitMergeMethods[number]
+export const CODEVALANCHE_DESKTOP_GIT_MERGE_METHODS = gitMergeMethods
 
 /**
  * Git preferences, modeled on the Codex desktop app's Git settings.
@@ -221,26 +218,16 @@ export function normalizeCodevalancheDesktopDiffSettings(input: unknown): Codeva
 // Git settings defaults & normalization
 // ---------------------------------------------------------------------------
 /** Instructions are prompt material; a bounded size keeps them out of the model's way. */
-export const CODEVALANCHE_DESKTOP_GIT_INSTRUCTIONS_MAX_CHARS = 4_000
+export const CODEVALANCHE_DESKTOP_GIT_INSTRUCTIONS_MAX_CHARS = gitInstructionsUtf16
 /** A branch prefix is a ref segment; Git's own rules apply, plus a length cap. */
-export const CODEVALANCHE_DESKTOP_GIT_BRANCH_PREFIX_MAX_CHARS = 64
+export const CODEVALANCHE_DESKTOP_GIT_BRANCH_PREFIX_MAX_CHARS = gitPrefixUtf16
 
 /**
  * New PRs start in reviewable draft mode. Publishing, history rewrites,
  * paid fixes and merging still require deliberate choices.
  */
 export function createDefaultCodevalancheDesktopGitSettings(): CodevalancheDesktopGitSettings {
-  return {
-    branchPrefix: "",
-    pullRequestMergeMethod: "merge",
-    forcePushWithLease: false,
-    createDraftPullRequests: true,
-    watchAndFixPullRequests: false,
-    autoMergeWhenReady: false,
-    watchInstructions: "",
-    commitInstructions: "",
-    pullRequestInstructions: "",
-  }
+  return { ...gitSettingsDefaults }
 }
 
 /**
@@ -251,7 +238,8 @@ export function createDefaultCodevalancheDesktopGitSettings(): CodevalancheDeskt
  */
 export function normalizeCodevalancheDesktopGitBranchPrefix(input: unknown): string {
   if (typeof input !== "string") return ""
-  const value = input.trim()
+  // Rust str::trim follows Unicode White_Space, including U+0085 and excluding U+FEFF.
+  const value = input.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "")
   if (
     value.length === 0
     || value.length > CODEVALANCHE_DESKTOP_GIT_BRANCH_PREFIX_MAX_CHARS

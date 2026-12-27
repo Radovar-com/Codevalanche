@@ -7,6 +7,8 @@
 use serde_json::{json, Value};
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
+mod pip_display;
+use crate::commands::shell_reply::Refused;
 use super::platform::ComputerUsePipController;
 use super::sidecar_http::request_json;
 
@@ -41,18 +43,22 @@ pub fn native_observation_pip_controller(
                 .and_then(|response| response.body)
                 .is_some_and(|body| body.get("ok").and_then(Value::as_bool) == Some(true));
             if !ready {
-                return json!({ "ok": false, "error": "computer_use_pip_session_stale" });
+                return json!(Refused::new("computer_use_pip_session_stale"));
             }
             if let Some(window) = app.get_webview_window(COMPUTER_USE_PIP_LABEL) {
                 let _ = window.show();
                 let _ = window.set_focus();
-                return json!({ "ok": true, "visible": true, "source": "latest_native_observation" });
+                return pip_display::shown();
             }
             let Ok(url) = tauri::Url::parse(&format!("{proxy_origin}/studio/computer-use-pip"))
             else {
-                return json!({ "ok": false, "error": "computer_use_pip_url_invalid" });
+                return json!(Refused::new("computer_use_pip_url_invalid"));
             };
-            match WebviewWindowBuilder::new(&app, COMPUTER_USE_PIP_LABEL, WebviewUrl::External(url))
+            let Some(state) = app.try_state::<crate::commands::ShellState>() else {
+                return json!({ "ok": false, "error": "computer_use_pip_open_failed" });
+            };
+            let builder = WebviewWindowBuilder::new(&app, COMPUTER_USE_PIP_LABEL, WebviewUrl::External(url.clone()));
+            match crate::window::computer_use_presence::with_studio_browser_store(builder, &state.user_data_path, url)
                 .initialization_script(crate::default_theme::initialization_script())
                 .title("Codevalanche Computer Use")
                 .inner_size(440.0, 320.0)
@@ -62,25 +68,25 @@ pub fn native_observation_pip_controller(
                 .build()
             {
                 Ok(_) => {
-                    json!({ "ok": true, "visible": true, "source": "latest_native_observation" })
+                    pip_display::shown()
                 }
-                Err(_) => json!({ "ok": false, "error": "computer_use_pip_open_failed" }),
+                Err(_) => json!(Refused::new("computer_use_pip_open_failed")),
             }
         }
         "hide" => {
             if let Some(window) = app.get_webview_window(COMPUTER_USE_PIP_LABEL) {
                 let _ = window.hide();
             }
-            json!({ "ok": true, "visible": false })
+            pip_display::visibility(false)
         }
         "focus" => match app.get_webview_window(COMPUTER_USE_PIP_LABEL) {
             Some(window) => match window.show().and_then(|()| window.set_focus()) {
-                Ok(()) => json!({ "ok": true, "visible": true }),
-                Err(_) => json!({ "ok": false, "error": "computer_use_pip_focus_failed" }),
+                Ok(()) => pip_display::visibility(true),
+                Err(_) => json!(Refused::new("computer_use_pip_focus_failed")),
             },
-            None => json!({ "ok": false, "error": "computer_use_pip_session_stale" }),
+            None => json!(Refused::new("computer_use_pip_session_stale")),
         },
-        _ => json!({ "ok": false, "error": "computer_use_pip_request_invalid" }),
+        _ => json!(Refused::new("computer_use_pip_request_invalid")),
     })
 }
 
@@ -120,17 +126,17 @@ fn open_permission_settings(permission: &str) -> Value {
         "accessibility" => {
             "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
         }
-        _ => return json!({ "ok": false, "error": "computer_use_permission_request_invalid" }),
+        _ => return json!(Refused::new("computer_use_permission_request_invalid")),
     };
     match std::process::Command::new("open").arg(uri).spawn() {
-        Ok(_) => json!({ "ok": true }),
-        Err(_) => json!({ "ok": false, "error": "computer_use_permission_settings_open_failed" }),
+        Ok(_) => json!(crate::commands::shell_reply::Ack { ok: crate::commands::shell_reply::Flag }),
+        Err(_) => json!(Refused::new("computer_use_permission_settings_open_failed")),
     }
 }
 
 #[cfg(not(target_os = "macos"))]
 fn open_permission_settings(_permission: &str) -> Value {
-    json!({ "ok": false, "error": "computer_use_permission_settings_not_required" })
+    json!(Refused::new("computer_use_permission_settings_not_required"))
 }
 
 #[cfg(test)]

@@ -1,5 +1,9 @@
 //! The existing install-only runtime-pack door, with preflight and swap-only gating.
 use super::*;
+
+#[path = "runtime_pack_replies.rs"]
+mod replies;
+pub use replies::{PackFailure, PackReady, PackRefused};
 use crate::qualification::{packs, CliActivity, UpdateLeaseGate};
 use codevalanche_engine_control::windows_packs::{ARCH, ARM64, CODEX as CODEX_PACK, LLAMA as LLAMA_PACK};
 use base64::Engine;
@@ -145,10 +149,7 @@ impl RuntimePackService {
             || b.get("from")
                 .is_some_and(|v| v != "manifest" && v != "bundled")
         {
-            return Response::json(
-                400,
-                json!({"ok":false,"statusCode":400,"error":"unsupported_runtime_pack_action","message":"Unsupported runtime-pack action."}),
-            );
+            return replies::unsupported();
         }
         let id = crate::trim_ecma(b["packId"].as_str().unwrap_or(""));
         let id = requested_pack(id, ARM64);
@@ -159,14 +160,8 @@ impl RuntimePackService {
             self.install(ctx, id, from)
         };
         match result {
-            Ok(root) => Response::json(
-                200,
-                json!({"ok":true,"statusCode":200,"packId":id,"payloadRoot":root,"message":format!("{id} was verified and activated.")}),
-            ),
-            Err(e) => Response::json(
-                e.status,
-                json!({"ok":false,"statusCode":e.status,"packId":id,"error":e.code,"message":e.message}),
-            ),
+            Ok(root) => replies::activated(id, root),
+            Err(e) => replies::refused(id, e),
         }
     }
     fn install(&self, ctx: &Context, id: &str, from: Option<&str>) -> Result<PathBuf, LocalError> {

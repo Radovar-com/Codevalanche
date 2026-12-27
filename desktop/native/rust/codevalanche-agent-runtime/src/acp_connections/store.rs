@@ -215,6 +215,9 @@ fn probe_ok(value: &Value) -> bool {
             v.is_null() || bounded_string(v, 1, 512)
         })
         && optional("nativeAuthenticated", &Value::is_boolean)
+        && optional(super::levels::KEY, &|v| {
+            v.as_object().is_some_and(|models| models.len() <= 512 && models.values().all(record))
+        })
 }
 fn entry_ok(value: &Value) -> bool {
     static AGENT: OnceLock<Regex> = OnceLock::new();

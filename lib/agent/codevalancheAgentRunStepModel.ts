@@ -1,7 +1,16 @@
+import type { RunSteps } from "../generated/contracts/workspace-routes/workspace-reads.ts"
+
+type NativeStep = RunSteps["steps"][number]
+import {
+  RUN_STEPS_FORMAT, RUN_ANSWER_MARK_CHARS,
+  STEP_MAX_ROWS, STEP_OUTPUT_LINES, STEP_LINE_CHARS, STEP_LABEL_CHARS, STEP_SNAPSHOT_OUTPUT_CHARS,
+  STEP_NARRATION_ITEMS, STEP_NARRATION_CHARS, STEP_SNAPSHOT_NARRATION_CHARS,
+  STEP_SUBAGENT_TEXT_CHARS, STEP_REVIEW_RATIONALE_CHARS,
+} from "../generated/contracts/wire-constants/wire-constants.ts"
 import type { CodevalancheAgentEvent } from "./codevalancheAgentPlatformKernel.ts"
 import type { CodevalancheAgentRunLimitNote } from "./codevalancheAgentRunLimitPolicy.ts"
 
-export const CODEVALANCHE_AGENT_RUN_STEPS_FORMAT = "codevalanche.agent_run_steps.v1" as const
+export const CODEVALANCHE_AGENT_RUN_STEPS_FORMAT = RUN_STEPS_FORMAT
 
 /** Native wording projection; approved-review notifications are not warnings. */
 export function readCodevalancheNativeHarnessWarning(eventType: string, raw: Record<string, unknown>): string | null {
@@ -85,25 +94,25 @@ export function readClaudeCompactBoundaryNote(frame: Record<string, unknown>): s
 /** Every bound in one place, so the route and the conversation agree on them. */
 export const CODEVALANCHE_AGENT_RUN_STEP_LIMITS = Object.freeze({
   /** Rows kept; the oldest finished rows leave first and are counted. */
-  steps: 300,
+  steps: STEP_MAX_ROWS,
   /** Lines of output a row keeps (the last ones; the first ones for a diff or a file read). */
-  outputLines: 40,
+  outputLines: STEP_OUTPUT_LINES,
   /** Characters of one output line. */
-  lineChars: 300,
+  lineChars: STEP_LINE_CHARS,
   /** Characters of a row's label. */
-  labelChars: 400,
+  labelChars: STEP_LABEL_CHARS,
   /** Output characters one snapshot carries; the oldest rows lose theirs first. */
-  snapshotOutputChars: 400_000,
+  snapshotOutputChars: STEP_SNAPSHOT_OUTPUT_CHARS,
   /** Lane D3: narration items kept (messages and steered messages); the oldest leave first. */
-  narrationItems: 200,
+  narrationItems: STEP_NARRATION_ITEMS,
   /** Lane D3: characters of one narration item. */
-  narrationChars: 4_000,
+  narrationChars: STEP_NARRATION_CHARS,
   /** Lane D3: narration characters one snapshot carries; the oldest items leave first. */
-  snapshotNarrationChars: 120_000,
+  snapshotNarrationChars: STEP_SNAPSHOT_NARRATION_CHARS,
   /** Lane D3: characters of a subagent's task and of what it returned. */
-  subagentTextChars: 4_000,
+  subagentTextChars: STEP_SUBAGENT_TEXT_CHARS,
   /** Characters of an automatic reviewer's reason for not approving a step. */
-  reviewRationaleChars: 2_000,
+  reviewRationaleChars: STEP_REVIEW_RATIONALE_CHARS,
 })
 
 export type CodevalancheAgentRunStepKind =
@@ -125,48 +134,16 @@ export type CodevalancheAgentRunStepStatus = "running" | "done" | "failed" | "st
 
 export type CodevalancheAgentRunStepFileAction = "create" | "edit" | "delete" | "write"
 
-export type CodevalancheAgentRunStepOutput = {
-  lines: string[]
-  omittedLineCount: number
-  /** Where the omitted lines were: before the shown ones (a tail) or after them (a head). */
+export type CodevalancheAgentRunStepOutput = NonNullable<NativeStep["output"]> & {
   omitted: "before" | "after"
 }
 
-export type CodevalancheAgentRunStep = {
-  id: string
+export type CodevalancheAgentRunStep = Omit<NativeStep, "kind" | "fileAction" | "status" | "output" | "background" | "review"> & {
   kind: CodevalancheAgentRunStepKind
   fileAction: CodevalancheAgentRunStepFileAction | null
-  /** The command, the project-relative path(s), the URL or the query. Empty when there is none. */
-  label: string
-  /** The tool's own name, for a tool row. */
-  toolName: string | null
   status: CodevalancheAgentRunStepStatus
-  startedAt: string | null
-  durationMs: number | null
-  exitCode: number | null
   output: CodevalancheAgentRunStepOutput | null
-  /** The step prints environment values; its output is never shown. */
-  outputHidden: boolean
-  /**
-   * 11 Oct 2026: the harness's own one-line description of the step, when it
-   * gave one (Claude Code's Bash `description`). The row reads it; the command
-   * stays the `label`, one click away in the step's detail.
-   */
-  description?: string
-  /** 11 Oct 2026: a command the harness started in the background; `ended` once it reported the task's end. */
   background?: "running" | "ended"
-  /** Lane D3: present on a `subagent` row only. */
-  subagent?: CodevalancheAgentRunStepSubagent
-  /**
-   * 13 Oct 2026 (lane A): on a `question` row, what it asked -- each question,
-   * its options -- and what the person answered, so a finished turn keeps them.
-   */
-  questions?: CodevalancheAgentRunStepQuestion[]
-  /**
-   * The harness's own automatic reviewer did not approve this step (Codex:
-   * `item/autoApprovalReview/completed` naming it as `targetItemId`, with a
-   * status other than `approved`). Absent when no reviewer turned it down.
-   */
   review?: CodevalancheAgentRunStepReview
 }
 
@@ -174,32 +151,9 @@ export type CodevalancheAgentRunStep = {
  * What the harness's automatic approval reviewer said about a step it did not
  * approve, as the harness reported it. Shown, never decided, by Codevalanche.
  */
-export type CodevalancheAgentRunStepReview = {
-  /** Who reviewed: Codex's automatic approval reviewer ("Approve for me"). */
-  reviewer: "codex_auto_review"
-  /** The reviewer's own status word: `denied`, or another one that is not `approved`. */
-  status: string
-  /** The reviewer's own reason, redacted and bounded; null when it gave none. */
-  rationale: string | null
-}
-
-/** 13 Oct 2026 (lane A): one question a `question` step asked, as the person saw it. */
-export type CodevalancheAgentRunStepQuestion = {
-  prompt: string
-  options: string[]
-  /** The options chosen and any words written; null when it was never answered. */
-  answer: string[] | null
-}
-
-/** Lane D3: what a subagent row carries beside its name (the row's label). */
-export type CodevalancheAgentRunStepSubagent = {
-  /** Codex's agent path (`/root/src_files`); null when only the spawn named it. */
-  path: string | null
-  /** What it was asked to do, when the harness said. */
-  task: string | null
-  /** What it returned, when the harness said. */
-  result: string | null
-}
+export type CodevalancheAgentRunStepReview = NonNullable<NativeStep["review"]> & { reviewer: "codex_auto_review" }
+export type CodevalancheAgentRunStepQuestion = NonNullable<NativeStep["questions"]>[number]
+export type CodevalancheAgentRunStepSubagent = NonNullable<NativeStep["subagent"]>
 
 /**
  * Lane D3: something the turn said between its steps. `message`: the agent's
@@ -209,29 +163,9 @@ export type CodevalancheAgentRunStepSubagent = {
  * `compaction` (F5): a context compaction the harness reported, its text a
  * `formatCodevalancheNativeCompactionNote` note.
  */
-export type CodevalancheAgentRunNarration = {
-  id: string
+export type CodevalancheAgentRunNarration = Omit<RunSteps["narration"][number], "kind" | "runLimit" | "notice"> & {
   kind: "message" | "steer" | "warning" | "compaction"
-  text: string
-  /** The first step that started after it; null when no step followed it. */
-  beforeStepId: string | null
-  /**
-   * A steer only: the id the Studio gave the message it sent (the delivery
-   * record's, or the `clientId` Codex echoed), when the run named it. The
-   * conversation recorded that message as its own turn under the same id
-   * (`desktop-run-steer:<runId>:<messageId>`): one message, one identity.
-   */
-  messageId?: string
-  /**
-   * A `warning` only (UPF 1.5, review E1-BUDGET F9): the run's own step or
-   * token limit, warned or reached. The conversation says it in the person's
-   * language from these fields; `text` keeps the kernel's English words.
-   */
   runLimit?: CodevalancheAgentRunLimitNote
-  /**
-   * A `warning` only (1.1.90.3): a notice the run carried as a code, said in
-   * the person's language (`describeCodevalancheAgentRunWarning`).
-   */
   notice?: CodevalancheAgentRunNotice
 }
 
@@ -242,29 +176,10 @@ export function readCodevalancheAgentRunNotice(value: unknown): CodevalancheAgen
   return (CODEVALANCHE_AGENT_RUN_NOTICES as readonly unknown[]).includes(value) ? value as CodevalancheAgentRunNotice : null
 }
 
-export type CodevalancheAgentRunStepsSnapshot = {
+export type CodevalancheAgentRunStepsSnapshot = Omit<RunSteps, "steps" | "format" | "narration"> & {
   format: typeof CODEVALANCHE_AGENT_RUN_STEPS_FORMAT
-  runId: string | null
   steps: CodevalancheAgentRunStep[]
-  /** Every step the run took, including the omitted ones. */
-  totalStepCount: number
-  /** Oldest steps not carried, because of `CODEVALANCHE_AGENT_RUN_STEP_LIMITS.steps`. */
-  omittedStepCount: number
-  /** The run has ended; nothing is running any more. */
-  settled: boolean
-  /**
-   * Lane D3: the turn's narration, in order. Never the final answer of a turn
-   * that finished (the answer entry shows it).
-   */
   narration: CodevalancheAgentRunNarration[]
-  /** Lane D3: oldest narration items not carried, because of the narration bounds. */
-  omittedNarrationCount: number
-  /**
-   * 13 Oct 2026 (lane A): where the words the answer entry shows sat between
-   * the steps, one mark per agent message the answer holds, in order. Absent
-   * when the answer holds none (a running turn, a snapshot from before it).
-   */
-  answerMarks?: CodevalancheAgentRunAnswerMark[]
 }
 
 /**
@@ -277,14 +192,9 @@ export type CodevalancheAgentRunStepsSnapshot = {
  * first step after it, and the last narration item shown before it. Never the
  * whole message: the answer entry already has it.
  */
-export type CodevalancheAgentRunAnswerMark = {
-  head: string
-  tail: string
-  beforeStepId: string | null
-  afterNarrationId: string | null
-}
+export type CodevalancheAgentRunAnswerMark = NonNullable<RunSteps["answerMarks"]>[number]
 
-export const CODEVALANCHE_AGENT_RUN_ANSWER_MARK_CHARS = 80
+export const CODEVALANCHE_AGENT_RUN_ANSWER_MARK_CHARS = RUN_ANSWER_MARK_CHARS
 
 /** The marks of the messages `isAnswer` names, in the order the turn wrote them. */
 export function buildCodevalancheAgentRunAnswerMarks<T extends Pick<CodevalancheAgentRunNarration, "id" | "kind" | "text" | "beforeStepId">>(input: {

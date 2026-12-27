@@ -4,14 +4,15 @@ import test from 'node:test'
 import ts from 'typescript'
 import {createStateNotificationClient} from '../../lib/desktop/notifications/stateNotificationClient.ts'
 import {readNotificationSettings} from '../../lib/desktop/notifications/notificationStateRead.ts'
+import {sendCodevalancheDesktopUpdateCommand} from '../../lib/desktop/codevalancheDesktopUpdateUiContract.ts'
 import {normalizeCodevalancheDesktopUpdateSettings} from '../../lib/desktop/updates/codevalancheDesktopUpdateAutoDownload.ts'
 
-function sidebarReadCallback() {
+function sidebarReadCallback(name='readSettings') {
   const source=ts.createSourceFile('sidebar.tsx',readFileSync(new URL('../../app/studio/_components/CodevalancheStudioSidebarUpdateNotice.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX)
   let callback:ts.Expression|undefined
   const visit=(node:ts.Node)=>{
     if(ts.isCallExpression(node)&&node.expression.getText(source)==='createCodevalancheDesktopAppUpdateLifecycle'){
-      const object=node.arguments[0];if(object&&ts.isObjectLiteralExpression(object))for(const property of object.properties)if(ts.isPropertyAssignment(property)&&property.name.getText(source)==='readSettings')callback=property.initializer
+      const object=node.arguments[0];if(object&&ts.isObjectLiteralExpression(object))for(const property of object.properties)if(ts.isPropertyAssignment(property)&&property.name.getText(source)===name)callback=property.initializer
     }
     ts.forEachChild(node,visit)
   };visit(source);assert.ok(callback)
@@ -58,4 +59,14 @@ test('the native settings-change callback refreshes the existing owner after inv
   new Function('exports','window','owner',code)(exported,{dispatchEvent(event:Event){assert.equal(event.type,'codevalanche-desktop-settings-changed');order.push('consent-invalidated')}},{refreshNow(){order.push('fresh-owner-observation');return Promise.resolve()}})
   exported.changed!()
   assert.deepEqual(order,['consent-invalidated','fresh-owner-observation'],'a change just after the old tick must not wait another full tick after native detection')
+})
+
+test('the sidebar lifecycle tells the update engine that nobody pressed its download, and a click does not',async()=>{
+  const sent:unknown[]=[],exported:{read?:(action:string)=>Promise<unknown>}={}
+  const answer=async(_url:unknown,init?:RequestInit)=>{sent.push(JSON.parse(String(init?.body)));return new Response('{"ok":true,"state":{}}')}
+  const send:typeof sendCodevalancheDesktopUpdateCommand=(action,_fetch,automatic)=>sendCodevalancheDesktopUpdateCommand(action,answer as typeof fetch,automatic)
+  new Function('exports','sendCodevalancheDesktopUpdateCommand',sidebarReadCallback('sendCommand'))(exported,send)
+  await exported.read!('download')
+  await sendCodevalancheDesktopUpdateCommand('download',answer as typeof fetch)
+  assert.deepEqual(sent,[{action:'download',automatic:true},{action:'download'}])
 })

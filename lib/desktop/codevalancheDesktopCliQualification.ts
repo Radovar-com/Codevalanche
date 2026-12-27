@@ -29,6 +29,7 @@
  */
 
 import type { CodevalancheDesktopCliCompatibility } from "./codevalancheDesktopCliVersionPolicy.ts"
+import { qualificationReply, qualificationFailure, qualificationStatus, qualificationFailed } from "../generated/contracts/workspace-routes/provider-displays.ts"
 import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
 
 /**
@@ -738,9 +739,10 @@ export const CODEVALANCHE_DESKTOP_CLI_QUALIFICATION_PATH = codevalancheRoutePath
 export type CodevalancheDesktopCliQualificationFetch = (
   input: string,
   init?: { method?: string; cache?: RequestCache },
-) => Promise<{ ok: boolean; json(): Promise<unknown> }>
+) => Promise<{ ok: boolean; status?: number; json(): Promise<unknown> }>
 
 export type CodevalancheDesktopCliQualificationClientResult = {
+  readonly kind?: "refused" | "unavailable" | "invalid"
   readonly ok: boolean
   readonly report: CodevalancheDesktopCliQualificationReport | null
   readonly error: string | null
@@ -759,13 +761,29 @@ export async function fetchCodevalancheDesktopCliQualification(
       method: options.refresh ? "POST" : "GET",
       cache: "no-store",
     })
-    const body = (await response.json()) as { report?: unknown; error?: unknown }
-    const report = readCodevalancheDesktopCliQualificationReport(body.report)
+    if (!options.refresh) {
+      const body: unknown = await response.json().catch(() => undefined)
+      if (!response.ok) {
+        const refusal = qualificationFailure.safeParse(body).data
+        const kind = response.status === 405 ? "unavailable"
+          : refusal && (response.status === undefined || response.status === qualificationFailed) ? "refused" : "invalid"
+        return { ok: false, report: null, kind, error: refusal?.error ?? "cli_qualification_unavailable" }
+      }
+      const payload = qualificationReply.safeParse(body).data
+      const report = payload && (response.status === undefined || response.status === qualificationStatus)
+        ? readCodevalancheDesktopCliQualificationReport(payload.report) : null
+      if (!report) return { ok: false, report: null, kind: "invalid", error: "cli_qualification_unavailable" }
+      return { ok: true, report, error: null }
+    }
+    // Refresh also accepts older replies without the ok flag.
+    const body: unknown = await response.json()
+    const refreshed = qualificationReply.pick({ report: true }).safeParse(body).data
+    const report = readCodevalancheDesktopCliQualificationReport(refreshed?.report)
     if (!response.ok || !report) {
       return {
         ok: false,
         report: null,
-        error: typeof body.error === "string" ? body.error : "cli_qualification_unavailable",
+        error: qualificationFailure.pick({ error: true }).safeParse(body).data?.error ?? "cli_qualification_unavailable",
       }
     }
     return { ok: true, report, error: null }
@@ -773,6 +791,7 @@ export async function fetchCodevalancheDesktopCliQualification(
     return {
       ok: false,
       report: null,
+      ...(!options.refresh ? { kind: "unavailable" as const } : {}),
       error: error instanceof Error ? error.message : "cli_qualification_fetch_failed",
     }
   }
@@ -790,9 +809,8 @@ export function readCodevalancheDesktopCliQualificationReport(
   const legacy = value.schema === "codevalanche.desktop.cli-qualification@1"
   const clis: CodevalancheDesktopCliQualification[] = []
   for (const row of value.clis) {
-    if (!isPlainRecord(row)
-      || !(CODEVALANCHE_DESKTOP_CLI_IDS as readonly unknown[]).includes(row.cliId)
-      || typeof row.label !== "string") return null
+    if (!isPlainRecord(row) || typeof row.cliId !== "string" || typeof row.label !== "string") return null
+    if (!(CODEVALANCHE_DESKTOP_CLI_IDS as readonly unknown[]).includes(row.cliId)) continue
     if (row.runtimeSource !== undefined && row.runtimeSource !== "bundled" && row.runtimeSource !== "active-pack") return null
     if (row.runtimeFallbackReason !== undefined && row.runtimeFallbackReason !== "runtime_pack_verification_failed") return null
     const executablePath = typeof row.executablePath === "string" ? row.executablePath : null

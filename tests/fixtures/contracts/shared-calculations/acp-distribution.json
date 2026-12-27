@@ -1,0 +1,149 @@
+{
+ "note": "Read by the engine (codevalanche-agent-runtime) and by the Studio: both must choose the same way to install.",
+ "cases": [
+  {
+   "platform": "win32",
+   "arch": "x64",
+   "distribution": {
+    "binary": {
+     "windows-x86_64": {
+      "archive": "https://a/w.zip",
+      "cmd": "a.exe",
+      "args": [
+       "acp"
+      ],
+      "env": {
+       "K": "v"
+      },
+      "sha256": "AB"
+     }
+    },
+    "npx": {
+     "package": "a@1"
+    }
+   },
+   "expected": {
+    "kind": "binary",
+    "archive": "https://a/w.zip",
+    "command": "a.exe",
+    "args": [
+     "acp"
+    ],
+    "env": {
+     "K": "v"
+    },
+    "sha256": "ab"
+   }
+  },
+  {
+   "platform": "darwin",
+   "arch": "arm64",
+   "distribution": {
+    "binary": {
+     "darwin-aarch64": {
+      "archive": "https://a/m.zip",
+      "cmd": "a"
+     }
+    }
+   },
+   "expected": {
+    "kind": "binary",
+    "archive": "https://a/m.zip",
+    "command": "a",
+    "args": [],
+    "env": {},
+    "sha256": null
+   }
+  },
+  {
+   "platform": "linux",
+   "arch": "x64",
+   "distribution": {
+    "binary": {
+     "windows-x86_64": {
+      "archive": "https://a/w.zip",
+      "cmd": "a.exe"
+     }
+    },
+    "npx": {
+     "package": "a@1",
+     "args": [
+      "--acp"
+     ]
+    },
+    "uvx": {
+     "package": "b@1"
+    }
+   },
+   "expected": {
+    "kind": "npx",
+    "package": "a@1",
+    "args": [
+     "--acp"
+    ],
+    "env": {}
+   }
+  },
+  {
+   "platform": "win32",
+   "arch": "arm64",
+   "distribution": {
+    "uvx": {
+     "package": "b@1",
+     "env": {
+      "K": "v"
+     }
+    }
+   },
+   "expected": {
+    "kind": "uvx",
+    "package": "b@1",
+    "args": [],
+    "env": {
+     "K": "v"
+    }
+   }
+  },
+  {
+   "platform": "linux",
+   "arch": "arm64",
+   "distribution": {
+    "binary": {
+     "linux-x86_64": {
+      "archive": "https://a/l.zip",
+      "cmd": "a"
+     }
+    }
+   },
+   "expected": {
+    "kind": "unavailable",
+    "reason": "platform_unsupported"
+   }
+  },
+  {
+   "platform": "freebsd",
+   "arch": "x64",
+   "distribution": {
+    "binary": {
+     "linux-x86_64": {
+      "archive": "https://a/l.zip",
+      "cmd": "a"
+     }
+    }
+   },
+   "expected": {
+    "kind": "unavailable",
+    "reason": "platform_unsupported"
+   }
+  },
+  {
+   "platform": "win32",
+   "arch": "x64",
+   "distribution": {},
+   "expected": {
+    "kind": "unavailable",
+    "reason": "distribution_unsupported"
+   }
+  }
+ ]
+}

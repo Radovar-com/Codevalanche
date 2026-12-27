@@ -27,7 +27,7 @@ fn restoring_one_of_two_orphans_owned_by_the_same_host_leaves_the_other_alone() 
         ),
     );
     assert_eq!(response.status, 200);
-    assert_eq!(response.body["turn"]["status"], "interrupted");
+    assert_eq!(response.body["turn"]["status"], "undone");
     assert_eq!(fs::read_to_string(root.join("first")).unwrap(), "before");
     assert_eq!(
         fs::read_to_string(root.join("second")).unwrap(),

@@ -89,6 +89,11 @@ const ALLOWED_REAL_PREFIXES = [
   "hooks/",
   "lib/ui/",
   "lib/codevalanche/workspace/workspaceConversationTypes.ts",
+  // The attachment model reads policy during initialization. Load the real
+  // clients while keeping the route-call trap above on both measured paths.
+  "lib/agent/codevalancheChatAttachments.ts",
+  "lib/agent/codevalancheWorkspaceAttachments.ts",
+  "lib/generated/contracts/agent-message/index.ts",
 ]
 
 const ENTRY = `

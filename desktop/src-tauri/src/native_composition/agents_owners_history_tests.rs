@@ -320,3 +320,17 @@ fn an_earlier_runs_accepted_file_is_materialized_for_the_next_run() {
     let got = historical_materials_with(&gone, &ctx, &fixture.scope(&conversation), &choice(), "run_target_turn", &[material]);
     assert_eq!(got.refused[0].reason, "attachment_receipt_mismatch");
 }
+
+/// The handoff reads the list the model picker shows, so a signed list from
+/// the network reaches it; it used to be left out.
+#[test]
+fn the_handoff_reads_the_model_pickers_list() {
+    let temp = tempfile::tempdir().unwrap();
+    let values = BTreeMap::from([("CODEVALANCHE_DESKTOP_USER_DATA_DIR".to_owned(), temp.path().display().to_string())]);
+    let sources = window_sources(&values);
+    assert!(sources.declared.is_some());
+    assert!(sources.learned_store.is_some());
+    let destination = serde_json::json!({"harnessId":"codex","driverId":"openai"});
+    assert_eq!(handoff_window::resolve(&sources, "openai:gpt-5.4", &destination, None).window_tokens, Some(258_400));
+    assert!(window_sources(&BTreeMap::new()).declared.is_none());
+}

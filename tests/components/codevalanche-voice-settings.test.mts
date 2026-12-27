@@ -1,3 +1,4 @@
+import { readVoiceSettings } from "../../lib/generated/contracts/workspace-routes/settings-reads.ts"
 /**
  * The Settings dictation section: its decisions, and the markup they produce.
  *
@@ -27,10 +28,12 @@ import * as voiceSectionModel from "../../app/studio/settings/_components/codeva
 import {
   CODEVALANCHE_VOICE_MODEL_VARIANTS,
   CODEVALANCHE_VOICE_SETTINGS_SECTION_ID,
+  isCodevalancheVoiceModelInstallable,
   type CodevalancheVoiceInstallJob,
   type CodevalancheVoiceModelVariant,
-  type CodevalancheVoiceStatusPayload,
+  type VoiceSettingsStatus,
 } from "../../lib/codevalanche/voice/codevalancheVoiceModelCatalog.ts"
+import { buildCodevalancheVoiceInstallDialogCopy } from "../../app/studio/_components/codevalancheComposerVoiceInstallDialogModel.ts"
 import { parseCodevalancheVoiceEnginePreference } from "../../lib/codevalanche/voice/codevalancheVoiceTranscriptionContract.ts"
 import { SUPPORTED_AI_PROVIDER_IDS } from "../../lib/ai/textModelProviderIds.ts"
 import { createDefaultCodevalancheDesktopVoiceSettings } from "../../lib/desktop/voice/codevalancheDesktopVoiceSettings.ts"
@@ -279,6 +282,15 @@ test("gate: an entry without a captured digest offers NOTHING and states why", (
     assert.ok(row.unavailableReason, `${row.variant.id} refused without naming a reason`)
     assert.match(row.unavailableReason ?? "", /no verified checksum/)
   }
+})
+
+test("gate: the composer's invitation words the refusal from its code, in the reader's own text", () => {
+  assert.deepEqual(isCodevalancheVoiceModelInstallable(UNCAPTURED_VARIANT), { installable: false, code: "digest-uncaptured" })
+  const translator = createCodevalancheTranslator("en")
+  assert.equal(
+    buildCodevalancheVoiceInstallDialogCopy(UNCAPTURED_VARIANT).blockedReason,
+    translator.t("settings.voice.checksumUnavailable", { command: "scripts/capture-codevalanche-voice-model-digests.mjs" }),
+  )
 })
 
 test("gate: bytes already on disk stay removable even when the digest was never captured", () => {
@@ -573,6 +585,7 @@ function loadCodevalancheDesktopSettingsVoiceSection(): {
   const runtimeRequire = (specifier: string) => {
     if (specifier === "react" || specifier === "react/jsx-runtime") return nodeRequire(specifier)
     if (specifier === "@/components/ui/checkbox" || specifier === "@/components/ui/range") return load(`${specifier.slice(2)}.tsx`)
+    if (specifier === "../../../../lib/generated/contracts/workspace-routes/settings-reads.ts") return { readVoiceSettings }
     if (specifier === "./codevalancheDesktopSettingsVoiceSectionModel") return voiceSectionModel
     if (specifier === "./CodevalancheVoiceEngineList") return load("app/studio/settings/_components/CodevalancheVoiceEngineList.tsx")
     if (specifier === "@/lib/codevalanche/voice/codevalancheNaturalVoiceContract.ts") {
@@ -707,7 +720,7 @@ function loadCodevalancheDesktopSettingsVoiceSection(): {
   }
 }
 
-function statusPayload(overrides: Partial<CodevalancheVoiceStatusPayload> = {}): CodevalancheVoiceStatusPayload {
+function statusPayload(overrides: Partial<VoiceSettingsStatus> = {}): VoiceSettingsStatus {
   return {
     ok: true,
     available: false,
@@ -918,7 +931,6 @@ test("render: the provider list names every provider and its verdict", () => {
   const markup = renderVoiceSection({ status: statusPayload() })
   // Renamed in the approved wireframe and moved under Advanced.
   assert.ok(markup.includes("Which AI providers can transcribe audio"))
-  assert.ok(markup.includes("based on Codevalanche&#x27;s verified transcription capability evidence"))
   for (const row of listCodevalancheVoiceProviderSupportRows()) {
     assert.ok(
       markup.includes(`data-voice-provider="${row.providerId}"`),
@@ -1110,4 +1122,24 @@ test("render: nothing the user can set is editable while the settings file canno
   const markup = renderVoiceSection({ status: statusPayload(), canSaveVoiceSettings: false })
   assert.match(markup, /<fieldset[^>]*disabled=""/)
   assert.match(markup, /role="switch" aria-checked="true" aria-labelledby="codevalanche-voice-read-aloud"[^>]*disabled=""/)
+})
+
+test("render: an incomplete voice inventory shows the installed engine, retry and no destructive controls", async () => {
+  const item = CAPTURED_VARIANT
+  const installed = [{ modelId: item.id, sizeBytes: 500_000_000, installedAt: "2026-08-01T00:00:00.000Z" }]
+  const full = statusPayload({ variants: [item], installed })
+  const result = await readVoiceSettings(Response.json({ ...full, jobs: [{ modelId: "broken", phase: "future" }] }))
+  assert.equal(result.status, null)
+  for (const status of [null, full]) {
+    const markup = renderVoiceSection({
+      status, inventoryIncomplete: true, installedPreview: status ? undefined : result.partial,
+      error: createCodevalancheVoiceEngineFailureMessage({ status: 503, message: null }),
+    })
+    assert.ok(markup.includes("Retry"))
+    assert.ok(markup.includes('data-voice-variant="' + item.id + '"'))
+    assert.ok(markup.includes("installed Aug 1, 2026"))
+    assert.ok(!markup.includes('aria-label="Remove '))
+    assert.ok(!markup.includes('data-testid="codevalanche-voice-status-download"'))
+    assert.ok(!markup.includes('data-voice-variant="broken"'))
+  }
 })

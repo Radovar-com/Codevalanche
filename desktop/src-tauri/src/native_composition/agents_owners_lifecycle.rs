@@ -1,4 +1,4 @@
-//! FN-3's `lifecycle`, `checkpoint` and `run_preparation` owners, each bound
+//! FN-3's `lifecycle` and `run_preparation` owners, each bound
 //! late to the live owner it reads.
 //!
 //! - lifecycle: `DesktopLifecycleHost` (project and mutation reservations,
@@ -7,9 +7,6 @@
 //!   one `UpdateAuthorityImpl` and the runtime composed, so [`bind_run_host`]
 //!   is called by the host owner's binding; until then every call refuses as
 //!   the absent owner (`native_owner_unavailable`).
-//! - checkpoint: the digest-only Agent receipts of the journal this runtime
-//!   holds (`runtime::checkpoint_receipts`, Node's
-//!   `projectCodevalancheCheckpointAgentRuntimeReceipts`).
 //! - run_preparation: Node's `ensureCodevalancheDesktopJournalPrepared`
 //!   before Projects reads. The native runtime prepared its journal when it
 //!   composed (opened, replayed, verified); preparation is not a new authority,
@@ -20,9 +17,8 @@
 //! There is no native tree watcher to release, and retained Claude processes
 //! are runtime actors the occupancy check already refuses on.
 use crate::commands::authorities::update::fn3::{DesktopLifecycleHost, DesktopRunHost, NativeProjectEffects};
-use super::projects::{CheckpointRuntimeOwner, RunPreparationOwner};
+use super::projects::RunPreparationOwner;
 use codevalanche_agent_runtime::runtime::{
-    checkpoint_receipts,
     lifecycle::{LifecycleNativeHost, NativeMutationGuard, NativeProjectGuard},
     NativeRuntime, RunScope,
 };
@@ -30,7 +26,6 @@ use codevalanche_projects::{
     files::AgentMutationScope,
     recovery::{RecoveryStopReceipt, StopInventory},
     registry::ProjectLifecycleScope,
-    snapshots::CheckpointRuntimeSources,
     ProjectsContext, ProjectsError, ProjectsResult,
 };
 use serde_json::{json, Value};
@@ -223,40 +218,7 @@ fn describe(xy: &str, path: &str) -> Result<Value, &'static str> {
     Ok(json!({"path":path,"change":change}))
 }
 
-// ---- checkpoint and run preparation --------------------------------------
-
-/// The runtime's `checkpoint` slot.
-pub struct RuntimeCheckpointSources;
-impl CheckpointRuntimeOwner for RuntimeCheckpointSources {
-    fn checkpoint_runtime_sources(&self, ctx: &ProjectsContext, manifest: &Value) -> ProjectsResult<CheckpointRuntimeSources> {
-        let runtime = runtime().ok_or_else(|| {
-            ProjectsError::new(
-                503,
-                "checkpoint_runtime_sources_unavailable",
-                "Checkpoint runtime sources are not available from their native owner.",
-            )
-        })?;
-        sources_for(&runtime, ctx, manifest)
-    }
-}
-/// Node passes `workspace.rootDir` as stored; the resolved root (checked to
-/// exist) stands in only when the manifest names none, without Windows'
-/// verbatim prefix.
-pub(crate) fn sources_for(runtime: &NativeRuntime, ctx: &ProjectsContext, manifest: &Value) -> ProjectsResult<CheckpointRuntimeSources> {
-    let resolved = ctx.root(manifest)?;
-    let root = match manifest["rootDir"].as_str().filter(|s| !s.is_empty()) {
-        Some(stored) => stored.to_owned(),
-        None => dunce::simplified(&resolved).to_string_lossy().into_owned(),
-    };
-    let receipts = checkpoint_receipts::checkpoint_receipts(&runtime.store, &root)
-        .map_err(|error| ProjectsError::new(error.status, error.code, error.message))?;
-    Ok(CheckpointRuntimeSources {
-        tool_approval: receipts.tool_approval,
-        usage_budget: receipts.usage_budget,
-        runtime_generation: receipts.runtime_generation,
-        mcp_operations: receipts.mcp_operations,
-    })
-}
+// ---- run preparation ----------------------------------------------------
 
 /// The runtime's `run_preparation` slot.
 pub struct RuntimeRunPreparation;

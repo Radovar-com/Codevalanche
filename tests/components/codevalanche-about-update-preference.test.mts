@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import ts from "typescript"
 
 import * as automaticUpdateModule from "../../lib/desktop/updates/codevalancheDesktopUpdateAutoDownload.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../../lib/localization/bundles/en.ts"
+import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../helpers/localizedTexts.mts"
 
 const ROOT = path.join(import.meta.dirname, "..", "..")
 const COMPONENT_PATH = "app/studio/settings/_components/CodevalancheDesktopSettingsUpdatesSection.tsx"

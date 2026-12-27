@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { useCodevalancheLocalization } from "../../../lib/localization/codevalancheLocalizationRuntime.ts"
 import { translateCodevalancheStudio as t } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { alternateModelCopy } from "../../../lib/localization/codevalancheAlternateModelMessages.ts"
-import { QUOTA_PAUSE_STATUS, QUOTA_RESUME_MESSAGES } from "../../../lib/localization/codevalancheQuotaResumeMessages.ts"
+import { quotaResumeCopy } from "../../../lib/localization/codevalancheQuotaResumeMessages.ts"
 import type { QuotaPause } from "../../../lib/agent/codevalancheQuotaPause.ts"
 import type { CodevalancheConfiguredConnectionInventory } from "../../../lib/ai/codevalancheConfiguredConnections.ts"
 import { resolveCodevalancheStudioFriendlyAccountLabel } from "./codevalancheStudioAccountPresentation.ts"
@@ -80,11 +80,11 @@ export function CodevalancheStudioContinueAlternateModelOffer(input: {
     : pause?.provider === "anthropic-cli" ? t("studio.subscriptions.provider.claude") : null
   const title = [provider, source?.label === provider ? null : source?.label].filter(Boolean).join(" · ")
   const account = originalAccountLabel(pause, input.options, input.inventory)
-  const [observed, waiting, unknown] = QUOTA_PAUSE_STATUS[translator.locale]
+  const { observed, waiting, unknown, retry } = quotaResumeCopy(translator.locale)
   const formatTime = (time: number | string) => new Date(time).toLocaleString(translator.formattingLocale)
   const decision = pause
     ? !Number.isFinite(reset) ? unknown
-      : (reset <= Date.now() ? waiting : QUOTA_RESUME_MESSAGES[translator.locale]).replace("{time}", formatTime(reset))
+      : (reset <= Date.now() ? waiting : retry).replace("{time}", formatTime(reset))
     : !Number.isFinite(reset) ? t("studio.conversationAdvisory.resetUnknown")
       : reset <= Date.now() ? t("studio.conversationAdvisory.resetPassed")
         : t("studio.conversationAdvisory.reset", { time: formatTime(reset) })

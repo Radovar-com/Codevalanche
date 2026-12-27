@@ -5,11 +5,11 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
-    io::Write,
     path::PathBuf,
-    process::{Command, Stdio},
     sync::Arc,
 };
+#[path = "fn4-frozen-node.rs"]
+mod node;
 fn setup() -> (tempfile::TempDir, Context, String) {
     for name in ["FN4_TEST_ROOT", "CARGO_TARGET_DIR", "FN4_NODE_EXECUTABLE"] {
         assert!(std::env::var_os(name).is_some(), "Set {name}")
@@ -45,39 +45,16 @@ fn setup() -> (tempfile::TempDir, Context, String) {
         .to_string();
     let ctx = Context {
         projects: ctx.projects,
-        ids: Arc::new(|| "00000000-0000-4000-8000-000000000001".into()),
+        ids: Arc::new(|| GENERATED_ID.into()),
     };
     (temp, ctx, wid)
 }
+/// The id every conversation made here gets, after its `cwc_`.
+const GENERATED_ID: &str = "00000000-0000-4000-8000-000000000001";
+/// Node's answer to a stored row, frozen when its schema left the app.
 fn oracle(raw: &str) -> Value {
-    let mut child = Command::new(std::env::var_os("FN4_NODE_EXECUTABLE").unwrap())
-        .current_dir(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../.."))
-        .args([
-            "--experimental-transform-types",
-            "tests/chat/fn4-summary-raw-metadata-oracle.mjs",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(
-            serde_json::to_string(&json!({"raw":raw}))
-                .unwrap()
-                .as_bytes(),
-        )
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    serde_json::from_slice(&out.stdout).unwrap()
+    let row: Value = serde_json::from_str(&raw.replace("\\u", "u")).unwrap();
+    node::summary(raw, row["workspaceId"].as_str().unwrap(), &format!("cwc_{GENERATED_ID}"))
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -397,7 +374,7 @@ fn activity_touch_compares_raw_legacy_order_as_utf16_without_overwriting_it() {
 }
 
 /// Schema gate (INVENTAR §12.5): a row with every key the TS schema declares
-/// (`fn4-summary-schema-gate-oracle.mjs`) is read and rewritten by the native
+/// (`conversation-summary-full-row-node.json`) is read and rewritten by the native
 /// ledger exactly as the TS ledger writes it: same keys, shape order.
 /// `coordinatorIntent` was dropped here before. A key the schema does not
 /// declare is the one difference: TS strips it, the native ledger writes it back
@@ -405,42 +382,8 @@ fn activity_touch_compares_raw_legacy_order_as_utf16_without_overwriting_it() {
 #[test]
 fn every_ts_schema_key_round_trips_through_a_native_rewrite() {
     let (_temp, ctx, wid) = setup();
-    let gate = |others: &[String]| -> Value {
-        let others: Vec<Value> = others
-            .iter()
-            .map(|raw| serde_json::from_str(raw).unwrap())
-            .collect();
-        let mut child = Command::new(std::env::var_os("FN4_NODE_EXECUTABLE").unwrap())
-            .current_dir(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../.."))
-            .args([
-                "--experimental-transform-types",
-                "tests/chat/fn4-summary-schema-gate-oracle.mjs",
-            ])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(
-                json!({"workspaceId":wid,"others":others})
-                    .to_string()
-                    .as_bytes(),
-            )
-            .unwrap();
-        let out = child.wait_with_output().unwrap();
-        assert!(
-            out.status.success(),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        serde_json::from_slice(&out.stdout).unwrap()
-    };
-    let expected = gate(&[]);
-    // The committed vector is the same oracle run; a drift in either side fails.
+    let here = |v: &Value| v.as_str().unwrap().replace("__WORKSPACE_ID__", &wid);
+    let every_key = node::json("conversation-summaries.json")["everyKey"].clone();
     let vector: Value = serde_json::from_str(
         &std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
             "../../../../tests/fixtures/conversation-summary-full-row-node.json",
@@ -449,15 +392,7 @@ fn every_ts_schema_key_round_trips_through_a_native_rewrite() {
         .replace("__WORKSPACE_ID__", &wid),
     )
     .unwrap();
-    assert_eq!(
-        vector["keys"], expected["keys"],
-        "Re-run tests/chat/fn4-summary-schema-gate-oracle.mjs --write"
-    );
-    assert_eq!(
-        vector["raw"], expected["raw"],
-        "Re-run tests/chat/fn4-summary-schema-gate-oracle.mjs --write"
-    );
-    let source = expected["source"].as_str().unwrap();
+    let source = here(&every_key["source"]);
     let file = ctx
         .creator_root(&wid, "workspace.read")
         .unwrap()
@@ -476,17 +411,17 @@ fn every_ts_schema_key_round_trips_through_a_native_rewrite() {
         conversations::raw_get(&reopened, &wid, "cwc_schema_gate")
             .unwrap()
             .unwrap(),
-        format!("{},\"notInSchema\":{{\"kept\":false}}}}", expected["raw"].as_str().unwrap().strip_suffix('}').unwrap()),
+        format!("{},\"notInSchema\":{{\"kept\":false}}}}", vector["raw"].as_str().unwrap().strip_suffix('}').unwrap()),
         "Native read differs from the TS schema parse"
     );
     // Any native write rewrites every row of the ledger.
-    let other = conversations::create_raw(&ctx, &wid, r#"{"title":"Other"}"#).unwrap();
+    conversations::create_raw(&ctx, &wid, r#"{"title":"Other"}"#).unwrap();
     let written = document(&ctx, &wid);
     let undeclared = ",\n      \"notInSchema\": {\"kept\":false}";
     assert_eq!(written.matches(undeclared).count(), 1, "the undeclared key is written back once: {written}");
     assert_eq!(
         written.replace(undeclared, ""),
-        gate(&[other])["document"].as_str().unwrap(),
+        here(&every_key["document"]),
         "Native rewrite differs from the TS ledger bytes"
     );
     assert!(document(&ctx, &wid).contains("\"admittedRunId\": \"run_admitted\""));

@@ -3,7 +3,7 @@ import test from "node:test"
 import { buildSync } from "esbuild"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { CODEVALANCHE_VOICE_CONVERSATION_IDLE_STATE as idle, CODEVALANCHE_VOICE_MAX_PENDING_TRANSCRIPTIONS as limit } from "../../lib/codevalanche/voice/codevalancheVoiceConversation.ts"
-import { CODEVALANCHE_VOICE_MODEL_VARIANTS, type CodevalancheVoiceStatusPayload } from "../../lib/codevalanche/voice/codevalancheVoiceModelCatalog.ts"
+import { CODEVALANCHE_VOICE_MODEL_VARIANTS, type VoiceSettingsStatus } from "../../lib/codevalanche/voice/codevalancheVoiceModelCatalog.ts"
 import { selectVoiceModeView } from "../../app/studio/_components/useCodevalancheVoiceModeView.ts"
 import {
   buildCodevalancheVoiceEngineView, describeCodevalancheVoiceStatusLine, summarizeCodevalancheVoiceInstalledEngines,
@@ -23,7 +23,7 @@ test("reading voice preferences does not pull in the conversation reducer or liv
 test("one catalog projection supplies both the installed engines and the ready line", () => {
   const variant = CODEVALANCHE_VOICE_MODEL_VARIANTS[0]!
   let reads = 0
-  const status: CodevalancheVoiceStatusPayload = {
+  const status: VoiceSettingsStatus = {
     ok: true, available: true, engineLabel: null, engineKind: "local", unavailableReason: null,
     variants: [{ ...variant, get summary() { reads++; return variant.summary } }],
     activeModelId: variant.id, providerRouteAvailable: false, jobs: [],

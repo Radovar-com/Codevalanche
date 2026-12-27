@@ -4,9 +4,11 @@
 //! the owner pressed "Delete" twice on that row; only that row's own items go
 //! (`codevalanche_agent_runtime::disk_space`, Missions for working copies).
 //! Nothing here runs on its own.
+use crate::commands::shell_reply::Refused;
 use crate::proxy::http_ingress::extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse};
-use codevalanche_agent_runtime::disk_space::{self, Checkout};
-use serde_json::{json, Value};
+use codevalanche_agent_runtime::disk_space::{self, Checkout, DiskReport};
+use serde::Serialize;
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
@@ -72,7 +74,36 @@ pub struct DiskSpaceRoute {
     busy: Mutex<()>,
 }
 
-fn answer(status: u16, body: &Value) -> ExtensionResponse {
+#[derive(Serialize)]
+pub struct DiskRequest {
+    pub row: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
+}
+
+impl DiskRequest {
+    fn read(body: &[u8]) -> Self {
+        let request = serde_json::from_slice::<Value>(body).unwrap_or_default();
+        Self {
+            row: request["row"].as_str().unwrap_or_default().to_owned(),
+            revision: request["revision"].as_str().map(str::to_owned),
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskCleared {
+    #[serde(flatten)]
+    pub report: DiskReport,
+    pub row: String,
+    pub freed_bytes: u64,
+}
+
+const UNKNOWN_ROW: &str = "disk_space_row_unknown";
+const COPIES_KEPT: &str = "missions_copy_kept";
+
+fn answer(status: u16, body: &impl Serialize) -> ExtensionResponse {
     ExtensionResponse {
         status,
         headers: vec![
@@ -88,13 +119,13 @@ impl DiskSpaceRoute {
         Self { profile, checkouts, busy: Mutex::new(()) }
     }
 
-    fn report(&self) -> Value {
+    fn report(&self) -> DiskReport {
         let list = self.checkouts.list();
         let (_, revision) = candidates(&list);
         let copies: Vec<_> = list.into_iter().map(|(path, id)| Checkout { path, settled: id.is_some() }).collect();
         let mut report = disk_space::measure(&self.profile, &copies);
-        if let Some(row) = report["rows"].as_array_mut().and_then(|rows| rows.iter_mut().find(|r| r["id"] == "worktrees")) {
-            row["revision"] = json!(revision);
+        if let Some(row) = report.rows.iter_mut().find(|r| r.id == "worktrees") {
+            row.revision = Some(revision);
         }
         report
     }
@@ -104,31 +135,27 @@ impl DiskSpaceRoute {
     }
 
     pub fn post(&self, body: &[u8]) -> ExtensionResponse {
-        let request = serde_json::from_slice::<Value>(body).unwrap_or_default();
-        let row = request["row"].as_str().map(str::to_owned);
-        let Some(row) = row.filter(|row| disk_space::ROWS.contains(&row.as_str())) else {
-            return answer(400, &json!({"ok": false, "error": "disk_space_row_unknown"}));
-        };
+        let DiskRequest { row, revision: requested } = DiskRequest::read(body);
+        if !disk_space::ROWS.contains(&row.as_str()) {
+            return answer(400, &Refused::new(UNKNOWN_ROW));
+        }
         let _one = self.busy.lock().unwrap_or_else(|e| e.into_inner());
         let freed = match row.as_str() {
             "worktrees" => {
                 let (reviewed, revision) = candidates(&self.checkouts.list());
-                if reviewed.is_empty() || request["revision"].as_str() != Some(revision.as_str()) {
-                    return answer(409, &json!({"ok":false, "error":"missions_copy_kept"}));
+                if reviewed.is_empty() || requested.as_deref() != Some(revision.as_str()) {
+                    return answer(409, &Refused::new(COPIES_KEPT));
                 }
                 let sizes: HashMap<_, _> = reviewed.keys().map(|p| (p.clone(), disk_space::size_of(p))).collect();
                 let released = self.checkouts.release(&reviewed);
                 if released.is_empty() {
-                    return answer(409, &json!({"ok":false, "error":"missions_copy_kept"}));
+                    return answer(409, &Refused::new(COPIES_KEPT));
                 }
                 released.iter().filter_map(|p| sizes.get(p).copied()).sum()
             }
             other => disk_space::clear(&self.profile, other).unwrap_or(0),
         };
-        let mut body = self.report();
-        body["row"] = json!(row);
-        body["freedBytes"] = json!(freed);
-        answer(200, &body)
+        answer(200, &DiskCleared { report: self.report(), row, freed_bytes: freed })
     }
 
     pub fn profile(&self) -> &Path {

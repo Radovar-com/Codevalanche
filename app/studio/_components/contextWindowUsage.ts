@@ -49,8 +49,16 @@ export function deriveProviderReportedOccupancyPercent(
     || !Number.isFinite(occupancy.effectiveWindowTokens)
     || occupancy.effectiveWindowTokens <= 0
   ) return null
-  const percent = (occupancy.activeContextTokens / occupancy.effectiveWindowTokens) * 100
-  return Math.max(0, Math.min(100, Math.round(percent * 10) / 10))
+  const used = occupancy.activeContextTokens
+  const window = occupancy.effectiveWindowTokens
+  if (used >= window) return 100
+  // Scale before division: 11 of 2000 must round from 0.55% to 0.6%.
+  // For very large counts even the distance to a half step can be lost.
+  if (window > Number.MAX_SAFE_INTEGER / 2000 && Number.isSafeInteger(used) && Number.isSafeInteger(window)) {
+    const divisor = BigInt(window)
+    return Number((BigInt(used) * BigInt(1000) + divisor / BigInt(2)) / divisor) / 10
+  }
+  return Math.round(used * 1000 / window) / 10
 }
 
 /**

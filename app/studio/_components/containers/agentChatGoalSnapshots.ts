@@ -18,7 +18,7 @@ export function mergeAgentChatGoalSnapshots(input: {
     const current = byId.get(incoming.id)
     byId.set(incoming.id, current ? selectMonotonicGoalSnapshot(current, incoming) : incoming)
   }
-  return [...byId.values()].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
+  return [...byId.values()].sort((left, right) => (right.updatedAt ?? "").localeCompare(left.updatedAt ?? ""))
 }
 
 function selectMonotonicGoalSnapshot(
@@ -29,7 +29,8 @@ function selectMonotonicGoalSnapshot(
   if (revisionOrder > 0) return incoming
   if (revisionOrder < 0) return current
   if (isCodevalancheGoalCompletionAttested(current) && !isCodevalancheGoalCompletionAttested(incoming)) return current
-  const timeOrder = incoming.updatedAt.localeCompare(current.updatedAt)
+  // A legacy create receipt can lack a clock. It cannot outrank a dated row at the same revision.
+  const timeOrder = (incoming.updatedAt ?? "").localeCompare(current.updatedAt ?? "")
   if (timeOrder > 0) return incoming
   if (timeOrder < 0) return current
   const terminalRank = (goal: CodevalancheGoalRecord) => goal.status === "active" ? 0 : 1

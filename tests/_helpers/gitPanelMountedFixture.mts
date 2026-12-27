@@ -22,7 +22,7 @@ const root = path.join(import.meta.dirname, "../..")
 export async function bundleGitPanel(entry: string): Promise<string> {
   const output = await build({
     stdin: { contents: entry, resolveDir: root, loader: "tsx" },
-    bundle: true, define: { "process.env": "{}", "process.env.NODE_ENV": '"production"' }, jsx: "automatic", write: false, logLevel: "error", loader: { ".css": "empty" },
+    bundle: true, charset: "utf8", define: { "process.env": "{}", "process.env.NODE_ENV": '"production"' }, jsx: "automatic", write: false, logLevel: "error", loader: { ".css": "empty", ".module.css": "empty" },
     plugins: [{ name: "browser-boundary", setup(builder) {
       builder.onResolve({ filter: /^next\/navigation$/ }, args => ({ path: args.path, namespace: "router" }))
       builder.onLoad({ filter: /.*/, namespace: "router" }, () => ({

@@ -1,3 +1,8 @@
+import { gitReadMethod, gitViews, readBranchPr, readBranchPrDetail, readPrCommit, readPrCreated, readPrMerge, readPrTemplateReply } from "../../lib/generated/contracts/workspace-routes/git-reads.ts"
+import { readGitConversation, readGitReviewBranches } from "../../lib/codevalanche/workspace/git/readGitActivity.ts"
+import { readEffectiveGitSettings } from "../../lib/codevalanche/workspace/git/readGitPreferences.ts"
+import { readGitPaths, readGitReview, readGitStage } from "../../lib/codevalanche/workspace/git/readGitStatus.ts"
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
@@ -6,7 +11,8 @@ import {
 import {
   buildCodevalancheStudioPullRequestMergeRequest, readCodevalancheStudioPullRequestMergeRefusal, resolveCodevalancheStudioPullRequestMergeMethod,
 } from "../../app/studio/_components/codevalancheStudioPullRequestActionsModel.ts"
-import { deferred, find, HookFixture, nodes, settle } from "../_helpers/codevalancheSettingsOwnershipHarness.mts"
+import { setImmediate as settle } from "node:timers/promises"
+import { deferred, find, HookFixture, nodes } from "../_helpers/codevalancheSettingsOwnershipHarness.mts"
 
 const byId = (tree: unknown, id: string) => find(tree, node => node.props["data-testid"] === id)
 const hasId = (tree: unknown, id: string) => nodes(tree).some(node => node.props["data-testid"] === id)
@@ -30,11 +36,14 @@ function mount(answer: (url: string) => unknown) {
   const screen = new HookFixture().load(
     "app/studio/_components/CodevalancheStudioConversationPullRequestBar.tsx", ["CodevalancheStudioConversationPullRequestBar"],
     {
+      PR_TITLE_UTF16, PR_BODY_UTF16,
       Button: "button", CodevalancheStudioActivityRow: "row", GitPullRequest: "icon", GitMerge: "icon", Warning: "icon", Check: "icon",
       BusyIndicator: "busy", studioT: (key: string, values?: { number?: number }) => `${key}${values?.number ? `:${values.number}` : ""}`,
       useOptionalCodevalancheStudioActivitySnapshot: () => shared,
       COMMIT_AND_PR_REFUSAL_LOCALE_KEYS, COMMIT_AND_PR_STEP_LOCALE_KEYS, projectConversationPullRequestBar,
       buildCodevalancheStudioPullRequestMergeRequest, readCodevalancheStudioPullRequestMergeRefusal, resolveCodevalancheStudioPullRequestMergeMethod,
+      gitReadMethod, gitViews, readGitConversation, readGitReviewBranches, readEffectiveGitSettings, readGitPaths, readGitReview, readGitStage,
+      readPrCommit, readPrCreated, readPrMerge, readBranchPr, readBranchPrDetail, readPrTemplateReply,
       showToast() {}, requestCodevalancheStudioChangedFileCountRead() {},
       requestCodevalancheRoute(url: string, init: { body: string }) { merges.push(url); bodies.push(JSON.parse(init.body)); return merge.promise.then(body => ({ ok: true, json: async () => body })) },
       async requestCodevalancheWorkspace(_workspaceId: string, url: string) {

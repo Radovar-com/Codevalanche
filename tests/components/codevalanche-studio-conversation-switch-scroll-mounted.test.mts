@@ -680,7 +680,7 @@ test("project search fetches the absent assistant page on click and holds the ma
     if (receivedTarget) await targetPageGate
     await route.fulfill({ json: { ok: true, revision: "fixture-" + conversation,
       slice: { selectedConversationId: conversation, selectedConversationArchived: false,
-        conversationReport: { entries, entryTotal: rows.length }, agentLoopHistory: [], sourceDecisionDiagnostics: [], startProvenance: null },
+        conversationReport: { workspaceId: "workspace-switch", entries, entryTotal: rows.length }, agentLoopHistory: [], sourceDecisionDiagnostics: [], startProvenance: null },
     } })
   })
 

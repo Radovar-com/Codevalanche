@@ -105,11 +105,7 @@ export const CodevalancheWorkspaceManifestSchema = z.object({
   reservedRole: z.enum(CODEVALANCHE_WORKSPACE_RESERVED_ROLES).nullable().optional(),
 })
 
-
-
 export type CodevalancheWorkspaceManifest = z.infer<typeof CodevalancheWorkspaceManifestSchema>
-
-
 
 const CodevalancheWorkspaceSummarySchema = CodevalancheWorkspaceManifestSchema.pick({
   id: true,
@@ -134,48 +130,9 @@ const CodevalancheWorkspaceSummarySchema = CodevalancheWorkspaceManifestSchema.p
   folderProblem: z.enum(["folder_unavailable", "folder_replaced"]).optional(),
 })
 
-
-
 export type CodevalancheWorkspaceSummary = z.infer<typeof CodevalancheWorkspaceSummarySchema>
 
-
-
-export type CodevalancheWorkspaceTreeEntry = {
-  path: string
-  name: string
-  kind: "file" | "directory"
-  size?: number
-  children?: CodevalancheWorkspaceTreeEntry[]
-  /**
-   * True on a directory whose listing was cut short by the tree budget: the
-   * project has more entries under it than the walk was allowed to read. The
-   * files that ARE listed are real; only completeness is lost.
-   */
-  truncated?: boolean
-  /**
-   * Q44 (lot C): git ignores this entry (the project's `.gitignore` or
-   * `.git/info/exclude`). Set only when git answered for the project. The
-   * Files panel dims it; a folder with it set was listed but not walked, so
-   * its `children` are empty until the folder is opened.
-   */
-  ignored?: boolean
-}
-
-
-
-const CodevalancheWorkspaceTreeEntrySchema: z.ZodType<CodevalancheWorkspaceTreeEntry> = z.lazy(() =>
-  z.object({
-    path: z.string().min(0),
-    name: z.string().min(1),
-    kind: z.enum(["file", "directory"]),
-    size: z.number().int().nonnegative().optional(),
-    children: z.array(CodevalancheWorkspaceTreeEntrySchema).optional(),
-    truncated: z.boolean().optional(),
-    ignored: z.boolean().optional(),
-  }),
-)
-
-
+export type { CodevalancheWorkspaceTreeEntry } from "./workspaceTree.ts"
 
 export const CreateCodevalancheWorkspaceRequestSchema = z.object({
   name: CodevalancheWorkspaceNameSchema,
@@ -197,7 +154,7 @@ export const CreateCodevalancheWorkspaceRequestSchema = z.object({
   reservedRole: z.enum(CODEVALANCHE_WORKSPACE_RESERVED_ROLES).optional(),
 })
 
-export const CodevalancheWorkspaceStudioModelPreferenceSchema = z.object({
+const CodevalancheWorkspaceStudioModelPreferenceSchema = z.object({
   modelId: z.string().trim().min(1).max(200),
   reasoningEffort: CodevalancheWorkspaceAgentReasoningEffortSchema.nullable(),
 })
@@ -205,9 +162,6 @@ export const CodevalancheWorkspaceStudioModelPreferenceSchema = z.object({
 export type CodevalancheWorkspaceStudioModelPreference = z.infer<
   typeof CodevalancheWorkspaceStudioModelPreferenceSchema
 >
-
-
-
 
 export const CodevalancheWorkspaceFileWriteRequestSchema = z.object({
   path: z.string().min(1),
@@ -221,31 +175,24 @@ export const CodevalancheWorkspaceFileWriteRequestSchema = z.object({
   ]),
   // Present only when the write claims to be a reviewed selective hunk apply.
   // The server verifies and consumes it before the writer; shape and
-  // signature truth live in workspaceSelectiveApplyReceipt.ts, fail-closed.
+  // signature truth live in the engine (codevalanche-projects), fail-closed.
   selectiveApplyReceipt: z.record(z.string(), z.unknown().optional()).optional(),
 })
 
-
-const CodevalancheWorkspaceFileTemplateIdSchema = z.enum([
+const CodevalancheWorkspaceNewFileChoiceSchema = z.enum([
   "route_page",
   "component",
   "contract",
 ])
 
-
-
-export type CodevalancheWorkspaceFileTemplateId = z.infer<typeof CodevalancheWorkspaceFileTemplateIdSchema>
-
-
+export type CodevalancheWorkspaceNewFileChoice = z.infer<typeof CodevalancheWorkspaceNewFileChoiceSchema>
 
 const CodevalancheWorkspaceFileTemplateOptionSchema = z.object({
-  id: CodevalancheWorkspaceFileTemplateIdSchema,
+  id: CodevalancheWorkspaceNewFileChoiceSchema,
   label: z.string().min(1),
   description: z.string().min(1),
   defaultPath: z.string().min(1),
 })
-
-
 
 export type CodevalancheWorkspaceFileTemplateOption = z.infer<
   typeof CodevalancheWorkspaceFileTemplateOptionSchema

@@ -77,6 +77,7 @@ import {
   codevalancheProfilePayloadMatchesSubject,
   type CodevalancheProfileApiPayload,
 } from "@/lib/ai-usage/codevalancheProfileApi"
+import { readProfileDisplay } from "@/lib/generated/contracts/workspace-routes/profile-display.ts"
 import { X } from "@/components/ui/icons"
 import type { CodevalancheSession } from "@/lib/codevalanche/session/useCodevalancheSession.ts"
 import { useCodevalancheSettingsPanelSession } from "@/lib/browser-remote/browserRemoteSettingsSession"
@@ -120,12 +121,11 @@ import {
 } from "@/lib/desktop/updates/codevalancheDesktopUpdateAutoDownload"
 import { CodevalancheDesktopSettingsRestoreDefaultsSection } from "./CodevalancheDesktopSettingsRestoreDefaultsSection"
 import type { CodevalancheDesktopReleaseHistoryView } from "./CodevalancheDesktopAboutReleaseHistory"
-import type { CodevalancheDesktopReleaseHistoryApiResult } from "@/lib/desktop/codevalancheDesktopReleaseHistoryApiContract.ts"
+import { fetchReleaseInformation } from "@/lib/desktop/codevalancheDesktopInformation.ts"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization";
 import { localizeCodevalancheDesktopSettingsFailure, readCodevalancheFailureTechnicalText } from "./codevalancheDesktopSettingsFailure.ts"
 import { SETTINGS_WINDOW_HEADER_CLASS } from "@/lib/ui/settings-layout-styles"
 import { codevalancheSettingsPreferenceScope, isBrowserRemoteSettingsPolicy, isCodevalancheSettingsSectionAllowed, resolveCodevalancheSettingsSection } from "@/lib/browser-remote/browserRemoteSettingsPolicy"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts";
 
 export type { CodevalancheDesktopCodexAuthAction, CodevalancheDesktopSettingsSection }
 
@@ -171,7 +171,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   const [profileResource, setProfileResource] = useState<
     | { readonly state: "idle" | "loading" }
     | { readonly state: "ready"; readonly payload: CodevalancheProfileApiPayload }
-    | { readonly state: "error"; readonly message: string }
+    | { readonly state: "error"; readonly message: string; readonly cause?: "refused" | "invalid" | "unavailable" }
   >({ state: "idle" })
   const [profileRequestVersion, setProfileRequestVersion] = useState(0)
   const [releaseHistoryView, setReleaseHistoryView] = useState<CodevalancheDesktopReleaseHistoryView>("about")
@@ -194,16 +194,12 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
     void requestCodevalancheRoute(buildCodevalancheProfileRequestPath(timeZone), { cache: "no-store", signal: abortController.signal })
       .then(async (response) => {
-        const body = await response.json().catch(() => ({})) as {
-          ok?: boolean
-          profile?: CodevalancheProfileApiPayload
-          error?: string
-        }
+        const body = await readProfileDisplay(response)
         // Lot G — G1 (UI-14): the reader's words. A thrown English message used to replace
         // the localized fallback in the catch; the server's own `error` is English too.
         if (abortController.signal.aborted) return
-        if (!response.ok || body.ok !== true || !body.profile) {
-          setProfileResource({ state: "error", message: settingsT("settings.navigation.couldNotReadProfileActivity") })
+        if (body.kind !== "ready") {
+          setProfileResource({ state: "error", cause: body.kind, message: settingsT("settings.navigation.couldNotReadProfileActivity") })
           return
         }
         if (!session || !codevalancheProfilePayloadMatchesSubject(body.profile, session)) {
@@ -215,7 +211,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
       })
       .catch(() => {
         if (abortController.signal.aborted) return
-        setProfileResource({ state: "error", message: settingsT("settings.navigation.couldNotReadProfileActivity") }) // Lot G — G1 (UI-14)
+        setProfileResource({ state: "error", cause: "unavailable", message: settingsT("settings.navigation.couldNotReadProfileActivity") }) // Lot G — G1 (UI-14)
       })
     return () => abortController.abort()
   }, [activeSection, profileRequestVersion, session?.tenantId, session?.userId])
@@ -224,10 +220,9 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
     if (activeSection !== "about") return
     const abortController = new AbortController()
     setReleaseHistoryView("about")
-    void requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche-desktop/release-history"), { cache: "no-store", signal: abortController.signal })
-      .then(async (response) => {
-        const body = await response.json().catch(() => null) as CodevalancheDesktopReleaseHistoryApiResult | null
-        if (response.ok && body?.ok === true && body.currentVersion) setCurrentAppVersion(body.displayVersion || body.currentVersion)
+    void fetchReleaseInformation(abortController.signal)
+      .then((body) => {
+        if (body?.currentVersion) setCurrentAppVersion(body.displayVersion || body.currentVersion)
       })
       .catch(() => undefined)
     return () => abortController.abort()

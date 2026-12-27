@@ -121,6 +121,7 @@ type ProjectionLocalEntry = Pick<
 export function projectCodevalancheStudioConversationTurns(input: {
   serverEntries: readonly ProjectionServerEntry[]
   localEntries: readonly ProjectionLocalEntry[]
+  now?: string
 }): CodevalancheStudioConversationProjectedTurn[] {
   // `anchorAt`: the earliest time this turn carries, counting the optimistic
   // copy it absorbed (see ORDER below). Never shown; only a run's anchor reads it.
@@ -215,11 +216,17 @@ export function projectCodevalancheStudioConversationTurns(input: {
     }
   }
 
+  // The computer's clock was set back: a message above is from the future. The
+  // host dates the next ones after it (`messages/moment.rs`); until its copy is
+  // read, what this window wrote since stands under it too.
+  const now = input.now ?? new Date().toISOString()
+  const latest = [...serverEntries, ...input.localEntries]
+    .reduce((last, entry) => entry.createdAt > last ? entry.createdAt : last, "")
   const localById = new Map<string, ProjectionLocalEntry>()
   for (const entry of input.localEntries) {
     // Local entries are authored for this visible chat; the server's legacy
     // prompt-frame ids never originate here. Their text is always displayable.
-    localById.set(entry.id, entry)
+    localById.set(entry.id, latest > now && entry.createdAt <= now ? { ...entry, createdAt: latest } : entry)
   }
 
   for (const entry of localById.values()) {

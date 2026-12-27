@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
-import { EllipsisVertical as MoreVertical } from "@/components/ui/icons"
+import { EllipsisVertical as MoreVertical, RefreshCw, Link2, ExternalLink, Plus, History, Download, Eye } from "@/components/ui/icons"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -121,29 +121,35 @@ export function CodevalancheStudioBrowserMoreMenu(input: {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-64">
         <DropdownMenuItem disabled={!input.canActOnActiveUrl} onSelect={input.onForceReload}>
+          <RefreshCw className="size-[var(--cv-icon)]" />
           {studioT("studio.remaining.forceReload")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={!input.canActOnActiveUrl} onSelect={input.onCopyLink}>
+          <Link2 className="size-[var(--cv-icon)]" />
           {studioT("studio.remaining.copyLink")}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!input.canActOnActiveUrl} onSelect={input.onOpenExternally}>
+          <ExternalLink className="size-[var(--cv-icon)]" />
           {studioT("studio.remaining.openExternally")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={input.onNewTab}>{studioT("studio.remaining.newTab")}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={input.onNewTab}><Plus className="size-[var(--cv-icon)]" />{studioT("studio.remaining.newTab")}</DropdownMenuItem>
         <DropdownMenuSeparator />
         {input.onShowHistory ? (
           <DropdownMenuItem data-testid="codevalanche-browser-menu-history" onSelect={input.onShowHistory}>
+            <History className="size-[var(--cv-icon)]" />
             {studioT("studio.remaining.browserHistory")}
           </DropdownMenuItem>
         ) : null}
         {input.onShowDownloads ? (
           <DropdownMenuItem data-testid="codevalanche-browser-menu-downloads" onSelect={input.onShowDownloads}>
+            <Download className="size-[var(--cv-icon)]" />
             {studioT("studio.remaining.browserDownloads")}
           </DropdownMenuItem>
         ) : null}
         {input.onToggleFullUrl && input.showFullUrl !== undefined ? (
           <DropdownMenuItem data-testid="codevalanche-browser-menu-full-url" onSelect={input.onToggleFullUrl}>
+            <Eye className="size-[var(--cv-icon)]" />
             {input.showFullUrl ? studioT("studio.remaining.browserFullUrlOff") : studioT("studio.remaining.browserFullUrlOn")}
           </DropdownMenuItem>
         ) : null}
@@ -185,7 +191,7 @@ export function isCodevalancheStudioLikelyLocalAddress(value: string): boolean {
   return /^(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(value)
 }
 
-export async function readCodevalancheStudioBrowserJson(response: Response): Promise<{ error?: string } | null> {
+export async function readCodevalancheStudioBrowserJson(response: Response): Promise<unknown> {
   try {
     return await response.json()
   } catch {

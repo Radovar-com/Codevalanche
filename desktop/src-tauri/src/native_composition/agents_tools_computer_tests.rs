@@ -1,12 +1,12 @@
 //! L4b parity: Computer Use in a run replays the incumbent's own
 //! `codevalancheDesktopComputerUseTools.ts`,
 //! `codevalancheDesktopComputerUseConversationApproval.ts` and
-//! `codexCliDynamicToolOffer.ts` (scripts/fn3/computer-use-tools-oracle.mts →
+//! `codexCliDynamicToolOffer.ts` (answers recorded in
 //! tests/fixtures/fn3-agent-runtime/computer-use-tools-node.json): what a
 //! model can see, the offer, every request a tool sends (and every refusal,
 //! in the incumbent's order), the answers the model reads, the questions put
 //! in the conversation and the Codex tool list. The host is scripted exactly
-//! as the oracle scripts it; the OS layer is never reached.
+//! as it was for the recording; the OS layer is never reached.
 use super::*;
 use crate::native_composition::agents_tools::{codex_dynamic_tools, Offer};
 

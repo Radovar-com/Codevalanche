@@ -10,6 +10,7 @@ import { useCodevalancheStudioLocalization } from '@/lib/localization/codevalanc
 import type { GithubTaskTarget } from '@/lib/codevalanche/workspace/git/githubTaskInput.ts'
 import type { GithubTaskImport } from '@/lib/codevalanche/workspace/git/githubTask.ts'
 import { githubTaskCompletedSource } from './githubTaskComposerModel.ts'
+import { readGithubTaskPosted } from './githubTaskReplies.ts'
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -33,9 +34,9 @@ export function CodevalancheGithubTaskCard({ workspaceId, task, reading, notice,
       const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces/:param/github-task", workspaceId), {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'comment', input: source.url, body: draft, confirmed: true }),
       })
-      const result = await response.json()
-      setStatus(response.ok && result.ok ? 'posted' : 'unknown')
-      if (response.ok && result.ok) setDraft(null)
+      const posted = readGithubTaskPosted(await response.json()) && response.ok
+      setStatus(posted ? 'posted' : 'unknown')
+      if (posted) setDraft(null)
     } catch { setStatus('unknown') }
     finally { posting.current = false }
   }

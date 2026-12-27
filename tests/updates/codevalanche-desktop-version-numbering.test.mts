@@ -35,7 +35,6 @@ import {
   parseCodevalancheDesktopReleaseHistory,
 } from "../../lib/desktop/updates/codevalancheDesktopReleaseHistory.ts"
 import { compareCodevalancheHarnessVersions } from "../../lib/desktop/codevalancheDesktopHarnessManifest.ts"
-import * as releaseHistoryContract from "../../lib/desktop/codevalancheDesktopReleaseHistoryApiContract.ts"
 import { extractCodevalancheDesktopReleaseNotesSection } from "../../scripts/write-codevalanche-desktop-release-notes.mjs"
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url))
@@ -175,7 +174,6 @@ test("About reads the release number of the running build, not its build label",
   assert.equal(entry?.version, "1.0.0")
   const currentVersion = readCodevalancheDesktopReleaseVersion("1.0.0-stable-0123456789ab")
   assert.equal(compareCodevalancheDesktopReleaseVersions(entry!.version, currentVersion), 0, "About marks the 1.0.0 entry as current")
-  assert.deepEqual(Object.keys(releaseHistoryContract), [], "the Studio contract carries types while Rust serves the route")
 })
 
 // Owner 13 Nov 2026: test builds between two public releases are 1.1.69.1,

@@ -6,7 +6,6 @@ import { codevalancheAcpAuthenticationPermitted, codevalancheAcpInstalledArtifac
 import { codevalancheAcpCredentialBindingAvailable } from "./codevalancheAcpEnvironment.ts"
 import { isCodevalancheHarnessDefaultModelId } from "../ai/codevalancheHarnessDefaultModel.ts"
 import { codevalancheExternalAgentRoute } from "./codevalancheDedicatedAcpAgent.ts"
-import { antigravityModelAllowed, antigravityRestricted } from "../ai/antigravityPolicy.ts"
 
 type Snapshot = { state: "current" | "unavailable"; entries: CodevalancheDesktopAcpConnection[] }
 const cache = new Map<string, { signature: string; snapshot: Snapshot }>()
@@ -37,12 +36,9 @@ function observedModels(row: CodevalancheDesktopAcpConnection, initialized: bool
     .map(record).find(option => option?.category === "model")
   const legacy = record(probe.models)
   const seen = new Set<string>()
-  // 23 Nov 2026 (Google's consumer terms, switch on): Antigravity offers only its Gemini models here.
-  const gemini = antigravityRestricted(row.agentId)
   function add(value: unknown, label: unknown) {
     const id = text(value)
     if (!id || isCodevalancheHarnessDefaultModelId(id) || seen.has(id) || modelReferences.length >= 512) return
-    if (gemini && !antigravityModelAllowed(id)) return
     seen.add(id)
     const name = text(label)
     modelReferences.push({ modelId: `acp:${id}`, ...(name ? { label: name } : {}), source: "live-discovery", scope: "connection" })
@@ -68,7 +64,7 @@ function observedModels(row: CodevalancheDesktopAcpConnection, initialized: bool
     }
   }
   const current = text(modern ? modern.currentValue : legacy?.currentModelId)
-  return { modelReferences, effectiveModelId: current && !isCodevalancheHarnessDefaultModelId(current) && (!gemini || antigravityModelAllowed(current)) ? current : null }
+  return { modelReferences, effectiveModelId: current && !isCodevalancheHarnessDefaultModelId(current) ? current : null }
 }
 
 /** Modes stay native, account-scoped options; their names grant no readiness or permission. */

@@ -1,4 +1,4 @@
-import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
+import { bootSignalRequest, signalInteractive } from "../generated/contracts/workspace-routes/desktop-information-routes.ts"
 /**
  * The page's one way to tell the SIDECAR that the boot is over.
  *
@@ -30,8 +30,7 @@ import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/i
  * signal is a slower sweep, and the page is worth more than the signal.
  */
 
-export const CODEVALANCHE_DESKTOP_STUDIO_INTERACTIVE_PATH =
-  codevalancheRoutePath("/api/codevalanche-desktop/diagnostics/boot-timeline")
+export const CODEVALANCHE_DESKTOP_STUDIO_INTERACTIVE_PATH = bootSignalRequest.path
 
 /**
  * Reported once per DOCUMENT, latched here, for the same reason the milestone
@@ -50,14 +49,7 @@ export function reportCodevalancheDesktopStudioInteractiveToSidecar(): boolean {
   // Latched BEFORE the call: a `fetch` that throws synchronously must not leave
   // the signal unlatched and get sent again on the next render.
   reported = true
-  try {
-    void globalThis.fetch(CODEVALANCHE_DESKTOP_STUDIO_INTERACTIVE_PATH, {
-      method: "POST",
-      cache: "no-store",
-      keepalive: true,
-    }).catch(() => {})
-  } catch {
-    // Deliberate: see the module comment.
-  }
+  // Deliberate: see the module comment.
+  void signalInteractive().catch(() => {})
   return true
 }

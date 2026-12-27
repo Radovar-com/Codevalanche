@@ -1,5 +1,22 @@
+import { shellRepliesFile, shellReply } from "./desktop-host-shell-replies.mjs"
 // The DesktopHost adapter is a Tauri surface. desktop/domains/api owns HTTP routes.
 // Only expose commands granted to the Studio window, never the isolated playlist.
+import { desktopRemotePcContract } from "./desktop-host-remote-pcs.mjs"
+import { desktopAttachmentContract } from "./desktop-host-attachments.mjs"
+import { desktopWorkspaceActionContract, desktopWorkspaceContract } from "./desktop-host-workspace.mjs"
+import { desktopSafeResetContract } from "./desktop-host-safe-reset.mjs"
+import { desktopRestartContract } from "./desktop-host-service-recovery.mjs"
+import { desktopSidecarContract } from "./desktop-host-sidecar.mjs"
+import { desktopCutoutContract, desktopWindowContract } from "./desktop-host-window.mjs"
+import { desktopPtyLifecycleContract } from "./desktop-host-lifecycle.mjs"
+import { desktopPtyStreamContract } from "./desktop-host-replay.mjs"
+import { desktopPtyContract } from "./desktop-host-pty.mjs"
+import { desktopKeymapContract } from "./desktop-host-keymap.mjs"
+import { desktopPowerActivityContract, desktopPowerContract } from "./desktop-host-power.mjs"
+import { desktopPlatformContract } from "./desktop-host-platform.mjs"
+import { desktopSubscriptionLines } from "./desktop-host-subscriptions.mjs"
+import { hostLoadContract } from "./desktop-host-load.mjs"
+import { readRustConstant, stripRustComments } from "./wire-constant-readers.mjs"
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs"
 import { resolve, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -44,7 +61,11 @@ function wireType(raw) {
   if (type === "String") return "string"
   if (type === "bool") return "boolean"
   if (type === "Value") return "unknown"
-  if (/^(ActionResult|MenuGetResult|BootMilestoneReportResult|MenuKeymapBinding|MenuKeymapChord|MenuKeymapCondition)$/.test(type)) return type
+  if (type === "Pick") return 'SelectionReply<"attachment_selection_pick">'
+  if (type === "EditorList") return 'SelectionReply<"list_workspace_editors">'
+  if (type === "OpenReply") return 'SelectionReply<"open_workspace_in_editor">'
+  if (type === "RevealReply") return 'SelectionReply<"reveal_workspace">'
+  if (/^(DiagnosticSaveResult|DiagnosticSaveError|MenuGetResult|BootMilestoneReportResult|MenuKeymapBinding|MenuKeymapChord|MenuKeymapCondition)$/.test(type)) return type
   const part = /^(Option|Vec|BTreeMap|Result)<(.+)>$/.exec(type)
   need(part, "Unmapped Rust type " + raw)
   const args = splitFields(part[2])
@@ -54,14 +75,18 @@ function wireType(raw) {
   if (part[1] === "Vec") return "Array<" + wireType(args[0]) + ">"
   throw new Error("Unmapped Rust type " + raw)
 }
-function structType(source, name) {
+function structFields(source, name) {
   const body = need(new RegExp("pub struct " + name + " \\{([^}]+)\\}").exec(source), name)[1]
   const fields = splitFields(body).map(field => {
     const [, attrs, key, type] = need(/^((?:#\[serde\([^\]]+\)\]\s*)*)(?:pub )?(\w+):\s*(.+)$/.exec(field), field)
     const omit = attrs.includes('skip_serializing_if = "Option::is_none"')
     need(!attrs || omit || attrs.includes("deserialize_nullable_menu_keymap_chord"), attrs)
-    return key + (omit ? "?" : "") + ": " + (omit ? wireType(type).replace(/ \| null$/, "") : wireType(type))
+    return { key, omit, type: omit ? wireType(type).replace(/ \| null$/, "") : wireType(type) }
   })
+  return fields
+}
+function structType(source, name) {
+  const fields = structFields(source, name).map(({ key, omit, type }) => key + (omit ? "?" : "") + ": " + type)
   return "type " + name + " = { " + fields.join("; ") + " }"
 }
 function signature(args, result) {
@@ -108,6 +133,119 @@ function declaredType(read, entry, side) {
   if (!/^\w+$/.test(id) || !new RegExp("^export (type|interface) " + id + "\\b", "m").test(read("lib/desktop/" + file))) return "unknown"
   return 'import("../../../desktop/' + file + '").' + id
 }
+// A native save can wait indefinitely for the person choosing a file. The
+// window owns that choice. A missing flag must never be treated as "saved".
+function diagnosticSaveContract(read, commands, bridge) {
+  const source = stripRustComments(read("desktop/src-tauri/src/commands/diagnostic_export.rs"))
+  const file = stripRustComments(read("desktop/src-tauri/src/commands/diagnostic_export_file.rs"))
+  need(commands.get("diagnostic_export_save")?.result === "DiagnosticSaveResult", "Diagnostic save result")
+  need(/saveDiagnosticPack:\s*\(zip,\s*title\)\s*=>\s*invokeRaw\('diagnostic_export_save',\s*\{\s*zip,\s*title\s*\}\)/u.test(bridge), "Diagnostic save adapter")
+  need(/title\.len\(\)\s*>\s*MAX_TITLE_BYTES/u.test(source) && /bytes\.len\(\)\s*>=\s*MIN_ZIP_BYTES/u.test(source)
+    && /bytes\.len\(\)\s*<=\s*MAX_ZIP_BYTES/u.test(source) && /bytes\.len\(\)\s*<\s*MIN_ZIP_BYTES/u.test(file)
+    && /bytes\.len\(\)\s*>\s*MAX_ZIP_BYTES/u.test(file), "Diagnostic save limits")
+  const limits = {
+    titleBytes: readRustConstant(source, "MAX_TITLE_BYTES").value,
+    minZipBytes: readRustConstant(file, "MIN_ZIP_BYTES").value,
+    maxZipBytes: readRustConstant(file, "MAX_ZIP_BYTES").value,
+  }
+  need(Object.values(limits).every(value => Number.isSafeInteger(value) && value > 0) &&
+    limits.maxZipBytes >= limits.minZipBytes, "Diagnostic save bounds")
+  const body = need(/enum DiagnosticSaveError\s*\{([^}]+)\}/u.exec(source), "Diagnostic error enum")[1]
+  const member = /#\[serde\(rename = "([a-z][a-z_0-9]+)"\)\]\s*(\w+)\s*,/gu
+  const entries = [...body.matchAll(member)].map(([, code, key]) => [key, code])
+  const codes = Object.fromEntries(entries)
+  need(entries.length && !body.replace(member, "").trim() && entries.length === Object.keys(codes).length &&
+    entries.length === new Set(Object.values(codes)).size, "Diagnostic save refusal codes")
+  return [
+    "export const diagnosticSaveLimits = " + JSON.stringify(limits) + " as const",
+    "export const diagnosticSaveCodes = " + JSON.stringify(codes) + " as const",
+    "type DiagnosticSaveError = typeof diagnosticSaveCodes[keyof typeof diagnosticSaveCodes]",
+    "type DiagnosticSaveResult = " + shellReply(read, "DiagnosticDialog"),
+    "",
+    "export function readDiagnosticSaveResult(value: unknown): DesktopHostResult<\"diagnostic_export_save\"> | null {",
+    '  if (!value || typeof value !== "object" || Array.isArray(value) || !Object.hasOwn(value, "ok") || !("ok" in value)) return null',
+    '  if (value.ok === true && !("error" in value) && Object.hasOwn(value, "cancelled") && "cancelled" in value && typeof value.cancelled === "boolean") {',
+    "    return { ok: true, cancelled: value.cancelled }",
+    "  }",
+    '  if (value.ok === false && !("cancelled" in value) && Object.hasOwn(value, "error") && "error" in value) {',
+    "    for (const error of Object.values(diagnosticSaveCodes)) if (value.error === error) return { ok: false, error }",
+    "  }",
+    "  return null",
+    "}",
+  ]
+}
+
+// The three titlebar actions are direct Tauri calls, not DesktopHost shims.
+// Preserve the native command name, its own refusal set and its success flag.
+function captionContract(read, commands, bridge) {
+  const source = stripRustComments(read("desktop/src-tauri/src/window/controls.rs"))
+  const names = readRustConstant(source, "WINDOW_CONTROL_COMMANDS").value
+  const host = stripRustComments(read("desktop/src-tauri/src/host_bridge.rs"))
+  const skeleton = stripRustComments(read("desktop/src-tauri/src/window/skeleton_controls.rs"))
+  const gate = need(/pub\(super\) fn authorize_window_caption[^]*?\n\}/u.exec(skeleton), "Caption refusal gate")[0]
+  const studio = need(/pub\(crate\) fn authorize_studio_caller[^]*?\n\}/u.exec(host), "Caption refusal bridge")[0]
+  need(host.includes("pub(crate) const UNAUTHORIZED: &str") &&
+    gate.includes("window.url().map_err(|_| crate::host_bridge::UNAUTHORIZED)?") &&
+    gate.includes("window.try_state::<crate::commands::ShellState>().ok_or(crate::host_bridge::UNAUTHORIZED)?") &&
+    gate.includes("crate::host_bridge::authorize_studio_caller(window, &state)") &&
+    studio.match(/\.map_err\(\|_\| UNAUTHORIZED\)/gu)?.length === 2, "Caption refusal source")
+  const refused = readRustConstant(host, "UNAUTHORIZED").value
+  const { routes: replies, shapes } = JSON.parse(read(shellRepliesFile))
+  const handlers = {}, signatures = new Map()
+  for (const command of names) {
+    const signature = commands.get(command)
+    need(signature?.result === "unknown" && signature.params.length === 0, "Caption result " + command)
+    const method = command.replace(/^window_/u, "").replace(/_([a-z])/gu, (_, letter) => letter.toUpperCase())
+    need(bridge.includes(method + ": () => invokeRaw('" + command + "')"), "Caption adapter " + command)
+    const body = need(new RegExp("pub fn " + command + "\\([^]*?\\n\\}", "u").exec(source), "Caption body " + command)[0]
+    const routes = new Set([...body.matchAll(/(Caption\w+)::send\(/gu)].map(match => match[1]))
+    const [route] = routes
+    const errors = [...body.matchAll(/Refused::new\("(\w+)"\)/gu)].map(match => match[1])
+    need(routes.size === 1 && errors.length && body.includes("Refused::new(error)") && body.includes("authorize_window_caption(&window)"),
+      "Caption refusals " + command)
+    const result = shellReply(read, route, "typeof captionActions." + method + ".errors[number]")
+    handlers[method] = { command, errors: [refused, ...errors], maximized: replies[route].some(name => shapes[name].required.includes("maximized")) }
+    signatures.set(command, { raw: true, result })
+  }
+  need(Object.keys(handlers).length === names.length, "Duplicate caption handler")
+  return { signatures, lines: [
+    "const captionActions = " + JSON.stringify(handlers, null, 2) + " as const",
+    "type CaptionMethod = keyof typeof captionActions",
+    "export async function invokeCaptionAction<K extends CaptionMethod>(method: K, bridge: Record<K, () => Promise<unknown>>):",
+    '  Promise<DesktopHostResult<typeof captionActions[CaptionMethod]["command"]> | null> {',
+    "  const policy = captionActions[method]",
+    "  const value = await bridge[method]()",
+    '  if (!value || typeof value !== "object" || Array.isArray(value) || !Object.hasOwn(value, "ok") || !("ok" in value)) return null',
+    '  if (value.ok === false && !("maximized" in value) && Object.hasOwn(value, "error") && "error" in value) {',
+    "    for (const error of policy.errors) if (value.error === error) return { ok: false, error }",
+    "  }",
+    '  if (value.ok !== true || "error" in value) return null',
+    '  if (!policy.maximized) return "maximized" in value ? null : { ok: true }',
+    '  return Object.hasOwn(value, "maximized") && "maximized" in value && typeof value.maximized === "boolean"',
+    "    ? { ok: true, maximized: value.maximized } : null",
+    "}",
+  ] }
+}
+
+
+function bootContract(commands, bridge) {
+  const command = "boot_report_milestone"
+  const signature = need(commands.get(command), "Missing Rust signature " + command)
+  need(signature.result === "BootMilestoneReportResult" && signature.params.length === 2 &&
+    signature.params[0].join(":") === "event:string" && signature.params[1].join(":") === "extra:unknown | null",
+    "Boot milestone arguments")
+  need(bridge.includes("reportMilestone: (event, extra) => invokeRaw('boot_report_milestone', { event, extra })"),
+    "Missing Studio call " + command)
+  const type = 'import("../../../desktop/codevalancheDesktopHostContract.ts").CodevalancheDesktopBootMilestone'
+  return {
+    args: "{ event: " + type + "Name; extra: " + type + "Detail | null }",
+    lines: [
+      'import type { DesktopBootReport as BootMilestoneReportResult } from "../../../desktop/codevalancheDesktopAppearanceContract.ts"',
+      'export { readDesktopBootReceipt } from "../../../desktop/codevalancheDesktopAppearanceContract.ts"',
+    ],
+  }
+}
+
 export function generateDesktopHost(read = readSource) {
   const { commands, paths } = rustCommands(read)
   const permission = read("desktop/src-tauri/permissions/desktop-host.toml")
@@ -116,6 +254,27 @@ export function generateDesktopHost(read = readSource) {
   const { methods, methodNames } = JSON.parse(read("desktop/src-tauri/tests/bridge-execution.expected.json"))
   const byCommand = new Map()
   for (const [path, { command }] of Object.entries(methods)) unique(byCommand, command, path)
+  const sections = [
+    captionContract(read, commands, bridge),
+    desktopKeymapContract(read, bridge, commands, structFields),
+    hostLoadContract(read, bridge), desktopPlatformContract(read, bridge),
+    desktopPowerContract(read, bridge), desktopPowerActivityContract(read, bridge),
+    desktopPtyContract(read, bridge), desktopPtyStreamContract(read, bridge),
+    desktopPtyLifecycleContract(read, bridge),
+    desktopRemotePcContract(read, bridge), desktopWindowContract(read, bridge, commands),
+    desktopCutoutContract(read, bridge),
+    desktopSidecarContract(read, bridge),
+    desktopRestartContract(read, bridge, commands),
+    desktopSafeResetContract(read, bridge),
+    desktopWorkspaceContract(read, bridge),
+  ]
+  const signatures = new Map()
+  for (const section of sections) {
+    for (const [command, signature] of section.signatures) unique(signatures, command, signature)
+  }
+  signatures.set("open_external", { raw: true, request: "string", result: shellReply(read, "External", "string") })
+  const shared = read("desktop/src-tauri/src/contract.rs") + "\n" + read("desktop/src-tauri/src/commands/mod.rs")
+  const boot = bootContract(commands, bridge)
   const entries = new Map()
   for (const command of allowed.sort()) {
     if (/^(account_auth_|updates_|computer_use_)/.test(command)) continue
@@ -134,19 +293,39 @@ export function generateDesktopHost(read = readSource) {
     if (adapter !== "invokeRaw") {
       need(params.length === 1 && params[0][0] === "request" && params[0][1] === "unknown", "Invalid request wrapper " + command)
     }
+    const native = signatures.get(command)
+    if (native) {
+      const expected = native.raw ? "invokeRaw" : native.request === "null" ? "noArgs" : "call"
+      need(result === "unknown" && adapter === expected, "DesktopHost binding " + command)
+    }
     const fields = params.map(([key, raw]) => {
-      const type = adapter === "noArgs" ? "null" : adapter === "call" ? declaredType(read, entry, "requestSchema") : raw
-      return key + ": " + type
+      const type = native?.request ?? (adapter === "noArgs" ? "null" : adapter === "call" ? declaredType(read, entry, "requestSchema") : raw)
+      return key + (native?.optional === key ? "?" : "") + ": " + type
     })
-    const args = fields.length ? "{ " + fields.join("; ") + " }" : "undefined"
-    const answer = result === "unknown" ? declaredType(read, entry, "responseSchema") : result
+    const args = command === "boot_report_milestone" ? boot.args : fields.length ? "{ " + fields.join("; ") + " }" : "undefined"
+    const answer = command === "pick_github_import_folder" ? 'SelectionReply<"pick_github_import_folder">'
+      : native?.result ?? (result === "unknown" ? declaredType(read, entry, "responseSchema") : result)
     unique(entries, command, "  " + command + ": { args: " + args + "; result: " + answer + " }")
   }
+  for (const command of signatures.keys()) need(entries.has(command), "DesktopHost missing " + command)
   need(entries.size > 0, "Empty DesktopHost contract")
-  const shared = read("desktop/src-tauri/src/contract.rs") + "\n" + read("desktop/src-tauri/src/commands/mod.rs")
   return [
     "// Generated by scripts/contracts/generate-desktop-host.mjs.",
-    ...["MenuKeymapChord", "MenuKeymapCondition", "MenuKeymapBinding", "MenuGetResult", "ActionResult", "BootMilestoneReportResult"].map(name => structType(shared, name)),
+    'import { selectionReplies, type SelectionReply } from "./selection.ts"',
+    'import { readExactSerializableRecordOrNull } from "../../../core/readExactSerializableRecord.ts"',
+    'import {',
+    '  isCodevalancheDesktopHostPtyOwner as isPtyOwner, type CodevalancheDesktopHostPtyOwner as PtyOwner,',
+    '  isCodevalancheDesktopHostPtySpawnPlan as isPtySpawnPlan, type CodevalancheDesktopHostPtySpawnPlan as PtySpawnPlan,',
+    '  isCodevalancheDesktopHostPtyPlanRequest as isPtyPlanRequest, isCodevalancheDesktopHostPtyStartRequest as isPtyStartRequest,',
+    '} from "../../../desktop/host-contract/codevalancheDesktopHostPtySchemas.ts"',
+    'import { readExactSerializableArray } from "../../../core/readExactSerializableArray.ts"', "",
+    ...["MenuKeymapChord", "MenuKeymapCondition", "MenuKeymapBinding", "MenuGetResult"].map(name => structType(shared, name)),
+    ...boot.lines,
+    ...sections.flatMap(section => ["", ...section.lines]),
+    "", ...desktopSubscriptionLines(read),
+    "", ...desktopWorkspaceActionContract(read, bridge),
+    "", ...desktopAttachmentContract(read, bridge),
+    "", ...diagnosticSaveContract(read, commands, bridge),
     "", "export interface DesktopHostCommands {", ...entries.values(), "}", "",
     'export type DesktopHostArgs<K extends keyof DesktopHostCommands> = DesktopHostCommands[K]["args"]',
     'export type DesktopHostResult<K extends keyof DesktopHostCommands> = DesktopHostCommands[K]["result"]', "",

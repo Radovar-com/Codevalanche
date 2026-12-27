@@ -6,7 +6,7 @@ import { build } from "esbuild"
 
 test("opening a conversation leaves the only queue read to the poller until a local batch exists", async t => {
   const bundle = await build({
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
       import { createRoot } from "react-dom/client"
@@ -46,6 +46,9 @@ test("opening a conversation leaves the only queue read to the poller until a lo
   const errors: string[] = []
   page.on("pageerror", e => errors.push(e.message))
   const reads: string[] = []
+  const at = "2026-10-10T08:00:00Z"
+  const existing = { rowId:"pqr_kept", revision:1, snapshotSha256:"a".repeat(64), actor:"owner-fixture", createdAt:at, updatedAt:at,
+    idempotencyKey:"kept", payload:{ id:"kept", body:"kept", modelId:"model", attachments:[], createdAt:at } }
   let resume!: () => void
   const gate = new Promise<void>(resolve => { resume = resolve })
   await page.route("**/*", async route => {
@@ -55,7 +58,7 @@ test("opening a conversation leaves the only queue read to the poller until a lo
     reads.push(conversationId)
     if (conversationId === "late") await gate
     const workspaceId = conversationId === "foreign" ? "another" : "w"
-    return route.fulfill({ json:{ ok:true, snapshot:{ workspaceId,conversationId, rows:conversationId==="conflict"?[{}]:[], migration:null } } })
+    return route.fulfill({ json:{ ok:true, snapshot:{ workspaceId, conversationId, queueGeneration:"pqg_1", sequence:1, rows:conversationId==="conflict"?[existing]:[], claims:[], migration:null } } })
   })
   await page.goto("http://127.0.0.1/")
   await page.addScriptTag({ content: bundle.outputFiles[0].text })

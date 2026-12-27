@@ -11,8 +11,7 @@
  * mutation lock, the same grant lease and the same audit.
  */
 
-import { createHash, randomUUID } from "node:crypto"
-import fs from "node:fs/promises"
+import { createHash } from "node:crypto"
 import path from "node:path"
 import { ensureCodevalancheAppStateExcludedFromGit } from "./git/codevalancheAppStateGitExclude.ts"
 import type { CodevalancheAuthorityGrant } from "../../agent/codevalancheAuthorityGrant.ts"
@@ -20,7 +19,6 @@ import {
   type CodevalancheWorkspaceActivityActor,
   type CodevalancheWorkspaceActivitySource,
   type CodevalancheWorkspaceAssistantFileChange,
-  type CodevalancheWorkspaceFileTemplateId,
   type CodevalancheWorkspaceSnapshotConflictAuthority,
   type CodevalancheWorkspaceSnapshotFile,
 } from "./workspaceSchemas.ts"
@@ -28,7 +26,6 @@ import { recordWorkspaceActivity } from "./workspaceActivity.ts"
 import { writeFileAtomic } from "./workspaceAtomicWrite.ts"
 import { maybeTriggerWorkspaceDurabilityFailpoint } from "./workspaceDurabilityFailpoints.ts"
 import { buildWorkspaceFileChangeSummary } from "./workspaceFileChanges.ts"
-import { buildCodevalancheWorkspaceFileTemplate } from "./workspaceFileTemplates.ts"
 import { invalidateCodevalancheGitStatusCache } from "./git/gitStatusCacheRegistry.ts"
 import { commitWorkspaceGitSnapshot } from "./workspaceGit.ts"
 import { assertProtectedWorkspaceMutationHasAuthorityGrant } from "./workspaceMutationAuthority.ts"
@@ -36,7 +33,6 @@ import {
   assertWorkspaceMutationPreimagesFresh,
   hashWorkspaceFileBytesSha256,
   normalizeWorkspaceMutationExpectedPreimage,
-  WorkspaceMutationStalePreimageError,
 } from "./workspaceMutationFileTransaction.ts"
 import { assertCodevalancheStudioMutationRiskIsAuthorized, withCodevalancheStudioMutationGrantCommitLease } from "./studioAgentLoopMutationAuthority.ts"
 import { buildWorkspaceMutationReceipt, type CodevalancheWorkspaceMutationReceipt } from "./workspaceMutationReceipt.ts"
@@ -56,15 +52,12 @@ import {
 } from "./workspacePathPolicy.ts"
 import { readVerifiedWorkspaceSnapshotDetail, recordWorkspaceSnapshot } from "./workspaceSnapshots.ts"
 import {
-  assertWorkspaceFileDoesNotExist,
-  readRequiredWorkspaceFile,
-  readRequiredWorkspaceFileBytes,
   readWorkspaceFileBytesIfExists,
   readWorkspaceFileIfExists,
   prepareContainedWorkspaceWritePath,
   resolveWorkspaceFilePath,
 } from "./workspaceStoreFileTree.ts"
-import { CodevalancheWorkspaceNonUtf8FileError, decodeWorkspaceFileTextOrRefuse, isLosslessUtf8WorkspaceFileContent } from "./workspaceTextEncoding.ts"
+import { CodevalancheWorkspaceNonUtf8FileError, isLosslessUtf8WorkspaceFileContent } from "./workspaceTextEncoding.ts"
 import { applyCodevalancheWorkspaceMutationWithRustKernel } from "./workspaceMutationEngine.ts"
 import { withCodevalancheWorkspaceFileLease } from "../../agent/codevalancheAgentRunLease.ts"
 import type { CodevalancheWorkspaceManifest } from "./workspaceTypes.ts"
@@ -143,282 +136,6 @@ export async function writeCodevalancheWorkspaceFile(input: {
   }
 }
 
-export async function createCodevalancheWorkspaceFileFromTemplate(input: {
-  workspaceId: string
-  relativePath: string
-  templateId: CodevalancheWorkspaceFileTemplateId
-  title?: string
-}): Promise<{
-  workspace: CodevalancheWorkspaceManifest
-  path: string
-  content: string
-  fileChanges: CodevalancheWorkspaceAssistantFileChange[]
-  createdAt: string
-}> {
-  const workspace = await getCodevalancheWorkspace(input.workspaceId)
-  const relativePath = assertCodevalancheWorkspaceAgentReadablePath(input.relativePath)
-  const filePath = resolveWorkspaceFilePath(workspace.rootDir, relativePath)
-  const existingContent = await readWorkspaceFileIfExists(filePath)
-
-  if (existingContent !== null) {
-    throw new Error(`Workspace file already exists: ${relativePath}`)
-  }
-
-  const content = buildCodevalancheWorkspaceFileTemplate({
-    path: relativePath,
-    templateId: input.templateId,
-    title: input.title,
-    workspaceName: workspace.name,
-  })
-  let mutation: CodevalancheWorkspaceMutationResult
-  try {
-    mutation = await applyCodevalancheWorkspaceMutation({
-      workspaceId: workspace.id,
-      files: [
-        {
-          relativePath,
-          content,
-          expectedPreviousContentSha256: "absent",
-        },
-      ],
-      source: "file_save",
-      actor: "user",
-      summary: `Created ${relativePath} from ${input.templateId} template.`,
-      conformancePolicy: codeMutationPolicy(`workspace template create for ${relativePath}`),
-    })
-  } catch (error) {
-    if (
-      error instanceof WorkspaceMutationStalePreimageError
-      && error.relativePath === relativePath
-      && error.expected === "absent"
-    ) {
-      throw new Error(`Workspace file already exists: ${relativePath}`, { cause: error })
-    }
-    throw error
-  }
-
-  return {
-    workspace: mutation.workspace,
-    path: relativePath,
-    content,
-    fileChanges: mutation.fileChanges,
-    createdAt: mutation.createdAt,
-  }
-}
-
-export async function duplicateCodevalancheWorkspaceFile(input: {
-  workspaceId: string
-  sourcePath: string
-  targetPath: string
-}): Promise<{
-  workspace: CodevalancheWorkspaceManifest
-  path: string
-  content: string
-  fileChanges: CodevalancheWorkspaceAssistantFileChange[]
-  createdAt: string
-}> {
-  const workspace = await getCodevalancheWorkspace(input.workspaceId)
-  const sourcePath = assertCodevalancheWorkspaceAgentReadablePath(input.sourcePath)
-  const targetPath = assertCodevalancheWorkspaceAgentReadablePath(input.targetPath)
-
-  if (sourcePath === targetPath) {
-    throw new Error("Duplicate target path must be different from source path.")
-  }
-
-  const sourceContent = await readRequiredWorkspaceFile(workspace.rootDir, sourcePath)
-  await assertWorkspaceFileDoesNotExist(workspace.rootDir, targetPath)
-
-  let mutation: CodevalancheWorkspaceMutationResult
-  try {
-    mutation = await applyCodevalancheWorkspaceMutation({
-      workspaceId: workspace.id,
-      files: [
-        {
-          relativePath: targetPath,
-          content: sourceContent,
-          expectedPreviousContentSha256: "absent",
-        },
-      ],
-      source: "file_operation",
-      actor: "user",
-      summary: `Duplicated ${sourcePath} to ${targetPath}.`,
-      conformancePolicy: codeMutationPolicy(`workspace file duplicate from ${sourcePath} to ${targetPath}`),
-    })
-  } catch (error) {
-    if (
-      error instanceof WorkspaceMutationStalePreimageError
-      && error.relativePath === targetPath
-      && error.expected === "absent"
-    ) {
-      throw new Error(`Workspace file already exists: ${targetPath}`, { cause: error })
-    }
-    throw error
-  }
-
-  return {
-    workspace: mutation.workspace,
-    path: targetPath,
-    content: sourceContent,
-    fileChanges: mutation.fileChanges,
-    createdAt: mutation.createdAt,
-  }
-}
-
-export async function renameCodevalancheWorkspaceFile(input: {
-  workspaceId: string
-  sourcePath: string
-  targetPath: string
-}): Promise<{
-  workspace: CodevalancheWorkspaceManifest
-  path: string
-  content: string
-  fileChanges: CodevalancheWorkspaceAssistantFileChange[]
-  createdAt: string
-}> {
-  const workspace = await getCodevalancheWorkspace(input.workspaceId)
-  const sourcePath = assertCodevalancheWorkspaceAgentReadablePath(input.sourcePath)
-  const targetPath = assertCodevalancheWorkspaceAgentReadablePath(input.targetPath)
-
-  if (sourcePath === targetPath) {
-    throw new Error("Rename target path must be different from source path.")
-  }
-
-  // Astra F1 (audit 25 Sep): the rename carries the state the person renamed.
-  // The read and the target check happen before the locked mutation, so the
-  // kernel must compare against THEM: the source bytes as read, and the target
-  // absent. Without these preconditions an edit made in between was deleted
-  // with the old path (the target got the old text) and a target created in
-  // between was overwritten.
-  const sourceBytes = await readRequiredWorkspaceFileBytes(workspace.rootDir, sourcePath)
-  const sourceContent = decodeWorkspaceFileTextOrRefuse(sourceBytes, sourcePath)
-  const sourceSha256 = hashWorkspaceFileBytesSha256(sourceBytes)
-  // Windows may resolve both spellings to the same file. Two distinct kernel
-  // transactions avoid the normalized-path duplicate guard without weakening it.
-  // A case-sensitive directory containing a distinct target still refuses it.
-  if (process.platform === "win32" && sourcePath.toLowerCase() === targetPath.toLowerCase()) {
-    const sourceFile = resolveWorkspaceFilePath(workspace.rootDir, sourcePath)
-    const targetFile = resolveWorkspaceFilePath(workspace.rootDir, targetPath)
-    const targetStat = await fs.stat(targetFile).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === "ENOENT") return null
-      throw error
-    })
-    const sourceStat = await fs.stat(sourceFile)
-    const names = await fs.readdir(path.dirname(targetFile))
-    if (targetStat && sourceStat.dev === targetStat.dev && sourceStat.ino === targetStat.ino
-      && !names.includes(path.basename(targetPath))) {
-      return withCodevalancheWorkspaceMutationLock(workspace.id, () => withCodevalancheWorkspaceFileLease({
-        workspaceRoot: workspace.rootDir,
-        fn: async () => {
-          const temporaryPath = path.posix.join(path.posix.dirname(sourcePath), `cv-rename-${randomUUID()}-${path.posix.basename(sourcePath)}`)
-          const run = async (files: CodevalancheWorkspaceMutationInput["files"], currentWorkspace: CodevalancheWorkspaceManifest) => {
-            const mutationInput = normalizeCodevalancheWorkspaceMutationInput({
-              workspaceId: workspace.id, files, source: "file_operation", actor: "user",
-              summary: `Renamed ${sourcePath} to ${targetPath}.`,
-              conformancePolicy: codeMutationPolicy(`workspace file rename from ${sourcePath} to ${targetPath}`),
-            })
-            assertFileMutationAuditContext(mutationInput.conformancePolicy)
-            return applyCodevalancheWorkspaceMutationLocked(mutationInput, currentWorkspace)
-          }
-          const first = await run([
-            { relativePath: sourcePath, content: null, expectedPreviousContentSha256: sourceSha256 },
-            { relativePath: temporaryPath, content: sourceContent, expectedPreviousContentSha256: "absent" },
-          ], workspace)
-          try {
-            const second = await run([
-              { relativePath: temporaryPath, content: null, expectedPreviousContentSha256: sourceSha256 },
-              { relativePath: targetPath, content: sourceContent, expectedPreviousContentSha256: "absent" },
-            ], first.workspace)
-            return {
-              workspace: second.workspace, path: targetPath, content: sourceContent,
-              fileChanges: [first.fileChanges[0]!, second.fileChanges[1]!], createdAt: second.createdAt,
-            }
-          } catch (error) {
-            // The first transaction is durable. Preserve its visible temporary
-            // file for recovery; never overwrite a concurrent target or edit.
-            throw new Error(`Rename could not finish. Recover the file at ${temporaryPath}. ${error instanceof Error ? error.message : String(error)}`)
-          }
-        },
-      }))
-    }
-  }
-  await assertWorkspaceFileDoesNotExist(workspace.rootDir, targetPath)
-
-  const mutation = await applyCodevalancheWorkspaceMutation({
-    workspaceId: workspace.id,
-    files: [
-      {
-        relativePath: sourcePath,
-        content: null,
-        expectedPreviousContentSha256: sourceSha256,
-      },
-      {
-        relativePath: targetPath,
-        content: sourceContent,
-        expectedPreviousContentSha256: "absent",
-      },
-    ],
-    source: "file_operation",
-    actor: "user",
-    summary: `Renamed ${sourcePath} to ${targetPath}.`,
-    conformancePolicy: codeMutationPolicy(`workspace file rename from ${sourcePath} to ${targetPath}`),
-  })
-
-  return {
-    workspace: mutation.workspace,
-    path: targetPath,
-    content: sourceContent,
-    fileChanges: mutation.fileChanges,
-    createdAt: mutation.createdAt,
-  }
-}
-
-export async function deleteCodevalancheWorkspaceFile(input: {
-  workspaceId: string
-  relativePath: string
-  // Optional CAS: when present, the delete succeeds only if the current file
-  // bytes hash to this exact value (reviewed selective revert of an added
-  // file). A concurrent external edit loses fail-closed in the kernel.
-  expectedContentSha256?: string | null
-}): Promise<{
-  workspace: CodevalancheWorkspaceManifest
-  path: string
-  fileChanges: CodevalancheWorkspaceAssistantFileChange[]
-  createdAt: string
-  mutationReceipt: CodevalancheWorkspaceMutationReceipt | null
-}> {
-  const workspace = await getCodevalancheWorkspace(input.workspaceId)
-  const relativePath = assertCodevalancheWorkspaceAgentReadablePath(input.relativePath)
-  // Deleting needs no decode at all, so a file this product refuses to SHOW is
-  // still a file the user can remove. The digest is over the bytes, which is
-  // what the kernel re-hashes for the same baseline.
-  const currentBytes = await readRequiredWorkspaceFileBytes(workspace.rootDir, relativePath)
-  const expectedContentSha256 = input.expectedContentSha256
-    ?? hashWorkspaceFileBytesSha256(currentBytes)
-
-  const mutation = await applyCodevalancheWorkspaceMutation({
-    workspaceId: workspace.id,
-    files: [
-      {
-        relativePath,
-        content: null,
-        expectedPreviousContentSha256: expectedContentSha256,
-      },
-    ],
-    source: "file_operation",
-    actor: "user",
-    summary: `Deleted ${relativePath}.`,
-    conformancePolicy: codeMutationPolicy(`workspace file delete for ${relativePath}`),
-  })
-
-  return {
-    workspace: mutation.workspace,
-    path: relativePath,
-    fileChanges: mutation.fileChanges,
-    createdAt: mutation.createdAt,
-    mutationReceipt: mutation.mutationReceipt,
-  }
-}
-
 type CodevalancheWorkspaceMutationInput = {
   workspaceId: string
   /** An explicit capacity for the owner's complete operation Undo. */
@@ -440,7 +157,7 @@ type CodevalancheWorkspaceMutationInput = {
   }
 }
 
-export type CodevalancheWorkspaceMutationPreimageReceipt = {
+type CodevalancheWorkspaceMutationPreimageReceipt = {
   files: CodevalancheWorkspaceSnapshotFile[]
   mutationReceipt: CodevalancheWorkspaceMutationReceipt | null
 }
@@ -453,7 +170,7 @@ type CodevalancheWorkspaceMutationResult = {
   preimageReceipt: CodevalancheWorkspaceMutationPreimageReceipt
 }
 
-export async function applyCodevalancheWorkspaceMutation(
+async function applyCodevalancheWorkspaceMutation(
   input: CodevalancheWorkspaceMutationInput,
 ): Promise<CodevalancheWorkspaceMutationResult> {
   if (input.files.length === 0) {
@@ -742,7 +459,7 @@ async function applyCodevalancheWorkspaceMutationLocked(
   }
 }
 
-export class CodevalancheWorkspaceSnapshotRestoreRefusalError extends Error {
+class CodevalancheWorkspaceSnapshotRestoreRefusalError extends Error {
   readonly code:
     | "snapshot_restore_conflicts_unreviewed"
     | "snapshot_restore_conflict_authority_stale"
@@ -778,7 +495,7 @@ export async function restoreCodevalancheWorkspaceSnapshot(
   return restored.result
 }
 
-export async function restoreCodevalancheWorkspaceSnapshotWithPreimage(
+async function restoreCodevalancheWorkspaceSnapshotWithPreimage(
   input: RestoreCodevalancheWorkspaceSnapshotInput,
 ) {
   const workspace = await getCodevalancheWorkspace(input.workspaceId)

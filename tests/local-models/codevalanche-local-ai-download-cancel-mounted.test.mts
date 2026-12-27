@@ -9,8 +9,8 @@ import assert from "node:assert/strict"
 import fs from "node:fs/promises"
 import path from "node:path"
 import test, { type TestContext } from "node:test"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../../lib/localization/bundles/enSettings.ts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_RO } from "../../lib/localization/bundles/roSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
 
 const GB = 1_000_000_000

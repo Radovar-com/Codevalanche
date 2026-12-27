@@ -13,6 +13,8 @@ mod cancellable;
 mod finite_reads;
 pub use finite_reads::FiniteReads;
 mod gemini;
+#[cfg(test)]
+mod shared_cases_tests;
 
 fn limits(purpose: &str) -> Result<(u64, u64, usize, u64), TransportError> {
     Ok(match purpose {

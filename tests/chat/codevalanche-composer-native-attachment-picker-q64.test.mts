@@ -114,11 +114,11 @@ test("what the shell picked becomes real files with the chosen bytes", async () 
   assert.deepEqual(await pickCodevalancheDesktopAttachments({
     kind: "files",
     bridge: { pick: async () => ({ ok: false, error: "attachment_selection_unavailable" }) },
-  }), { kind: "failed", error: "attachment_selection_unavailable" })
+  }), { kind: "refused", error: "attachment_selection_unavailable" })
   assert.deepEqual(await pickCodevalancheDesktopAttachments({
     kind: "files",
     bridge: { pick: async () => ({ garbage: true }) },
-  }), { kind: "failed", error: "attachment_selection_payload_invalid" })
+  }), { kind: "invalid", error: "attachment_selection_payload_invalid" })
 })
 
 test("the desktop app never falls back to the WebView2 chooser; the web preview keeps the input", async () => {
@@ -140,7 +140,7 @@ test("the desktop app never falls back to the WebView2 chooser; the web preview 
     ...common,
     kind: "files",
     bridge: { pick: async () => ({ ok: false, error: "attachment_selection_worker_failed" }) },
-  }), "failed")
+  }), "refused")
   assert.equal(htmlInputOpened, 1, "a failed shell dialog must not reopen the WebView2 chooser")
   assert.deepEqual(notices.at(-1), [{ key: "studio.composer.attachmentPicker.failed" }])
 

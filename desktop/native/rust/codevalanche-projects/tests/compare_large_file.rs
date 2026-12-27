@@ -59,3 +59,17 @@ fn a_file_really_removed_is_still_named_removed() {
     std::fs::remove_file(root.join("a.txt")).unwrap();
     assert_eq!(statuses(&compare::latest(&ctx, &m).unwrap()), [("a.txt".into(), "removed".into()), ("c.txt".into(), "added".into())]);
 }
+
+#[test]
+fn retained_bytes_35_omitted_subtree_does_not_prove_a_deletion() {
+    let (_t, ctx, m, root) = project();
+    std::fs::create_dir_all(root.join("out")).unwrap();
+    save(&ctx, &m, "out/data.csv", None, &"row\n".repeat(75_000));
+    save(&ctx, &m, "note.txt", None, "old\n");
+    save(&ctx, &m, "note.txt", Some("old\n"), "new\n");
+    let report = compare::latest(&ctx, &m).unwrap();
+    assert_eq!(statuses(&report), [("note.txt".into(), "modified".into())]);
+    assert_eq!(report["skippedFileCount"], 1);
+    std::fs::remove_file(root.join("out/data.csv")).unwrap();
+    assert!(statuses(&compare::latest(&ctx, &m).unwrap()).contains(&("out/data.csv".into(), "removed".into())));
+}

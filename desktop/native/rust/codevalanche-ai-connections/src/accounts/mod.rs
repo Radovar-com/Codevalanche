@@ -1,10 +1,12 @@
 use crate::{Context, Request, Response};
+use serde::Serialize;
 use serde_json::{json, Value};
 use std::sync::Mutex;
 pub mod claude;
 pub mod codex;
 pub mod codex_home;
 pub(crate) mod codex_reconnect;
+mod display;
 pub mod environment;
 pub mod identity;
 pub mod login_launch;
@@ -22,6 +24,24 @@ pub fn iso(now_ms: i64) -> String {
         .map(|v| v.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
         .unwrap_or_else(|| "1970-01-01T00:00:00.000Z".into())
 }
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoryDisplay {
+    pub ok: bool,
+    pub shared_chosen: bool,
+    pub own_sign_in: bool,
+    pub separated: bool,
+    pub needs_sign_in: bool,
+}
+
+/// Shared response for the Claude and Codex list reads.
+#[derive(Serialize)]
+pub struct CliAccountRoster {
+    pub ok: bool,
+    pub accounts: Vec<Value>,
+    pub capacity: Value,
+}
+
 #[derive(Default)]
 pub struct AccountService {
     mutation: Mutex<()>,
@@ -46,8 +66,7 @@ impl AccountService {
                 && codex_home::sign_in(codex_home::shared_home(ctx).as_deref()).usable;
             return Some(Response::json(
                 200,
-                json!({"ok":true,"sharedChosen":shared_chosen,"ownSignIn":own_sign_in,
-                    "separated":separated,"needsSignIn":needs_sign_in}),
+                json!(HistoryDisplay { ok: true, shared_chosen, own_sign_in, separated, needs_sign_in }),
             ));
         }
         let provider = if route.path.contains("/claude/") {
@@ -68,7 +87,7 @@ impl AccountService {
         let rows = profiles::list(ctx, provider);
         if request.method == "GET" {
             let capacity = profiles::capacity(ctx, provider, rows.len());
-            return Response::json(200, json!({"ok":true,"accounts":rows,"capacity":capacity}));
+            return Response::json(200, json!(CliAccountRoster { ok: true, accounts: rows, capacity }));
         }
         let body = &request.body;
         if !body.is_object() && !body.is_null() {
@@ -83,7 +102,10 @@ impl AccountService {
         if invalid {
             return Response::json(
                 400,
-                json!({"ok":false,"error":"Unknown account action.","accounts":rows,"message":"Unknown account action."}),
+                json!(display::AccountRejected {
+                    notice: display::notice(false, rows, "Unknown account action."),
+                    error: "Unknown account action.".into(),
+                }),
             );
         }
         let action = body["action"].as_str().map(crate::trim_ecma).unwrap_or("");
@@ -92,14 +114,17 @@ impl AccountService {
             .map(crate::trim_ecma)
             .unwrap_or("");
         if !ctx.secret_authority_current() {
-            return Response::json(409, json!({"ok":false,"accounts":rows,"message":STALE}));
+            return Response::json(409, json!(display::notice(false, rows, STALE)));
         }
         if action == "create" {
             let capacity = profiles::capacity(ctx, provider, rows.len());
             if capacity["canAdd"] != true {
                 return Response::json(
                     409,
-                    json!({"ok":false,"accounts":rows,"capacity":capacity,"message":"This provider already has 10 connections."}),
+                    json!(display::AccountLimit {
+                        notice: display::notice(false, rows, "This provider already has 10 connections."),
+                        capacity,
+                    }),
                 );
             }
             let root = provider.root(ctx);
@@ -109,7 +134,7 @@ impl AccountService {
             {
                 return Response::json(
                     500,
-                    json!({"ok":false,"accounts":rows,"message":"Codevalanche user data directory is not configured; cannot store an additional account."}),
+                    json!(display::notice(false, rows, "Codevalanche user data directory is not configured; cannot store an additional account.")),
                 );
             }
             use rand::RngCore;
@@ -132,7 +157,7 @@ impl AccountService {
                 profiles::remove(ctx, provider, &id);
                 return Response::json(
                     status,
-                    json!({"ok":false,"accounts":profiles::list(ctx,provider),"message":message}),
+                    json!(display::notice(false, profiles::list(ctx, provider), message)),
                 );
             }
             if !ctx.secret_authority_current() {
@@ -140,19 +165,22 @@ impl AccountService {
                 profiles::remove(ctx, provider, &id);
                 return Response::json(
                     409,
-                    json!({"ok":false,"accounts":profiles::list(ctx,provider),"message":STALE}),
+                    json!(display::notice(false, profiles::list(ctx, provider), STALE)),
                 );
             }
             return Response::json(
                 200,
-                json!({"ok":true,"accounts":profiles::list(ctx,provider),"profileId":id,"message":format!("Opening {} sign-in in your browser. Finish there — Codevalanche confirms the account automatically.",provider.label())}),
+                json!(display::AccountCreated {
+                    notice: display::notice(true, profiles::list(ctx, provider), format!("Opening {} sign-in in your browser. Finish there — Codevalanche confirms the account automatically.",provider.label())),
+                    profile_id: id,
+                }),
             );
         }
         if action == "refresh" && !id.is_empty() {
             let Some(row) = rows.iter().find(|r| r["profileId"] == id) else {
                 return Response::json(
                     404,
-                    json!({"ok":false,"accounts":rows,"message":"Unknown account profile."}),
+                    json!(display::notice(false, rows, "Unknown account profile.")),
                 );
             };
             let message = if provider == Provider::Claude {
@@ -165,7 +193,7 @@ impl AccountService {
             };
             return Response::json(
                 200,
-                json!({"ok":true,"accounts":profiles::list(ctx,provider),"message":message}),
+                json!(display::notice(true, profiles::list(ctx, provider), message)),
             );
         }
         if action == "remove" && !id.is_empty() {
@@ -173,23 +201,17 @@ impl AccountService {
                 self.logins.terminate(&provider.root(ctx).join(id));
             }
             let removed = profiles::remove(ctx, provider, id);
-            let mut value = json!({"ok":removed,"accounts":profiles::list(ctx,provider)});
-            if !removed {
-                value["message"] = json!("Unknown account profile.");
-            }
+            let value = display::changed(removed, profiles::list(ctx, provider), "Unknown account profile.");
             return Response::json(if removed { 200 } else { 404 }, value);
         }
         if action == "alias" && !id.is_empty() {
             let renamed = profiles::alias(ctx, provider, id, body["alias"].as_str().unwrap_or(""));
-            let mut value = json!({"ok":renamed,"accounts":profiles::list(ctx,provider)});
-            if !renamed {
-                value["message"] = json!("Alias not accepted.");
-            }
+            let value = display::changed(renamed, profiles::list(ctx, provider), "Alias not accepted.");
             return Response::json(if renamed { 200 } else { 400 }, value);
         }
         Response::json(
             400,
-            json!({"ok":false,"accounts":rows,"message":"Unknown account action."}),
+            json!(display::notice(false, rows, "Unknown account action.")),
         )
     }
     fn claude_auth(&self, ctx: &Context, request: &Request) -> Response {
@@ -203,10 +225,12 @@ impl AccountService {
             .unwrap_or("");
         if request.method == "GET" || action == "status" {
             let (status, _) = claude::probe(ctx, &home);
-            let mut body = claude::body(ctx, &status, true);
-            if request.method == "POST" {
-                body["action"] = json!(action);
-            }
+            let snapshot = claude::display(ctx, &status, true);
+            let body = if request.method == "POST" {
+                json!(display::ClaudeStatusDisplay { snapshot, action: action.to_owned() })
+            } else {
+                json!(snapshot)
+            };
             return Response::json(200, body);
         }
         if !["refresh", "login", "logout"].contains(&action) {
@@ -276,11 +300,7 @@ impl AccountService {
         if !ctx.secret_authority_current() {
             return stale_claude(ctx, &home, action);
         }
-        let mut body = claude::body(ctx, &status, false);
-        body["ok"] = json!(ok);
-        body["action"] = json!(action);
-        body["message"] = json!(message);
-        Response::json(code, body)
+        claude_action_reply(ctx, &status, action, code, ok, message)
     }
 }
 fn stale_claude(ctx: &Context, home: &std::path::Path, action: &str) -> Response {
@@ -292,11 +312,26 @@ fn stale_claude(ctx: &Context, home: &std::path::Path, action: &str) -> Response
     };
     status.account = None;
     status.plan = None;
-    let mut body = claude::body(ctx, &status, false);
-    body["ok"] = json!(false);
-    body["action"] = json!(action);
-    body["message"]=json!("Codevalanche credential authority changed. Restart Codevalanche, then retry the Claude action.");
-    Response::json(409, body)
+    claude_action_reply(
+        ctx, &status, action, 409, false,
+        "Codevalanche credential authority changed. Restart Codevalanche, then retry the Claude action.".into(),
+    )
+}
+
+fn claude_action_reply(
+    ctx: &Context,
+    status: &claude::Status,
+    action: &str,
+    code: u16,
+    ok: bool,
+    message: String,
+) -> Response {
+    let mut snapshot = claude::display(ctx, status, false);
+    snapshot.ok = ok;
+    Response::json(code, json!(display::ClaudeActionDisplay {
+        status: display::ClaudeStatusDisplay { snapshot, action: action.to_owned() },
+        message,
+    }))
 }
 pub fn redact(text: &str) -> String {
     // Credential-bearing native diagnostics never leave this domain. Keep only

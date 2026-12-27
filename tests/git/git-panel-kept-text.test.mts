@@ -18,7 +18,7 @@ const entry = `
 
   window.fetch = async (url, init) => {
     const target = new URL(url, location.href)
-    const { status, body } = await window.respond({ path: target.pathname, view: target.searchParams.get("view"),
+    const { status, body } = await window.respond({ path: target.pathname, filePath: target.searchParams.get("path"), view: target.searchParams.get("view"),
       method: init?.method ?? "GET", body: init?.body && JSON.parse(init.body) })
     return Response.json(body, { status })
   }
@@ -40,13 +40,14 @@ const entry = `
   window.show({})
 `
 
-type Call = { path: string; view: string | null; method: string; body?: Record<string, any> }
+type Call = { path: string; filePath: string | null; view: string | null; method: string; body?: Record<string, any> }
 type Shown = { workspace?: string; chat?: string; open?: boolean }
 
 const PULL = { number: 17, title: "Existing work", state: "open", url: "https://github.com/demo/demo/pull/17", draft: false,
   authorLogin: "person", headRefName: "feature", baseRefName: "main", headSha: "a".repeat(40), baseSha: "b".repeat(40),
-  additions: 1, deletions: 1, changedFiles: 1, mergeability: "mergeable", reviewDecision: null, reviewComments: [],
-  checks: { rollup: "none", total: 0, failing: 0, pending: 0, passing: 0, checks: [] } }
+  createdAtIso: "2026-01-01T00:00:00Z", updatedAtIso: "2026-01-01T00:00:00Z", labels: [], body: "", commitCount: 1,
+  additions: 1, deletions: 1, changedFiles: 1, mergeability: "mergeable", reviewDecision: "none", reviewComments: [],
+  checks: { rollup: "none", total: 0, failing: 0, pending: 0, passing: 0, skipped: 0, neutral: 0, checks: [] } }
 
 /** A repository with `count` edited files; its status token moves with them, as the real one does. */
 function repository() {
@@ -77,11 +78,16 @@ function repository() {
       if (path.endsWith("/pull-requests")) return ok({ pullRequest: { url: PULL.url } })
       if (path.endsWith("/pull-requests/17")) return ok({})
       if (body?.statusToken !== changes().statusToken) return { status: 409, body: { ok: false, code: "status_stale", error: "target changed" } }
-      return ok({ changes: changes(), ...(body?.action === "commit"
-        ? { commit: { sha: "c".repeat(40), message: body.message, committedPaths: body.paths ?? [] } } : {}) })
+      const status = changes()
+      if (body?.action !== "commit") return ok({ changes: status })
+      const sha = "c".repeat(40)
+      return ok({ changes: { ...status, headSha: sha },
+        commit: { sha, message: body.message, committedPaths: body.paths ?? status.staged.map(row => row.path) } })
     }
     if (path.includes("/pull-requests/") && path.endsWith("/files")) await held(state.holdFiles)
-    if (path.endsWith("/files")) return path.includes("/pull-requests/") ? ok({ statistics: { files: state.files.map(path => ({ path })) } }) : ok({ content: "edited\n" })
+    if (path.endsWith("/files")) return path.includes("/pull-requests/") ? ok({ statistics: { repository: "demo/demo", baseSha: PULL.baseSha, headSha: state.head,
+      sourceTotals: { added: state.files.length, deleted: 0 }, expectedFiles: state.files.length, completeness: "complete", partialReason: null,
+      files: state.files.map(path => ({ path, originPath: null, added: 1, deleted: 0 })) } }) : ok({ path: call.filePath, content: "edited\n" })
     if (path.endsWith("/watch")) return ok({ watch: null })
     if (path.endsWith("/pull-requests/17")) return ok({ pullRequest: { ...PULL, headSha: state.head } })
     if (view === "template") return ok({ body: "## Template", canGenerate: false })
@@ -162,7 +168,7 @@ async function openComment(page: Page) {
 test("The Changes pane keeps typed text and leaves the person's place alone", async t => {
   const bundle = await build({
     stdin: { contents: entry, resolveDir: process.cwd(), loader: "tsx" },
-    bundle: true, define: { "process.env": "{}" }, jsx: "automatic", write: false,
+    bundle: true, charset: "utf8", define: { "process.env": "{}" }, jsx: "automatic", write: false,
     plugins: [{ name: "outside-the-pane", setup(builder) {
       builder.onResolve({ filter: /\/CodevalancheStudioCodeEditor$/ }, args => ({ path: args.path, namespace: "editor" }))
       builder.onLoad({ filter: /.*/, namespace: "editor" }, () => ({

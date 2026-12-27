@@ -5,14 +5,9 @@ import {
   type CodevalancheSessionSnapshot,
   type CodevalancheSessionSnapshotDegradation,
 } from "./sessionSnapshotContract.ts"
+import type { CodevalancheSessionSnapshotGenerationReason } from "./sessionSnapshotLoadTypes.ts"
 
 const ENVELOPE_VERSION = 1 as const
-
-export type CodevalancheSessionSnapshotGenerationReason =
-  | "missing"
-  | "unreadable"
-  | "checksum_mismatch"
-  | "refused"
 
 /** Records written before profiles existed were all Guest's. */
 const CODEVALANCHE_SESSION_SNAPSHOT_GUEST_TENANT_ID = "local-dev"

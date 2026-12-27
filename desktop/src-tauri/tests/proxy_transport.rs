@@ -942,6 +942,25 @@ fn a_taken_recorded_address_moves_the_origin_once_and_the_next_launch_keeps_it()
     assert_eq!(third.origin_source(), origin::OriginSource::Recorded);
 }
 
+/// The small windows get their page from the Studio's cookie, never from an
+/// exception for their address. A window without it shows these bare words.
+#[test]
+fn the_small_windows_pages_are_refused_without_the_studio_cookie() {
+    let sidecar = silent_sidecar();
+    let native = Native::start(|_| reply(200, &[("content-type", "text/html")], "page"));
+    let proxy = native.proxy(&sidecar.origin);
+    let cookie = bootstrap_client(&proxy);
+    for route in ["computer-use-glow", "computer-use-bar", "computer-use-pip", "quick-ask"] {
+        let path = format!("/studio/{route}");
+        let bare = studio_get(proxy.origin(), &path, None);
+        assert_eq!((bare.status, bare.body.as_slice()), (403, b"proxy_client_unauthorized".as_slice()), "{route}");
+        assert!(native.seen().is_empty(), "{route} reached a page without the cookie");
+    }
+    let admitted = studio_get(proxy.origin(), "/studio/computer-use-bar", Some(&cookie));
+    assert_eq!((admitted.status, admitted.body.as_slice()), (200, b"page".as_slice()));
+    assert!(sidecar.seen().is_empty());
+}
+
 /// What the per-launch random origin used to imply, kept explicitly: on the
 /// same origin, the previous launch's browser cookie and bootstrap URL open
 /// nothing, and never reach a route.
@@ -2081,7 +2100,9 @@ fn a_request_during_a_sidecar_restart_is_answered_without_waiting_for_it() {
     assert_eq!(String::from_utf8_lossy(&during.body), "alive");
 
     assert!(
-        std::net::TcpStream::connect(("127.0.0.1", port)).is_err(),
+        // Short on purpose: Windows retries a refused loopback connect for two seconds, long
+        // enough to reach the replacement.
+        TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_millis(100)).is_err(),
         "the replacement was already up, so this proved nothing about the gap"
     );
 
@@ -2563,7 +2584,7 @@ fn the_restart_path_sends_a_healthy_window_back_to_the_workspace() {
 ///
 /// LANGUAGE. The shell keeps no UI locale of its own; the one it is told on
 /// this path is the window engine's `Accept-Language`, so that is what picks
-/// the words (the Studio's seventeen languages); any other reads in English.
+/// the words (the Studio's own languages); any other reads in English.
 ///
 /// THE MENU. On Windows and Linux the `Help ▸ Restart Sidecar` row lives in the
 /// workspace's own titlebar, and the navigation that puts this page on screen
@@ -2612,7 +2633,14 @@ fn the_stopped_page_speaks_the_window_language_and_names_only_what_is_on_screen(
     assert!(page.contains("script-src 'none'") && page.contains("form-action 'none'"));
     assert!(!page.contains("src="));
 
-    for (language, why) in [(None, "no header"), (Some("nl-NL,nl;q=0.9"), "no words for Dutch")] {
+    // A language turned on later is answered in its own words too.
+    let dutch = stopped_page(&proxy, &client, &speaking("nl-NL,nl;q=0.9", restart_path));
+    let page = String::from_utf8_lossy(&dutch.body).into_owned();
+    assert!(page.contains("<html lang=\"nl\">"));
+    assert!(page.contains("De achtergrondservice van Codevalanche is gestopt"));
+    assert!(!page.contains("background service stopped"), "English left in the Dutch page");
+
+    for (language, why) in [(None, "no header"), (Some("is-IS,is;q=0.9"), "no words for Icelandic")] {
         let raw = language.map_or_else(|| navigating_to(restart_path), |tag| speaking(tag, restart_path));
         let page = String::from_utf8_lossy(&stopped_page(&proxy, &client, &raw).body).into_owned();
         assert!(page.contains("<html lang=\"en\">"), "{why}: English is the fallback");

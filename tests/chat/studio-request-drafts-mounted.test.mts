@@ -52,7 +52,7 @@ const ENTRY = `
   const entriesOf = (key) => [{ id: "message-" + key, kind: "user", title: "You", body: "Work in " + key, createdAt: AT, status: "neutral",
     changedPaths: [], changedFiles: [], changedFileDiffs: [], coordinationFileDiffs: [] }];
   const summaryOf = (key) => { const [workspaceId, id] = key.split("::");
-    return { id, workspaceId, title: "Chat " + id, archived: false, updatedAt: AT, lastActivityOrder: 1, lastRunId: null } };
+    return { id, workspaceId, title: "Chat " + id, archived: false, updatedAt: AT, lastActivityOrder: "1", lastRunId: null } };
 
   // account|workspace::conversation -> the run that waits there, as its own events tell it.
   const lab = window.lab = { runs: {}, posts: [], stops: 0, errors: [], refuse: null, hold: false, publish: noop };
@@ -97,7 +97,7 @@ const ENTRY = `
       if (lab.refuse) return json({ ok: false, error: lab.refuse }, 503);
       const key = ownerOf(runId);
       if (key) lab.withdraw(key);
-      return json({ ok: true, delivered: true, runId });
+      return json({ ok: true, runId, state: { runId, status: "running" } });
     }
     if (path === "/api/codevalanche/workspaces") return json({ ok: true, workspaces: Object.values(workspaces) });
     const [, workspaceId, leaf] = path.match(/^\\/api\\/codevalanche\\/workspaces\\/([^/]+)(?:\\/([^/]+))?$/) ?? [];
@@ -107,8 +107,8 @@ const ENTRY = `
       const conversationId = url.searchParams.get("conversationId"), key = workspaceId + "::" + conversationId, entries = entriesOf(key);
       return json({ ok: true, revision: buildCodevalancheStudioConversationRevision(summaryOf(key)),
         page: { total: 1, returned: 1, olderRemaining: 0, limit: 120, revisionChanged: false },
-        slice: { selectedConversationId: conversationId, selectedConversationArchived: false,
-          conversationReport: { entries, entryTotal: 1, entriesTruncated: false }, agentLoopHistory: [], startProvenance: null } });
+        slice: { workspaceId, selectedConversationId: conversationId, selectedConversationArchived: false,
+          conversationReport: { workspaceId, entries, entryTotal: 1, entriesTruncated: false }, agentLoopHistory: [], startProvenance: null } });
     }
     return json({ ok: true, settings: {}, items: [], runs: [], requests: [], openActions: [] });
   };

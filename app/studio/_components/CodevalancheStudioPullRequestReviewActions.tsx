@@ -1,5 +1,7 @@
 "use client"
+import { readPrAcknowledgement } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 
+import { PR_BODY_UTF16 } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { showToast } from "@/components/ui/toast"
@@ -26,8 +28,7 @@ export function CodevalancheStudioPullRequestReviewActions(props: {
       const request = buildCodevalancheStudioPullRequestReviewRequest(props.workspaceId, props.number, event, text)
       await track((async () => {
         const response = await requestCodevalancheRoute(request.url, request.init)
-        const payload = await response.json().catch(() => null) as { ok?: unknown } | null
-        if (!response.ok || payload?.ok !== true) throw new CodevalancheStudioError("review_failed")
+        if (!await readPrAcknowledgement(response)) throw new CodevalancheStudioError("review_failed")
         forget(text || undefined)
       })())
       showToast({ kind: "success", message: studioT("studio.git.review.sent") })
@@ -44,7 +45,7 @@ export function CodevalancheStudioPullRequestReviewActions(props: {
         placeholder={studioT("studio.git.review.placeholder")}
         aria-label={studioT("studio.git.review.placeholder")}
         rows={2}
-        maxLength={20000}
+        maxLength={PR_BODY_UTF16}
         data-testid="git-pull-request-review-text"
       />
       <div className="flex flex-wrap gap-2">

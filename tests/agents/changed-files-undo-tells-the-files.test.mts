@@ -9,8 +9,13 @@ type Answer = { ok: boolean; status: number; failure?: string; body: unknown }
 const plan = { mode: "operation", operationRunId: "external_turn-a", operationRevision: "c".repeat(64), affectedPaths: ["a.txt"] }
 const card = { workspaceId: "w", conversationId: "c", runId: "turn-a", paths: ["a.txt"] }
 const result = (completedIntendedScope: boolean) => ({
-  fileChanges: [{ path: "a.txt" }],
-  recoveryReport: { operation: "operation-undo", result: completedIntendedScope ? "full" : "failed", completedIntendedScope },
+  fileChanges: [{ path: "a.txt", changeType: "updated", previousLineCount: 1, nextLineCount: 1, lineDelta: 0 }],
+  recoveryReport: {
+    version: 1, operation: "operation-undo", result: completedIntendedScope ? "full" : "failed", completedIntendedScope,
+    surfaces: ["filesystem", "git", "run-events", "conversation-projection", "sandbox", "browser", "database", "external-services", "memory"]
+      .map(surface => surface === "filesystem" ? { surface, state: completedIntendedScope ? "verified" : "unverified", evidenceRef: "receipt:test" }
+        : { surface, state: "not-covered" }),
+  },
 })
 const accepted = (body: object): Answer => ({ ok: true, status: 200, body: { ok: true, ...body } })
 const refused = (status: number, body: object): Answer => ({ ok: false, failure: "http", status, body: { ok: false, ...body } })
@@ -31,7 +36,7 @@ async function press(input: { plan?: object; answers?: Answer[]; again?: boolean
     },
     "@/lib/client-runtime/studioRequest.ts": {
       async studioRequest(_url: string, init: { json?: object }) {
-        if (!init.json) return accepted({ plan: input.plan ?? plan })
+        if (!init.json) return accepted({ plan: input.plan ?? { ...plan, inverseOperationCount: 1, operationKinds: ["Edit"], createdAt: "2026-01-01T00:00:00Z" } })
         seen.posts.push(init.json)
         return answers.shift()
       },

@@ -6,7 +6,7 @@
 //! junctions and other reparse points are never followed, so another tree's
 //! bytes cannot appear as the app's usage. A walk that runs past its time
 //! budget stops and says so (`partial`) instead of holding the route.
-use serde_json::{json, Value};
+use serde::Serialize;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -253,23 +253,59 @@ pub fn disk_space(path: &Path) -> Option<(u64, u64)> {
     Some((stat.f_bavail as u64 * unit, stat.f_blocks as u64 * unit))
 }
 
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageDisk {
+    pub free_bytes: u64,
+    pub total_bytes: u64,
+    pub low: bool,
+}
+
+#[derive(Serialize)]
+pub struct DiskAnswer {
+    pub ok: bool,
+    pub disk: Option<StorageDisk>,
+}
+
+#[derive(Clone, Serialize)]
+pub struct StorageItem {
+    pub name: String,
+    pub bytes: u64,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageCategory {
+    pub id: String,
+    pub bytes: u64,
+    pub item_count: usize,
+    pub items: Vec<StorageItem>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub worktrees: Option<u64>,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageReport {
+    pub ok: bool,
+    pub checked_at_ms: i64,
+    pub profile_path: String,
+    pub total_bytes: u64,
+    pub partial: bool,
+    pub categories: Vec<StorageCategory>,
+    pub disk: Option<StorageDisk>,
+}
+
 /// The disk part every answer carries; `free` and `total` as measured.
-pub fn disk_value(space: Option<(u64, u64)>) -> Value {
-    match space {
-        Some((free, total)) => json!({
-            "freeBytes": free,
-            "totalBytes": total,
-            "low": free < LOW_DISK_BYTES,
-        }),
-        None => Value::Null,
-    }
+pub fn disk_value(space: Option<(u64, u64)>) -> Option<StorageDisk> {
+    space.map(|(free, total)| StorageDisk { free_bytes: free, total_bytes: total, low: free < LOW_DISK_BYTES })
 }
 
 /// The whole measurement the Storage dialog shows.
 ///
 /// `extra_runtime` is a model store kept outside the profile (the
 /// `CODEVALANCHE_MANAGED_ENGINE_MODEL_STORE` override), counted as runtime.
-pub fn measure(profile: &Path, extra_runtime: Option<&Path>, now_ms: i64, budget: Duration) -> Value {
+pub fn measure(profile: &Path, extra_runtime: Option<&Path>, now_ms: i64, budget: Duration) -> StorageReport {
     let mut walk = Walk {
         deadline: Instant::now() + budget,
         partial: false,
@@ -305,7 +341,7 @@ pub fn measure(profile: &Path, extra_runtime: Option<&Path>, now_ms: i64, budget
             }
         }
     }
-    let categories: Vec<Value> = Category::ALL
+    let categories: Vec<StorageCategory> = Category::ALL
         .iter()
         .map(|category| {
             let at = category.index();
@@ -313,27 +349,24 @@ pub fn measure(profile: &Path, extra_runtime: Option<&Path>, now_ms: i64, budget
             items.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
             let count = items.len();
             items.truncate(TOP_ITEMS);
-            let mut row = json!({
-                "id": category.id(),
-                "bytes": walk.bytes[at],
-                "itemCount": count,
-                "items": items.into_iter().map(|(name, bytes)| json!({"name": name, "bytes": bytes})).collect::<Vec<_>>(),
-            });
-            if *category == Category::Sessions {
-                row["worktrees"] = json!(walk.worktrees);
+            StorageCategory {
+                id: category.id().to_owned(),
+                bytes: walk.bytes[at],
+                item_count: count,
+                items: items.into_iter().map(|(name, bytes)| StorageItem { name, bytes }).collect(),
+                worktrees: (*category == Category::Sessions).then_some(walk.worktrees),
             }
-            row
         })
         .collect();
-    json!({
-        "ok": true,
-        "checkedAtMs": now_ms,
-        "profilePath": profile.to_string_lossy(),
-        "totalBytes": walk.bytes.iter().fold(0u64, |sum, b| sum.saturating_add(*b)),
-        "partial": walk.partial,
-        "categories": categories,
-        "disk": disk_value(disk_space(profile)),
-    })
+    StorageReport {
+        ok: true,
+        checked_at_ms: now_ms,
+        profile_path: profile.to_string_lossy().into_owned(),
+        total_bytes: walk.bytes.iter().fold(0u64, |sum, b| sum.saturating_add(*b)),
+        partial: walk.partial,
+        categories,
+        disk: disk_value(disk_space(profile)),
+    }
 }
 
 #[cfg(test)]

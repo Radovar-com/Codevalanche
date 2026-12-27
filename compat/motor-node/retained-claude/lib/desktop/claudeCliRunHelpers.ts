@@ -13,8 +13,6 @@ import { classifyCodevalancheModelSelection } from "../../../../../lib/ai/codeva
 import { readCodevalancheNativePermissionLaunchValue } from "../../../../../lib/ai/codevalancheNativePermission.ts"
 import { resolveCodevalancheHarnessModelForLaunch } from "../../../../../lib/ai/codevalancheHarnessDefaultModel.ts"
 import type { CodevalancheAgentExternalAgentChildProcessLike } from "../../../../../lib/agent/codevalancheAgentExternalAgentRun.ts"
-import type { CodevalancheAgentReasoningEffort } from "../../../../../lib/agent/codevalancheAgentPlatformKernel.ts"
-import type { CodevalancheDesktopClaudeCliReasoningEffort } from "../../../../../lib/desktop/codevalancheDesktopClaudeCliModels.ts"
 import { assertClaudeCliModelId, normalizeClaudeCliReasoningEffort } from "../../../../../lib/desktop/claudeCliInvocationIdentity.ts"
 import {
   terminateCodevalancheDesktopCodexCliAppServerTree,
@@ -123,7 +121,7 @@ export function buildClaudeCliArgs(input: {
   mcpConfigPath?: string | null
   mcpConfigMode?: "strict" | "additive"
   model: string | undefined
-  reasoningEffort?: CodevalancheAgentReasoningEffort | CodevalancheDesktopClaudeCliReasoningEffort | null
+  reasoningEffort?: string | null
   skipReasoningValidation?: boolean
   sessionId: string | undefined
   resume: boolean

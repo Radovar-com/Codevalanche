@@ -150,7 +150,7 @@
   },
   {
    "id": "17-limbi-typescript",
-   "lege": "Orice text vizibil există în toate cele 17 limbi.",
+   "lege": "Orice text vizibil există în toate limbile aplicației.",
    "treapta": "test",
    "gard": {
     "fisiere": [
@@ -633,7 +633,7 @@
   },
   {
    "id": "fisiere-mari",
-   "lege": "Niciun fișier de produs (TypeScript, JavaScript, Rust) peste 1000 de rânduri nu mai crește și nu apare altul nou; plafonul fiecăruia poate doar să scadă. Dicționarele de traduceri (lib/localization/bundles și cele două liste de chei) nu se numără: sunt date, și cresc cu fiecare text nou pus în 17 limbi.",
+   "lege": "Niciun fișier de produs (TypeScript, JavaScript, Rust) peste 1000 de rânduri nu mai crește și nu apare altul nou; plafonul fiecăruia poate doar să scadă. Dicționarele de traduceri (lib/localization/texts) nu se numără: sunt date, și cresc cu fiecare text nou pus în 17 limbi.",
    "treapta": "test",
    "linii": {
     "cai": [
@@ -646,9 +646,6 @@
      ":(glob)**/*.mts",
      ":(glob)**/*.cts",
      ":(glob)**/*.rs",
-     ":(exclude,glob)lib/localization/bundles/**",
-     ":(exclude)lib/localization/codevalancheStudioLocaleKeys.ts",
-     ":(exclude)lib/localization/codevalancheStudioHardcodedCopyLocaleKeys.ts",
      ":(exclude,glob)**/node_modules/**",
      ":(exclude,glob)**/dist/**",
      ":(exclude,glob)**/.next/**",
@@ -815,7 +812,6 @@
      "app/studio/_components/containers/studioComposerDraftStorage.ts": 1055,
      "lib/codevalanche/workspace/workspaceChatAttachmentsCore.ts": 1054,
      "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/history_running.rs": 1053,
-     "lib/desktop/codevalancheDesktopAutomationStore.ts": 1046,
      "desktop/src-tauri/src/commands/authorities/backend_lifecycle_control.rs": 1045,
      "desktop/native/rust/computer-use/codevalanche-computer-use-protocol/src/lib.rs": 1039,
      "app/studio/_components/codevalancheResponseTimelineModel.ts": 1157,

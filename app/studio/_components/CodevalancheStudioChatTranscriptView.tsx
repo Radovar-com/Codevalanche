@@ -275,8 +275,7 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
               ) : null}
               {/* S6: the legacy source-decision diagnostics (ProjectIntake /
                   ImplementationBrief) are not chat content. No current producer
-                  writes them; their summary stays in the workspace readiness
-                  diagnostics (workspaceReadiness.ts), with the other diagnostics. */}
+                  writes them. */}
               {coordinator?.conversationId === input.conversationId ? <CodevalancheStudioCoordinatorActivity /> : null}
               <CodevalancheStudioDeferredChatTranscriptMount
                 key={input.conversationId}

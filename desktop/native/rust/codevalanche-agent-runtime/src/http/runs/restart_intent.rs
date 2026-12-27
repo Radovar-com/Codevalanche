@@ -8,9 +8,26 @@ use crate::{
     projection::js_trim,
     AgentContext,
 };
+use codevalanche_projects::http::refusal;
+use serde::Serialize;
 use serde_json::{json, Map, Value};
 
 pub const RESTART_INTENT_PATH: &str = "/api/codevalanche-desktop/agent/restart-intent";
+
+const INTENT_ACCEPTED: u16 = 200;
+// The client limits the time spent recording the decision, not the lifetime of the record.
+pub const INTENT_WAIT_MS: u64 = 3_000;
+
+#[derive(Serialize)]
+pub struct IntentRecorded {
+    pub ok: bool,
+    pub runs: usize,
+}
+
+#[derive(Serialize)]
+pub struct IntentWithdrawn {
+    pub ok: bool,
+}
 
 fn reply(status: u16, body: &Value, headers: &[(&str, &str)]) -> AgentResponse {
     let mut response = AgentResponse::json(status, body);
@@ -82,11 +99,11 @@ impl RunsService {
         }
         const NO_STORE: (&str, &str) = ("cache-control", "no-store");
         if let Err(error) = lease.assert_current() {
-            return Some(reply(500, &json!({"ok":false,"error":error.message}), &[]));
+            return Some(reply(500, &refusal(error.message), &[]));
         }
         if request.method == "DELETE" {
             self.runtime.withdraw_restart_intent();
-            return Some(reply(200, &json!({"ok":true}), &[NO_STORE]));
+            return Some(reply(INTENT_ACCEPTED, &json!(IntentWithdrawn { ok: true }), &[NO_STORE]));
         }
         let body = edge::object(&request.body, true);
         if body["ok"] != true {
@@ -99,11 +116,11 @@ impl RunsService {
         // "rollback" stays readable in old journals but is no longer recorded.
         let reason = parsed.get("reason").and_then(Value::as_str).unwrap_or("");
         if !matches!(reason, "update" | "service") {
-            return Some(reply(400, &json!({"ok":false,"error":"restart_intent_reason_invalid"}), &[NO_STORE]));
+            return Some(reply(400, &refusal("restart_intent_reason_invalid"), &[NO_STORE]));
         }
         Some(match self.runtime.record_restart_intent(reason, self.runtime.clock.unix_ms() as i64) {
-            Ok(runs) => reply(200, &json!({"ok":true,"runs":runs}), &[NO_STORE]),
-            Err(error) => reply(500, &json!({"ok":false,"error":error.message}), &[]),
+            Ok(runs) => reply(INTENT_ACCEPTED, &json!(IntentRecorded { ok: true, runs }), &[NO_STORE]),
+            Err(error) => reply(500, &refusal(error.message), &[]),
         })
     }
 }

@@ -42,6 +42,9 @@ use crate::error::{FsError, FsErrorCode, FsResult};
 use crate::limits::FsLimits;
 use crate::meta::{hash_bytes, hash_file, FileKind, FileMeta};
 
+#[path = "blobs_checked.rs"]
+mod checked;
+
 /// Hex characters in a SHA-256 digest.
 const DIGEST_HEX_LEN: usize = 64;
 
@@ -59,6 +62,8 @@ const SHARD_LEN: usize = 2;
 /// Copy chunk. Matches the read size in [`crate::meta::hash_file`] so a capture
 /// and a later verify touch the file the same way.
 const COPY_BUFFER_BYTES: usize = 128 * 1024;
+/// Most source files fit here: they are read without asking for a whole copy chunk.
+const SMALL_BUFFER_BYTES: usize = 16 * 1024;
 
 /// What a prune actually did, in the terms an operator asks about afterwards.
 ///
@@ -86,11 +91,12 @@ pub struct PruneReport {
 /// A content-addressed store of file pre-images.
 ///
 /// Cheap to clone and safe to share across threads: the store holds no
-/// in-memory index and no open handles, so every method's view of the disk is
+/// in-memory index (`remembering` is for one turn's moment) and no open handles, so every method's view of the disk is
 /// the disk's, not a cache another process could have invalidated behind it.
 #[derive(Debug, Clone)]
 pub struct BlobStore {
     root: PathBuf,
+    checked: checked::Checked,
 }
 
 impl BlobStore {
@@ -127,7 +133,7 @@ impl BlobStore {
                 ))
             }
         }
-        Ok(Self { root: root.to_path_buf() })
+        Ok(Self { root: root.to_path_buf(), checked: checked::Checked::default() })
     }
 
     /// The directory this store owns, for a caller assembling a state layout.
@@ -146,11 +152,7 @@ impl BlobStore {
         limits.check_file_bytes(bytes.len() as u64)?;
         let digest = hash_bytes(bytes);
         let target = self.blob_path_unchecked(&digest);
-        if is_regular_file(&target) {
-            let actual = hash_file(&target, limits)?;
-            if actual != digest {
-                return Err(corruption(&digest, &actual, &target));
-            }
+        if self.holds(&digest, bytes.len() as u64, &target, limits)? {
             return Ok(digest);
         }
         write_atomic(&target, bytes, &blob_write_options(), limits)?;
@@ -225,11 +227,7 @@ impl BlobStore {
         check_open_file_unchanged(file, &before, diagnostic)?;
         let _alone = crate::turn_tree::files::one_writer(&digest);
         let target = self.blob_path_unchecked(&digest);
-        if is_regular_file(&target) {
-            let actual = hash_file(&target, limits)?;
-            if actual != digest {
-                return Err(corruption(&digest, &actual, &target));
-            }
+        if self.holds(&digest, before.len(), &target, limits)? {
             return Ok(digest);
         }
         if before.len() > *remaining {
@@ -285,11 +283,7 @@ impl BlobStore {
 
         let digest = hash_file(source, limits)?;
         let target = self.blob_path_unchecked(&digest);
-        if is_regular_file(&target) {
-            let actual = hash_file(&target, limits)?;
-            if actual != digest {
-                return Err(corruption(&digest, &actual, &target));
-            }
+        if self.holds(&digest, meta.size, &target, limits)? {
             return Ok(digest);
         }
 
@@ -512,58 +506,7 @@ impl BlobStore {
     /// this instant — is left alone and simply not counted; the next prune
     /// collects it.
     pub fn prune(&self, keep: &BTreeSet<String>, limits: &FsLimits) -> FsResult<PruneReport> {
-        let mut entries: Vec<(PathBuf, Option<String>, u64)> = Vec::new();
-        let mut visited: usize = 0;
-        for (dir, shard) in self.shard_dirs()? {
-            visited += 1;
-            for entry in read_dir_entries(&dir)? {
-                visited += 1;
-                if visited > limits.max_walk_entries {
-                    return Err(FsError::limit_exceeded(format!(
-                        "blob store holds more than {} entries; raise maxWalkEntries to prune it",
-                        limits.max_walk_entries
-                    )));
-                }
-                let Ok(meta) = entry.metadata() else {
-                    continue; // vanished under us; there is nothing to collect
-                };
-                // Directories inside a shard are none of the store's business:
-                // it only ever created files there.
-                if !meta.is_file() {
-                    continue;
-                }
-                let digest =
-                    entry.file_name().to_str().and_then(|name| shard_member_digest(&shard, name));
-                entries.push((entry.path(), digest, meta.len()));
-            }
-        }
-
-        let mut report = PruneReport { removed: 0, freed_bytes: 0, kept: 0, corrupt: Vec::new() };
-        for (path, digest, size) in entries {
-            if let Some(digest) = digest.as_ref().filter(|digest| keep.contains(*digest)) {
-                match self.verify(digest, limits) {
-                    Ok(true) => {
-                        report.kept += 1;
-                        continue;
-                    }
-                    Ok(false) => report.corrupt.push(digest.clone()),
-                    // Already gone: another prune, or the same one re-run.
-                    Err(error) if error.code == FsErrorCode::NotFound => continue,
-                    // Too large to hash under this envelope, or unreadable now.
-                    // Not grounds for deleting somebody's only copy of their old
-                    // file, nor for refusing the save that asked for this prune.
-                    Err(_) => {
-                        report.kept += 1;
-                        continue;
-                    }
-                }
-            }
-            if let Ok(true) = remove_file_idempotent(&path) {
-                report.removed += 1;
-                report.freed_bytes = report.freed_bytes.saturating_add(size);
-            }
-        }
-        Ok(report)
+        self.prune_checking(keep, limits, true)
     }
 
     /// Re-hashes a stored blob and answers whether it still matches its name.
@@ -710,7 +653,7 @@ fn read_dir_entries(dir: &Path) -> FsResult<Vec<fs::DirEntry>> {
     Ok(entries)
 }
 
-fn check_open_file_unchanged(
+pub(crate) fn check_open_file_unchanged(
     file: &fs::File,
     before: &fs::Metadata,
     diagnostic: &Path,
@@ -733,7 +676,7 @@ fn check_open_file_unchanged(
 /// Checking the limit per chunk rather than once from the stat means a file
 /// that grows while it is being read still stops at the budget, instead of
 /// filling the disk with a pre-image nobody bounded.
-fn stream_hashed(
+pub(crate) fn stream_hashed(
     reader: &mut fs::File,
     mut sink: Option<&mut AtomicWrite>,
     limits: &FsLimits,
@@ -759,10 +702,17 @@ fn stream_hashed_with_sink(
     source_path: &Path,
 ) -> FsResult<String> {
     let mut hasher = codevalanche_sha256::Sha256::new();
-    let mut buffer = vec![0_u8; COPY_BUFFER_BYTES];
+    let mut small = [0_u8; SMALL_BUFFER_BYTES];
+    let mut large = Vec::new();
     let mut total: u64 = 0;
     loop {
-        let read = reader.read(&mut buffer).map_err(|error| {
+        let buffer = if total < SMALL_BUFFER_BYTES as u64 {
+            &mut small[..]
+        } else {
+            large.resize(COPY_BUFFER_BYTES, 0);
+            &mut large[..]
+        };
+        let read = reader.read(buffer).map_err(|error| {
             FsError::from_io(&error, Some(source_path), "could not read source bytes")
         })?;
         if read == 0 {

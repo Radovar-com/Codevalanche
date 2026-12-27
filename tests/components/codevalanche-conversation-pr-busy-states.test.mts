@@ -1,3 +1,7 @@
+import { readGitPaths } from "../../lib/codevalanche/workspace/git/readGitStatus.ts"
+import { readGitConversation, readGitReviewBranches } from "../../lib/codevalanche/workspace/git/readGitActivity.ts"
+import { readEffectiveGitSettings } from "../../lib/codevalanche/workspace/git/readGitPreferences.ts"
+import { gitViews, gitReadMethod, readBranchPr, readBranchPrDetail, readPrTemplateReply } from "../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
@@ -51,6 +55,7 @@ async function mount(openPr: boolean) {
   const screen = new HookFixture().load(
     "app/studio/_components/CodevalancheStudioConversationPullRequestBar.tsx", ["CodevalancheStudioConversationPullRequestBar"],
     {
+      readGitPaths, readGitConversation, readGitReviewBranches, readEffectiveGitSettings, gitViews, gitReadMethod, readBranchPr, readBranchPrDetail, readPrTemplateReply,
       Button: "button", CodevalancheStudioActivityRow, GitPullRequest: "pull-icon", Warning: "warning-icon",
       Loader2: "svg", BusyIndicator,
       studioT: (key: string) => key,
@@ -71,17 +76,18 @@ async function mount(openPr: boolean) {
         else if (url === "/pull-requests?state=open&headRefName=fixture-branch&limit=1") {
           body = { ok: true, pullRequests: openPr ? [{ number: 7 }] : [] }
         } else if (url === "/pull-requests/7" && openPr) {
-          body = { ok: true, pullRequest: { number: 7, headRefName: "fixture-branch", state: "open", url: "https://example.invalid/pr/7" } }
+          body = { ok: true, pullRequest: { number: 7, headRefName: "fixture-branch", state: "open",
+            title: "Changes", baseRefName: "main", headSha: "1".repeat(40), draft: false, mergeability: "mergeable", url: "https://example.invalid/pr/7" } }
         } else if (url === "/git?view=changes") body = changedFiles.promise
         else unexpected.push(url)
-        return Promise.resolve({ json: () => Promise.resolve(body) })
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(body) })
       },
     },
   )
   const render = () => screen.render({ workspaceId: "fixture-workspace", conversationId: "fixture-conversation",
     conversationTitle: "Fixture", enabled: true })
   render()
-  await settle()
+  await new Promise<void>(resolve => setImmediate(resolve))
   render()
   async function openConfirmation() {
     byId(render(), actionId).props.onClick()
@@ -92,7 +98,7 @@ async function mount(openPr: boolean) {
     byId(pending, actionId).props.onClick()
     assert.equal(reads.filter(url => url === "/git?view=changes").length, 1)
     assert.deepEqual(submitted, [])
-    changedFiles.resolve({ ok: true, changes: { staged: [{ path: "fixture.txt" }], unstaged: [{ path: "fixture.txt" }] } })
+    changedFiles.resolve({ ok: true, changes: { staged: [{ path: "fixture.txt" }], unstaged: [{ path: "fixture.txt" }], untracked: [] } })
     await settle()
     const confirmation = byId(render(), confirmId)
     assert.equal(hasId(render(), loadingId), false)

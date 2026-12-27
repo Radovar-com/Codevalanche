@@ -1,3 +1,4 @@
+import { PackReady, PackRefused } from "../../../../lib/generated/contracts/maintenance-replies.ts"
 /**
  * Pure presentation helpers for the Local Models settings section. No React,
  * no fetch — everything here is unit-testable with plain inputs.
@@ -254,11 +255,11 @@ export async function installCodevalancheDesktopLocalAiInferenceRuntime(input: {
       // A download of the local inference runtime: no limit, a timeout would call a running install "failed".
       ...CODEVALANCHE_ROUTE_NO_LIMIT,
     })
-    const body = (await response.json().catch(() => null)) as
-      | { ok?: unknown; error?: unknown; message?: unknown }
-      | null
-    if (response.ok && body?.ok === true) return { ok: true, error: null, errorCode: null }
-    const errorCode = typeof body?.error === "string" && body.error.length > 0 ? body.error : null
+    const body: unknown = await response.json().catch(() => null)
+    if (response.ok && PackReady.pick({ ok: true }).safeParse(body).data?.ok === true) {
+      return { ok: true, error: null, errorCode: null }
+    }
+    const errorCode = PackRefused.pick({ error: true }).safeParse(body).data?.error || null
     return {
       ok: false,
       error: presentCodevalancheDesktopLocalAiError(body),
@@ -281,11 +282,12 @@ export type CodevalancheDesktopLocalAiReadmeTable = {
 function decodeCodevalancheReadmeEntities(value: string): string {
   return value
     .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
+    // Last: "&amp;lt;" is the text "&lt;", not a "<".
+    .replace(/&amp;/gi, "&")
 }
 
 function stripCodevalancheReadmeCellMarkup(value: string): string {

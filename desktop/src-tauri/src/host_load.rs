@@ -15,7 +15,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-use codevalanche_host_load::{HostLoad, RunKind, RunRegistration, RunTag};
+use codevalanche_host_load::{HostLoad, HostLoadSnapshot, RunKind, RunRegistration, RunTag};
+use tauri::Emitter;
 
 /// The Tauri event carrying each new `HostLoadSnapshot` to the Studio.
 pub const HOST_LOAD_EVENT: &str = "codevalanche-desktop:host-load";
@@ -103,11 +104,13 @@ fn used_paths() -> Vec<PathBuf> {
 /// Send every snapshot to the Studio window (installed once).
 pub fn install_studio_emitter<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
     EMITTER.get_or_init(|| {
-        let emit = crate::host_bridge::subscription_emitter(app.clone(), HOST_LOAD_EVENT);
-        service().listen(Arc::new(move |snapshot| {
-            if let Ok(value) = serde_json::to_value(snapshot) {
-                emit(value);
-            }
+        let app = app.clone();
+        service().listen(Arc::new(move |snapshot: &HostLoadSnapshot| {
+            let _ = app.emit_to(
+                tauri::EventTarget::webview_window(crate::MAIN_STUDIO_LABEL),
+                HOST_LOAD_EVENT,
+                snapshot,
+            );
         }))
     });
 }

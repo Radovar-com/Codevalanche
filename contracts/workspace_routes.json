@@ -653,16 +653,6 @@
       "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
     },
     {
-      "path": "/api/codevalanche/workspaces/:param/agent-tools/history",
-      "params": 1,
-      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
-    },
-    {
-      "path": "/api/codevalanche/workspaces/:param/agent-tools/manifest",
-      "params": 1,
-      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
-    },
-    {
       "path": "/api/codevalanche/workspaces/:param/agent-turns",
       "params": 1,
       "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
@@ -899,11 +889,6 @@
     },
     {
       "path": "/api/codevalanche/workspaces/:param/search-replace",
-      "params": 1,
-      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
-    },
-    {
-      "path": "/api/codevalanche/workspaces/:param/snapshots",
       "params": 1,
       "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
     },

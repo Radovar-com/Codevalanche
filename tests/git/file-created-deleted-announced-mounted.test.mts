@@ -9,7 +9,9 @@ const entry = `
   import { subscribeCodevalancheStudioWorkspaceFilesChanged } from "@/app/studio/_components/codevalancheStudioWorkspaceFilesEvent"
   window.changed = []
   subscribeCodevalancheStudioWorkspaceFilesChanged(id => window.changed.push(id))
-  window.fetch = async () => Response.json({ ok: true, path: "new.txt" })
+  window.fetch = async (_url, init) => Response.json(JSON.parse(init?.body ?? "{}").operation === "delete"
+    ? { ok: true, workspace: { id: "demo" }, path: "a.txt", operation: "delete", content: null }
+    : { ok: true, workspace: { id: "demo" }, path: "new.txt", content: "created" })
   const workspace = { id: "demo" }, setError = error => { window.failure = error }
   function Editor() {
     window.editor = useFileEditorController({ selectedWorkspace: workspace, conversationId: null, selectedPath: "a.txt",
@@ -22,7 +24,7 @@ const entry = `
 test("a file created or deleted in Files is announced, so Changes counts it", async t => {
   const bundle = await build({
     stdin: { contents: entry, resolveDir: process.cwd(), loader: "tsx" },
-    bundle: true, define: { "process.env": "{}" }, jsx: "automatic", write: false,
+    bundle: true, charset: "utf8", define: { "process.env": "{}" }, jsx: "automatic", write: false,
     plugins: [{ name: "next", setup(builder) {
       builder.onResolve({ filter: /^next\/(navigation|dynamic)$/ }, args => ({ path: args.path, namespace: "next" }))
       builder.onLoad({ filter: /.*/, namespace: "next" }, () => ({ contents: "const router = { push() {}, replace() {}, refresh() {} }; export const useRouter = () => router; export default () => () => null" }))

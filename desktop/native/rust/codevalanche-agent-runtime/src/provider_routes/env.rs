@@ -137,6 +137,28 @@ fn withhold_app_provided(provenance: &Env, target: &mut Env, name: &str) {
     }
 }
 
+/// What a project sets for its own agents under a name the app keeps to itself
+/// (a provider key, the shell's NODE_ENV, PORT and HOSTNAME) is the project's:
+/// it is given to the finished launch, where nothing of the app is left to mix
+/// it with. A key goes only to the two harnesses whose sign-in is not looked for
+/// under other providers' names, never under a name they sign in with, and never
+/// over one the launch selected: the account a run works with stays the chosen one.
+pub fn give_project_values(harness_id: &str, env: &mut Env, project: &Env) {
+    for (name, value) in project {
+        let known = |names: &[&str]| names.iter().any(|known| known.eq_ignore_ascii_case(name));
+        let runtime = known(&USER_RUNTIME);
+        let signs_in = match harness_id {
+            "claude-code" => claude_forbidden_inherited(name),
+            "codex" => known(&["CODEX_API_KEY"]),
+            _ => true,
+        };
+        if runtime || known(&PROVIDER_CREDENTIALS) && !signs_in && names_of(env, name).next().is_none() {
+            remove_named(env, name);
+            env.insert(name.clone(), value.clone());
+        }
+    }
+}
+
 /// Claude subscriptions use the sign-in presented by the account probe.
 /// The explicit API-key route calls terminal_child separately. A person's own
 /// server keeps the credential they set for it, never the subscription's.

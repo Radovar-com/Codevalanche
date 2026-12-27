@@ -1,3 +1,4 @@
+import type { readNaturalVoiceStatus } from "../../generated/contracts/workspace-routes/neural-replies.ts"
 import { codevalancheRoutePath } from "../../generated/contracts/workspace-routes/index.ts"
 /** Shared renderer/server contract for the approved, offline natural voices. */
 export const CODEVALANCHE_NATURAL_VOICE_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/voice/synthesis")
@@ -25,14 +26,7 @@ export type CodevalancheNaturalVoiceLanguage = typeof CODEVALANCHE_NATURAL_VOICE
 export function isCodevalancheNaturalVoiceLanguage(value: unknown): value is CodevalancheNaturalVoiceLanguage {
   return typeof value === "string" && (CODEVALANCHE_NATURAL_VOICE_LANGUAGES as readonly string[]).includes(value)
 }
-export type CodevalancheNaturalVoiceStatus = {
-  readonly ok: true
-  readonly state: "missing" | "downloading" | "ready" | "failed"
-  readonly downloadedBytes: number
-  readonly totalBytes: number
-  readonly error: string | null
-  readonly voices: readonly { readonly id: string; readonly displayName: string; readonly language: string }[]
-}
+export type CodevalancheNaturalVoiceStatus = NonNullable<ReturnType<typeof readNaturalVoiceStatus>>
 export type CodevalancheNaturalVoiceAction =
   | { readonly action: "install"; readonly confirmationToken: typeof CODEVALANCHE_NATURAL_VOICE_DOWNLOAD_TOKEN }
   | { readonly action: "cancel" }

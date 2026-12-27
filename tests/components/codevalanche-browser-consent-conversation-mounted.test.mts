@@ -1,3 +1,4 @@
+import { addGeneratedContractModules } from "../_helpers/generatedContractModules.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
 import { createRequire } from "node:module"
@@ -7,7 +8,7 @@ import test from "node:test"
 import { chromium } from "@playwright/test"
 import ts from "typescript"
 
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { CODEVALANCHE_ICON_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { buildCodevalancheSharedBrowserModules } from "../_helpers/codevalancheSharedBrowserModules.mts"
 
@@ -321,6 +322,7 @@ async function buildBundle(): Promise<string> {
       };
     `, { compilerOptions: { esModuleInterop: true, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
   }
+  await addGeneratedContractModules(modules)
   const factories = Object.entries(modules).map(([id, source]) => (
     `${JSON.stringify(id)}: function(module, exports, require, process) {\n${source}\n}`
   )).join(",\n")

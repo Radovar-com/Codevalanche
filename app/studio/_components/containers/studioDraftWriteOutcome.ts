@@ -1,3 +1,4 @@
+import { DRAFT_FILE_ID_UTF16, DRAFT_FILE_NAME_UTF16 } from "../../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { StudioUiComposerDraftSchema, isEmptyStudioUiComposerDraft,
   type StudioUiComposerDraft } from "../../../../lib/codevalanche/studio/studioUiStateDocument.ts"
 
@@ -70,44 +71,91 @@ export async function inspectStudioDraftWrite(
   draft: StudioUiComposerDraft | null,
   key: string,
   requireMove = false,
+  base?: string | null,
 ): Promise<StudioComposerPersistenceResult> {
-  let body: { waitingEditMoved?: unknown; draftRevision?: unknown; currentDraft?: unknown; ok?: unknown; code?: unknown; composerDrafts?: Record<string, ({ body?: unknown; updatedAt?: unknown } & Record<string, unknown>) | undefined> } | null = null
+  const record = (value: unknown): value is Record<string, unknown> =>
+    value !== null && typeof value === "object" && !Array.isArray(value)
+  const readDraft = (value: unknown) => {
+    if (!record(value)) return null
+    // Compare options on the original row, including legacy automatic choices.
+    const parsed = StudioUiComposerDraftSchema.safeParse({
+      body: value.body, updatedAt: value.updatedAt, references: value.references, executionContext: value.executionContext,
+      attachments: value.attachments, removedAttachments: value.removedAttachments,
+    })
+    if (!parsed.success) return null
+    const { attachments, removedAttachments } = parsed.data
+    // A tolerant read may omit invalid files. A write must not confirm that loss.
+    if (Object.hasOwn(value, "attachments") && !attachments ||
+        Object.hasOwn(value, "removedAttachments") && !removedAttachments) return null
+    // The native draft file limits count UTF-16 units.
+    const tooLong = (id: string) => id.length > DRAFT_FILE_ID_UTF16
+    if (attachments?.some(file => file.fileName.length > DRAFT_FILE_NAME_UTF16 ||
+      [file.id, file.localId, file.batchId, file.mimeType].some(tooLong)) ||
+      removedAttachments && (tooLong(removedAttachments.batchId) || removedAttachments.ids.some(tooLong))) return null
+    return { raw: value, updatedAt: parsed.data.updatedAt, text: parsed.data.body }
+  }
+  const conflict = (value: unknown, revision: string | null): StudioComposerPersistenceResult => {
+    const parsed = value === null ? null : StudioUiComposerDraftSchema.safeParse(value)
+    if (parsed && !parsed.success) return "failed"
+    if (unconfirmedDraftWrites.get(key)?.draft === draft) {
+      draftConflicts.set(key, { key, own: draft, theirs: parsed?.data ?? null, revision })
+    }
+    return "conflict"
+  }
+  let body: unknown
   try {
     body = await response.json()
   } catch {
-    body = null
+    return "failed"
+  }
+  if (!record(body)) return "failed"
+  if (body.workspaceId !== undefined && (typeof body.workspaceId !== "string" || !body.workspaceId ||
+    JSON.stringify([body.workspaceId, conversationId]) !== key)) return "failed"
+  const revision = body.draftRevision
+  const matchesRevision = (present: boolean) => {
+    const prefix = present ? "draft:" : "clear:"
+    return typeof revision === "string" && revision.startsWith(prefix) && revision.length > prefix.length
   }
   if (!response.ok) {
-    if (response.status === 409 && body?.code === "studio_composer_draft_conflict") {
-      if (typeof body.draftRevision === "string" || body.draftRevision === null) {
-        const theirs = StudioUiComposerDraftSchema.safeParse(body.currentDraft)
-        const conflict = { key, own: draft, theirs: theirs.success ? theirs.data : null, revision: body.draftRevision }
-        if (unconfirmedDraftWrites.get(key)?.draft === draft) draftConflicts.set(key, conflict)
-      }
-      return "conflict"
-    }
-    return response.status === 409 && body?.code === STUDIO_COMPOSER_DRAFTS_FULL_CODE ? "full" : "failed"
+    if (response.status !== 409 || (body.ok !== undefined && body.ok !== false)) return "failed"
+    if (body.code === STUDIO_COMPOSER_DRAFTS_FULL_CODE) return "full"
+    if (body.code !== "studio_composer_draft_conflict") return "failed"
+    if (!Object.hasOwn(body, "currentDraft")) return revision == null || matchesRevision(false) ? "conflict" : "failed"
+    const theirs = readDraft(body.currentDraft)
+    if (body.currentDraft !== null && !theirs) return "failed"
+    if (!(revision === null && !theirs) && !matchesRevision(!!theirs)) return "failed"
+    if (typeof revision !== "string" && revision !== null) return "failed"
+    return conflict(body.currentDraft, revision)
   }
-  if (body?.ok !== true || !body.composerDrafts || typeof body.composerDrafts !== "object") return "failed"
-  if (requireMove && body.waitingEditMoved !== true) return "failed"
-  const stored = body.composerDrafts[conversationId]
-  if (conversationId.includes("#queue-edit:") && (typeof body.draftRevision !== "string"
-    || !body.draftRevision.startsWith(stored ? "draft:" : "clear:"))) return "failed"
+  if ((response.status !== undefined && response.status !== 200) || body.ok !== true ||
+      "code" in body || "error" in body || "currentDraft" in body || !record(body.composerDrafts)) return "failed"
+  if (requireMove && body.waitingEditMoved !== true || "waitingEditMove" in body ||
+    body.waitingEditMoved !== undefined && typeof body.waitingEditMoved !== "boolean") return "failed"
+  const present = Object.hasOwn(body.composerDrafts, conversationId)
+  const stored = present ? readDraft(body.composerDrafts[conversationId]) : null
+  if (present && !stored) return "failed"
+  if ((conversationId.includes("#queue-edit:") || revision != null) && !matchesRevision(present)) return "failed"
   const confirmed = (): StudioComposerPersistenceResult => {
-    if (typeof body?.draftRevision === "string" || body?.draftRevision === null) draftBaseRevisions.set(key, body.draftRevision)
+    if (typeof revision === "string" || revision === null) draftBaseRevisions.set(key, revision)
     return "confirmed"
   }
+  // The store orders edits by time. Turned down over the very revision this edit was made on,
+  // whose time has not come yet: the clock went back, and the edit is the later one.
+  const behindTheClock = (storedAt: number) =>
+    typeof revision === "string" && revision === base && storedAt > Date.now() ? conflict(stored?.raw ?? null, revision) : null
   if (!draft || isEmptyStudioUiComposerDraft(draft)) {
-    if (stored === undefined) return confirmed()
-    return typeof stored.updatedAt === "string" && Date.parse(stored.updatedAt) > Date.parse(draft?.updatedAt ?? "") ? "superseded" : "failed"
+    if (!stored) return confirmed()
+    const later = behindTheClock(Date.parse(stored.updatedAt))
+    if (later) return later
+    return Date.parse(stored.updatedAt) > Date.parse(draft?.updatedAt ?? "") ? "superseded" : "failed"
   }
-  if (stored && stored.updatedAt === draft.updatedAt && stored.body === draft.body && sameDraftOptions(stored, draft)) return confirmed()
-  if (stored && typeof stored.updatedAt === "string" && Date.parse(stored.updatedAt) >= Date.parse(draft.updatedAt)) {
-    if (stored.body === draft.body && sameDraftOptions(stored, draft)) return "superseded"
-    const theirs = StudioUiComposerDraftSchema.safeParse(stored)
-    const revision = typeof body.draftRevision === "string" ? body.draftRevision : null
-    if (unconfirmedDraftWrites.get(key)?.draft === draft) draftConflicts.set(key, { key, own: draft, theirs: theirs.success ? theirs.data : null, revision })
-    return "conflict"
+  if (!stored) return behindTheClock(typeof revision === "string" ? Number(revision.replace(/^clear:/u, "")) : NaN) ?? "failed"
+  const { updatedAt, text } = stored
+  const same = text === draft.body && sameDraftOptions(stored.raw, draft)
+  if (updatedAt === draft.updatedAt && same) return confirmed()
+  if (Date.parse(updatedAt) >= Date.parse(draft.updatedAt)) {
+    if (same) return "superseded"
+    return conflict(stored.raw, typeof revision === "string" ? revision : null)
   }
   return "failed"
 }

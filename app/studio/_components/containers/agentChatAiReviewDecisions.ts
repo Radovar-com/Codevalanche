@@ -1,6 +1,14 @@
 // Lot G — G1 (UI-14 part 2): a refusal the server explained is thrown as a
 // CodevalancheStudioServerRefusalError (same message as before, plus the server's
 // words), so the Studio shows its own sentence followed by that reason.
+import { readResponseBody } from "../../../../lib/client-runtime/codevalancheResponseBody.ts"
+import {
+  acceptsReviewText, HUNK_ID_PATTERN, isReviewRow, readReviewConfirmation, reviewStatus, SHA256_PATTERN,
+  type ReviewChoice, type ReviewRow as CodevalancheStudioAiReviewDecisionWire,
+} from "../../../../lib/generated/contracts/workspace-routes/review-ledger.ts"
+import { reviewWire } from "../../../../lib/generated/contracts/workspace-routes/review-replies.ts"
+import { fileReply } from "../../../../lib/generated/contracts/workspace-routes/file-snapshot-replies.ts"
+import { selectiveApplyReply } from "../../../../lib/generated/contracts/workspace-routes/review-panel-replies.ts"
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import {
   codevalancheAiReviewDecisionsRequests,
@@ -12,28 +20,11 @@ import { translateCodevalancheStudio as studioT } from "../../../../lib/localiza
 import { CodevalancheStudioServerRefusalError } from "../codevalancheStudioFailureMessage.ts"
 import { STUDIO_CONTAINER_ERROR_CODE, StudioContainerError } from "./studioContainerErrors.ts"
 
-export type CodevalancheStudioAiReviewDecision = "accepted" | "rejected"
+export type CodevalancheStudioAiReviewDecision = ReviewChoice
 export type CodevalancheStudioAiReviewDecisionState = Record<string, CodevalancheStudioAiReviewDecision>
 export type CodevalancheStudioHunkChoice = {
   hunkId: string
   decision: CodevalancheStudioAiReviewDecision
-}
-
-type CodevalancheStudioAiReviewDecisionWire = {
-  kind?: "decision" | "comment"
-  runId: string
-  path: string
-  decision?: CodevalancheStudioAiReviewDecision | null
-  scope?: "file" | "hunk" | "operation"
-  hunkId?: string | null
-  diffSha256?: string | null
-  operationId?: string | null
-  comment?: string | null
-  id?: string
-  createdAt?: string
-  commentId?: string | null
-  revision?: number
-  deleted?: boolean
 }
 
 export type CodevalancheStudioAiReviewComment = {
@@ -59,6 +50,7 @@ export type CodevalancheStudioAiReviewCommentEditResult =
 export type CodevalancheStudioAiReviewLedgerState = {
   decisions: CodevalancheStudioAiReviewDecisionState
   comments: CodevalancheStudioAiReviewCommentState
+  invalidRows?: number[]
 }
 
 export type CodevalancheStudioSelectiveApplyCompletion = {
@@ -77,9 +69,6 @@ function requestAiReviewDecisions(
   const { path, method } = codevalancheAiReviewDecisionsRequests[operation](input.workspaceId)
   return (input.fetchImpl || codevalancheRouteFetch)(path, { ...init, method })
 }
-
-const SHA256_PATTERN = /^[a-f0-9]{64}$/
-const HUNK_ID_PATTERN = /^hunk_[a-f0-9]{32}$/
 
 export function buildAiReviewDecisionKey(
   runId: string,
@@ -259,25 +248,11 @@ export async function applyCodevalancheStudioHunkChoices(input: {
 function readSelectiveApplyCompletion(
   payload: Record<string, unknown>,
 ): CodevalancheStudioSelectiveApplyCompletion | null {
-  const artifact = payload.selectiveApplyCompletion
-  if (!artifact || typeof artifact !== "object" || Array.isArray(artifact)) return null
-  const record = artifact as Record<string, unknown>
-  if (
-    record.kind !== "review.apply_set_materialized" ||
-    typeof record.selfSha256 !== "string" ||
-    !SHA256_PATTERN.test(record.selfSha256) ||
-    typeof record.mutationReceiptSha256 !== "string" ||
-    !SHA256_PATTERN.test(record.mutationReceiptSha256)
-  ) {
-    return null
-  }
-  return {
-    selfSha256: record.selfSha256,
-    mutationReceiptSha256: record.mutationReceiptSha256,
-    appliedResultSha256: typeof record.appliedResultSha256 === "string"
-      ? record.appliedResultSha256
-      : null,
-  }
+  const { data: artifact } = fileReply.Saved.body.shape.selectiveApplyCompletion.safeParse(payload.selectiveApplyCompletion)
+  if (!artifact || artifact.kind !== "review.apply_set_materialized" ||
+    !SHA256_PATTERN.test(artifact.selfSha256) || !SHA256_PATTERN.test(artifact.mutationReceiptSha256)) return null
+  const { selfSha256, mutationReceiptSha256, appliedResultSha256 } = artifact
+  return { selfSha256, mutationReceiptSha256, appliedResultSha256 }
 }
 
 function projectCodevalancheStudioAiReviewDecisions(
@@ -288,7 +263,7 @@ function projectCodevalancheStudioAiReviewDecisions(
     // Comments are annotation-only ledger entries: they never illuminate a
     // Keep/Revert control and never complete an apply selection.
     if (decision.kind === "comment") continue
-    assertValidDecision(decision)
+    if (decision.decision !== "accepted" && decision.decision !== "rejected") continue
     const key = decision.scope === "hunk"
       ? buildAiReviewHunkDecisionKey(
           decision.runId,
@@ -302,7 +277,7 @@ function projectCodevalancheStudioAiReviewDecisions(
           decision.diffSha256,
           decision.operationId,
         )
-    projected[key] = decision.decision as CodevalancheStudioAiReviewDecision
+    projected[key] = decision.decision
   }
   return projected
 }
@@ -314,16 +289,7 @@ function projectCodevalancheStudioAiReviewComments(
   const latestByThread = new Map<string, CodevalancheStudioAiReviewDecisionWire>()
   for (const entry of entries) {
     if (entry.kind !== "comment") continue
-    if (
-      typeof entry.runId !== "string" || !entry.runId ||
-      typeof entry.path !== "string" || !entry.path ||
-      typeof entry.id !== "string" || !entry.id ||
-      typeof entry.hunkId !== "string" || !HUNK_ID_PATTERN.test(entry.hunkId) ||
-      typeof entry.diffSha256 !== "string" || !SHA256_PATTERN.test(entry.diffSha256) ||
-      (entry.deleted !== true && (typeof entry.comment !== "string" || !entry.comment))
-    ) {
-      throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidComment, studioT("studio.review.invalid.comment"))
-    }
+    if (!entry.id) continue
     const threadId = entry.commentId || entry.id
     const revision = typeof entry.revision === "number" && entry.revision > 0 ? entry.revision : 1
     const current = latestByThread.get(threadId)
@@ -334,12 +300,12 @@ function projectCodevalancheStudioAiReviewComments(
   }
   const projected: CodevalancheStudioAiReviewCommentState = {}
   for (const [threadId, entry] of latestByThread) {
-    if (entry.deleted === true) continue
+    if (entry.deleted === true || typeof entry.comment !== "string") continue
     const key = buildAiReviewHunkDecisionKey(entry.runId, entry.path, entry.diffSha256!, entry.hunkId!)
     const bucket = projected[key] || (projected[key] = [])
     bucket.push({
       id: threadId,
-      comment: entry.comment as string,
+      comment: entry.comment,
       createdAt: typeof entry.createdAt === "string" ? entry.createdAt : "",
       revision: typeof entry.revision === "number" ? entry.revision : 1,
     })
@@ -356,8 +322,8 @@ export async function persistCodevalancheStudioAiReviewCommentEdit(input: {
 }): Promise<CodevalancheStudioAiReviewComment> {
   if (
     !input.workspaceId || !input.commentId ||
-    !Number.isInteger(input.expectedRevision) || input.expectedRevision < 1 ||
-    typeof input.comment !== "string" || !input.comment.trim()
+    !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 1 ||
+    !acceptsReviewText("comment", input.comment) || !input.comment.trim()
   ) {
     throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidCommentRevision, studioT("studio.review.invalid.commentRevision"))
   }
@@ -372,10 +338,14 @@ export async function persistCodevalancheStudioAiReviewCommentEdit(input: {
     }),
   })
   const payload = await readJsonObject(response)
-  if (!response.ok || payload.ok !== true) {
+  if (!response.ok || payload.ok === false) {
     throw new CodevalancheStudioServerRefusalError(readError(payload, "Could not edit review comment."), payload.error)
   }
-  return readConfirmedAiReviewComment(payload)
+  const row = readReviewConfirmation(response, payload, input.workspaceId, reviewStatus.revision)
+  if (!row || row.commentId !== input.commentId || row.revision !== input.expectedRevision + 1) {
+    throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidCommentResponse, studioT("studio.review.invalid.commentResponse"))
+  }
+  return readConfirmedAiReviewComment(row)
 }
 
 export async function persistCodevalancheStudioAiReviewCommentDelete(input: {
@@ -386,7 +356,7 @@ export async function persistCodevalancheStudioAiReviewCommentDelete(input: {
 }): Promise<void> {
   if (
     !input.workspaceId || !input.commentId ||
-    !Number.isInteger(input.expectedRevision) || input.expectedRevision < 1
+    !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 1
   ) {
     throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidCommentRevision, studioT("studio.review.invalid.commentRevision"))
   }
@@ -402,6 +372,11 @@ export async function persistCodevalancheStudioAiReviewCommentDelete(input: {
   const payload = await readJsonObject(response)
   if (!response.ok || payload.ok !== true) {
     throw new CodevalancheStudioServerRefusalError(readError(payload, "Could not delete review comment."), payload.error)
+  }
+  const row = readReviewConfirmation(response, payload, input.workspaceId, reviewStatus.revision)
+  if (!row || row.kind !== "comment" || row.scope !== "hunk" || row.deleted !== true || row.comment != null ||
+      row.commentId !== input.commentId || row.revision !== input.expectedRevision + 1) {
+    throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidCommentResponse, studioT("studio.review.invalid.commentResponse"))
   }
 }
 
@@ -439,17 +414,24 @@ export async function loadCodevalancheStudioAiReviewLedger(input: {
   const response = await requestAiReviewDecisions(input, "GET", { cache: "no-store" })
   const payload = await readJsonObject(response)
   if (!response.ok) throw new CodevalancheStudioServerRefusalError(readError(payload, "Could not load review decisions."), payload.error)
-  if (payload.ok !== true || !Array.isArray(payload.decisions)) {
+  const page = reviewWire.Ledger.safeParse(payload).data
+  if (response.status !== reviewStatus.list || !page || payload.code != null || payload.error != null || payload.errorCode != null ||
+      (payload.workspaceId !== undefined && payload.workspaceId !== input.workspaceId)) {
     throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidDecisionsResponse, studioT("studio.review.invalid.decisionsResponse"))
   }
-  try {
-    const entries = payload.decisions as CodevalancheStudioAiReviewDecisionWire[]
-    return {
-      decisions: projectCodevalancheStudioAiReviewDecisions(entries),
-      comments: projectCodevalancheStudioAiReviewComments(entries),
-    }
-  } catch {
+  const invalidRows: number[] = []
+  const entries: CodevalancheStudioAiReviewDecisionWire[] = []
+  page.decisions.forEach((value: unknown, index: number) => {
+    if (isReviewRow(value, input.workspaceId)) entries.push(value)
+    else invalidRows.push(index)
+  })
+  if (!entries.length && invalidRows.length) {
     throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidDecisionsResponse, studioT("studio.review.invalid.decisionsResponse"))
+  }
+  return {
+    decisions: projectCodevalancheStudioAiReviewDecisions(entries),
+    comments: projectCodevalancheStudioAiReviewComments(entries),
+    ...(invalidRows.length ? { invalidRows } : {}),
   }
 }
 
@@ -464,12 +446,11 @@ export async function persistCodevalancheStudioAiReviewComment(input: {
 }): Promise<CodevalancheStudioAiReviewComment> {
   if (
     !input.workspaceId ||
-    !input.runId ||
-    !input.path ||
+    !acceptsReviewText("runId", input.runId) ||
+    !acceptsReviewText("path", input.path) ||
     !HUNK_ID_PATTERN.test(input.hunkId) ||
     !SHA256_PATTERN.test(input.diffSha256) ||
-    typeof input.comment !== "string" ||
-    !input.comment.trim()
+    !acceptsReviewText("comment", input.comment) || !input.comment.trim()
   ) {
     throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidComment, studioT("studio.review.invalid.comment"))
   }
@@ -486,30 +467,32 @@ export async function persistCodevalancheStudioAiReviewComment(input: {
     }),
   })
   if (response.ok) {
-    const payload: unknown = await response.json()
-    if (!payload || typeof payload !== "object" || Array.isArray(payload) || !("ok" in payload) || payload.ok !== true) {
+    const payload = await readJsonObject(response)
+    const row = readReviewConfirmation(response, payload, input.workspaceId, reviewStatus.create)
+    if (!row || row.revision !== 1 || row.id !== row.commentId || row.runId !== input.runId ||
+        row.path !== reviewTargetPath(input.path) || row.hunkId !== input.hunkId || row.diffSha256 !== input.diffSha256) {
       throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidCommentResponse, studioT("studio.review.invalid.commentResponse"))
     }
-    return readConfirmedAiReviewComment(payload as Record<string, unknown>)
+    return readConfirmedAiReviewComment(row)
   }
   const payload = await readJsonObject(response)
   throw new CodevalancheStudioServerRefusalError(readError(payload, "Could not record review comment."), payload.error)
 }
 
-function readConfirmedAiReviewComment(payload: Record<string, unknown>): CodevalancheStudioAiReviewComment {
-  const decision = payload.decision
+function reviewTargetPath(path: string) {
+  return path.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "").replaceAll("\\", "/")
+}
+
+function readConfirmedAiReviewComment(decision: CodevalancheStudioAiReviewDecisionWire): CodevalancheStudioAiReviewComment {
   if (
-    !decision || typeof decision !== "object" || Array.isArray(decision) ||
-    !("id" in decision) || typeof decision.id !== "string" ||
-    !("comment" in decision) || typeof decision.comment !== "string" ||
-    !("createdAt" in decision) || typeof decision.createdAt !== "string" ||
-    !("revision" in decision) || typeof decision.revision !== "number" || !Number.isInteger(decision.revision)
+    decision.kind !== "comment" || decision.scope !== "hunk" || decision.deleted !== false ||
+    !decision.id || !decision.commentId || typeof decision.comment !== "string" ||
+    typeof decision.createdAt !== "string" || typeof decision.revision !== "number" || !Number.isSafeInteger(decision.revision)
   ) {
     throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidCommentResponse, studioT("studio.review.invalid.commentResponse"))
   }
   return {
-    id: "commentId" in decision && typeof decision.commentId === "string"
-      ? decision.commentId : decision.id,
+    id: decision.commentId,
     comment: decision.comment,
     createdAt: decision.createdAt,
     revision: decision.revision,
@@ -544,15 +527,20 @@ export async function persistCodevalancheStudioAiReviewDecision(input: {
   if (!response.ok || payload.ok !== true) {
     throw new CodevalancheStudioServerRefusalError(readError(payload, "Could not record review decision."), payload.error)
   }
+  const row = readReviewConfirmation(response, payload, input.workspaceId, reviewStatus.create)
+  if (!row || row.kind !== "decision" || row.revision !== 1 || row.deleted !== false || row.commentId != null ||
+      row.decision !== input.decision || row.runId !== input.runId || row.path !== reviewTargetPath(input.path) ||
+      row.scope !== (input.scope || "file") || (row.hunkId ?? null) !== (input.hunkId ?? null) ||
+      (row.diffSha256 ?? null) !== (input.diffSha256 ?? null) || (row.operationId ?? null) !== (input.operationId ?? null)) {
+    throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.reviewInvalidDecisionsResponse, studioT("studio.review.invalid.decisionsResponse"))
+  }
 }
 
 function assertValidDecision(input: CodevalancheStudioAiReviewDecisionWire) {
   const scope = input.scope || "file"
   if (
-    typeof input.runId !== "string" ||
-    !input.runId ||
-    typeof input.path !== "string" ||
-    !input.path ||
+    !acceptsReviewText("runId", input.runId) ||
+    !acceptsReviewText("path", input.path) ||
     (input.decision !== "accepted" && input.decision !== "rejected") ||
     (scope !== "file" && scope !== "hunk" && scope !== "operation") ||
     (input.diffSha256 != null && !SHA256_PATTERN.test(input.diffSha256)) ||
@@ -605,114 +593,28 @@ function assertValidHunkApplyInput(input: {
   }
 }
 
-type CodevalancheStudioSelectiveApplyProposal =
-  | {
-      action: "write" | "create"
-      path: string
-      content: string
-      expectedPreviousContentSha256: string
-      diffSha256: string
-      receipt: Record<string, unknown>
-    }
-  | {
-      action: "delete"
-      path: string
-      expectedContentSha256: string
-      diffSha256: string
-      receipt: Record<string, unknown>
-    }
-  | { action: "none"; path: string; diffSha256: string }
-
-function readExactSelectiveApplyProposal(value: unknown): CodevalancheStudioSelectiveApplyProposal | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null
-  const record = value as Record<string, unknown>
-  const keys = Object.keys(record).sort().join(",")
-  if (
-    typeof record.path !== "string" ||
-    !record.path ||
-    typeof record.diffSha256 !== "string" ||
-    !SHA256_PATTERN.test(record.diffSha256)
-  ) {
-    return null
-  }
-
-  if (record.action === "none") {
-    if (keys !== "action,diffSha256,path") return null
-    return { action: "none", path: record.path, diffSha256: record.diffSha256 }
-  }
-
-  if (record.action === "delete") {
-    if (keys !== "action,diffSha256,expectedContentSha256,path,receipt") return null
-    if (
-      typeof record.expectedContentSha256 !== "string" ||
-      !SHA256_PATTERN.test(record.expectedContentSha256)
-    ) {
-      return null
-    }
-    const receipt = readOpaqueSelectiveApplyReceipt(record.receipt, {
-      path: record.path,
-      diffSha256: record.diffSha256,
-    })
-    if (!receipt) return null
-    return {
-      action: "delete",
-      path: record.path,
-      expectedContentSha256: record.expectedContentSha256,
-      diffSha256: record.diffSha256,
-      receipt,
-    }
-  }
-
-  if (record.action !== "write" && record.action !== "create") return null
-  if (keys !== "action,content,diffSha256,expectedPreviousContentSha256,path,receipt") return null
-  if (
-    typeof record.content !== "string" ||
-    typeof record.expectedPreviousContentSha256 !== "string" ||
-    (record.action === "write" && !SHA256_PATTERN.test(record.expectedPreviousContentSha256)) ||
-    (record.action === "create" && record.expectedPreviousContentSha256 !== "absent")
-  ) {
-    return null
-  }
-  const receipt = readOpaqueSelectiveApplyReceipt(record.receipt, {
-    path: record.path,
-    diffSha256: record.diffSha256,
-  })
-  if (!receipt) return null
-  return {
-    action: record.action,
-    path: record.path,
-    content: record.content,
-    expectedPreviousContentSha256: record.expectedPreviousContentSha256,
-    diffSha256: record.diffSha256,
-    receipt,
-  }
+function readExactSelectiveApplyProposal(value: unknown) {
+  const { data: proposal } = selectiveApplyReply.shape.proposal.safeParse(value)
+  if (!proposal || !proposal.path || !SHA256_PATTERN.test(proposal.diffSha256)) return null
+  if (proposal.action === "none") return proposal
+  const previous = proposal.action === "delete" ? proposal.expectedContentSha256 : proposal.expectedPreviousContentSha256
+  if (proposal.action === "create" ? previous !== "absent" : !SHA256_PATTERN.test(previous)) return null
+  // Studio treats the receipt as server-owned: it checks only that the receipt
+  // exists, is signed, and names the same file and diff generation before
+  // forwarding it verbatim. Authoritative verification happens server-side.
+  const { signature, path, diffSha256 } = proposal.receipt
+  if (typeof signature !== "string" || !SHA256_PATTERN.test(signature) ||
+    path !== proposal.path || diffSha256 !== proposal.diffSha256) return null
+  return proposal
 }
 
-// Studio treats the receipt as server-owned: it checks only that the receipt
-// exists, is signed, and names the same file and diff generation before
-// forwarding it verbatim. Authoritative verification happens server-side.
-function readOpaqueSelectiveApplyReceipt(
-  value: unknown,
-  expect: { path: string; diffSha256: string },
-): Record<string, unknown> | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null
-  const record = value as Record<string, unknown>
-  if (
-    typeof record.signature !== "string" ||
-    !SHA256_PATTERN.test(record.signature) ||
-    record.path !== expect.path ||
-    record.diffSha256 !== expect.diffSha256
-  ) {
-    return null
-  }
-  return record
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
 }
 
 async function readJsonObject(response: Response): Promise<Record<string, unknown>> {
-  const payload = await response.json().catch(() => null)
-  return payload && typeof payload === "object" && !Array.isArray(payload)
-    ? payload as Record<string, unknown>
-    : {}
+  const payload: unknown = await readResponseBody(response)
+  return isJsonObject(payload) ? payload : {}
 }
 
 function readError(payload: Record<string, unknown>, fallback: string) {

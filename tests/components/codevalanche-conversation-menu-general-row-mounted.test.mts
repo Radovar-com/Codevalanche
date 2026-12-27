@@ -37,6 +37,7 @@ const ENTRY = `
   globalThis.__deletes = [];
   window.fetch = async (url, init) => {
     if ((init?.method ?? "GET") === "DELETE") globalThis.__deletes.push(String(url));
+    if (init?.method === "DELETE") return Response.json({ ok: true });
     return new Response(JSON.stringify({ ok: true, provenance: null }), { headers: { "content-type": "application/json" } });
   };
   const row = (id, title) => ({

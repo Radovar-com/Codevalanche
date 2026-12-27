@@ -50,7 +50,7 @@ before(async () => {
         window.closeStudio = () => root.unmount()
       `,
     },
-    bundle: true, write: false, jsx: "automatic", platform: "browser",
+    bundle: true, charset: "utf8", write: false, jsx: "automatic", platform: "browser",
     define: { "process.env.NODE_ENV": '"production"' },
   })
   script = bundle.outputFiles[0]!.text

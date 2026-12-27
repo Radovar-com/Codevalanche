@@ -82,7 +82,7 @@ function studio(chat: { agentPrompt: string; pendingChatAttachments: unknown[]; 
   const fetchImpl = (async (_url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body))
     calls.push(body)
-    return { json: async () => ({ ok: true, receipt: receipt(body.messageId, body.message) }) }
+    return Response.json({ ok: true, receipt: receipt(body.messageId, body.message) })
   }) as unknown as typeof fetch
   const runtime = createAgentChatSteerUiRuntime({
     current: () => ({ identity, conversationKey: KEY, canUseRun: () => true,

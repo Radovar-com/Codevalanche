@@ -4,6 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
+mod answer;
 mod confirmed;
 mod confirmed_removal;
 mod file_identity;
@@ -11,6 +12,8 @@ mod next_start;
 mod pending;
 mod protection;
 mod removal;
+pub use answer::{AppliedEnvelope, PreviewEnvelope, RefusedEnvelope};
+use answer::{PROJECT_NOT_SELECTED, PROJECT_ROOT_PRESERVED, PROTECTED_COMMSUITE_PATH, WINDOW_STORAGE_PRESERVED};
 pub use confirmed::ShownFolder;
 pub use file_identity::capture_path_identity;
 use file_identity::{identities_equal, is_reparse_or_symlink, platform_identity};
@@ -289,7 +292,7 @@ pub fn preview_reset(request: &ResetRequest) -> Result<ResetPlan, ResetError> {
             preserved.push(path_report(
                 candidate,
                 Some(*category),
-                "registered_project_root_preserved",
+                PROJECT_ROOT_PRESERVED,
             ));
             continue;
         }
@@ -348,7 +351,7 @@ pub fn preview_reset(request: &ResetRequest) -> Result<ResetPlan, ResetError> {
                 preserved.push(path_report(
                     legacy_path,
                     Some(TargetCategory::Settings),
-                    "registered_project_root_preserved",
+                    PROJECT_ROOT_PRESERVED,
                 ));
             } else if legacy_path.exists() {
                 match make_target(&legacy_path, TargetCategory::Settings, None, None) {
@@ -381,7 +384,7 @@ pub fn preview_reset(request: &ResetRequest) -> Result<ResetPlan, ResetError> {
             project.project_root.clone(),
             Some(TargetCategory::SelectedProject),
             if project.valid_external_identity {
-                "project_not_selected"
+                PROJECT_NOT_SELECTED
             } else {
                 "registry_identity_mismatch"
             },
@@ -397,7 +400,7 @@ pub fn preview_reset(request: &ResetRequest) -> Result<ResetPlan, ResetError> {
             preserved.push(path_report(
                 metadata,
                 Some(TargetCategory::ProjectMetadata),
-                "registered_project_root_preserved",
+                PROJECT_ROOT_PRESERVED,
             ));
             continue;
         }
@@ -427,7 +430,7 @@ pub fn preview_reset(request: &ResetRequest) -> Result<ResetPlan, ResetError> {
             preserved.push(path_report(
                 target.path.clone(),
                 Some(target.category),
-                "registered_project_root_preserved",
+                PROJECT_ROOT_PRESERVED,
             ));
         }
         !contains_project
@@ -438,7 +441,7 @@ pub fn preview_reset(request: &ResetRequest) -> Result<ResetPlan, ResetError> {
         preserved.push(path_report(
             windows,
             Some(TargetCategory::Settings),
-            "window_storage_preserved",
+            WINDOW_STORAGE_PRESERVED,
         ));
     }
 
@@ -709,7 +712,7 @@ fn describe_target(
 ) -> Result<ResetTarget, ResetError> {
     if contains_commsuite_segment(path) {
         return Err(ResetError::new(
-            "protected_commsuite_path",
+            PROTECTED_COMMSUITE_PATH,
             "Commsuite is always preserved",
         ));
     }
@@ -799,7 +802,7 @@ fn inspect_tree(root: &Path, census: &mut TreeCensus) -> Result<(), ResetError> 
         let path = entry.path();
         if contains_commsuite_segment(&path) {
             return Err(ResetError::new(
-                "protected_commsuite_path",
+                PROTECTED_COMMSUITE_PATH,
                 "target contains a protected Commsuite path",
             ));
         }
@@ -828,7 +831,7 @@ fn inspect_tree(root: &Path, census: &mut TreeCensus) -> Result<(), ResetError> 
 fn validate_physical_root(path: &Path, code: &'static str) -> Result<PathBuf, ResetError> {
     if contains_commsuite_segment(path) {
         return Err(ResetError::new(
-            "protected_commsuite_path",
+            PROTECTED_COMMSUITE_PATH,
             "Commsuite is always preserved",
         ));
     }

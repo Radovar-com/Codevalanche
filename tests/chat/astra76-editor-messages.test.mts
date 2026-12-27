@@ -1,12 +1,13 @@
+import { LANGUAGE_NAMES, localizedSource, localizedTexts } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import vm from "node:vm"
 import ts from "typescript"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { codevalancheWorkspaceFileOperationRequests, codevalancheWorkspaceFilesRequests } from "../../lib/generated/contracts/workspace-routes/index.ts"
-import { studioBundleRequire } from "../_helpers/studioBundleRequire.mts"
+import { isEditorFileConflict, readEditorFileWrite } from "../../lib/generated/contracts/workspace-routes/editor-file-replies.ts"
 import { joinCodevalancheFailureDetail, toCodevalancheFailureNotice } from "../../lib/agent/codevalancheUserFacingFailure.ts"
 
 const root = process.cwd()
@@ -75,6 +76,7 @@ async function runHandler(file: string, name: string, call: string, options: { p
     // Text read from the project folder is written there: the address carries no copy.
     fileWriteUrl: (url: string) => url,
     codevalancheWorkspaceFilesRequests, codevalancheWorkspaceFileOperationRequests,
+    isEditorFileConflict, readEditorFileWrite,
     fetch: async () => {
       if (options.thrown) throw options.thrown
       return { ok: false, status: options.status ?? 500, json: async () => options.payload ?? { error: raw } }
@@ -140,11 +142,11 @@ test("known file causes retain distinct advice, unknown text never crosses the b
   const cases = [
     [{ code: "protected_workspace_path", error: raw }, 403, /regular project file.*protected/i],
     [{ error: "ENOENT /private/file" }, 404, /Files panel.*no longer available/i],
-    [{ error: "Workspace file already exists: /private/file" }, 409, /different name.*already uses/i],
+    [{ code: "workspace_file_exists", error: raw }, 409, /different name.*already uses/i],
     [{ error: "ENOSPC /private/file" }, 500, /storage.*space/i],
     [{ code: "workspace_file_not_utf8", error: raw }, 422, /another editor.*text/i],
     [{ code: "workspace_file_conflict", error: raw }, 409, /review.*changed/i],
-    [{ error: "Unsafe workspace path: /private/file" }, 400, /path.*inside this project/i],
+    [{ code: "unsafe_workspace_path", error: raw }, 400, /path.*inside this project/i],
     [{ error: "unrecognized diagnostic /private/file" }, 500, /unsaved work.*Files panel/i],
     [new TypeError("Failed to fetch"), undefined, /unsaved work.*connection/i],
   ] as const
@@ -158,11 +160,8 @@ test("all 17 locales have real, complete error copy with stable code support", a
   const helper = loadHelpers().presentCodevalancheStudioFileActionError
   assert.equal(typeof helper, "function")
   const keys = ["protected", "session", "permission", "missing", "exists", "storageFull", "notText", "changed", "invalidPath", "connection", "unknown", "reveal", "vscode"]
-  for (const locale of ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
-    const source = fs.readFileSync(path.join(root, `lib/localization/bundles/${locale}Studio.ts`), "utf8")
-    const exports: Record<string, Record<string, unknown>> = {}
-    vm.runInNewContext(compile(source), { exports, require: studioBundleRequire })
-    const copy = Object.values(exports)[0]!
+  for (const locale of LANGUAGE_NAMES) {
+    const copy = localizedTexts(`${locale}Studio`) as unknown as Record<string, unknown>
     for (const suffix of keys) {
       const key = `studio.files.error.${suffix}`
       assert.equal(typeof copy[key], "string", `${locale}: ${key}`)
@@ -199,21 +198,17 @@ test("arbitrary path tokens and near-matching fetch text cannot choose file caus
   const message = present("save", new TypeError("Failed to fetch /private/file"))
   assert.match(message, /\[CV-FILE-001-UNKNOWN\]$/)
 })
-test("structured codes and actual server refusal reasons retain their known causes", () => {
+test("a refusal is recognised by its code, whatever the engine's English says", () => {
   const present = loadHelpers().presentCodevalancheStudioFileActionError
   for (const [failure, expected] of [
     [{ code: "EACCES", error: "ENOSPC: incorrect legacy text" }, "PERMISSION"],
     [{ code: "ENOSPC", error: "EACCES: incorrect legacy text" }, "STORAGEFULL"],
-    [{ error: "Workspace file already exists: /private/unsafe/file.ts" }, "EXISTS"],
-    [{ error: "Workspace file does not exist: /private/ENOSPC/file.ts" }, "MISSING"],
-    [{ error: "Unsafe workspace path: /private/EACCES/file.ts" }, "INVALIDPATH"],
-    [{ error: "Workspace path escapes root: /private/ENOSPC/file.ts" }, "INVALIDPATH"],
-    [{ error: "Workspace symlink escapes root: /private/ENOENT/file.ts" }, "INVALIDPATH"],
-    [{ error: "Workspace path is outside the agent writable surface: /private/file.ts" }, "INVALIDPATH"],
-    [{ error: "Workspace path must not be empty" }, "INVALIDPATH"],
-    [{ error: "Duplicate target path must be different from source path." }, "INVALIDPATH"],
-    [{ error: "Rename target path must be different from source path." }, "INVALIDPATH"],
-    [{ error: "Secret/credential and internal workspace state files (.env*, secrets/, credential dotfiles, private keys, cloud/SSH config, .git/, .creator/, .codex-run/) are protected from agent access." }, "PROTECTED"],
+    [{ code: "workspace_file_exists", error: "reworded /private/unsafe/file.ts" }, "EXISTS"],
+    [{ code: "workspace_file_not_found", error: "reworded /private/ENOSPC/file.ts" }, "MISSING"],
+    [{ code: "unsafe_workspace_path", error: "reworded /private/EACCES/file.ts" }, "INVALIDPATH"],
+    [{ code: "protected_workspace_path", error: "reworded" }, "PROTECTED"],
+    // The English sentence of a refusal is never what the screen recognises.
+    [{ error: "Workspace file already exists: /private/file.ts" }, "UNKNOWN"],
   ] as const) {
     assert.match(present("save", failure, 500), new RegExp(`\\[CV-FILE-001-${expected}\\]$`))
   }

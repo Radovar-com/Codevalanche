@@ -447,3 +447,35 @@ fn mismatched_manifest_identity_must_not_undo_or_retire_another_turn() {
     drop(store);
     fs::remove_dir_all(root.parent().unwrap()).unwrap();
 }
+
+/// The app was killed during a turn and later runs worked in the same folder without a turn of
+/// their own: neither Restore nor an Undo of another turn may take their work away.
+#[test]
+fn a_crashed_turn_whose_folder_later_runs_wrote_in_is_closed_without_touching_a_file() {
+    for restore in [true, false] {
+        let (root, state) = fixture();
+        fs::write(root.join("a"), b"before").unwrap();
+        fs::write(root.join("b"), b"before").unwrap();
+        let s = TurnStore::open(&root, &state).unwrap();
+        s.begin("older", 1).unwrap();
+        fs::write(root.join("b"), b"older").unwrap();
+        s.finish("older", 2).unwrap();
+        let crashed = s.begin_with_owner("crashed", 3, 0).unwrap();
+        fs::write(root.join("a"), b"partial").unwrap();
+        assert!(s.share_active(4).unwrap());
+        fs::write(root.join("a"), b"later run").unwrap();
+        fs::write(root.join("new"), b"later run").unwrap();
+        if restore {
+            s.recover_turn(&crashed, 5, true, None).unwrap();
+        } else {
+            s.recover_with_dead_owners(5, &[0]).unwrap();
+        }
+        assert_eq!(fs::read(root.join("a")).unwrap(), b"later run");
+        assert_eq!(fs::read(root.join("new")).unwrap(), b"later run");
+        let (record, shared) = s.record_with_overlap("crashed").unwrap().unwrap();
+        assert_eq!((record.status, record.changes.len(), shared), (TurnStatus::Complete, 0, true));
+        s.undo("older", 6).unwrap();
+        assert_eq!(fs::read(root.join("b")).unwrap(), b"before");
+        assert_eq!(fs::read(root.join("a")).unwrap(), b"later run");
+    }
+}

@@ -239,10 +239,11 @@ impl Cache {
             let ticket = cell.ticket;
             drop(cells);
             service.boot.wake();
+            let accounts = accounts(ctx);
             let result = service.compute_for(ctx, request, driver)
                 .map(|(payload, selection)| (Arc::new(payload), selection));
             // Even a refused query must release the flight and wake its waiters.
-            let ordinal = self.finish(service, ctx, key, epoch, result.as_ref().ok().cloned(), ticket);
+            let ordinal = self.finish(service, ctx, key, epoch, result.as_ref().ok().cloned(), ticket, &accounts);
             return result.map(|(payload, _)| Answer {
                 payload,
                 presentation: Some(("compute", ordinal, epoch)),
@@ -298,10 +299,11 @@ impl Cache {
                 cell.flight = true;
                 drop(cells);
             }
+            let accounts = accounts(&ctx);
             let payload = service.compute(&ctx, &request).ok().map(|value| (Arc::new(value), None));
             service
                 .cache
-                .finish(&service, &ctx, key, epoch, payload, ticket);
+                .finish(&service, &ctx, key, epoch, payload, ticket, &accounts);
         });
     }
     fn finish(
@@ -312,6 +314,7 @@ impl Cache {
         epoch: u64,
         payload: Option<(Arc<Value>, Option<String>)>,
         ticket: u64,
+        accounts: &str,
     ) -> u64 {
         let current = epoch == service.generation.load(Ordering::Acquire)
             && key == evidence::generation(ctx)
@@ -333,7 +336,7 @@ impl Cache {
                     snapshot: false,
                     selection,
                     admits: true,
-                    authority: authority(ctx, &service.inventory_cache.binary_paths(ctx)),
+                    authority: programs(ctx, &service.inventory_cache.binary_paths(ctx), accounts),
                     binary_paths: service.inventory_cache.binary_paths(ctx),
                 };
                 if entry.selection.is_none() {
@@ -370,6 +373,12 @@ fn context_paths(ctx: &Context) -> Vec<PathBuf> {
     paths
 }
 fn authority(ctx: &Context, binary_paths: &[PathBuf]) -> String {
+    programs(ctx, binary_paths, &accounts(ctx))
+}
+/// The accounts a list is read with. Taken before the reading: one that changes under it is read again.
+fn accounts(ctx: &Context) -> String {
+    // A sign-in check renewed after a request began is still the check of the same sign-in.
+    const RENEWED_MEANWHILE_MS: i64 = 10 * 60 * 1000;
     use crate::accounts::{
         self,
         profiles::{self, Provider},
@@ -412,7 +421,7 @@ fn authority(ctx: &Context, binary_paths: &[PathBuf]) -> String {
                 .unwrap_or_default(),
             );
             if provider == Provider::Claude {
-                hash.update(accounts::claude::detect(ctx, &home).state);
+                hash.update(accounts::claude::detect_within(ctx, &home, RENEWED_MEANWHILE_MS).state);
             } else {
                 hash.update(if accounts::codex::run_refused(ctx, &home) {
                     "refused"
@@ -430,13 +439,20 @@ fn authority(ctx: &Context, binary_paths: &[PathBuf]) -> String {
             );
         }
     }
+    format!("{:x}", hash.finalize())
+}
+fn programs(ctx: &Context, binary_paths: &[PathBuf], accounts: &str) -> String {
+    use crate::accounts::claude::fingerprint;
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    hash.update(accounts);
     let mut paths = context_paths(ctx);
     paths.extend_from_slice(binary_paths);
     paths.sort();
     paths.dedup();
     for path in paths {
         hash.update(path.to_string_lossy().as_bytes());
-        hash.update(accounts::claude::fingerprint(&path).unwrap_or_default());
+        hash.update(fingerprint(&path).unwrap_or_default());
     }
     for file in [
         "remote-kill-switch.json",

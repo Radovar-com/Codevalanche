@@ -2,7 +2,7 @@
 ;
 ; Produced by scripts/generate-codevalanche-desktop-tauri-nsis-template.mjs from the
 ; pristine NSIS template embedded in the exact @tauri-apps/cli the lockfile pins.
-; Twenty-one named patches are applied (P1..P10, P12, P13, P15..P23); each one is
+; Twenty-two named patches are applied (P1..P10, P12, P13, P15..P24); each one is
 ; marked inline with its rationale. Re-run the generator after every CLI bump -
 ; it fails loudly if Tauri moved or reworded any patch anchor, rather than
 ; quietly dropping a patch. P11 and P14 are retired and their numbers are not
@@ -11,7 +11,8 @@
 ; P1..P5 and P17 are install-identity patches. P18..P22 are the update
 ; rollback (desktop/src-tauri/installer-rollback.nsh) and, beside it, no
 ; uninstall-first on the reinstall page. P23 verifies the WebView2
-; bootstrapper before it runs. The rest are installer
+; bootstrapper before it runs. P24 is the per-file compression small updates
+; need, off by default. The rest are installer
 ; UI: the body of P6 is desktop/src-tauri/installer-ui.nsh inlined verbatim, so
 ; edit THAT file, not this one.
 ;
@@ -35,7 +36,15 @@ ManifestDPIAwareness PerMonitorV2
   SetCompress off
 !else
   ; Set the compression algorithm. We default to LZMA.
-  SetCompressor /SOLID "{{compression}}"
+  ; --- Codevalanche P24 ----------------------------------------------------
+  ; Small updates reuse the unchanged files of the previous installer, which
+  ; one solid block makes impossible. Read from the build's environment.
+  !if "$%CODEVALANCHE_INSTALLER_SEPARATE_FILES%" == "1"
+    SetCompressor "{{compression}}"
+  !else
+    SetCompressor /SOLID "{{compression}}"
+  !endif
+  ; -------------------------------------------------------------------------
 !endif
 
 ; Keep above !include to stay ahead of any plugin command

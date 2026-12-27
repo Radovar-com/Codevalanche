@@ -143,31 +143,18 @@ fn summary_keyset_paging_and_optimistic_archive_conflict() {
 }
 #[test]
 fn summary_defaults_match_actual_typescript_schema() {
-    let (t, c, w) = setup();
+    let (_t, c, w) = setup();
     let created = conversations::create(&c, &w, &json!({})).unwrap();
-    let raw = json!({"id":created["id"],"workspaceId":w,"title":"New conversation","createdAt":c.projects.now,"updatedAt":c.projects.now});
-    let file = t.path().join("input.json");
-    std::fs::write(
-        &file,
-        serde_json::to_vec(&json!({"summaryRaw":raw})).unwrap(),
-    )
-    .unwrap();
-    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let out = std::process::Command::new(std::env::var_os("FN4_NODE_EXECUTABLE").unwrap())
-        .current_dir(repo)
-        .args([
-            "--experimental-transform-types",
-            "tests/chat/fn4-messages-oracle.mjs",
-        ])
-        .arg(file)
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let expected: Value = serde_json::from_slice(&out.stdout).unwrap();
+    // What the Node schema filled in for a row with only its required fields.
+    let expected = json!({
+        "id":created["id"],"workspaceId":w,"title":"New conversation","pinned":false,"archived":false,
+        "createdAt":c.projects.now,"updatedAt":c.projects.now,
+        "lastRunId":null,"lastActivityId":null,"lastActivityOrder":null,"lastRunFailed":false,"readAt":null,
+        "modelId":null,"reasoningEffort":null,"permissionMode":null,"automationProvenance":null,
+        "internalVoiceParentConversationId":null,"archiveRecord":null,"projectlessTaskBinding":null,
+        "deletedAt":null,"forkedFromConversationId":null,"forkedFromRunId":null,"forkedFromMessageId":null,
+        "forkedAt":null,"titleSource":"default",
+    });
     assert_eq!(created, expected);
 }
 

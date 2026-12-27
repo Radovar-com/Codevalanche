@@ -1,6 +1,7 @@
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheProjectsRoute, type ProjectsAttentionDiscovery } from "../../../lib/projects/codevalancheProjectsAttentionView.ts"
-import type { ProjectsLibraryView, ProjectsOverviewView } from "../../../lib/projects/codevalancheProjectsView.ts"
+import { readProjectsLibrary } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
+import { readProjectsOverview } from "../../../lib/generated/contracts/workspace-routes/project-views.ts"
 import { recoverStudioRead } from "./boot/codevalancheStudioReadRecovery.ts"
 import { CodevalancheStudioError, isCodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import type { StudioProjectsAttentionState, StudioEngineProjectDisplay, StudioProjectsPanelSnapshot } from "./codevalancheStudioEngineState.ts"
@@ -43,13 +44,13 @@ export function createStudioProjectsViewRead(
     if (!response.ok || !data || typeof data !== "object" || !("ok" in data) || data.ok !== true
       || !("view" in data) || !data.view || typeof data.view !== "object") throw new CodevalancheStudioError("unavailable")
     if (panel === "overview") {
-      const overview = data.view as ProjectsOverviewView
-      if (overview.coordinatorConversationId === conversationId && Array.isArray(overview.threads)) {
-        return { ...loading, phase: "ready", overview, readAtMs: Date.now() }
-      }
+      const result = readProjectsOverview(data, workspaceId, conversationId)
+      if (result) return { ...loading, phase: "ready", overview: result.overview, readAtMs: Date.now(),
+        ...(result.incomplete ? { refreshFailed: true } : {}) }
     } else {
-      const library = data.view as ProjectsLibraryView
-      if (Array.isArray(library.items)) return { ...loading, phase: "ready", library, readAtMs: Date.now() }
+      const result = readProjectsLibrary(data)
+      if (result) return { ...loading, phase: "ready", library: result.library, readAtMs: Date.now(),
+        ...(result.incomplete ? { refreshFailed: true } : {}) }
     }
     throw new CodevalancheStudioError("unavailable")
   }

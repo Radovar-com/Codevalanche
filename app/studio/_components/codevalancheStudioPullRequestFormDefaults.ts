@@ -7,6 +7,7 @@
  * Never targets the repository's default branch for pushing or PR creation.
  */
 
+import { PR_TITLE_UTF16 } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { truncateCodevalancheText } from "../../../lib/codevalanche/text/codevalancheTextBoundary.ts"
 
 export type PullRequestFormGitContext = {
@@ -105,7 +106,7 @@ export function buildShortPullRequestFormDefaults(
     input.generatedTitle?.trim()
     || input.lastCommitSubject?.trim()
     || commitSubject,
-    256,
+    PR_TITLE_UTF16,
   )
 
   const body = (

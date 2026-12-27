@@ -6,7 +6,7 @@ import { resolveCodevalancheProviderDriverAlias } from "./providerIdentity.ts"
  * This is a CONTRACT consumed by the product (Settings, model resolution, the
  * provider-status API, the mode capability matrix, and Mobile mirror surfaces).
  * The existing string vocabularies (`CodevalancheDesktopRuntimeProviderStatus.status`,
- * `CodevalancheDesktopProviderReadinessStatus`) are not deleted; producers emit this
+ * `CodevalancheDesktopProviderReadyState`) are not deleted; producers emit this
  * union alongside them and consumers migrate to reading the union.
  *
  * Owner rules this contract encodes (locked, do not re-litigate):
@@ -793,7 +793,7 @@ export function projectCodevalancheProviderConnectionStatusToRuntimeStatusWord(
 }
 
 /**
- * The legacy `CodevalancheDesktopProviderReadinessStatus` vocabulary as a projection.
+ * The legacy `CodevalancheDesktopProviderReadyState` vocabulary as a projection.
  * Same law: `runnable` alone yields "ready"; every other arm yields a word that
  * denies. `disabled` keeps its source distinction because the readiness
  * vocabulary happens to carry one; where it cannot, the projection denies.

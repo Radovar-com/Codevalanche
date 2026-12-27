@@ -228,7 +228,6 @@ pub fn dedicated_environment_for(
                 ("OPENCODE_TEST_MANAGED_CONFIG_DIR", join("managed")),
                 ("OPENCODE_PURE", "true".into()),
                 ("OPENCODE_DISABLE_AUTOUPDATE", "true".into()),
-                ("OPENCODE_DISABLE_MODELS_FETCH", "true".into()),
                 ("OPENCODE_DISABLE_PROJECT_CONFIG", "true".into()),
                 ("OPENCODE_DISABLE_CLAUDE_CODE", "true".into()),
                 ("OPENCODE_DISABLE_LSP_DOWNLOAD", "true".into()),

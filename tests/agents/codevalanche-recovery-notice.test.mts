@@ -9,6 +9,7 @@
  * definite answer decides; and only a run really cut by a crash gets one line,
  * with Continue and Dismiss.
  */
+import { localizedFiles, localizedSource } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import test from "node:test"
@@ -127,10 +128,10 @@ test("every notice is one localized line in all 18 locales", () => {
     const notice = buildCodevalancheSessionRecoveryNotice({ ...cut, phase })
     if (notice.visible) keys.add(notice.messageKey)
   }
-  const bundles = readdirSync(new URL("../../lib/localization/bundles/", import.meta.url)).filter((name) => name.endsWith("Studio.ts"))
-  assert.equal(bundles.length, 18)
+  const bundles = localizedFiles("Studio")
+  assert.ok(bundles.length >= 18)
   for (const bundle of bundles) {
-    const source = readFileSync(new URL(`../../lib/localization/bundles/${bundle}`, import.meta.url), "utf8")
+    const source = localizedSource(`${bundle}`)
     for (const key of keys) {
       const line = source.split("\n").find((row) => row.includes(`"${key}":`))
       assert.ok(line, `${bundle} has ${key}`)

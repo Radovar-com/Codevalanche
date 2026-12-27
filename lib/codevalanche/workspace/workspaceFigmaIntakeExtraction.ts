@@ -64,7 +64,7 @@ function parseWorkspaceFigmaReference(
   }
 
   const host = url.hostname.toLowerCase()
-  if (!host.endsWith("figma.com")) {
+  if (host !== "figma.com" && !host.endsWith(".figma.com")) {
     return {
       nodeIds: [],
       source: "design_file_reference",

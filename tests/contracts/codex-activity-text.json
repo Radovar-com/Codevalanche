@@ -1,0 +1,17 @@
+[
+  {"field":"title","prefix":198,"suffix":"🚀","kept":"🚀"},
+  {"field":"title","prefix":198,"suffix":"🚀x","kept":"🚀"},
+  {"field":"title","prefix":199,"suffix":"🚀x","kept":""},
+  {"field":"title","prefix":199,"suffix":"xx","kept":"x"},
+  {"field":"title","prefix":197,"suffix":"🚀🚀","kept":"🚀"},
+  {"field":"target","prefix":197,"suffix":"🚀","kept":"🚀"},
+  {"field":"target","prefix":197,"suffix":"🚀x","kept":"🚀"},
+  {"field":"target","prefix":198,"suffix":"🚀x","kept":""},
+  {"field":"target","prefix":198,"suffix":"xx","kept":"x"},
+  {"field":"target","prefix":196,"suffix":"🚀🚀","kept":"🚀"},
+  {"field":"toolName","prefix":77,"suffix":"🚀","kept":"🚀"},
+  {"field":"toolName","prefix":77,"suffix":"🚀x","kept":"🚀"},
+  {"field":"toolName","prefix":78,"suffix":"🚀x","kept":""},
+  {"field":"toolName","prefix":78,"suffix":"xx","kept":"x"},
+  {"field":"toolName","prefix":76,"suffix":"🚀🚀","kept":"🚀"}
+]

@@ -89,39 +89,6 @@ export async function readWorkspaceManifest(
 }
 
 /**
- * Read-only registry hint for request-scoped authorization census.
- *
- * This deliberately skips durability recovery and every maintenance write.
- * A matched candidate is not authority: `_workspaceAuthorization.ts` reloads
- * it through `getCodevalancheWorkspace`, which performs the canonical recovery,
- * tenant, publication, root and policy checks before granting access.
- */
-export async function readWorkspaceManifestAuthorizationCandidate(
-  workspaceId: string,
-  input: { tenantContext?: CodevalancheWorkspaceTenantContext } = {},
-): Promise<CodevalancheWorkspaceManifest> {
-  const tenantContext = input.tenantContext || getCurrentCodevalancheWorkspaceTenantContext()
-  const resolvedWorkspace = await resolveWorkspaceRootForRead(workspaceId, tenantContext, {
-    authorizationCensus: true,
-  })
-  const workspaceRoot = resolvedWorkspace.workspaceRoot
-  const metadataStorageRoot = resolveCodevalancheWorkspaceMetadataStorageRoot(workspaceRoot, {
-    tenantId: tenantContext.tenantId,
-  })
-  const source = await fs.readFile(
-    /*turbopackIgnore: true*/ getWorkspaceManifestPath(metadataStorageRoot),
-    "utf8",
-  )
-  const parsed = CodevalancheWorkspaceManifestSchema.parse(JSON.parse(source))
-  assertCodevalancheWorkspaceManifestMatchesRequestedId(parsed, workspaceId)
-  return normalizeWorkspaceManifestForTenant(parsed, {
-    isExternalWorkspace: resolvedWorkspace.isExternalWorkspace,
-    workspaceRoot,
-    tenantContext,
-  })
-}
-
-/**
  * Whether this read is one that OPENS the workspace.
  *
  * `"inspect"` is what every existing caller does and stays the default: reading

@@ -1,8 +1,8 @@
 /** The exact, own, enumerable data properties accepted by DesktopHost records. */
-export function readExactSerializableRecord(
+export function readExactSerializableRecord<const Key extends string>(
   value: unknown,
-  expectedKeys: readonly string[],
-): Record<string, unknown> | null {
+  expectedKeys: readonly Key[],
+): Record<Key, unknown> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null
   try {
     const prototype = Object.getPrototypeOf(value)
@@ -10,10 +10,10 @@ export function readExactSerializableRecord(
     const keys = Reflect.ownKeys(value)
     if (
       keys.length !== expectedKeys.length
-      || keys.some((key) => typeof key !== "string" || !expectedKeys.includes(key))
+      || keys.some((key) => typeof key !== "string" || !(expectedKeys as readonly string[]).includes(key))
     ) return null
     const descriptors = Object.getOwnPropertyDescriptors(value)
-    const record: Record<string, unknown> = {}
+    const record = {} as Record<Key, unknown>
     for (const key of expectedKeys) {
       const descriptor = descriptors[key]
       if (!descriptor || descriptor.enumerable !== true || !("value" in descriptor)) return null
@@ -28,9 +28,9 @@ export function readExactSerializableRecord(
 }
 
 /** Existing AppShell-style guards catch a revoked Proxy before the array check. */
-export function readExactSerializableRecordOrNull(
+export function readExactSerializableRecordOrNull<const Key extends string>(
   value: unknown,
-  expectedKeys: readonly string[],
-): Readonly<Record<string, unknown>> | null {
+  expectedKeys: readonly Key[],
+): Readonly<Record<Key, unknown>> | null {
   try { return readExactSerializableRecord(value, expectedKeys) } catch { return null }
 }

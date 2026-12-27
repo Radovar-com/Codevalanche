@@ -50,7 +50,10 @@ async function mount(t: test.TestContext, native = true) {
           answer(files) {
             const payload = ${native}
               ? { ok: true, runningReview: { fileCount: files.length, addedLineCount: files.length, deletedLineCount: 0, firstChangedPath: files[0] ?? null } }
-              : { ok: true, compare: { files: files.map(path => ({ path, status: "modified" })) } };
+              : { ok: true, compare: { workspaceId: "alpha", createdAt: "2026-01-01T00:00:00.000Z",
+                base: { type: "snapshot", snapshotId: "before/a", label: "Before" }, target: { type: "current", snapshotId: null, label: "Current" },
+                summary: { addedFileCount: 0, removedFileCount: 0, modifiedFileCount: files.length, unchangedFileCount: 0, changedFileCount: files.length },
+                files: files.map(path => ({ path, status: "modified", beforeLineCount: 1, afterLineCount: 1, lineDelta: 0, previewLines: [] })) } };
             const response = Response.json(payload);
             const read = response.text.bind(response);
             response.text = async () => {

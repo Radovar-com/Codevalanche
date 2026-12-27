@@ -74,6 +74,25 @@ test("refusals keep their status-specific information", async () => {
   assert.deepEqual(await actions.elicitation(respond({ ...badField, details: 1 }, 400)), invalid)
   const settled = { ok: false, requestId, runId, error: "ask_user_question_already_settled" }
   assert.deepEqual(await actions.answer(respond(settled)), settled)
+  // A copied 4xx body on a gateway error must not dismiss a live card or
+  // attribute a server failure to an invalid form field.
+  const ownerClosed = { ok: false, requestId, runId, error: "codevalanche_agent_approval_not_pending" }
+  const lost = { ok: false, code: "native_approval_not_delivered", error: "lost", decided: true, delivered: false }
+  const terminal = { ok: false, requestId, runId, error: "run_terminal:" + runId + ":run.finished" }
+  for (const status of [302, 500, 503]) {
+    assert.deepEqual(await actions.approve(respond(refusal, status)), invalid)
+    assert.deepEqual(await actions.approve(respond(ownerClosed, status)), invalid)
+    assert.deepEqual(await actions.deny(respond(lost, status)), invalid)
+    assert.deepEqual(await actions.deny(respond(terminal, status)), invalid)
+    assert.deepEqual(await actions.answer(respond(settled, status)), invalid)
+    assert.deepEqual(await actions.answer(respond(terminal, status)), invalid)
+    assert.deepEqual(await actions.elicitation(respond(closed, status)), invalid)
+    assert.deepEqual(await actions.elicitation(respond(badField, status)), invalid)
+  }
+  const unrelated = { ok: false, requestId, runId, error: "retry later" }
+  assert.deepEqual(await actions.answer(respond(unrelated, 500)), unrelated)
+  assert.deepEqual(await actions.approve(respond(ownerClosed, 409)), ownerClosed)
+  assert.deepEqual(await actions.deny(respond(lost, 409)), lost)
   const stopped = { ok: false, requestId, runId, error: "stop_target_started_after_press" }
   assert.deepEqual(await actions.stop(respond(stopped)), stopped)
 })

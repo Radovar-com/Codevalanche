@@ -63,7 +63,9 @@ for (const tag of ["en", ...CODEVALANCHE_UI_LOCALE_TAGS.filter((t) => t !== "en"
     else if (englezește) assert.notEqual(căzut, englezește, `${tag}: rândul a rămas în engleză`)
     assert.doesNotMatch(căzut, /[{}]/u, `${tag}: loc de completat rămas pe ecran: ${căzut}`)
     assert.doesNotMatch(căzut, /unknown|ECONNRESET|fetch failed/u, `${tag}: motivul tehnic nu ajunge pe ecran`)
-    for (const cifra of ["3", "10", "2"]) assert.ok(căzut.includes(cifra), `${tag}: lipsește cifra ${cifra}: ${căzut}`)
+    // Bengala, persana și altele își scriu cifrele cu semnele lor.
+    const cifre = new Intl.NumberFormat(tag)
+    for (const cifra of [3, 10, 2]) assert.ok(căzut.includes(cifre.format(cifra)), `${tag}: lipsește cifra ${cifra}: ${căzut}`)
 
     // Rețeaua revine: motorul șterge eroarea de transport, iar rândul nu rămâne pe „nu e conexiune”.
     telemetry.transportError = null

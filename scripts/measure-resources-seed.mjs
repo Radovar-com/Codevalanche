@@ -15,8 +15,7 @@ process.env.NODE_ENV ??= "test"
 assert.ok(process.env.CODEVALANCHE_WORKSPACE_ROOT && process.env.CODEVALANCHE_DESKTOP_USER_DATA_DIR, "seed only into a throwaway profile")
 
 const { createCodevalancheWorkspace } = await import("../lib/codevalanche/workspace/workspaceStore.ts")
-const { createWorkspaceConversation } = await import("../lib/codevalanche/workspace/workspaceConversations.ts")
-const { appendWorkspaceConversationMessages } = await import("../lib/codevalanche/workspace/workspaceConversationMessages.ts")
+const { appendMessages, createConversation } = await import("./seed-conversations.mjs")
 
 const [output, countArg = "2000"] = process.argv.slice(2)
 assert.ok(output, "usage: measure-resources-seed.mjs <out.json> [conversations]")
@@ -32,7 +31,7 @@ for (let p = 0; p < projectCount; p++) {
   seeded.projects.push(project)
   const share = Math.floor(total / projectCount) + (p < total % projectCount ? 1 : 0)
   for (let c = 0; c < share; c++) {
-    const conversation = await createWorkspaceConversation({ workspaceId: workspace.id, title: `Measured conversation ${p + 1}.${c + 1}` })
+    const conversation = createConversation(workspace, { title: `Measured conversation ${p + 1}.${c + 1}` })
     project.conversationIds.push(conversation.id)
     seeded.conversations++
   }
@@ -45,7 +44,7 @@ for (let p = 0; p < projectCount; p++) {
         : `Question ${i}: explain the implementation and its constraints.`,
       createdAt: new Date(Date.now() - 600_000 + i * 1000).toISOString(), modelId: "",
     }))
-    await appendWorkspaceConversationMessages({ workspaceId: workspace.id, conversationId, messages })
+    appendMessages(workspace, conversationId, messages)
     seeded.messages += messages.length
   }
 }

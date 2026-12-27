@@ -257,6 +257,8 @@ mod tests {
             ("CODEVALANCHE_DESKTOP_UPDATE_CHANNEL", "stable"),
             ("CODEVALANCHE_DESKTOP_UPDATE_FEED_JSON", "{}"),
             ("CODEVALANCHE_DESKTOP_UPDATE_MANIFEST_PATH", r"C:\manifest.json"),
+            // Small updates are off in every installed build, whatever its environment says.
+            ("CODEVALANCHE_DESKTOP_SMALL_UPDATES", "1"),
             // D-3: the shell's own seams
             ("CODEVALANCHE_DESKTOP_TAURI_APP_ROOT", r"C:\other-app"),
             ("CODEVALANCHE_DESKTOP_TAURI_NODE", r"C:\other\node.exe"),
@@ -310,6 +312,7 @@ mod tests {
             "CODEVALANCHE_DESKTOP_RELEASE_CHANNEL",
             "CODEVALANCHE_DESKTOP_RUST_PTY_HOST_EXE",
             "CODEVALANCHE_DESKTOP_SETTINGS_PATH",
+            "CODEVALANCHE_DESKTOP_SMALL_UPDATES",
             "CODEVALANCHE_DESKTOP_TAURI_APP_ROOT",
             "CODEVALANCHE_DESKTOP_TAURI_AUTH_MODE",
             "CODEVALANCHE_DESKTOP_TAURI_NODE",

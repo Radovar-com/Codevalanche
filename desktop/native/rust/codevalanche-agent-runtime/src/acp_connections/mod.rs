@@ -15,6 +15,7 @@ pub(crate) mod disk_cache;
 mod cache_tests;
 pub mod environment;
 pub mod inventory;
+pub mod levels;
 pub mod policy;
 pub mod program;
 pub mod session;

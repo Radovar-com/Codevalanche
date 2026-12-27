@@ -20,6 +20,7 @@ import { useAppIconBadgeCurrentConversation } from "./CodevalancheAppIconBadge"
 import { useCodevalancheStudioAgentWindowCoordinator } from "./CodevalancheStudioAgentWindowCoordinator.tsx"
 import { useStudioConversationHistory } from "./containers/useStudioConversationHistory"
 import { applyStudioConversationHistoryCompletion, mergeStudioConversationHistoryPage, type StudioSelectedWorkspacePayload } from "./containers/studioConversationResource.ts"
+import { readConversationHistoryResponse } from "../../../lib/generated/contracts/workspace-routes/conversation-report.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -113,17 +114,18 @@ export function CodevalancheStudioProjectWorkerPanel(input: Props) {
     void requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations/:param/report", target.workspaceId, target.conversationId),
       { cache: "no-store", credentials: "same-origin", signal: controller.signal })
       .then(async response => {
-        const payload = await response.json() as { ok?: boolean; report?: CodevalancheWorkspaceConversationReport; agentLoopHistory?: CodevalancheWorkspaceAgentLoopRun[] }
-        if (!response.ok || !payload.ok || !payload.report || payload.report.workspaceId !== target.workspaceId) throw Error("unavailable")
+        const payload = readConversationHistoryResponse(response.ok, await response.json(), target, "worker")
+        if (!payload.ok) throw Error("unavailable")
+        if (payload.damaged && current && !controller.signal.aborted) setFailure({ key, message: t("studio.sideChat.loadFailed") })
         if (current && !controller.signal.aborted) setLoaded(previous => {
           const prior = previous?.key === key ? previous : readCachedWorkerReport(key)
-          const fresh = historyPayload(target, payload.report!)
+          const fresh = historyPayload(target, payload.report)
           const completed = prior ? { workspaceId: target.workspaceId, conversationId: target.conversationId,
             slice: { selectedConversationId: target.conversationId, selectedConversationArchived: false, startProvenance: null,
               conversationReport: prior.report, agentLoopHistory: prior.history } } : null
           const report = applyStudioConversationHistoryCompletion(fresh, completed)!.conversationReport
-          const next: LoadedWorkerReport = { key, report, history: payload.agentLoopHistory ?? [] }
-          writeCachedWorkerReport(next)
+          const next: LoadedWorkerReport = { key, report, history: payload.agentLoopHistory }
+          if (!payload.damaged) writeCachedWorkerReport(next)
           return next
         })
       }).catch(() => { if (current && !controller.signal.aborted) setFailure({ key, message: t("studio.sideChat.loadFailed") }) })

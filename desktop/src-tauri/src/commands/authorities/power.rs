@@ -41,9 +41,16 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use serde_json::{json, Value};
+use crate::commands::shell_reply::{ActivityState, Flag, HoldReason, Opened, PowerActivity,
+    PowerSettings, PowerStatus, Published, Refused, SettingsUri, Status, Unavailable};
 
 use super::host_process::{HostProcess, HostProcessError};
 use super::update_backend_operations::BackendPowerActivity;
+
+// Only this authority can wrap a status from its validated native frame stream.
+#[derive(serde::Serialize)]
+#[serde(transparent)]
+pub(crate) struct StatusFrame(Value);
 
 type BackendActivityReader = Arc<dyn Fn() -> BackendPowerActivity + Send + Sync>;
 
@@ -868,29 +875,22 @@ impl PowerAuthorityImpl {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .send(json!({ "type": "status" }), &self.config.event_sink);
         let authority_available = self.authority_available();
+        let unavailable = |error: &str| PowerStatus::send(Unavailable {
+            ok: Flag, error: error.to_owned(), authority_available,
+            active_task_count: snapshot.active_task_count,
+        });
         match status {
-            Ok(frame) if frame.get("type") == Some(&json!("status")) => json!({
-                "ok": true,
-                "status": frame,
-                "authorityAvailable": authority_available,
-                "activeTaskCount": snapshot.active_task_count,
-                "holdReason": decision.reason,
-                "activityState": activity_state(&(self.config.observer)()),
+            Ok(frame) if frame.get("type") == Some(&json!("status")) => PowerStatus::send(Status {
+                ok: Flag,
+                status: StatusFrame(frame),
+                authority_available,
+                active_task_count: snapshot.active_task_count,
+                hold_reason: HoldReason(decision.reason),
+                activity_state: ActivityState(activity_state(&(self.config.observer)())),
             }),
-            Ok(frame) => json!({
-                // A `refusal` frame carries the host's own code; anything else
-                // that is not a status is not an answer to this question.
-                "ok": false,
-                "error": frame.get("code").and_then(Value::as_str).unwrap_or("host_frame_refused"),
-                "authorityAvailable": authority_available,
-                "activeTaskCount": snapshot.active_task_count,
-            }),
-            Err(code) => json!({
-                "ok": false,
-                "error": code,
-                "authorityAvailable": authority_available,
-                "activeTaskCount": snapshot.active_task_count,
-            }),
+            // Preserve a native refusal code, including codes from a newer host.
+            Ok(frame) => unavailable(frame.get("code").and_then(Value::as_str).unwrap_or("host_frame_refused")),
+            Err(code) => unavailable(code),
         }
     }
 
@@ -911,27 +911,23 @@ impl PowerAuthorityImpl {
 
     pub(crate) fn reconcile_published_activity(&self) -> Value {
         let (decision, snapshot, held) = self.reconcile();
-        json!({
-            "ok": true,
-            "activeTaskCount": snapshot.active_task_count,
-            "held": held,
-            "holdReason": decision.reason,
+        PowerActivity::send(Published {
+            ok: Flag,
+            active_task_count: snapshot.active_task_count,
+            held,
+            hold_reason: HoldReason(decision.reason),
         })
     }
 
     fn open_settings(&self) -> Value {
         if !cfg!(windows) {
-            return json!({ "ok": false, "error": "unsupported_platform" });
+            return PowerSettings::send(Refused::new("unsupported_platform"));
         }
         match (self.config.opener)(WINDOWS_POWER_SETTINGS_URI) {
             // `mutatedPowerPlan` is reported as a fact, and it is always false:
             // Codevalanche opens the page, it does not edit anybody's plan.
-            Ok(()) => json!({
-                "ok": true,
-                "uri": WINDOWS_POWER_SETTINGS_URI,
-                "mutatedPowerPlan": false,
-            }),
-            Err(OpenFailed) => json!({ "ok": false, "error": "open_failed" }),
+            Ok(()) => PowerSettings::send(Opened { ok: Flag, uri: SettingsUri, mutated_power_plan: Flag, }),
+            Err(OpenFailed) => PowerSettings::send(Refused::new("open_failed")),
         }
     }
 
@@ -957,6 +953,9 @@ impl PowerAuthorityImpl {
     }
 }
 
+#[cfg(test)]
+#[path = "power_status_tests.rs"]
+mod status_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1020,7 +1019,7 @@ mod tests {
         claims
     }
 
-    fn status_frame(held: bool, active: i64) -> Value {
+    pub(super) fn status_frame(held: bool, active: i64) -> Value {
         let mut frame = scope_claims();
         frame.insert("type".into(), json!("status"));
         frame.insert("held".into(), json!(held));

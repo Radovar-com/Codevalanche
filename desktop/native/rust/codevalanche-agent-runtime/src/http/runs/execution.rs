@@ -8,7 +8,7 @@
 //! `event: error`; otherwise the remaining events are flushed and the composed
 //! envelope is sent as `final_response` (or a thrown failure as `event: error`).
 use super::completion::{generated_request_id, Completion};
-use super::service::{api_error, encoded, reply, RunsService};
+use super::service::{reply, RunsService};
 use crate::{
     http::response::AgentResponse,
     kernel::{RunStatus, WireEvent},
@@ -34,7 +34,11 @@ use std::{
 
 #[path = "send_stream.rs"]
 mod send_stream;
+pub(super) mod stream_contract;
 
+pub(super) mod run_contract;
+const FINISH_ACTION: &str = "finish_run";
+const FINISH_DEFAULT: &str = "completed";
 const RETIRED_PROVIDER: &str = "loop-model";
 const SEND_DECISION_FRAME_MAX_BYTES: usize = 64 * 1024;
 const RETIRED_CODE: &str = "codevalanche_internal_loop_run_retired";
@@ -55,29 +59,19 @@ impl RunsService {
         } else {
             generated_request_id("req_run")
         };
-        let completion = if body["action"] == "finish_run" {
-            let reason = body["reason"].as_str().unwrap_or("completed");
+        let completion = if body["action"] == FINISH_ACTION {
+            let reason = body["reason"].as_str().unwrap_or(FINISH_DEFAULT);
             match self.runtime.api_action(
                 &context,
                 id,
-                &json!({"action":"finish_run","reason":reason}),
+                &json!({"action":FINISH_ACTION,"reason":reason}),
             ) {
-                Ok(state) => Completion::Response(encoded(
-                    200,
-                    json!({"requestId":context.request_id,"ok":true,"runId":id}),
-                    Some(&state),
-                    &[],
-                    false,
-                )?),
-                Err(error) => Completion::Response(api_error(200, &context, id, error, false)),
+                Ok(state) => Completion::Response(run_contract::finished(&context.request_id, id, &state)?),
+                Err(error) => Completion::Response(run_contract::refused(&context.request_id, id, &error.message)),
             }
         } else {
             if self.runtime.store.head_sequence(id)? == 0 {
-                return Ok(reply(
-                    404,
-                    json!({"ok":false,"runId":id,"error":"run_not_found"}),
-                    false,
-                ));
+                return Ok(run_contract::missing(id));
             }
             let prior = self.runtime.state(&context, id)?;
             let view = prior.logic_view();
@@ -86,11 +80,7 @@ impl RunsService {
                 .any(|tool| tool["providerId"] == RETIRED_PROVIDER)
                 && matches!(RunStatus::read(view), Some(RunStatus::Running | RunStatus::WaitingApproval))
             {
-                return Ok(reply(
-                    409,
-                    json!({"ok":false,"runId":id,"code":RETIRED_CODE,"error":RETIRED_MESSAGE}),
-                    false,
-                ));
+                return Ok(run_contract::retired(id));
             }
             match self.begin_execution(&context, id) {
                 Err(message) => Completion::Thrown(message),
@@ -105,9 +95,7 @@ impl RunsService {
         };
         let response = match completion {
             Completion::Response(response) => response,
-            Completion::Thrown(message) => {
-                return Ok(reply(500, json!({"ok":false,"error":message}), false))
-            }
+            Completion::Thrown(message) => return Ok(run_contract::thrown(&message)),
         };
         self.report_on_unverified_journal(&context, id, response)
     }
@@ -127,7 +115,7 @@ impl RunsService {
             _ => json!({}),
         };
         let parsed = super::edge::schema(
-            "RunStreamBodySchema",
+            stream_contract::QUERY,
             &value,
             "Invalid request body",
             None,
@@ -499,12 +487,7 @@ impl ExecutionPort {
             {
                 error_frame("send_projection_incomplete")
             }
-            Some(Ok((Completion::Response(response), _))) => {
-                match String::from_utf8(response.body) {
-                    Ok(data) => protocol::frame("final_response", &data),
-                    Err(_) => error_frame("agent_response_invalid"),
-                }
-            }
+            Some(Ok((Completion::Response(response), _))) => stream_contract::FinalResponse(response).encode(),
             Some(Ok((Completion::Thrown(message), _))) => error_frame(&message),
             Some(Err(error)) => error_frame(&error.message),
             None => return,
@@ -578,10 +561,7 @@ impl ExecutionPort {
 }
 /// Encodes a run-stream error identically in the runtime and native transport.
 pub fn error_frame(message: &str) -> Vec<u8> {
-    protocol::frame(
-        "error",
-        &codevalanche_projects::fs::json_stringify(&json!({"message":message}), false),
-    )
+    stream_contract::error(message)
 }
 impl PumpPort for ExecutionPort {
     fn now_ms(&self) -> i64 {
@@ -612,9 +592,7 @@ impl PumpPort for ExecutionPort {
         self.events.clear();
     }
     fn write_event(&mut self, event: &Value) -> AgentResult<()> {
-        let data = self.encode_event(event)?;
-        let mut frame = protocol::frame("agent_event", &data);
-        drop(data);
+        let mut frame = self.event_frame(event)?;
         // The state after this event rides in the event's own queue slot.
         if let Some(event) = event["seq"].as_u64().and_then(|seq| self.events.remove(&seq)) {
             if let Some(state) =

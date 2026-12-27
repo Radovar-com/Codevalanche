@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys"
-import type { ProjectsReceivedAtStart } from "@/lib/projects/codevalancheProjectsView"
 import { SETTINGS_GROUP_TITLE_CLASS, SETTINGS_ROW_DESCRIPTION_CLASS } from "@/lib/ui/settings-layout-styles"
 import { requestCodevalancheStudioProjectsAction } from "./codevalancheStudioProjectsSettingsModel.ts"
 import { useCodevalancheStudioProjectsView } from "./useCodevalancheStudioProjectsView.ts"
@@ -26,7 +25,7 @@ const nothing = () => {}
  */
 export function CodevalancheStudioSendMemory({ workspaceId, saved }: { workspaceId: string; saved: unknown }) {
   const { t } = useCodevalancheStudioLocalization()
-  const { data, failed, reload } = useCodevalancheStudioProjectsView<ProjectsReceivedAtStart>({ workspaceId, view: "start", enabled: true, onAuthorizationFailure: nothing })
+  const { data, failed, reload } = useCodevalancheStudioProjectsView({ workspaceId, view: "start", enabled: true, onAuthorizationFailure: nothing })
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set()), [sent, setSent] = useState<SentMemory[]>([])
   const [work, setWork] = useState<"idle" | "busy" | "failed">("idle")
   const read = useRef(saved)
@@ -37,12 +36,12 @@ export function CodevalancheStudioSendMemory({ workspaceId, saved }: { workspace
   const earlier = data?.earlier ?? []
   const said = new Map(sent.map(row => [row.agentId, row]))
   const rows = [...earlier, ...sent.filter(row => !earlier.some(agent => agent.agentId === row.agentId)).map(row => ({ ...row, working: false, known: true }))]
-  if (!rows.length && !failed) return null
+  if (!rows.length && !failed && !data?.partialRows) return null
   // An unconfirmed one may have it already: it is asked about by itself, never sent a second time.
-  const canGet = earlier.filter(agent => agent.working && said.get(agent.agentId)?.outcome !== "unconfirmed")
+  const canGet = data?.partialRows ? [] : earlier.filter(agent => agent.working && said.get(agent.agentId)?.outcome !== "unconfirmed")
   const chosen = canGet.filter(agent => !left.has(agent.agentId))
   const send = async () => {
-    if (work === "busy") return
+    if (work === "busy" || data?.partialRows) return
     setWork("busy")
     try {
       const answer = await requestCodevalancheStudioProjectsAction(workspaceId, { action: "send_memory", agents: chosen.map(agent => agent.agentId) })
@@ -55,6 +54,7 @@ export function CodevalancheStudioSendMemory({ workspaceId, saved }: { workspace
   }
   return <section data-testid="send-memory" className="min-w-0 space-y-2" aria-labelledby="send-memory-title">
     <h3 id="send-memory-title" className={SETTINGS_GROUP_TITLE_CLASS}>{t("studio.coordinator.sendMemory.title")}</h3>
+    {data?.partialRows ? <p role="status">{t("studio.remaining.partial")}</p> : null}
     {canGet.length ? <p className={SETTINGS_ROW_DESCRIPTION_CLASS}>{t("studio.coordinator.sendMemory.detail")}</p> : null}
     {failed ? <div className="grid justify-items-start gap-2" data-testid="send-memory-unread"><p role="alert">{t("studio.projects.errors.failed")}</p>
       <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>{t("studio.core.tryAgain")}</Button></div> : null}

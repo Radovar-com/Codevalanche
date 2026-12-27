@@ -5,6 +5,9 @@ use super::secrets_store::SecretCustody;
 use super::security_state::SecurityStateAuthorityImpl;
 use serde_json::{json, Value};
 
+#[path = "connection_receipt_view.rs"]
+pub(super) mod receipt_view;
+
 /// Custody for a store that holds no ciphertext: there is nothing to decrypt
 /// and republication never encrypts, so no key is opened or minted for it.
 struct NoKeyCustody;
@@ -89,7 +92,7 @@ impl SecurityStateAuthorityImpl {
             })
         });
         if answer["ok"] == true {
-            answer["metadataState"] = json!(if delivered { "current" } else { "pending" });
+            answer["metadataState"] = json!(receipt_view::delivery(delivered));
         }
         answer
     }
@@ -103,7 +106,7 @@ impl SecurityStateAuthorityImpl {
         if store.is_deleted(request["connectionId"].as_str().unwrap_or_default()) { return json!({"ok":false,"error":"connection_deleted"}); }
         if store.deletion_pending(request["connectionId"].as_str().unwrap_or_default()) { return json!({"ok":false,"error":"connection_delete_pending"}); }
         if let Some(mut receipt) = store.old_receipt(request) {
-            receipt["runtimeState"] = json!("mutation_pending");
+            receipt["runtimeState"] = json!(receipt_view::MUTATION_PENDING);
             return receipt;
         }
         let Some(transport) = self.connections_transport.as_ref() else {
@@ -154,10 +157,10 @@ impl SecurityStateAuthorityImpl {
             // A failed metadata write must not claim a persisted readiness
             // receipt; exact retry/status can reconcile the already-live pair.
             if store.save(&self.config.user_data_path).is_err() {
-                return json!({"ok":true,"connection":store.connection(id).unwrap_or(Value::Null),"runtimeState":"mutation_pending"});
+                return json!({"ok":true,"connection":store.connection(id).unwrap_or(Value::Null),"runtimeState":receipt_view::MUTATION_PENDING});
             }
         }
-        json!({"ok":true,"connection":store.connection(request["connectionId"].as_str().unwrap_or_default()).unwrap_or(Value::Null),"runtimeState":if ready{"ready"}else{"mutation_pending"}})
+        json!({"ok":true,"connection":store.connection(request["connectionId"].as_str().unwrap_or_default()).unwrap_or(Value::Null),"runtimeState":receipt_view::runtime(ready)})
     }
 
     fn reload_legacy_default(&self, store: &ConnectionStore, connection_id: &str) -> bool {
@@ -399,18 +402,19 @@ impl SecurityStateAuthorityImpl {
             if let Err(error) = store.activate(&activation_request) { return json!({"ok":false,"error":error}); }
             if let Err(error) = store.save(&self.config.user_data_path) { return json!({"ok":false,"error":error.code()}); }
             let _ = self.reload_legacy_default(&store, &connection_id);
-            activated = json!({"ok":true,"runtimeState":"mutation_pending"});
+            activated = json!({"ok":true,"runtimeState":receipt_view::MUTATION_PENDING});
         }
         let activated = self.with_current_inventory_receipt(activated);
         if activated["ok"] != true { return activated; }
-        let ready = activated["runtimeState"] == "ready";
+        use super::security_state::reload_view::{READY, RESTART_REQUIRED, RELOAD_WARNING};
+        let ready = activated["runtimeState"] == READY;
         let mut answer =
-            json!({"ok":true,"runtimeState":if ready{"ready"}else{"restart_required"}});
+            json!({"ok":true,"runtimeState":if ready{READY}else{RESTART_REQUIRED}});
         if !delete {
             answer["ref"] = json!({"uri":format!("codevalanche-secret://{provider}"),"backend":"encrypted_local"});
         }
         if !ready {
-            answer["warning"] = json!("secret_runtime_reload_failed");
+            answer["warning"] = json!(RELOAD_WARNING);
         }
         answer
     }

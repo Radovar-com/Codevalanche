@@ -49,6 +49,8 @@ mod host_registry;
 mod start_supervision;
 #[path = "mobile_bridge/host_bring_up.rs"]
 mod host_bring_up;
+#[path = "mobile_bridge/display_receipts.rs"]
+mod display_receipts;
 #[path = "mobile_bridge/access_state.rs"]
 mod access_state;
 #[path = "mobile_bridge/in_process_host.rs"]
@@ -352,7 +354,7 @@ fn disable_transport(core: &Arc<BridgeCore>) -> Value {
         };
         if matches!(&*slot, Slot::Stopped { .. }) {
             // The shell is going down. Nothing to stop, nothing to promise.
-            return json!({ "ok": true, "accessEnabled": false });
+            return json!(display_receipts::AccessChanged { ok: true, access_enabled: false });
         }
         Some(std::mem::replace(&mut *slot, Slot::Disabled))
     };
@@ -369,7 +371,7 @@ fn disable_transport(core: &Arc<BridgeCore>) -> Value {
         // reporting a success the next launch would contradict.
         return json!({ "ok": false, "error": "access_settings_persist_failed" });
     }
-    json!({ "ok": true, "accessEnabled": false })
+    json!(display_receipts::AccessChanged { ok: true, access_enabled: false })
 }
 
 #[path = "mobile_bridge_feature_gate.rs"]
@@ -550,7 +552,7 @@ impl MobileBridgeAuthorityImpl {
                 spawn_temporary_activation_watch(&self.core, activation);
             }
         }
-        json!({ "ok": true, "accessEnabled": true })
+        json!(display_receipts::AccessChanged { ok: true, access_enabled: true })
     }
 
     /// The owner turns remote access OFF, reversibly.

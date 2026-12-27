@@ -1,3 +1,5 @@
+import { readInventory } from "../generated/contracts/inventory-display.ts"
+import { READY, RESTART_REQUIRED, RELOAD_WARNING, type ReloadState } from "../generated/contracts/reload-view.ts"
 // Renderer-side client for the write-only desktop secrets bridge exposed by
 // preload (`window.codevalancheDesktop.secrets`). Key values flow renderer -> main
 // only; there is intentionally no read API and no renderer-reachable HTTP
@@ -87,8 +89,8 @@ export type CodevalancheDesktopSecretListResult = {
 export type CodevalancheDesktopSecretWriteResult = {
   ok: boolean
   error?: string
-  runtimeState?: "ready" | "restart_required"
-  warning?: "secret_runtime_reload_failed"
+  runtimeState?: ReloadState
+  warning?: typeof RELOAD_WARNING
 }
 
 type CodevalancheDesktopSecretsBridge = {
@@ -225,18 +227,8 @@ export async function listCodevalancheDesktopSecretRefsFromGlobal(
   const bridge = readCodevalancheDesktopSecretsBridge(globalLike)
   if (!bridge) return { ok: false, secrets: [], error: "secure_secrets_unavailable" }
   try {
-    const result = (await bridge.list()) as {
-      ok?: unknown
-      secrets?: unknown
-      error?: unknown
-    } | null
-    if (result?.ok !== true) {
-      return { ok: false, secrets: [], error: normalizeSecretsBridgeError(result?.error) }
-    }
-    const secrets = Array.isArray(result.secrets)
-      ? result.secrets.map(normalizeSecretRef).filter((ref): ref is CodevalancheDesktopSecretRef => ref !== null)
-      : []
-    return { ok: true, secrets }
+    const result = readInventory(await bridge.list())
+    return result.ok ? result : { ok: false, secrets: [], error: normalizeSecretsBridgeError(result.error) }
   } catch (error) {
     return { ok: false, secrets: [], error: error instanceof Error ? error.message : "secret_list_failed" }
   }
@@ -250,12 +242,7 @@ export async function setCodevalancheDesktopSecretFromGlobal(
   const bridge = readCodevalancheDesktopSecretsBridge(globalLike)
   if (!bridge) return { ok: false, error: "secure_secrets_unavailable" }
   try {
-    const result = (await bridge.set(providerId, value)) as {
-      ok?: unknown
-      error?: unknown
-      runtimeState?: unknown
-      warning?: unknown
-    } | null
+    const result = readMutationReply(await bridge.set(providerId, value))
     return result?.ok === true
       ? normalizeSuccessfulSecretMutation(result)
       : { ok: false, error: normalizeSecretsBridgeError(result?.error) }
@@ -271,12 +258,7 @@ export async function deleteCodevalancheDesktopSecretFromGlobal(
   const bridge = readCodevalancheDesktopSecretsBridge(globalLike)
   if (!bridge) return { ok: false, error: "secure_secrets_unavailable" }
   try {
-    const result = (await bridge.delete(providerId)) as {
-      ok?: unknown
-      error?: unknown
-      runtimeState?: unknown
-      warning?: unknown
-    } | null
+    const result = readMutationReply(await bridge.delete(providerId))
     return result?.ok === true
       ? normalizeSuccessfulSecretMutation(result)
       : { ok: false, error: normalizeSecretsBridgeError(result?.error) }
@@ -301,34 +283,28 @@ function readCodevalancheDesktopSecretsBridge(
   return secrets as CodevalancheDesktopSecretsBridge
 }
 
-function normalizeSecretRef(value: unknown): CodevalancheDesktopSecretRef | null {
-  const ref = value as {
-    providerId?: unknown
-    envVar?: unknown
-    ref?: { backend?: unknown }
-    createdAt?: unknown
-  } | null
-  if (!ref || typeof ref.providerId !== "string" || !ref.providerId.trim()) return null
-  return {
-    providerId: ref.providerId,
-    envVar: typeof ref.envVar === "string" ? ref.envVar : null,
-    backend: typeof ref.ref?.backend === "string" ? ref.ref.backend : null,
-    createdAt: typeof ref.createdAt === "string" ? ref.createdAt : null,
-  }
-}
-
 function normalizeSecretsBridgeError(error: unknown): string {
   return typeof error === "string" && error.trim() ? error : "secret_bridge_failed"
+}
+
+function readMutationReply(value: unknown) {
+  if (!value || typeof value !== "object") return null
+  return {
+    ok: "ok" in value && value.ok === true,
+    error: "error" in value ? value.error : undefined,
+    runtimeState: "runtimeState" in value ? value.runtimeState : undefined,
+    warning: "warning" in value ? value.warning : undefined,
+  }
 }
 
 function normalizeSuccessfulSecretMutation(result: {
   runtimeState?: unknown
   warning?: unknown
 }): CodevalancheDesktopSecretWriteResult {
-  const runtimeState = result.runtimeState === "ready" || result.runtimeState === "restart_required"
+  const runtimeState = result.runtimeState === READY || result.runtimeState === RESTART_REQUIRED
     ? result.runtimeState
     : undefined
-  const warning = result.warning === "secret_runtime_reload_failed"
+  const warning = result.warning === RELOAD_WARNING
     ? result.warning
     : undefined
   return {

@@ -1,6 +1,7 @@
-import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "./bundles/en.ts"
+import { CODEVALANCHE_ENGLISH_TEXTS } from "./codevalancheEnglishTexts.ts"
+import { GENERATED_LANGUAGE_LOADERS } from "./generated/loaders.ts"
 import { CodevalancheLocalizationError } from "./localizationErrors.ts"
-import type { CodevalancheLocaleBundle } from "./codevalancheLocaleBundleContract.ts"
+import type { CodevalancheLocaleBundle, CodevalancheLocaleMessage } from "./codevalancheLocaleBundleContract.ts"
 import {
   CODEVALANCHE_DEFAULT_UI_LOCALE,
   CODEVALANCHE_UI_LOCALE_TAGS,
@@ -44,42 +45,24 @@ function completeCodevalancheLocaleBundlePluralForms(
  * language must say so on screen rather than quietly render English and let the
  * user conclude the setting is broken.
  *
- * Adding a language here is the only step needed to switch it from
- * "falls back, and says so" to "translated". The bundle tests then hold it to
- * the full key inventory.
+ * `texts/languages.json` is the list: a language marked `draft` there is left
+ * out of the generated loaders until its texts are complete.
  */
-type CodevalancheLocaleBundleDefinition = {
-  readonly version: string
-  readonly load: () => Promise<CodevalancheLocaleBundle>
+const BUNDLE_VERSION = "3.0.0"
+
+const LOADERS: Readonly<Partial<Record<CodevalancheUiLocaleTag, () => Promise<readonly unknown[]>>>> = GENERATED_LANGUAGE_LOADERS
+
+function createBundle(tag: CodevalancheUiLocaleTag, parts: readonly unknown[]): CodevalancheLocaleBundle {
+  return completeCodevalancheLocaleBundlePluralForms({
+    locale: tag,
+    version: BUNDLE_VERSION,
+    provenance: `lib/localization/texts/${tag}`,
+    messages: Object.assign({}, ...parts) as Record<string, CodevalancheLocaleMessage>,
+  })
 }
 
-const TRANSLATED_BUNDLE_VERSION = "2.0.3"
-const BUNDLE_DEFINITIONS = Object.freeze({
-  en: {
-    version: CODEVALANCHE_LOCALE_BUNDLE_EN.version,
-    load: () => Promise.resolve(CODEVALANCHE_LOCALE_BUNDLE_EN),
-  },
-  ar: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ar.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_AR) },
-  de: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/de.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_DE) },
-  es: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/es.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_ES) },
-  fr: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/fr.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_FR) },
-  hi: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/hi.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_HI) },
-  id: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/id.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_ID) },
-  it: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/it.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_IT) },
-  ja: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ja.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_JA) },
-  ko: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ko.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_KO) },
-  "pt-BR": { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ptBR.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_PT_BR) },
-  ro: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ro.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_RO) },
-  ru: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ru.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_RU) },
-  ta: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ta.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_TA) },
-  tr: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/tr.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_TR) },
-  vi: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/vi.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_VI) },
-  "zh-Hans": { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/zhHans.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_ZH_HANS) },
-  "zh-Hant": { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/zhHant.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_ZH_HANT) },
-} satisfies Readonly<Record<CodevalancheUiLocaleTag, CodevalancheLocaleBundleDefinition>>)
-
 const BUNDLES: Partial<Record<CodevalancheUiLocaleTag, CodevalancheLocaleBundle>> = {
-  en: completeCodevalancheLocaleBundlePluralForms(CODEVALANCHE_LOCALE_BUNDLE_EN),
+  en: createBundle("en", [CODEVALANCHE_ENGLISH_TEXTS]),
 }
 const BUNDLE_LOADS = new Map<CodevalancheUiLocaleTag, Promise<CodevalancheLocaleBundle>>()
 
@@ -92,19 +75,18 @@ export function loadCodevalancheLocaleBundle(
 ): Promise<CodevalancheLocaleBundle | null> {
   const loaded = BUNDLES[tag]
   if (loaded) return Promise.resolve(loaded)
-  const definition = BUNDLE_DEFINITIONS[tag]
-  if (!definition) return Promise.resolve(null)
+  const load = LOADERS[tag]
+  if (!load) return Promise.resolve(null)
   const pending = BUNDLE_LOADS.get(tag)
   if (pending) return pending
 
-  const operation = definition.load()
-    .then((bundle) => {
-      if (bundle.locale !== tag || bundle.version !== definition.version) {
+  const operation = load()
+    .then((parts) => {
+      if (parts.some((part) => typeof part !== "object" || part === null)) {
         throw new CodevalancheLocalizationError("codevalanche_locale_bundle_manifest_mismatch", `codevalanche_locale_bundle_manifest_mismatch:${tag}`)
       }
-      return bundle
+      return createBundle(tag, parts)
     })
-    .then((bundle) => completeCodevalancheLocaleBundlePluralForms(bundle))
     .then((bundle) => {
       BUNDLES[tag] = bundle
       return bundle
@@ -117,7 +99,7 @@ export function loadCodevalancheLocaleBundle(
 }
 
 export function hasCodevalancheLocaleBundle(tag: CodevalancheUiLocaleTag): boolean {
-  return BUNDLE_DEFINITIONS[tag] !== undefined
+  return tag === CODEVALANCHE_DEFAULT_UI_LOCALE || LOADERS[tag] !== undefined
 }
 
 export async function listCodevalancheLocaleBundles(): Promise<readonly CodevalancheLocaleBundle[]> {
@@ -142,12 +124,12 @@ type CodevalancheLocaleCoverage = {
  */
 export function listCodevalancheLocaleCoverage(): readonly CodevalancheLocaleCoverage[] {
   return CODEVALANCHE_UI_LOCALE_TAGS.map((tag) => {
-    const definition = BUNDLE_DEFINITIONS[tag]
+    const translated = hasCodevalancheLocaleBundle(tag)
     return {
       tag,
-      translated: definition !== undefined,
-      servedBy: definition ? tag : CODEVALANCHE_DEFAULT_UI_LOCALE,
-      bundleVersion: definition?.version ?? null,
+      translated,
+      servedBy: translated ? tag : CODEVALANCHE_DEFAULT_UI_LOCALE,
+      bundleVersion: translated ? BUNDLE_VERSION : null,
     }
   })
 }

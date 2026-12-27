@@ -1,21 +1,18 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
 import test from "node:test"
 import { chromium } from "playwright"
-import ts from "typescript"
+import { buildSync } from "esbuild"
 import { SteerReceiptSchema, steerBodyHash, steerIntentKey } from "../../lib/agent/codevalancheSteerDeliveryContracts.ts"
 
 test("real private IndexedDB commits before dispatch, survives reload, fences aborted writes and isolates paged owners", async () => {
-  const files = ["codevalancheSteerClientOutboxContract", "codevalancheSteerClientOutbox", "codevalancheSteerClientIndexedDb", "codevalancheSteerClientReceipt", "codevalancheAgentPersistedJson"]
+  const files = ["codevalancheSteerClientOutbox", "codevalancheSteerClientIndexedDb", "codevalancheSteerClientReceipt"]
   const scope = { tenantId: "tenant-A", userId: "user-A", workspaceId: "ws", conversationId: "conv", runId: "run", intentId: "i-1" }
   const serverReceipt = SteerReceiptSchema.parse({ format: "codevalanche.steer_receipt.v1", scope, key: steerIntentKey(scope), bodySha256: steerBodyHash("exact ș🙂"), message: "exact ș🙂",
     materials: [], attemptId: "9c348c35-9e52-4c1e-b949-0236675d40a2", phase: "accepted", createdAt: "2026-10-15T00:00:00.000Z",
     native: { harnessId: "codex", acceptedAt: "2026-10-15T00:00:01.000Z" }, refusal: null, projection: "pending" })
   let sources
-  // The steer client reads its route from the generated message contract, so the page is served that module too.
-  const modules = [...files.map(name => `lib/agent/${name}.ts`), "lib/generated/contracts/agent-message/index.ts"]
-  try { sources = new Map(modules.map(file => ["/" + file, ts.transpileModule(readFileSync(file, "utf8"),
-    { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText])) }
+  // Each module the page imports is served whole, with the generated contracts it reads its answers with.
+  try { sources = new Map(files.map(name => `lib/agent/${name}.ts`).map(file => ["/" + file, buildSync({ entryPoints: [file], bundle: true, format: "esm", write: false }).outputFiles[0].text])) }
   catch { assert.fail("production durable IndexedDB adapter is missing") }
   const browser = await chromium.launch({ headless: true })
   try {

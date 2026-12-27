@@ -17,8 +17,10 @@ import {
   reduceCodevalancheStudioActivityGitClientState,
   startCodevalancheStudioActivityGitPoll,
   type CodevalancheStudioActivityGitActionName,
-  type CodevalancheStudioActivityGitRepositoryState,
 } from "./codevalancheStudioActivityGitModel.ts"
+import { readGitActivity, readGitActivityResult } from "../../../lib/codevalanche/workspace/git/readGitActivity.ts"
+import { readActivityPullRequest } from "../../../lib/codevalanche/workspace/git/readActivitySnapshot.ts"
+import { gitReadMethod, gitViews } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 export type CodevalancheStudioActivityGitMutationInput =
@@ -30,28 +32,6 @@ export type CodevalancheStudioActivityGitMutationInput =
   | { action: "fetch"; remote?: string }
   | { action: "create_branch"; name: string; checkout?: boolean }
   | { action: "checkout_branch"; name: string }
-
-type ActivityGitReadResponse = {
-  ok?: boolean
-  state?: CodevalancheStudioActivityGitRepositoryState
-  error?: string
-}
-
-type ActivityGitMutationResponse = {
-  ok?: boolean
-  code?: string
-  result?: {
-    ok?: boolean
-    code?: string
-    message?: string
-    files?: readonly string[]
-    state?: CodevalancheStudioActivityGitRepositoryState
-    detail?: string | null
-    progress?: readonly { phase?: string }[]
-    push?: { remote: string; branch: string; lease: string | null } | null
-  }
-  error?: string
-}
 
 export type CodevalancheStudioActivityPullRequestReadModel = CodevalancheWorkspaceActivityPullRequestReadModel
 
@@ -86,20 +66,26 @@ export function useCodevalancheStudioActivityGit(input: {
   const currentEndpoint = useRef(endpoint)
   currentEndpoint.current = endpoint
 
+  const latestRead = useRef(0)
   const refresh = useCallback(async (options: { silent?: boolean } = {}) => {
     if (!gitEnabled) return
     if (shared) return shared.refresh({ refreshPullRequest: true })
+    const sequence = ++latestRead.current
     if (!options.silent) dispatch({ type: "loading" })
     try {
-      const response = await requestCodevalancheRoute(activityGitUrl(endpoint, "view=activity-git"), {
+      const response = await requestCodevalancheRoute(activityGitUrl(endpoint, "view=" + gitViews.activity), {
+        method: gitReadMethod,
         cache: "no-store",
         timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
         headers: { accept: "application/json" },
       })
-      const payload = await response.json().catch(() => ({})) as ActivityGitReadResponse
-      if (!response.ok || !payload.state) throw createCodevalancheStudioRequestError(payload, studioT("studio.git.loadStateFailed"))
-      dispatch({ type: "loaded", state: payload.state })
+      const payload: unknown = await response.json().catch(() => null)
+      if (currentEndpoint.current !== endpoint || sequence !== latestRead.current) return
+      const state = readGitActivity(payload, response.ok)
+      if (!state) throw createCodevalancheStudioRequestError(payload, studioT("studio.git.loadStateFailed"))
+      dispatch({ type: "loaded", state })
     } catch (error) {
+      if (currentEndpoint.current !== endpoint || sequence !== latestRead.current) return
       dispatch({ type: "load_failed", message: error instanceof Error ? error.message : studioT("studio.git.loadStateFailed") })
     }
   }, [endpoint, gitEnabled, shared])
@@ -117,17 +103,15 @@ export function useCodevalancheStudioActivityGit(input: {
     setPullRequestPhase("loading")
     setPullRequestError(null)
     try {
-      const response = await requestCodevalancheRoute(activityGitUrl(endpoint, "view=pull-request"), {
-        cache: "no-store",
+      const response = await requestCodevalancheRoute(activityGitUrl(endpoint, "view=" + gitViews.pullRequest), {
+        method: gitReadMethod, cache: "no-store",
         timeoutMs: CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS,
         headers: { accept: "application/json" },
       })
-      const payload = await response.json().catch(() => ({})) as {
-        pullRequest?: CodevalancheStudioActivityPullRequestReadModel
-      }
-      if (!response.ok || !payload.pullRequest) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.gitLoadPullRequestStateFailed, studioT("studio.git.loadPullRequestStateFailed"))
+      const model = readActivityPullRequest(await response.json().catch(() => null), scope, response.ok)
+      if (!model) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.gitLoadPullRequestStateFailed, studioT("studio.git.loadPullRequestStateFailed"))
       if (scope !== pullRequestScopeRef.current || seq !== pullRequestReadSeq.current) return
-      setPullRequest(payload.pullRequest)
+      setPullRequest(model)
       setPullRequestPhase("ready")
     } catch {
       if (scope !== pullRequestScopeRef.current || seq !== pullRequestReadSeq.current) return
@@ -153,6 +137,7 @@ export function useCodevalancheStudioActivityGit(input: {
 
   const mutate = useCallback(async (mutation: CodevalancheStudioActivityGitMutationInput): Promise<boolean | "committed"> => {
     if (!gitEnabled) return false
+    latestRead.current++
     dispatch({ type: "mutation_started", action: mutation.action })
     try {
       const response = await requestCodevalancheRoute(activityGitUrl(endpoint), {
@@ -162,9 +147,10 @@ export function useCodevalancheStudioActivityGit(input: {
         // The engine ends a transfer that has gone silent; one that moves data has no other limit.
         ...(["fetch", "pull", "push", "commit_and_push"].includes(mutation.action) ? CODEVALANCHE_ROUTE_NO_LIMIT : {}),
       })
-      const payload = await response.json().catch(() => ({})) as ActivityGitMutationResponse
+      const payload = readGitActivityResult(await response.json().catch(() => null), response.ok)
       if (currentEndpoint.current !== endpoint) return false
-      if (!response.ok || !payload.result?.ok || !payload.result.state) {
+      latestRead.current++
+      if (!payload.ok) {
         const code = payload.result?.code ?? payload.code
         const committed = payload.result?.progress?.some((step) => step.phase === "committed") === true
         const reason = code === "status_stale" ? studioT("studio.projects.errors.changed")

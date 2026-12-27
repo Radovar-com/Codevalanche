@@ -36,7 +36,7 @@ const RUNNING_WORK_PRESENTATION_PATH = path.join(process.cwd(), "app", "studio",
 // The one run status table the running-work presentation reads (pure data, type-only imports).
 const RUN_STATUS_TABLE_PATH = path.join(process.cwd(), "lib", "agent", "codevalancheAgentRunStatusTable.ts")
 const SUBAGENT_PRESENTATION_PATH = path.join(process.cwd(), "app", "studio", "_components", "codevalancheSubagentPresentation.ts")
-const ENGLISH_STUDIO_BUNDLE_PATH = path.join(process.cwd(), "lib", "localization", "bundles", "enStudio.ts")
+const ENGLISH_STUDIO_BUNDLE_PATH = path.join(process.cwd(), "lib", "localization", "codevalancheEnglishTexts.ts")
 
 type UpdateState = {
   status: string
@@ -306,13 +306,7 @@ async function prepareBrowserBundle(typescript: typeof import("typescript")): Pr
     RUN_STATUS_TABLE_PATH,
   ]) await compileExactProductionSource(typescript, file)
   for (const file of [
-    "lib/localization/bundles/enCoordinator.ts",
-    "lib/localization/bundles/enIosDevice.ts",
-    "lib/localization/bundles/enAndroidDevice.ts",
-    "lib/localization/bundles/enArtifacts.ts",
-    "lib/localization/bundles/enBrowserAgent.ts",
     "lib/ui/codevalancheStudioBackgroundReads.ts",
-    "lib/localization/codevalancheLimitErrorMessages.ts",
     "lib/generated/contracts/workspace-routes/index.ts",
     "lib/agent/codevalancheAgentErrorPresentation.ts",
     "lib/agent/codevalancheRustFailureCodes.ts",
@@ -320,7 +314,6 @@ async function prepareBrowserBundle(typescript: typeof import("typescript")): Pr
     "lib/codevalanche/redaction/secretShapes.ts",
     "lib/desktop/codevalancheDesktopUpdateErrors.ts",
     "lib/errors/applicationError.ts",
-    "lib/localization/bundles/enWebRemote.ts",
     "app/studio/settings/_components/CodevalancheDesktopSettingsSections.tsx",
     "app/studio/_components/useCodevalancheDesktopUpdateInstallCoordinator.ts",
     "app/studio/_components/useCodevalancheDesktopPowerActivity.ts",
@@ -362,7 +355,7 @@ async function prepareBrowserBundle(typescript: typeof import("typescript")): Pr
           "studio.core.later": "Later",
           "studio.core.installAndRestart": "Install and restart"
         };
-        const english = require("@/lib/localization/bundles/enStudio.ts").CODEVALANCHE_STUDIO_MESSAGES_EN;
+        const english = require("@/lib/localization/codevalancheEnglishTexts.ts").CODEVALANCHE_ENGLISH_TEXTS;
         const format = (message, values) => {
           let text = message;
           if (text && typeof text === "object") text = values && Number(values.count) === 1 && text.one !== undefined ? text.one : text.other;

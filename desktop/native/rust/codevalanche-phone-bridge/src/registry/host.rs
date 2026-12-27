@@ -3,11 +3,55 @@
 //! revoke-all from opus/dispozitive-17d), answering the exact JSON the shell's
 //! validators (`desktop/src-tauri/src/commands/mobile_bridge.rs`) accept.
 //! `devices` is `None` while the bridge is not ready.
+use serde::Serialize;
 use serde_json::{json, Value};
 
 use super::hooks::PushTokenRevoker;
 use super::live::{BridgeDevices, RenameOutcome, RevokeOutcome};
-use super::record::is_device_id;
+use super::record::{is_device_id, PublicDevice};
+
+#[derive(Serialize)]
+pub struct DeviceApproved {
+    pub ok: bool,
+}
+
+#[derive(Serialize)]
+pub struct DeviceRenamed {
+    pub ok: bool,
+    pub name: String,
+}
+
+#[derive(Serialize)]
+pub struct DevicesListed<Row = PublicDevice> {
+    pub ok: bool,
+    pub devices: Vec<Row>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceRemoved<Count = usize> {
+    pub ok: bool,
+    pub device_count: Count,
+    pub push_token_removed: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceAlreadyRemoved<Count = usize> {
+    pub ok: bool,
+    pub device_count: Count,
+    pub access_already_revoked: bool,
+    pub push_token_removed: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DevicesRemoved {
+    pub ok: bool,
+    pub device_count: usize,
+    pub revoked_count: usize,
+    pub push_tokens_removed: usize,
+}
 
 fn not_ready() -> Value {
     json!({ "ok": false, "error": "bridge_not_ready" })
@@ -17,7 +61,7 @@ fn not_ready() -> Value {
 pub fn host_list_devices(devices: Option<&BridgeDevices>) -> Value {
     match devices {
         None => not_ready(),
-        Some(devices) => json!({ "ok": true, "devices": devices.list_devices() }),
+        Some(devices) => json!(DevicesListed { ok: true, devices: devices.list_devices() }),
     }
 }
 
@@ -36,12 +80,12 @@ pub fn host_revoke_device(devices: Option<&BridgeDevices>, device_id: &Value, pu
         Err(_) => json!({ "ok": false, "error": "device_registry_revoke_failed" }),
         Ok(RevokeOutcome::Revoked { device_count }) => {
             let push_token_removed = revoke_push_token(push, device_id);
-            json!({ "ok": true, "deviceCount": device_count, "pushTokenRemoved": push_token_removed })
+            json!(DeviceRemoved { ok: true, device_count, push_token_removed })
         }
         Ok(RevokeOutcome::NotFound) => {
             let device_count = devices.device_count();
             let push_token_removed = revoke_push_token(push, device_id);
-            json!({ "ok": true, "deviceCount": device_count, "accessAlreadyRevoked": true, "pushTokenRemoved": push_token_removed })
+            json!(DeviceAlreadyRemoved { ok: true, device_count, access_already_revoked: true, push_token_removed })
         }
     }
 }
@@ -53,7 +97,7 @@ pub fn host_rename_device(devices: Option<&BridgeDevices>, device_id: &Value, na
         return json!({ "ok": false, "error": "device_id_invalid" });
     };
     match devices.rename_device(device_id, name) {
-        Ok(RenameOutcome::Renamed { name }) => json!({ "ok": true, "name": name }),
+        Ok(RenameOutcome::Renamed { name }) => json!(DeviceRenamed { ok: true, name }),
         Ok(RenameOutcome::NameInvalid) => json!({ "ok": false, "error": "device_name_invalid" }),
         Ok(RenameOutcome::NotFound) => json!({ "ok": false, "error": "device_not_found" }),
         Err(_) => json!({ "ok": false, "error": "device_registry_rename_failed" }),
@@ -68,11 +112,11 @@ pub fn host_revoke_all_devices(devices: Option<&BridgeDevices>, push: Option<&dy
         Err(_) => json!({ "ok": false, "error": "device_registry_revoke_failed" }),
         Ok(outcome) => {
             let removed = outcome.revoked_device_ids.iter().filter(|id| revoke_push_token(push, id)).count();
-            json!({
-                "ok": true,
-                "deviceCount": outcome.device_count,
-                "revokedCount": outcome.revoked_device_ids.len(),
-                "pushTokensRemoved": removed,
+            json!(DevicesRemoved {
+                ok: true,
+                device_count: outcome.device_count,
+                revoked_count: outcome.revoked_device_ids.len(),
+                push_tokens_removed: removed,
             })
         }
     }

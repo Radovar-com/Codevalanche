@@ -1,4 +1,6 @@
 use super::*;
+pub(crate) const PR_TITLE_UTF16: usize = 256;
+pub(crate) const PR_BODY_UTF16: usize = 20000;
 pub(crate) fn trim(s: &str) -> &str {
     s.trim_matches(whitespace)
 }
@@ -29,7 +31,7 @@ pub(crate) fn review_body(v: &Value) -> bool {
     strict(v, &["action", "event", "body"])
         && v["action"] == "review"
         && matches!(v["event"].as_str(), Some("approve" | "request_changes" | "comment"))
-        && v.get("body").is_none_or(|b| text(b, 0, 20000))
+        && v.get("body").is_none_or(|b| text(b, 0, PR_BODY_UTF16))
 }
 /// f30b: `{"action":"merge","method":"merge"|"squash"|"rebase","headSha"}`: the commit the person was looking at.
 pub(crate) fn merge_body(v: &Value) -> bool {
@@ -40,7 +42,7 @@ pub(crate) fn merge_body(v: &Value) -> bool {
 pub(crate) fn line_comment_body(v: &Value) -> bool {
     strict(v, &["action", "path", "line", "commitId", "body"]) && v["action"] == "line_comment"
         && text(&v["path"], 1, 1024) && v["line"].as_u64().is_some_and(|l| (1..=9_999_999).contains(&l))
-        && text(&v["commitId"], 40, 40) && text(&v["body"], 1, 20000)
+        && text(&v["commitId"], 40, 40) && text(&v["body"], 1, PR_BODY_UTF16)
 }
 pub(crate) fn watch_body(v: &Value) -> bool {
     match v["action"].as_str().unwrap_or("") {
@@ -77,8 +79,8 @@ pub(crate) fn task_body(v: &Value) -> bool {
 }
 pub(crate) fn create_body(v: &Value) -> bool {
     strict(v, &["title", "body", "base", "draft", "lifecycle"])
-        && text(&v["title"], 0, 256)
-        && v.get("body").is_none_or(|v| text(v, 0, 20000))
+        && text(&v["title"], 0, PR_TITLE_UTF16)
+        && v.get("body").is_none_or(|v| text(v, 0, PR_BODY_UTF16))
         && v.get("base").is_none_or(|v| text(v, 0, 255))
         && v.get("draft").is_none_or(Value::is_boolean)
         && v.get("lifecycle").is_none_or(|l| {
@@ -193,10 +195,7 @@ pub(crate) fn refusal(e: &GithubError) -> Response {
  "request_invalid"=>(400,"The pull request request was malformed."),
  "snapshot_changed"=>(409,"The pull request changed. Reload its statistics."),
  _=>(500,"Codevalanche could not read pull requests for this workspace.")};
-    Response::json(
-        status,
-        json!({"ok":false,"code":if status==500{"pull_request_unavailable"}else{&e.code},"error":message,"detail":if e.detail.is_empty(){Value::Null}else{json!(e.detail)}}),
-    )
+    pr_reply::refusal(status, if status == 500 { "pull_request_unavailable" } else { &e.code }, message, &e.detail)
 }
 /// Pure route boundary exposed for the actual TypeScript differential corpus.
 pub fn route_contract(input: &Value) -> Value {

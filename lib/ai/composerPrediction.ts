@@ -1,11 +1,9 @@
 /** Only these codes cross the prediction boundary; conversation text stays in the renderer. */
-const PREDICTION_ACTIONS = ["fix_tests", "run_tests", "commit", "review"] as const
-export type PredictionAction = typeof PREDICTION_ACTIONS[number]
-export type PredictionFacts = { tests: "failed" | "passed" | "unknown"; changed: boolean; failed: boolean }
-export const PREDICTION_BUDGET_MS = 299
-export function isPredictionAction(value: unknown): value is PredictionAction {
-  return PREDICTION_ACTIONS.some(action => action === value)
-}
+import {
+  isPredictionAction, PREDICTION_BUDGET_MS, type PredictionAction, type PredictionFacts,
+} from "../generated/contracts/workspace-routes/composer-prediction.ts"
+export { PREDICTION_BUDGET_MS, type PredictionAction, type PredictionFacts }
+
 export function predictionRule(facts: PredictionFacts): PredictionAction {
   if (facts.tests === "failed") return "fix_tests"
   if (facts.failed) return "review"

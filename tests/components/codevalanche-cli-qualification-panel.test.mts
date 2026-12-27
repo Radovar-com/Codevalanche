@@ -8,6 +8,7 @@
  */
 
 import assert from "node:assert/strict"
+import * as qualificationDisplay from "../../lib/generated/contracts/qualification-display.ts"
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import os from "node:os"
@@ -26,6 +27,8 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import ts from "typescript"
 
+import * as maintenanceReplies from "../../lib/generated/contracts/maintenance-replies.ts"
+import * as cliAccountDisplay from "../../lib/generated/contracts/cli-account-display.ts"
 import * as workspaceRoutes from "../../lib/generated/contracts/workspace-routes/index.ts"
 import * as qualificationContract from "../../lib/desktop/codevalancheDesktopCliQualification.ts"
 import * as cliUpdateContract from "../../lib/desktop/codevalancheDesktopCliUpdateContract.ts"
@@ -185,6 +188,9 @@ function loadCodevalancheDesktopCliQualificationPanel(options: {
       new Function("require", "module", "exports", commonButtonModules[specifier]!)(runtimeRequire, commonModule, commonModule.exports)
       return commonModule.exports
     }
+    if (specifier === "../../../../lib/generated/contracts/qualification-display.ts") return qualificationDisplay
+    if (specifier === "../../../../lib/generated/contracts/maintenance-replies.ts") return maintenanceReplies
+    if (specifier === "../../../../lib/generated/contracts/cli-account-display.ts") return cliAccountDisplay
     if (specifier === "@/lib/generated/contracts/workspace-routes/index") return workspaceRoutes
     if (specifier === "@/lib/desktop/codevalancheDesktopCliQualification") return qualificationContract
     if (specifier === "@/lib/desktop/codevalancheDesktopCliUpdateContract") return cliUpdateContract

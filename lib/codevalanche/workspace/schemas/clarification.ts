@@ -74,7 +74,3 @@ export const CodevalancheWorkspaceAgentLoopClarificationSchema = z.object({
   status: z.enum(["needs_clarification", "answered", "skipped"]),
   request: CodevalancheWorkspaceClarificationRequestSchema,
 })
-
-export type CodevalancheWorkspaceImplementationBrief = z.infer<
-  typeof CodevalancheWorkspaceImplementationBriefSchema
->

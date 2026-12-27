@@ -1,3 +1,7 @@
+import { modelWasDeleted, modelWasPublished } from "../../generated/contracts/engine-transfer-inputs.ts"
+import { readInstalledTags } from "../../generated/contracts/engine-views.ts"
+import type { DeleteModel, PullControl, ModelStreamInput } from "../../generated/contracts/engine-transfer-inputs.ts"
+import { readModelContexts } from "../../generated/contracts/engine-models.ts"
 import { formatCodevalancheBytes as formatSharedBytes } from "../../localization/codevalancheDisplayFormat.ts"
 import {
   createCodevalancheOutboundFetch,
@@ -51,25 +55,24 @@ const codevalancheLocalEngineDownloadFetch: CodevalancheLocalEngineFetch =
 
 export async function sendCodevalancheLocalEngineDownloadControl(
   modelTag: string,
-  op: "pause" | "cancel",
+  op: PullControl["op"],
   fetchImpl: CodevalancheLocalEngineFetch = codevalancheLocalEngineLoopbackFetch,
 ): Promise<void> {
   const controller = new AbortController()
   const timeoutHandle = setTimeout(() => controller.abort(), 8000)
-  try {
+  const send = async () => {
     const auth = await resolveCodevalancheManagedLocalEngineAuthHeaders()
     if (!auth) return
     await fetchImpl(`${resolveCodevalancheLocalEngineBaseUrl()}/api/pull/control`, {
       method: "POST",
       headers: { ...auth, "content-type": "application/json" },
-      body: JSON.stringify({ model: modelTag, op }),
+      body: JSON.stringify({ model: modelTag, op } satisfies PullControl),
       signal: controller.signal,
     })
-  } catch {
-    // Best-effort: the engine may have restarted; the job state still reflects the request.
-  } finally {
-    clearTimeout(timeoutHandle)
   }
+  // Best-effort: the engine may have restarted; the job state still reflects the request.
+  await send().catch(() => undefined)
+  clearTimeout(timeoutHandle)
 }
 
 export async function fetchCodevalancheLocalEnginePullStream(
@@ -93,7 +96,7 @@ export async function fetchCodevalancheLocalEnginePullStream(
       ...(browseInstall && browseInstall.tag === modelTag
         ? { artifact: buildCodevalancheBrowseInstallPullArtifact(browseInstall) }
         : {}),
-    }),
+    } satisfies ModelStreamInput),
     signal,
   })
 }
@@ -175,20 +178,7 @@ export async function readCodevalancheLocalEngineEffectiveContexts(
       signal: controller.signal,
     })
     if (!response.ok) return contexts
-    const payload = await response.json().catch(() => null) as { data?: unknown } | null
-    const rows = Array.isArray(payload?.data) ? payload.data : []
-    for (const row of rows) {
-      if (!row || typeof row !== "object" || Array.isArray(row)) continue
-      const entry = row as Record<string, unknown>
-      const tag = typeof entry.id === "string" ? entry.id.trim() : ""
-      if (tag.length === 0) continue
-      const extension = entry.codevalanche
-      if (!extension || typeof extension !== "object" || Array.isArray(extension)) continue
-      const tokens = (extension as Record<string, unknown>).contextWindowTokens
-      if (typeof tokens !== "number" || !Number.isSafeInteger(tokens) || tokens <= 0) continue
-      contexts.set(tag, tokens)
-    }
-    return contexts
+    return readModelContexts(await response.json().catch(() => null))
   } catch {
     return contexts
   } finally {
@@ -224,21 +214,20 @@ export async function readCodevalancheLocalEngineModelsFromHttp(
         runtime: CODEVALANCHE_DESKTOP_LOCAL_AI_RUNTIME_STOPPED,
       }
     }
-    const payload = await response.json().catch(() => null) as { models?: unknown; lifecycle?: unknown } | null
-    const rawModels = Array.isArray(payload?.models) ? payload.models : []
-    const models = rawModels
-      .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object" && !Array.isArray(entry)))
-      .map((entry) => ({
-        name: typeof entry.name === "string" ? entry.name : "",
-        sizeLabel: typeof entry.size === "number" ? formatBytes(entry.size) : "",
-        modifiedLabel: typeof entry.modified_at === "string" ? entry.modified_at : "",
-      }))
-      .filter((entry) => entry.name.trim().length > 0)
+    const payload = readInstalledTags(await response.json().catch(() => null))
+    if (!payload) {
+      return { available: false, models: [], error: "Invalid local model list.", runtime: CODEVALANCHE_DESKTOP_LOCAL_AI_RUNTIME_STOPPED }
+    }
+    const models = payload.models.map(entry => ({
+      name: entry.name,
+      sizeLabel: typeof entry.size === "number" ? formatBytes(entry.size) : "",
+      modifiedLabel: entry.modified_at ?? "",
+    }))
     return {
       available: true,
       models,
       error: null,
-      runtime: normalizeCodevalancheDesktopLocalAiRuntimeState(payload?.lifecycle, true),
+      runtime: normalizeCodevalancheDesktopLocalAiRuntimeState(payload.lifecycle, true),
     }
   } catch (error) {
     return {
@@ -296,7 +285,7 @@ async function runCodevalancheLocalEnginePullFromHttp(
     const response = await fetchImpl(`${resolveCodevalancheLocalEngineBaseUrl()}/api/pull`, {
       method: "POST",
       headers: { ...auth, "content-type": "application/json" },
-      body: JSON.stringify({ model: modelTag, stream: false }),
+      body: JSON.stringify({ model: modelTag, stream: false } satisfies ModelStreamInput),
       signal: controller.signal,
     })
     const text = await response.text().catch(() => "")
@@ -308,10 +297,13 @@ async function runCodevalancheLocalEnginePullFromHttp(
         stderr: `Local model download failed with HTTP ${response.status}: ${summarizeCodevalancheLocalEngineHttpPayload(text)}`,
       }
     }
+    if (!modelWasPublished(text)) {
+      return { apiReachable: true, exitCode: 1, stdout: text, stderr: "The local engine did not confirm the download." }
+    }
     return {
       apiReachable: true,
       exitCode: 0,
-      stdout: text || `${modelTag} downloaded through the local AI engine.`,
+      stdout: text,
       stderr: "",
     }
   } catch (error) {
@@ -339,7 +331,7 @@ export async function runCodevalancheLocalEngineDeleteFromHttp(
     const response = await fetchImpl(`${resolveCodevalancheLocalEngineBaseUrl()}/api/delete`, {
       method: "DELETE",
       headers: { ...auth, "content-type": "application/json" },
-      body: JSON.stringify({ model: modelTag }),
+      body: JSON.stringify({ model: modelTag } satisfies DeleteModel),
       signal: controller.signal,
     })
     const text = await response.text().catch(() => "")
@@ -351,10 +343,13 @@ export async function runCodevalancheLocalEngineDeleteFromHttp(
         stderr: `Local model remove failed with HTTP ${response.status}: ${summarizeCodevalancheLocalEngineHttpPayload(text)}`,
       }
     }
+    if (!modelWasDeleted(text)) {
+      return { apiReachable: true, exitCode: 1, stdout: text, stderr: "The local engine did not confirm removal." }
+    }
     return {
       apiReachable: true,
       exitCode: 0,
-      stdout: text || `${modelTag} removed through the local AI engine.`,
+      stdout: text,
       stderr: "",
     }
   } catch (error) {

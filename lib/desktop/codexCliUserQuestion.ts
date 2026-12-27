@@ -4,6 +4,7 @@ import type {
   CodevalancheAgentUserQuestionAnswers,
 } from "../agent/codevalancheAgentPlatformKernel.ts"
 import { buildCodevalancheUserQuestionAnswerText } from "./codevalancheUserQuestionAnswerText.ts"
+import { operationContracts } from "../generated/contracts/agent-actions/index.ts"
 import { isRecord } from "../isRecord.ts"
 
 /**
@@ -32,8 +33,8 @@ export type CodexCliRelayedQuestions = {
   readonly questions: CodevalancheAgentUserQuestion[]
 }
 
-const MAX_QUESTIONS = 4
-const MAX_OPTIONS = 20
+// The engine admits the card under these limits (`questions.rs`).
+const limits = operationContracts["runs.question"].policy.limits
 
 /**
  * The card for one `item/tool/requestUserInput`, in the shape the Claude
@@ -49,19 +50,19 @@ export function readCodexCliUserQuestion(params: unknown): CodexCliRelayedQuesti
   const requestId = itemId ? `codex_${itemId.replace(/[^A-Za-z0-9_-]/gu, "_")}` : null
   if (!requestId) return null
   const rawQuestions = params.questions
-  if (rawQuestions.length === 0 || rawQuestions.length > MAX_QUESTIONS) return null
+  if (rawQuestions.length === 0 || rawQuestions.length > limits.questions.value) return null
   const questions: CodevalancheAgentUserQuestion[] = []
   for (const [index, raw] of rawQuestions.entries()) {
     if (!isRecord(raw) || raw.isSecret === true) return null
-    const prompt = readBoundedText(raw.question, 4_000)
-    const header = readBoundedText(raw.header, 160)
+    const prompt = readBoundedText(raw.question, limits.questionPrompt.value)
+    const header = readBoundedText(raw.header, limits.questionHeader.value)
     const rawOptions = Array.isArray(raw.options) ? raw.options : []
-    if (!prompt || rawOptions.length > MAX_OPTIONS) return null
+    if (!prompt || rawOptions.length > limits.questionOptions.value) return null
     const options = rawOptions.flatMap((rawOption, optionIndex) => {
       if (!isRecord(rawOption)) return []
-      const label = readBoundedText(rawOption.label, 500)
+      const label = readBoundedText(rawOption.label, limits.optionLabel.value)
       if (!label) return []
-      const description = readBoundedText(rawOption.description, 2_000)
+      const description = readBoundedText(rawOption.description, limits.optionDescription.value)
       return [{ id: `option_${optionIndex + 1}`, label, ...(description ? { description } : {}) }]
     })
     if (options.length !== rawOptions.length) return null

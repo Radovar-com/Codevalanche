@@ -170,10 +170,10 @@ fn compare_read_names_only_what_it_left_out_and_never_a_protected_file() {
     std::fs::hard_link(root.join(".env.local"), dir.path().join("second")).unwrap();
     let m = json!({"rootDir":root, "id":"fixture"});
     let report =
-        build_compare_from_tree(&context(&root), &m, "s", false, false, false, BTreeMap::new(), None).unwrap();
+        build_compare_from_tree(&context(&root), &m, "s", false, false, false, BTreeMap::new(), Some(std::time::UNIX_EPOCH)).unwrap();
     assert!(report.get("skippedFiles").is_none(), "{report}");
     let review =
-        build_compare_from_tree(&context(&root), &m, "s", false, false, true, BTreeMap::new(), None).unwrap();
+        build_compare_from_tree(&context(&root), &m, "s", false, false, true, BTreeMap::new(), Some(std::time::UNIX_EPOCH)).unwrap();
     assert!(review.get("skippedFileCount").is_none(), "{review}");
 }
 

@@ -1,0 +1,58 @@
+{
+  "method": "GET",
+  "path": "/api/codevalanche-desktop/agent/chat-attachments",
+  "action": "agent.run",
+  "policy": {
+    "request": {
+      "source": "query",
+      "trim": true,
+      "optional": true,
+      "empty": "limits",
+      "pair": "bytes"
+    },
+    "response": {
+      "status": 200,
+      "limits": {
+        "maxBytes": 10485760,
+        "maxCount": 12
+      },
+      "asset": "bytes",
+      "refusal": [
+        "ok",
+        "error"
+      ]
+    },
+    "query": [
+      "workspaceId",
+      "attachmentId"
+    ],
+    "channels": [
+      "limits",
+      "bytes"
+    ],
+    "errors": [
+      "attachment_not_found",
+      "attachment_read_failed"
+    ],
+    "limits": {
+      "file": {
+        "value": 10485760,
+        "unit": "bytes"
+      },
+      "count": {
+        "value": 12,
+        "unit": "files"
+      },
+      "identifier": {
+        "value": 512,
+        "unit": "unicodeScalars"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      }
+    }
+  }
+}

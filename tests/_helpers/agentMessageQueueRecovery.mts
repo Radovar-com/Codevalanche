@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import type { TestContext } from "node:test"
 import type { Browser } from "@playwright/test"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as copy } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as copy } from "../helpers/localizedTexts.mts"
 import { prepareStaleWindow } from "./agentMessageWindowTransition.mts"
 
 // Only the transport changes. The queue's wake subscription, the SSE reader,
@@ -128,7 +128,7 @@ export async function exerciseQueueRecovery(t: TestContext, browser: Browser, bu
     assert.deepEqual(result.rows, [["after-outage", "queued"]])
     assert.ok(await signal.isVisible(), "without a pause the warning must remain visible")
   } else {
-    assert.deepEqual(result.writes, [["pause", "coordinator", "pqg_fixture", 1]])
+    assert.deepEqual(result.writes, [["pause", "coordinator", "pqg_f1", 1]])
     assert.deepEqual(result.rows, [["after-outage", "paused"]])
   }
   await checkDraft()

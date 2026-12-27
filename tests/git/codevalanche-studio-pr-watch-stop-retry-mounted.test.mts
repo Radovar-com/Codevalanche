@@ -6,6 +6,7 @@ import path from "node:path"
 import { createRequire } from "node:module"
 import test from "node:test"
 import ts from "typescript"
+import { build } from "esbuild"
 import { chromium } from "@playwright/test"
 import { codevalancheNativeButtonModuleMap } from "../_helpers/codevalancheNativeButtonModuleMap.mts"
 
@@ -39,6 +40,9 @@ test("PR editor respects templates and draft changes, failed Stop survives polli
     const packageName = id.startsWith("react-dom") ? "react-dom" : id.startsWith("react/") ? "react" : id
     modules[id] = await fs.readFile(path.join(path.dirname(runtimeRequire.resolve(`${packageName}/package.json`)), "cjs", file), "utf8")
   }
+  // The reply readers check the engine's answers with the real zod.
+  const zod = await build({ stdin: { contents: 'export * from "zod"', resolveDir: root }, bundle: true, format: "cjs", platform: "browser", write: false })
+  modules.zod = zod.outputFiles[0]!.text
   modules.panel = compile(await fs.readFile(path.join(root, "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx"), "utf8"))
   modules["@/lib/localization/codevalancheStudioLocalization.ts"] = `exports.translateCodevalancheStudio=key=>({"studio.git.stopWatching":"Stop","studio.git.watchPullRequest":"Watch"}[key]??key);`
   modules["../../../lib/localization/codevalancheStudioLocalization.ts"] = modules["@/lib/localization/codevalancheStudioLocalization.ts"]
@@ -124,21 +128,22 @@ test("PR editor respects templates and draft changes, failed Stop survives polli
     globalThis.submits=0;globalThis.writes=[];globalThis.reviewTargets=[];
     const pending={...watch(true), conversationId:'thread',pendingFix:{fixKey:'failed',prompt:'Local test',acknowledgedAt:null}};
     globalThis.prWrites=[];
+    const summary={number:17,title:'Fix',state:'open',headRefName:'feature',baseRefName:'main',authorLogin:'fixture',url:'https://example.invalid/pull/17',draft:false,
+      labels:[],createdAtIso:'2026-09-26T10:00:00Z',updatedAtIso:'2026-09-26T11:00:00Z'};
     globalThis.fetch=async(url,init={})=>{
       if(url.includes('view=template'))return globalThis.badTemplate
         ?reply({ok:false,code:'pull_request_template_unreadable'},409)
-        :reply({ok:true,body:'## Template',template:{relativePath:'.github/PULL_REQUEST_TEMPLATE.md'},canGenerate:!!globalThis.allowModel});
+        :reply({ok:true,body:'## Template',template:{relativePath:'.github/PULL_REQUEST_TEMPLATE.md',kind:'single',directory:'.github',name:null},canGenerate:!!globalThis.allowModel});
       if(url.includes('view=activity-git'))return reply({ok:true,state:{currentBranch:'feature',defaultBranch:'main'}});
-      if(url.includes('view=changes'))return reply({ok:true,changes:{staged:[]}});
+      if(url.includes('view=changes'))return reply({ok:true,changes:{statusToken:'t',staged:[],unstaged:[],untracked:[]}});
       if(init.method==='POST' && !url.includes('/watch')){
         const body=JSON.parse(init.body);prWrites.push(body);
         if(body.generate==='description'){
           if(globalThis.delayGenerate)await new Promise(r=>globalThis.resumeGenerate=r);
           if(globalThis.refuseGenerate)return reply({ok:false,code:'failed'},409);
-          return reply({ok:true,suggestion:{title:'Title',body:'## Template filled'}});
+          return reply({ok:true,suggestion:{title:'Title',body:'## Template filled',template:null,modelId:'fixture',instructionsApplied:false,instructionsSource:'none'}});
         }
-        return reply({ok:false,code:'pull_request_template_unreadable',
-          receipt:{rollback:{status:'complete',localRestoration:'complete',remoteDisposition:'not_published'}}},409);
+        return reply({ok:false,code:'pull_request_template_unreadable',error:'Unreadable template'},409);
       }
       if(globalThis.proposal){
         if(url.includes('/watch')){
@@ -153,9 +158,9 @@ test("PR editor respects templates and draft changes, failed Stop survives polli
         }
         url=url.split('&agentConversationId=')[0].split('?agentConversationId=')[0];
       }
-      if(url.includes('?state=open'))return reply({ok:true,pullRequests:[{number:17,title:'Fix',state:'open',headRefName:'feature',baseRefName:'main',authorLogin:'fixture',url:'https://example.invalid/pull/17',draft:false}]});
+      if(url.includes('?state=open'))return reply({ok:true,state:'open',count:1,pullRequests:[summary]});
       if(url.includes('view=settings'))return reply({settings:{effective:{createDraftPullRequests:false,branchPrefix:'',watchAndFixPullRequests:true,autoMergeWhenReady:false,pullRequestMergeMethod:'merge'}}});
-      if(url.endsWith('/pull-requests/17'))return reply({ok:true,pullRequest:{number:17,title:'Fix',state:'open',url:'https://example.invalid/pull/17',headRefName:'feature',headSha:'a'.repeat(40),mergeability:'mergeable',checks:{rollup:'passing',checks:[]}}});
+      if(url.endsWith('/pull-requests/17'))return reply({ok:true,pullRequest:{...summary,body:'',headSha:'a'.repeat(40),baseSha:'b'.repeat(40),mergeability:'mergeable',reviewDecision:'none',additions:1,deletions:0,changedFiles:1,commitCount:1,checks:{rollup:'none',total:0,passing:0,failing:0,pending:0,skipped:0,neutral:0,checks:[]}}});
       if(url.endsWith('/pull-requests/17/watch')&&init.method==='POST'){
         const action=JSON.parse(init.body).action;watchPosts.push(action);
         if(watchPosts.length===1)return reply({ok:false,code:'watch_stop_not_saved',error:'Try Stop again.',watch:watch(false)},500);
@@ -170,6 +175,9 @@ test("PR editor respects templates and draft changes, failed Stop survives polli
       const ref=React.useRef(null);
       const [text,set]=React.useState(initial);
       useAgentChatPullRequestFixEvents({input:{selectedWorkspace:{id:workspaceId},conversationId},chat:{agentPrompt:text},
+        isDraftCurrent:true,isCurrent:true,modelAuthorityEpoch:'fixture',
+        waitForPermission:async()=>'admitted',submitFix:async()=>{submits++;return false},
+        reportFailure:()=>{throw new Error('Reviewing a proposal must not start a turn')},
         dispatch:action=>set(action.prompt),patchActiveComposerDraft:d=>writes.push([workspaceId,conversationId,d.body]),chatInputRef:ref});
       return React.createElement('form',{onSubmit:e=>{e.preventDefault();submits++}},React.createElement('textarea',{ref,value:text,readOnly:true}));
     }
@@ -223,9 +231,8 @@ test("PR editor respects templates and draft changes, failed Stop survives polli
   assert.equal(await description.inputValue(), "My own text")
   await createForm.locator("input[required]").fill("My own title")
   await submitPr.click()
-  const receipt = page.getByTestId("git-pull-request-lifecycle-receipt")
-  await receipt.waitFor()
-  assert.equal(await receipt.textContent(), "studio.git.prTemplate.restored")
+  // Without a publish step the engine sends no receipt; the refusal itself is shown.
+  await page.getByTestId("git-pull-request-create-error").waitFor()
   assert.equal(await description.inputValue(), "My own text")
   await closeForm.click()
   await page.evaluate(() => { globalThis.badTemplate = true })

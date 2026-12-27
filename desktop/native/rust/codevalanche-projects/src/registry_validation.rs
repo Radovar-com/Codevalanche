@@ -1,6 +1,9 @@
 //! Visible Zod-compatible issue arrays for registry HTTP request validation.
 use super::*;
 use crate::manifest_validation::JsTrim;
+
+pub(crate) const WORKSPACE_NAME_SCALARS: usize = 120;
+
 fn received(v: Option<&Value>) -> &'static str {
     match v {
         None => "undefined",
@@ -73,7 +76,7 @@ pub fn validate(b: &Value, update: bool) -> ProjectsResult<()> {
             vec!["name"],
             true,
             1,
-            120,
+            WORKSPACE_NAME_SCALARS,
             update,
         );
         if update {
@@ -267,5 +270,21 @@ pub(crate) fn slug(name: &str) -> String {
         "workspace".into()
     } else {
         s.into()
+    }
+}
+
+#[test]
+fn workspace_name_scalar_boundary() {
+    assert_eq!(WORKSPACE_NAME_SCALARS, 120);
+    for unit in ["a", "🌍"] {
+        let exact = unit.repeat(WORKSPACE_NAME_SCALARS);
+        let full = json!({"name": format!(" {exact} ")});
+        let over = json!({"name": format!("{exact}x")});
+        assert_eq!(valid_name(&full["name"]).unwrap(), exact);
+        assert!(valid_name(&over["name"]).is_err());
+        for update in [false, true] {
+            assert!(validate(&full, update).is_ok());
+            assert!(validate(&over, update).is_err());
+        }
     }
 }

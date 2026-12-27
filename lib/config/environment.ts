@@ -7,7 +7,7 @@ export type Environment = NodeJS.ProcessEnv & Partial<Record<EnvironmentKey, str
 
 // Consumers retain their existing parsing and contextual defaults.
 const valueSchema = z.string().optional()
-export const environmentSchema = z.object(Object.fromEntries(
+const environmentSchema = z.object(Object.fromEntries(
   environmentKeys.map(key => [key, valueSchema]),
 )).catchall(valueSchema)
 

@@ -54,12 +54,12 @@ export type CodevalancheGitStatusCapture = {
  * Injectable so the reader is unit-testable without a repository on disk. The
  * default binding is the sterile door and nothing else.
  */
-export type CodevalancheGitCommandRunner = (
+type CodevalancheGitCommandRunner = (
   args: readonly string[],
   options: { readonly cwd: string; readonly timeoutMs?: number },
 ) => Promise<CodevalancheSterileGitResult>
 
-export type CodevalancheGitIndexStat = {
+type CodevalancheGitIndexStat = {
   readonly mtimeMs: number
   readonly sizeBytes: number
 }

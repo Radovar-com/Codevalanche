@@ -27,6 +27,8 @@ export function readCodevalanchePeerMessageTurn(prompt: unknown): { fromTitle: s
 
 /** The heading line itself: a title loses its quotes and line breaks so the line stays readable. */
 export function formatCodevalanchePeerMessageTurnHeading(input: { fromTitle: string; fromConversationId: string }): string {
+  // Rust slice16 uses U+FFFD if the 200th UTF-16 unit is half a pair.
   const title = input.fromTitle.replace(/["\r\n]+/gu, " ").replace(/\s+/gu, " ").trim().slice(0, 200)
+    .replace(/[\ud800-\udbff]$/u, "\ufffd")
   return `${CODEVALANCHE_PEER_MESSAGE_TURN_HEADING} "${title}" (codevalanche://conversation/${input.fromConversationId}).`
 }

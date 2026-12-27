@@ -1,7 +1,17 @@
 //! Existing receipt and registry projections shared by the resident and in-process owners.
 use std::{collections::HashSet, fs, path::{Path, PathBuf}};
 use serde_json::{json,Map,Value};
+use serde::Serialize;
 use crate::{catalog::CatalogEntry,registry};
+
+#[derive(Serialize)]
+pub struct TagRow {
+    pub name: String,
+    pub size: u64,
+    pub modified_at: String,
+    pub label: String,
+}
+
 fn validated_receipt(model_dir: &Path) -> Option<Value> {
     let receipt_path = model_dir.join("model.json");
     let raw = fs::read_to_string(&receipt_path).ok()?;
@@ -46,16 +56,15 @@ pub fn read_store_entry(model_dir: &Path) -> Option<Value> {
     // Additive fields beyond the {name,size,modified_at} minimum: the same
     // idiom the F1 registry projection uses — existing readers ignore them,
     // the Library surface reads them for honest per-model facts.
-    let mut item = json!({
-        "name": tag,
-        "size": record.get("totalSizeBytes").and_then(Value::as_u64).unwrap_or(size_bytes),
-        "modified_at": downloaded_at,
-        "label": record.get("label").cloned().unwrap_or(Value::Null),
-        "quant": record.get("quant").cloned().unwrap_or(Value::Null),
-        "repo": record.get("repo").cloned().unwrap_or(Value::Null),
-        "file": record.get("file").cloned().unwrap_or(Value::Null),
-        "sha256": record.get("sha256").cloned().unwrap_or(Value::Null),
+    let mut item = json!(TagRow {
+        name: tag.to_owned(),
+        size: record.get("totalSizeBytes").and_then(Value::as_u64).unwrap_or(size_bytes),
+        modified_at: downloaded_at.to_owned(),
+        label: record.get("label")?.as_str()?.to_owned(),
     });
+    for key in ["quant", "repo", "file", "sha256"] {
+        item[key] = record.get(key).cloned().unwrap_or(Value::Null);
+    }
     for key in [
         "source",
         "sourceUrl",
@@ -271,14 +280,14 @@ pub fn list_store_models(store_root: &Path) -> Vec<Value> {
         if !tags.insert(record.tag.clone()) {
             continue;
         }
-        let item = json!({
-            "name": record.tag,
-            "label": record.label,
-            "size": record.size_bytes,
-            "modified_at": record.provenance.imported_at,
-            "installationId": record.installation_id,
-            "source": record.provenance.source,
+        let mut item = json!(TagRow {
+            name: record.tag.clone(),
+            size: record.size_bytes,
+            modified_at: record.provenance.imported_at,
+            label: record.label,
         });
+        item["installationId"] = json!(record.installation_id);
+        item["source"] = json!(record.provenance.source);
         models.push((record.tag.clone(), item));
     }
     models.sort_by(|left, right| left.0.cmp(&right.0));

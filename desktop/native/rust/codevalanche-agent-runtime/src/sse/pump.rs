@@ -106,6 +106,8 @@ pub fn pump(
 }
 
 pub const OBSERVATION_MAX_MS: u64 = 600_000;
+pub(crate) const OBSERVE_RENEW: &str = "renew";
+pub(crate) const OBSERVE_SETTLED: &str = "settled";
 pub trait ObservationPort: PumpPort {
     fn observed_sequence(&self, planned: u64) -> u64 {
         planned
@@ -141,7 +143,7 @@ pub fn observe(port: &mut dyn ObservationPort, run_id: &str, after: u64) -> Agen
         } else {
             (
                 "observe_end",
-                json!({"runId":run_id,"reason":if port.settled() && planned == observed {"settled"}else{"renew"},"lastObservedSeq":state["lastObservedSeq"]}),
+                json!({"runId":run_id,"reason":if port.settled() && planned == observed {OBSERVE_SETTLED}else{OBSERVE_RENEW},"lastObservedSeq":state["lastObservedSeq"]}),
             )
         };
         port.write(protocol::frame(

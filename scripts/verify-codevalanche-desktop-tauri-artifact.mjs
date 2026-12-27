@@ -194,7 +194,9 @@ const REQUIRED_RENDERER_PUBLIC_ASSETS = Object.freeze([
   "app-icons/codevalanche-app-icon-light.svg",
   "app-icons/codevalanche-app-icon-midnight.svg",
 ])
-const UI_MARKER_MAX_SCAN_BYTES = 24 * 1024 * 1024
+// Every language ships its own chunks (74 MiB of scripts with 66 languages). A scan
+// that stops here reports itself as incomplete, never as a missing marker.
+const UI_MARKER_MAX_SCAN_BYTES = 256 * 1024 * 1024
 
 const RUNTIME_PACK_DIR_RELATIVE = path.join("resources", "runtime-packs")
 const RUNTIME_PACK_DESCRIPTOR_SUFFIX = ".codevalanche-runtime-pack.json"
@@ -384,7 +386,9 @@ export function verifyCodevalancheDesktopTauriArtifact(input = {}) {
       errors.push(`tauri_artifact_forbidden_path:${forbidden.length}:${forbidden.slice(0, 5).join("|")}`)
     }
     for (const entry of uiMarkers) {
-      if (!entry.found) {
+      if (!entry.found && !entry.complete) {
+        errors.push(`tauri_artifact_ui_marker_scan_incomplete:${entry.marker}:${entry.bytesScanned}`)
+      } else if (!entry.found) {
         errors.push(
           `tauri_artifact_ui_marker_missing:${entry.marker}`
           + " (the packaged Next chunks were built before this component;"
@@ -666,7 +670,7 @@ function findMarkerInCompiledChunks(nextRoot, marker) {
       if (bytesScanned >= UI_MARKER_MAX_SCAN_BYTES) break
     }
   }
-  return { found: hits.length > 0, chunks: hits, bytesScanned }
+  return { found: hits.length > 0, chunks: hits, bytesScanned, complete: bytesScanned < UI_MARKER_MAX_SCAN_BYTES }
 }
 
 function describeRuntimePacks(runtimePackRoot) {

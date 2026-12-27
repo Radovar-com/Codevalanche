@@ -1,4 +1,4 @@
-//! Replays scripts/fn3/plugin-launch-oracle.mts: for every synthetic registry,
+//! Replays the recorded answers of the retired Node launch: for every synthetic registry,
 //! FN-2's projection plus `runtime::plugin_launch` give a native run exactly
 //! the launch the incumbent's `prepareCodevalancheDesktopPluginLaunchArgs`
 //! gave it — the plan, the Claude extra arguments and per-run `mcp.json`

@@ -80,11 +80,20 @@ fn any_failure_answers_not_ok_so_the_page_keeps_its_bundled_text() {
     }
 }
 
+/// The site is written for the newest version, so it may know a language this
+/// one does not offer: that copy is left out and the rest is read.
+#[test]
+fn a_language_this_version_does_not_offer_is_left_out() {
+    let body = file(json!([{"version": "1.1.76", "copy": {"en": copy("x"), "xx": copy("Unknown language")}}]));
+    let notes = checked_notes(&serde_json::to_vec(&body).unwrap()).expect("the known languages are read");
+    assert_eq!(notes[0]["copy"]["en"]["headline"], "x");
+    assert!(notes[0]["copy"].get("xx").is_none());
+}
+
 #[test]
 fn one_bad_field_refuses_the_whole_file() {
     let bad_notes = [
         json!([{"version": "1.1.76", "copy": {"ro": copy("No English")}}]),
-        json!([{"version": "1.1.76", "copy": {"en": copy("x"), "xx": copy("Unknown language")}}]),
         json!([{"version": "latest", "copy": {"en": copy("x")}}]),
         json!([{"version": "1.1.76", "copy": {"en": copy("<b>markup</b>")}}]),
         json!([{"version": "1.1.76", "copy": {"en": copy("line\nbreak")}}]),
@@ -108,9 +117,9 @@ fn every_ui_language_is_accepted() {
     for tag in LOCALES {
         copies.insert((*tag).to_owned(), copy("Hello"));
     }
-    assert_eq!(LOCALES.len(), 18);
+    assert!(LOCALES.len() >= 18, "a language was lost");
     let notes = checked_notes(&serde_json::to_vec(&file(json!([{"version": "1.1.75.3", "copy": copies}]))).unwrap()).unwrap();
-    assert_eq!(notes[0]["copy"].as_object().unwrap().len(), 18);
+    assert_eq!(notes[0]["copy"].as_object().unwrap().len(), LOCALES.len());
 }
 
 #[test]
@@ -127,4 +136,32 @@ fn the_row_exists_only_with_its_switch() {
     assert!(build(&HashMap::new()).is_none());
     assert!(build(&HashMap::from([(FLAG, "0")])).is_none());
     assert!(build(&HashMap::from([(FLAG, "1")])).is_some());
+}
+
+#[test]
+fn information_online() {
+    let sample = |file: Value| {
+        let (handler, _) = route(200, file);
+        let reply = handler.get();
+        assert_eq!(reply.headers, vec![("content-type".to_owned(), "application/json".to_owned()),
+            ("cache-control".to_owned(), "no-store".to_owned())]);
+        (reply.status, answer(&reply))
+    };
+    let full = || sample(file(json!([{"version":"1.1.90.4","copy":{"en":copy("New"),"fr":copy("Notes")}}])));
+    let ok = Notes::schema();
+    let unavailable = Unavailable::schema();
+    assert_eq!(full().1["notes"][0]["copy"]["fr"]["headline"], "Notes");
+    let a = wire::verify_message("localized", 200, ok.clone(), 22, full);
+    let b = wire::verify_message("empty", 200, ok.clone(), 2, || sample(file(json!([]))));
+    let c = wire::verify_message("fallback", 503, unavailable.clone(), 1, || sample(file(json!([{}]))));
+    assert_eq!(a + b + c, 78);
+    assert!(plain(Some(&json!("🍂".repeat(TITLE))), TITLE).is_some());
+    assert!(plain(Some(&json!("🍂".repeat(TITLE + 1))), TITLE).is_none());
+    let (handler, _) = route(200, file(json!([])));
+    let (method, action) = handler.methods()[0];
+    println!("\nCV_INFO_ROUTE {}", json!({"id":"online","mutations":a+b+c,"method":method,"action":action,"path":PATH,
+        "requestBytes":handler.max_body(&http::Method::GET,action),"responses":{"200":ok,"503":unavailable},
+        "deadlines":{"sourceMs":TIMEOUT_MS},"limits":{"responseBytes":MAX_RESPONSE_BYTES,
+            "notes":MAX_NOTES,"sections":MAX_SECTIONS,"scalars":{"title":TITLE,"body":BODY,
+                "detail":DETAIL,"headline":HEADLINE,"summary":SUMMARY}}}));
 }

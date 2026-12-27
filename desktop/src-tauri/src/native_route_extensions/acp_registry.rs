@@ -717,6 +717,9 @@ pub struct AcpRegistryRoute {
     tools: Box<dyn Fn() -> PackageTools + Send + Sync>,
 }
 
+#[path = "acp_registry_catalog.rs"]
+mod catalog_reply;
+
 fn answer(status: u16, body: &J) -> ExtensionResponse {
     ExtensionResponse {
         status,
@@ -752,10 +755,16 @@ impl AcpRegistryRoute {
     }
 
     pub fn handle(&self, refresh: bool) -> ExtensionResponse {
-        let Some(registry) = self.root().and_then(|root| self.reader(&root)).map(|reader| reader.read(refresh)) else {
-            return answer(503, &J::Obj(vec![("ok".into(), J::Bool(false)), ("error".into(), J::Str("acp_registry_unavailable".into()))]));
+        let Some(mut registry) = self.root().and_then(|root| self.reader(&root)).map(|reader| reader.read(refresh)) else {
+            return catalog_reply::unavailable();
         };
         let tools = (self.tools)();
+        if let Some(reply) = catalog_reply::snapshot(
+            &mut registry, platform(), arch(),
+            tools.npm_cli.is_some() && tools.node.is_some(), tools.uv.is_some(),
+        ) {
+            return reply;
+        }
         answer(
             200,
             &J::Obj(vec![

@@ -108,7 +108,8 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
                 className="mt-3"
                 variant="secondary"
                 onClick={() => {
-                  if (["catalogue", "download", "checksum", "archive", "licence"].includes(model.error!)) {
+                  if (model.readError) void model.request()
+                  else if (["catalogue", "download", "checksum", "archive", "licence"].includes(model.error!)) {
                     setAccepted([])
                     void model.request({ action: "plan" })
                   } else if (model.status.phase === "error" && (model.status.images?.length ?? 0) > 0)
@@ -124,7 +125,9 @@ export function CodevalancheStudioAndroidDevicePanel(props: CodevalancheStudioAn
             )}
           </Banner>
         )}
-        {preparing ? (
+        {model.readError && !preparing && !running && !model.plan ? (
+          <ul>{model.knownImages.map(image => <li key={image.id}>{image.id}</li>)}</ul>
+        ) : preparing ? (
           <div role="status">
             <div className="mb-6 flex items-center gap-3">
               <Spinner className="motion-reduce:animate-none" />

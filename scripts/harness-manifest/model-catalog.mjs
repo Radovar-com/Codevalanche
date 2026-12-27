@@ -26,7 +26,6 @@ import {
   parseCodevalancheRemoteModelCatalog,
 } from "../../lib/ai/codevalancheRemoteModelCatalog.ts"
 import { classifyCodevalancheModelSelection, isSameCodevalancheModelSelection } from "../../lib/ai/codevalancheProviderContracts.ts"
-import { CODEVALANCHE_MODEL_CAPABILITY_MANIFEST } from "../../lib/ai/modelRoutingCapabilityManifest.ts"
 import { buildDesktopProviderGroups } from "../../lib/desktop/codevalancheDesktopModelPickerBridge.ts"
 import { getCodevalancheDesktopClaudeCliModelCapability } from "../../lib/desktop/codevalancheDesktopClaudeCliModels.ts"
 import { getCodevalancheDesktopCodexModelCapability } from "../../lib/desktop/codevalancheDesktopCodexModelContract.ts"
@@ -49,6 +48,21 @@ export function catalogVerificationKeys(resources) {
 }
 
 const repo = fileURLToPath(new URL("../..", import.meta.url))
+/** The one list of model windows: the native engine reads the same file. */
+const SHIPPED_MODELS = JSON.parse(fs.readFileSync(path.join(repo, "desktop/native/rust/codevalanche-ai-connections/src/models/shipped-catalog.json"), "utf8")).models
+
+/** The longest answer a vendor publishes, for the models whose vendor publishes one. */
+const MAX_OUTPUT_TOKENS = [
+  ["claude:claude-opus-5-6", 128_000],
+  ["claude:claude-opus-5-5", 128_000],
+  ["claude:claude-sonnet-5-6", 128_000],
+  ["claude:claude-sonnet-5-5", 128_000],
+  ["claude:claude-haiku-5-5", 128_000],
+  ["claude:claude-sonnet-5", 64_000],
+  ["zai:glm-5-turbo", 131_072],
+  ["zai-plan:glm-5.2", 64_000],
+  ["zai-plan:glm-5-turbo", 64_000],
+]
 
 /**
  * Every concrete model of this build's remote picker groups, with the window
@@ -62,11 +76,10 @@ export function listCodevalancheBuiltinModelCatalogEntries() {
     for (const model of group.models) {
       if (model.isStaticPlaceholder || classifyCodevalancheModelSelection(model.id).kind !== "qualified") continue
       const entry = { id: model.id, provider: group.providerId, label: model.label }
-      const window = CODEVALANCHE_MODEL_CAPABILITY_MANIFEST.find((row) => isSameCodevalancheModelSelection(row.modelId, model.id))
-      if (window) {
-        entry.contextWindowTokens = window.contextWindowTokens
-        if (window.maxOutputTokens !== undefined) entry.maxOutputTokens = window.maxOutputTokens
-      }
+      const window = SHIPPED_MODELS.find((row) => isSameCodevalancheModelSelection(row.id, model.id))?.declaredWindowTokens
+      if (window !== undefined) entry.contextWindowTokens = window
+      const maxOutputTokens = MAX_OUTPUT_TOKENS.find(([id]) => isSameCodevalancheModelSelection(id, model.id))?.[1]
+      if (maxOutputTokens !== undefined) entry.maxOutputTokens = maxOutputTokens
       const capability = group.providerId === "codex" ? getCodevalancheDesktopCodexModelCapability(model.id)
         : group.providerId === "anthropic-cli" ? getCodevalancheDesktopClaudeCliModelCapability(model.id, { staticOnly: true }) : null
       if (capability) {

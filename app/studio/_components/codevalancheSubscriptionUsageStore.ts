@@ -52,7 +52,9 @@ import {
 import { isRecord } from "../../../lib/isRecord.ts"
 import { readAntigravityQuotaFromUsageRow, readAntigravityQuotaSnapshot } from "./codevalancheAntigravityQuota.ts"
 import { ANTIGRAVITY_CONSUMER_TOS_STRICT } from "../../../lib/ai/antigravityPolicy.ts"
+import type { CliAccountList } from "../../../lib/generated/contracts/workspace-routes/cli-account-list.ts"
 import { CODEVALANCHE_LINKED_ACCOUNT_ROUTES } from "../../../lib/desktop/onboarding/codevalancheOnboardingLinkedAccounts.ts"
+import type { UsageAnswer, UsageFields } from "../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 export const CODEVALANCHE_SUBSCRIPTION_USAGE_ENDPOINTS = {
@@ -114,14 +116,15 @@ type CodevalancheSubscriptionUsageStoreDeps = {
 
 function parseUsage(body: unknown): CodevalancheSubscriptionUsagePayload | null {
   if (!isRecord(body) || body.ok === false) return null
+  const answer: UsageFields<UsageAnswer> = body
   return {
     ...(process.env.NODE_ENV === "development" && "antigravityQuota" in body
       ? { antigravityQuota: readAntigravityQuotaSnapshot(body.antigravityQuota) }
-      : isRecord(body.providers) && isRecord(body.providers.antigravity)
-        ? { antigravityQuota: readAntigravityQuotaFromUsageRow(body.providers.antigravity) } : {}),
-    ...(isRecord(body.codexResetCredits) ? { codexResetCredits: body.codexResetCredits } : {}),
-    ...(isRecord(body.providers) ? { providers: body.providers as CodevalancheSubscriptionUsagePayload["providers"] } : {}),
-    ...(isRecord(body.connections) ? { connections: body.connections as CodevalancheSubscriptionUsagePayload["connections"] } : {}),
+      : isRecord(answer.providers) && isRecord(answer.providers.antigravity)
+        ? { antigravityQuota: readAntigravityQuotaFromUsageRow(answer.providers.antigravity) } : {}),
+    ...(isRecord(answer.codexResetCredits) ? { codexResetCredits: answer.codexResetCredits } : {}),
+    ...(isRecord(answer.providers) ? { providers: answer.providers as CodevalancheSubscriptionUsagePayload["providers"] } : {}),
+    ...(isRecord(answer.connections) ? { connections: answer.connections as CodevalancheSubscriptionUsagePayload["connections"] } : {}),
   }
 }
 
@@ -137,9 +140,11 @@ function parseRuntime(body: unknown): RuntimeFacts | null {
   return { claude: find("anthropic-cli"), codex: find("codex") }
 }
 
-function parsePeers(body: unknown): readonly CodevalancheSubscriptionPeerRow[] | null {
+type DisplayPeers = CliAccountList<CodevalancheSubscriptionPeerRow>["accounts"]
+
+function parsePeers(body: unknown): DisplayPeers | null {
   if (!isRecord(body) || !Array.isArray(body.accounts)) return null
-  return body.accounts.filter(isRecord) as CodevalancheSubscriptionPeerRow[]
+  return body.accounts.filter(isRecord) as DisplayPeers
 }
 
 export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubscriptionUsageStoreDeps = {}) {
@@ -235,7 +240,7 @@ export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubsc
         const parsedRuntime = landed.inventory === undefined ? null : parseRuntime(landed.inventory)
         const parsedClaude = landed.claude === undefined ? null : parsePeers(landed.claude)
         const parsedCodex = landed.codex === undefined ? null : parsePeers(landed.codex)
-        const peers: Partial<Record<CodevalancheSubscriptionProvider, readonly CodevalancheSubscriptionPeerRow[] | null>> = {
+        const peers: Partial<Record<CodevalancheSubscriptionProvider, DisplayPeers | null>> = {
           claude: parsedClaude ?? previous.peers.claude ?? null,
           codex: parsedCodex ?? previous.peers.codex ?? null,
         }

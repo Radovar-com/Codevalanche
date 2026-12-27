@@ -31,11 +31,28 @@ impl OwnerCardKind {
     }
 }
 
+crate::views::public_view!(OwnerCardReceipt {
+    "id" => id: i64,
+    "kind" => kind: &'static str,
+    "eventCount" => event_count: usize,
+    "createdAtMs" => created_at_ms: i64,
+});
+
 impl OwnerCard {
+    #[cfg(test)]
+    pub(crate) fn receipt_fields() -> Value {
+        OwnerCardReceipt::wire_fields()
+    }
+
     /// A3 0005: the card as the owner's card route answers it: what it is
     /// and how many updates wait on it, never the events themselves.
     pub fn as_json(&self) -> Value {
-        json!({"id": self.id, "kind": self.kind.name(), "eventCount": self.event_ids.len(), "createdAtMs": self.created_at_ms})
+        json!(OwnerCardReceipt {
+            id: self.id,
+            kind: self.kind.name(),
+            event_count: self.event_ids.len(),
+            created_at_ms: self.created_at_ms,
+        })
     }
 }
 

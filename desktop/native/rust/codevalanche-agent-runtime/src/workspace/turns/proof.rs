@@ -4,10 +4,60 @@ use codevalanche_projects::{
     files::is_protected_path,
     test_changes::{analyze_with_locations, language},
 };
+use serde::{de::IntoDeserializer, Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::Path;
 
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
+
+// The journal owns the comparison. This receipt carries only the fields
+// exposed by GET agent-turns?view=proof, never the source or test callback.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FindingKind { Focused, Removed, Disabled, Moved }
+
+#[derive(Serialize)]
+pub struct TestFinding {
+    pub kind: FindingKind,
+    pub name: String,
+    pub path: String,
+    pub line: usize,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Moved {
+    #[serde(flatten)]
+    pub finding: TestFinding,
+    pub from_path: String,
+    pub from_line: usize,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum Detail {
+    Plain(TestFinding),
+    Moved(Moved),
+}
+
+#[derive(Serialize, Deserialize, Default)]
+pub struct Warnings {
+    pub removed: Vec<String>,
+    pub disabled: Vec<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnEvidence {
+    pub current: Option<bool>,
+    pub modified_ms: Option<i64>,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+    #[serde(flatten)]
+    pub warnings: Warnings,
+    pub details: Vec<Detail>,
+    pub omitted: usize,
+}
 
 fn source_input(path: &Path) -> bool {
     path.to_str()
@@ -80,23 +130,44 @@ pub(super) fn read(store: &TurnStore, record: &TurnRecord) -> Option<Value> {
                 omitted += 1;
                 return;
             }
-            let title = shown_title(change.name);
-            let mut item =
-                json!({"kind":change.kind, "name":title, "path":change.path, "line":change.line});
-            if let Some((path, line)) = change.from {
-                item["fromPath"] = json!(path);
-                item["fromLine"] = json!(line);
-            }
-            details.push(item);
+            let kind: Result<_, serde::de::value::Error> =
+                FindingKind::deserialize(change.kind.into_deserializer());
+            let Ok(kind) = kind else {
+                omitted += 1;
+                return;
+            };
+            let finding = TestFinding {
+                kind,
+                name: shown_title(change.name),
+                path: change.path.into(),
+                line: change.line,
+            };
+            details.push(match change.from {
+                Some((path, line)) => Detail::Moved(Moved {
+                    finding,
+                    from_path: path.into(),
+                    from_line: line,
+                }),
+                None => Detail::Plain(finding),
+            });
         },
-    )
-    .unwrap_or_else(|| json!({"removed":[],"disabled":[]}));
+    );
+    // No advisory means two empty path lists. A malformed advisory is not
+    // evidence of an empty list.
+    let warnings = warnings
+        .map(serde_json::from_value::<Warnings>)
+        .transpose()
+        .ok()?
+        .unwrap_or_default();
     let (current, modified) = contents.matches_workspace(record, source_input).unzip();
-    Some(json!({
-        "current":current, "modifiedMs":modified.flatten(),
-        "createdAtMs":record.created_at_ms, "updatedAtMs":record.updated_at_ms,
-        "removed":warnings["removed"], "disabled":warnings["disabled"],
-        "details":details, "omitted":omitted
+    Some(json!(TurnEvidence {
+        current,
+        modified_ms: modified.flatten(),
+        created_at_ms: record.created_at_ms,
+        updated_at_ms: record.updated_at_ms,
+        warnings,
+        details,
+        omitted,
     }))
 }
 

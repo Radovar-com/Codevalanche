@@ -20,7 +20,7 @@ import {
 } from '@/app/studio/_components/boot/CodevalancheStudioBootGate'
 import { Button } from '@/components/ui/button'
 import { resolveCodevalancheStudioBootGateLimitMs } from '@/app/studio/_components/boot/codevalancheStudioBootGateModel'
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from '@/lib/localization/bundles/enStudio.ts'
+import { CODEVALANCHE_ENGLISH_TEXTS } from '@/lib/localization/codevalancheEnglishTexts.ts'
 import { readCodevalancheStudioAccountRestoreBridge, useCodevalancheStudioAccountRestoreHold } from '@/app/studio/_components/boot/useCodevalancheStudioAccountRestoreHold'
 import {
   readStaticStudioRendererPreferences,
@@ -103,7 +103,7 @@ function PreferenceBoot({ children, subject, authorized, sessionSettled }: {
       : <div data-codevalanche-boot-gate="covering" className="codevalanche-boot-gate"
       role="status" aria-live="polite" aria-busy="true">
       <span className="codevalanche-boot-gate__mark" aria-hidden="true" />
-      <span className="sr-only">{CODEVALANCHE_STUDIO_MESSAGES_EN['studio.core.loading']}</span>
+      <span className="sr-only">{CODEVALANCHE_ENGLISH_TEXTS['studio.core.loading']}</span>
     </div>}
   </CodevalancheStudioBootGateProvider>
 }
@@ -158,7 +158,7 @@ function PreferenceRead({ subject, admitted, ignoreRestoreHold, verifySessionFir
 function StaticRestoreUnavailable({ onContinueAsGuest }: { onContinueAsGuest: () => void }) {
   const { mutate } = useCodevalancheSession()
   const [checking, setChecking] = useState(false)
-  const text = CODEVALANCHE_STUDIO_MESSAGES_EN
+  const text = CODEVALANCHE_ENGLISH_TEXTS
   const checkAgain = () => {
     setChecking(true)
     void Promise.resolve().then(() => mutate()).catch(() => undefined).finally(() => setChecking(false))

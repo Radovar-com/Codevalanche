@@ -4,6 +4,7 @@
 //! and the final identity fence; a subset is published only after that fence
 //! held. The runner and the clock are ports so a scripted run reproduces the
 //! recorded Node answers call for call.
+use crate::pr_reply::{FileChanges, FileCounts, FileReport};
 use codevalanche_github::{
     args::files_args,
     error::{classify_failure, CommandResult},
@@ -259,6 +260,17 @@ pub fn read(
     now: &mut dyn FnMut() -> f64,
     gh: &mut dyn StatsGh,
 ) -> std::result::Result<Value, GithubError> {
+    report(number, expected_head, expected_base, budget_ms, now, gh).map(|stats| json!(stats))
+}
+
+pub(crate) fn report(
+    number: u64,
+    expected_head: &str,
+    expected_base: &str,
+    budget_ms: Option<f64>,
+    now: &mut dyn FnMut() -> f64,
+    gh: &mut dyn StatsGh,
+) -> std::result::Result<FileReport, GithubError> {
     match read_stats(number, expected_head, expected_base, budget_ms, now, gh) {
         Ok(stats) => Ok(stats),
         Err(stop) => Err(stop.into_error()),
@@ -272,7 +284,7 @@ fn read_stats(
     budget_ms: Option<f64>,
     now: &mut dyn FnMut() -> f64,
     gh: &mut dyn StatsGh,
-) -> Step<Value> {
+) -> Step<FileReport> {
     // `Math.min(30000, Math.max(1, budgetMs ?? 30000))`; NaN stays NaN.
     let budget = BUDGET_MS.min(budget_ms.unwrap_or(BUDGET_MS).max(1.0));
     let deadline = now() + budget;
@@ -367,23 +379,22 @@ fn read_stats(
     if (reader.now)() >= deadline {
         return Err(Stop::Budget);
     }
-    Ok(json!({
-        "repository": repository,
-        "baseSha": initial.value["baseSha"],
-        "headSha": initial.value["headSha"],
-        "sourceTotals": {"added": initial.value["additions"], "deleted": initial.value["deletions"]},
-        "expectedFiles": initial.value["changedFiles"],
-        "files": files.iter().map(|file| json!({
-            "path": file.path,
-            "originPath": file.origin,
-            "added": number_value(file.added),
-            "deleted": number_value(file.deleted),
-        })).collect::<Vec<_>>(),
-        "completeness": if partial_reason.is_some() { "partial" } else { "complete" },
-        "partialReason": partial_reason,
-    }))
-}
-
-fn number_value(n: f64) -> Value {
-    json!(n as u64)
+    Ok(FileReport {
+        repository,
+        base: expected_base,
+        head: expected_head,
+        totals: FileCounts {
+            added: initial.count("additions") as u64,
+            deleted: initial.count("deletions") as u64,
+        },
+        expected: declared_files as u64,
+        files: files.into_iter().map(|file| FileChanges {
+            path: file.path,
+            origin: file.origin,
+            added: file.added as u64,
+            deleted: file.deleted as u64,
+        }).collect(),
+        completeness: if partial_reason.is_some() { "partial" } else { "complete" },
+        reason: partial_reason,
+    })
 }

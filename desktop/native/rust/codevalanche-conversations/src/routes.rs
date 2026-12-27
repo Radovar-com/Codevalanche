@@ -48,6 +48,14 @@ pub struct Definition {
     pub path: &'static str,
     pub methods: &'static [&'static str],
 }
+/// The one address a route is declared with. A route without a declaration does not compile.
+pub(crate) const fn path_of(id: RouteId) -> &'static str {
+    let mut at = 0;
+    while DEFINITIONS[at].id as usize != id as usize {
+        at += 1;
+    }
+    DEFINITIONS[at].path
+}
 pub const DEFINITIONS:&[Definition]=&[
 Definition{id:RouteId::ArchiveDelete,path:"/api/codevalanche-desktop/archive/conversations/delete",methods:&["DELETE"]},
 Definition{id:RouteId::ArchiveSweep,path:"/api/codevalanche-desktop/archive/sweep-plan",methods:&["GET"]},

@@ -1,0 +1,39 @@
+{
+  "shapes": {
+    "Ack": {"type":"object","additionalProperties":false,"required":["ok"],"properties":{"ok":{"const":true}}},
+    "Maximized": {"type":"object","additionalProperties":false,"required":["ok","maximized"],"properties":{"ok":{"const":true},"maximized":{"type":"boolean"}}},
+    "Refused": {"type":"object","additionalProperties":false,"required":["ok","error"],"properties":{"ok":{"const":false},"error":{"type":"string"}}},
+    "Health": {"type":"object","additionalProperties":false,"required":["ok","health"],"properties":{"ok":{"const":true},"health":{"type":"string","$type":"typeof heartbeatHealth[number]"}}},
+    "Watching": {"type":"object","additionalProperties":false,"required":["ok","watcherId","snapshot"],"properties":{"ok":{"const":true},"watcherId":{"type":"string"},"snapshot":{"anyOf":[{"type":"object","additionalProperties":true,"$type":"HostLoadSnapshot"},{"type":"null"}]}}},
+    "Sample": {"type":"object","additionalProperties":false,"required":["ok","snapshot"],"properties":{"ok":{"const":true},"snapshot":{"anyOf":[{"type":"object","additionalProperties":true,"$type":"HostLoadSnapshot"},{"type":"null"}]}}},
+    "Published": {"type":"object","additionalProperties":false,"required":["ok","activeTaskCount","held","holdReason"],"properties":{"ok":{"const":true},"activeTaskCount":{"type":"integer","minimum":0},"held":{"type":"boolean"},"holdReason":{"enum":["holding","setting_off","no_qualifying_work","authority_unavailable"],"$type":"typeof powerReasons[number]"}}},
+    "Status": {"type":"object","additionalProperties":false,"required":["ok","status","authorityAvailable","activeTaskCount","holdReason","activityState"],"properties":{"ok":{"const":true},"status":{"type":"object","additionalProperties":true,"$type":"PowerStatusFrame"},"authorityAvailable":{"type":"boolean"},"activeTaskCount":{"type":"integer","minimum":0},"holdReason":{"enum":["holding","setting_off","no_qualifying_work","authority_unavailable"],"$type":"typeof powerReasons[number]"},"activityState":{"enum":["active","idle","locked","low_power"],"$type":"typeof powerStates[number]"}}},
+    "Unavailable": {"type":"object","additionalProperties":false,"required":["ok","error","authorityAvailable","activeTaskCount"],"properties":{"ok":{"const":false},"error":{"type":"string"},"authorityAvailable":{"type":"boolean"},"activeTaskCount":{"type":"integer","minimum":0}}},
+    "DialogSaved": {"type":"object","additionalProperties":false,"required":["ok","cancelled"],"properties":{"ok":{"const":true},"cancelled":{"type":"boolean"}}},
+    "DialogFailed": {"type":"object","additionalProperties":false,"required":["ok","error"],"properties":{"ok":{"const":false},"error":{"type":"string","$type":"DiagnosticSaveError"}}},
+    "ExternalOpened": {"type":"object","additionalProperties":false,"required":["ok","url"],"properties":{"ok":{"const":true},"url":{"type":"string"}}},
+    "Opened": {"type":"object","additionalProperties":false,"required":["ok","uri","mutatedPowerPlan"],"properties":{"ok":{"const":true},"uri":{"const":"ms-settings:powersleep"},"mutatedPowerPlan":{"const":false}}},
+    "Interruption": {"type":"object","additionalProperties":false,"required":["type","suspendedAtMs","resumedAtMs","activeTaskCountAtSuspend","executedWhileSuspended","reconciled"],"properties":{"type":{"const":"sleepInterruption"},"suspendedAtMs":{"type":"integer","minimum":0},"resumedAtMs":{"type":"integer","minimum":0},"activeTaskCountAtSuspend":{"type":"integer","minimum":0},"executedWhileSuspended":{"const":false},"reconciled":{"type":"boolean"}}}
+  },
+  "events": {"codevalanche-desktop:menu-action":{"enum":["new-chat","open-folder","settings","toggle-sidebar","toggle-terminal","open-terminal","toggle-file-tree","open-browser-tab","reload-browser-page","toggle-side-panel","find","previous-chat","next-chat","back","forward","provide-feedback"]}},
+  "dom": {"closeRequested":"window.dispatchEvent(new Event('codevalanche-desktop-close-requested'))","quickAskShown":"window.dispatchEvent(new CustomEvent('codevalanche-quick-ask-shown'))"},
+  "routes": {
+    "DiagnosticDialog": ["DialogSaved","DialogFailed"],
+    "External": ["ExternalOpened","Refused"],
+    "WindowMaterial": ["Refused"],
+    "CaptionMinimize": ["Ack","Refused"],
+    "CaptionToggle": ["Maximized","Refused"],
+    "CaptionClose": ["Ack","Refused"],
+    "CloseGate": ["Ack","Refused"],
+    "ShellMenu": ["Ack","Refused"],
+    "KeymapSet": ["Refused"],
+    "Heartbeat": ["Ack","Health","Refused"],
+    "Watch": ["Watching","Refused"],
+    "Unwatch": ["Ack","Refused"],
+    "Snapshot": ["Sample","Refused"],
+    "PowerStatus": ["Status","Unavailable"],
+    "PowerSettings": ["Opened","Refused"],
+    "PowerActivity": ["Published"],
+    "PowerEvent": ["Interruption"]
+  }
+}

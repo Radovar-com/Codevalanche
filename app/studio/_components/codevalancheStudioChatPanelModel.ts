@@ -8,7 +8,8 @@ import type {
 import type { CodevalancheAgentStudioRunHistoryItem } from "@/lib/agent/codevalancheAgentStudioProjection.ts"
 import { formatCodevalancheAgentRunResponseBody } from "../../../lib/codevalanche/workspace/workspaceAgentResponsePresentation.ts"
 import { CODEVALANCHE_READABLE_ASSISTANT_BODY_PREFIXES } from "../../../lib/localization/codevalancheRunStatusCopy.ts"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+import { isVisualImageId, visualImagePath } from "../../../lib/agent/codevalancheVisualAttachments.ts"
+import { producedAttachmentUrl, workspaceAttachmentUrl } from "../../../lib/agent/codevalancheWorkspaceAttachments.ts"
 
 export const ATTACHMENT_PREVIEW_MIN_ZOOM = 0.5
 export const ATTACHMENT_PREVIEW_MAX_ZOOM = 2
@@ -241,6 +242,10 @@ export function isVisibleStudioChatLocalEntry(entry: Pick<StudioChatLocalEntry, 
   return !isInternalChatTimelineEntryTitle(entry.title)
 }
 
+/**
+ * The engine leaves bookkeeping rows out itself, by their source. These titles
+ * are read only for rows an older version saved, which carry nothing else.
+ */
 function isInternalChatTimelineEntryTitle(title: string) {
   return title === "AI usage recorded" ||
     title === "Agent tool wrote files" ||
@@ -298,7 +303,7 @@ export function buildProducedChatAttachmentPreviewUrl(
   if (!workspaceId || !sourcePath) {
     return null
   }
-  return `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments/produced", workspaceId)}?path=${encodeURIComponent(sourcePath)}`
+  return producedAttachmentUrl(workspaceId, sourcePath)
 }
 
 /** #200: an image the model generated, by the id the app kept it under (never a path). */
@@ -306,10 +311,10 @@ export function buildGeneratedChatAttachmentPreviewUrl(
   workspaceId: string,
   generatedImageId?: string | null,
 ) {
-  if (!workspaceId || !generatedImageId || !/^[0-9a-f]{64}$/u.test(generatedImageId)) {
+  if (!workspaceId || !isVisualImageId(generatedImageId)) {
     return null
   }
-  return `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments/generated", workspaceId)}?id=${generatedImageId}`
+  return visualImagePath(workspaceId, generatedImageId)
 }
 
 function isPreviewableChatAttachmentMimeType(mimeType: string) {
@@ -325,7 +330,7 @@ function buildStoredChatAttachmentPreviewUrl(workspaceId: string, attachmentId?:
   if (!workspaceId || !attachmentId) {
     return null
   }
-  return `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments", workspaceId)}?attachmentId=${encodeURIComponent(attachmentId)}`
+  return workspaceAttachmentUrl(workspaceId, attachmentId)
 }
 
 /**

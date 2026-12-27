@@ -80,6 +80,7 @@ export function ConversationTransferPreview({ preview }: { preview: TransferPrev
   return (
     <section className="min-w-0 space-y-2">
       <h3 className="text-sm font-semibold">{preview.title}</h3>
+      {preview.incomplete ? <p role="status">{studioT("studio.remaining.partial")}</p> : null}
       <p role="status" className="text-platform-caption">{status}</p>
       {preview.messages.length > 0 ? (
         <ol role="list" aria-label={t("studio.transfer.pending")} className="max-h-48 overflow-auto divide-y text-platform-caption">
@@ -150,7 +151,7 @@ export function ConversationImportDialogView({ workspaceName, onClose, prepare, 
   }
 
   async function commit() {
-    if (!prepared || busy) return
+    if (!prepared || prepared.preview.incomplete || busy) return
     setPhase("importing")
     try {
       setResult(await prepared.commit())
@@ -180,7 +181,7 @@ export function ConversationImportDialogView({ workspaceName, onClose, prepare, 
         {!busy ? (
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => picker.current?.click()}>{t("studio.transfer.chooseFile")}</Button>
-            {prepared && !result ? <Button size="sm" onClick={() => void commit()}>{commonT("common.import")}</Button> : null}
+            {prepared && !prepared.preview.incomplete && !result ? <Button size="sm" onClick={() => void commit()}>{commonT("common.import")}</Button> : null}
             {result ? (
               <Button size="sm" onClick={() => {
                 onOpenConversation(result.conversationId)

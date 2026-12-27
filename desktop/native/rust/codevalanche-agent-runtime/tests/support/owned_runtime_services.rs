@@ -537,6 +537,24 @@ fn codex_stop_of_a_turn_that_never_gets_an_id_ends_the_app_server() {
     assert_eq!(native_launches(&f),2,"the silent app-server was kept");
     let _=f.rt.revoke(&next);
 }
+/// 27 Dec 2026: an app-server told to end takes a moment to go, and the next message went to it
+/// and failed (`process_closed`). It waits for the end; one that does not go at all is closed
+/// with everything it holds. Either way the message is answered, by one fresh app-server.
+#[test]
+fn codex_takes_a_message_after_a_stop_whose_app_server_is_slow_to_end() {
+    for after in ["400","60000"] {
+        let f=fixture_with_extra("codex-full-locked",true,false,true,|root|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into()),("FN3_FIXTURE_INTERRUPT_KEEPS_CLI","1".into()),("FN3_FIXTURE_END_CLI_AFTER_MS",after.into()),("FN3_FIXTURE_TURN_START_GATE",root.join("answer-turn").display().to_string())]);
+        let (ctx,stopped)=stop_an_unanswered_turn(&f);
+        // Five seconds for the turn's name, five for the end.
+        assert!(native_support::within(Duration::from_secs(20),||!f.rt.execution_status(&ctx,&stopped).unwrap().running),"{after}: the Stop never ended");
+        assert_eq!(f.rt.state(&ctx,&stopped).unwrap().try_value().unwrap()["status"],"cancelled","{after}");
+        std::fs::write(f._root.path().join("answer-turn"),"").unwrap();
+        let (ctx,next)=begin_kept_turn(&f,"next",json!({}));
+        answered(&f,&ctx,&next,&format!("the message after an end {after} ms late"));
+        assert_eq!(native_launches(&f),2,"{after}: the app-server told to end was kept");
+        let _=f.rt.revoke(&next);
+    }
+}
 fn stop_an_unanswered_turn(f:&Fixture)->(AgentContext,String) {
     let (ctx,run)=begin_kept_turn(f,"unanswered",json!({}));
     native_support::wait_until(||native_requests(f).iter().any(|frame|frame["method"]=="turn/start"));

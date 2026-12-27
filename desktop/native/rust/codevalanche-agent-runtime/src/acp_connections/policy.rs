@@ -319,7 +319,7 @@ pub fn harness_default(id: &str) -> bool {
 }
 
 /// One selectable value of a config selector (groups flattened, as `observedModes`).
-fn selector_values(selector: &Value, cap: usize) -> Vec<(Value, Value)> {
+pub(crate) fn selector_values(selector: &Value, cap: usize) -> Vec<(Value, Value)> {
     let mut out = vec![];
     for option in selector["options"]
         .as_array()

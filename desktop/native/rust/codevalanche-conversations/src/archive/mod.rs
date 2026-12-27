@@ -6,7 +6,7 @@ pub mod elsewhere;
 pub mod erase;
 pub mod http;
 pub mod sweep;
-use crate::{Context, Error, Result};
+use crate::{imports::wire, Context, Error, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 pub const PROJECTLESS_SCOPE: &str = "codevalanche:projectless-tasks";
@@ -99,8 +99,11 @@ impl ArchivePolicy for UnavailableArchiveOwners {
 }
 
 pub fn workspaces(ctx: &Context) -> Result<Value> {
-    let (projects, unlisted) = census::list(ctx)?;
-    Ok(serde_json::json!({"ok":true,"projects":projects,"unlisted":unlisted}))
+    wire::value(&project_rows(ctx)?)
+}
+fn project_rows(ctx: &Context) -> Result<wire::Projects> {
+    let (projects, unlisted) = census::rows(ctx)?;
+    Ok(wire::Projects { ok: wire::Success, projects, unlisted })
 }
 pub fn delete_removed(
     ctx: &Context,
@@ -108,6 +111,13 @@ pub fn delete_removed(
     automation: &dyn codevalanche_projects::registry::ProjectAutomationService,
     lifecycle: &dyn codevalanche_projects::registry::ProjectLifecycleService,
 ) -> Result<Value> {
+    wire::value(&remove_rows(ctx, ids, automation, lifecycle)?)
+}
+fn remove_rows(
+    ctx: &Context, ids: &[String],
+    automation: &dyn codevalanche_projects::registry::ProjectAutomationService,
+    lifecycle: &dyn codevalanche_projects::registry::ProjectLifecycleService,
+) -> Result<wire::DeletedProjects> {
     let mut unique = std::collections::HashSet::new();
     let mut deleted = Vec::new();
     let mut failed = Vec::new();
@@ -124,11 +134,11 @@ pub fn delete_removed(
             Ok(_) => deleted.push(id.clone()),
             Err(e) => {
                 let reason = e.code.strip_prefix("project_delete_").unwrap_or("error");
-                failed.push(serde_json::json!({"workspaceId":id,"reason":reason}));
+                failed.push(wire::ProjectFailure { workspace_id: id.clone(), reason: reason.into() });
             }
         }
     }
-    Ok(serde_json::json!({"ok":true,"deleted":deleted,"failed":failed}))
+    Ok(wire::DeletedProjects { ok: wire::Success, deleted, failed })
 }
 
 #[cfg(test)]

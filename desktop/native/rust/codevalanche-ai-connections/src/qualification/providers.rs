@@ -1,7 +1,7 @@
 //! Provider discovery and the public CLI qualification entry point.
 use crate::{Context, Request, Response};
 use codevalanche_local_ai::qualification::operations;
-pub use operations::{read_auto_update_report, QualificationLog};
+pub use operations::{read_auto_update_report, QualificationLog, UpdateAcquired, UpdateReleased};
 use std::{path::PathBuf, sync::Arc};
 pub use codevalanche_local_ai::qualification::{
     manifest, packs, timestamp, CliActivity, UpdateLeaseGate,

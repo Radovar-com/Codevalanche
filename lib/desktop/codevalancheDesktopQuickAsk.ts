@@ -26,16 +26,20 @@
  * the project on screen.
  */
 
+import {
+  CODEVALANCHE_DESKTOP_SHELL_INBOX_GLOBAL,
+  readWindowInboxEntry, validQuickAskText, type DesktopInboxEntry,
+} from "../generated/contracts/desktop-host/window-events.ts"
 import { readJournalVerificationRevision } from "./notifications/stateNotificationClient.ts"
 
 export const CODEVALANCHE_QUICK_ASK_DEFAULT_SHORTCUT = "Ctrl+Alt+Space"
 export const CODEVALANCHE_QUICK_ASK_ROUTE = "/studio/quick-ask"
 export const CODEVALANCHE_QUICK_ASK_SEND_ROUTE = "/studio/quick-ask/send"
 export const CODEVALANCHE_QUICK_ASK_CLOSE_ROUTE = "/studio/quick-ask/close"
-/** The shell refuses more; the box says so before it gets there. */
-export const CODEVALANCHE_QUICK_ASK_MAX_TEXT_CHARS = 100_000
-/** Dispatched by the shell into the box each time it is shown again. */
-export const CODEVALANCHE_QUICK_ASK_SHOWN_EVENT = "codevalanche-quick-ask-shown"
+export {
+  CODEVALANCHE_QUICK_ASK_SHOWN_EVENT, onQuickAskShown, quickAskDraftFits,
+  CODEVALANCHE_DESKTOP_SHELL_INBOX_EVENT, onDesktopInbox, CODEVALANCHE_DESKTOP_SHELL_INBOX_GLOBAL,
+} from "../generated/contracts/desktop-host/window-events.ts"
 
 export type CodevalancheDesktopQuickAskSettings = {
   /** The person can switch the shortcut off entirely. On by default. */
@@ -177,29 +181,19 @@ export function captureCodevalancheQuickAskShortcut(
 
 /** Where the box navigates to hand its text to the shell. */
 export function buildCodevalancheQuickAskSendHref(text: string): string | null {
-  if (text.trim().length === 0 || Array.from(text).length > CODEVALANCHE_QUICK_ASK_MAX_TEXT_CHARS) return null
+  if (!validQuickAskText(text)) return null
   return `${CODEVALANCHE_QUICK_ASK_SEND_ROUTE}?text=${encodeURIComponent(text)}`
 }
 
 /** What the Studio does with a message the desktop shell posted to it. */
-export type CodevalancheDesktopShellInboxMessage =
-  | { readonly kind: "open"; readonly href: string }
-  | { readonly kind: "new-conversation" }
-  | { readonly kind: "quick-ask"; readonly text: string }
-  | { readonly kind: "terminal-conversation"; readonly workspaceId: string; readonly conversationId: string; readonly text: string }
+export type CodevalancheDesktopShellInboxMessage = Exclude<DesktopInboxEntry, { readonly kind: "journal-ready" }>
 
-type JournalVerificationNotice = { readonly kind: "journal-ready"; readonly journalVerificationRevision: string }
-type DesktopInboxEntry = CodevalancheDesktopShellInboxMessage | JournalVerificationNotice
-
-export const CODEVALANCHE_DESKTOP_SHELL_INBOX_EVENT = "codevalanche-desktop-inbox"
-export const CODEVALANCHE_DESKTOP_SHELL_INBOX_GLOBAL = "__codevalancheDesktopInbox"
-
-const ID_PATTERN = /^[A-Za-z0-9_.:-]{1,160}$/u
+import { inboxWorkspace, inboxConversation, inboxRequest, maxInboxLinkLength } from "../generated/contracts/desktop-host/inbox-links.ts"
 
 /** The request a tapped notification is about (`studioRunDecisionRef`), or null for a link to a conversation only. */
 export function readCodevalancheDesktopShellRequestRef(href: string): string | null {
   try {
-    return /^projects-native-request-(run-decision:(?:approval|question):[A-Za-z0-9_.:-]{1,160})$/u.exec(decodeURIComponent(href.split("#")[1] ?? ""))?.[1] ?? null
+    return inboxRequest.exec(decodeURIComponent(href.split("#")[1] ?? ""))?.[1] ?? null
   } catch {
     return null
   }
@@ -211,7 +205,7 @@ export function readCodevalancheDesktopShellRequestRef(href: string): string | n
  * alphabet. Anything else is not opened.
  */
 function isCodevalancheDesktopShellStudioHref(value: unknown): value is string {
-  if (typeof value !== "string" || value.length > 2_048 || !value.startsWith("/studio?")) return false
+  if (typeof value !== "string" || value.length > maxInboxLinkLength || !value.startsWith("/studio?")) return false
   const [query, anchor, ...rest] = value.slice("/studio?".length).split("#")
   if (rest.length || anchor !== undefined && !readCodevalancheDesktopShellRequestRef(value)) return false
   const parameters = query.split("&")
@@ -221,10 +215,10 @@ function isCodevalancheDesktopShellStudioHref(value: unknown): value is string {
   try {
     const search = new URLSearchParams(query)
     const workspaceId = search.get("workspaceId")
-    if (!workspaceId || !ID_PATTERN.test(workspaceId)) return false
+    if (!workspaceId || !inboxWorkspace.test(workspaceId)) return false
     if (parameters.length === 2) {
       const conversationId = search.get("conversationId")
-      if (!conversationId || !ID_PATTERN.test(conversationId)) return false
+      if (!conversationId || !inboxConversation.test(conversationId)) return false
     }
     return true
   } catch {
@@ -232,33 +226,14 @@ function isCodevalancheDesktopShellStudioHref(value: unknown): value is string {
   }
 }
 
-/** Read one posted message, refusing anything that is not exactly a known shape. */
+const inboxPolicy = {
+  href: isCodevalancheDesktopShellStudioHref,
+  revision: readJournalVerificationRevision,
+}
+
+/** The native projection reads the wire keys. Studio retains its navigation and terminal policy. */
 export function readCodevalancheDesktopShellInboxMessage(value: unknown): DesktopInboxEntry | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null
-  const record = value as Record<string, unknown>
-  if (record.kind === "journal-ready") {
-    const journalVerificationRevision = readJournalVerificationRevision(record.journalVerificationRevision)
-    return journalVerificationRevision && Object.keys(record).length === 2 ? { kind: "journal-ready", journalVerificationRevision } : null
-  }
-  if (record.kind === "terminal-conversation"
-    && typeof record.workspaceId === "string" && ID_PATTERN.test(record.workspaceId) && ![".", ".."].includes(record.workspaceId)
-    && typeof record.conversationId === "string" && ID_PATTERN.test(record.conversationId) && ![".", ".."].includes(record.conversationId)
-    && typeof record.text === "string" && record.text.trim().length > 0 && record.text.length <= 100_000) {
-    return { kind: "terminal-conversation", workspaceId: record.workspaceId, conversationId: record.conversationId, text: record.text }
-  }
-  if (record.kind === "new-conversation") return { kind: "new-conversation" }
-  if (record.kind === "open" && isCodevalancheDesktopShellStudioHref(record.href)) {
-    return { kind: "open", href: record.href }
-  }
-  if (
-    record.kind === "quick-ask"
-    && typeof record.text === "string"
-    && record.text.trim().length > 0
-    && Array.from(record.text).length <= CODEVALANCHE_QUICK_ASK_MAX_TEXT_CHARS
-  ) {
-    return { kind: "quick-ask", text: record.text }
-  }
-  return null
+  return readWindowInboxEntry(value, inboxPolicy)
 }
 
 /** Take everything waiting in the shell's array, leaving it empty. */

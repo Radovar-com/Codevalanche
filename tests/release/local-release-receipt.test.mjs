@@ -4,9 +4,10 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { test } from "node:test"
+import { after, test } from "node:test"
 import { fileURLToPath } from "node:url"
 import { k3Steps } from "../../teste/sabotaj/k3-restart-sweeps.ts"
+import { getEnvironment } from "../../lib/config/environment.ts"
 
 const script = fileURLToPath(new URL("../../scripts/release/write-local-release-receipt.mjs", import.meta.url))
 const commit = "1".repeat(40)
@@ -15,6 +16,30 @@ const sha256 = createHash("sha256").update(bytes).digest("hex")
 const sha512 = createHash("sha512").update(bytes).digest("base64")
 const scenarioName = "first-local-project"
 const version = "1.1.77.12"
+// The tests make their own commits, in a folder of their own that only borrows this repository's
+// objects: one that descends from the first public commit, as a real test revision does, and one that does not.
+const repository = fileURLToPath(new URL("../..", import.meta.url))
+const firstPublicSource = "e65b25110b44da4cba78317262b752216a9bf334"
+const objects = mkdtempSync(path.join(realpathSync(tmpdir()), "cv-s9-objects-"))
+after(() => rmSync(objects, { recursive: true, force: true }))
+const gitObjects = {
+  GIT_OBJECT_DIRECTORY: objects,
+  GIT_ALTERNATE_OBJECT_DIRECTORIES: path.resolve(repository, git(["rev-parse", "--git-path", "objects"])),
+}
+function git(args, env = {}) {
+  const result = spawnSync("git", args, { cwd: repository, encoding: "utf8", windowsHide: true, env: { ...getEnvironment(), ...env } })
+  assert.equal(result.status, 0, result.stderr)
+  return result.stdout.trim()
+}
+const ownCommit = (...parents) => git(["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit-tree",
+  `${firstPublicSource}^{tree}`, ...parents.flatMap((parent) => ["-p", parent]), "-m", "test revision"], gitObjects)
+const k1TestRevision = ownCommit(firstPublicSource)
+const [k2TestRevision, k3TestRevision, k4TestRevision] = [k1TestRevision, k1TestRevision, k1TestRevision]
+const unrelatedRevision = ownCommit()
+function fromAnotherHistory(k) {
+  k.evidenceArgs[k.evidenceArgs.length - 1] = unrelatedRevision
+  k.witness.checkout.before.commit = k.witness.checkout.after.commit = unrelatedRevision
+}
 const put = (file, value) => writeFileSync(file, "\uFEFF" + JSON.stringify(value))
 
 function fixture(t) {
@@ -39,7 +64,7 @@ function fixture(t) {
       "--commit", expectedCommit, ...(summaryPath ? ["--bench-summary", summaryPath] : []),
       ...(treapta2Path ? ["--treapta2-receipt", treapta2Path] : []), ...evidenceArgs], {
       encoding: "utf8",
-      env: { CODEVALANCHE_DESKTOP_INSTALLED_SMOKE_PASSED: "1", CODEVALANCHE_DESKTOP_UPDATE_INSTALL_SMOKE_PASSED: "1" },
+      env: { ...gitObjects, CODEVALANCHE_DESKTOP_INSTALLED_SMOKE_PASSED: "1", CODEVALANCHE_DESKTOP_UPDATE_INSTALL_SMOKE_PASSED: "1" },
     })
   }
   return { directory, build, output, run }
@@ -206,6 +231,7 @@ for (const [name, change, reason] of [
   ["a different capture digest", k => { k.witness.capture.sha256 = "f".repeat(64) }, "k3_capture_hash_mismatch"],
   ["a fake screenshot file", k => { k.capture.bytes = Buffer.from("not a PNG") }, "k3_capture_invalid_png"],
   ["another scenario's passing step", k => { k.steps[1].nume = "Different case" }, "k3_witness_invalid"],
+  ["a revision outside this repository's history", fromAnotherHistory, "k3_test_revision_untrusted"],
   ["a report from before the binding", k => { delete k.witness.checkout }, "k3_checkout_mismatch"],
   ["a retry", k => { k.result.retry = 1 }, "k3_run_failed"],
 ]) {
@@ -249,10 +275,6 @@ function verifiedKit(directory) {
     installer: path.join(directory, "fixture.exe") }
 }
 
-const k4TestRevision = "7559681056d39cdcdc0dc7ac10b77d6c1798653d"
-const k2TestRevision = "916a0294e5f7680dbbe8db4e35353a531bd35466"
-const k3TestRevision = "51f603cd6685df39557306b3cf275bbee834016d"
-const k1TestRevision = "0025aca71826bae99e78bc83c5463c4f62c84c01"
 const k4Png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWNg4eD/DwABSgEbukaGxwAAAABJRU5ErkJggg==", "base64")
 const k4PngHash = createHash("sha256").update(k4Png).digest("hex")
 
@@ -1092,6 +1114,7 @@ for (const [name, change, reason] of [
   ["an invalid screenshot", k => { k.frame.bytes = Buffer.from("not a PNG") }, "k1_capture_invalid_png"],
   ["a capture mismatch", k => { k.witness.capture.sha256 = "e".repeat(64) }, "k1_capture_hash_mismatch"],
   ["a passing step from another scenario", k => { k.steps[1].nume = "Different case" }, "k1_witness_invalid"],
+  ["a revision outside this repository's history", fromAnotherHistory, "k1_test_revision_untrusted"],
   ["a retry", k => { k.result.retry = 1 }, "k1_run_failed"],
 ]) {
   test("K1 rejects " + name, t => {
@@ -1125,6 +1148,7 @@ test("K2 binds Git and Browser captures to the verified installer and the first 
 for (const [name, change, reason] of [
   ["a different executable", k => { k.witness.launch.exeSha256 = "e".repeat(64) }, "k2_executable_mismatch"],
   ["a stale checkout stamp", k => { k.witness.checkout.before.checkedAt -= 1000 }, "k2_attempt_mismatch"],
+  ["a revision outside this repository's history", fromAnotherHistory, "k2_test_revision_untrusted"],
   ["a hidden toolbar", k => { k.witness.browser.toolbarVisible = false }, "k2_observation_mismatch"],
   ["a visible Git error", k => { k.witness.git.alerts = ["Git returned an error"] }, "k2_observation_mismatch"],
   ["a different Git branch", k => { k.witness.git.branch = "main" }, "k2_observation_mismatch"],
@@ -1180,8 +1204,8 @@ test("K4 can pass with an owned ready pulse and an unknown native ready timestam
 for (const [name, mutate, reason] of [
   ["a dirty test checkout", k => { k.offline.checkout.before.clean = false }, "k4_checkout_mismatch"],
   ["a changed checkout revision", k => { k.offline.checkout.after.commit = "2".repeat(40) }, "k4_checkout_mismatch"],
-  ["a revision before the canonical producer", k => {
-    const revision = "c2d6c1366106f098b57beb0d993e1b4397bb80b4"
+  ["a revision outside this repository's history", k => {
+    const revision = unrelatedRevision
     k.evidenceArgs[k.evidenceArgs.length - 1] = k.offline.checkout.before.commit = k.offline.checkout.after.commit = revision
   }, "k4_test_revision_untrusted"],
   ["source stamps from another attempt", k => { k.offline.checkout.before.checkedAt -= 5000 }, "k4_attempt_mismatch"],

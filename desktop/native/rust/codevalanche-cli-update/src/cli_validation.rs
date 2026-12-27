@@ -17,6 +17,9 @@ pub(super) fn validate_native_claude_executable(
     }
     let entry =
         fs::symlink_metadata(input).map_err(|_| "cli_update_executable_unavailable".to_string())?;
+    if !cfg!(windows) && entry.file_type().is_symlink() {
+        return claude_version_behind_launcher(input, home_dir);
+    }
     if !entry.is_file() || entry.file_type().is_symlink() {
         return Err("cli_update_executable_untrusted".to_string());
     }
@@ -28,6 +31,19 @@ pub(super) fn validate_native_claude_executable(
         return Err("cli_update_executable_untrusted".to_string());
     }
     Ok(input.to_path_buf())
+}
+
+/// Off Windows Anthropic's installer keeps each version in `~/.local/share/claude/versions` and
+/// makes `~/.local/bin/claude` a link to one of them. The answer is the program itself.
+fn claude_version_behind_launcher(launcher: &Path, home_dir: &Path) -> Result<PathBuf, String> {
+    let unavailable = |_| "cli_update_executable_unavailable".to_string();
+    let versions = home_dir.join(".local").join("share").join("claude").join("versions");
+    let program = fs::canonicalize(launcher).map_err(unavailable)?;
+    let versions = fs::canonicalize(versions).map_err(unavailable)?;
+    if program.parent() != Some(versions.as_path()) || !program.is_file() {
+        return Err("cli_update_executable_untrusted".to_string());
+    }
+    Ok(program)
 }
 
 pub(super) fn same_path(left: &Path, right: &Path) -> bool {

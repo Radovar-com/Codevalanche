@@ -1,5 +1,6 @@
 "use client"
 
+import { SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT, SCREENSHOT_TYPE } from "../../../lib/generated/contracts/browser-screenshot.ts"
 import { CODEVALANCHE_BROWSER_NAV_BUTTON_CLASS } from "./CodevalancheStudioBrowserPanelOverlays"
 import { PageAnnotationRecheck } from "./PageAnnotationRecheck"
 import { buildCodevalancheUserBrowserTabCapture } from "@/lib/codevalanche/browser/codevalancheUserBrowserFloatingCover.ts"
@@ -558,8 +559,8 @@ function CodevalancheStudioBrowserWorkspacePanel(
         body: JSON.stringify({
           url: activeBrowserUrl,
           workspaceId: input.selectedWorkspaceId,
-          width: 1440,
-          height: 960,
+          width: SCREENSHOT_WIDTH,
+          height: SCREENSHOT_HEIGHT,
         }),
       })
       if (!response.ok) {
@@ -568,7 +569,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
         return
       }
       const blob = await requireCodevalancheStudioBrowserScreenshotBlob(await response.blob())
-      const file = new File([blob], "codevalanche-local-browser-screenshot.png", { type: "image/png" })
+      const file = new File([blob], "codevalanche-local-browser-screenshot.png", { type: SCREENSHOT_TYPE })
       screenshotReadyToSend = true
       const verdict = await input.onSubmitPreviewEvidencePrompt(
         [

@@ -1,0 +1,526 @@
+{
+  "method": "GET",
+  "path": "/api/codevalanche-desktop/agent/runs/{runId}/events",
+  "action": "agent.run",
+  "response": {
+    "base": {
+      "$type": "CodevalancheAgentApiResponse"
+    },
+    "type": "object",
+    "properties": {
+      "nativeTerminalOutcome": {
+        "$type": "CodevalancheAgentNativeTerminalOutcome"
+      }
+    }
+  },
+  "browser": {
+    "params": {
+      "runId": "id",
+      "pageVersion": "?enum:1",
+      "afterSeq": "?integer",
+      "pageSize": "?integer",
+      "projection": "?enum:control"
+    },
+    "payload": null,
+    "requiredPayload": [],
+    "query": [
+      "pageVersion",
+      "afterSeq",
+      "pageSize",
+      "projection"
+    ],
+    "kind": "http"
+  },
+  "policy": {
+    "response": {
+      "envelope": {
+        "success": {
+          "status": 200,
+          "body": {
+            "type": "object",
+            "properties": {
+              "requestId": {
+                "type": "string"
+              },
+              "ok": {
+                "const": true
+              },
+              "runId": {
+                "type": "string"
+              },
+              "runtimeTruth": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "codevalancheRun": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "nativeTerminalOutcome": {
+                "type": "string"
+              },
+              "control": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "state": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "page": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            },
+            "required": [
+              "requestId",
+              "ok",
+              "runId",
+              "runtimeTruth"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "failed": {
+          "status": 200,
+          "body": {
+            "type": "object",
+            "properties": {
+              "requestId": {
+                "type": "string"
+              },
+              "ok": {
+                "const": false
+              },
+              "runId": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "ok",
+              "runId",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "refused": {
+          "status": 400,
+          "body": {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": false
+              },
+              "error": {
+                "type": "string"
+              },
+              "supportedPageVersions": {
+                "type": "array",
+                "items": {
+                  "const": 1
+                },
+                "minItems": 1,
+                "maxItems": 1
+              }
+            },
+            "required": [
+              "ok",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "pageResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "page": {
+                "type": "object",
+                "properties": {
+                  "v": {
+                    "const": 1
+                  },
+                  "afterSeq": {
+                    "type": "integer"
+                  },
+                  "nextAfterSeq": {
+                    "type": "integer"
+                  },
+                  "headSeq": {
+                    "type": "integer"
+                  },
+                  "complete": {
+                    "type": "boolean"
+                  },
+                  "events": {
+                    "type": "array",
+                    "maxItems": 128,
+                    "items": {
+                      "$type": "CodevalancheAgentEvent"
+                    }
+                  },
+                  "gap": {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
+                        "const": "detail_required"
+                      },
+                      "ref": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "journalLogId": {
+                                "type": "string"
+                              },
+                              "runId": {
+                                "type": "string"
+                              },
+                              "seq": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "journalLogId",
+                              "runId",
+                              "seq"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "runId": {
+                                "type": "string"
+                              },
+                              "seq": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "runId",
+                              "seq"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "bytes": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "reason",
+                      "ref",
+                      "bytes"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "v",
+                  "afterSeq",
+                  "nextAfterSeq",
+                  "headSeq",
+                  "complete",
+                  "events"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "ok",
+              "page"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": false
+              },
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ok",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "control": {
+        "type": "object",
+        "properties": {
+          "v": {
+            "const": 1
+          },
+          "runId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "object",
+            "properties": {
+              "eventCount": {
+                "type": "integer"
+              },
+              "lastSeq": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "eventCount",
+              "lastSeq"
+            ],
+            "additionalProperties": false
+          },
+          "attempt": {
+            "type": "object",
+            "properties": {
+              "retryOfRunId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "toolCalls": {
+                "type": "integer"
+              },
+              "unsettledToolCallIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "retryOfRunId",
+              "toolCalls",
+              "unsettledToolCallIds"
+            ],
+            "additionalProperties": false
+          },
+          "pending": {
+            "type": "object",
+            "properties": {
+              "approvalIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "userQuestion": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestId": {
+                        "type": "string"
+                      },
+                      "toolCallId": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "requestId",
+                      "toolCallId",
+                      "status"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "externalDiffApprovalIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "recovery": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "uncertainToolCallId": {
+                        "type": "string"
+                      },
+                      "lastDecision": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "handoffRunId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "uncertainToolCallId",
+                      "lastDecision",
+                      "handoffRunId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "approvalIds",
+              "userQuestion",
+              "externalDiffApprovalIds",
+              "recovery"
+            ],
+            "additionalProperties": false
+          },
+          "cancelRequested": {
+            "type": "boolean"
+          },
+          "terminal": {
+            "type": "boolean"
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failedReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "degradedEvents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "runId",
+          "status",
+          "revision",
+          "attempt",
+          "pending",
+          "cancelRequested",
+          "terminal",
+          "finishedAt",
+          "failedReason",
+          "degradedEvents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "values": {
+      "pageVersion": 1,
+      "successStatus": 200,
+      "stateArrays": [
+        "permissionSnapshot",
+        "effectivePermissions",
+        "toolCalls",
+        "planProposals",
+        "evidence",
+        "claimWaivers",
+        "externalDiffDecisions",
+        "pendingApprovalIds",
+        "degradedEvents"
+      ]
+    },
+    "errors": [
+      "after_seq_invalid",
+      "page_size_invalid",
+      "after_seq_beyond_head",
+      "invalid_agent_protocol_response"
+    ],
+    "detailErrors": {
+      "seq": "detail_seq_invalid",
+      "offset": "detail_offset_invalid",
+      "journalLogId": "detail_journal_log_id_invalid"
+    },
+    "limits": {
+      "pageSize": {
+        "value": 128,
+        "unit": "events"
+      },
+      "pageBytes": {
+        "value": 262144,
+        "unit": "bytes"
+      },
+      "cursor": {
+        "value": 9007199254740991,
+        "unit": "sequence"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": 35000,
+        "unit": "ms"
+      }
+    }
+  }
+}

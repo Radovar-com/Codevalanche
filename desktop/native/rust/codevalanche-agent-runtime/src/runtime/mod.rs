@@ -148,6 +148,7 @@ pub mod run_trace;
 pub mod git_poll;
 pub mod turn_start_trace;
 /// K9.1 (n10 A2): a run failure code and its class, in one place.
+pub mod agent_failure;
 pub mod failure_classes;
 pub mod codex_local_plan;
 pub mod codex_elicitation;
@@ -202,7 +203,6 @@ pub mod quota;
 pub mod quota_flow;
 pub mod quota_cli;
 pub mod quota_owner;
-pub mod checkpoint_receipts;
 pub(crate) mod text_only;
 mod invocation_stop;
 /// P11 (execution 36): the installed-app probe's late-event hook.

@@ -27,11 +27,6 @@ const metadataSidecarRootsByWorkspaceRoot = new Map<string, Map<string | null, s
  */
 const retiredMetadataRoots = new Set<string>()
 
-/** A disappearing adopted root must not turn its registered sidecar into absent data. */
-export function hasCodevalancheWorkspaceInternalMetadataSidecar(workspaceRoot: string) {
-  return (metadataSidecarRootsByWorkspaceRoot.get(normalizeWorkspaceRootKey(workspaceRoot))?.size ?? 0) > 0
-}
-
 /**
  * Binds an adopted project root to Codevalanche's tenant registry sidecar. This is
  * deliberately process-local: the durable workspace-root pointer is read and

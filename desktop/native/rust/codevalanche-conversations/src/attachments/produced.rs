@@ -1,4 +1,4 @@
-use super::{disk, response_headers, Asset};
+use super::{disk, response_headers, Asset, AssetStatus};
 use crate::{Context, Error, Result};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -174,14 +174,14 @@ pub fn read_produced_range(
     conversation: Option<&str>,
     dest: Option<&str>,
     range: Option<&str>,
-) -> Result<(u16, Asset)> {
+) -> Result<(AssetStatus, Asset)> {
     let checked = check(ctx, wid, requested, conversation)?;
     if !is_media(checked.mime) {
         let bytes = fs::read(&checked.path)?;
         if bytes.len() > MAX {
             return Err(too_large());
         }
-        return Ok((200, Asset {
+        return Ok((AssetStatus::Complete, Asset {
             headers: response_headers(&checked.name, checked.mime, bytes.len(), "private, no-store", dest),
             bytes,
         }));
@@ -191,10 +191,10 @@ pub fn read_produced_range(
         Error::new(416, "produced_attachment_range_unsatisfiable", "That part of the file does not exist.")
     })?;
     let (status, start, end) = match slice {
-        Some((start, end)) => (206, start, end),
+        Some((start, end)) => (AssetStatus::Partial, start, end),
         // No range: the whole file, as long as one answer may carry it.
-        None if len <= MAX as u64 => (200, 0, len.saturating_sub(1)),
-        None => (206, 0, MEDIA_CHUNK.min(len) - 1),
+        None if len <= MAX as u64 => (AssetStatus::Complete, 0, len.saturating_sub(1)),
+        None => (AssetStatus::Partial, 0, MEDIA_CHUNK.min(len) - 1),
     };
     let count = if len == 0 { 0 } else { end - start + 1 };
     let mut file = fs::File::open(&checked.path)?;
@@ -206,7 +206,7 @@ pub fn read_produced_range(
     }
     let mut headers = response_headers(&checked.name, checked.mime, bytes.len(), "private, no-store", dest);
     headers.insert("Accept-Ranges".into(), "bytes".into());
-    if status == 206 {
+    if status == AssetStatus::Partial {
         headers.insert("Content-Range".into(), format!("bytes {start}-{end}/{len}"));
     }
     Ok((status, Asset { headers, bytes }))

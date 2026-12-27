@@ -4,7 +4,7 @@
 // The real components mount in Chromium against a fake source shaped like HostLoadSnapshot v1.
 import assert from "node:assert/strict"
 import test from "node:test"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import {
   buildCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB,
   CODEVALANCHE_ROMANIAN_STUDIO_TRANSLATOR_STUB, openCodevalancheChromiumBundle,

@@ -20,11 +20,14 @@
  * under `node --test`.
  */
 
+import { selectionLimits as desktopAttachmentLimits, selectionReplies, type SelectionSuccess, type SelectionError } from "../../generated/contracts/desktop-host/selection.ts"
 import {
+  isCodevalancheDesktopHostAttachmentSelectionRequest,
   isCodevalancheDesktopHostAttachmentSelectionResult,
   type CodevalancheDesktopHostAttachmentSelectionKind,
-  type CodevalancheDesktopHostAttachmentSelectionSkipReason,
 } from "../host-contract/codevalancheDesktopHostAttachmentSelectionSchemas.ts"
+
+export { desktopAttachmentLimits }
 
 export type CodevalancheDesktopAttachmentPickerBridge = {
   pick(kind: CodevalancheDesktopHostAttachmentSelectionKind): Promise<unknown>
@@ -43,21 +46,21 @@ export function readCodevalancheDesktopAttachmentPickerBridge(
   return typeof bridge.pick === "function" ? (bridge as CodevalancheDesktopAttachmentPickerBridge) : null
 }
 
-type CodevalancheDesktopAttachmentPickerSkipped = {
-  readonly name: string
-  readonly reason: CodevalancheDesktopHostAttachmentSelectionSkipReason
-}
+type Selected = Extract<SelectionSuccess<"attachment_selection_pick">, { canceled: false }>
+type CodevalancheDesktopAttachmentPickerSkipped = Pick<Selected["skipped"][number], "name" | "reason">
 
-export type CodevalancheDesktopAttachmentPickOutcome =
+export type CodevalancheDesktopPickedAttachments =
   | { readonly kind: "canceled" }
   | {
       readonly kind: "picked"
       readonly files: readonly File[]
       readonly skipped: readonly CodevalancheDesktopAttachmentPickerSkipped[]
       /** A folder had more files than the composer takes. */
-      readonly truncated: boolean
+      readonly truncated: Selected["truncated"]
     }
-  | { readonly kind: "failed"; readonly error: string }
+  | { readonly kind: "invalid"; readonly error: typeof PAYLOAD_INVALID }
+  | { readonly kind: "refused"; readonly error: SelectionError<"attachment_selection_pick"> }
+  | { readonly kind: "unavailable" }
 
 const PAYLOAD_INVALID = "attachment_selection_payload_invalid"
 
@@ -69,19 +72,33 @@ function decodeBase64(value: string): Uint8Array<ArrayBuffer> {
 }
 
 export async function pickCodevalancheDesktopAttachments(input: {
-  readonly bridge: CodevalancheDesktopAttachmentPickerBridge
+  readonly bridge: CodevalancheDesktopAttachmentPickerBridge | null
   readonly kind: CodevalancheDesktopHostAttachmentSelectionKind
-}): Promise<CodevalancheDesktopAttachmentPickOutcome> {
+}): Promise<CodevalancheDesktopPickedAttachments> {
+  const kind = input.kind
+  if (!isCodevalancheDesktopHostAttachmentSelectionRequest({ kind })) return { kind: "invalid", error: PAYLOAD_INVALID }
+  if (typeof input.bridge?.pick !== "function") return { kind: "unavailable" }
   let payload: unknown
   try {
-    payload = await input.bridge.pick(input.kind)
-  } catch (error) {
-    return { kind: "failed", error: error instanceof Error && error.message ? error.message : PAYLOAD_INVALID }
+    payload = await input.bridge.pick(kind)
+  } catch {
+    return { kind: "unavailable" }
   }
-  if (!isCodevalancheDesktopHostAttachmentSelectionResult(payload)) {
-    return { kind: "failed", error: PAYLOAD_INVALID }
+  if (!isCodevalancheDesktopHostAttachmentSelectionResult(payload, desktopAttachmentLimits)) {
+    return { kind: "invalid", error: PAYLOAD_INVALID }
   }
-  if (!payload.ok) return { kind: "failed", error: payload.error }
+  // Earlier hosts allowed sizeBytes on unreadable rows and omitted it on
+  // measured skips. Validate those rows above and project every other field
+  // through the current writer, including all current skipped rows.
+  if (!selectionReplies.attachment_selection_pick(payload)) {
+    if (!payload.ok || payload.canceled) return { kind: "invalid", error: PAYLOAD_INVALID }
+    const skipped = payload.skipped.filter(row =>
+      row.reason === "unreadable" ? row.sizeBytes === undefined : row.sizeBytes !== undefined)
+    if (skipped.length === payload.skipped.length || !selectionReplies.attachment_selection_pick({ ...payload, skipped })) {
+      return { kind: "invalid", error: PAYLOAD_INVALID }
+    }
+  }
+  if (!payload.ok) return { kind: "refused", error: payload.error }
   if (payload.canceled) return { kind: "canceled" }
   return {
     kind: "picked",

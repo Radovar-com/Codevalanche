@@ -1,3 +1,9 @@
+import { readGitPaths, readGitReview, readGitStage } from "../lib/codevalanche/workspace/git/readGitStatus.ts"
+import { readGitConversation, readGitReviewBranches } from "../lib/codevalanche/workspace/git/readGitActivity.ts"
+import { readEffectiveGitSettings } from "../lib/codevalanche/workspace/git/readGitPreferences.ts"
+import { gitViews, gitReadMethod, readBranchPr, readBranchPrDetail, readPrCommit, readPrCreated, readPrMerge, readPrTemplateReply } from "../lib/generated/contracts/workspace-routes/git-reads.ts"
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../lib/generated/contracts/wire-constants/wire-constants.ts"
+import { localizedFiles, localizedTexts, textKeys } from "./helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { find, HookFixture, settle } from "./_helpers/codevalancheSettingsOwnershipHarness.mts"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "../app/studio/_components/codevalancheStudioErrors.ts"
@@ -15,7 +21,6 @@ import {
   type ConversationGitSnapshot,
   type ConversationPrSnapshot,
 } from "../app/studio/_components/codevalancheStudioConversationPullRequestBarModel.ts"
-import { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../lib/localization/codevalancheStudioActivityPullRequestLocaleKeys.ts"
 
 const BASE_GIT: ConversationGitSnapshot = {
   initialized: true,
@@ -165,17 +170,18 @@ test("runCommitAndPrPipeline reports exact failing step and resumes cleanly with
   }
 })
 
-test("all 17 ActivityPullRequest locale bundles define every new PR bar and diff comment key", () => {
-  const bundlesDir = path.resolve(import.meta.dirname, "../lib/localization/bundles")
-  const files = fs.readdirSync(bundlesDir).filter((name) => name.endsWith("ActivityPullRequest.ts"))
-  assert.equal(files.length, 18)
+const CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS = textKeys("studio.git.")
+
+test("all ActivityPullRequest locale bundles define every new PR bar and diff comment key", () => {
+  const files = localizedFiles("Studio")
+  assert.ok(files.length >= 18)
   for (const stepKey of Object.values(COMMIT_AND_PR_STEP_LOCALE_KEYS)) {
     assert.ok((CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS as readonly string[]).includes(stepKey))
   }
   for (const file of files) {
-    const content = fs.readFileSync(path.join(bundlesDir, file), "utf8")
+    const content = localizedTexts(file)
     for (const key of CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS) {
-      assert.ok(content.includes(`"${key}"`), `${file} is missing key ${key}`)
+      assert.ok(content[key], `${file} is missing key ${key}`)
     }
   }
 })
@@ -382,11 +388,14 @@ test("activity PR form uses the local template, shows the retained commit and re
   const shared = { snapshot:{workspaceId:"demo", git}, refresh() {} }
   const screen = new HookFixture().load(
     "app/studio/_components/CodevalancheStudioConversationPullRequestBar.tsx", ["CodevalancheStudioConversationPullRequestBar"], {
+      readGitPaths, readGitReview, readGitStage, readGitConversation, readGitReviewBranches, readEffectiveGitSettings, gitViews, gitReadMethod,
+      readBranchPr, readBranchPrDetail, readPrCommit, readPrCreated, readPrMerge, readPrTemplateReply,
       Button:"button",Input:"input",Textarea:"textarea",CodevalancheStudioActivityRow:"row",
       GitPullRequest:"icon",Warning:"warning",BusyIndicator:"busy",
       CODEVALANCHE_STUDIO_ERROR_CODE,CodevalancheStudioError,
       studioT:(key:string, args?:unknown) => key+JSON.stringify(args || {}),
       useOptionalCodevalancheStudioActivitySnapshot:() => shared,
+      PR_TITLE_UTF16,PR_BODY_UTF16,
       COMMIT_AND_PR_REFUSAL_LOCALE_KEYS,COMMIT_AND_PR_STEP_LOCALE_KEYS,projectConversationPullRequestBar,
       runCommitAndPrPipeline,requestCodevalancheStudioChangedFileCountRead() {},showToast() {},
       async requestCodevalancheWorkspace(project:string,url:string,init?:RequestInit) {
@@ -396,7 +405,7 @@ test("activity PR form uses the local template, shows the retained commit and re
         if (url.includes("?state=open")) return Response.json({ok:true,pullRequests:[]})
         if (url === "/git?view=activity-git") return Response.json({ok:true,state:git})
         if (url === "/git?view=changes") return Response.json({ok:true,changes:{
-          statusToken:"token",staged:git.staged?[{path:"file.md"}]:[],
+          statusToken:"token",staged:git.staged?[{path:"file.md"}]:[],unstaged:[],untracked:[],
         }})
         calls.push(body?.action || url)
         if (url === "/pull-requests?view=template") {
@@ -405,11 +414,11 @@ test("activity PR form uses the local template, shows the retained commit and re
         }
         if (body?.action === "commit") {
           git.staged = 0
-          return Response.json({ok:true,commit:{sha:"ac07814"}})
+          return Response.json({ok:true,commit:{sha:"ac07814".padEnd(40,"0")}})
         }
         if (url === "/pull-requests") {
           sent.push(body)
-          return Response.json({ok:true,pullRequest:{url:"fixture"}})
+          return Response.json({ok:true,pullRequest:{url:"https://github.com/example-org/sample/pull/8"}})
         }
         throw new Error(url)
       },

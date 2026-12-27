@@ -15,7 +15,7 @@ test("work that did not pass shows every problem, its proof, and what the owner 
       import {CodevalancheStudioCoordinatorContext as Context} from '@/app/studio/_components/codevalancheStudioCoordinatorContext'
       import {CodevalancheStudioAgentBands as Bands} from '@/app/studio/_components/CodevalancheStudioAgentBands'
       window.sent=[];window.opened=[];crypto.randomUUID??=()=>'11111111-1111-4111-8111-111111111111'
-      window.fetch=async(url,init)=>{window.sent.push(JSON.parse(init?.body??'null'));return new Response(JSON.stringify({ok:true,data:{started:true}}),{status:200,headers:{'content-type':'application/json'}})}
+      window.fetch=async(url,init)=>{window.sent.push(JSON.parse(init?.body??'null'));return new Response(JSON.stringify({ok:true,started:true}),{status:200,headers:{'content-type':'application/json'}})}
       const root=createRoot(document.getElementById('root'))
       const base={assignmentId:'task',assignmentRevision:4,conversationId:'worker',title:'Adaugă PayPal',state:'done_not_verified',ownerStatus:{group:'needs_owner',ownerNeed:'accept_or_send_back'}}
       const reviewer={assignmentId:'rev',assignmentRevision:1,conversationId:'review-thread',title:'Verificare',state:'finished'}

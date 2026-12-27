@@ -1,0 +1,21 @@
+{
+  "params": {},
+  "payload": {
+    "id": "json",
+    "timestamp": "json",
+    "admissionKey": "json",
+    "incidentId": "boundedText:128",
+    "retryOfRunId": "json",
+    "acceptedPrompt": "json",
+    "workspace": "json",
+    "goal": "json",
+    "engine": "json",
+    "nativePermission": "json",
+    "nativeParameter": "json",
+    "executionContext": "json"
+  },
+  "requiredPayload": [],
+  "query": [],
+  "kind": "http",
+  "validation": "CompanionRunStartBody then rebuilt protocol DTO; no arbitrary workspace/engine passthrough"
+}

@@ -10,7 +10,7 @@ import { getCodevalancheLocaleBundle } from "../../lib/localization/codevalanche
 const long = "Verifică pornirea pe Linux după ultima schimbare a fișierelor de configurare, inclusiv traducerile și instalatorul pentru toate platformele, apoi scrie raportul"
 const path = "packages/codevalanche-desktop/configuration/localization/bundles/generated/coordinatorAwayLineTranslations.generated.ts/".repeat(2)
 const worker = (id: string, title: string) => ({ identity: `worker:${id}`, kind: "working", agentId: id, title, attempt: 1, state: { attempt: 1 } })
-const overview = { coordinatorConversationId: "coord", tasks: [], ownerDecisions: { open: 0, items: [] },
+const overview = { coordinatorConversationId: "coord", threads: [], tasks: [], ownerDecisions: { open: 0, items: [] },
   missionResult: { workers: [] }, visit: { since: { atMs: Date.UTC(2026, 11, 22, 10) }, changes: [worker("a", long), worker("b", path), worker("c", long), worker("d", long)] } }
 const CASES = [
   { name: "1024", tag: "ro", width: 1024, column: 460, zoom: 1, direction: "ltr" },

@@ -8,9 +8,9 @@ import AxeBuilder from "@axe-core/playwright"
 import { build } from "esbuild"
 import { chromium, type Browser, type Page } from "@playwright/test"
 import { createDefaultCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_AR } from "../../lib/localization/bundles/ar.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../../lib/localization/bundles/en.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../../lib/localization/bundles/ro.ts"
+import { CODEVALANCHE_LOCALE_BUNDLE_AR } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../helpers/localizedTexts.mts"
 import { onboardingBrowserCss } from "../components/onboardingBrowserFixture.mts"
 
 const COPY = {
@@ -32,7 +32,7 @@ before(async () => {
       import { refreshCodevalancheSession } from "../../lib/codevalanche/session/useCodevalancheSession"
       refreshCodevalancheSession().then(() => createRoot(document.querySelector("main")).render(<><button id="behind">Studio</button><CodevalancheOnboardingGate /></>))
     ` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
     plugins: [{ name: "router", setup(host) {
       host.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "router", namespace: "fixture" }))

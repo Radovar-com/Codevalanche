@@ -71,8 +71,8 @@ impl DeepseekProtocol {
                 AcpEvent::Response {
                     id, method, result, ..
                 } => settled.push(json!({"kind":"result","id":id,"method":method,"result":result})),
-                AcpEvent::ErrorResponse { id, method, .. } => {
-                    settled.push(json!({"kind":"error","id":id,"method":method,"code":"rpc_error"}))
+                AcpEvent::ErrorResponse { id, method, error, .. } => {
+                    settled.push(json!({"kind":"error","id":id,"method":method,"code":"rpc_error","error":error}))
                 }
                 AcpEvent::RequestFailed { id, method, error } => settled
                     .push(json!({"kind":"error","id":id,"method":method,"code":error.message})),

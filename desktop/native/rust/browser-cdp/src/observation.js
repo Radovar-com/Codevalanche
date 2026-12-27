@@ -9,7 +9,7 @@
   }).slice(0,40).map((el,index)=>{
     const id=el.id?`#${CSS.escape(el.id)}`:'',testId=el.getAttribute('data-testid'),ariaLabel=el.getAttribute('aria-label'),placeholder=el.getAttribute('placeholder');
     function cssPath(target){const parts=[];let current=target;while(current&&current!==document.body){const name=current.tagName.toLowerCase(),siblings=current.parentElement?[...current.parentElement.children].filter(e=>e.tagName===current.tagName):[current];parts.unshift(`${name}:nth-of-type(${siblings.indexOf(current)+1})`);current=current.parentElement;}return `body > ${parts.join(' > ')}`;}
-    return {index,tagName:el.tagName.toLowerCase(),role:el.getAttribute('role'),text:(el.innerText||el.textContent||ariaLabel||placeholder||'').replace(/\s+/g,' ').trim().slice(0,120),selector:testId?`[data-testid="${testId.replace(/"/g,'\\"')}"]`:id||cssPath(el),ariaLabel,placeholder};
+    return {index,tagName:el.tagName.toLowerCase(),role:el.getAttribute('role'),text:(el.innerText||el.textContent||ariaLabel||placeholder||'').replace(/\s+/g,' ').trim().slice(0,120),selector:testId?`[data-testid="${testId.replace(/["\\]/g,'\\$&')}"]`:id||cssPath(el),ariaLabel,placeholder};
   });
   return {url:location.href,title:document.title,visibleText:document.body.innerText,interactiveElements:controls};
 })()

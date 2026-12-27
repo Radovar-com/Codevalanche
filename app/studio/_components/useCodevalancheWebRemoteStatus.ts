@@ -18,8 +18,8 @@ export async function refreshCodevalancheWebRemote(): Promise<void> {
   try {
     const result = await requestCodevalancheWebRemote()
     if (generation !== store.generation) return
-    if (result.ok && result.state) publish({ state: result.state, busy: false, error: null })
-    else publish({ ...store.snapshot, error: result.error ?? "web_remote_unavailable" })
+    if (result.ok) publish({ state: result.state, busy: false, error: null })
+    else publish({ ...store.snapshot, error: result.error })
   } finally { store.reading = false }
 }
 export async function mutateCodevalancheWebRemote(command: WebRemoteOwnerCommand): Promise<WebRemoteOwnerResult> {
@@ -27,8 +27,8 @@ export async function mutateCodevalancheWebRemote(command: WebRemoteOwnerCommand
   ++store.generation
   publish({ ...store.snapshot, busy: true, error: null })
   const result = await requestCodevalancheWebRemote(command)
-  publish({ state: result.state ?? store.snapshot.state, busy: false, error: result.ok ? null : result.error ?? "web_remote_unavailable" })
-  if (!result.state) void refreshCodevalancheWebRemote()
+  publish({ state: result.ok ? result.state : store.snapshot.state, busy: false, error: result.ok ? null : result.error })
+  if (!result.ok) void refreshCodevalancheWebRemote()
   return result
 }
 /** Settings reads on open. The approval dialog joins only while the host is enabled. */

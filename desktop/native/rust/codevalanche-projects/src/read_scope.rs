@@ -121,10 +121,13 @@ pub(crate) fn child<T>(work: impl FnOnce() -> T) -> impl FnOnce() -> T {
     move || scoped(snapshot, work)
 }
 
+/// Where the routes of one project begin.
+pub(crate) const WORKSPACE_ROUTES: &str = "/api/codevalanche/workspaces/[workspaceId]/";
+
 pub fn serve<T>(method: &str, route: &str, gone: Arc<AtomicBool>, work: impl FnOnce() -> T) -> T {
     let read = matches!(method, "GET" | "HEAD")
         && matches!(
-            route.strip_prefix("/api/codevalanche/workspaces/[workspaceId]/"),
+            route.strip_prefix(WORKSPACE_ROUTES),
             Some("files" | "files/status" | "studio-files" | "compare" | "git" | "search-replace")
         );
     scoped(read.then(|| Read::new(gone)), work)

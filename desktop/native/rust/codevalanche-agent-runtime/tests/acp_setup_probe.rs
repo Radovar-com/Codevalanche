@@ -95,3 +95,37 @@ fn launches_the_probe_cannot_run_are_refused_with_nodes_codes() {
     let source = BTreeMap::new();
     assert_eq!(probe(&launch, &Input { home: temp.path(), source: &source, check_session: true, authentication: None, cancelled: &cancelled, open_authentication_url: None }).unwrap_err(), "acp_authentication_cancelled");
 }
+
+/// 26 Dec 2026: the picker had no reasoning levels for the connected agents.
+/// An agent names only those of the model in use, so the check asks for each.
+#[test]
+fn the_levels_of_every_model_are_read_from_the_agent_without_a_prompt() {
+    let agent = json!([["fast", ["high", "low"]], ["plain", []], ["deep", ["xhigh", "high", "low"]]]).to_string();
+    let seen = run(json!({"FN3_ACP_LEVELS": agent}), json!({}), true, None);
+    let record = seen.result.clone().unwrap();
+    let named = |ids: &[&str]| ids.iter().map(|id| json!({"value":id,"name":format!("{id} by the agent")})).collect::<Vec<_>>();
+    assert_eq!(record["thoughtLevels"], json!({
+        "fast": {"current": "high", "options": named(&["high", "low"])},
+        "deep": {"current": "xhigh", "options": named(&["xhigh", "high", "low"])},
+    }));
+    assert!(!methods(&seen).contains(&"session/prompt".to_owned()));
+    // The session ends as it opened: its own model, then its own level.
+    let set: Vec<_> = seen.frames.iter().filter(|f| f["method"] == "session/set_config_option").map(|f| f["params"]["value"].clone()).collect();
+    assert_eq!(set, ["plain", "deep", "fast", "high"]);
+    let agent = json!([["plain", []], ["deep", ["high", "low"]]]).to_string();
+    let unknown = run(json!({"FN3_ACP_LEVELS": agent}), json!({}), true, None);
+    assert_eq!(methods(&unknown), ["initialize", "session/new"], "an unknown agent without levels is left alone");
+}
+
+/// An agent that takes too long over one model is not asked about the rest, and
+/// its session still goes back to the model it opened with: some agents keep the
+/// last model chosen as their own default.
+#[test]
+fn a_model_that_does_not_answer_ends_the_round_and_the_first_model_returns() {
+    let agent = json!([["fast", ["high", "low"]], ["stuck", []], ["deep", ["high", "low"]]]).to_string();
+    let seen = run(json!({"FN3_ACP_LEVELS": agent, "FN3_ACP_LEVELS_SILENT": "stuck"}), json!({}), true, None);
+    let levels = seen.result.clone().unwrap()["thoughtLevels"].clone();
+    assert_eq!(levels.as_object().unwrap().keys().collect::<Vec<_>>(), ["fast"]);
+    let set: Vec<_> = seen.frames.iter().filter(|f| f["method"] == "session/set_config_option").map(|f| f["params"]["value"].clone()).collect();
+    assert_eq!(set, ["stuck", "fast", "high"]);
+}

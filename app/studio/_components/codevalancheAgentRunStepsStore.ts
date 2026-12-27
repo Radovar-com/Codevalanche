@@ -178,7 +178,7 @@ export function loadCodevalancheAgentRunSteps(
   if (!options.force) {
     if (entry.fold && (!options.runOver || entry.fold.settled)) return Promise.resolve()
     // A read taken while the run was going does not describe how it ended.
-    if (entry.fetched && (!options.runOver || entry.fetched.settled)) return Promise.resolve()
+    if (entry.loadState !== "error" && entry.fetched && (!options.runOver || entry.fetched.settled)) return Promise.resolve()
   }
   if (entry.inFlight) return entry.inFlight
   if (!entry.fetched) {
@@ -197,12 +197,16 @@ export function loadCodevalancheAgentRunSteps(
         // A read made before a streamed delta or Stop must not rewind the live row.
         entry.preferFetched = entry.fold?.version === foldVersionAtRead && (!entry.fold?.settled || result.snapshot.settled)
         entry.loadState = "loaded"
+      } else if (result.partial && !entry.fold && !entry.fetched) {
+        entry.fetched = result.partial
+        entry.viewKey = ""
+        entry.loadState = "error"
       } else {
-        entry.loadState = entry.fetched ? "loaded" : "error"
+        entry.loadState = entry.fetched && entry.loadState !== "error" ? "loaded" : "error"
       }
     })
     .catch(() => {
-      entry.loadState = entry.fetched ? "loaded" : "error"
+      entry.loadState = entry.fetched && entry.loadState !== "error" ? "loaded" : "error"
     })
     .finally(() => {
       entry.inFlight = null

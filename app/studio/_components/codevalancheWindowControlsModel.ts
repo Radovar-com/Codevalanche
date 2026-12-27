@@ -1,3 +1,5 @@
+import { invokeCaptionAction } from "../../../lib/generated/contracts/desktop-host/index.ts"
+
 /**
  * The variant-B titlebar decision, as a pure function of the injected bridge
  * surface — kept out of the .tsx so the node test suite can import it without
@@ -10,7 +12,7 @@ export type CodevalancheWindowControlsButton = {
     | "studio.core.windowMinimize"
     | "studio.core.windowToggleMaximize"
     | "studio.core.windowClose"
-  invoke: () => Promise<unknown>
+  invoke: () => ReturnType<typeof invokeCaptionAction>
 }
 
 export type CodevalancheWindowControlsModel = {
@@ -60,18 +62,19 @@ export function resolveCodevalancheWindowControlsModel(
   ) {
     return null
   }
+  const handlers = { minimize: bridge.minimize, toggleMaximize: bridge.toggleMaximize, close: bridge.close }
   return {
     stripHeight: bridge.stripHeight,
     dragRegionAttribute: bridge.dragRegionAttribute,
     buttons: bridge.rendererDrawsControls
       ? [
-        { id: "minimize", labelKey: "studio.core.windowMinimize", invoke: bridge.minimize },
+        { id: "minimize", labelKey: "studio.core.windowMinimize", invoke: () => invokeCaptionAction("minimize", handlers) },
         {
           id: "toggleMaximize",
           labelKey: "studio.core.windowToggleMaximize",
-          invoke: bridge.toggleMaximize,
+          invoke: () => invokeCaptionAction("toggleMaximize", handlers),
         },
-        { id: "close", labelKey: "studio.core.windowClose", invoke: bridge.close },
+        { id: "close", labelKey: "studio.core.windowClose", invoke: () => invokeCaptionAction("close", handlers) },
       ]
       : [],
   }

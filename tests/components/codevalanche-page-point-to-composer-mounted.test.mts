@@ -114,7 +114,7 @@ test("a comment being written stays about its version, says when its place is go
   let created: any = null
   await page.route(`${origin}/api/codevalanche/workspaces/ws1/artifacts**`, route => {
     if (route.request().method() === "POST") created = route.request().postDataJSON().request
-    return route.fulfill({ json: { ok: true, threads: created ? [{ id: created.threadId, pageId: PAGE, tag: created.tag, anchor: created.anchor, status: "open", resolvedBy: null, sent: null,
+    return route.fulfill({ json: { ok: true, pageId: PAGE, threads: created ? [{ id: created.threadId, pageId: PAGE, tag: created.tag, anchor: created.anchor, status: "open", resolvedBy: null, sent: null,
       comments: [{ id: created.commentId, author: "person", text: created.text, at: "2026-12-23T10:00:00.000Z" }] }] : [] } })
   })
   await page.evaluate("window.show()")

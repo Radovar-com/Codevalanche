@@ -1,7 +1,7 @@
 import "../_helpers/codevalancheTestSandboxIsolate.mts"
 import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
 // Keep the hook, controller, card, Stop reader and wire client in the bundle.
@@ -23,7 +23,8 @@ const bundle = () => buildCodevalancheChromiumBundle({
     const details = { provider: "codex", modelId, authRoute: "codex_chatgpt_subscription" }
     const output = { codevalancheSubscriptionQuota: { format: "codevalanche-agent-subscription-quota/v1", details } }
     const state = { runId, workspace, status: "running", cancelRequested: false, pendingApprovalIds: [],
-      toolCalls: [{ toolCallId: "tool", status: "resolved", output }] }
+      toolCalls: [{ toolCallId: "tool", status: "resolved", output }], permissionSnapshot: [], effectivePermissions: [],
+      planProposals: [], evidence: [], claimWaivers: [], externalDiffDecisions: [], degradedEvents: [] }
     const pause = { attempted: true, paused: true, error: null }
     const options = [{ id: "claude:claude-sonnet-5", label: "Alternative", providerStatus: "ready",
       modelChoice: { driverId: "anthropic-cli", connectionId: "fixture", modelId: "claude-sonnet-5", harnessId: "claude-code" },

@@ -1,3 +1,4 @@
+import { localizedFiles, localizedSource } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
@@ -104,14 +105,9 @@ test("#99: no level copy is left to explain an agent's rights or name a harness,
   // the level for": with the levels gone, their words are gone too, from the
   // key registries and from all 17 Settings bundles.
   const LEVEL_KEY = /"settings\.setup\.(?:step|check)\.permissions\./u
-  const settingsKeys = "lib/localization/settingsLocaleKeys"
-  const fragments = readdirSync(path.join(ROOT, settingsKeys)).map((file) => `${settingsKeys}/${file}`)
-  for (const file of ["lib/localization/codevalancheSettingsLocaleKeys.ts", "lib/localization/codevalancheSettingsSetupLocaleKeys.ts", ...fragments]) {
-    assert.doesNotMatch(readFileSync(path.join(ROOT, file), "utf8"), LEVEL_KEY, file)
-  }
-  const bundles = readdirSync(path.join(ROOT, "lib/localization/bundles")).filter((name) => name.endsWith("Settings.ts"))
-  assert.equal(bundles.length, 18)
+  const bundles = localizedFiles("Settings")
+  assert.ok(bundles.length >= 18)
   for (const name of bundles) {
-    assert.doesNotMatch(readFileSync(path.join(ROOT, "lib/localization/bundles", name), "utf8"), LEVEL_KEY, name)
+    assert.doesNotMatch(localizedSource(name), LEVEL_KEY, name)
   }
 })

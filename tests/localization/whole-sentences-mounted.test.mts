@@ -97,7 +97,7 @@ type Row = {
 
 async function readEveryLanguage(t: { after: (fn: () => Promise<void>) => void }): Promise<Row[]> {
   const bundle = await build({
-    stdin: { contents: entry, resolveDir: repo, loader: "tsx" }, bundle: true, write: false, format: "iife", jsx: "automatic", logLevel: "error",
+    stdin: { contents: entry, resolveDir: repo, loader: "tsx" }, bundle: true, charset: "utf8", write: false, format: "iife", jsx: "automatic", logLevel: "error",
     banner: { js: 'globalThis.process ??= { env: { NODE_ENV: "production" } };' },
     define: { "process.env.NODE_ENV": '"production"' },
     plugins: [{
@@ -144,9 +144,11 @@ test("each sentence reaches the screen whole in every interface language", async
     for (const row of rows) assert.ok(row.loading.includes(row.expected.loading), `${row.locale}: ${row.loading}`)
   })
   await t.test("a stopped dictation ends in one full stop", () => {
+    // Each script has its own full stop; Thai writes none.
     for (const row of rows) for (const text of row.stopped) {
-      assert.match(text, /[.。।]$/u, `${row.locale}: ${text}`)
-      assert.doesNotMatch(text, /[.。।]\s*[.。।]$/u, `${row.locale}: ${text}`)
+      if (row.locale === "th") assert.doesNotMatch(text, /[.。]$/u, `${row.locale}: ${text}`)
+      else assert.match(text, /[.。।።။។۔]$/u, `${row.locale}: ${text}`)
+      assert.doesNotMatch(text, /[.。।።။។۔]\s*[.。।።။។۔]$/u, `${row.locale}: ${text}`)
     }
   })
   await t.test("the replacement heading shows quotation marks, not their HTML names", () => {

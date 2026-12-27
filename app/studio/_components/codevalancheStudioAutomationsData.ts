@@ -1,3 +1,9 @@
+import { automationInputs, type AutomationBody } from "../../../lib/generated/contracts/workspace-routes/automation-reads.ts"
+import {
+  readAutomationCancelled, readAutomationDeleted, readAutomationRetried, readAutomationSaved, readAutomationStarted, readAutomationWrite,
+  readAutomationHealth, readAutomationHistory, readAutomationList, readAutomationOwnership,
+} from "../../../lib/desktop/readAutomationReplies.ts"
+import { AUTOMATION_OWNERSHIP_PROJECTS } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import type {
   CodevalancheDesktopAutomation,
   CodevalancheDesktopAutomationCooldownPolicy,
@@ -124,38 +130,34 @@ export type CodevalancheStudioAutomationDraftPayload = {
 // they moved onto `automationRequest`.
 const CODEVALANCHE_STUDIO_AUTOMATION_UNREACHABLE = "automation_request_unreachable"
 
-type CodevalancheStudioAutomationAnswer<T> = T & { ok: boolean; error?: string }
-
 /**
- * Every automations request: the server's JSON answer with `ok` as a boolean,
- * `invalid_response_<status>` when it answered without JSON, and otherwise
- * `ok: false` with no code for a read (the screen says it could not load; no
- * invented code) or the unreachable code for a write. It never throws.
+ * Every automations write: the server's receipt once its shape and target are
+ * the asked ones, the server's own refusal code, `invalid_response_<status>`
+ * when it answered without JSON, or the unreachable code. It never throws.
  *
- * Reads keep studioRequest's 15 s limit. Writes (save, run, stop, retry,
- * delete) wait for the server: a write that timed out on screen may still
- * have happened, and "failed" would then be a false sentence.
+ * A write (save, run, stop, retry, delete) waits for the server: one that
+ * timed out on screen may still have happened, and "failed" would then be a
+ * false sentence. Reads keep studioRequest's 15 s limit.
  */
-async function automationRequest<T>(
+async function automationRequest<T extends { ok: true }>(
   url: string,
   init: StudioRequestInit,
-): Promise<CodevalancheStudioAutomationAnswer<T>> {
-  const isWrite = init.timeoutMs === null
-  const result = await studioRequest<(T & { ok?: unknown; error?: string }) | null>(url, init)
-  const payload = result.body as (T & { ok?: unknown; error?: string }) | null | undefined
-  if (payload && typeof payload === "object") {
-    return { ...payload, ok: payload.ok === true } as CodevalancheStudioAutomationAnswer<T>
+  decode: (body: unknown) => T | undefined,
+) {
+  const result = await studioRequest(url, init)
+  if (!result.ok && result.failure !== "http" && result.failure !== "invalid_json") {
+    return { ok: false as const, error: CODEVALANCHE_STUDIO_AUTOMATION_UNREACHABLE }
   }
-  if (result.ok || result.failure === "http" || result.failure === "invalid_json") {
-    return { ok: false, error: `invalid_response_${result.status}` } as CodevalancheStudioAutomationAnswer<T>
-  }
-  return (isWrite ? { ok: false, error: CODEVALANCHE_STUDIO_AUTOMATION_UNREACHABLE } : { ok: false }) as CodevalancheStudioAutomationAnswer<T>
+  return readAutomationWrite(result, decode)
 }
 
-const automationWrite = (method: string, json?: unknown): StudioRequestInit => ({
-  method,
-  ...(json === undefined ? {} : { json }),
-  timeoutMs: null,
+/** A write waits for the engine's own answer: giving up early would not undo it. */
+const waitForAnswer = { timeoutMs: null } as const
+
+const automationWrite = <K extends keyof AutomationBody>(operation: K, json: AutomationBody[K]): StudioRequestInit => ({
+  method: automationInputs[operation].method,
+  json,
+  ...waitForAnswer,
 })
 
 /**
@@ -165,20 +167,24 @@ const automationWrite = (method: string, json?: unknown): StudioRequestInit => (
  * desktop resolves the folder alone, as before.
  */
 type CodevalancheStudioAutomationProject = { workspaceId?: string | null }
-const projectBody = (input: CodevalancheStudioAutomationProject) =>
-  input.workspaceId?.trim() ? { workspaceId: input.workspaceId.trim() } : {}
-const projectQuery = (input: CodevalancheStudioAutomationProject) =>
-  input.workspaceId?.trim() ? `&workspaceId=${encodeURIComponent(input.workspaceId.trim())}` : ""
+const projectBody = (input: CodevalancheStudioAutomationProject, keys: typeof automationInputs.Edit.keys) => ({
+  ...(input.workspaceId?.trim() ? { [keys.PROJECT]: input.workspaceId.trim() } : {}),
+})
+const projectQuery = (input: CodevalancheStudioAutomationProject & { workspaceRoot: string }, keys: typeof automationInputs.List.keys) =>
+  `${keys.ROOT}=${encodeURIComponent(input.workspaceRoot)}` +
+  (input.workspaceId?.trim() ? `&${keys.PROJECT}=${encodeURIComponent(input.workspaceId.trim())}` : "")
+
+const automationUrl = (path: string, query: string | URLSearchParams) => path + "?" + query.toString()
 
 export async function fetchCodevalancheStudioAutomations(input: CodevalancheStudioAutomationProject & {
   workspaceRoot: string
   signal?: AbortSignal
 }): Promise<CodevalancheStudioAutomationsList> {
-  const payload = await automationRequest<CodevalancheStudioAutomationsList>(
-    `${codevalancheRoutePath("/api/codevalanche-desktop/automations")}?workspaceRoot=${encodeURIComponent(input.workspaceRoot)}${projectQuery(input)}`,
-    { method: "GET", ...(input.signal ? { signal: input.signal } : {}) },
+  const result = await studioRequest(
+    automationUrl(codevalancheRoutePath(automationInputs.List.path), projectQuery(input, automationInputs.List.keys)),
+    { method: automationInputs.List.method, ...(input.signal ? { signal: input.signal } : {}) },
   )
-  return { ...payload, items: Array.isArray(payload.items) ? payload.items : [] }
+  return readAutomationList(result)
 }
 
 /** Both automation surfaces read on native changes and park their fallback while hidden. */
@@ -272,22 +278,16 @@ export async function fetchCodevalancheStudioAutomationRuns(input: CodevalancheS
   /** Scheduled occurrences the native authority skipped or deferred (H-L6-04); never runs. */
   occurrences: CodevalancheDesktopAutomationOccurrenceEntry[]
 }> {
-  const params = new URLSearchParams({ workspaceRoot: input.workspaceRoot })
-  if (input.workspaceId?.trim()) params.set("workspaceId", input.workspaceId.trim())
-  if (input.automationId) params.set("automationId", input.automationId)
-  if (input.limit) params.set("limit", String(input.limit))
-  const payload = await automationRequest<{
-    runs: CodevalancheDesktopAutomationRun[]
-    occurrences?: CodevalancheDesktopAutomationOccurrenceEntry[]
-  }>(`${codevalancheRoutePath("/api/codevalanche-desktop/automations/runs")}?${params.toString()}`, {
-    method: "GET",
+  const { keys } = automationInputs.Runs
+  const params = new URLSearchParams({ [keys.ROOT]: input.workspaceRoot })
+  if (input.workspaceId?.trim()) params.set(keys.PROJECT, input.workspaceId.trim())
+  if (input.automationId) params.set(keys.FILTER, input.automationId)
+  if (input.limit) params.set(keys.LIMIT, String(input.limit))
+  const result = await studioRequest(automationUrl(codevalancheRoutePath(automationInputs.Runs.path), params), {
+    method: automationInputs.Runs.method,
     ...(input.signal ? { signal: input.signal } : {}),
   })
-  return {
-    ...payload,
-    runs: Array.isArray(payload.runs) ? payload.runs : [],
-    occurrences: Array.isArray(payload.occurrences) ? payload.occurrences : [],
-  }
+  return readAutomationHistory(result, input)
 }
 
 /** One row group of an automation's history: a retry chain, or one occurrence the authority did not start. */
@@ -340,11 +340,8 @@ export function describeCodevalancheStudioAutomationOccurrenceNote(
     : studioT("studio.remaining.automation.occurrence.skipped", { time, reason })
 }
 
-/** The most projects `automations/runs?view=ownership` reads in one request (routes.rs). */
-const CODEVALANCHE_STUDIO_AUTOMATION_OWNERSHIP_PROJECTS = 64
-
 /**
- * The run ledgers of several projects in one request per 64, trimmed to ownership.
+ * The run ledgers of several projects in bounded requests, trimmed to ownership.
  *
  * Each project is named by its id beside its folder and answered by its id
  * (ui-1141): several projects may share one folder, each with its own ledger.
@@ -367,34 +364,21 @@ export async function fetchCodevalancheStudioAutomationRunOwnership(input: {
   )
   if (input.workspaces.length === 0) return answers
   try {
-    const params = new URLSearchParams({ view: "ownership" })
+    const { keys, ownership } = automationInputs.Runs
+    const params = new URLSearchParams({ [keys.VIEW]: ownership })
     // The route refuses a longer list whole, so the rest is asked for beside it.
-    const rest = input.workspaces.slice(CODEVALANCHE_STUDIO_AUTOMATION_OWNERSHIP_PROJECTS)
+    const rest = input.workspaces.slice(AUTOMATION_OWNERSHIP_PROJECTS)
     if (rest.length > 0) for (const [id, rows] of await fetchCodevalancheStudioAutomationRunOwnership({ ...input, workspaces: rest })) answers.set(id, rows)
-    for (const workspace of input.workspaces.slice(0, CODEVALANCHE_STUDIO_AUTOMATION_OWNERSHIP_PROJECTS)) {
-      params.append("workspaceRoot", workspace.rootDir)
-      params.append("workspaceId", workspace.id)
+    for (const workspace of input.workspaces.slice(0, AUTOMATION_OWNERSHIP_PROJECTS)) {
+      params.append(keys.ROOT, workspace.rootDir)
+      params.append(keys.PROJECT, workspace.id)
     }
-    const payload = await automationRequest<{
-      workspaces?: { workspaceId?: unknown; ok?: unknown; runs?: unknown }[]
-    }>(`${codevalancheRoutePath("/api/codevalanche-desktop/automations/runs")}?${params.toString()}`, {
-      method: "GET",
+    const result = await studioRequest(automationUrl(codevalancheRoutePath(automationInputs.Runs.path), params), {
+      method: automationInputs.Runs.method,
       ...(input.signal ? { signal: input.signal } : {}),
     })
-    if (!payload.ok || !Array.isArray(payload.workspaces)) return answers
-    for (const entry of payload.workspaces) {
-      if (!entry || typeof entry.workspaceId !== "string" || !answers.has(entry.workspaceId)) continue
-      if (entry.ok !== true || !Array.isArray(entry.runs)) continue
-      answers.set(entry.workspaceId, entry.runs.flatMap((run): CodevalancheStudioAutomationRunOwnershipRow[] => {
-        if (!run || typeof run !== "object") return []
-        const row = run as Record<string, unknown>
-        if (typeof row.automationId !== "string") return []
-        return [{
-          automationId: row.automationId,
-          ...(typeof row.conversationId === "string" ? { conversationId: row.conversationId } : {}),
-          ...(row.kind === "agent" || row.kind === "thread_retention" ? { kind: row.kind } : {}),
-        }]
-      }))
+    for (const [id, rows] of readAutomationOwnership(result, input.workspaces.slice(0, AUTOMATION_OWNERSHIP_PROJECTS))) {
+      answers.set(id, rows)
     }
     return answers
   } catch {
@@ -406,7 +390,11 @@ export async function fetchCodevalancheStudioAutomationRunOwnership(input: {
 export async function createCodevalancheStudioAutomation(
   payload: CodevalancheStudioAutomationDraftPayload,
 ): Promise<{ ok: boolean; error?: string; automation?: CodevalancheDesktopAutomation }> {
-  return automationRequest(codevalancheRoutePath("/api/codevalanche-desktop/automations"), automationWrite("POST", payload))
+  return automationRequest(
+    codevalancheRoutePath(automationInputs.Create.path),
+    automationWrite("Create", payload),
+    body => readAutomationSaved(body, { enabled: payload.enabled ?? true }),
+  )
 }
 
 export async function updateCodevalancheStudioAutomation(input: CodevalancheStudioAutomationProject & {
@@ -414,9 +402,11 @@ export async function updateCodevalancheStudioAutomation(input: CodevalancheStud
   automationId: string
   patch: Partial<Omit<CodevalancheStudioAutomationDraftPayload, "workspaceRoot" | "workspaceId">>
 }): Promise<{ ok: boolean; error?: string; automation?: CodevalancheDesktopAutomation }> {
+  const { keys } = automationInputs.Edit
   return automationRequest(
-    codevalancheRoutePath("/api/codevalanche-desktop/automations/:param", input.automationId),
-    automationWrite("PATCH", { workspaceRoot: input.workspaceRoot, ...projectBody(input), ...input.patch }),
+    codevalancheRoutePath(automationInputs.Edit.path, input.automationId),
+    automationWrite("Edit", { [keys.ROOT]: input.workspaceRoot, ...projectBody(input, keys), ...input.patch }),
+    body => readAutomationSaved(body, { id: input.automationId, enabled: input.patch.enabled }),
   )
 }
 
@@ -522,8 +512,9 @@ export async function deleteCodevalancheStudioAutomation(input: CodevalancheStud
   automationId: string
 }): Promise<{ ok: boolean; error?: string }> {
   return automationRequest(
-    `${codevalancheRoutePath("/api/codevalanche-desktop/automations/:param", input.automationId)}?workspaceRoot=${encodeURIComponent(input.workspaceRoot)}${projectQuery(input)}`,
-    automationWrite("DELETE"),
+    automationUrl(codevalancheRoutePath(automationInputs.Delete.path, input.automationId), projectQuery(input, automationInputs.Delete.keys)),
+    { method: automationInputs.Delete.method, ...waitForAnswer },
+    readAutomationDeleted,
   )
 }
 
@@ -532,9 +523,11 @@ export async function runCodevalancheStudioAutomationNow(input: CodevalancheStud
   automationId: string
   changeDecision?: { id: string; allow: boolean }
 }): Promise<{ ok: boolean; error?: string; runId?: string; conversationId?: string }> {
+  const { keys } = automationInputs.Run
   return automationRequest(
-    codevalancheRoutePath("/api/codevalanche-desktop/automations/:param/run", input.automationId),
-    automationWrite("POST", { workspaceRoot: input.workspaceRoot, ...projectBody(input), changeDecision: input.changeDecision }),
+    codevalancheRoutePath(automationInputs.Run.path, input.automationId),
+    automationWrite("Run", { [keys.ROOT]: input.workspaceRoot, ...projectBody(input, keys), [keys.DECISION]: input.changeDecision }),
+    body => readAutomationStarted(body, input.changeDecision),
   )
 }
 
@@ -543,9 +536,11 @@ export async function cancelCodevalancheStudioAutomationRun(input: CodevalancheS
   automationId: string
   runId: string
 }): Promise<{ ok: boolean; error?: string; runId?: string }> {
+  const { keys } = automationInputs.Cancel
   return automationRequest(
-    codevalancheRoutePath("/api/codevalanche-desktop/automations/:param/cancel", input.automationId),
-    automationWrite("POST", { workspaceRoot: input.workspaceRoot, ...projectBody(input), runId: input.runId }),
+    codevalancheRoutePath(automationInputs.Cancel.path, input.automationId),
+    automationWrite("Cancel", { [keys.ROOT]: input.workspaceRoot, ...projectBody(input, keys), [keys.RUN]: input.runId }),
+    body => readAutomationCancelled(body, input.runId),
   )
 }
 
@@ -555,14 +550,16 @@ export async function retryCodevalancheStudioAutomationRun(input: CodevalancheSt
   runId: string
   useLatestDefinition?: boolean
 }): Promise<{ ok: boolean; error?: string; runId?: string; attempt?: number }> {
+  const { keys } = automationInputs.Retry
   return automationRequest(
-    codevalancheRoutePath("/api/codevalanche-desktop/automations/:param/retry", input.automationId),
-    automationWrite("POST", {
-      workspaceRoot: input.workspaceRoot,
-      ...projectBody(input),
-      runId: input.runId,
-      useLatestDefinition: input.useLatestDefinition === true,
+    codevalancheRoutePath(automationInputs.Retry.path, input.automationId),
+    automationWrite("Retry", {
+      [keys.ROOT]: input.workspaceRoot,
+      ...projectBody(input, keys),
+      [keys.RUN]: input.runId,
+      [keys.LATEST]: input.useLatestDefinition === true,
     }),
+    body => readAutomationRetried(body, input.runId),
   )
 }
 
@@ -572,11 +569,11 @@ export async function fetchCodevalancheStudioAutomationSchedulerHealth(input: {
   ok: boolean
   health: CodevalancheStudioAutomationSchedulerHealth | null
 }> {
-  const payload = await automationRequest<{ health: CodevalancheStudioAutomationSchedulerHealth }>(codevalancheRoutePath("/api/codevalanche-desktop/automations/tick"), {
-    method: "GET",
+  const result = await studioRequest(codevalancheRoutePath(automationInputs.Health.path), {
+    method: automationInputs.Health.method,
     ...(input.signal ? { signal: input.signal } : {}),
   })
-  return { ok: payload.ok, health: payload.ok ? payload.health : null }
+  return readAutomationHealth(result)
 }
 
 // Centralized trust copy for automations (English v1; the single seam a

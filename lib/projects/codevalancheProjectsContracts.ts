@@ -4,7 +4,7 @@ import type { CodevalancheAgentRunStartedPayload } from "../agent/codevalancheAg
 import type { CodevalancheAgentExternalAgentRunInput } from "../agent/codevalancheAgentExternalAgentRun.ts"
 import type { CodevalancheNativePermission } from "../ai/codevalancheNativePermission.ts"
 import type { CodevalancheAgentDefaultChoice } from "../ai/codevalancheProviderContracts.ts"
-export type { NativeCapabilitySnapshot } from "../agent/codevalancheProjectsNativeCapabilities.ts"
+export type { NativeCapabilityMatrixRow } from "../agent/codevalancheProjectsNativeCapabilities.ts"
 
 export type ProjectScope = Readonly<{ tenantId: string; principalId: string; projectId: string }>
 type ProjectFence = Readonly<{

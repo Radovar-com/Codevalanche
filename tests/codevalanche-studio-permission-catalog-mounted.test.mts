@@ -8,6 +8,7 @@ import {chromium, type Page} from '@playwright/test'
 import {createAgentChatSubmitFixture, type AgentChatSubmitAdmissionPorts} from './_helpers/agentChatSubmitFixture.mts'
 import {registerRepositoryImportResolution} from './_helpers/sessionTestHelpers.mts'
 import {DRAFT_WORKSPACE_CONVERSATION_ID} from '../lib/codevalanche/workspace/workspaceConversationTypes.ts'
+import { addGeneratedContractModules } from "./_helpers/generatedContractModules.mts"
 import { ROUTE_CATALOG_SPECIFIERS, routeCatalogCommonJs } from "./helpers/routeCatalogModule.mts"
 declare global {
  var probe: {
@@ -52,6 +53,7 @@ const modules={react:await runtime('react','react.development.js'),'react-dom':a
 for (const id of ROUTE_CATALOG_SPECIFIERS) (modules as Record<string, string>)[id] ??= routeCatalogCommonJs()
 // The permission model asks through the shared route helper (integration 4c6875f054).
 for (const id of ['../../../lib/client-runtime/codevalancheRouteRequest.ts','../../../../lib/client-runtime/codevalancheRouteRequest.ts']) (modules as Record<string, string>)[id] ??= compile(await read('lib/client-runtime/codevalancheRouteRequest.ts'))
+await addGeneratedContractModules(modules as Record<string, string>)
 const allowed={ok:true,harnessId:'codex',providerSupported:true,profiles:[{id:':workspace',description:null,allowed:true}]}
 async function mount(t:TestContext,{seed=false,admitted=true,strict=false}={}) {
  const browser=await chromium.launch({headless:true});t.after(()=>browser.close());const page=await browser.newPage();await page.clock.install();const pageErrors:string[]=[];page.on('pageerror',e=>pageErrors.push(e.message));t.after(()=>assert.deepEqual(pageErrors,[]))

@@ -5,7 +5,7 @@ import { translateCodevalancheStudio as studioT } from "@/lib/localization/codev
 
 import { useId, useRef, useState, type KeyboardEvent } from "react"
 import { useBrowserRemoteSurface } from "../../../lib/browser-remote/BrowserRemoteSurfaceContext.tsx"
-import { ErrorNotice, Ban, Check, ChevronDown, CircleHelp, Eye, FilePenLine, ListChecks, MousePointerClick, Shield, ShieldAlert, ShieldCheck, Sparkles, Warning } from "@/components/ui/icons"
+import { ErrorNotice, Ban, Check, ChevronDown, CircleHelp, Eye, FilePenLine, ListChecks, MousePointerClick, Shield, ShieldAlert, ShieldCheck, Sparkles, Warning, RefreshCw } from "@/components/ui/icons"
 
 import {
   DropdownMenu,
@@ -186,6 +186,7 @@ export function CodevalancheStudioNativePermissionPicker(input: {
             <DropdownMenuItem data-testid="codevalanche-native-permission-retry"
               onSelect={() => input.onRetry?.()}
               className="min-h-10 px-3 py-2 text-platform-label font-medium">
+              <RefreshCw className="size-[var(--cv-icon)]" />
               {studioT("studio.core.tryAgain")}
             </DropdownMenuItem>
           ) : null}

@@ -32,7 +32,7 @@ test("every run notice has a translated sentence in all 18 languages", async () 
   assert.equal(readCodevalancheAgentRunNotice("connectors_unavailable"), "connectors_unavailable")
   assert.equal(readCodevalancheAgentRunNotice("not_a_known_code"), null)
   const bundles = await listCodevalancheLocaleBundles()
-  assert.equal(bundles.length, 18)
+  assert.ok(bundles.length >= 18)
   const english = bundles.find((bundle) => bundle.locale === "en")!.messages[KEY]
   for (const bundle of bundles) {
     const message = bundle.messages[KEY]

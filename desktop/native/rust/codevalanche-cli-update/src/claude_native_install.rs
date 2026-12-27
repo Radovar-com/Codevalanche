@@ -1,21 +1,37 @@
-//! Claude Code's first install, through Anthropic's own PowerShell installer.
+//! Claude Code's first install, through Anthropic's own installer.
 //!
 //! The installer puts the program at the official native location
-//! (`~/.local/bin/claude.exe`); nothing here uses npm or Node. The host only installs where
-//! nothing is installed, and accepts the result only when that exact path holds a regular file
+//! (`~/.local/bin/claude.exe`, or the `~/.local/bin/claude` link off Windows); nothing here uses npm or Node. The host only installs where
+//! nothing is installed, and accepts the result only when that exact path holds a program
 //! that reports a version.
 
 use super::*;
 
-/// Anthropic's documented Windows installer command.
-const OFFICIAL_INSTALL_COMMAND: &str = "irm https://claude.ai/install.ps1 | iex";
+/// Anthropic's documented installer command for Windows.
+const WINDOWS_INSTALL_COMMAND: &str = "irm https://claude.ai/install.ps1 | iex";
 
-/// The program and arguments that run the official installer.
+/// Anthropic's documented installer for Linux and macOS (`install.sh`, run by bash). It is read
+/// whole before it runs, so a download that stops halfway runs nothing; `wget` is for the
+/// systems that come without `curl`.
+const UNIX_INSTALL_COMMAND: &str = "set -e\n\
+if command -v curl >/dev/null 2>&1; then script=$(curl -fsSL https://claude.ai/install.sh)\n\
+else script=$(wget -qO- https://claude.ai/install.sh); fi\n\
+printf '%s\\n' \"$script\" | bash";
+
+/// The program and arguments that run the official installer on this system.
 pub(super) fn official_installer_command() -> Result<(PathBuf, Vec<OsString>), String> {
+    let missing = || "cli_update_spawn_failed".to_string();
+    if !cfg!(windows) {
+        let bash = ["/bin/bash", "/usr/bin/bash", "/usr/local/bin/bash"]
+            .iter()
+            .find_map(|path| fs::canonicalize(path).ok())
+            .ok_or_else(missing)?;
+        return Ok((bash, vec!["-c".into(), UNIX_INSTALL_COMMAND.into()]));
+    }
     let root = std::env::var_os("SystemRoot")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
-        .ok_or_else(|| "cli_update_spawn_failed".to_string())?;
+        .ok_or_else(missing)?;
     let program = root
         .join("System32")
         .join("WindowsPowerShell")
@@ -27,7 +43,7 @@ pub(super) fn official_installer_command() -> Result<(PathBuf, Vec<OsString>), S
         "-ExecutionPolicy",
         "Bypass",
         "-Command",
-        OFFICIAL_INSTALL_COMMAND,
+        WINDOWS_INSTALL_COMMAND,
     ]
     .map(OsString::from)
     .to_vec();
@@ -42,6 +58,15 @@ pub(super) fn run_official_installer(
     let (program, args) = official_installer_command()?;
     let mut command = Command::new(&program);
     command.args(args);
+    run_installer(command, program, deadline, containment)
+}
+
+fn run_installer(
+    mut command: Command,
+    program: PathBuf,
+    deadline: Instant,
+    containment: &HostProcessContainment,
+) -> Result<(), String> {
     run_bounded_process(
         &mut command,
         deadline,
@@ -123,19 +148,103 @@ mod tests {
             .join(if cfg!(windows) { "claude.exe" } else { "claude" })
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_installer_is_anthropics_own_powershell_command_and_nothing_else() {
-        let (program, args) = official_installer_command().unwrap_or_else(|_| {
-            // Off Windows there is no SystemRoot; the command shape is what matters.
-            (PathBuf::new(), Vec::new())
-        });
-        if !args.is_empty() {
-            assert!(program.ends_with("powershell.exe"));
-            let text: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
-            assert_eq!(text.last().unwrap(), "irm https://claude.ai/install.ps1 | iex");
-            assert!(!text.join(" ").contains("npm") && !text.join(" ").contains("node"));
-        }
-        assert_eq!(OFFICIAL_INSTALL_COMMAND, "irm https://claude.ai/install.ps1 | iex");
+        let (program, args) = official_installer_command().unwrap();
+        assert!(program.ends_with("powershell.exe"));
+        assert_eq!(args.last().unwrap(), "irm https://claude.ai/install.ps1 | iex");
+    }
+
+    /// The real command, the real bash and the real process runner; only the download is a
+    /// stand-in, which leaves what Anthropic's installer leaves: a version and a link to it.
+    #[cfg(unix)]
+    #[test]
+    fn off_windows_the_installer_is_anthropics_own_script_and_its_link_is_accepted() {
+        use std::os::unix::fs::PermissionsExt;
+        let home = tempfile::tempdir().unwrap();
+        let target = official(home.path());
+        let tools = home.path().join("tools");
+        fs::create_dir_all(&tools).unwrap();
+        let downloader = |body: &str| {
+            fs::write(tools.join("curl"), body).unwrap();
+            fs::set_permissions(tools.join("curl"), fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        let containment = HostProcessContainment::assign_current().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let run = || {
+            let (program, args) = official_installer_command().unwrap();
+            let mut command = Command::new(&program);
+            command.args(args).env("HOME", home.path());
+            command.env("PATH", format!("{}:/usr/bin:/bin", tools.display()));
+            run_installer(command, program, deadline, &containment)
+        };
+        let install = |run: &dyn Fn() -> Result<(), String>| {
+            run_claude_native_install(&request(&target), home.path(), &mut || run(), &|program| {
+                read_version(program, deadline, &containment)
+            })
+        };
+
+        // A download that stops halfway runs nothing of what arrived.
+        downloader("#!/bin/sh\necho 'touch \"$HOME/half\"'\nexit 18\n");
+        assert_eq!(install(&run).unwrap_err(), "cli_update_command_failed");
+        assert!(!home.path().join("half").exists());
+
+        downloader(
+            r#"#!/bin/sh
+[ "$*" = "-fsSL https://claude.ai/install.sh" ] || exit 9
+cat <<'SCRIPT'
+set -e
+mkdir -p "$HOME/.local/share/claude/versions" "$HOME/.local/bin"
+printf '#!/bin/sh\necho "2.1.9 (Claude Code)"\n' > "$HOME/.local/share/claude/versions/2.1.9"
+chmod 755 "$HOME/.local/share/claude/versions/2.1.9"
+ln -s "$HOME/.local/share/claude/versions/2.1.9" "$HOME/.local/bin/claude"
+SCRIPT
+"#,
+        );
+        assert_eq!(install(&run).unwrap().after_version, "2.1.9");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_anything_but_an_installed_version_is_refused() {
+        let home = tempfile::tempdir().unwrap();
+        let target = official(home.path());
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::create_dir_all(home.path().join(".local/share/claude/versions")).unwrap();
+        fs::write(home.path().join("other"), b"x").unwrap();
+        let mut link = || {
+            std::os::unix::fs::symlink(home.path().join("other"), &target).unwrap();
+            Ok(())
+        };
+        assert_eq!(
+            run_claude_native_install(&request(&target), home.path(), &mut link, &|_| panic!("not run"))
+                .unwrap_err(),
+            "cli_update_executable_untrusted"
+        );
+    }
+
+    /// An installer that does not end takes what it started with it: the pipe that its own
+    /// background process holds open closes at once.
+    #[cfg(unix)]
+    #[test]
+    fn an_installer_out_of_time_leaves_no_process_behind() {
+        let home = tempfile::tempdir().unwrap();
+        let pipe = home.path().join("held");
+        assert!(Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+        let (sender, closed) = std::sync::mpsc::channel();
+        let held = pipe.clone();
+        thread::spawn(move || sender.send(fs::read(held).unwrap()));
+        let (program, _) = official_installer_command().unwrap();
+        let mut command = Command::new(&program);
+        command.args(["-c", "(exec 3>\"$0\"; sleep 60) & wait"]).arg(&pipe);
+        let containment = HostProcessContainment::assign_current().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(1);
+        assert_eq!(
+            run_installer(command, program, deadline, &containment).unwrap_err(),
+            "cli_update_command_timeout"
+        );
+        assert!(closed.recv_timeout(Duration::from_secs(20)).unwrap().is_empty());
     }
 
     #[test]

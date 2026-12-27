@@ -84,12 +84,13 @@ test("missing Electron bridge falls back to real web login and account creation"
   // Exercise the dialog's own dispatch with the generated route resolver.
   // A URL in a comment or an unused table must not satisfy this contract.
   const tree = ts.createSourceFile("LoginModal.tsx", modal, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const required = ["WEB_AUTH_ROUTES", "bridge", "nativeConfigured", "startAccountAuth"];
+  const required = ["webAuthRoute", "bridge", "nativeConfigured", "startAccountAuth"];
   const declarations: string[] = [];
   function collect(node: ts.Node) {
     if (ts.isVariableDeclaration(node) && required.includes(node.name.getText(tree))) {
       declarations.push("const " + node.getText(tree));
     }
+    if (ts.isFunctionDeclaration(node) && required.includes(node.name?.text ?? "")) declarations.push(node.getText(tree));
     ts.forEachChild(node, collect);
   }
   collect(tree);

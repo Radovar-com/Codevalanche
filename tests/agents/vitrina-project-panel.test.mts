@@ -24,7 +24,7 @@ test("the Memory settings open what the next agent receives, for this project", 
     import {CodevalancheStudioProjectsMemory as Memory} from '@/app/studio/_components/CodevalancheStudioProjectsMemory';
     window.__urls=[];const nobody=()=>{};
     window.fetch=async url=>{url=String(url);window.__urls.push(url);
-      if(url.includes('view=memory'))return Response.json({ok:true,view:{instructions:{text:'Write simply',revision:1,maxChars:8000},index:null,topics:[],limits:{fileBytes:262144,entries:200},location:undefined,cliContext:undefined}});
+      if(url.includes('view=memory'))return Response.json({ok:true,view:{instructions:{text:'Write simply',revision:1,maxChars:12000},index:null,topics:[],limits:{fileBytes:262144,entries:200},location:undefined,cliContext:undefined}});
       return Response.json({ok:true,view:{text:'Rule: write simply',bytes:18,parts:[],earlier:[]}})};
     createRoot(document.getElementById('root')).render(<Memory workspaceId="w1" conversationId="c1" enabled onAuthorizationFailure={nobody}/>);window.__ready=true;` }), { viewport: { width: 800, height: 900 } })
   page.setDefaultTimeout(8_000)

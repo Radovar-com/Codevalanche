@@ -16,6 +16,7 @@ pub mod distribution;
 pub mod flow;
 mod install_dirs;
 pub mod kimi_login;
+pub mod live_models;
 pub mod package_install;
 pub mod probe;
 pub mod user_antigravity;

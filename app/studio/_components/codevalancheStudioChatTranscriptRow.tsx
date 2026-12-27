@@ -247,9 +247,9 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
         isReadableCodevalancheDesktopAssistantConversationEntry(entry.body),
       relatedRunId: relatedRun.workspaceRun?.id || null,
       latestReviewRunId: input.latestReviewRunId,
-      entryChangedPaths: entry.changedPaths,
-      entryChangedFiles: entry.changedFiles,
-      entryChangedFileDiffs: entry.changedFileDiffs,
+      entryChangedPaths: entry.changedPaths ?? [],
+      entryChangedFiles: entry.changedFiles ?? [],
+      entryChangedFileDiffs: entry.changedFileDiffs ?? [],
       latestRunChangedPaths: relatedRun.workspaceRun?.changedPaths || [],
       latestReviewFileDiffs: input.latestReviewCompare?.files || [],
       latestReviewSnapshotId: input.latestReviewCompare?.base.snapshotId || null,
@@ -276,7 +276,7 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
         fromAgent={firstPiece && peerReceived?.direction === "received" ? { conversationId: peerReceived.peerConversationId, title: peerReceived.peerTitle } : null}
         toAgent={firstPiece && peerReceived?.direction === "sent" ? { conversationId: peerReceived.peerConversationId, title: peerReceived.peerTitle } : null}
         // #86: a Studio annotation row (no run of its own) keeps its label after a reload; a run's turn shows its verdict.
-        statusLabel={entry.relatedId ? null : entry.id.startsWith("desktop-rate-limit-reached-") ? studioTranslator.t("studio.subscriptions.pace.exhausted") : entry.statusLabel ?? null}
+        statusLabel={entry.relatedId ? null : entry.id.startsWith("desktop-rate-limit-reached-") ? studioTranslator.t("studio.subscriptions.pace.exhausted") : typeof entry.statusLabel === "string" ? entry.statusLabel : null}
         forkDividerLabel={describeTranscriptForkDivider(transcriptOriginPresentation.dividers.get(entry.id))}
         hasRuntimeGeneratedNormalSuccessReceipt={lastPiece && entry.hasRuntimeGeneratedNormalSuccessReceipt === true}
         hideMessageActions={hideMessageActions} messageBody={messageBody}

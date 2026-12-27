@@ -20,7 +20,9 @@ const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL
 import { studioRequest } from "../../../../lib/client-runtime/studioRequest.ts"
 import { inspectStudioDraftWrite, type StudioComposerPersistenceResult, type StudioComposerDraftConflict } from "./studioDraftWriteOutcome.ts"
 import {
-  normalizeStudioAppUiStateDocument,
+  confirmsStudioSidebarSave,
+  readStudioAppUiStateReply,
+  readStudioDraftsReply,
   normalizeStudioUiModelPreference,
   StudioUiComposerDraftSchema,
   isEmptyStudioUiComposerDraft,
@@ -77,8 +79,8 @@ function workspaceUiStatePath(workspaceId: string) {
  * question from "what does it hold".
  *
  * `ok: false` means the answer is unknown — the route was unreachable, it
- * answered 5xx, or the read threw. `ok: true` with a null state means the
- * store really holds nothing yet. A caller that is about to OVERWRITE the
+ * answered 5xx, or the document was unreadable. An empty store still
+ * returns a valid document. A caller that is about to OVERWRITE the
  * durable document has to tell those apart: publishing a freshly-initialised
  * default over a document that merely failed to read once destroys the only
  * copy that survives a restart. On Windows that failure is not hypothetical —
@@ -93,9 +95,9 @@ type StudioAppUiStateReadResult = {
 
 async function fetchStudioAppUiStateResult(): Promise<StudioAppUiStateReadResult> {
   if (typeof window === "undefined") return { ok: false, state: null }
-  const result = await studioRequest<{ ok?: boolean; studioUiState?: unknown } | null>(STUDIO_APP_UI_STATE_PATH)
-  if (!result.ok || !result.body?.ok) return { ok: false, state: null }
-  return { ok: true, state: normalizeStudioAppUiStateDocument(result.body.studioUiState) }
+  const result = await studioRequest(STUDIO_APP_UI_STATE_PATH)
+  const state = result.ok ? readStudioAppUiStateReply(result.body) : null
+  return { ok: state !== null, state }
 }
 
 /**
@@ -188,38 +190,34 @@ onSavedCopyRead?: (ownsModel: boolean) => void): Promise<(StudioUiComposerDraft 
   reads.add(read)
   activeDraftReads.set(key, reads)
   try {
-    const result = await studioRequest<{ ok?: boolean; composerDrafts?: Record<string, unknown>; unresolvedDraftChoices?: unknown; draftRevision?: unknown; waitingEditMove?: unknown } | null>(
+    const result = await studioRequest(
       workspaceUiStatePath(input.workspaceId) + '?conversationId=' + encodeURIComponent(input.conversationId),
     )
-    if (result.ok && result.body?.ok) {
-      const saved = result.body.composerDrafts?.[input.conversationId] as { modelId?: unknown; modelChoice?: unknown } | undefined
-      onSavedCopyRead?.(Boolean(saved?.modelChoice || typeof saved?.modelId === "string" && saved.modelId.trim()
-        || Array.isArray(result.body.unresolvedDraftChoices) && result.body.unresolvedDraftChoices.includes(input.conversationId)))
+    const reply = result.ok ? readStudioDraftsReply(result.body, input.workspaceId) : null
+    const present = !!reply && Object.hasOwn(reply.composerDrafts, input.conversationId)
+    const parsed = StudioUiComposerDraftSchema.safeParse(present ? reply?.composerDrafts[input.conversationId] : undefined)
+    const unresolved = reply?.unresolvedDraftChoices?.includes(input.conversationId) === true
+    if (reply && (!present || parsed.success)) {
+      const saved = parsed.data
+      onSavedCopyRead?.(Boolean(unresolved || saved && ("modelChoice" in saved ? saved.modelChoice : saved.modelId.trim())))
     }
-    if (readerNeeds && result.ok && result.body?.ok) storedDraftsReader?.read(input.workspaceId, input.conversationId, result.body.composerDrafts ?? {})
+    if (readerNeeds && reply) storedDraftsReader?.read(input.workspaceId, input.conversationId, reply.composerDrafts)
     if (read.changed) return read.draft
     if (intent) return own
-    if (input.waitingEdit && (!result.ok || !result.body?.ok || !result.body.composerDrafts)) {
-      throw Error("waiting_edit_read_failed")
+    if (!reply) {
+      if (input.waitingEdit) throw Error("waiting_edit_read_failed")
+      return null
     }
-    if (!result.ok || !result.body?.ok) return null
-    if (typeof result.body.draftRevision === "string" || result.body.draftRevision === null) {
-      draftBaseRevisions.set(key, result.body.draftRevision)
-    }
-    const parsed = StudioUiComposerDraftSchema.safeParse(result.body.composerDrafts?.[input.conversationId])
+    const revision = reply.draftRevision
     if (input.waitingEdit) {
-      const revision = result.body.draftRevision
-      const present = Object.hasOwn(result.body.composerDrafts ?? {}, input.conversationId)
-      if (typeof result.body.composerDrafts !== "object" || Array.isArray(result.body.composerDrafts)
-        || (present ? !parsed.success || typeof revision !== "string" || !revision.startsWith("draft:")
-          : revision !== null && !(typeof revision === "string" && revision.startsWith("clear:")))) {
+      if (present ? !parsed.success || !revision?.startsWith("draft:") : revision !== null && !revision?.startsWith("clear:")) {
         throw Error("waiting_edit_invalid")
       }
-      input.waitingEdit(typeof revision === "string" ? revision : null, result.body.waitingEditMove === true)
+      input.waitingEdit(revision ?? null, reply.waitingEditMove === true)
     }
+    if (revision !== undefined && (!present || parsed.success)) draftBaseRevisions.set(key, revision)
     if (!parsed.success) return null
-    return Array.isArray(result.body.unresolvedDraftChoices) && result.body.unresolvedDraftChoices.includes(input.conversationId)
-      ? { ...parsed.data, needsScopedModelChoice: true } : parsed.data
+    return unresolved ? { ...parsed.data, needsScopedModelChoice: true } : parsed.data
   } finally {
     reads.delete(read)
     if (reads.size === 0) activeDraftReads.delete(key)
@@ -329,9 +327,9 @@ export async function saveStudioAppSidebarOrganizerStateConfirmed(serialized: st
   if (!mayPublishStudioUiStateCache(CODEVALANCHE_STUDIO_SIDEBAR_ORGANIZER_STORAGE_KEY)) return false
   const { patch, done } = numberSidebarValue("sidebarOrganizerState", serialized)
   const send = async () => {
-    const result = await studioRequest<{ ok?: boolean; studioUiState?: { sidebarOrganizerState?: unknown } } | null>(
+    const result = await studioRequest(
       STUDIO_APP_UI_STATE_PATH, { method: "PATCH", json: patch })
-    return result.ok && result.body?.ok === true && result.body.studioUiState?.sidebarOrganizerState === serialized
+    return result.ok && confirmsStudioSidebarSave(result.body, serialized)
   }
   return queueSidebarOrganizerWrite(() => send().finally(done))
 }
@@ -399,8 +397,7 @@ const STUDIO_DURABLE_RENDERER_PREFERENCE_QUIT_READ_MS = 2_000
 async function readStudioAppUiStateDocument(): Promise<StudioAppUiStateDocument | null> {
   try {
     const response = await requestRouteWithin(STUDIO_APP_UI_STATE_PATH, { method: "GET", cache: "no-store" })
-    const answer = response.ok ? await response.json() as { ok?: unknown; studioUiState?: unknown } | null : null
-    return answer?.ok === true ? normalizeStudioAppUiStateDocument(answer.studioUiState) : null
+    return response.ok ? readStudioAppUiStateReply(await response.json()) : null
   } catch {
     return null
   }
@@ -601,9 +598,9 @@ function announceDraftNotSaved(reason: CodevalancheComposerDraftNotSavedReason) 
   window.dispatchEvent(new CustomEvent(CODEVALANCHE_COMPOSER_DRAFT_NOT_SAVED_EVENT, { detail: { reason } }))
 }
 
-function readDraftWriteOutcome(response: Response, conversationId: string, draft: StudioUiComposerDraft | null, key: string, moved = false) {
+function readDraftWriteOutcome(response: Response, conversationId: string, draft: StudioUiComposerDraft | null, key: string, moved = false, base?: string | null) {
   return inspectStudioDraftWrite({ draftBaseRevisions, draftConflicts, unconfirmedDraftWrites },
-    response, conversationId, draft, key, moved)
+    response, conversationId, draft, key, moved, base)
 }
 
 const activeDraftReads = new Map<string, Set<{ changed: boolean; draft: StudioUiComposerDraft | null }>>()
@@ -758,7 +755,7 @@ async function flushStudioWorkspaceComposerDraft(input: {
       ...(orderedByTime ? {} : { expectedDraftRevision: base }),
     })
     const response = await requestRouteWithin(workspaceUiStatePath(input.workspaceId), durableWriteInit(body, input.teardown === true))
-    return await readDraftWriteOutcome(response, input.conversationId, draft, key)
+    return await readDraftWriteOutcome(response, input.conversationId, draft, key, false, orderedByTime || edit ? undefined : base)
   } catch {
     // Typing is never interrupted; the outcome says the text is not saved yet.
     return "failed"

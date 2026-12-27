@@ -3,7 +3,7 @@
 //! The words are the Studio's own, copied into `lib/desktop/
 //! codevalancheDesktopDialogCopy.json`;
 //! `tests/localization/codevalanche-desktop-dialog-copy.test.mts` keeps it
-//! equal to the eighteen bundles, so this file translates nothing itself.
+//! equal to the interface texts, so this file translates nothing itself.
 //! Nothing a renderer supplies can write them.
 
 use std::collections::BTreeMap;
@@ -54,7 +54,7 @@ mod tests {
         assert_eq!(dialog_words("ro-RO").choose_folder, "Alege un folder");
         assert_eq!(dialog_words("zh-TW").add_files, "新增照片與檔案");
         assert_eq!(dialog_words("xx").add_folder, "Add folder");
-        for tag in ["ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"] {
+        for tag in crate::desktop_integration::languages::Language::all().map(|language| language.tag()).filter(|tag| *tag != "en") {
             assert_ne!(dialog_words(tag), dialog_words("en"), "{tag} is translated");
         }
     }

@@ -39,6 +39,29 @@ fn snapshots_are_scoped_to_the_active_tenant() {
     assert_eq!(store.load()["state"], "recovered");
 }
 #[test]
+fn a_damaged_session_opens_the_one_before_it_and_two_damaged_ones_are_never_called_empty() {
+    let (_dir, ctx) = setup();
+    let store = recovery::RecoveryStore::new(&ctx);
+    let first = fixture()["normalize"][6]["input"].clone();
+    let mut second = first.clone();
+    second["revision"] = json!(first["revision"].as_u64().unwrap() + 1);
+    assert_eq!(store.save(&first)["state"], "saved");
+    assert_eq!(store.save(&second)["state"], "saved");
+    assert_eq!(store.load()["source"], "current");
+    let current = store.directory().join("current.json");
+    let mut changed: serde_json::Value = serde_json::from_slice(&std::fs::read(&current).unwrap()).unwrap();
+    changed["snapshot"]["revision"] = json!(99);
+    std::fs::write(&current, changed.to_string()).unwrap();
+    let loaded = store.load();
+    assert_eq!(loaded["state"], "recovered");
+    assert_eq!(loaded["reason"], "current_checksum_mismatch");
+    assert_eq!(loaded["snapshot"]["revision"], first["revision"]);
+    std::fs::write(store.directory().join("previous.json"), "{").unwrap();
+    assert_eq!(store.load()["state"], "corrupt");
+    std::fs::remove_dir_all(store.directory()).unwrap();
+    assert_eq!(store.load(), json!({"state":"empty"}));
+}
+#[test]
 fn recovery_checksums_use_sorted_keys_with_utf8_payloads() {
     assert_eq!(
         recovery::canonical_json(&json!({"z":1,"a":{"z":2,"a":"Ș"}})),

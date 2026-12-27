@@ -11,7 +11,7 @@ pub(crate) mod transcript_adapter;
 mod agents_owners { pub(crate) use super::transcript_adapter as transcript; }
 mod native_composition {
     pub mod agents_recap {
-        pub(crate) fn schedule(_: &crate::AgentContext, _: &crate::TranscriptWrite) {}
+        pub(crate) fn save(_: &crate::AgentContext, _: &crate::TranscriptWrite) {}
     }
 }
 mod agents {

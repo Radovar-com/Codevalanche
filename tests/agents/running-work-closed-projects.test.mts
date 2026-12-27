@@ -21,7 +21,8 @@ const until = async (came: () => boolean) => {
 function overview(input: { working: boolean; questions?: string[]; conversationId?: string }) {
   const workers = [{ agentId: "a1", title: "Writer", conversationId: "c1", attempt: 1, runId: "r1", status: input.working ? "working" : "reported", previous: [] }]
   return { coordinatorConversationId: input.conversationId ?? "lead", threads: [], missionResult: { workers, counts: {} },
-    ownerQuestions: (input.questions ?? []).map(requestId => ({ requestId, state: "open" })), tasks: [] }
+    ownerQuestions: (input.questions ?? []).map(requestId => ({ requestId, state: "open", question: `Question ${requestId}?`, recommended: 0,
+      options: [{ label: "First", consequence: "The first way." }, { label: "Second", consequence: "The second way." }] })), tasks: [] }
 }
 
 async function setup(t: test.TestContext, first: unknown) {

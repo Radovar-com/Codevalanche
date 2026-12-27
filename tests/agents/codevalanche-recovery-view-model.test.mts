@@ -6,12 +6,13 @@
  * view these cases also covered went with its panel; the one-line crash notice
  * is covered in codevalanche-recovery-notice.test.mts.)
  */
+import { textKeys } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 
 import { buildCodevalancheSessionSaveIndicatorView } from "../../lib/codevalanche/recovery/sessionRecoveryViewModel.ts"
 import { translateCodevalancheStudioMessage } from "../../lib/localization/codevalancheStudioLocalization.ts"
-import { CODEVALANCHE_STUDIO_HARDCODED_COPY_LOCALE_KEYS } from "../../lib/localization/codevalancheStudioHardcodedCopyLocaleKeys.ts"
+const CODEVALANCHE_STUDIO_HARDCODED_COPY_LOCALE_KEYS = textKeys("studio.")
 
 function status(overrides: Record<string, unknown> = {}) {
   return {

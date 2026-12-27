@@ -1,5 +1,6 @@
 "use client"
 
+import { isUserBrowserEvent } from "@/lib/generated/contracts/user-browser-event/index.ts"
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 
 import { Button } from "@/components/ui/button"
@@ -592,7 +593,7 @@ export function useCodevalancheUserBrowserEventSubscription(
   latestOnEventRef.current = onEvent
   useEffect(() => {
     if (!bridge) return
-    return bridge.onUserBrowserEvent((event) => latestOnEventRef.current(event))
+    return bridge.onUserBrowserEvent((event) => { if (isUserBrowserEvent(event)) latestOnEventRef.current(event) })
   }, [bridge, workspaceId])
 }
 

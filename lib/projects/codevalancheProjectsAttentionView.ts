@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { attentionReply, panelReads } from "../generated/contracts/workspace-routes/panel-reads.ts"
 import { isApprovalId, isApprovalScope, operationContracts } from "../generated/contracts/agent-actions/index.ts"
 import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
 import type { ProjectsAttentionStatus } from "./codevalancheProjectsAttentionContracts.ts"
@@ -8,7 +9,7 @@ export function codevalancheProjectsRoute(workspaceId: string): string {
 }
 
 const id = z.string().min(1).max(2048), revision = z.number().int().nonnegative()
-const status = ["unresolved", "approved", "answered", "answered_declined", "superseded"] as const satisfies readonly ProjectsAttentionStatus[]
+const historicalStatus = ["approved", "answered", "answered_declined", "superseded"] as const satisfies readonly ProjectsAttentionStatus[]
 const approvals = operationContracts["runs.approve"].policy.limits
 const questions = operationContracts["runs.question"].policy.limits
 type ItemLimit = { readonly value: number; readonly unit: "items" }
@@ -39,28 +40,39 @@ const ProjectsAttentionRequestViewSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("elicitation"), ...questionFields, serverName: displayText(questions.attentionServerName, true),
     mode: z.enum(["form", "url"]), requestedAt: z.string().max(64).optional() }).strict(),
 ])
-const ProjectsAttentionItemViewSchema = z.object({ itemId: id, requestRevision: revision.min(1), requestReceiptRef: id,
-  itemRevision: revision.min(1), status: z.enum(status), label: displayText(approvals.attentionLabel, true), threadId: id, conversationId: id,
-  requestEventRef: id.optional(),
-  createdAt: z.string().optional(), request: ProjectsAttentionRequestViewSchema.optional(),
+const nativeBlock = attentionReply.shape.blocks.element
+const nativeItem = nativeBlock.shape.items.element
+// Earlier engines also return settled rows and delivery state. Keep the
+// existing card parser and treat an unsupported occurrence as read-only.
+const ProjectsAttentionItemViewSchema = nativeItem.extend({
+  itemId: id, requestRevision: nativeItem.shape.requestRevision.min(1), requestReceiptRef: id,
+  itemRevision: nativeItem.shape.itemRevision.min(1), status: z.union([nativeItem.shape.status, z.enum(historicalStatus)]),
+  label: displayText(approvals.attentionLabel, true), threadId: id, conversationId: id,
+  requestEventRef: id.optional(), createdAt: nativeItem.shape.createdAt.optional(),
+  request: ProjectsAttentionRequestViewSchema.optional(),
   delivery: z.object({ state: z.enum(["not_applicable", "pending", "delivered", "not_delivered", "unknown"]) }).strict().optional(),
-}).strict()
-const ProjectsAttentionBlockViewSchema = z.object({ blockRef: id, messageId: id, conversationId: id,
+})
+const ProjectsAttentionBlockViewSchema = nativeBlock.extend({ blockRef: id, messageId: id, conversationId: id,
   publicationReceiptRef: id, items: z.array(ProjectsAttentionItemViewSchema),
-}).strict()
-export const ProjectsAttentionViewSchema = z.object({ registryRevision: revision, materializationRevision: revision,
+})
+export const ProjectsAttentionViewSchema = attentionReply.omit({ ok: true }).extend({
   blocks: z.array(ProjectsAttentionBlockViewSchema),
-}).strict()
-export const ProjectsAttentionDiscoverySchema = z.object({ scopeKey: id, workspaceId: id, conversationId: id,
+})
+/** A malformed locator is never an external fetch target. */
+function isScopedRoute(value: string, expected: string, conversationId: string) {
+  try {
+    const url = new URL(value, "https://projects.invalid")
+    return value.startsWith("/") && url.origin === "https://projects.invalid" && url.pathname === expected
+      && url.searchParams.get(panelReads.attention.request.query[0]) === conversationId
+  } catch { return false }
+}
+export const ProjectsAttentionDiscoverySchema = z.object({ scopeKey: id, workspaceId: id,
+  conversationId: id.refine(value => Array.from(value).length <= panelReads.attention.limits.conversationScalars),
   readUrl: id, streamUrl: id, materializationRevision: revision.optional(),
 }).strict().superRefine((value, context) => {
   const base = codevalancheRoutePath("/api/codevalanche/workspaces/:param/projects/attention", value.workspaceId)
   for (const [key, expected] of [["readUrl", base], ["streamUrl", `${base}/stream`]] as const) {
-    try {
-      const url = new URL(value[key], "https://projects.invalid")
-      if (value[key].startsWith("/") && url.origin === "https://projects.invalid" && url.pathname === expected
-        && url.searchParams.get("conversationId") === value.conversationId) continue
-    } catch { /* A malformed locator is never an external fetch target. */ }
+    if (isScopedRoute(value[key], expected, value.conversationId)) continue
     context.addIssue({ code: "custom", path: [key], message: "Expected the scoped local Projects route" })
   }
 })

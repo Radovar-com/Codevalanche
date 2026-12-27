@@ -7,7 +7,14 @@ use serde_json::{json, Value};
 
 /// The row the desktop wrote for the real signed-in agy (path made neutral).
 fn row() -> Value {
-    serde_json::from_str(include_str!("../../../../../tests/fixtures/antigravity/auto-connection-row.json")).unwrap()
+    let mut row: Value = serde_json::from_str(include_str!("../../../../../tests/fixtures/antigravity/auto-connection-row.json")).unwrap();
+    if !cfg!(windows) {
+        // The fixture's command is a Windows path, not absolute anywhere else.
+        for owner in ["launch", "installation"] {
+            row[owner]["command"] = json!("/home/person/.local/bin/agy");
+        }
+    }
+    row
 }
 
 fn value(j: &J) -> Value {
@@ -41,15 +48,37 @@ fn a_saved_antigravity_connection_is_in_the_native_inventory_ready_to_chat() {
     }
 }
 
-/// 23 Nov 2026 (Google's consumer terms): while the switch is on, the picker
-/// gets only Antigravity's Gemini models; Claude and GPT through agy stay out.
+/// 26 Dec 2026: the picker gets every model `agy` offers the account, its
+/// Claude and GPT ones included, not only Gemini.
 #[test]
-fn antigravity_lists_only_its_gemini_models_under_the_consumer_terms_switch() {
+fn antigravity_lists_every_model_agy_offers_the_account() {
     let temp = tempfile::tempdir().unwrap();
     std::fs::write(temp.path().join(store::FILE), json!({"schemaVersion": 1, "entries": [row()]}).to_string()).unwrap();
     let entry = value(&ConfiguredAcpSource.read(temp.path()).rows[0].entry);
-    let ids: Vec<String> = entry["modelReferences"].as_array().unwrap().iter().map(|r| r["modelId"].as_str().unwrap().to_owned()).collect();
-    assert!(ids.iter().any(|id| id.starts_with("acp:gemini-")), "{ids:?}");
-    let other = ids.iter().any(|id| id.starts_with("acp:claude") || id.starts_with("acp:gpt"));
-    assert_eq!(other, !codevalanche_ai_connections::antigravity_policy::ANTIGRAVITY_CONSUMER_TOS_STRICT, "{ids:?}");
+    let listed: Vec<String> = entry["modelReferences"].as_array().unwrap().iter().map(|r| r["modelId"].as_str().unwrap().to_owned()).collect();
+    let offered: Vec<String> = row()["probe"]["configOptions"][0]["options"].as_array().unwrap().iter()
+        .map(|m| format!("acp:{}", m["value"].as_str().unwrap())).collect();
+    assert!(offered.iter().any(|id| id.starts_with("acp:claude-")), "{offered:?}");
+    assert_eq!(listed, offered);
+}
+
+/// 26 Dec 2026: Antigravity had no reasoning levels to choose from. Each model
+/// gets the ones `agy` lists for it, under `agy`'s names, already on a
+/// connection saved before.
+#[test]
+fn each_antigravity_model_has_the_levels_agy_lists_for_it() {
+    let temp = tempfile::tempdir().unwrap();
+    std::fs::write(temp.path().join(store::FILE), json!({"schemaVersion": 1, "entries": [row()]}).to_string()).unwrap();
+    let entry = value(&ConfiguredAcpSource.read(temp.path()).rows[0].entry);
+    let of = |model: &str| entry["modelReferences"].as_array().unwrap().iter().find(|r| r["modelId"] == format!("acp:{model}")).unwrap().clone();
+    let three = json!([{"id":"low","label":"Low"},{"id":"medium","label":"Medium"},{"id":"high","label":"High"}]);
+    let mut four = three.clone();
+    four.as_array_mut().unwrap().push(json!({"id":"xhigh","label":"Extra"}));
+    assert_eq!(of("gemini-4-neon")["reasoningEfforts"], four);
+    assert_eq!(of("gemini-4-neon")["defaultReasoningEffort"], "high");
+    assert_eq!(of("claude-opus-5-5")["reasoningEfforts"], three);
+    assert!(of("claude-opus-5-5").get("defaultReasoningEffort").is_none(), "agy did not say it");
+    for fixed in ["gpt-oss-120b-medium", "gemini-pro-orchestrator-neon"] {
+        assert!(of(fixed).get("reasoningEfforts").is_none(), "{fixed}");
+    }
 }

@@ -36,7 +36,7 @@ export function resolveCodevalancheRunTraceLogPath(env: NodeJS.ProcessEnv = getE
   return path.join(userDataDir, CODEVALANCHE_RUN_TRACE_LOG_RELATIVE_PATH)
 }
 
-type TraceDetails = Record<string, string | number | boolean | null>
+export type TraceDetails = Record<string, string | number | boolean | null>
 
 /**
  * Appends one step. Details must already be free of secrets and prompt

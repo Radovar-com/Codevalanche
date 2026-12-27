@@ -5,7 +5,7 @@ use codevalanche_projects::studio::history::parse_schema;
 fn cancel_declaration_matches_the_native_edge_and_message_projection() {
     let edge: Value = serde_json::from_str(include_str!("../input_schemas.json")).unwrap();
     let messages: Value = serde_json::from_str(include_str!("../message_contract.json")).unwrap();
-    let mut op = operation_contract();
+    let mut op = Value::from(operation_contract());
     let policy = op.as_object_mut().unwrap().remove("policy").unwrap();
     assert_eq!(op, messages["operations"]["runs.cancel"]);
     assert_eq!(op["request"], edge[BODY_SCHEMA]);
@@ -66,7 +66,7 @@ fn accepts(schema: &Value, value: &Value) -> bool {
 
 #[test]
 fn cancel_queue_receipt_accepts_only_consistent_combinations() {
-    let op = operation_contract();
+    let op = Value::from(operation_contract());
     let schema = &op["policy"]["schemas"]["response"]["properties"]["queuePause"];
     for attempted in [false, true] {
         for paused in [false, true] {
@@ -98,7 +98,7 @@ fn cancel_queue_receipt_accepts_only_consistent_combinations() {
 
 #[test]
 fn cancel_read_schema_keeps_old_receipts_and_rejects_contradictory_outcomes() {
-    let op = operation_contract();
+    let op = Value::from(operation_contract());
     let schema = &op["policy"]["schemas"]["response"];
     for valid in [
         json!({"ok":true,"state":{"status":"cancelled"}}),
@@ -120,4 +120,49 @@ fn cancel_read_schema_keeps_old_receipts_and_rejects_contradictory_outcomes() {
     ] {
         assert!(!accepts(schema, &invalid), "{invalid}");
     }
+}
+
+#[test]
+fn cancel_issue_catalog_matches_the_real_edge() {
+    use crate::workspace::BodyState;
+    use std::collections::BTreeSet;
+
+    let contract = Value::from(operation_contract());
+    let policy = &contract["policy"];
+    let mut observed = BTreeSet::new();
+    for (input, path, expected) in [
+        (BodyState::Malformed, json!([]), "invalid_json"),
+        (BodyState::Json(json!({"id":1})), json!(["id"]), "invalid_type"),
+        (BodyState::Json(json!({"viewSeq":1.5})), json!(["viewSeq"]), "invalid_type"),
+        (BodyState::Json(json!({"viewEpoch":""})), json!(["viewEpoch"]), "too_small"),
+        (BodyState::Json(json!({"viewSeq":0})), json!(["viewSeq"]), "too_small"),
+        (BodyState::Json(json!({"viewEpoch":"x".repeat(129)})), json!(["viewEpoch"]), "too_big"),
+        (BodyState::Json(json!({"viewSeq":9_007_199_254_740_992_u64})), json!(["viewSeq"]), "too_big"),
+    ] {
+        let parsed = edge::object(&input, true);
+        let result = if parsed["ok"] == true {
+            edge::schema(BODY_SCHEMA, &parsed["body"], INVALID_BODY, None, &[])
+        } else {
+            parsed
+        };
+        let body = &result["body"];
+        assert_eq!(result["status"], 400);
+        assert_eq!(body["ok"], false);
+        assert_eq!(body["error"], INVALID_BODY);
+        assert!(body.get("queuePause").is_none());
+        let issues = body["issues"].as_array().expect("issues");
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0]["path"], path);
+        assert_eq!(issues[0]["code"], expected);
+        observed.insert(issues[0]["code"].as_str().unwrap().to_owned());
+    }
+    let declared = policy["values"]["issueCodes"].as_array().expect("issueCodes");
+    assert_eq!(declared.len(), observed.len());
+    for code in declared {
+        assert!(observed.remove(code.as_str().unwrap()), "{code}");
+    }
+    assert!(observed.is_empty());
+    assert!(edge::object(&BodyState::Json(json!(false)), true)["body"].get("issues").is_none());
+    let valid = json!({"viewEpoch":"e","viewSeq":9_007_199_254_740_991_u64});
+    assert_eq!(edge::schema(BODY_SCHEMA, &valid, INVALID_BODY, None, &[])["ok"], true);
 }

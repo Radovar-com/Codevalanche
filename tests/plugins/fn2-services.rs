@@ -142,6 +142,22 @@ fn services_unicode_names_remain_distinct_and_nfc_duplicates_are_rejected() {
 }
 
 #[test]
+fn services_a_name_cut_at_a_space_stays_readable() {
+    let (_dir, c, _) = context();
+    let kept = "x".repeat(119);
+    let (status, page) = body(
+        &Services::new(),
+        &c,
+        "POST",
+        PLUGINS,
+        json!({"action":"add_mcp","name":format!("{kept} tail"),"transport":{"command":"native"}}),
+    );
+    assert_eq!(status, 200);
+    let row = page["registry"]["entries"].as_array().unwrap().iter().find(|row| row["id"] == page["entryId"]);
+    assert_eq!(row.unwrap()["name"], kept);
+}
+
+#[test]
 fn services_workspace_override_equal_to_global_is_removed() {
     let (_dir, c, _) = context();
     let s = Services::new();

@@ -1,0 +1,250 @@
+{
+  "method": "POST",
+  "path": "/api/codevalanche/workspaces/{workspaceId}/prompt-queue",
+  "action": "workspace.edit",
+  "request": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "enum": [
+          "pause",
+          "clear",
+          "resume",
+          "enqueue",
+          "edit",
+          "begin_edit",
+          "save_edit",
+          "cancel_edit",
+          "remove",
+          "promote",
+          "retry",
+          "move",
+          "claim",
+          "renew_claim",
+          "start_claim",
+          "release_claim",
+          "complete_claim",
+          "rebind_claim",
+          "cancel_conversation",
+          "import_legacy"
+        ]
+      },
+      "conversationId": {
+        "type": "string"
+      },
+      "expectedGeneration": {
+        "type": "string"
+      },
+      "idempotencyKey": {
+        "type": "string"
+      },
+      "onlyIfPausedFor": {
+        "type": "string"
+      },
+      "rowId": {
+        "type": "string"
+      },
+      "claimantId": {
+        "type": "string"
+      },
+      "claimId": {
+        "type": "string"
+      },
+      "serverRunId": {
+        "type": "string"
+      },
+      "serverRunKind": {
+        "type": "string"
+      },
+      "pausedRunId": {
+        "type": "string"
+      },
+      "resumeAttemptId": {
+        "type": "string"
+      },
+      "previousServerRunId": {
+        "type": "string"
+      },
+      "expectedSequence": {
+        "type": "integer"
+      },
+      "targetIndex": {
+        "type": "integer"
+      },
+      "expectedRowRevision": {
+        "type": "integer"
+      },
+      "priority": {},
+      "payload": {},
+      "rows": {
+        "type": "array",
+        "items": {}
+      }
+    },
+    "additionalProperties": false
+  },
+  "studio": {
+    "required": [
+      "kind",
+      "conversationId",
+      "expectedGeneration",
+      "idempotencyKey"
+    ]
+  },
+  "policy": {
+    "response": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "snapshot": {
+          "type": "object"
+        },
+        "disposition": {
+          "type": "object"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ok"
+      ]
+    },
+    "errors": [
+      "Invalid prompt queue intent."
+    ],
+    "fields": {
+      "pause": [],
+      "clear": [],
+      "resume": [
+        "onlyIfPausedFor"
+      ],
+      "enqueue": [
+        "priority",
+        "payload"
+      ],
+      "edit": [
+        "rowId",
+        "expectedRowRevision",
+        "payload"
+      ],
+      "save_edit": [
+        "rowId",
+        "expectedRowRevision",
+        "payload"
+      ],
+      "begin_edit": [
+        "rowId",
+        "expectedRowRevision"
+      ],
+      "cancel_edit": [
+        "rowId",
+        "expectedRowRevision"
+      ],
+      "remove": [
+        "rowId",
+        "expectedRowRevision"
+      ],
+      "promote": [
+        "rowId"
+      ],
+      "retry": [
+        "rowId"
+      ],
+      "move": [
+        "rowId",
+        "targetIndex"
+      ],
+      "claim": [
+        "claimantId",
+        "claimId",
+        "rowId"
+      ],
+      "renew_claim": [
+        "claimantId",
+        "claimId",
+        "rowId"
+      ],
+      "start_claim": [
+        "claimantId",
+        "claimId",
+        "rowId",
+        "serverRunId",
+        "serverRunKind"
+      ],
+      "release_claim": [
+        "claimantId",
+        "claimId",
+        "rowId",
+        "serverRunId"
+      ],
+      "complete_claim": [
+        "claimantId",
+        "claimId",
+        "rowId",
+        "serverRunId"
+      ],
+      "rebind_claim": [
+        "claimantId",
+        "claimId",
+        "rowId",
+        "pausedRunId",
+        "previousServerRunId",
+        "resumeAttemptId",
+        "serverRunId",
+        "serverRunKind"
+      ],
+      "cancel_conversation": [
+        "serverRunId",
+        "serverRunKind"
+      ],
+      "import_legacy": [
+        "rows"
+      ]
+    },
+    "limits": {
+      "shortId": {
+        "value": 96,
+        "unit": "unicodeScalars"
+      },
+      "resumeId": {
+        "value": 160,
+        "unit": "unicodeScalars"
+      },
+      "id": {
+        "value": 200,
+        "unit": "unicodeScalars"
+      },
+      "sequence": {
+        "value": 9007199254740991,
+        "unit": "integer"
+      },
+      "saveEdit": {
+        "value": 80000,
+        "unit": "unicodeScalars"
+      },
+      "legacyRows": {
+        "value": 20,
+        "unit": "rows"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": 35000,
+        "unit": "ms"
+      }
+    },
+    "values": {
+      "successStatus": 200
+    }
+  }
+}

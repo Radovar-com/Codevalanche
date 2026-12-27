@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { ManagedConfigurationAccepted, ManagedConfigurationRefused } from "../generated/contracts/managed-configuration-status.ts"
 import { CodevalancheConnectionInstanceIdSchema } from "./codevalancheConnectionsContracts.ts"
 
 const Revision = z.number().int().nonnegative().safe()
@@ -10,8 +11,6 @@ export const CodevalancheManagedConnectionConfigurationActionSchema = z.discrimi
 ])
 export type CodevalancheManagedConnectionConfigurationAction = z.infer<typeof CodevalancheManagedConnectionConfigurationActionSchema>
 export const CodevalancheManagedConnectionConfigurationResultSchema = z.discriminatedUnion("ok", [
-  z.object({ ok: z.literal(true), configuredConnectionId: CodevalancheConnectionInstanceIdSchema,
-    managedConfiguration: z.object({ revision: Revision, enabledForNewRuns: z.boolean() }).strict(), detached: z.boolean(), error: z.null() }).strict(),
-  z.object({ ok: z.literal(false), configuredConnectionId: z.null(), managedConfiguration: z.null(), detached: z.null(),
-    error: z.string().regex(/^managed_configuration_[a-z_]+$/u) }).strict(),
+  ManagedConfigurationAccepted.extend({ configuredConnectionId: CodevalancheConnectionInstanceIdSchema }),
+  ManagedConfigurationRefused.extend({ error: z.string().regex(/^managed_configuration_[a-z_]+$/u) }),
 ])

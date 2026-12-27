@@ -4,7 +4,7 @@ import { EmptyState, InlineError } from "@/components/ui/screen-states"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   createCodevalancheSettingsMessage,
   translateCodevalancheSettings as settingsT,
@@ -14,69 +14,14 @@ import {
 import { asCodevalancheSettingsTranslationKey } from "@/lib/localization/codevalancheSettingsTranslationKey";
 import { SETTINGS_CARD_CLASS, SETTINGS_GROUP_CLASS, SETTINGS_GROUP_TITLE_CLASS, SETTINGS_ROW_DESCRIPTION_CLASS } from "@/lib/ui/settings-layout-styles"
 
-type CodevalancheDesktopSafeResetCategory =
-  | "settings"
-  | "connections"
-  | "cache"
-  | "conversation_state"
-  | "project_metadata"
-  | "selected_project"
-
-interface CodevalancheDesktopSafeResetTarget {
-  readonly path: string
-  readonly category: CodevalancheDesktopSafeResetCategory
-  readonly kind: "file" | "directory"
-  readonly fingerprint: string
-  readonly workspaceId?: string
-  /**
-   * Directory targets: the files the native preview counted in the tree, on
-   * the same walk that refuses any link or junction inside it. Absent from a
-   * host that predates the count.
-   */
-  readonly fileCount?: CodevalancheDesktopSafeResetFileCount
-}
-
-interface CodevalancheDesktopSafeResetFileCount {
-  readonly files: number
-  /** The tree holds more than `files` (the host's cap): say "more than". */
-  readonly moreThanCap: boolean
-}
-
-interface CodevalancheDesktopSafeResetPathReport {
-  readonly path: string
-  readonly category?: CodevalancheDesktopSafeResetCategory
-  readonly reason: string
-}
-
-interface CodevalancheDesktopSafeResetPlan {
-  readonly schemaVersion: 1
-  readonly planId: string
-  readonly targets: readonly CodevalancheDesktopSafeResetTarget[]
-  readonly preserved: readonly CodevalancheDesktopSafeResetPathReport[]
-  readonly refused: readonly CodevalancheDesktopSafeResetPathReport[]
-}
-
-interface CodevalancheDesktopSafeResetReport {
-  readonly schemaVersion: 1
-  readonly planId: string
-  readonly completed: boolean
-  readonly removed: readonly CodevalancheDesktopSafeResetPathReport[]
-  readonly preserved: readonly CodevalancheDesktopSafeResetPathReport[]
-  readonly refused: readonly CodevalancheDesktopSafeResetPathReport[]
-}
-
-interface CodevalancheDesktopSafeResetBridge {
-  preview(selectedProjectPaths: readonly string[]): Promise<
-    | { readonly ok: true; readonly plan: CodevalancheDesktopSafeResetPlan }
-    | { readonly ok: false; readonly error?: string; readonly code?: string }
-  >
-  apply(selectedProjectPaths: readonly string[], confirmedPlanId: string): Promise<
-    | { readonly ok: true; readonly report: CodevalancheDesktopSafeResetReport }
-    | { readonly ok: false; readonly error?: string; readonly code?: string }
-  >
-}
-
-const PLAN_ID_PATTERN = /^[0-9a-f]{64}$/
+import {
+  desktopResetProtectionErrors, desktopResetReasons as reasons, isDesktopResetPlanId, readDesktopResetApply, readDesktopResetPreview,
+  type DesktopResetBridge as CodevalancheDesktopSafeResetBridge,
+  type DesktopResetCategory as CodevalancheDesktopSafeResetCategory,
+  type DesktopResetFileCount as CodevalancheDesktopSafeResetFileCount,
+  type DesktopResetPlan as CodevalancheDesktopSafeResetPlan,
+  type DesktopResetReport as CodevalancheDesktopSafeResetReport,
+} from "../../../../lib/generated/contracts/desktop-host/index.ts"
 
 export function resolveCodevalancheDesktopSafeResetSelectedProjectPaths(
   currentProjectPath: string | null,
@@ -93,8 +38,7 @@ export function resolveCodevalancheDesktopSafeResetCanApply(
   busy: boolean,
 ): boolean {
   return !busy
-    && typeof planId === "string"
-    && PLAN_ID_PATTERN.test(planId)
+    && isDesktopResetPlanId(planId)
     && confirmedPlanId === planId
 }
 
@@ -117,15 +61,20 @@ export function CodevalancheDesktopSafeResetSection(input: {
   const safeReset = readCodevalancheDesktopSafeResetBridge()
   const busy = operation !== "idle"
 
+  const generation = useRef(0)
+  const applying = useRef(false)
   useEffect(() => {
-    setPlan(null)
-    setPreviewedProjectPaths([])
-    setConfirmedPlanId(null)
-    setReport(null)
-    setError(null)
+    // A deletion already started is not undone by opening another project: its result still has to be shown,
+    // also when it lands just before this runs. Only the next preview replaces a result.
+    if (!applying.current) {
+      setPlan(null)
+      setPreviewedProjectPaths([])
+      setConfirmedPlanId(null)
+    }
+    return () => { if (!applying.current) generation.current++ }
   }, [currentProjectPath])
 
-  const preview = async (): Promise<boolean> => {
+  const preview = async (current = ++generation.current): Promise<boolean> => {
     const selectedProjectPaths: readonly string[] = []
     setOperation("preview")
     setPlan(null)
@@ -134,18 +83,17 @@ export function CodevalancheDesktopSafeResetSection(input: {
     setReport(null)
     setError(null)
     try {
-      const outcome = await safeReset?.preview(selectedProjectPaths)
-      if (!outcome || outcome.ok !== true || !isCodevalancheDesktopSafeResetPlan(outcome.plan)) {
-        setError(createCodevalancheDesktopSafeResetErrorMessage(outcome))
-        return false
-      }
-      if (outcome.plan.targets.some((target) => target.category === "selected_project")) {
-        setError(createCodevalancheSettingsMessage("settings.restore.codevalancheCouldNotRequestAResetPreviewFrom"))
+      const outcome = readDesktopResetPreview(await safeReset?.preview(selectedProjectPaths))
+      if (current !== generation.current) return false
+      if (!outcome?.ok) {
+        setError(outcome ? createCodevalancheDesktopSafeResetErrorMessage(outcome)
+          : createCodevalancheSettingsMessage("settings.restore.codevalancheCouldNotRequestAResetPreviewFrom"))
         return false
       }
       setPlan(outcome.plan)
       return true
     } catch {
+      if (current !== generation.current) return false
       setError(createCodevalancheSettingsMessage("settings.restore.codevalancheCouldNotRequestAResetPreviewFrom"))
       return false
     } finally {
@@ -154,26 +102,33 @@ export function CodevalancheDesktopSafeResetSection(input: {
   }
 
   const apply = async () => {
-    if (!plan || !resolveCodevalancheDesktopSafeResetCanApply(plan.planId, confirmedPlanId, busy)) return
+    if (!plan || applying.current || !resolveCodevalancheDesktopSafeResetCanApply(plan.planId, confirmedPlanId, busy)) return
+    applying.current = true
+    const current = ++generation.current
+    setConfirmedPlanId(null)
     setOperation("apply")
     setError(null)
     try {
-      const outcome = await safeReset?.apply(previewedProjectPaths, plan.planId)
-      if (!outcome || outcome.ok !== true || !isCodevalancheDesktopSafeResetReport(outcome.report)) {
+      const outcome = readDesktopResetApply(await safeReset?.apply(previewedProjectPaths, plan.planId), plan)
+      if (current !== generation.current) return
+      setPlan(null)
+      if (!outcome?.ok) {
         if (outcome?.ok === false && outcome.error === "plan_confirmation_mismatch") {
           // Nothing was deleted: show what would be deleted now, to be confirmed again.
-          if (await preview()) setError(createCodevalancheSettingsMessage("settings.restore.planChanged"))
+          if (await preview(current) && generation.current === current) setError(createCodevalancheSettingsMessage("settings.restore.planChanged"))
           return
         }
-        setError(createCodevalancheDesktopSafeResetErrorMessage(outcome))
-        setConfirmedPlanId(null)
+        setError(outcome ? createCodevalancheDesktopSafeResetErrorMessage(outcome)
+          : createCodevalancheSettingsMessage("settings.restore.codevalancheCouldNotApplyTheReviewedResetPlan"))
         return
       }
       setReport(outcome.report)
     } catch {
+      if (current !== generation.current) return
+      setPlan(null)
       setError(createCodevalancheSettingsMessage("settings.restore.codevalancheCouldNotApplyTheReviewedResetPlan"))
-      setConfirmedPlanId(null)
     } finally {
+      applying.current = false
       setOperation("idle")
     }
   }
@@ -377,27 +332,6 @@ function readCodevalancheDesktopSafeResetBridge(): CodevalancheDesktopSafeResetB
     : null
 }
 
-function isCodevalancheDesktopSafeResetPlan(value: unknown): value is CodevalancheDesktopSafeResetPlan {
-  if (!isRecord(value)) return false
-  return value.schemaVersion === 1
-    && typeof value.planId === "string"
-    && PLAN_ID_PATTERN.test(value.planId)
-    && Array.isArray(value.targets)
-    && Array.isArray(value.preserved)
-    && Array.isArray(value.refused)
-}
-
-function isCodevalancheDesktopSafeResetReport(value: unknown): value is CodevalancheDesktopSafeResetReport {
-  if (!isRecord(value)) return false
-  return value.schemaVersion === 1
-    && typeof value.planId === "string"
-    && PLAN_ID_PATTERN.test(value.planId)
-    && typeof value.completed === "boolean"
-    && Array.isArray(value.removed)
-    && Array.isArray(value.preserved)
-    && Array.isArray(value.refused)
-}
-
 function formatCodevalancheDesktopSafeResetCategory(category: CodevalancheDesktopSafeResetCategory): string {
   const labels: Record<CodevalancheDesktopSafeResetCategory, string> = {
     settings: "settings.restore.category.settings",
@@ -417,19 +351,19 @@ function formatCodevalancheDesktopSafeResetKind(kind: string): string {
 }
 
 function formatCodevalancheDesktopSafeResetReason(reason: string): string {
-  if (reason === "registered_project_not_selected" || reason === "project_not_selected" || reason === "registered_project_root_preserved") {
+  if (reason === reasons.PROJECT_NOT_SELECTED || reason === reasons.PROJECT_ROOT_PRESERVED) {
     return settingsT("settings.restore.reason.registeredProjectNotSelected")
   }
-  if (reason === "protected_commsuite_path") {
+  if (reason === reasons.PROTECTED_COMMSUITE_PATH) {
     return settingsT("settings.restore.reason.protectedCommsuitePath")
   }
-  if (reason === "window_storage_preserved") return settingsT("settings.restore.reason.windowStorage")
+  if (reason === reasons.WINDOW_STORAGE_PRESERVED) return settingsT("settings.restore.reason.windowStorage")
   return settingsT("settings.restore.reason.unchanged")
 }
 
 export function createCodevalancheDesktopSafeResetErrorMessage(value: unknown): CodevalancheSettingsMessage {
   if (!isRecord(value)) return createCodevalancheSettingsMessage("settings.restore.theNativeSafeResetBridgeIsUnavailable")
-  const protection = [value.error, value.code].find(item => typeof item === "string" && item.startsWith("reset_protection_"))
+  const protection = [value.error, value.code].find(item => desktopResetProtectionErrors.has(item))
   if (typeof protection === "string") {
     // The refusal says which check stopped it, so it can be acted on.
     return createCodevalancheSettingsMessage("settings.restore.safeResetWasRefusedTechnical", {

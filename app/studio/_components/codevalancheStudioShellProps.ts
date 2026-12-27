@@ -108,7 +108,7 @@ export type CodevalancheStudioWorkspacePanels = {
   activityLedgerReport: CodevalancheWorkspaceActivityLedgerReport | null
 }
 
-export type CodevalancheStudioWorkspaceFiles = {
+type CodevalancheStudioWorkspaceFiles = {
   latestReviewCompare: CodevalancheWorkspaceCompareResult | null
   latestReviewRunId: string | null
   tree: CodevalancheWorkspaceTreeEntry[]
@@ -117,7 +117,7 @@ export type CodevalancheStudioWorkspaceFiles = {
   selectedFileContent: string | null
   agentCopy?: string | null
   selectedFileUnsupported: { kind: "binary" | "not_utf8" | "too_large"; sizeBytes: number } | null
-  intakeReport: CodevalancheWorkspaceIntakeReport
+  intakeReport: CodevalancheWorkspaceIntakeReport | null
 }
 
 export type CodevalancheStudioResolvedWorkspaceFiles = {
@@ -133,13 +133,6 @@ export type CodevalancheStudioResolvedWorkspacePanels = {
     panels: CodevalancheStudioWorkspacePanels | null
   } | null
 
-export type CodevalancheStudioCreatedWorkspaceResponse = {
-      workspace?: { id?: string }
-      error?: string
-    }
-
 export type CodevalancheStudioDesktopMenuWindowBridge = {
-      codevalancheDesktop?: {
-        onMenuAction?: (callback: (action: string) => void) => () => void
-      }
+      codevalancheDesktop?: import("../../../lib/generated/contracts/desktop-host/index.ts").DesktopMenuBridge
     }

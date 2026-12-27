@@ -101,16 +101,16 @@ export type CodevalancheDesktopUpdateServiceOptions = {
   readonly checkForUpdate?: () => Promise<CodevalancheDesktopUpdateCandidate | null>
   readonly dependencies?: CodevalancheDesktopUpdateServiceDependencies
 }
-export type CodevalancheDesktopUpdateActionResult = { readonly ok: boolean; readonly error?: string }
+type UpdateStepAnswer = { readonly ok: true } | { readonly ok: false; readonly error: string }
 export type CodevalancheDesktopUpdateService = {
   getState(): CodevalancheDesktopUpdateServiceState
   subscribe(listener: (state: CodevalancheDesktopUpdateServiceState) => void): () => void
   recover(): Promise<CodevalancheDesktopUpdateServiceState>
-  check(): Promise<CodevalancheDesktopUpdateActionResult>
-  download(): Promise<CodevalancheDesktopUpdateActionResult>
-  pause(): CodevalancheDesktopUpdateActionResult
-  cancel(): Promise<CodevalancheDesktopUpdateActionResult>
-  clear(): Promise<CodevalancheDesktopUpdateActionResult>
+  check(): Promise<UpdateStepAnswer>
+  download(): Promise<UpdateStepAnswer>
+  pause(): UpdateStepAnswer
+  cancel(): Promise<UpdateStepAnswer>
+  clear(): Promise<UpdateStepAnswer>
   readLastStagingSweep(): CodevalancheDesktopUpdateStagingSweepResult | null
   settle(): Promise<void>
 }
@@ -304,7 +304,7 @@ export function createCodevalancheDesktopUpdateService(options: CodevalancheDesk
   let candidate: CodevalancheDesktopUpdateCandidate | null = null
   let controller: AbortController | null = null
   let stopKind: "pause" | "cancel" | null = null
-  let activeTransfer: Promise<CodevalancheDesktopUpdateActionResult> | null = null
+  let activeTransfer: Promise<UpdateStepAnswer> | null = null
   let controlBusy = false
   let lastStagingSweep: CodevalancheDesktopUpdateStagingSweepResult | null = null
   /**
@@ -365,7 +365,7 @@ export function createCodevalancheDesktopUpdateService(options: CodevalancheDesk
     resolution: deps.rust?.resolution ?? { repositoryRoot: process.cwd(), resourcesPath: (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath },
     ...extra,
   })
-  const clearCandidate = async (): Promise<CodevalancheDesktopUpdateActionResult> => {
+  const clearCandidate = async (): Promise<UpdateStepAnswer> => {
     if (!candidate) return { ok: false, error: "no_update_candidate" }
     const request = candidate
     const clear = deps.clearRustStaging ?? clearCodevalancheRustSha512Staging
@@ -386,7 +386,7 @@ export function createCodevalancheDesktopUpdateService(options: CodevalancheDesk
     publish({ status: "available", bytesDownloaded: 0, totalBytes: request.expectedTotalBytes ?? null, resumed: false, failureCode: "" })
     return { ok: true }
   }
-  const transfer = async (request: CodevalancheDesktopUpdateCandidate): Promise<CodevalancheDesktopUpdateActionResult> => {
+  const transfer = async (request: CodevalancheDesktopUpdateCandidate): Promise<UpdateStepAnswer> => {
     const paths = resolveCodevalancheDesktopUpdateStagingPaths(options.stagingRoot, request.version)
     const runRust = deps.runRustDownload ?? runCodevalancheRustDownload
     const relay = deps.withRelay ?? withCodevalancheRustDownloadRelay
@@ -578,7 +578,7 @@ export function createCodevalancheDesktopUpdateService(options: CodevalancheDesk
       } else { const failure = mapRustFailure(outcome); publish({ status: failure.status, failureCode: failure.code }) }
       return state
   }
-  const clearIdleCandidate = async (): Promise<CodevalancheDesktopUpdateActionResult> => {
+  const clearIdleCandidate = async (): Promise<UpdateStepAnswer> => {
     if (activeTransfer) return { ok: false, error: "update_download_already_running" }
     if (controlBusy) return { ok: false, error: "update_operation_in_progress" }
     controlBusy = true

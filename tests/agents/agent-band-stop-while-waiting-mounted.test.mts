@@ -14,8 +14,11 @@ test("a waiting agent has Stop in its band, and a stop that failed says so and c
       import {CodevalancheStudioCoordinatorContext as Context} from '@/app/studio/_components/codevalancheStudioCoordinatorContext';
       import {CodevalancheStudioAgentBands as Bands} from '@/app/studio/_components/CodevalancheStudioAgentBands';
       window.__sent=[];window.__refuse=true;window.__refreshed=0;crypto.randomUUID??=()=>'11111111-1111-4111-8111-111111111111';
-      window.fetch=async(url,init)=>{if(!init?.body)return Response.json({ok:true});window.__sent.push(JSON.parse(init.body));
-        return window.__refuse?Response.json({ok:false,error:'projects_tool_failed'},{status:500}):Response.json({ok:true})};
+      window.fetch=async(url,init)=>{if(!init?.body)return Response.json({ok:true});const body=JSON.parse(init.body),lead='thread_coordinator',id=body.assignmentId;window.__sent.push(body);
+        return window.__refuse?Response.json({ok:false,error:'projects_tool_failed'},{status:500}):Response.json({ok:true,state:{revision:7,controllerTerm:0,
+          operations:{},assignments:{},attentionItems:{},targetSnapshots:{},project:{mode:'coordinator',lifecycle:'active',coordinatorThreadId:lead,workspaceIds:['w']},threads:{
+            [lead]:{role:'coordinator',threadId:lead,conversationId:'coord',status:'idle',title:'Coordinator'},
+            [id]:{role:'worker',threadId:id,conversationId:'chat-'+id,parentThreadId:lead,status:'resolved',title:id}}}})};
       const task=(id,more)=>({assignmentId:id,assignmentRevision:3,conversationId:'chat-'+id,title:id,state:'queued',ownerStatus:{group:'working',ownerNeed:null},...more});
       const tasks=[task('queued'),task('limit',{waitingForLimit:true}),task('paused',{pausedWithProject:true}),task('stopping',{state:'working',stopping:true})];
       const surface={workspaceId:'w',workspaceName:'Shop',conversationId:'coord',summary:null,overview:{coordinatorConversationId:'coord',lifecycle:'active',tasks,threads:[]},refresh(){window.__refreshed++}};

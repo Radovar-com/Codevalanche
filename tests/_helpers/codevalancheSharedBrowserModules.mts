@@ -35,6 +35,7 @@ export async function buildCodevalancheSharedBrowserModules(): Promise<Record<st
     "lib/localization/codevalancheLocalePresentationRef.ts",
     "lib/localization/codevalancheTimeFormat.ts",
     "lib/localization/codevalancheLocaleCatalog.ts",
+    "lib/localization/generated/languages.ts",
     "lib/agent/codevalancheSecretLikeRedaction.ts",
     // E1-BUDGET (UPF 1.5): the steps fold and wire read a run-limit note from
     // this pure, dependency-free policy module (`./codevalancheAgentRunLimitPolicy.ts`).
@@ -56,7 +57,7 @@ export async function buildCodevalancheSharedBrowserModules(): Promise<Record<st
       fileName: file,
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }).outputText
-    registerAliases([`@/${file}`, `@/${file.replace(/\.ts$/u, "")}`, `./${path.basename(file)}`, ...["../", "../../", "../../../", "../../../../"].map(prefix => prefix + file)], code)
+    registerAliases([`@/${file}`, `@/${file.replace(/\.ts$/u, "")}`, `./${path.basename(file)}`, `./${path.basename(path.dirname(file))}/${path.basename(file)}`, ...["../", "../../", "../../../", "../../../../"].map(prefix => prefix + file)], code)
     // Production TSX imports shared local hooks without an extension. Resolve
     // that spelling to the same real source factory as its explicit .ts form.
     modules[`./${path.basename(file, ".ts")}`] = `module.exports = require(${JSON.stringify(`./${path.basename(file)}`)});`

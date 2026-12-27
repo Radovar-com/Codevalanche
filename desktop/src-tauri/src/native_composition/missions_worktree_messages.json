@@ -1,4 +1,16 @@
 {
+  "am": [
+    "ሌላ ግንባታ በመጠበቅ ላይ።",
+    "ትዕዛዙ ለ30 ደቂቃዎች ጠብቋል፤ አሁን ሌላውን ግንባታ ሳይጠብቅ ይሠራል።",
+    "የተመረጠው ትዕዛዝ መጀመር አልቻለም።",
+    "የፕሮጀክት ማዋቀር አልተሳካም።",
+    "ማዋቀሩ ተቋርጧል፤ ውጤቱ መፈተሽ አለበት።",
+    "ወኪሉ ያለ ማዋቀሪያ ትዕዛዙ ጀምሯል፤ ካጸደቁት በኋላ ይሠራል።",
+    "አንዳንድ submodules ጠፍተዋል።",
+    "Git LFS ስለማይገኝ የLFS ፋይሎች ጠቋሚዎች ናቸው።",
+    "በቅጂዎቹ ድራይቭ ላይ ትንሽ ነፃ ቦታ ነው ያለው።",
+    "ቅጂው ሊዘጋጅ አልቻለም።"
+  ],
   "ar": [
     "بانتظار اكتمال بناء آخر.",
     "انتظر الأمر 30 دقيقة؛ سيعمل الآن دون انتظار البناء الآخر.",
@@ -11,6 +23,66 @@
     "المساحة الحرة على قرص النسخ منخفضة.",
     "تعذر إعداد النسخة."
   ],
+  "az": [
+    "Başqa build gözlənilir.",
+    "Əmr 30 dəqiqə gözlədi; indi digər build-i gözləmədən icra olunur.",
+    "Seçilmiş əmr başlaya bilmədi.",
+    "Layihənin quraşdırılması alınmadı.",
+    "Quraşdırma yarımçıq qaldı; onun nəticəsi yoxlanılmalıdır.",
+    "Agent quraşdırma əmri olmadan başladı; siz təsdiq edəndən sonra o icra olunur.",
+    "Bəzi submodullar çatışmır.",
+    "Git LFS əlçatan olmadığı üçün LFS faylları göstəricidir.",
+    "Nüsxələr diskində boş yer azdır.",
+    "Nüsxəni hazırlamaq mümkün olmadı."
+  ],
+  "bg": [
+    "Изчакване на друга компилация.",
+    "Командата чака 30 минути; сега се изпълнява, без да чака другата компилация.",
+    "Избраната команда не можа да стартира.",
+    "Подготовката на проекта е неуспешна.",
+    "Подготовката беше прекъсната; резултатът ѝ трябва да се провери.",
+    "Агентът стартира без командата за подготовка; тя се изпълнява, след като я одобрите.",
+    "Някои подмодули липсват.",
+    "LFS файловете са указатели, защото Git LFS не е достъпен.",
+    "На устройството с копията има малко свободно място.",
+    "Копието не можа да бъде подготвено."
+  ],
+  "bn": [
+    "অন্য একটি বিল্ডের অপেক্ষায়।",
+    "কমান্ডটি 30 মিনিট অপেক্ষা করেছে; এখন অন্য বিল্ডের অপেক্ষা না করেই চলছে।",
+    "বাছা কমান্ড শুরু হতে পারেনি।",
+    "প্রজেক্টের সেটআপ ব্যর্থ হয়েছে।",
+    "সেটআপ বাধাপ্রাপ্ত হয়েছে; এর ফলাফল যাচাই করা দরকার।",
+    "এজেন্ট সেটআপ কমান্ড ছাড়াই শুরু হয়েছে; আপনি অনুমোদন করলে তা চলে।",
+    "কিছু সাবমডিউল নেই।",
+    "Git LFS না থাকায় LFS ফাইলগুলো শুধু নির্দেশক।",
+    "কপি রাখার ড্রাইভে খালি জায়গা কম।",
+    "কপিটি প্রস্তুত করা যায়নি।"
+  ],
+  "cs": [
+    "Čeká se na jiné sestavení.",
+    "Příkaz čekal 30 minut; teď se spustí bez čekání na druhé sestavení.",
+    "Vybraný příkaz se nepodařilo spustit.",
+    "Nastavení projektu se nezdařilo.",
+    "Příprava byla přerušena; její výsledek je potřeba zkontrolovat.",
+    "Agent se spustil bez přípravného příkazu; ten se spustí, až ho schválíte.",
+    "Některé submoduly chybí.",
+    "Soubory LFS jsou jen ukazatele, protože Git LFS není dostupný.",
+    "Na disku s kopiemi je málo volného místa.",
+    "Kopii se nepodařilo připravit."
+  ],
+  "da": [
+    "Venter på et andet build.",
+    "Kommandoen ventede i 30 minutter; den kører nu uden at vente på det andet build.",
+    "Den valgte kommando kunne ikke starte.",
+    "Opsætningen af projektet mislykkedes.",
+    "Opsætningen blev afbrudt; resultatet skal kontrolleres.",
+    "Agenten startede uden opsætningskommandoen; den kører, når du godkender den.",
+    "Nogle submoduler mangler.",
+    "LFS-filer er pointere, fordi Git LFS ikke er tilgængelig.",
+    "Der er kun lidt ledig plads på drevet med kopier.",
+    "Kopien kunne ikke klargøres."
+  ],
   "de": [
     "Wartet auf einen anderen Build.",
     "Der Befehl hat 30 Minuten gewartet; er läuft jetzt, ohne weiter auf den anderen Build zu warten.",
@@ -22,6 +94,18 @@
     "LFS-Dateien sind Zeiger, da Git LFS nicht verfügbar ist.",
     "Auf dem Laufwerk der Kopien ist wenig Platz frei.",
     "Die Kopie konnte nicht vorbereitet werden."
+  ],
+  "el": [
+    "Αναμονή για μια άλλη δόμηση.",
+    "Η εντολή περίμενε 30 λεπτά. Τώρα εκτελείται χωρίς να περιμένει την άλλη δόμηση.",
+    "Δεν ήταν δυνατή η εκκίνηση της επιλεγμένης εντολής.",
+    "Η ρύθμιση του έργου απέτυχε.",
+    "Η ρύθμιση διακόπηκε. Η έκβασή της χρειάζεται έλεγχο.",
+    "Ο πράκτορας ξεκίνησε χωρίς την εντολή ρύθμισης. Θα εκτελεστεί μόλις την εγκρίνετε.",
+    "Λείπουν ορισμένα submodule.",
+    "Τα αρχεία LFS είναι δείκτες, επειδή το Git LFS δεν είναι διαθέσιμο.",
+    "Υπάρχει λίγος ελεύθερος χώρος στη μονάδα δίσκου των αντιγράφων.",
+    "Δεν ήταν δυνατή η προετοιμασία του αντιγράφου."
   ],
   "en": [
     "Waiting for another build.",
@@ -47,6 +131,54 @@
     "Queda poco espacio en la unidad de las copias.",
     "No se pudo preparar la copia."
   ],
+  "es-419": [
+    "Esperando a que termine otra compilación.",
+    "El comando esperó 30 minutos; ahora se ejecuta sin esperar a la otra compilación.",
+    "El comando elegido no pudo iniciarse.",
+    "La preparación del proyecto falló.",
+    "La preparación se interrumpió; hay que comprobar su resultado.",
+    "El agente empezó sin el comando de preparación; se ejecutará cuando lo apruebes.",
+    "Faltan algunos submódulos.",
+    "Los archivos LFS son punteros porque Git LFS no está disponible.",
+    "Queda poco espacio en la unidad de las copias.",
+    "No se pudo preparar la copia."
+  ],
+  "fa": [
+    "در انتظار ساختی دیگر.",
+    "فرمان 30 دقیقه منتظر ماند؛ اکنون بدون انتظار برای ساخت دیگر اجرا می‌شود.",
+    "آغاز فرمان انتخاب‌شده ممکن نشد.",
+    "آماده‌سازی پروژه ناموفق بود.",
+    "آماده‌سازی قطع شد؛ نتیجهٔ آن باید بررسی شود.",
+    "عامل بدون فرمان آماده‌سازی آغاز شد؛ پس از تأیید شما اجرا می‌شود.",
+    "برخی زیرماژول‌ها موجود نیستند.",
+    "فایل‌های LFS فقط اشاره‌گرند چون Git LFS در دسترس نیست.",
+    "فضای خالی درایو نسخه‌ها کم است.",
+    "آماده‌سازی نسخه ممکن نشد."
+  ],
+  "fi": [
+    "Odotetaan toista koontiversion tekoa.",
+    "Komento odotti 30 minuuttia; nyt se suoritetaan odottamatta toista koontiversion tekoa.",
+    "Valittu komento ei voinut käynnistyä.",
+    "Projektin alustus epäonnistui.",
+    "Alustus keskeytyi; sen lopputulos on tarkistettava.",
+    "Agentti käynnistyi ilman alustuskomentoa; se suoritetaan, kun hyväksyt sen.",
+    "Joitakin alimoduuleja puuttuu.",
+    "LFS-tiedostot ovat osoittimia, koska Git LFS ei ole käytettävissä.",
+    "Kopioiden asemalla on vähän vapaata tilaa.",
+    "Kopiota ei voitu valmistella."
+  ],
+  "fil": [
+    "Naghihintay ng ibang build.",
+    "Naghintay ang command nang 30 minuto; tumatakbo na ito ngayon nang hindi hinihintay ang ibang build.",
+    "Hindi nasimulan ang napiling command.",
+    "Nag-fail ang setup ng project.",
+    "Naantala ang setup; kailangang tingnan ang kinalabasan nito.",
+    "Nagsimula ang agent nang wala ang setup command; tatakbo ito kapag inaprubahan mo.",
+    "May ilang submodule na nawawala.",
+    "Mga pointer lang ang mga LFS file dahil hindi available ang Git LFS.",
+    "Kaunti na ang bakanteng space sa drive ng mga kopya.",
+    "Hindi naihanda ang kopya."
+  ],
   "fr": [
     "En attente d’une autre compilation.",
     "La commande a attendu 30 minutes ; elle s'exécute maintenant sans attendre l'autre build.",
@@ -58,6 +190,42 @@
     "Les fichiers LFS sont des pointeurs car Git LFS est indisponible.",
     "Il reste peu d’espace sur le disque des copies.",
     "La copie n’a pas pu être préparée."
+  ],
+  "gu": [
+    "બીજા બિલ્ડની રાહ જુએ છે.",
+    "કમાન્ડે 30 મિનિટ રાહ જોઈ; હવે તે બીજા બિલ્ડની રાહ જોયા વિના ચાલે છે.",
+    "પસંદ કરેલો કમાન્ડ શરૂ થઈ શક્યો નહીં.",
+    "પ્રોજેક્ટ સેટઅપ નિષ્ફળ ગયું.",
+    "સેટઅપ અટક્યું; તેના પરિણામની તપાસ જરૂરી છે.",
+    "એજન્ટ સેટઅપ કમાન્ડ વિના શરૂ થયો; તમે તેને મંજૂર કરો પછી તે ચાલે છે.",
+    "કેટલાંક સબમોડ્યુલ ગુમ છે.",
+    "Git LFS ઉપલબ્ધ ન હોવાથી LFS ફાઇલો માત્ર પોઇન્ટર છે.",
+    "નકલોની ડ્રાઇવ પર ઓછી ખાલી જગ્યા છે.",
+    "નકલ તૈયાર કરી શકાઈ નહીં."
+  ],
+  "ha": [
+    "Ana jiran wani gini.",
+    "Umarnin ya jira minti 30; yanzu yana gudana ba tare da jiran sauran ginin ba.",
+    "Umarnin da aka zaɓa ya kasa farawa.",
+    "Shirin furojet ya gaza.",
+    "An katse shiri; ana buƙatar duba sakamakonsa.",
+    "Wakilin ya fara ba tare da umarnin shiri ba; zai gudana idan ka amince da shi.",
+    "Wasu submodules sun ɓace.",
+    "Fayilolin LFS masu nuni ne kawai saboda babu Git LFS.",
+    "Akwai ƙarancin sarari a faifan kwafi.",
+    "An kasa shirya kwafin."
+  ],
+  "he": [
+    "בהמתנה ל-build אחר.",
+    "הפקודה המתינה 30 דקות; היא רצה עכשיו בלי להמתין ל-build האחר.",
+    "הפקודה שנבחרה לא יכולה הייתה להתחיל.",
+    "הכנת הפרויקט נכשלה.",
+    "ההכנה נקטעה; צריך לבדוק את התוצאה שלה.",
+    "הסוכן התחיל בלי פקודת ההכנה; היא תרוץ אחרי אישור שלך.",
+    "חסרים כמה submodules.",
+    "קובצי LFS הם מצביעים כי Git LFS לא זמין.",
+    "יש מעט שטח פנוי בכונן העותקים.",
+    "לא ניתן היה להכין את העותק."
   ],
   "hi": [
     "दूसरे बिल्ड के पूरा होने की प्रतीक्षा है।",
@@ -71,6 +239,30 @@
     "प्रतियों वाली ड्राइव में खाली जगह कम है।",
     "प्रति तैयार नहीं की जा सकी।"
   ],
+  "hr": [
+    "Čekanje na drugu izgradnju.",
+    "Naredba je čekala 30 minuta; sada se izvodi bez čekanja na drugu izgradnju.",
+    "Odabrana naredba nije se mogla pokrenuti.",
+    "Postavljanje projekta nije uspjelo.",
+    "Postavljanje je prekinuto; ishod treba provjeriti.",
+    "Agent je pokrenut bez naredbe za postavljanje; ona se izvodi kada je odobrite.",
+    "Nedostaju neki podmoduli.",
+    "LFS datoteke samo su pokazivači jer Git LFS nije dostupan.",
+    "Na disku s kopijama ima malo slobodnog prostora.",
+    "Kopiju nije bilo moguće pripremiti."
+  ],
+  "hu": [
+    "Várakozás egy másik buildre.",
+    "A parancs 30 percig várt; most a másik buildre várakozás nélkül fut.",
+    "A kiválasztott parancs nem tudott elindulni.",
+    "A projekt beállítása nem sikerült.",
+    "A beállítás megszakadt; az eredményét ellenőrizni kell.",
+    "Az ügynök a beállítási parancs nélkül indult el; a parancs a jóváhagyása után fut le.",
+    "Néhány almodul hiányzik.",
+    "Az LFS-fájlok csak mutatók, mert a Git LFS nem érhető el.",
+    "Kevés a szabad hely a másolatok meghajtóján.",
+    "A másolatot nem sikerült előkészíteni."
+  ],
   "id": [
     "Menunggu build lain selesai.",
     "Perintah telah menunggu 30 menit; sekarang dijalankan tanpa menunggu build lainnya.",
@@ -82,6 +274,18 @@
     "File LFS berupa penunjuk karena Git LFS tidak tersedia.",
     "Ruang kosong pada drive salinan tinggal sedikit.",
     "Salinan tidak dapat disiapkan."
+  ],
+  "ig": [
+    "Na-eche build ọzọ.",
+    "Iwu ahụ chere nkeji 30; ọ na-agba ugbu a na-echeghị build nke ọzọ.",
+    "Iwu ahọpụtara enwelighị ike ịmalite.",
+    "Nhazi ọrụ ngo dara ada.",
+    "Akwụsịtụrụ nhazi; nsonaazụ ya chọrọ nlele.",
+    "Agent malitere na-enweghị iwu nhazi ahụ; ọ na-agba ozugbo ị kwadoro ya.",
+    "Ụfọdụ submodule na-efu.",
+    "Faịlụ LFS bụ pointer n'ihi na Git LFS adịghị.",
+    "Obere ohere efu dị na drive oyiri.",
+    "Enwelighị ike ịkwadebe oyiri ahụ."
   ],
   "it": [
     "In attesa di un’altra compilazione.",
@@ -107,6 +311,54 @@
     "コピー先ドライブの空き容量が少なくなっています。",
     "コピーを準備できませんでした。"
   ],
+  "jv": [
+    "Ngenteni build liya.",
+    "Prentah wis ngenteni 30 menit; saiki mlaku tanpa ngenteni build liyane.",
+    "Prentah sing dipilih ora bisa diwiwiti.",
+    "Persiapan proyek gagal.",
+    "Persiapan kepedhot; asile perlu dipriksa.",
+    "Agen diwiwiti tanpa prentah persiapan; prentah kuwi mlaku sawise sampeyan setujoni.",
+    "Sawetara submodule ilang.",
+    "File LFS mung pointer amarga Git LFS ora ana.",
+    "Papan kosong ing drive salinan mung sithik.",
+    "Salinan gagal disiyapake."
+  ],
+  "kk": [
+    "Басқа құрастыру күтілуде.",
+    "Пәрмен 30 минут күтті; ол енді басқа құрастыруды күтпей орындалады.",
+    "Таңдалған пәрменді бастау мүмкін болмады.",
+    "Жобаны дайындау сәтсіз аяқталды.",
+    "Дайындау үзілді; оның нәтижесін тексеру қажет.",
+    "Агент дайындау пәрмені орындалмай басталды; пәрмен сіз мақұлдағаннан кейін орындалады.",
+    "Кейбір submodule-дер жоқ.",
+    "Git LFS қолжетімсіз болғандықтан, LFS файлдары тек нұсқағыш күйінде.",
+    "Көшірмелер тұрған дискіде бос орын аз.",
+    "Көшірмені дайындау мүмкін болмады."
+  ],
+  "km": [
+    "កំពុងរង់ចាំ build មួយទៀត។",
+    "ពាក្យបញ្ជាបានរង់ចាំ 30 នាទី; ឥឡូវវាដំណើរការដោយមិនរង់ចាំ build ផ្សេងទេ។",
+    "ពាក្យបញ្ជាដែលបានជ្រើសមិនអាចចាប់ផ្ដើមបានទេ។",
+    "ការរៀបចំគម្រោងបានបរាជ័យ។",
+    "ការរៀបចំត្រូវបានរំខាន; លទ្ធផលរបស់វាត្រូវពិនិត្យ។",
+    "ភ្នាក់ងារបានចាប់ផ្ដើមដោយគ្មានពាក្យបញ្ជារៀបចំ; វាដំណើរការនៅពេលអ្នកអនុម័តវា។",
+    "submodule ខ្លះបាត់។",
+    "ឯកសារ LFS ជាឯកសារចង្អុល ព្រោះ Git LFS មិនអាចប្រើបាន។",
+    "មានទំហំទំនេរតិចលើ drive ច្បាប់ចម្លង។",
+    "រៀបចំច្បាប់ចម្លងមិនបានទេ។"
+  ],
+  "kn": [
+    "ಇನ್ನೊಂದು ಬಿಲ್ಡ್‌ಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ.",
+    "ಕಮಾಂಡ್ 30 ನಿಮಿಷ ಕಾಯಿತು; ಈಗ ಅದು ಇನ್ನೊಂದು ಬಿಲ್ಡ್‌ಗಾಗಿ ಕಾಯದೆ ರನ್ ಆಗುತ್ತದೆ.",
+    "ಆಯ್ಕೆಮಾಡಿದ ಕಮಾಂಡ್ ಪ್ರಾರಂಭವಾಗಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+    "ಪ್ರಾಜೆಕ್ಟ್ ಸೆಟಪ್ ವಿಫಲವಾಯಿತು.",
+    "ಸೆಟಪ್‌ಗೆ ಅಡಚಣೆಯಾಯಿತು; ಅದರ ಫಲಿತಾಂಶವನ್ನು ಪರಿಶೀಲಿಸಬೇಕು.",
+    "ಸೆಟಪ್ ಕಮಾಂಡ್ ಇಲ್ಲದೆ ಏಜೆಂಟ್ ಪ್ರಾರಂಭವಾಯಿತು; ನೀವು ಅನುಮೋದಿಸಿದ ನಂತರ ಅದು ರನ್ ಆಗುತ್ತದೆ.",
+    "ಕೆಲವು ಸಬ್‌ಮಾಡ್ಯೂಲ್‌ಗಳು ಕಾಣೆಯಾಗಿವೆ.",
+    "Git LFS ಲಭ್ಯವಿಲ್ಲದ ಕಾರಣ LFS ಫೈಲ್‌ಗಳು ಪಾಯಿಂಟರ್‌ಗಳಾಗಿವೆ.",
+    "ನಕಲುಗಳ ಡ್ರೈವ್‌ನಲ್ಲಿ ಖಾಲಿ ಸ್ಥಳ ಕಡಿಮೆಯಿದೆ.",
+    "ನಕಲು ಸಿದ್ಧಪಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ."
+  ],
   "ko": [
     "다른 빌드가 끝나기를 기다리는 중입니다.",
     "명령이 30분 동안 대기했습니다. 이제 다른 빌드를 기다리지 않고 실행합니다.",
@@ -119,6 +371,162 @@
     "복사본 드라이브의 여유 공간이 부족합니다.",
     "복사본을 준비할 수 없습니다."
   ],
+  "mg": [
+    "Miandry build hafa.",
+    "Niandry 30 minitra ny baiko; mandeha izy izao tsy miandry ilay build hafa.",
+    "Tsy afaka nanomboka ny baiko voafidy.",
+    "Tsy nahomby ny fandrindrana ny tetikasa.",
+    "Tapaka ny fandrindrana; mila zahana ny vokany.",
+    "Nanomboka tsy nisy baiko fandrindrana ny agent; mandeha izy rehefa ekenao.",
+    "Misy submodule tsy hita.",
+    "Pointer ny rakitra LFS satria tsy misy ny Git LFS.",
+    "Kely ny toerana malalaka amin'ny disk misy ny dika.",
+    "Tsy voaomana ny dika."
+  ],
+  "ml": [
+    "മറ്റൊരു ബിൽഡിനായി കാത്തിരിക്കുന്നു.",
+    "കമാൻഡ് 30 മിനിറ്റ് കാത്തിരുന്നു; ഇനി മറ്റേ ബിൽഡിനായി കാത്തിരിക്കാതെ അത് പ്രവർത്തിക്കുന്നു.",
+    "തിരഞ്ഞെടുത്ത കമാൻഡ് തുടങ്ങാൻ കഴിഞ്ഞില്ല.",
+    "പ്രോജക്റ്റ് സജ്ജീകരണം പരാജയപ്പെട്ടു.",
+    "സജ്ജീകരണം തടസ്സപ്പെട്ടു; അതിന്റെ ഫലം പരിശോധിക്കേണ്ടതുണ്ട്.",
+    "സജ്ജീകരണ കമാൻഡ് ഇല്ലാതെ ഏജന്റ് തുടങ്ങി; നിങ്ങൾ അംഗീകരിച്ചാൽ അത് പ്രവർത്തിക്കും.",
+    "ചില സബ്‌മൊഡ്യൂളുകൾ ഇല്ല.",
+    "Git LFS ലഭ്യമല്ലാത്തതിനാൽ LFS ഫയലുകൾ പോയിന്ററുകൾ മാത്രമാണ്.",
+    "പകർപ്പുകളുടെ ഡ്രൈവിൽ ഒഴിഞ്ഞ ഇടം കുറവാണ്.",
+    "പകർപ്പ് തയ്യാറാക്കാൻ കഴിഞ്ഞില്ല."
+  ],
+  "mr": [
+    "दुसऱ्या बिल्डची वाट पाहत आहे.",
+    "कमांडने 30 मिनिटे वाट पाहिली; आता ती दुसऱ्या बिल्डची वाट न पाहता चालते.",
+    "निवडलेली कमांड सुरू होऊ शकली नाही.",
+    "प्रोजेक्टचा सेटअप अयशस्वी झाला.",
+    "सेटअप खंडित झाला; त्याचा परिणाम तपासणे आवश्यक आहे.",
+    "एजंट सेटअपच्या कमांडशिवाय सुरू झाला; तुम्ही मंजूर केल्यावर ती चालते.",
+    "काही सबमॉड्यूल गहाळ आहेत.",
+    "Git LFS उपलब्ध नसल्यामुळे LFS फाइल्स फक्त पॉइंटर आहेत.",
+    "प्रतींच्या ड्राइव्हवर मोकळी जागा कमी आहे.",
+    "प्रत तयार करता आली नाही."
+  ],
+  "ms": [
+    "Menunggu binaan lain.",
+    "Arahan menunggu selama 30 minit; ia dijalankan sekarang tanpa menunggu binaan lain.",
+    "Arahan yang dipilih tidak dapat dimulakan.",
+    "Persediaan projek gagal.",
+    "Persediaan terganggu; hasilnya perlu diperiksa.",
+    "Ejen bermula tanpa arahan persediaan; ia dijalankan sebaik sahaja anda meluluskannya.",
+    "Sesetengah submodul tiada.",
+    "Fail LFS ialah penuding kerana Git LFS tidak tersedia.",
+    "Terdapat sedikit sahaja ruang kosong pada pemacu salinan.",
+    "Salinan tidak dapat disediakan."
+  ],
+  "my": [
+    "အခြား build တစ်ခုကို စောင့်နေသည်။",
+    "ကွန်မန်းသည် မိနစ် 30 စောင့်ခဲ့ပြီး ယခု အခြား build ကို မစောင့်ဘဲ လုပ်ဆောင်ပါသည်။",
+    "ရွေးထားသော ကွန်မန်း မစနိုင်ခဲ့ပါ။",
+    "ပရောဂျက် သတ်မှတ်မှု မအောင်မြင်ခဲ့ပါ။",
+    "သတ်မှတ်မှု ပြတ်တောက်ခဲ့သည်- ၎င်း၏ ရလဒ်ကို စစ်ဆေးရန် လိုအပ်သည်။",
+    "အေးဂျင့်သည် သတ်မှတ်ကွန်မန်းမပါဘဲ စခဲ့သည်- သင် ခွင့်ပြုပြီးသည်နှင့် ၎င်းကို လုပ်ဆောင်ပါသည်။",
+    "submodule အချို့ ပျောက်နေပါသည်။",
+    "Git LFS မရနိုင်သဖြင့် LFS ဖိုင်များသည် pointer များသာ ဖြစ်ပါသည်။",
+    "မိတ္တူများ ရှိသော drive တွင် နေရာလွတ် နည်းနေသည်။",
+    "မိတ္တူကို ပြင်ဆင်၍ မရခဲ့ပါ။"
+  ],
+  "nb": [
+    "Venter på en annen byggeprosess.",
+    "Kommandoen ventet i 30 minutter; den kjører nå uten å vente på den andre byggeprosessen.",
+    "Kunne ikke starte den valgte kommandoen.",
+    "Oppsettet av prosjektet mislyktes.",
+    "Oppsettet ble avbrutt; utfallet må sjekkes.",
+    "Agenten startet uten oppsettskommandoen; den kjører når du har godkjent den.",
+    "Noen undermoduler mangler.",
+    "LFS-filene er pekere fordi Git LFS ikke er tilgjengelig.",
+    "Det er lite ledig plass på disken for kopier.",
+    "Kunne ikke klargjøre kopien."
+  ],
+  "ne": [
+    "अर्को बिल्ड पर्खिँदै।",
+    "कमान्डले 30 मिनेट पर्खियो; अब यो अर्को बिल्ड नपर्खी चल्छ।",
+    "चयन गरिएको कमान्ड सुरु हुन सकेन।",
+    "परियोजना सेटअप विफल भयो।",
+    "सेटअप अवरुद्ध भयो; यसको नतिजा जाँच गर्नुपर्छ।",
+    "एजेन्ट सेटअप कमान्डबिना सुरु भयो; तपाईंले स्वीकृत गरेपछि त्यो चल्छ।",
+    "केही submodule हराएका छन्।",
+    "Git LFS उपलब्ध नभएकाले LFS फाइल पोइन्टर मात्र हुन्।",
+    "प्रतिलिपि राखिने ड्राइभमा खाली ठाउँ थोरै छ।",
+    "प्रतिलिपि तयार गर्न सकिएन।"
+  ],
+  "nl": [
+    "Wachten op een andere build.",
+    "Het commando heeft 30 minuten gewacht; het wordt nu uitgevoerd zonder op de andere build te wachten.",
+    "Kan het geselecteerde commando niet starten.",
+    "Projectinstallatie mislukt.",
+    "De installatie is onderbroken; de uitkomst moet worden gecontroleerd.",
+    "De agent is gestart zonder het installatiecommando; dit wordt uitgevoerd zodra je het goedkeurt.",
+    "Er ontbreken enkele submodules.",
+    "LFS-bestanden zijn verwijzingen omdat Git LFS niet beschikbaar is.",
+    "Er is weinig vrije ruimte op de schijf met kopieën.",
+    "Kan de kopie niet voorbereiden."
+  ],
+  "om": [
+    "Ijaarsa biraa eegaa jira.",
+    "Ajajni kun daqiiqaa 30 eegeera; amma ijaarsa biraa utuu hin eegin hojjeta.",
+    "Ajajni filatame jalqabuu hin dandeenye.",
+    "Qophiin pirojektii kufeera.",
+    "Qophiin addaan citeera; bu'aan isaa sakatta'amuu qaba.",
+    "Ejentiin ajaja qophii malee jalqabeera; erga raggaasiftee booda hojjeta.",
+    "Submodule'onni tokko tokko hin jiran.",
+    "Git LFS waan hin argamneef faayiliiwwan LFS akeektota qofa.",
+    "Diraayivii kooppiiwwanii irratti bakki duwwaa xiqqoo dha.",
+    "Kooppiin qophaa'uu hin dandeenye."
+  ],
+  "or": [
+    "ଅନ୍ୟ ବିଲ୍ଡକୁ ଅପେକ୍ଷା କରୁଛି।",
+    "କମାଣ୍ଡ 30 ମିନିଟ୍ ଅପେକ୍ଷା କଲା; ଏହା ବର୍ତ୍ତମାନ ଅନ୍ୟ ବିଲ୍ଡକୁ ଅପେକ୍ଷା ନକରି ଚାଲେ।",
+    "ବଛା କମାଣ୍ଡ ଆରମ୍ଭ ହୋଇପାରିଲା ନାହିଁ।",
+    "ପ୍ରୋଜେକ୍ଟ ସେଟଅପ୍ ବିଫଳ ହେଲା।",
+    "ସେଟଅପ୍ ବାଧାପ୍ରାପ୍ତ ହେଲା; ଏହାର ଫଳାଫଳ ଯାଞ୍ଚ ଆବଶ୍ୟକ।",
+    "ଏଜେଣ୍ଟ ସେଟଅପ୍ କମାଣ୍ଡ ବିନା ଆରମ୍ଭ ହେଲା; ଆପଣ ଅନୁମୋଦନ କଲେ ଏହା ଚାଲେ।",
+    "କିଛି ସବ୍-ମଡ୍ୟୁଲ୍ ଅନୁପସ୍ଥିତ।",
+    "Git LFS ଉପଲବ୍ଧ ନଥିବାରୁ LFS ଫାଇଲ୍ ପଏଣ୍ଟର ଅଟେ।",
+    "କପି ଡ୍ରାଇଭରେ ଅଳ୍ପ ଖାଲି ସ୍ଥାନ ଅଛି।",
+    "କପି ପ୍ରସ୍ତୁତ ହୋଇପାରିଲା ନାହିଁ।"
+  ],
+  "pa": [
+    "ਇੱਕ ਹੋਰ ਬਿਲਡ ਦੀ ਉਡੀਕ।",
+    "ਕਮਾਂਡ ਨੇ 30 ਮਿੰਟ ਉਡੀਕ ਕੀਤੀ; ਹੁਣ ਇਹ ਦੂਜੇ ਬਿਲਡ ਦੀ ਉਡੀਕ ਕੀਤੇ ਬਿਨਾਂ ਚੱਲਦੀ ਹੈ।",
+    "ਚੁਣੀ ਕਮਾਂਡ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕੀ।",
+    "ਪ੍ਰੋਜੈਕਟ ਸੈੱਟਅੱਪ ਅਸਫਲ।",
+    "ਸੈੱਟਅੱਪ ਵਿੱਚ ਰੁਕਾਵਟ ਆਈ; ਇਸਦੇ ਨਤੀਜੇ ਦੀ ਜਾਂਚ ਕਰਨ ਦੀ ਲੋੜ ਹੈ।",
+    "ਏਜੰਟ ਸੈੱਟਅੱਪ ਕਮਾਂਡ ਤੋਂ ਬਿਨਾਂ ਸ਼ੁਰੂ ਹੋਇਆ; ਤੁਹਾਡੇ ਮਨਜ਼ੂਰ ਕਰਨ 'ਤੇ ਉਹ ਚੱਲਦੀ ਹੈ।",
+    "ਕੁਝ ਸਬਮੋਡੀਊਲ ਗੁੰਮ ਹਨ।",
+    "LFS ਫਾਈਲਾਂ ਪੌਇੰਟਰ ਹਨ ਕਿਉਂਕਿ Git LFS ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
+    "ਕਾਪੀਆਂ ਵਾਲੀ ਡਰਾਈਵ 'ਤੇ ਖਾਲੀ ਥਾਂ ਘੱਟ ਹੈ।",
+    "ਕਾਪੀ ਤਿਆਰ ਨਹੀਂ ਕੀਤੀ ਜਾ ਸਕੀ।"
+  ],
+  "pl": [
+    "Czekanie na inne budowanie.",
+    "Polecenie czekało 30 minut; teraz działa bez czekania na inne budowanie.",
+    "Nie udało się uruchomić wybranego polecenia.",
+    "Przygotowanie projektu nie powiodło się.",
+    "Przygotowanie zostało przerwane; jego wynik trzeba sprawdzić.",
+    "Agent wystartował bez polecenia przygotowującego; uruchomi się ono po Twoim zatwierdzeniu.",
+    "Brakuje niektórych submodułów.",
+    "Pliki LFS to wskaźniki, ponieważ Git LFS jest niedostępny.",
+    "Na dysku z kopiami jest mało wolnego miejsca.",
+    "Nie udało się przygotować kopii."
+  ],
+  "ps": [
+    "د بل build انتظار دی.",
+    "کمانډ 30 دقیقې انتظار وکړ؛ اوس د بل build انتظار پرته چلېږي.",
+    "ټاکل شوی کمانډ پیل نه شو.",
+    "د پروژې تنظیم ناکام شو.",
+    "تنظیم پرې شو؛ پایله یې کتنې ته اړتیا لري.",
+    "اجنټ د تنظیم له کمانډ پرته پیل شو؛ کله چې تاسو یې تایید کړئ چلېږي.",
+    "ځینې submodules ورک دي.",
+    "LFS فایلونه pointers دي ځکه چې Git LFS شتون نه لري.",
+    "د کاپیو په ډرایو کې لږ خالي ځای دی.",
+    "کاپي چمتو نه شوه."
+  ],
   "pt-BR": [
     "Aguardando outra compilação.",
     "O comando aguardou 30 minutos; agora ele é executado sem esperar a outra compilação.",
@@ -128,6 +536,18 @@
     "O agente começou sem o comando de preparação; ele roda quando você aprovar.",
     "Alguns submódulos estão ausentes.",
     "Os arquivos LFS são ponteiros porque o Git LFS não está disponível.",
+    "Há pouco espaço livre na unidade das cópias.",
+    "Não foi possível preparar a cópia."
+  ],
+  "pt-PT": [
+    "A aguardar outra compilação.",
+    "O comando aguardou 30 minutos; é agora executado sem esperar pela outra compilação.",
+    "Não foi possível iniciar o comando selecionado.",
+    "A preparação do projeto falhou.",
+    "A preparação foi interrompida; é necessário verificar o resultado.",
+    "O agente arrancou sem o comando de preparação; este é executado assim que o aprovar.",
+    "Faltam alguns submódulos.",
+    "Os ficheiros LFS são ponteiros porque o Git LFS não está disponível.",
     "Há pouco espaço livre na unidade das cópias.",
     "Não foi possível preparar a cópia."
   ],
@@ -155,17 +575,113 @@
     "На диске копий мало свободного места.",
     "Не удалось подготовить копию."
   ],
+  "sd": [
+    "ٻئي بلڊ جو انتظار.",
+    "ڪمانڊ 30 منٽ انتظار ڪيو؛ اها هاڻي ٻئي بلڊ جو انتظار ڪرڻ کانسواءِ هلي ٿي.",
+    "چونڊيل ڪمانڊ شروع نه ٿي سگهي.",
+    "پروجيڪٽ سيٽ اپ ناڪام ٿيو.",
+    "سيٽ اپ ۾ رڪاوٽ آئي؛ ان جي نتيجي کي جاچڻ گهرجي.",
+    "ايجنٽ سيٽ اپ ڪمانڊ کانسواءِ شروع ٿيو؛ توهان جي منظور ڪرڻ تي اها هلندي.",
+    "ڪجهه سب ماڊيول غائب آهن.",
+    "LFS فائلون صرف پوائنٽر آهن ڇاڪاڻ ته Git LFS دستياب ناهي.",
+    "ڪاپين واري ڊرائيو تي خالي جاءِ گهٽ آهي.",
+    "ڪاپي تيار نه ٿي سگهي."
+  ],
+  "si": [
+    "වෙනත් ගොඩනැඟීමක් සඳහා රැඳී සිටී.",
+    "විධානය මිනිත්තු 30ක් රැඳී සිටියේය; එය දැන් අනෙක් ගොඩනැඟීම සඳහා රැඳී නොසිට ධාවනය වේ.",
+    "තෝරාගත් විධානය ආරම්භ වීමට නොහැකි විය.",
+    "ව්‍යාපෘති සැකසුම අසාර්ථක විය.",
+    "සැකසුමට බාධා විය; එහි ප්‍රතිඵලය පරීක්ෂා කිරීම අවශ්‍යයි.",
+    "ඒජන්තයා සැකසුම් විධානය නොමැතිව ආරම්භ විය; ඔබ එය අනුමත කළ පසු එය ධාවනය වේ.",
+    "සමහර submodules නැත.",
+    "Git LFS නොමැති බැවින් LFS ගොනු හුදු දර්ශක වේ.",
+    "පිටපත් ධාවකයේ හිස් ඉඩ සුළු ප්‍රමාණයක් ඇත.",
+    "පිටපත සූදානම් කිරීමට නොහැකි විය."
+  ],
+  "sk": [
+    "Čaká sa na iné zostavenie.",
+    "Príkaz čakal 30 minút; teraz sa spustí bez čakania na druhé zostavenie.",
+    "Vybraný príkaz sa nepodarilo spustiť.",
+    "Príprava projektu zlyhala.",
+    "Príprava bola prerušená; jej výsledok treba skontrolovať.",
+    "Agent sa spustil bez príkazu na prípravu; ten sa spustí po vašom schválení.",
+    "Niektoré submoduly chýbajú.",
+    "Súbory LFS sú iba ukazovatele, pretože Git LFS nie je dostupný.",
+    "Na disku s kópiami je málo voľného miesta.",
+    "Kópiu sa nepodarilo pripraviť."
+  ],
+  "sr": [
+    "Чека се други build.",
+    "Команда је чекала 30 минута; сада се извршава без чекања на други build.",
+    "Изабрана команда није могла да се покрене.",
+    "Припрема пројекта није успела.",
+    "Припрема је прекинута; њен исход треба проверити.",
+    "Агент је покренут без команде за припрему; она ће се извршити кад је одобрите.",
+    "Неки подмодули недостају.",
+    "LFS датотеке су показивачи јер Git LFS није доступан.",
+    "На диску са копијама има мало слободног простора.",
+    "Припрема копије није успела."
+  ],
+  "sv": [
+    "Väntar på ett annat bygge.",
+    "Kommandot har väntat i 30 minuter; nu körs det utan att vänta på det andra bygget.",
+    "Det valda kommandot kunde inte starta.",
+    "Konfigurationen av projektet misslyckades.",
+    "Konfigurationen avbröts; resultatet behöver kontrolleras.",
+    "Agenten startade utan konfigurationskommandot; det körs när du har godkänt det.",
+    "Vissa undermoduler saknas.",
+    "LFS-filerna är pekare eftersom Git LFS inte är tillgängligt.",
+    "Det finns lite ledigt utrymme på enheten för kopior.",
+    "Det gick inte att förbereda kopian."
+  ],
+  "sw": [
+    "Inasubiri ujenzi mwingine.",
+    "Amri ilisubiri kwa dakika 30; sasa inaendeshwa bila kusubiri ujenzi mwingine.",
+    "Amri iliyochaguliwa haikuweza kuanza.",
+    "Usanidi wa mradi umeshindwa.",
+    "Usanidi ulikatizwa; matokeo yake yanahitaji kuangaliwa.",
+    "Wakala alianza bila amri ya usanidi; inaendeshwa ukiishaiidhinisha.",
+    "Baadhi ya submodule zinakosekana.",
+    "Faili za LFS ni viashiria tu kwa sababu Git LFS haipatikani.",
+    "Kuna nafasi ndogo iliyo wazi kwenye diski ya nakala.",
+    "Imeshindwa kuandaa nakala."
+  ],
   "ta": [
     "மற்றொரு Build முடியக் காத்திருக்கிறது.",
     "கட்டளை 30 நிமிடங்கள் காத்திருந்தது; இப்போது மற்ற Build-க்காகக் காத்திருக்காமல் இயங்குகிறது.",
     "தேர்ந்தெடுத்த கட்டளையைத் தொடங்க முடியவில்லை.",
-    "புராஜெக்ட் அமைவு தோல்வியடைந்தது.",
+    "Project அமைவு தோல்வியடைந்தது.",
     "அமைவு தடைபட்டது; அதன் விளைவைச் சரிபார்க்க வேண்டும்.",
-    "அமைவுக் கட்டளை இல்லாமல் ஏஜென்ட் தொடங்கியது; நீங்கள் ஒப்புதல் அளித்ததும் அது இயங்கும்.",
+    "அமைவுக் கட்டளை இல்லாமல் Agent தொடங்கியது; நீங்கள் ஒப்புதல் அளித்ததும் அது இயங்கும்.",
     "சில submodule-கள் காணவில்லை.",
     "Git LFS கிடைக்காததால் LFS கோப்புகள் சுட்டிகளாக மட்டுமே உள்ளன.",
     "நகல்கள் உள்ள இயக்ககத்தில் காலி இடம் குறைவாக உள்ளது.",
     "நகலைத் தயாரிக்க முடியவில்லை."
+  ],
+  "te": [
+    "మరో బిల్డ్ కోసం వేచి ఉంది.",
+    "ఆదేశం 30 నిమిషాలు వేచి ఉంది; ఇప్పుడు మరో బిల్డ్ కోసం వేచి ఉండకుండా నడుస్తోంది.",
+    "ఎంచుకున్న ఆదేశం ప్రారంభం కాలేకపోయింది.",
+    "ప్రాజెక్ట్ సెటప్ విఫలమైంది.",
+    "సెటప్‌కు అంతరాయం కలిగింది; దాని ఫలితాన్ని తనిఖీ చేయాలి.",
+    "ఏజెంట్ సెటప్ ఆదేశం లేకుండా ప్రారంభమైంది; మీరు ఆమోదించాక అది నడుస్తుంది.",
+    "కొన్ని సబ్‌మాడ్యూల్‌లు లేవు.",
+    "Git LFS అందుబాటులో లేనందున LFS ఫైల్‌లు పాయింటర్‌లుగా ఉన్నాయి.",
+    "కాపీల డ్రైవ్‌లో ఖాళీ స్థలం తక్కువగా ఉంది.",
+    "కాపీని సిద్ధం చేయడం సాధ్యపడలేదు."
+  ],
+  "th": [
+    "กำลังรอบิลด์อื่น",
+    "คำสั่งรอมา 30 นาที ตอนนี้จะรันโดยไม่รอบิลด์อื่น",
+    "เริ่มคำสั่งที่เลือกไม่สำเร็จ",
+    "ตั้งค่าโปรเจกต์ล้มเหลว",
+    "การตั้งค่าถูกขัดจังหวะ ต้องตรวจสอบผลลัพธ์",
+    "เอเจนต์เริ่มโดยไม่มีคำสั่งตั้งค่า คำสั่งจะรันเมื่อคุณอนุมัติ",
+    "submodule บางส่วนหายไป",
+    "ไฟล์ LFS เป็นตัวชี้เพราะไม่มี Git LFS ให้ใช้",
+    "ไดรฟ์ของสำเนามีพื้นที่ว่างเหลือน้อย",
+    "เตรียมสำเนาไม่สำเร็จ"
   ],
   "tr": [
     "Başka bir derlemenin bitmesi bekleniyor.",
@@ -179,6 +695,42 @@
     "Kopyaların bulunduğu sürücüde az boş alan kaldı.",
     "Kopya hazırlanamadı."
   ],
+  "uk": [
+    "Очікування іншої збірки.",
+    "Команда чекала 30 хвилин; тепер вона виконується, не чекаючи на іншу збірку.",
+    "Вибрана команда не змогла запуститися.",
+    "Не вдалося налаштувати проєкт.",
+    "Налаштування перервано; його результат треба перевірити.",
+    "Агент запустився без команди налаштування; вона виконається, щойно ви її схвалите.",
+    "Деяких підмодулів бракує.",
+    "Файли LFS є вказівниками, бо Git LFS недоступний.",
+    "На диску з копіями мало вільного місця.",
+    "Не вдалося підготувати копію."
+  ],
+  "ur": [
+    "دوسرے بلڈ کا انتظار ہے۔",
+    "کمانڈ نے 30 منٹ انتظار کیا؛ اب یہ دوسرے بلڈ کا انتظار کیے بغیر چلتی ہے۔",
+    "منتخب کمانڈ شروع نہیں ہو سکی۔",
+    "پروجیکٹ کی تیاری ناکام رہی۔",
+    "تیاری بیچ میں رک گئی؛ اس کا نتیجہ دیکھنا ضروری ہے۔",
+    "ایجنٹ تیاری کی کمانڈ کے بغیر شروع ہوا؛ آپ کے منظور کرنے پر یہ چلتی ہے۔",
+    "کچھ سب ماڈیول موجود نہیں۔",
+    "LFS فائلیں صرف پوائنٹر ہیں کیونکہ Git LFS دستیاب نہیں۔",
+    "کاپیوں والی ڈرائیو پر خالی جگہ کم ہے۔",
+    "کاپی تیار نہیں ہو سکی۔"
+  ],
+  "uz": [
+    "Boshqa yigʻma kutilmoqda.",
+    "Buyruq 30 daqiqa kutdi; endi u boshqa yigʻmani kutmasdan ishlaydi.",
+    "Tanlangan buyruq ishga tushmadi.",
+    "Loyihani sozlash muvaffaqiyatsiz boʻldi.",
+    "Sozlash uzilib qoldi; uning natijasini tekshirish kerak.",
+    "Agent sozlash buyrugʻisiz boshlandi; buyruq siz maʼqullagach bajariladi.",
+    "Baʼzi submodullar yetishmayapti.",
+    "Git LFS mavjud boʻlmagani uchun LFS fayllari faqat koʻrsatkichlardir.",
+    "Nusxalar diskida boʻsh joy kam.",
+    "Nusxani tayyorlab boʻlmadi."
+  ],
   "vi": [
     "Đang chờ một bản dựng khác hoàn tất.",
     "Lệnh đã chờ 30 phút; giờ lệnh chạy mà không chờ bản build kia nữa.",
@@ -190,6 +742,18 @@
     "Tệp LFS là con trỏ vì Git LFS không khả dụng.",
     "Ổ đĩa chứa bản sao còn ít dung lượng trống.",
     "Không thể chuẩn bị bản sao."
+  ],
+  "yo": [
+    "Ó ń dúró de build mìíràn.",
+    "Àṣẹ náà dúró fún ìṣẹ́jú 30; ó ń ṣiṣẹ́ báyìí láìdúró de build kejì.",
+    "Kò ṣeé ṣe fún àṣẹ tí a yàn láti bẹ̀rẹ̀.",
+    "Ìṣètò iṣẹ́ àkànṣe kùnà.",
+    "A dá ìṣètò dúró láàárín; àbájáde rẹ̀ nílò àyẹ̀wò.",
+    "Aṣojú bẹ̀rẹ̀ láìsí àṣẹ ìṣètò; yóò ṣiṣẹ́ nígbà tí o bá fọwọ́ sí i.",
+    "Àwọn submodule kan ṣọnù.",
+    "Àwọn fáìlì LFS jẹ́ atọ́ka nítorí Git LFS kò sí.",
+    "Àyè òfo kéré lórí drive àwọn ẹ̀dà.",
+    "Kò ṣeé ṣe láti pèsè ẹ̀dà sílẹ̀."
   ],
   "zh-Hans": [
     "正在等待其他构建完成。",
@@ -214,5 +778,17 @@
     "由於Git LFS無法使用，LFS檔案僅為指標。",
     "副本所在磁碟機的可用空間不足。",
     "無法準備副本。"
+  ],
+  "zu": [
+    "Ilinde okunye ukwakhiwa.",
+    "Umyalo ulinde imizuzu engu-30; manje uyaqhuba ngaphandle kokulinda okunye ukwakhiwa.",
+    "Umyalo okhethiwe awukwazanga ukuqala.",
+    "Ukusetha iphrojekthi kwehlulekile.",
+    "Ukusetha kuphazamisekile; umphumela wako udinga ukuhlolwa.",
+    "I-ejenti iqale ngaphandle komyalo wokusetha; uyaqhuba uma usuwugunyazile.",
+    "Amanye ama-submodule awekho.",
+    "Amafayela e-LFS angama-pointer ngoba i-Git LFS ayitholakali.",
+    "Sincane isikhala esikhululekile kudrayivu yamakhophi.",
+    "Ikhophi ayikwazanga ukulungiswa."
   ]
 }

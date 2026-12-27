@@ -1,4 +1,5 @@
 "use client"
+import { readCreatedProject } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import { createCodevalancheStudioWorkspaceOnce } from "./codevalancheStudioWorkspaceCreateOnce.ts"
 import { useEffect, useRef, useState, type SetStateAction } from "react"
 import { normalizeCodevalancheAdditionalFolderPaths, type CodevalancheComposerEnvironmentSelection, type CodevalancheComposerExecutionContext } from "@/lib/codevalanche/workspace/workspaceExecutionContext"
@@ -168,11 +169,8 @@ export function useCodevalancheComposerProjectContext(
         brief: "",
         ...(folderResult.path ? { rootDir: folderResult.path } : {}),
       })
-      const payload = await response.json().catch(() => ({})) as {
-        workspace?: { id?: string }
-        error?: string
-      }
-      if (!response.ok || !payload.workspace?.id) {
+      const payload = await readCreatedProject(response)
+      if (!payload.ok) {
         // Lot G — G1 (UI-14 part 2): the reader's sentence, then the server's reason when it gave one.
         setContextWorkspaceError(formatCodevalancheStudioFailure("studio.controls.project.createFailed", readCodevalancheStudioFailureReason(payload.error)))
         return null

@@ -2,18 +2,15 @@
 import { Button } from "@/components/ui/button"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys.ts"
-export type PublishViewState = {
-  available?: boolean; published?: boolean; pending?: boolean; repo?: string
-  visibility?: "public" | "private"; url?: string; code?: string
-  findings?: { file: string; line: number }[]
-}
+import type { PublishSnapshot } from "../../../lib/codevalanche/workspace/publishResults.ts"
+export type { PublishSnapshot }
 const errors: Record<string, string> = {
   ghMissing: "ghMissing", ghLogin: "ghLogin", occupied: "occupied", rights: "rights", buildFailed: "buildFailed",
   secrets: "secrets", scanBlocked: "scanBlocked", privatePlan: "privatePlan", basePath: "basePath",
   notStatic: "notStatic", assetPaths: "assetPaths", destinationChanged: "destinationChanged", accountChanged: "destinationChanged",
   confirmation: "confirmation", projectChanged: "confirmation", deployFailed: "deployFailed",
 }
-export function PublishRows(input: { state: PublishViewState; busy: boolean; allowStart?: boolean; onStart: () => void; onCheck: () => void }) {
+export function PublishRows(input: { state: PublishSnapshot; busy: boolean; allowStart?: boolean; onStart: () => void; onCheck: () => void }) {
   const { t } = useCodevalancheStudioLocalization()
   const state = input.state
   if (state.available === false && !state.code) return null

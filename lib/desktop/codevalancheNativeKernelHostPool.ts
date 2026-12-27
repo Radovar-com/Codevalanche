@@ -183,7 +183,7 @@ const borrowedSettlements = new Set<Promise<unknown>>()
 /** How long a host with no work outstanding stays alive. */
 const DEFAULT_IDLE_MILLIS = 60_000
 
-export class CodevalancheKernelHostPoolError extends Error {
+class CodevalancheKernelHostPoolError extends Error {
   readonly code: string
 
   constructor(code: string, message: string) {
@@ -707,119 +707,6 @@ export async function requestFromKernelHost(input: {
     if (callerTimer) clearTimeout(callerTimer)
     host.waitingCallers -= 1
     settleLifetimes(host, idleMillis)
-  }
-}
-
-/**
- * Run several requests concurrently against one bounded host runtime.
- *
- * Request ids multiplex the stream and answers arrive in completion order.
- * Admission is bounded, so this is overlap without an unbounded memory queue.
- * Workspace mutations still share one receipt/journal lock; compute and read
- * requests do not wait behind an unrelated slow request.
- *
- * Every result is returned, successes and failures alike, so one refused
- * request does not discard the answers to the others. A caller that needs
- * all-or-nothing checks the outcomes; a caller that does not, does not.
- */
-export async function concurrentBatchFromKernelHost(input: {
-  readonly executablePath: string
-  readonly capabilities: readonly CodevalancheKernelCapability[]
-  readonly requests: readonly CodevalancheKernelRequest[]
-  readonly timeoutMs?: number
-  readonly handshakeTimeoutMs?: number
-  readonly maxResponseFrameBytes?: number
-  readonly responseFrameProfile?: CodevalancheKernelResponseFrameProfile
-  readonly idleMillis?: number
-  readonly signal?: AbortSignal
-}): Promise<ReadonlyArray<
-  | { readonly ok: true; readonly reply: Record<string, unknown> }
-  | { readonly ok: false; readonly error: Error }
->> {
-  // Issued together so the host can dispatch them independently.
-  return Promise.all(input.requests.map(async (request) => {
-    try {
-      return {
-        ok: true as const,
-        reply: await requestFromKernelHost({ ...input, request }),
-      }
-    } catch (error) {
-      return { ok: false as const, error: error instanceof Error ? error : new Error(String(error)) }
-    }
-  }))
-}
-
-/**
- * Is a host currently running for this executable and capability set?
- *
- * Asks the operating system, not the pool's memory of the last `exit` event, so
- * that a host killed a moment ago reads as gone rather than as running. A
- * predicate that lies for 3.2ms is a predicate a caller cannot use to decide
- * anything.
- */
-export function kernelHostIsRunning(
-  executablePath: string,
-  capabilities: readonly CodevalancheKernelCapability[],
-  maxResponseFrameBytes?: number,
-  responseFrameProfile?: CodevalancheKernelResponseFrameProfile,
-): boolean {
-  const session = hosts.get(keyOf(executablePath, capabilities, maxResponseFrameBytes, responseFrameProfile))?.session
-  return session != null && pidIsAlive(session.hello.pid)
-}
-
-export type KernelHostInspection = {
-  readonly running: boolean
-  /** The host process id, so a test can tell survival from replacement. */
-  readonly pid: number | null
-  readonly waitingCallers: number
-  readonly outstandingRequests: number
-  readonly idleShutdownArmed: boolean
-  /**
-   * Did the pool release this host's process and pipe handles?
-   *
-   * False means the fallback is in force: this host is retired as soon as it
-   * goes idle, because it is holding the process open.
-   */
-  readonly processHandleReleased: boolean
-  /** Is the pool holding this process's event loop open right now? */
-  readonly holdingEventLoop: boolean
-}
-
-/**
- * What the pool currently believes about one host. Null when none is pooled.
- *
- * Exported for tests. The alternative is a test that waits out the idle window
- * and infers the decision from whether a process happened to survive, which
- * turns a lifecycle assertion into a race with the scheduler and passes on a
- * slow machine for the wrong reason. The interesting states here — a caller
- * gone while a request is still outstanding, a host dead but not yet reaped —
- * last microseconds, so they have to be observed at the instant they exist
- * rather than sampled later.
- *
- * `pid` deliberately still reports a host the OS says is dead while the session
- * object is still pooled: `running: false` with a `pid` is exactly the corpse
- * window, and a test needs to be able to prove it was standing in it.
- */
-export function inspectKernelHost(
-  executablePath: string,
-  capabilities: readonly CodevalancheKernelCapability[],
-  borrowedGuard?: BorrowedGuard,
-  maxResponseFrameBytes?: number,
-  responseFrameProfile?: CodevalancheKernelResponseFrameProfile,
-): KernelHostInspection | null {
-  const borrowedKey = borrowedGuard ? borrowedGuardKeys.get(borrowedGuard) : undefined
-  const host = hosts.get(
-    `${keyOf(executablePath, capabilities, maxResponseFrameBytes, responseFrameProfile)}${borrowedKey ? ` borrowed:${borrowedKey}` : ""}`,
-  )
-  if (!host) return null
-  return {
-    running: host.session != null && pidIsAlive(host.session.hello.pid),
-    pid: host.session?.hello.pid ?? null,
-    waitingCallers: host.waitingCallers,
-    outstandingRequests: host.outstandingRequests,
-    idleShutdownArmed: host.idleTimer !== null,
-    processHandleReleased: host.processHandleReleased,
-    holdingEventLoop: eventLoopHold !== null,
   }
 }
 

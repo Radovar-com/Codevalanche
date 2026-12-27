@@ -4243,6 +4243,3360 @@
           "replayed": 4
         }
       }
+    },
+    {
+      "name": "decision-applied-discarded",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "external_diff.decided",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "external_diff_tool_fixture",
+            "toolCallId": "tool_fixture",
+            "artifactId": "diff_fixture",
+            "decision": "approve",
+            "result": "applied",
+            "applied": true,
+            "disposedSandbox": true,
+            "worktreePath": "/fixture",
+            "changedPaths": [
+              "src/main.rs"
+            ],
+            "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "requestId": "req_diff"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_decided",
+            "summary": "Proposed changes were applied to the workspace.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 3,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": "applied",
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "decision-rejected-discarded",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "external_diff.decided",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "external_diff_tool_fixture",
+            "toolCallId": "tool_fixture",
+            "artifactId": "diff_fixture",
+            "decision": "reject",
+            "result": "rejected",
+            "applied": false,
+            "disposedSandbox": true,
+            "worktreePath": "/fixture",
+            "changedPaths": [
+              "src/main.rs"
+            ],
+            "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "requestId": "req_diff"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_decided",
+            "summary": "Proposed changes were rejected and the sandbox was discarded.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 3,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": "rejected",
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "decision-rejected-kept",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "external_diff.decided",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "external_diff_tool_fixture",
+            "toolCallId": "tool_fixture",
+            "artifactId": "diff_fixture",
+            "decision": "reject",
+            "result": "rejected",
+            "applied": false,
+            "disposedSandbox": false,
+            "worktreePath": "/fixture",
+            "changedPaths": [
+              "src/main.rs"
+            ],
+            "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "requestId": "req_diff"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_decided",
+            "summary": "Proposed changes were rejected.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 3,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": "rejected",
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "decision-cancelled-discarded",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "external_diff.decided",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "external_diff_tool_fixture",
+            "toolCallId": "tool_fixture",
+            "artifactId": "diff_fixture",
+            "decision": "reject",
+            "result": "cancelled",
+            "applied": false,
+            "disposedSandbox": true,
+            "worktreePath": "/fixture",
+            "changedPaths": [
+              "src/main.rs"
+            ],
+            "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "requestId": "req_diff"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_decided",
+            "summary": "Change review was cancelled and the sandbox was discarded.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 3,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": "cancelled",
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "decision-cancelled-kept",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "external_diff.decided",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "external_diff_tool_fixture",
+            "toolCallId": "tool_fixture",
+            "artifactId": "diff_fixture",
+            "decision": "reject",
+            "result": "cancelled",
+            "applied": false,
+            "disposedSandbox": false,
+            "worktreePath": "/fixture",
+            "changedPaths": [
+              "src/main.rs"
+            ],
+            "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "requestId": "req_diff"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_decided",
+            "summary": "Change review was cancelled.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 3,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": "cancelled",
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "decision-blocked-kept",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "external_diff.decided",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "external_diff_tool_fixture",
+            "toolCallId": "tool_fixture",
+            "artifactId": "diff_fixture",
+            "decision": "reject",
+            "result": "blocked",
+            "applied": false,
+            "disposedSandbox": false,
+            "worktreePath": "/fixture",
+            "changedPaths": [
+              "src/main.rs"
+            ],
+            "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "requestId": "req_diff"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_decided",
+            "summary": "Applying proposed changes was blocked.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "failed",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 2,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 1,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": "blocked",
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "decision-failed-kept",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "external_diff.decided",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "external_diff_tool_fixture",
+            "toolCallId": "tool_fixture",
+            "artifactId": "diff_fixture",
+            "decision": "reject",
+            "result": "failed",
+            "applied": false,
+            "disposedSandbox": false,
+            "worktreePath": "/fixture",
+            "changedPaths": [
+              "src/main.rs"
+            ],
+            "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "requestId": "req_diff"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_decided",
+            "summary": "Change review failed.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "failed",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 2,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 1,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": "failed",
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "decision-then-finished",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\n"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "external_diff.decided",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "external_diff_tool_fixture",
+            "toolCallId": "tool_fixture",
+            "artifactId": "diff_fixture",
+            "decision": "approve",
+            "result": "applied",
+            "applied": true,
+            "disposedSandbox": true,
+            "worktreePath": "/fixture",
+            "changedPaths": [
+              "src/main.rs"
+            ],
+            "diffSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "requestId": "req_diff"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 5,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.finished",
+          "payloadV": 1,
+          "payload": {
+            "reason": "external_diff_applied"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_decided",
+            "summary": "Proposed changes were applied to the workspace.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 3,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": "applied",
+            "eventCount": 5,
+            "lastSeq": 5,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 0
+        }
+      }
+    },
+    {
+      "name": "diff-renamed",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/old name.rs b/src/new name.rs\nsimilarity index 100%\nrename from src/old name.rs\nrename to src/new name.rs\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 2 file changes. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 2,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 2,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 2 file changes. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "diff-copied",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/a.txt b/b.txt\nsimilarity index 100%\ncopy from a.txt\ncopy to b.txt\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 2 file changes. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 2,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 2,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 2 file changes. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "diff-quoted",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git \"a/caf\\303\\251.txt\" \"b/caf\\303\\251.txt\"\n--- \"a/caf\\303\\251.txt\"\n+++ \"b/caf\\303\\251.txt\"\n@@ -1 +1 @@\n-a\n+b\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 2,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "diff-created-and-deleted",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/new.txt b/new.txt\nnew file mode 100644\n--- /dev/null\n+++ b/new.txt\n@@ -0,0 +1 @@\n+x\ndiff --git a/gone.txt b/gone.txt\ndeleted file mode 100644\n--- a/gone.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 2 file changes. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 2,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 2,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 2 file changes. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "diff-binary",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/logo.png b/logo.png\nindex 1111111..2222222 100644\nBinary files a/logo.png and b/logo.png differ\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 2,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 1,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 1 file change. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "diff-header-like-lines",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": "diff --git a/src/main.rs b/src/main.rs\n--- a/src/main.rs\n+++ b/src/main.rs\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/notes.md b/notes.md\n--- a/notes.md\n+++ b/notes.md\n@@ -1,2 +1,2 @@\n--- a/not-a-file\n+++ b/not-a-file\n same\n"
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 2 file changes. Verify first.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 2,
+              "unverified": 2,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 2,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "external_diff_ready",
+            "summary": "Codevalanche proposed 2 file changes. Verify first.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "diff-empty",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.resolved",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "output": {
+              "worktreePath": "/fixture",
+              "diffArtifact": {
+                "artifactId": "diff_fixture",
+                "format": "unified_diff",
+                "content": ""
+              }
+            }
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "engine-posture-1",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "selectedModelId": "model-fixture",
+              "modelChoice": {
+                "harnessId": "codex"
+              },
+              "source": "manual",
+              "engineKind": "auto",
+              "costPosture": "provider_billing",
+              "privacyPosture": "remote_api",
+              "reasoningEffort": "high"
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": "model-fixture (manual | effort:high | auto route | provider billing | remote API)",
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 1,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 2,
+            "lastSeq": 2,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": "model-fixture",
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 2,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "engine-posture-2",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "selectedModelId": "model-fixture",
+              "modelChoice": {
+                "harnessId": "codex"
+              },
+              "source": "manual",
+              "engineKind": "local",
+              "costPosture": "local_runtime",
+              "privacyPosture": "local_private"
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": "model-fixture (manual | local | local runtime | local private)",
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 1,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 2,
+            "lastSeq": 2,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": "model-fixture",
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 2,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "engine-posture-3",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "selectedModelId": "model-fixture",
+              "modelChoice": {
+                "harnessId": "codex"
+              },
+              "source": "manual",
+              "costPosture": "subscription",
+              "privacyPosture": "unknown"
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": "model-fixture (manual | subscription | unknown)",
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 1,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 2,
+            "lastSeq": 2,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": "model-fixture",
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 2,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "engine-posture-4",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "selectedModelId": "  ",
+              "modelChoice": {
+                "harnessId": "codex"
+              },
+              "source": "manual"
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 1,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 2,
+            "lastSeq": 2,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": "  ",
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 2,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "engine-agent-default",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null,
+            "engine": {
+              "modelChoice": {
+                "kind": "agent_default",
+                "harnessId": "codex",
+                "connectionId": "account",
+                "driverId": "codex"
+              }
+            }
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": "Automatic",
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 2,
+            "lastSeq": 2,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "running_external_agent",
+            "summary": "Run is active.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": null,
+            "attentionId": null,
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 2,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "run-failed",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.failed",
+          "payloadV": 1,
+          "payload": {
+            "reason": "quota"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "failed",
+            "summary": "Run failed.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "failed",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 1,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 0
+        }
+      }
+    },
+    {
+      "name": "run-cancelled",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.cancel.requested",
+          "payloadV": 1,
+          "payload": {
+            "reason": "user_requested"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.cancelled",
+          "payloadV": 1,
+          "payload": {
+            "reason": "user"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "cancelled",
+            "summary": "Run was cancelled.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 0
+        }
+      }
+    },
+    {
+      "name": "run-stopped-when-closed",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.cancel.requested",
+          "payloadV": 1,
+          "payload": {
+            "reason": "stopped_when_codevalanche_closed"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 4,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.cancelled",
+          "payloadV": 1,
+          "payload": {
+            "reason": "user"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "cancelled",
+            "summary": "Stopped when Codevalanche closed.",
+            "durationMs": 0,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 4,
+            "lastSeq": 4,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 0,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 0
+        }
+      }
+    },
+    {
+      "name": "needs-permission",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "approval.requested",
+          "payloadV": 1,
+          "payload": {
+            "approvalId": "remote_execute_1",
+            "scope": "remote.execute",
+            "grant": "ask",
+            "boundary": "run"
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "waiting_remote_approval",
+            "summary": "Codevalanche needs permission to continue.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "waiting_remote_approval",
+            "summary": "Codevalanche needs permission to continue.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": "approval",
+            "attentionId": "remote_execute_1",
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
+    },
+    {
+      "name": "needs-answer",
+      "events": [
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 1,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "run.started",
+          "payloadV": 1,
+          "payload": {
+            "correlationId": "correlation_1",
+            "parentRunId": null,
+            "actor": {
+              "id": "fixture-user",
+              "kind": "local_user"
+            },
+            "workspace": {
+              "id": "workspace_fixture",
+              "rootRef": "local:/fixture",
+              "conversationId": "conversation_fixture"
+            },
+            "goal": "Read the files",
+            "permissionMode": "ask",
+            "permissionSnapshot": [],
+            "fullAccessAuthority": null,
+            "retryOfRunId": null
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 2,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "tool.requested",
+          "payloadV": 1,
+          "payload": {
+            "toolCallId": "tool_fixture",
+            "capabilityId": "external_agent.run",
+            "providerId": "external-agent",
+            "input": {
+              "prompt": "Change files"
+            },
+            "cancelPolicy": "boundary_only"
+          }
+        },
+        {
+          "v": 1,
+          "runId": "run_fixture",
+          "seq": 3,
+          "ts": "2026-10-29T09:00:00.000Z",
+          "kind": "user_question.requested",
+          "payloadV": 1,
+          "payload": {
+            "requestId": "q1",
+            "questions": [
+              {
+                "id": "q",
+                "prompt": "Which?",
+                "options": [
+                  {
+                    "id": "a",
+                    "label": "A"
+                  },
+                  {
+                    "id": "b",
+                    "label": "B"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "history": [
+        {
+          "capabilityIds": [
+            "external_agent.run"
+          ],
+          "item": {
+            "runId": "run_fixture",
+            "status": "waiting_user_input",
+            "summary": "Codevalanche needs your answer to continue.",
+            "durationMs": null,
+            "workspaceId": "workspace_fixture",
+            "conversationId": "conversation_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "engineLabel": null,
+            "proofCardStatus": "partial",
+            "proofVerified": false,
+            "proofClaimCounts": {
+              "verified": 0,
+              "unverified": 1,
+              "unknown": 0,
+              "failed": 0,
+              "waived": 0
+            },
+            "changedPathCount": 0,
+            "diffDecisionResult": null,
+            "eventCount": 3,
+            "lastSeq": 3,
+            "lastTs": "2026-10-29T09:00:00.000Z"
+          }
+        }
+      ],
+      "running": {
+        "serverNowMs": 1793264401000,
+        "items": [
+          {
+            "runId": "run_fixture",
+            "origin": "conversation",
+            "automationId": null,
+            "status": "waiting_user_input",
+            "summary": "Codevalanche needs your answer to continue.",
+            "workspaceId": "workspace_fixture",
+            "workspaceRoot": "/fixture",
+            "workspaceRootRef": "local:/fixture",
+            "conversationId": "conversation_fixture",
+            "engineLabel": null,
+            "startedAt": "2026-10-29T09:00:00.000Z",
+            "needsAttention": "question",
+            "attentionId": "q1",
+            "currentActivity": null,
+            "currentStepTitle": null,
+            "activeChildCount": 0,
+            "childCount": 0,
+            "cancelRequested": false,
+            "lastTs": "2026-10-29T09:00:00.000Z",
+            "lastSeq": 3,
+            "elapsedMs": 1000,
+            "lastEventAgeMs": 1000,
+            "liveness": "live",
+            "rescuedByWorkerLease": false
+          }
+        ],
+        "staleAfterMs": 600000,
+        "counts": {
+          "live": 1,
+          "stale": 0
+        },
+        "scanned": {
+          "runs": 1,
+          "replayed": 1
+        }
+      }
     }
   ],
   "redactions": [

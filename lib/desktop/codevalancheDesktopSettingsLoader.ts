@@ -202,17 +202,7 @@ export function resolveCodevalancheDesktopSettingsAuthority(input: {
   }
 }
 
-/** Shared by synchronous invocation-time readers that cannot call the async
- * loader but must apply the exact same first-run distinction. */
-export function isCodevalancheDesktopFirstRunSettingsMissing(input: {
-  readonly env?: CodevalancheDesktopSettingsLoaderEnv
-  readonly error: unknown
-}): boolean {
-  return isCodevalancheDesktopCanonicalFirstRunLocation(input.env)
-    && isCodevalancheDesktopSettingsFileMissingError(input.error)
-}
-
-export function isCodevalancheDesktopSettingsFileMissingError(error: unknown): boolean {
+function isCodevalancheDesktopSettingsFileMissingError(error: unknown): boolean {
   if (error && typeof error === "object" && "code" in error) {
     const code = (error as { code?: unknown }).code
     // Defect 4 (3 Dec 2026): a real code decides. Access denied or a busy file

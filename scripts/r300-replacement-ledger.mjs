@@ -223,7 +223,7 @@ const VERTICALS = [
     crate: "codevalanche-config-core",
     state: STATE.CUT,
     note: "CUT 2026-08-15. A Rust hop reads a few KB and hands it back for TypeScript to re-validate: measured loss (1.34ms vs 0.62ms), and the crate schema cannot describe the document. Torn-write defect harvested instead.",
-    incumbent: ["lib/desktop/codevalancheDesktopSettings.ts", "lib/desktop/codevalancheDesktopAutomationStore.ts"],
+    incumbent: ["lib/desktop/codevalancheDesktopSettings.ts"],
   },
 ];
 

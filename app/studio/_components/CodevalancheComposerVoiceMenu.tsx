@@ -35,7 +35,7 @@ const MICROPHONE_WIDTH_PX = 32
 
 import { useState } from "react"
 import { DictationWordsDialog } from "./DictationWordsDialog"
-import { Check, ChevronDown, Play, StopPlayback } from "@/components/ui/icons"
+import { Check, ChevronDown, Play, StopPlayback, Languages, BookText, Settings } from "@/components/ui/icons"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -143,6 +143,7 @@ export function CodevalancheComposerVoiceMenu(input: {
         <DropdownMenuSeparator />
         <DropdownMenuSub>
           <DropdownMenuSubTrigger data-testid="composer-voice-menu-language">
+            <Languages className="size-[var(--cv-icon)]" />
             <span className="min-w-0 flex-1 truncate">{t("studio.voice.menu.dictationLanguage")}</span>
             <span className="max-w-[45%] truncate text-platform-caption text-[var(--cv-fg-muted)]" title={state.dictationLanguage.label} data-testid="composer-voice-menu-language-value">{state.dictationLanguage.label}</span>
           </DropdownMenuSubTrigger>
@@ -196,10 +197,12 @@ export function CodevalancheComposerVoiceMenu(input: {
 
         <DropdownMenuSeparator />
         {key ? <DropdownMenuItem data-testid="dictation-dictionary" onSelect={() => setEditing(key)}>
+          <BookText className="size-[var(--cv-icon)]" />
           {t("studio.dictationWords.title")}
         </DropdownMenuItem> : null}
         <DropdownMenuItem data-testid="composer-voice-menu-settings" onSelect={input.onOpenVoiceSettings}
           className="text-xs text-[var(--cv-fg-muted)]">
+          <Settings className="size-[var(--cv-icon)]" />
           {t("studio.voice.menu.moreInSettings")}
         </DropdownMenuItem>
       </DropdownMenuContent>

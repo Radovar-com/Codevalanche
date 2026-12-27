@@ -1,6 +1,6 @@
 //! The project memory the Studio's Memory view edits: the owner's project
 //! instructions (kept with the coordinator chat) and the Markdown notes in
-//! `docs/project-memory/` (`workspaceProjectsMemory.ts`, same names, limits,
+//! `docs/project-memory/` (`workspaceProjectsMemoryTypes.ts`, same names, limits,
 //! versions and error codes). This module reads the folder and checks every
 //! write; the shell performs the write through the workspace's own file
 //! mutation (with the version as the expected previous content hash).

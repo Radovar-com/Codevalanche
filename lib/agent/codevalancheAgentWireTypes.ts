@@ -82,7 +82,6 @@ export type CodevalancheAgentEvent = {
 }
 
 /** Opaque native-harness effort identifier; Codevalanche never enumerates or substitutes it. */
-export type CodevalancheAgentReasoningEffort = string
 
 /** Codevalanche-internal local runtime containment; external harness policy is never carried here. */
 export type CodevalancheAgentRunStartedPayload = {
@@ -113,7 +112,7 @@ export type CodevalancheAgentRunStartedPayload = {
   } | null
   engine?: CodevalancheAgentRunSelection & {
     source: "manual" | "default" | "unknown"
-    reasoningEffort?: CodevalancheAgentReasoningEffort
+    reasoningEffort?: string
     providerId?: string
     engineKind?: CodevalancheAgentEngineKind
     costPosture?: CodevalancheAgentEngineCostPosture

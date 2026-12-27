@@ -1,4 +1,4 @@
-const VERSION = /^\d+\.\d+(?:\.\d+){0,2}(?:[-+][0-9A-Za-z.-]+)?$/u
+const CLI_VERSION = /^\d+\.\d+(?:\.\d+){0,2}(?:[-+][0-9A-Za-z.-]+)?$/u
 
 /**
  * What a failed CLI install or update means for the person looking at
@@ -202,8 +202,8 @@ export function readCodevalancheDesktopCliUpdateHostEnvelope(
   const record = value as Record<string, unknown>
   if (record.ok === true) {
     if (!hasExactKeys(record, ["afterVersion", "beforeVersion", "ok"])) return null
-    if (typeof record.beforeVersion !== "string" || !VERSION.test(record.beforeVersion)
-      || typeof record.afterVersion !== "string" || !VERSION.test(record.afterVersion)
+    if (typeof record.beforeVersion !== "string" || !CLI_VERSION.test(record.beforeVersion)
+      || typeof record.afterVersion !== "string" || !CLI_VERSION.test(record.afterVersion)
       || record.beforeVersion === record.afterVersion) return null
     return { ok: true, beforeVersion: record.beforeVersion, afterVersion: record.afterVersion }
   }

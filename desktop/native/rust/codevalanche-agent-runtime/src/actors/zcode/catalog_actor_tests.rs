@@ -56,12 +56,13 @@ fn offered() -> Value {
     })
 }
 
-fn admit(dir: &Path) -> Admitted {
+/// `version`: a ZCode of the 0.16 line, or one that carries its own list.
+fn admit(dir: &Path, version: &str) -> Admitted {
     let workspace = dir.join("work");
     let installation = Installation {
         ready: true, reason: None, bundle_path: dir.join("zcode.cjs"),
         provider_config_path: dir.join("config.json"), builtin_provider_config_path: dir.join("builtin.json"),
-        version: "0.16.9".into(), from_bundle: true,
+        version: version.into(), from_bundle: true,
         runtime: Some(Runtime {
             executable: dir.join(format!("fn3_zcode_probe{}", std::env::consts::EXE_SUFFIX)),
             electron: false,
@@ -106,7 +107,37 @@ fn script(drift_at: usize) -> Value {
     script
 }
 
+/// ZCode 0.18: the whole list comes with the opened session only (`drift`: with other
+/// limits than those admitted), a later read is a summary with a stand-in window, and it
+/// asks the client for things the 0.16 line never did.
+fn listed_script(drift: bool) -> Value {
+    let mut script = script(0);
+    let mut row = offered();
+    row.as_object_mut().unwrap().remove("supportsToolCall");
+    row["properties"] = json!({"outputFormat":{"supportsText":true}});
+    let mut opened = row.clone();
+    if drift {
+        opened["maxOutputTokens"] = json!(3209);
+    }
+    row["contextWindow"] = json!(200_000);
+    let replies = script["replies"].as_object_mut().unwrap();
+    for (method, row) in [("session/create", &opened), ("session/resume", &opened), ("session/read", &row)] {
+        for answer in replies[method].as_array_mut().unwrap() {
+            answer["result"]["settings"]["model"] = json!({"available":[row]});
+            answer["result"]["session"]["model"] = json!({"providerId":shared::NATIVE_PROVIDER_ID,"modelId":"Fixture-Next"});
+        }
+    }
+    for (at, method) in ["session/requestRuntimePreferences", "session/readReplyLanguage", "interaction/requestOfficialMcpAuthHeaders"].iter().enumerate() {
+        script["steps"].as_array_mut().unwrap().insert(at + 1, json!({"request":{"id":format!("extra-{at}"),"method":method,"params":{"requestId":"r"}}}));
+    }
+    script
+}
+
 fn execute(resume: bool, reuse: bool, drift_at: usize) {
+    execute_on("0.16.9", resume, reuse, drift_at)
+}
+fn execute_on(version: &str, resume: bool, reuse: bool, drift_at: usize) {
+    let listed = version != "0.16.9";
     let tmp = support::temporary();
     let dir = tmp.path();
     // Cargo hard-links its example into debug/examples. The production
@@ -121,11 +152,11 @@ fn execute(resume: bool, reuse: bool, drift_at: usize) {
     assert!(codevalanche_ai_connections::accounts::claude::fingerprint(&owned).is_some());
     for folder in ["work","data"] { fs::create_dir(dir.join(folder)).unwrap(); }
     for file in ["zcode.cjs","config.json","builtin.json"] { fs::write(dir.join(file), b"{}").unwrap(); }
-    fs::write(dir.join("script.json"), script(drift_at).to_string()).unwrap();
-    let mut admitted = admit(dir);
+    fs::write(dir.join("script.json"), if listed { listed_script(drift_at > 0) } else { script(drift_at) }.to_string()).unwrap();
+    let mut admitted = admit(dir, version);
     if resume {
         session::write_session(&admitted.home, &admitted.binding, SID).unwrap();
-        admitted = admit(dir);
+        admitted = admit(dir, version);
         assert_eq!(admitted.session_id.as_deref(), Some(SID));
     }
     let prepare = |sink: Arc<support::Sink>, selected: &Admitted| {
@@ -147,7 +178,7 @@ fn execute(resume: bool, reuse: bool, drift_at: usize) {
     }, 8);
     if reuse {
         support::wait_until(|| completed(&first) && actor.handle.is_retained());
-        let next = admit(dir);
+        let next = admit(dir, version);
         assert_eq!(next.session_id.as_deref(), Some(SID));
         let handoff = actors::TurnHandoff {
             resources: prepare(second.clone(), &next), authority: Box::new(Transfer),
@@ -165,7 +196,10 @@ fn execute(resume: bool, reuse: bool, drift_at: usize) {
     assert_eq!(fs::read_to_string(dir.join("launches.txt")).unwrap().lines().count(), 1);
     let frames = fs::read_to_string(dir.join("frames.log")).unwrap().lines()
         .map(|line| serde_json::from_str::<Value>(line).unwrap()).collect::<Vec<_>>();
-    let methods = frames.iter().map(|frame| frame["method"].as_str().unwrap()).collect::<Vec<_>>();
+    if listed && drift_at == 0 {
+        assert!(!frames.iter().any(|f| f["method"].is_null() && f["error"]["code"] != -32601), "its questions are declined, never the turn");
+    }
+    let methods = frames.iter().filter_map(|frame| frame["method"].as_str()).collect::<Vec<_>>();
     assert_eq!(methods[0], if resume { "session/resume" } else { "session/create" });
     for frame in frames.iter().filter(|frame| frame["method"] == "session/read") {
         assert_eq!(frame["params"], json!({"sessionId":SID}));
@@ -185,11 +219,14 @@ fn execute(resume: bool, reuse: bool, drift_at: usize) {
         assert_eq!(results.len(), 1);
         assert!(matches!(&results[0].outcome, ActorOutcome::Failed(code) if code == "zcode_native_failed"));
         assert!(results[0].answer.is_empty());
-        assert_eq!((reads, sends), (drift_at, usize::from(reuse)), "{methods:?}");
+        assert_eq!((reads, sends), (if listed { 0 } else { drift_at }, usize::from(reuse)), "{methods:?}");
     } else {
         assert_eq!(done.failure, None);
         assert!(completed(&first));
         assert_eq!((reads, sends), if reuse { (4,2) } else { (2,1) }, "{methods:?}");
+    }
+    if listed && drift_at > 0 {
+        return;
     }
     let first_read = methods.iter().position(|&s| s == "session/read").unwrap();
     if let Some(subscribe) = methods.iter().position(|&s| s == "session/subscribe") {
@@ -222,4 +259,16 @@ fn catalog73_stay_rechecks_before_a_second_send_in_the_same_process() {
 #[test]
 fn catalog73_stay_refusal_does_not_send_the_second_prompt() {
     execute(false, true, 3);
+}
+
+#[test]
+fn a_zcode_with_its_own_list_runs_the_model_admitted_from_it() {
+    execute_on("0.18.0", false, false, 0);
+    execute_on("0.18.0", true, false, 0);
+    execute_on("0.18.0", false, true, 0);
+}
+#[test]
+fn a_list_that_changed_since_admission_gets_no_words() {
+    execute_on("0.18.0", false, false, 1);
+    execute_on("0.18.0", true, false, 1);
 }

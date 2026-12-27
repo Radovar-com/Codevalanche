@@ -4,19 +4,23 @@
 use super::ControlCommand;
 use serde_json::{json, Value};
 
+const CHILD_ID_SCALARS: usize = 256;
+const MESSAGE_SCALARS: usize = 100_000;
+const MESSAGE_ID_BYTES: usize = 200;
+
 /// The route's `ControlBody` (zod 4: string lengths in code points, unknown
 /// keys ignored). None is the route's 400 `subagent_control_invalid`.
 pub fn command(body: &Value) -> Option<ControlCommand> {
     let bounded = |value: &Value, max: usize| {
         value.as_str().filter(|s| (1..=max).contains(&s.chars().count())).map(str::to_owned)
     };
-    let child_id = bounded(&body["childId"], 256)?;
+    let child_id = bounded(&body["childId"], CHILD_ID_SCALARS)?;
     match body["action"].as_str()? {
         "stop" => Some(ControlCommand::Subagent { stop: true, child_id, message: String::new(), message_id: String::new() }),
         "message" => {
-            let message = bounded(&body["message"], 100_000)?;
+            let message = bounded(&body["message"], MESSAGE_SCALARS)?;
             let message_id = body["messageId"].as_str().filter(|id| {
-                (1..=200).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+                (1..=MESSAGE_ID_BYTES).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
             })?;
             Some(ControlCommand::Subagent { stop: false, child_id, message, message_id: message_id.into() })
         }

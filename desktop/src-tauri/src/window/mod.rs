@@ -1250,11 +1250,8 @@ mod tests {
         assert!(studio.starts_with(user_data));
         assert_ne!(
             studio,
-            webview_data_directory(
-                user_data,
-                crate::commands::authorities::computer_use::COMPUTER_USE_PIP_LABEL
-            ),
-            "two windows must not share one browser store"
+            webview_data_directory(user_data, "user-browser"),
+            "two labels must not name one browser store"
         );
     }
 

@@ -1,4 +1,3 @@
-import { isSupabaseTool, readCodevalancheSupabaseToolRunner } from "./supabase/codevalancheSupabaseToolCatalog.ts"
 import path from "node:path"
 
 import type { CodevalancheAgentRunOwnerStreamEmitter } from "../agent/codevalancheAgentRunOwner.ts"
@@ -130,12 +129,6 @@ export function createCodexCliServerRequestRouter(input: {
     // app-server's transport behavior.
     if (method === "currentTime/read") {
       respond(id, { currentTimeAt: Math.floor(Date.now() / 1000) })
-      return
-    }
-    const runSupabaseTool = readCodevalancheSupabaseToolRunner()
-    if (method === "item/tool/call" && input.runId && runSupabaseTool && isRecord(params) && isSupabaseTool(params.tool)) {
-      void runSupabaseTool({runId:input.runId,harnessId:"codex",signal:input.signal,emit:{approvalRequested:input.emitApprovalRequested}},input.workspaceRoot,params.tool,isRecord(params.arguments)?params.arguments:{})
-        .then(result=>respond(id,{success:!result.isError,contentItems:result.content.map(part=>({type:"inputText",text:part.text}))}))
       return
     }
     // W6 item 7: the full description of one of our tools, read from our own

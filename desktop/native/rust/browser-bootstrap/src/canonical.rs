@@ -111,7 +111,7 @@ fn read(c: &Context, workspace: &str, id: &str) -> Result<Vec<Value>> {
         registry::checked(parent)?;
         let temp = parent.join(format!("turns.jsonl.{}.migration.tmp", std::process::id()));
         codevalanche_fs_journal::atomic::create_new_file(&temp, &rewritten).map_err(|e| e.to_string())?;
-        let publication = codevalanche_fs_journal::atomic::link_new(&temp, &canonical);
+        let publication = codevalanche_fs_journal::atomic::publish_staged_no_replace(&temp, &canonical);
         if publication.is_err() && fs::metadata(&canonical).is_ok_and(|m| m.len() == 0) {
             codevalanche_fs_journal::atomic::write_atomic(
                 &canonical,
@@ -451,3 +451,7 @@ fn watermark(v: &Value) -> Result<(u64, &str)> {
     }
     Ok((revision, digest))
 }
+
+#[cfg(test)]
+#[path = "canonical_tests.rs"]
+mod canonical_tests;

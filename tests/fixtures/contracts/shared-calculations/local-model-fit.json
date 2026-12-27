@@ -1,0 +1,14 @@
+[
+  {"sizeGiB": 8, "memoryGiB": {"totalRamBytes": 64, "availableRamBytes": 48, "maxVramBytes": 16, "availableVramBytes": 15, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": false},
+  {"sizeGiB": 80, "memoryGiB": {"totalRamBytes": 64, "availableRamBytes": 48, "maxVramBytes": 16, "availableVramBytes": 15, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": true},
+  {"sizeGiB": 30, "memoryGiB": {"totalRamBytes": 64, "availableRamBytes": 48, "maxVramBytes": 16, "availableVramBytes": 1, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": false},
+  {"sizeGiB": 34, "memoryGiB": {"totalRamBytes": 64, "availableRamBytes": 48, "maxVramBytes": 16, "availableVramBytes": 0.5, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": true},
+  {"sizeGiB": 16, "memoryGiB": {"totalRamBytes": 64, "availableRamBytes": 8, "maxVramBytes": 16, "availableVramBytes": null, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": false},
+  {"sizeGiB": 17, "memoryGiB": {"totalRamBytes": 64, "availableRamBytes": 8, "maxVramBytes": 16, "availableVramBytes": null, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": true},
+  {"sizeGiB": 8, "memoryGiB": {"totalRamBytes": 16, "availableRamBytes": null, "maxVramBytes": null, "availableVramBytes": null, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": false},
+  {"sizeGiB": 12, "memoryGiB": {"totalRamBytes": 16, "availableRamBytes": null, "maxVramBytes": null, "availableVramBytes": null, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": true},
+  {"sizeGiB": 12, "memoryGiB": {"totalRamBytes": 16, "availableRamBytes": null, "maxVramBytes": 1.5, "availableVramBytes": null, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": true},
+  {"sizeGiB": 12, "memoryGiB": {"totalRamBytes": 16, "availableRamBytes": null, "maxVramBytes": 24, "availableVramBytes": null, "gpuProbeStatus": "observed", "hasUnreadableVram": true}, "willNotFit": true},
+  {"sizeGiB": 2, "memoryGiB": {"totalRamBytes": 16, "availableRamBytes": 1, "maxVramBytes": 24, "availableVramBytes": 24, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": true},
+  {"sizeGiB": 12, "memoryGiB": {"totalRamBytes": null, "availableRamBytes": null, "maxVramBytes": null, "availableVramBytes": null, "gpuProbeStatus": "observed", "hasUnreadableVram": false}, "willNotFit": false}
+]

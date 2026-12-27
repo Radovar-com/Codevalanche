@@ -98,9 +98,6 @@ const CodevalancheWorkspaceAgentLoopReadinessSnapshotSchema = z.object({
   warningCount: z.number().int().nonnegative(),
 })
 
-
-
-
 const CodevalancheWorkspaceAgentLoopIterationSchema = z.object({
   index: z.number().int().positive(),
   phase: z.enum(["initial", "refinement"]),
@@ -120,10 +117,6 @@ const CodevalancheWorkspaceAgentLoopFinalizationConformanceIssueSchema = z.objec
   sourceFile: z.string().min(1),
   message: z.string().min(1),
 })
-
-
-
-
 
 const CodevalancheWorkspaceAgentLoopFinalizationSchema = z.object({
   status: CodevalancheWorkspaceReadinessStatusSchema,
@@ -222,7 +215,7 @@ const CodevalancheWorkspaceGenerationKernelRunMetadataSchema = z.object({
 // here is what let a value production code can produce become a value this
 // schema rejects — a rejection that lands on the ledger write, not on the
 // author.
-export const CodevalancheWorkspaceAgentLoopModelRoutingSchema = z.object({
+const CodevalancheWorkspaceAgentLoopModelRoutingSchema = z.object({
   reason: z.enum(MODEL_ROUTING_DECISION_REASONS),
   policy: z.enum(MODEL_ROUTING_POLICY_IDS),
   explanation: z.string().min(1),
@@ -346,15 +339,7 @@ export const CodevalancheWorkspaceAgentLoopRunSchema = z.object({
   visualDiff: CodevalancheWorkspaceVisualDiffContractSchema.optional(),
 }).merge(CodevalancheWorkspaceSessionActorMetadataSchema)
 
-
-
-
-
 export type CodevalancheWorkspaceAgentLoopRun = z.infer<typeof CodevalancheWorkspaceAgentLoopRunSchema>
-
-
-
-
 
 export const CodevalancheWorkspaceAgentLoopHistorySchema = z.preprocess(
   normalizeLegacyAgentLoopHistory,
@@ -364,10 +349,3 @@ export const CodevalancheWorkspaceAgentLoopHistorySchema = z.preprocess(
   }),
 )
 
-
-
-
-
-export type CodevalancheWorkspaceAgentLoopHistory = z.infer<
-  typeof CodevalancheWorkspaceAgentLoopHistorySchema
->

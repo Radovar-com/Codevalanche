@@ -1,6 +1,6 @@
 //! The admission half of `acpExternalAgentProvider.ts`: every check that runs
 //! before a process starts, in Node's order and with Node's codes.
-use super::{environment, policy, session, store, tools, verify};
+use super::{environment, levels, policy, session, store, tools, verify};
 use crate::provider_routes::env::Env;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
@@ -30,6 +30,8 @@ pub struct Admitted {
     pub probe_accepts_images: bool,
     /// `None`: the agent's default model.
     pub model_id: Option<String>,
+    /// A level the agent announced for `model_id`; `None` leaves the agent's own.
+    pub effort: Option<String>,
     pub mode_id: Option<String>,
     pub cursor: bool,
     pub session: Option<SessionScope>,
@@ -234,7 +236,7 @@ pub fn admit(request: &Request) -> Result<Admitted, String> {
     // 1.1.37: files are delivered as paths in the prompt (`native_plans_paths.rs`), never refused.
     let effort = raw["reasoningEffort"]
         .as_str()
-        .is_some_and(|e| !e.is_empty() && e.encode_utf16().count() <= 64 && e == e.trim());
+        .filter(|e| !e.is_empty() && e.encode_utf16().count() <= 64 && *e == e.trim());
     let parameter = raw["nativeParameter"].as_object().is_some_and(|p| {
         p.get("name")
             .and_then(Value::as_str)
@@ -243,7 +245,7 @@ pub fn admit(request: &Request) -> Result<Admitted, String> {
                 .and_then(Value::as_str)
                 .is_some_and(|v| (1..=256).contains(&v.encode_utf16().count()))
     });
-    if effort || parameter {
+    if parameter {
         return Err(fail("acp_option_unavailable"));
     }
     let root = request
@@ -267,14 +269,6 @@ pub fn admit(request: &Request) -> Result<Admitted, String> {
         .as_str()
         .unwrap_or_default()
         .to_owned();
-    // 23 Nov 2026 (Google's consumer terms, switch on): a Claude or GPT model
-    // stored on an Antigravity conversation is refused; only Gemini runs.
-    if codevalanche_ai_connections::antigravity_policy::antigravity_restricted(&agent_id)
-        && !choice.default_model
-        && !codevalanche_ai_connections::antigravity_policy::antigravity_model_allowed(Some(&choice.model_id))
-    {
-        return Err(fail(codevalanche_ai_connections::antigravity_policy::ANTIGRAVITY_REFUSED));
-    }
     let launch = &connection["launch"];
     let probe = &connection["probe"];
     let dedicated = launch["dedicatedAgent"].as_str();
@@ -313,6 +307,9 @@ pub fn admit(request: &Request) -> Result<Admitted, String> {
         return Err(fail("acp_authentication_required"));
     }
     if !policy::options_available(&connection, &choice.options) {
+        return Err(fail("acp_option_unavailable"));
+    }
+    if effort.is_some_and(|effort| choice.default_model || !levels::offers(probe, &choice.model_id, effort)) {
         return Err(fail("acp_option_unavailable"));
     }
     let home = user_data.join("acp-homes").join(&choice.connection_id);
@@ -392,6 +389,7 @@ pub fn admit(request: &Request) -> Result<Admitted, String> {
         probe_auth_methods: probe_methods,
         probe_accepts_images: probe["agentCapabilities"]["promptCapabilities"]["image"] == true,
         model_id: (!choice.default_model).then(|| choice.model_id.clone()),
+        effort: effort.map(str::to_owned),
         mode_id: choice
             .options
             .get("modeId")

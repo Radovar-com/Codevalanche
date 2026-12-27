@@ -3,8 +3,8 @@ import test from "node:test"
 import { codevalancheRouteFetch, codevalancheRouteFetchWithin, requestCodevalancheRoute } from "../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { requestCodevalancheWorkspace } from "../../app/studio/_components/codevalancheStudioWorkspaceRequest.ts"
 import { localizeCodevalancheFailure } from "../../lib/localization/codevalancheLocalizedFailure.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 // Ș3 (28 Nov 2026): every request a screen sends through the shared door has a
 // time limit, so a route that never answers ends in a clear error instead of

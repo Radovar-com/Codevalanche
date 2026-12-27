@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { AgentChatLiveSettingOutcome, AgentChatLiveSettingReport } from "./agentChatLiveNativePermission"
 
 /** How long the composer says what happened to a pick made while a run works. */
@@ -20,9 +20,16 @@ export function useAgentChatLiveSettingNote(conversationKey: string): {
 } {
   const [held, setHeld] = useState<HeldNote | null>(null)
   const serialRef = useRef(0)
-  const report = useCallback<AgentChatLiveSettingReport>((outcome) => {
-    serialRef.current += 1
-    setHeld({ setting: outcome.setting, applied: outcome.applied, conversationKey, serial: serialRef.current })
+  const report = useMemo<AgentChatLiveSettingReport>(() => {
+    // Allocate at selection time. Two successive runs may reply in either order.
+    function reserve() {
+      const serial = ++serialRef.current
+      setHeld(null)
+      return (outcome: AgentChatLiveSettingOutcome) => {
+        if (serialRef.current === serial) setHeld({ ...outcome, conversationKey, serial })
+      }
+    }
+    return Object.assign((outcome: AgentChatLiveSettingOutcome) => reserve()(outcome), { reserve })
   }, [conversationKey])
   const serial = held?.serial ?? null
   useEffect(() => {

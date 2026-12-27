@@ -24,7 +24,6 @@ export const DESKTOP_PREFIX = API_PREFIX + "codevalanche-desktop/"
 export const AGENT_PREFIX = DESKTOP_PREFIX + "agent/"
 export const CONTRACT_FILE = "contracts/workspace_routes.json"
 export const TYPES_FILE = "lib/generated/contracts/workspace-routes/index.ts"
-const GENERATED_DIR = "lib/generated/contracts/workspace-routes/"
 const CONVERSATION_ROUTE_SOURCE = "desktop/native/rust/codevalanche-conversations/src/routes.rs"
 const AGENT_ROUTE_SOURCE = "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
 const PREVIEW_ROUTE_SOURCE = "desktop/native/rust/codevalanche-workspace-preview/src/lib.rs"
@@ -151,10 +150,11 @@ function readWorkspaceRouteSource(root, path) {
 
 export async function buildWorkspaceRoutes(root = ROOT, read = path => readWorkspaceRouteSource(root, path)) {
   const { readInventory, findRoutes } = await import(pathToFileURL(join(root, "teste/genereaza-acoperire.mjs")).href)
-  // Tracked and new files alike; never the generated contract itself, which
-  // names every route and would make each one look asked for by a screen.
+  // Exclude the catalog itself: it would make every route look live.
+  // Its siblings contain the actual requests imported by Studio (for example,
+  // desktop-information-routes and owner-approvals). Keep them in the scan.
   const files = execFileSync("git", ["ls-files", "-z", "-co", "--exclude-standard", "--", "app", "components", "hooks", "lib", "desktop"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 })
-    .split("\u0000").filter(Boolean).filter(path => !path.startsWith(GENERATED_DIR))
+    .split("\u0000").filter(Boolean).filter(path => path !== TYPES_FILE)
   // A screen that builds an address from the catalog still names that route for the coverage map.
   const readNamingCatalogCalls = path => {
     const code = read(path)
@@ -261,7 +261,6 @@ export async function buildWorkspaceRoutes(root = ROOT, read = path => readWorks
     codevalancheDesktopLocalAiBrowseRequests: localAiBrowse,
     codevalancheDesktopClaudeAuthRequests: claudeAuth,
     codevalancheDesktopLocalServersRequests: localServers,
-    codevalancheDesktopStorageRequests: storage,
     codevalancheWorkspaceArtifactsRequests: artifacts,
   }
   const routes = [...byPath].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))

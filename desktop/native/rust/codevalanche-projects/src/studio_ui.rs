@@ -2,6 +2,9 @@ use crate::{files, fs, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json, Map, Value};
 #[path = "studio_ui_publication.rs"]
 mod publication;
+#[path = "studio_ui_reply.rs"]
+mod reply;
+use reply::{Drafts, Field};
 fn chars(s: &str) -> usize {
     s.encode_utf16().count()
 }
@@ -116,13 +119,19 @@ pub fn draft(v: &Value) -> Option<Value> {
 }
 /// Same bounds as `StudioUiDraftAttachmentSchema` (studioUiStateDocument.ts): both sides must keep or drop the same lists.
 const MAX_DRAFT_FILES: usize = 64;
+const DRAFT_FILE_ID_UTF16: usize = 200;
+const DRAFT_FILE_NAME_UTF16: usize = 1000;
 /// The uploaded files of a draft, by id. Their bytes are in the project's attachment store.
 fn draft_files(v: &Value) -> Option<Value> {
     let count = |v: &Value| v.as_u64().filter(|n| *n <= 9_007_199_254_740_991);
     let rows = v.as_array().filter(|rows| rows.len() <= MAX_DRAFT_FILES)?;
     rows.iter().map(|row| {
         let mut file = json!({"sizeBytes": count(&row["sizeBytes"])?});
-        for (key, max) in [("localId", 200), ("id", 200), ("batchId", 200), ("fileName", 1000), ("mimeType", 200)] {
+        for (key, max) in [
+            ("localId", DRAFT_FILE_ID_UTF16), ("id", DRAFT_FILE_ID_UTF16),
+            ("batchId", DRAFT_FILE_ID_UTF16), ("fileName", DRAFT_FILE_NAME_UTF16),
+            ("mimeType", DRAFT_FILE_ID_UTF16),
+        ] {
             file[key] = json!(string(row, key, None, 1, max, false)?);
         }
         let kind = row["kind"].as_str().filter(|kind| matches!(*kind, "image" | "document"))?;
@@ -135,9 +144,9 @@ fn draft_files(v: &Value) -> Option<Value> {
 }
 /// The uploaded files the person took out of the draft's batch, where they still hold a place.
 fn removed_files(v: &Value) -> Option<Value> {
-    let batch = string(v, "batchId", None, 1, 200, false)?;
+    let batch = string(v, "batchId", None, 1, DRAFT_FILE_ID_UTF16, false)?;
     let ids = v["ids"].as_array().filter(|ids| ids.len() <= MAX_DRAFT_FILES)?;
-    ids.iter().all(|id| id.as_str().is_some_and(|id| !id.is_empty() && chars(id) <= 200))
+    ids.iter().all(|id| id.as_str().is_some_and(|id| !id.is_empty() && chars(id) <= DRAFT_FILE_ID_UTF16))
         .then(|| json!({"batchId": batch, "ids": ids}))
 }
 /// What a message needs to be sent again, beside its words: the text as it went out and its files' ids.
@@ -183,8 +192,11 @@ fn size(doc: &Value) -> usize {
     fs::json_stringify(doc, true).len() + 1
 }
 fn full() -> ProjectsError {
+    let status = 409;
+    #[cfg(test)]
+    let status = reply::probe::status(status);
     ProjectsError::new(
-        409,
+        status,
         "studio_composer_drafts_full",
         "studio_composer_drafts_full",
     )
@@ -454,7 +466,10 @@ fn invalid_update() -> ProjectsError {
 }
 
 fn draft_changed() -> ProjectsError {
-    ProjectsError::new(409, "studio_composer_draft_conflict", "The conversation draft changed.")
+    let status = 409;
+    #[cfg(test)]
+    let status = reply::probe::status(status);
+    ProjectsError::new(status, "studio_composer_draft_conflict", "The conversation draft changed.")
 }
 
 struct EditMove<'a> {
@@ -544,11 +559,12 @@ pub fn handle_for_conversation(
         let mut scoped = body.clone();
         if method == "PATCH" { scoped["conversationId"] = json!(stored); }
         let mut reply = handle_stored(ctx, m, method, &scoped, Some(&stored), transfer.as_ref())?;
-        if method == "GET" { reply["waitingEditMove"] = json!(true); }
+        if method == "GET" { reply.waiting = Some(reply::Flag); }
+        let mut reply = reply.write();
         expose_edit(&mut reply, Some((name, &stored)));
         return Ok(reply);
     }
-    let mut reply = handle_stored(ctx, m, method, body, read_id, None)?;
+    let mut reply = handle_stored(ctx, m, method, body, read_id, None)?.write();
     expose_edit(&mut reply, None);
     Ok(reply)
 }
@@ -560,7 +576,7 @@ fn handle_stored(
     body: &Value,
     read_id: Option<&str>,
     transfer: Option<&EditMove<'_>>,
-) -> ProjectsResult<Value> {
+) -> ProjectsResult<Drafts> {
     if method == "PATCH" {
         super::validation::validate(body)?;
     }
@@ -600,8 +616,10 @@ fn handle_stored(
             transfer.apply(&mut doc, &side, &conversation, copy)?;
             doc["updatedAt"] = json!(now);
             persist(ctx, m, &doc, &side, unreadable)?;
-            return Ok(json!({"ok":true,"workspaceId":m["id"],"composerDrafts":doc["composerDrafts"],
-                "draftRevision":draft_revision(&doc, &side, &conversation),"waitingEditMoved":true}));
+            let mut response = Drafts::new(m, &doc);
+            response.revision = Some(reply::revision(draft_revision(&doc, &side, &conversation)));
+            response.moved = Some(reply::Flag);
+            return Ok(response);
         }
         let written = draft
             .as_ref()
@@ -634,7 +652,9 @@ fn handle_stored(
                 doc["composerDrafts"].get(&conversation) == draft.as_ref()
             };
             if already_saved {
-                return Ok(json!({"ok":true,"workspaceId":m["id"],"composerDrafts":doc["composerDrafts"],"draftRevision":current}));
+                let mut response = Drafts::new(m, &doc);
+                response.revision = Some(reply::revision(current));
+                return Ok(response);
             }
             // Clearing a conversation that holds no draft loses nothing: there is no text to review.
             // Refusing it asked "open in another window" with nothing saved and nothing unsaved on
@@ -649,7 +669,7 @@ fn handle_stored(
                 && !had_draft && (clearing || saw_no_draft);
             if &current != expected && !empty_equivalent {
                 return Err(draft_changed()
-                    .with_details(json!({"draftRevision": current, "currentDraft": doc["composerDrafts"][&conversation]})));
+                    .with_details(reply::conflict(current, &doc["composerDrafts"][&conversation])));
             }
         }
         let conflicting_edit = !clearing && same_time && draft.as_ref() != doc["composerDrafts"].get(&conversation);
@@ -686,15 +706,15 @@ fn handle_stored(
             "Projects route not found.",
         ));
     }
-    let mut response = json!({"ok":true,"workspaceId":m["id"],"composerDrafts":doc["composerDrafts"]});
+    let mut response = Drafts::new(m, &doc);
     if let Some(id) = read_id.or_else(|| body["conversationId"].as_str()) {
-        response["draftRevision"] = draft_revision(&doc, &side, id);
+        response.revision = Some(reply::revision(draft_revision(&doc, &side, id)));
     }
     if method == "GET" {
         let unresolved: Vec<_> = doc["composerDrafts"].as_object().into_iter().flatten()
             .filter(|(id, draft)| legacy_choice_unresolved(&side, &doc, id, draft))
-            .map(|(id, _)| id).collect();
-        if !unresolved.is_empty() { response["unresolvedDraftChoices"] = json!(unresolved); }
+            .map(|(id, _)| id.clone()).collect();
+        if !unresolved.is_empty() { response.unresolved = Some(unresolved); }
     }
     Ok(response)
 }

@@ -12,6 +12,10 @@ impl Snapshot {
 }
 
 impl TurnStore {
+    pub(super) fn forget_restore(&self) -> FsResult<()> {
+        atomic::remove_file_idempotent(&self.state.join("restore.json"))?;
+        atomic::sync_dir(&self.state)
+    }
     /// Whether the process that owns this turn still runs, not another one with its number.
     pub fn owner_alive(&self, turn: &TurnRecord) -> FsResult<bool> {
         let snapshot = self.read(&turn.id)?;
@@ -25,6 +29,7 @@ impl TurnStore {
         expected: &TurnRecord,
         now_ms: i64,
         owner_dead: bool,
+        last_sign_ms: Option<i64>,
     ) -> FsResult<TurnRecord> {
         let _guard = self.guard(now_ms)?;
         let snapshot = self.read(&expected.id)?;
@@ -37,7 +42,13 @@ impl TurnStore {
         if self.resume_restore(Some(&expected.id))?.is_none()
             && expected.status == TurnStatus::Active
         {
-            self.interrupt(snapshot, now_ms)?;
+            // Closed first, so that only what it can be told to have changed goes back, with Redo.
+            let crashed = super::crashed::Crashed { expected, last_sign_ms, or_lost: false };
+            let closed = self.finish_locked(&expected.id, now_ms, Some(crashed))?;
+            if closed.changes.is_empty() {
+                return Ok(closed);
+            }
+            return self.transition_locked(&expected.id, TurnStatus::Complete, TurnStatus::Undone, now_ms, None);
         }
         Ok(self.read(&expected.id)?.record)
     }
@@ -54,8 +65,20 @@ impl TurnStore {
                 "a different turn has a pending restore",
             ));
         }
-        // A durable intent may predate the internal-path exclusion.
-        intent.paths.retain(|path| !is_internal_path(path));
+        // Killed after the end was written: the files are already where they were asked to be, and
+        // what changed since is the person's. Only this note of it was left behind.
+        let snapshot = self.read(&intent.id)?;
+        if snapshot.record.status == intent.status {
+            self.cleanup_restore_stages(&intent)?;
+            self.forget_restore()?;
+            return Ok(Some(intent.id));
+        }
+        // A durable intent may predate the internal-path exclusion, or the one of a busy name in
+        // another case.
+        intent.paths.retain(|path| !is_internal_path(path) && !is_volatile(&snapshot.volatile, path));
+        let twins = self.twins(&snapshot.before, snapshot.after.as_ref().unwrap_or(&intent.source))?;
+        intent.paths.retain(|path| !twins.contains(path));
+        intent.source.retain(|path, _| !twins.contains(path));
         self.verify_tree_blobs(&intent.target, &intent.paths)?;
         // Only a previously interrupted replay can have unpublished stages.
         self.cleanup_restore_stages(&intent)?;
@@ -183,9 +206,18 @@ impl TurnStore {
         Ok(())
     }
 
-    fn interrupt(&self, snapshot: Snapshot, now_ms: i64) -> FsResult<()> {
+    fn interrupt(&self, mut snapshot: Snapshot, now_ms: i64) -> FsResult<()> {
+        if snapshot.shared && snapshot.record.scope.is_empty() {
+            // Another run wrote here since. Putting the folder back would take
+            // its work too: the turn ends as `finish` ends a shared one.
+            snapshot.record.status = TurnStatus::Complete;
+            snapshot.record.updated_at_ms = now_ms;
+            snapshot.record.changes.clear();
+            snapshot.after = None;
+            return self.save(&snapshot);
+        }
         let (mut current, mut volatile, _) =
-            self.stable_capture_in(&snapshot.record.scope, !snapshot.outside_unwatched)?;
+            self.stable_capture_in(&self.blobs.remembering(), &snapshot.record.scope, !snapshot.outside_unwatched)?;
         volatile.extend(snapshot.volatile.iter().cloned());
         self.keep_baseline(&snapshot.before, &mut current, &mut volatile)?;
         let paths = restore_paths(&current, &snapshot.before, &volatile);

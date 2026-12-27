@@ -1,3 +1,7 @@
+import {
+  MAX_DECISIONS, MAX_RETRY_MS, OUTCOMES, REASONS, RESULTS, REPORT_KEYS, DECISION_KEYS,
+  type AutoUpdateReport, type AutoUpdateDecision, type AutoUpdateSkipReason,
+} from "../generated/contracts/auto-update-report.ts"
 import { CODEVALANCHE_DESKTOP_AUTOMATIC_UPDATE_CHECK_INTERVAL_MS } from "./updates/codevalancheDesktopAppUpdateLifecycle.ts"
 import type { CodevalancheDesktopRuntimeInventory } from "./codevalancheDesktopRuntimeInventory.ts"
 import { isCodevalancheDesktopHostCliVersionToken } from "./host-contract/codevalancheDesktopHostCliUpdateSchemas.ts"
@@ -69,21 +73,9 @@ export type CodevalancheDesktopCliAutoUpdateCandidate = {
   readonly target: string
 }
 
-export type CodevalancheDesktopCliAutoUpdateSkipReason =
-  | "manual_only"
-  | "route_unavailable"
-  | "not_qualified"
-  | "up_to_date"
-  | "already_applied"
-  | "backoff"
-  | "busy_wait"
-  | "in_use"
-  | "active_state_unknown"
-  | "disabled"
+export type CodevalancheDesktopCliAutoUpdateSkipReason = AutoUpdateSkipReason
 
-const SKIP_REASONS: ReadonlySet<string> = new Set<CodevalancheDesktopCliAutoUpdateSkipReason>([
-  "manual_only", "route_unavailable", "not_qualified", "up_to_date", "already_applied", "backoff", "busy_wait", "in_use", "active_state_unknown", "disabled",
-])
+const SKIP_REASONS: ReadonlySet<string> = new Set(REASONS)
 
 type Skip = { readonly cliId: string; readonly reason: CodevalancheDesktopCliAutoUpdateSkipReason; readonly target?: string; readonly detail?: string }
 
@@ -107,43 +99,27 @@ export type CodevalancheDesktopCliAutoUpdateTickResult =
  * One CLI's decision in one run, as sidecar.log carries it: codes and version
  * tokens only, never a path, an account or free text.
  */
-export type CodevalancheDesktopCliAutoUpdateDecision = {
-  readonly cliId: string
-  readonly decision: "skipped" | "attempted"
-  /** The qualified version it was about, when there is one. */
-  readonly target: string | null
-  readonly reason?: CodevalancheDesktopCliAutoUpdateSkipReason
-  /** Why the route is unavailable, as the route names it. */
-  readonly detail?: string
-  readonly result?: CodevalancheDesktopCliAutoUpdateApplyResult["kind"]
-  readonly code?: string
-  /** When this CLI is asked again after "in use" or a busy refusal. */
-  readonly retryInMs?: number
-}
+export type CodevalancheDesktopCliAutoUpdateDecision = AutoUpdateDecision
+export type { AutoUpdateReport }
 
-export type CodevalancheDesktopCliAutoUpdateRunReport = {
-  readonly outcome: Exclude<CodevalancheDesktopCliAutoUpdateTickResult["outcome"], "not_due">
-  readonly decisions: readonly CodevalancheDesktopCliAutoUpdateDecision[]
-}
-
-export const CODEVALANCHE_DESKTOP_CLI_AUTO_UPDATE_REPORT_MAX_DECISIONS = 8
+export const CODEVALANCHE_DESKTOP_CLI_AUTO_UPDATE_REPORT_MAX_DECISIONS = MAX_DECISIONS
 const CODE = /^[a-z][a-z0-9_]{0,79}$/u
 const CLI_ID = /^[a-z][a-z0-9-]{0,31}$/u
-const RUN_OUTCOMES: ReadonlySet<string> = new Set(["ran", "disabled", "settings_unavailable", "inventory_unavailable"])
-const RESULT_KINDS: ReadonlySet<string> = new Set(["updated", "staged", "busy", "failed"])
+const RUN_OUTCOMES: ReadonlySet<string> = new Set(OUTCOMES)
+const RESULT_KINDS: ReadonlySet<string> = new Set(RESULTS)
 
 /**
  * The run report as the sidecar accepts it: a closed shape of codes and version
  * tokens, at most eight decisions, so a log line can neither grow nor carry text.
  */
-export function readCodevalancheDesktopCliAutoUpdateRunReport(value: unknown): CodevalancheDesktopCliAutoUpdateRunReport | null {
+export function readCodevalancheDesktopCliAutoUpdateRunReport(value: unknown): AutoUpdateReport | null {
   const record = (input: unknown): input is Record<string, unknown> => !!input && typeof input === "object" && !Array.isArray(input)
   const only = (input: Record<string, unknown>, keys: readonly string[]) => Object.keys(input).every((key) => keys.includes(key))
-  if (!record(value) || !only(value, ["outcome", "decisions"]) || typeof value.outcome !== "string" || !RUN_OUTCOMES.has(value.outcome)) return null
+  if (!record(value) || !only(value, REPORT_KEYS) || typeof value.outcome !== "string" || !RUN_OUTCOMES.has(value.outcome)) return null
   if (!Array.isArray(value.decisions) || value.decisions.length > CODEVALANCHE_DESKTOP_CLI_AUTO_UPDATE_REPORT_MAX_DECISIONS) return null
   const decisions: CodevalancheDesktopCliAutoUpdateDecision[] = []
   for (const row of value.decisions) {
-    if (!record(row) || !only(row, ["cliId", "decision", "target", "reason", "detail", "result", "code", "retryInMs"])) return null
+    if (!record(row) || !only(row, DECISION_KEYS)) return null
     if (typeof row.cliId !== "string" || !CLI_ID.test(row.cliId)) return null
     if (row.decision !== "skipped" && row.decision !== "attempted") return null
     if (row.target !== null && !isCodevalancheDesktopHostCliVersionToken(row.target)) return null
@@ -151,11 +127,11 @@ export function readCodevalancheDesktopCliAutoUpdateRunReport(value: unknown): C
     if (row.detail !== undefined && (typeof row.detail !== "string" || !CODE.test(row.detail))) return null
     if (row.result !== undefined && (typeof row.result !== "string" || !RESULT_KINDS.has(row.result))) return null
     if (row.code !== undefined && (typeof row.code !== "string" || !CODE.test(row.code))) return null
-    if (row.retryInMs !== undefined && (!Number.isSafeInteger(row.retryInMs) || (row.retryInMs as number) < 0 || (row.retryInMs as number) > CODEVALANCHE_DESKTOP_CLI_AUTO_UPDATE_BACKOFF_MAX_MS)) return null
+    if (row.retryInMs !== undefined && (!Number.isSafeInteger(row.retryInMs) || (row.retryInMs as number) < 0 || (row.retryInMs as number) > MAX_RETRY_MS)) return null
     if ((row.decision === "skipped") !== (row.reason !== undefined) || (row.decision === "attempted") !== (row.result !== undefined)) return null
     decisions.push(row as CodevalancheDesktopCliAutoUpdateDecision)
   }
-  return { outcome: value.outcome as CodevalancheDesktopCliAutoUpdateRunReport["outcome"], decisions }
+  return { outcome: value.outcome as AutoUpdateReport["outcome"], decisions }
 }
 
 /**
@@ -245,7 +221,7 @@ export function createCodevalancheDesktopCliAutoUpdateLifecycle(input: {
   /** Every failed attempt, with its streak and next try, for the CLI's Settings row (#151). */
   readonly onFailed?: (failure: CodevalancheDesktopCliAutoUpdateFailure) => void
   /** Each run's decisions, for sidecar.log. A run that has nothing new to say is not reported again. */
-  readonly report?: (report: CodevalancheDesktopCliAutoUpdateRunReport) => void
+  readonly report?: (report: AutoUpdateReport) => void
   readonly now?: () => number
   readonly startupDelayMs?: number
   readonly intervalMs?: number
@@ -362,7 +338,7 @@ export function createCodevalancheDesktopCliAutoUpdateLifecycle(input: {
    * at most eight codes-only decisions, and a run that would write exactly what
    * the previous one wrote (an up-to-date CLI every half hour) writes nothing.
    */
-  function report(next: CodevalancheDesktopCliAutoUpdateRunReport): void {
+  function report(next: AutoUpdateReport): void {
     const key = JSON.stringify({ ...next, decisions: next.decisions.map(({ retryInMs: _retry, ...decision }) => decision) })
     if (key === lastReport) return
     lastReport = key

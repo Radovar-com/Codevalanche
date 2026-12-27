@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react"
 import type { CodevalancheWorkspaceActivityPullRequestReadModel } from "@/lib/codevalanche/workspace/workspaceActivityPullRequest.ts"
 import { startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer.ts"
 import { scopeCodevalancheAgentCopyUrl } from "./codevalancheStudioAgentCopyScope.ts"
+import { readActivityPullRequest } from "../../../lib/codevalanche/workspace/git/readActivitySnapshot.ts"
+import { gitReadMethod, gitViews } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // An Activity PR read can make five GitHub requests without a signed-in account.
@@ -38,11 +40,10 @@ export function useCodevalancheStudioNativeActivityPullRequest(workspaceId: stri
       const signal = AbortSignal.any([lifetime.signal, deadline.signal])
       try {
         const read = async () => {
-          const response = await requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=pull-request`), {
-            cache: "no-store", signal, headers: { accept: "application/json" }, timeoutMs: CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS,
+          const response = await requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=${gitViews.pullRequest}`), {
+            method: gitReadMethod, cache: "no-store", signal, headers: { accept: "application/json" }, timeoutMs: CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS,
           })
-          const payload = await response.json() as { pullRequest?: CodevalancheWorkspaceActivityPullRequestReadModel }
-          return response.ok && typeof payload.pullRequest?.available === "boolean" ? payload.pullRequest : null
+          return readActivityPullRequest(await response.json(), workspaceId, response.ok)
         }
         // Some native bridge reads cannot cancel an already dispatched command.
         const aborted = new Promise<null>(resolve => signal.addEventListener("abort", () => resolve(null), { once: true }))

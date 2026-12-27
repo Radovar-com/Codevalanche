@@ -18,9 +18,10 @@ use std::collections::{HashMap, HashSet, VecDeque};
 pub struct HttpError {
     pub code: String,
     pub may_have_executed: bool,
+    pub native: Option<Value>, // OpenCode's own error object, its secrets already masked.
 }
 pub fn error(code: &str, executed: bool) -> HttpError {
-    HttpError { code: code.to_owned(), may_have_executed: executed }
+    HttpError { code: code.to_owned(), may_have_executed: executed, native: None }
 }
 type Fail = HttpError;
 
@@ -1149,9 +1150,8 @@ impl Client {
         });
         let mut chosen: Option<Value> = None;
         for (_, info) in &turn.assistants {
-            let finish = text_value(info.get("finish"), 64);
             let completed = obj(info.get("time")).and_then(|t| t.get("completed")).is_some_and(Value::is_number);
-            let Some(finish) = finish else { continue };
+            let Some(finish) = text_value(info.get("finish"), 64) else { continue };
             if ["tool-calls", "unknown"].contains(&finish) || !completed || tool_running {
                 continue;
             }
@@ -1160,7 +1160,7 @@ impl Client {
         }
         let Some(info) = chosen else { return };
         if truthy(info.get("error")) {
-            return self.fail(id, error("opencode_native_error", true));
+            return self.fail(id, HttpError { native: info.get("error").map(|said| self.safe(said)), ..error("opencode_native_error", true) });
         }
         let turn = self.turn(id).unwrap();
         turn.settled = true;
@@ -1284,7 +1284,7 @@ impl Client {
             }
             "session.error" => {
                 let attempted = self.turn(id).unwrap().attempted;
-                self.fail(id, error("opencode_native_error", attempted));
+                self.fail(id, HttpError { native: p.get("error").map(|said| self.safe(said)), ..error("opencode_native_error", attempted) });
             }
             _ => {}
         }

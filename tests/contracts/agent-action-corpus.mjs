@@ -1,4 +1,6 @@
 // Inputs only. The native and TypeScript implementations supply their own results.
+import { messageCases, messageFamilies } from "./message-parity-corpus.mjs"
+
 export const seed = 0x41c7b93d
 const now = "2024-02-29T23:59:59.999Z"
 const scopes = ["fs.write", "remote.execute", "terminal.exec", "network", "plugin.execute"]
@@ -178,7 +180,7 @@ function fixedCases(add) {
 }
 
 export const families = ["approval", "reason", "projectCard", "offer", "formCard", "boundary", "definition", "followUp", "answers", "answerText", "live", "form",
-  "stopPolicy", "stopSnapshot", "approvalState", "questionState", "cancelState", "redaction", "canonical"]
+  "stopPolicy", "stopSnapshot", "approvalState", "questionState", "cancelState", "redaction", "canonical", "sessionCommand", "providerText", ...messageFamilies]
 
 export function corpus() {
   const rows = baseCases()
@@ -257,6 +259,7 @@ export function corpus() {
     sample("email", name, "a+" + part + (i % 2 ? "@@" : "@") + "example.invalid", verdict, "generated")
     sample("uri", name, (i % 2 ? "/" : "https://example.invalid/") + part, verdict, "generated")
   }
+  rows.push(...messageCases(seed))
   return rows
 }
 
@@ -303,6 +306,16 @@ function baseCases() {
     gen("cancelState", events(pending, cancel, asked, flag() ? decided : answered, cancelled))
     gen("redaction", { text: text + "AI" + "za" + "X".repeat(next() % 32) + word() })
     gen("canonical", { [text]: [word(), flag(), null], [word()]: { [word()]: i } })
+  }
+  for (const command of ["/compact", "/clear"]) {
+    for (const separator of letters) add("fixed")("sessionCommand", { message: command + separator + "more" })
+    for (const message of [command, " " + command, command + "ed"]) add("fixed")("sessionCommand", { message })
+    for (let i = 0; i < 64; i++) gen("sessionCommand", { message: command + word() })
+  }
+  for (const scheme of ["Basic", "Bearer"]) {
+    const sample = "Authorization: " + scheme + " fixture"
+    for (const prefix of ["", ...letters]) add("fixed")("providerText", { text: prefix + sample })
+    for (let i = 0; i < 64; i++) gen("providerText", { text: word() + sample })
   }
   return rows
 }

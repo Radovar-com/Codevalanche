@@ -42,6 +42,13 @@ pub fn normalize(usage: &Value) -> Option<(Option<u64>, Option<u64>, Option<u64>
     Some((input, output, cache_read, cache_write, total))
 }
 
+/// What one turn used, as [`normalize`] reads it, with the helpers it started:
+/// Claude Code counts those apart from the conversation. Every page that says
+/// what a turn used asks this.
+pub fn of_turn(usage: &Value) -> Option<(Option<u64>, Option<u64>, Option<u64>, Option<u64>, u64)> {
+    normalize(usage.get("withHelpers").unwrap_or(usage))
+}
+
 /// `totals()`: a field is a sum only when every run reported it. n10 K15.2:
 /// the new input (`inputNewTokens`) apart from both cache parts; the new
 /// tokens (K15.4) and the turns counted.

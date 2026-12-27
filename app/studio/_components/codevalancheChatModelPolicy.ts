@@ -17,6 +17,8 @@ export type CodevalancheChatModelPolicyOption = {
   tier?: CodevalancheChatModelPolicyTier
   reasoningEfforts?: readonly ChatModelIntelligenceLevel[]
   defaultReasoningEffort?: ChatModelIntelligenceLevel | null
+  /** The names a connected agent gave its own levels. */
+  reasoningEffortLabels?: Readonly<Record<string, string>>
   /** The harness that runs this option (its exact binding); its levels and their names are that harness's. */
   harnessId?: string | null
 }
@@ -26,6 +28,7 @@ type CodevalancheChatModelOptionLike = {
   tier?: CodevalancheChatModelOptionTier | string | null
   reasoningEfforts?: readonly ChatModelIntelligenceLevel[]
   defaultReasoningEffort?: ChatModelIntelligenceLevel | null
+  reasoningEffortLabels?: Readonly<Record<string, string>>
   harnessId?: string | null
   modelChoice?: { readonly harnessId?: string | null } | null
 }
@@ -183,6 +186,9 @@ export function getChatModelIntelligenceLabel(
   level: ChatModelIntelligenceLevel,
 ): string {
   const { harnessId, bareModelId } = readChatModelLabelFamily(model)
+  // A connected agent names its levels itself. OpenCode gives only the token.
+  const own = model?.reasoningEffortLabels && Object.hasOwn(model.reasoningEffortLabels, level) ? model.reasoningEffortLabels[level] : undefined
+  if (own && own !== level) return own
   if (harnessId === "zcode") {
     const zai = readZaiEffortLabel(bareModelId, level)
     if (zai !== null) return zai
@@ -195,7 +201,7 @@ export function getChatModelIntelligenceLabel(
   // A token no vocabulary names is never shown as it came; a few spellings of
   // the shared levels read as a word no harness owns ("Very high", never another harness's "Extra"), anything else as a neutral one.
   const spelled = SHARED_EFFORT_SPELLINGS[level.toLowerCase().replace(/[\s_-]+/g, "")]
-  return studioT(spelled ?? "studio.control.effort.other")
+  return spelled || !own ? studioT(spelled ?? "studio.control.effort.other") : own
 }
 
 export function getChatModelReasoningControlLabel(
@@ -238,7 +244,21 @@ export function toCodevalancheChatModelPolicyOption(
     tier: normalizeChatModelPolicyTier(model.tier),
     reasoningEfforts: model.reasoningEfforts,
     defaultReasoningEffort: model.defaultReasoningEffort,
+    ...(model.reasoningEffortLabels ? { reasoningEffortLabels: model.reasoningEffortLabels } : {}),
     ...(harnessId ? { harnessId } : {}),
+  }
+}
+
+/** A connected agent's announced levels, as a model option carries them. */
+export function readCodevalancheReferenceEfforts(reference: {
+  readonly reasoningEfforts?: readonly { readonly id: string; readonly label: string }[]
+  readonly defaultReasoningEffort?: string
+}) {
+  if (!reference.reasoningEfforts?.length) return {}
+  return {
+    reasoningEfforts: reference.reasoningEfforts.map(level => level.id),
+    reasoningEffortLabels: Object.fromEntries(reference.reasoningEfforts.map(level => [level.id, level.label])),
+    ...(reference.defaultReasoningEffort ? { defaultReasoningEffort: reference.defaultReasoningEffort } : {}),
   }
 }
 

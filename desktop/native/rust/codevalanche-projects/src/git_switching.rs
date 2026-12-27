@@ -1,5 +1,5 @@
 //! Leaving what is checked out: another branch, or a change discarded, and what refuses it.
-use super::{error, executable_filters, named, run, run_with_timeout, texts, Refusal, TRANSFER_LIMIT};
+use super::{error, executable_filters, named, run, run_with_timeout, step, texts, wire::TransferPhase as Phase, Refusal, TRANSFER_LIMIT};
 use crate::ProjectsResult;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -54,7 +54,7 @@ pub fn to_branch(
         )));
     }
     progress.push(
-        json!({"phase":"checking_out","message":format!("Checking out {branch}.")}),
+        step(Phase::CheckingOut, Some(format!("Checking out {branch}."))),
     );
     if executable_filters(root) {
         return Ok(Some(fail(

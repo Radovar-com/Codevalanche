@@ -10,6 +10,7 @@ const USAGE_LIMIT_FAILURE_CODES: ReadonlySet<string> = new Set([
   "claude_cli_rate_limited",
   "claude_cli_provider_rate_limited",
   "subscription_quota_exhausted",
+  "agent_usage_limit_reached",
 ])
 
 export function isCodevalancheUsageLimitFailureCode(code: string | null | undefined): boolean {

@@ -8,7 +8,7 @@ import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import { describeCodevalancheRelativeTime } from "@/lib/localization/codevalancheTimeFormat"
 import { getCodevalancheTimePresentation } from "@/lib/localization/codevalancheLocalePresentationRef"
-import type { ProjectsUsageModel, ProjectsUsageThread, ProjectsUsageView } from "../../../lib/projects/codevalancheProjectsView.ts"
+import type { ProjectsUsageModel, ProjectsUsageThread } from "../../../lib/projects/codevalancheProjectsView.ts"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData.ts"
 import { formatCodevalancheStudioModelIdAsName } from "./codevalancheStudioResolvedModelSelection.ts"
 import { useCodevalancheStudioProjectsView } from "./useCodevalancheStudioProjectsView.ts"
@@ -82,7 +82,7 @@ export function CodevalancheStudioProjectsUsage(input: { workspaceId: string; en
  * share. Only reported numbers; a missing one stays a dash, never a zero.
  */
 function UsageOf(input: { workspaceId: string; enabled: boolean; query?: Record<string, string>; onAuthorizationFailure(): void }) {
-  const view = useCodevalancheStudioProjectsView<ProjectsUsageView>({ ...input, view: "usage" })
+  const view = useCodevalancheStudioProjectsView({ ...input, view: "usage" })
   const { t, translator } = useCodevalancheStudioLocalization()
   const [sort, setSort] = useState<Sort>("share"), [expanded, setExpanded] = useState(false)
   const compact = useMemo(() => {
@@ -107,10 +107,15 @@ function UsageOf(input: { workspaceId: string; enabled: boolean; query?: Record<
   if (!data) return view.failed ? <div className="space-y-2"><p role="alert">{t("studio.projects.errors.failed")}</p>
     <Button type="button" variant="outline" className="min-h-[var(--cv-control-lg)] w-full text-platform-body-lg" onClick={() => void view.reload()}>{t("studio.core.tryAgain")}</Button></div> : null
   const total = data.totalTokens ?? 0
-  const parts = PARTS.map(part => ({ ...part, value: sumPart(data.models, part.key) }))
+  const threadsTotal = data.partialRows?.includes("threads") ? unknown : String(threads.length)
+  const modelsPartial = data.partialRows?.includes("models")
+  const allModels = (part: Part) => modelsPartial ? null : sumPart(data.models, part)
+  const windowLabel = (item: Parameters<typeof codevalancheStudioBudgetWindowLabel>[0]) =>
+    codevalancheStudioBudgetWindowLabel(item, t as unknown as Parameters<typeof codevalancheStudioBudgetWindowLabel>[1])
+  const parts = PARTS.map(part => ({ ...part, value: allModels(part.key) }))
   const columns = breakdownColumns(data.models, t("studio.coordinator.usage.modelUnknown"), count => t("studio.projectSettings.window.usageOther", { count }))
   const stats = [
-    [t("studio.projects.configuration.threads"), String(threads.length)],
+    [t("studio.projects.configuration.threads"), threadsTotal],
     [t("studio.coordinator.usage.total"), tokens(data.totalTokens)],
     ...data.newTokens !== undefined ? [[t("studio.coordinator.usage.newVolume"), tokens(data.newTokens)], [t("studio.coordinator.usage.newInput"), tokens(data.inputNewTokens ?? null)]] as const : [],
     [t("studio.projects.configuration.cacheHit"), percent(data.cacheHitRate)],
@@ -132,6 +137,7 @@ function UsageOf(input: { workspaceId: string; enabled: boolean; query?: Record<
   const presentation = getCodevalancheTimePresentation(), now = Date.now()
   const clock = (at: string) => { try { return new Intl.DateTimeFormat(translator.formattingLocale || undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(at)) } catch { return at } }
   return <div className="min-w-0 space-y-6 text-[var(--cv-fg)]" data-testid="projects-usage">
+    {data.partialRows ? <p role="status">{t("studio.remaining.partial")}</p> : null}
     {view.failed ? <div className="space-y-2" data-testid="projects-usage-stale"><p role="alert">{t("studio.projects.errors.failed")}</p>
       <Button type="button" variant="outline" size="sm" onClick={() => void view.reload()}>{t("studio.core.tryAgain")}</Button></div> : null}
     <section className="space-y-3">
@@ -139,33 +145,37 @@ function UsageOf(input: { workspaceId: string; enabled: boolean; query?: Record<
         <h3 className="font-semibold">{t("studio.projects.usage.thisProject")}</h3>
         {/* New (owner, U2): every number as text, to paste anywhere. */}
         <CopyButton size="sm" label={t("studio.projectSettings.window.usageCopy")} copiedLabel={t("studio.projectSettings.window.usageCopied")}
-          value={() => usageAsText({ title: t("studio.projects.usage.thisProject"), stats: stats.map(([label, value]) => [label, typeof value === "string" ? value : codeChangesText]),
+          value={() => usageAsText({ title: [t("studio.projects.usage.thisProject"), data.partialRows && t("studio.remaining.partial")].filter(Boolean).join(" · "),
+            stats: stats.map(([label, value]) => [label, typeof value === "string" ? value : codeChangesText]),
             columns: columns.map(column => column.label), totalLabel: t("studio.projects.usage.total"),
-            rows: PARTS.map(part => [t(`studio.projects.configuration.${part.key}`), ...columns.map(column => tokens(sumPart(column.models, part.key))), tokens(sumPart(data.models, part.key))]),
+            rows: PARTS.map(part => [t(`studio.projects.configuration.${part.key}`), ...columns.map(column => tokens(sumPart(column.models, part.key))), tokens(allModels(part.key))]),
             threadsTitle: t("studio.projects.configuration.threads"),
             threads: threads.map(thread => `${thread.title} · ${[codevalancheProjectsUsageModelName(thread), tokens(thread.totalTokens), share(thread.share)].filter(Boolean).join(" · ")}`) })} />
       </div>
       <p className="text-[var(--cv-fg-secondary)]">{t("studio.projects.configuration.usageDescription")}</p>
       <CodevalancheStudioProjectUsageStats stats={stats} />
-      {!data.reported ? <EmptyState variant="inline" className="text-[var(--cv-fg-secondary)]" message={t("studio.projects.usage.empty")} /> : null}
+      {!data.reported && !data.partialRows ? <EmptyState variant="inline" className="text-[var(--cv-fg-secondary)]" message={t("studio.projects.usage.empty")} /> : null}
       <CodevalancheStudioUsageRunningLine running={data.runningTurns ?? 0} counted={data.runningTurnCounted === true} />
       <div data-testid="projects-usage-basis" className="space-y-1 text-platform-caption text-[var(--cv-fg-secondary)]">{notes.map((note, index) => <p key={index}>{note}</p>)}</div>
     </section>
     {/* n10 I2: the owner's budget, which only announces; shown once the engine reports budgets (`planPercent`). */}
-    {data.planPercent ? <ProjectSettingsBudget key={data.budget ? JSON.stringify([data.budget.kind, data.budget.limit, data.budget.window, data.budget.since]) : "none"} workspaceId={input.workspaceId} budget={data.budget ?? null}
+    {data.partialRows?.includes("windows") && data.planPercent?.available ?
+      <ul className="space-y-1">{data.planPercent.windows.map(item => <li key={item.id}>
+        {windowLabel(item)}
+      </li>)}</ul> : data.planPercent ? <ProjectSettingsBudget key={data.budget ? JSON.stringify([data.budget.kind, data.budget.limit, data.budget.window, data.budget.since]) : "none"} workspaceId={input.workspaceId} budget={data.budget ?? null}
       plan={data.planPercent} onChanged={() => void view.reload()} /> : null}
     {data.planReadings?.length ? <section data-testid="projects-usage-plans" className="space-y-1">
       <h3 className="font-semibold">{t("studio.projects.usage.planLimits")}</h3>
-      {data.planReadings.map(reading => <p key={reading.id}>{[codevalancheStudioBudgetWindowLabel(reading, t as unknown as Parameters<typeof codevalancheStudioBudgetWindowLabel>[1]),
+      {data.planReadings.map(reading => <p key={reading.id}>{[windowLabel(reading),
         reading.observedAt ? t("studio.coordinator.usage.readAt", { when: describeCodevalancheRelativeTime(reading.observedAt, presentation, translator, now).label }) : null,
         reading.resetsAt && Date.parse(reading.resetsAt) > now ? t("studio.coordinator.usage.resets", { when: clock(reading.resetsAt) }) : reading.resetsAt && reading.stale ? t("studio.coordinator.usage.resetSince") : null,
         reading.stale ? t("studio.coordinator.usage.old") : null].filter(Boolean).join(" · ")}</p>)}
       <p className="text-platform-caption text-[var(--cv-fg-secondary)]">{t("studio.projectSettings.window.budgetPlanAccount")}</p>
     </section> : null}
     {data.reported && total > 0 ? <section className="space-y-3">
-      <SegmentedProgress label={t("studio.projects.usage.breakdown")} total={total} totalLabel={t("studio.projects.usage.total")}
+      {!modelsPartial ? <SegmentedProgress label={t("studio.projects.usage.breakdown")} total={total} totalLabel={t("studio.projects.usage.total")}
         showLegend={false} formatCount={value => Number.isFinite(value) ? tokens(value) : unknown}
-        segments={parts.map(part => ({id:part.key,label:t(`studio.projects.configuration.${part.key}`),count:part.value ?? NaN,tone:part.tone}))} />
+        segments={parts.map(part => ({id:part.key,label:t(`studio.projects.configuration.${part.key}`),count:part.value ?? NaN,tone:part.tone}))} /> : null}
       <table className="w-full table-fixed border-collapse text-start tabular-nums">
         <thead><tr className="border-b border-[var(--cv-border-subtle)]">
           <th scope="col" className="w-2/5 py-2 text-start font-medium">{t("studio.projects.usage.breakdown")}</th>
@@ -177,12 +187,12 @@ function UsageOf(input: { workspaceId: string; enabled: boolean; query?: Record<
             <th scope="row" className="py-2 text-start font-normal"><span className="inline-flex items-center gap-2">
               <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: part.color }} />{t(`studio.projects.configuration.${part.key}`)}</span></th>
             {columns.map(column => <td key={column.key} className="py-2 ps-2 text-end">{tokens(sumPart(column.models, part.key))}</td>)}
-            {columns.length > 1 ? <td className="py-2 ps-2 text-end">{tokens(sumPart(data.models, part.key))}</td> : null}
+            {columns.length > 1 ? <td className="py-2 ps-2 text-end">{tokens(allModels(part.key))}</td> : null}
           </tr>)}
           <tr className="border-b border-[var(--cv-border-subtle)]">
             <th scope="row" className="py-2 text-start font-normal text-[var(--cv-fg-secondary)]">{t("studio.projects.configuration.threads")}</th>
             {columns.map(column => <td key={column.key} className="py-2 ps-2 text-end">{column.models.length === 1 ? column.models[0].threadCount : "—"}</td>)}
-            {columns.length > 1 ? <td className="py-2 ps-2 text-end">{threads.length}</td> : null}
+            {columns.length > 1 ? <td className="py-2 ps-2 text-end">{threadsTotal}</td> : null}
           </tr>
         </tbody>
       </table>

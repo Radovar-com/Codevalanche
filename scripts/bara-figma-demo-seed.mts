@@ -2,9 +2,8 @@
  * The demo projects of the new tab bar, in the demo profile only
  * (`scripts/bara-figma-demo.mjs` points every root at `_demo-bara/` first).
  *
- * Written through the SHIPPED stores, like `codevalanche-ui-annotation-seed.mts`:
- * a hand-written ledger proves only the fixture. Ordinary conversations, a few
- * of them with a reply nobody has read, so the tabs' yellow count has real data
+ * The projects go through the shipped store and the conversations through
+ * `seed-conversations.mjs`. Ordinary conversations, a few of them with a reply nobody has read, so the tabs' yellow count has real data
  * behind it. Names follow the approved prototype.
  *
  * Refuses to run on anything but the demo root: this writes projects.
@@ -22,12 +21,10 @@ if (!process.env.CODEVALANCHE_WORKSPACE_ROOT?.includes("_demo-bara")) {
 
 const { createCodevalancheWorkspace, listCodevalancheWorkspaces } =
   await import("../lib/codevalanche/workspace/workspaceStore.ts")
-const { createWorkspaceConversation, updateWorkspaceConversation } =
-  await import("../lib/codevalanche/workspace/workspaceConversations.ts")
+const { appendMessages, createConversation, markConversationRead } =
+  await import("./seed-conversations.mjs")
 const { readWorkspaceManifest, writeWorkspaceManifest } =
   await import("../lib/codevalanche/workspace/workspaceStoreManifest.ts")
-const { appendWorkspaceConversationMessages } =
-  await import("../lib/codevalanche/workspace/workspaceConversationMessages.ts")
 
 type DemoConversation = { title: string; prompt: string; reply: string; unread?: boolean }
 
@@ -68,19 +65,14 @@ for (const project of PROJECTS) {
     brief: "Proiect demo pentru noua bară.",
   })
   for (const item of project.conversations) {
-    const created = await createWorkspaceConversation({ workspaceId: workspace.id, title: item.title, modelId: null })
+    const created = createConversation(workspace, { title: item.title, modelId: null })
     const common = { conversationId: created.id, modelId: "claude-opus-5", title: item.title }
-    await appendWorkspaceConversationMessages({
-      workspaceId: workspace.id,
-      conversationId: created.id,
-      trustPersistedRunStatus: true,
-      messages: [
-        { ...common, id: `cwcm_bara_${String(++messages).padStart(4, "0")}`, role: "user", body: item.prompt, createdAt: at() },
-        { ...common, id: `cwcm_bara_${String(++messages).padStart(4, "0")}`, role: "assistant", body: item.reply, createdAt: at() },
-      ],
-    })
+    appendMessages(workspace, created.id, [
+      { ...common, id: `cwcm_bara_${String(++messages).padStart(4, "0")}`, role: "user", body: item.prompt, createdAt: at() },
+      { ...common, id: `cwcm_bara_${String(++messages).padStart(4, "0")}`, role: "assistant", body: item.reply, createdAt: at() },
+    ])
     if (!item.unread) {
-      await updateWorkspaceConversation({ workspaceId: workspace.id, conversationId: created.id, readAt: new Date().toISOString() })
+      markConversationRead(workspace, created.id)
     }
   }
 }
@@ -107,19 +99,14 @@ for (const item of STANDALONE) {
     brief: "Conversație demo fără proiect.",
     reservedRole: "projectless_task",
   })
-  const created = await createWorkspaceConversation({ workspaceId: workspace.id, title: item.title, modelId: item.modelId })
+  const created = createConversation(workspace, { title: item.title, modelId: item.modelId })
   const common = { conversationId: created.id, modelId: item.modelId, title: item.title }
   const time = Date.now() - item.hoursAgo * HOUR
-  await appendWorkspaceConversationMessages({
-    workspaceId: workspace.id,
-    conversationId: created.id,
-    trustPersistedRunStatus: true,
-    messages: [
-      { ...common, id: `cwcm_bara_t${String(++messages).padStart(4, "0")}`, role: "user", body: item.title, createdAt: new Date(time - 60_000).toISOString() },
-      { ...common, id: `cwcm_bara_t${String(++messages).padStart(4, "0")}`, role: "assistant", body: reply(item.title), createdAt: new Date(time).toISOString() },
-    ],
-  })
-  if (!item.unread) await updateWorkspaceConversation({ workspaceId: workspace.id, conversationId: created.id, readAt: new Date().toISOString() })
+  appendMessages(workspace, created.id, [
+    { ...common, id: `cwcm_bara_t${String(++messages).padStart(4, "0")}`, role: "user", body: item.title, createdAt: new Date(time - 60_000).toISOString() },
+    { ...common, id: `cwcm_bara_t${String(++messages).padStart(4, "0")}`, role: "assistant", body: reply(item.title), createdAt: new Date(time).toISOString() },
+  ])
+  if (!item.unread) markConversationRead(workspace, created.id)
 }
 
 // The stores stamp today on everything; the board's groups need the dates above.
@@ -152,7 +139,7 @@ if (shop) {
 }
 if (shop && !shop.coordinatorSummary) {
   const goal = "Lansează magazinul online"
-  const lead = await createWorkspaceConversation({ workspaceId: shop.id, title: goal, modelId: CLAUDE })
+  const lead = createConversation(shop, { title: goal, modelId: CLAUDE })
   const manifest = await readWorkspaceManifest(shop.id)
   await writeWorkspaceManifest({ ...manifest, coordinatorSummary: {
     sourceRevision: 1, coordinatorConversationId: lead.id, lifecycle: "active", goal, modelId: CLAUDE, modelLabel: "Opus 5.5", providerId: "anthropic",

@@ -9,6 +9,16 @@ use std::{
     rc::Rc,
 };
 
+const SNAPSHOT_INVALID_IDS: usize = 20;
+const SNAPSHOT_WARNINGS: usize = 50;
+const SNAPSHOT_INVALID_ENTRIES: &str = "snapshot_index_entries_invalid";
+const SNAPSHOT_CLEANUP_INCOMPLETE: &str = "snapshot_retention_cleanup_incomplete";
+const SNAPSHOT_RESTORE_ACTION: &str = "restore";
+const SNAPSHOT_RESTORE_OPERATION: &str = "snapshot-restore";
+const SNAPSHOT_REVIEW_KIND: &str = "reviewed_snapshot_conflicts";
+const SNAPSHOT_REVIEW_STALE: &str = "snapshot_restore_conflict_authority_stale";
+const SNAPSHOT_REVIEW_REQUIRED: &str = "snapshot_restore_conflicts_unreviewed";
+
 pub fn sha256(bytes: impl AsRef<[u8]>) -> String {
     format!("{:x}", Sha256::digest(bytes.as_ref()))
 }
@@ -88,7 +98,7 @@ fn normalize_index(mut raw: Value, manifest: &Value) -> Value {
             if s["workspaceId"] != id(manifest) || !valid_summary(&s) {
                 invalid_count += 1;
                 if let Some(v) = s["id"].as_str() {
-                    if invalid.len() < 20 && !invalid.contains(&v.to_string()) {
+                    if invalid.len() < SNAPSHOT_INVALID_IDS && !invalid.contains(&v.to_string()) {
                         invalid.push(v.to_string())
                     }
                 };
@@ -99,7 +109,7 @@ fn normalize_index(mut raw: Value, manifest: &Value) -> Value {
         })
         .collect::<Vec<_>>();
     if invalid_count > 0 {
-        raw = json!({"workspaceId":id(manifest),"snapshots":snapshots,"retentionReceipt":null,"warnings":[{"code":"snapshot_index_entries_invalid","invalidEntryCount":invalid_count,"invalidSnapshotIds":invalid,"omittedInvalidEntryCount":invalid_count-invalid.len()}]});
+        raw = json!({"workspaceId":id(manifest),"snapshots":snapshots,"retentionReceipt":null,"warnings":[{"code":SNAPSHOT_INVALID_ENTRIES,"invalidEntryCount":invalid_count,"invalidSnapshotIds":invalid,"omittedInvalidEntryCount":invalid_count-invalid.len()}]});
     } else {
         raw = json!({"workspaceId":raw["workspaceId"].as_str().unwrap_or(id(manifest)),"snapshots":snapshots,"retentionReceipt":raw.get("retentionReceipt").cloned().unwrap_or(Value::Null),"warnings":raw.get("warnings").cloned().unwrap_or(json!([]))});
     }
@@ -327,8 +337,8 @@ pub fn record(
         index["retentionReceipt"] = pending.clone();
         let warnings = index["warnings"].as_array_mut().unwrap();
         warnings.push(retention_warning(&pending));
-        if warnings.len() > 50 {
-            warnings.drain(..warnings.len() - 50);
+        if warnings.len() > SNAPSHOT_WARNINGS {
+            warnings.drain(..warnings.len() - SNAPSHOT_WARNINGS);
         }
     }
     let dir = directory(ctx, manifest)?;
@@ -389,7 +399,7 @@ pub fn record(
     Ok(summary_value)
 }
 fn retention_warning(r: &Value) -> Value {
-    json!({"code":"snapshot_retention_cleanup_incomplete","evictedCount":r["evictedCount"],"evictedSnapshotIds":r["evictedSnapshotIds"],"cleanupFailedSnapshotIds":r["cleanupFailedSnapshotIds"]})
+    json!({"code":SNAPSHOT_CLEANUP_INCOMPLETE,"evictedCount":r["evictedCount"],"evictedSnapshotIds":r["evictedSnapshotIds"],"cleanupFailedSnapshotIds":r["cleanupFailedSnapshotIds"]})
 }
 pub fn snapshot_file(path: &str, before: Option<&str>, after: Option<&str>) -> Value {
     let old = count_lines(before);
@@ -558,16 +568,16 @@ pub(crate) fn restore_detail(
         }
     }
     conflicts.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()));
-    let expected = json!({"kind":"reviewed_snapshot_conflicts","workspaceId":id(manifest),"snapshotId":snapshot_id,"snapshotDetailSha256":detail_hash(&snapshot),"conflicts":conflicts});
+    let expected = json!({"kind":SNAPSHOT_REVIEW_KIND,"workspaceId":id(manifest),"snapshotId":snapshot_id,"snapshotDetailSha256":detail_hash(&snapshot),"conflicts":conflicts});
     let code = if authority.is_some_and(|a| a != &expected) {
-        Some("snapshot_restore_conflict_authority_stale")
+        Some(SNAPSHOT_REVIEW_STALE)
     } else if !conflicts.is_empty() && authority.is_none() {
-        Some("snapshot_restore_conflicts_unreviewed")
+        Some(SNAPSHOT_REVIEW_REQUIRED)
     } else {
         None
     };
     if let Some(code) = code {
-        let reason = if code.ends_with("unreviewed") {
+        let reason = if code == SNAPSHOT_REVIEW_REQUIRED {
             "current file conflicts require explicit reviewed overwrite authority"
         } else {
             "the reviewed conflict authority no longer matches the snapshot or current files"
@@ -604,49 +614,25 @@ pub fn handle(
     _query: &BTreeMap<String, String>,
     body: &Value,
 ) -> ProjectsResult<Value> {
-    handle_with_sources(ctx, manifest, method, tail, _query, body, None)
-}
-pub fn handle_with_sources(
-    ctx: &ProjectsContext,
-    manifest: &Value,
-    method: &str,
-    tail: &str,
-    _query: &BTreeMap<String, String>,
-    body: &Value,
-    sources: Option<&CheckpointRuntimeSources>,
-) -> ProjectsResult<Value> {
-    let snapshot_id = tail.strip_prefix("snapshots/");
-    if snapshot_id.is_some_and(|s| !valid_id(s)) {
+    use crate::files::reply::{self, Writer, Yes};
+    let snapshot_id = tail.strip_prefix("snapshots/").unwrap_or("");
+    if !valid_id(snapshot_id) {
         return Err(ProjectsError::new(400, "", "Invalid snapshot id"));
     }
     if method == "POST" {
-        validate_post(snapshot_id, body)?;
+        validate_post(body)?;
     }
-    match (method, snapshot_id) {
-        ("GET", None) => {
-            let index = read_index(ctx, manifest)?;
-            Ok(
-                json!({"ok":true,"snapshotIndex":index,"retentionReceipt":index["retentionReceipt"],"warnings":index["warnings"]}),
-            )
-        }
-        ("POST", None) => match body["action"].as_str() {
-            Some("capture-checkpoint-bundle") => Ok(
-                json!({"ok":true,"bundle":capture_checkpoint_with_sources(ctx,manifest,sources.ok_or_else(||ProjectsError::new(503,"checkpoint_runtime_sources_unavailable","Checkpoint runtime sources are not available from their native owner."))?)?}),
-            ),
-            Some("plan-checkpoint-restore") => Ok(
-                json!({"ok":true,"preflight":plan_checkpoint(ctx,manifest,body["bundleId"].as_str().unwrap_or(""))?}),
-            ),
-            Some("apply-checkpoint-restore") => Ok(
-                json!({"ok":true,"restore":apply_checkpoint(ctx,manifest,body["bundleId"].as_str().unwrap_or(""),body["expectedPlanSha256"].as_str())?}),
-            ),
-            _ => Err(ProjectsError::new(400, "", "Invalid checkpoint request.")),
-        },
-        ("GET", Some(s)) => Ok(json!({"ok":true,"snapshot":read_detail(ctx,manifest,s,false)?})),
-        ("POST", Some(s)) if body["action"] == "restore" => {
-            let result = restore(ctx, manifest, s, body.get("reviewedConflictAuthority"))?;
+    match method {
+        "GET" => Ok(Writer::<reply::SnapshotDetail>::send(reply::Detail {
+            ok: Yes, snapshot: reply::Snapshot(read_detail(ctx, manifest, snapshot_id, false)?),
+        })),
+        "POST" if body["action"] == SNAPSHOT_RESTORE_ACTION => {
+            let result = restore(ctx, manifest, snapshot_id, body.get("reviewedConflictAuthority"))?;
             let report = &result["recoveryReport"];
             let ok = report["result"] == "full" && report["completedIntendedScope"] == true;
-            Ok(json!({"ok":ok,"result":result}))
+            Ok(Writer::<reply::SnapshotRestore>::send(reply::Reviewed {
+                ok, result: reply::Restoration(result),
+            }))
         }
         _ => Err(ProjectsError::new(
             400,
@@ -655,14 +641,6 @@ pub fn handle_with_sources(
         )),
     }
 }
-
-#[path = "snapshots_checkpoint.rs"]
-mod checkpoint;
-pub use checkpoint::{
-    apply as apply_checkpoint, capture as capture_checkpoint,
-    capture_with_sources as capture_checkpoint_with_sources, plan as plan_checkpoint,
-    CheckpointRuntimeSources,
-};
 
 fn restore_report(mutation: Option<&Value>, snapshot_id: &str) -> Value {
     let receipt = mutation.and_then(|m| m.get("mutationReceipt"));
@@ -708,7 +686,7 @@ fn restore_report(mutation: Option<&Value>, snapshot_id: &str) -> Value {
         }
         surfaces.push(v);
     }
-    json!({"version":1,"operation":"snapshot-restore","result":if absent||verified{"full"}else if !receipt.is_null(){"failed"}else{"partial"},"completedIntendedScope":absent||verified,"surfaces":surfaces})
+    json!({"version":1,"operation":SNAPSHOT_RESTORE_OPERATION,"result":if absent||verified{"full"}else if !receipt.is_null(){"failed"}else{"partial"},"completedIntendedScope":absent||verified,"surfaces":surfaces})
 }
 
 fn valid_file(f: &Value) -> bool {
@@ -723,13 +701,9 @@ fn valid_file(f: &Value) -> bool {
             .is_some_and(|v| v.is_null() || v.is_string())
 }
 
-fn validate_post(snapshot_id: Option<&str>, body: &Value) -> ProjectsResult<()> {
+fn validate_post(body: &Value) -> ProjectsResult<()> {
     use crate::search::validation as v;
-    let message = if snapshot_id.is_some() {
-        "Invalid snapshot restore request"
-    } else {
-        "Invalid checkpoint request."
-    };
+    let message = "Invalid snapshot restore request";
     let mut issues = vec![];
     if !body.is_object() {
         return Err(v::fail(
@@ -738,126 +712,84 @@ fn validate_post(snapshot_id: Option<&str>, body: &Value) -> ProjectsResult<()> 
         ));
     }
     let action = body["action"].as_str().unwrap_or("");
-    if snapshot_id.is_some() {
-        if action != "restore" {
-            issues.push(json!({"code":"invalid_value","values":["restore"],"path":["action"],"message":"Invalid input: expected \"restore\""}))
-        }
-        if let Some(a) = body.get("reviewedConflictAuthority") {
-            if !a.is_object() {
-                issues.push(v::type_issue(
-                    "object",
-                    Some(a),
-                    json!(["reviewedConflictAuthority"]),
-                ))
-            } else {
-                let base = |k: &str| json!(["reviewedConflictAuthority", k]);
-                if a["kind"] != "reviewed_snapshot_conflicts" {
-                    issues.push(json!({"code":"invalid_value","values":["reviewed_snapshot_conflicts"],"path":base("kind"),"message":"Invalid input: expected \"reviewed_snapshot_conflicts\""}))
-                }
-                for k in ["workspaceId", "snapshotId"] {
-                    v::string(a.get(k), base(k), 1, usize::MAX, &mut issues)
-                }
-                v::hash(
-                    a.get("snapshotDetailSha256"),
-                    base("snapshotDetailSha256"),
-                    &mut issues,
-                );
-                if let Some(c) = v::array(
-                    a.get("conflicts"),
-                    base("conflicts"),
-                    0,
-                    usize::MAX,
-                    &mut issues,
-                ) {
-                    for (i, c) in c.iter().enumerate() {
-                        v::string(
-                            c.get("path"),
-                            json!(["reviewedConflictAuthority", "conflicts", i, "path"]),
-                            1,
-                            usize::MAX,
-                            &mut issues,
-                        );
-                        if c["expectedCurrentContentSha256"] != "absent" {
-                            v::hash(
-                                c.get("expectedCurrentContentSha256"),
-                                json!([
-                                    "reviewedConflictAuthority",
-                                    "conflicts",
-                                    i,
-                                    "expectedCurrentContentSha256"
-                                ]),
-                                &mut issues,
-                            )
-                        }
-                        v::unknown(
-                            c,
-                            &["path", "expectedCurrentContentSha256"],
-                            json!(["reviewedConflictAuthority", "conflicts", i]),
-                            &mut issues,
-                        )
-                    }
-                }
-                v::unknown(
-                    a,
-                    &[
-                        "kind",
-                        "workspaceId",
-                        "snapshotId",
-                        "snapshotDetailSha256",
-                        "conflicts",
-                    ],
-                    json!(["reviewedConflictAuthority"]),
-                    &mut issues,
-                )
-            }
-        }
-        v::unknown(
-            body,
-            &["action", "reviewedConflictAuthority"],
-            json!([]),
-            &mut issues,
-        );
-    } else {
-        if ![
-            "capture-checkpoint-bundle",
-            "plan-checkpoint-restore",
-            "apply-checkpoint-restore",
-        ]
-        .contains(&action)
-        {
-            issues.push(json!({"code":"invalid_union","errors":[],"note":"No matching discriminator","discriminator":"action","options":["capture-checkpoint-bundle","plan-checkpoint-restore","apply-checkpoint-restore"],"path":["action"],"message":"Invalid discriminator value. Expected 'capture-checkpoint-bundle' | 'plan-checkpoint-restore' | 'apply-checkpoint-restore'"}));
+    if action != SNAPSHOT_RESTORE_ACTION {
+        issues.push(json!({"code":"invalid_value","values":[SNAPSHOT_RESTORE_ACTION],"path":["action"],"message":"Invalid input: expected \"restore\""}))
+    }
+    if let Some(a) = body.get("reviewedConflictAuthority") {
+        if !a.is_object() {
+            issues.push(v::type_issue(
+                "object",
+                Some(a),
+                json!(["reviewedConflictAuthority"]),
+            ))
         } else {
-            let mut keys = vec!["action"];
-            if action != "capture-checkpoint-bundle" {
-                keys.push("bundleId");
-                if let Some(s) = body["bundleId"].as_str() {
-                    if !regex::Regex::new(r"^cwcb_[a-f0-9]{32}$")
-                        .unwrap()
-                        .is_match(s)
-                    {
-                        issues.push(json!({"origin":"string","code":"invalid_format","format":"regex","pattern":"/^cwcb_[a-f0-9]{32}$/","path":["bundleId"],"message":"Invalid string: must match pattern /^cwcb_[a-f0-9]{32}$/"}))
-                    }
-                } else {
-                    issues.push(v::type_issue(
-                        "string",
-                        body.get("bundleId"),
-                        json!(["bundleId"]),
-                    ))
-                }
-                if action == "apply-checkpoint-restore" {
-                    keys.push("expectedPlanSha256");
-                    if body.get("expectedPlanSha256").is_some() {
+            let base = |k: &str| json!(["reviewedConflictAuthority", k]);
+            if a["kind"] != SNAPSHOT_REVIEW_KIND {
+                issues.push(json!({"code":"invalid_value","values":[SNAPSHOT_REVIEW_KIND],"path":base("kind"),"message":"Invalid input: expected \"reviewed_snapshot_conflicts\""}))
+            }
+            for k in ["workspaceId", "snapshotId"] {
+                v::string(a.get(k), base(k), 1, usize::MAX, &mut issues)
+            }
+            v::hash(
+                a.get("snapshotDetailSha256"),
+                base("snapshotDetailSha256"),
+                &mut issues,
+            );
+            if let Some(c) = v::array(
+                a.get("conflicts"),
+                base("conflicts"),
+                0,
+                usize::MAX,
+                &mut issues,
+            ) {
+                for (i, c) in c.iter().enumerate() {
+                    v::string(
+                        c.get("path"),
+                        json!(["reviewedConflictAuthority", "conflicts", i, "path"]),
+                        1,
+                        usize::MAX,
+                        &mut issues,
+                    );
+                    if c["expectedCurrentContentSha256"] != "absent" {
                         v::hash(
-                            body.get("expectedPlanSha256"),
-                            json!(["expectedPlanSha256"]),
+                            c.get("expectedCurrentContentSha256"),
+                            json!([
+                                "reviewedConflictAuthority",
+                                "conflicts",
+                                i,
+                                "expectedCurrentContentSha256"
+                            ]),
                             &mut issues,
                         )
                     }
+                    v::unknown(
+                        c,
+                        &["path", "expectedCurrentContentSha256"],
+                        json!(["reviewedConflictAuthority", "conflicts", i]),
+                        &mut issues,
+                    )
                 }
             }
-            v::unknown(body, &keys, json!([]), &mut issues)
+            v::unknown(
+                a,
+                &[
+                    "kind",
+                    "workspaceId",
+                    "snapshotId",
+                    "snapshotDetailSha256",
+                    "conflicts",
+                ],
+                json!(["reviewedConflictAuthority"]),
+                &mut issues,
+            )
         }
     }
+    v::unknown(
+        body,
+        &["action", "reviewedConflictAuthority"],
+        json!([]),
+        &mut issues,
+    );
     if issues.is_empty() {
         Ok(())
     } else {

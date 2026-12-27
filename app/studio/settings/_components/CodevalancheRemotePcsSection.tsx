@@ -9,6 +9,7 @@ import {
   isCodevalancheMobileDeviceAwaitingApproval,
   isCodevalancheMobileDeviceOnline,
   readCodevalancheDesktopMobileBridge,
+  readCodevalancheMobilePairingResult,
   type CodevalancheMobileBridgeApi,
   type CodevalancheMobileBridgeDevice,
   type CodevalancheMobileBridgeState,
@@ -240,7 +241,7 @@ function CodevalancheRemotePcsHostCard() {
       if (pending.signal.aborted) return
       if (status.status !== "ready" || status.pairing !== "available") throw new Error("local_pc_unavailable")
       knownRef.current = new Set(pcs.map((device) => device.deviceId))
-      const result = await current.openPairing()
+      const result = readCodevalancheMobilePairingResult(await current.openPairing())
       // The listener goes on the home network only now, for this key.
       if (result.ok === true && (result.endpoints?.length ?? 0) > 0
           && typeof result.pairingKey === "string" && typeof result.expiresAt === "number") {

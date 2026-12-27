@@ -1,35 +1,11 @@
 import { readExactSerializableRecordOrNull as readExactSerializableRecord } from "../../core/readExactSerializableRecord.ts"
 
-type CodevalancheDesktopHostWorkspaceSelectionCanceledResult = {
-  readonly ok: true
-  readonly canceled: true
-  readonly path: null
-}
-
-type CodevalancheDesktopHostWorkspaceSelectionUnauthorizedResult = {
-  readonly ok: false
-  readonly canceled: false
-  readonly path: null
-  readonly error: "unauthorized_sender"
-}
-
-type CodevalancheDesktopHostGithubImportProofUnavailableResult = {
-  readonly ok: false
-  readonly canceled: false
-  readonly path: null
-  readonly error: "github_import_picker_proof_unavailable"
-}
-
-function isCodevalancheDesktopHostWorkspaceSelectionCanceledResult(
-  value: unknown,
-): value is CodevalancheDesktopHostWorkspaceSelectionCanceledResult {
+function isCodevalancheDesktopHostWorkspaceSelectionCanceledResult(value: unknown): boolean {
   const result = readExactSerializableRecord(value, ["ok", "canceled", "path"])
   return result?.ok === true && result.canceled === true && result.path === null
 }
 
-function isCodevalancheDesktopHostWorkspaceSelectionUnauthorizedResult(
-  value: unknown,
-): value is CodevalancheDesktopHostWorkspaceSelectionUnauthorizedResult {
+function isCodevalancheDesktopHostWorkspaceSelectionUnauthorizedResult(value: unknown): boolean {
   const result = readExactSerializableRecord(value, ["ok", "canceled", "path", "error"])
   return result?.ok === false
     && result.canceled === false
@@ -37,9 +13,7 @@ function isCodevalancheDesktopHostWorkspaceSelectionUnauthorizedResult(
     && result.error === "unauthorized_sender"
 }
 
-function isCodevalancheDesktopHostGithubImportProofUnavailableResult(
-  value: unknown,
-): value is CodevalancheDesktopHostGithubImportProofUnavailableResult {
+function isCodevalancheDesktopHostGithubImportProofUnavailableResult(value: unknown): boolean {
   const result = readExactSerializableRecord(value, ["ok", "canceled", "path", "error"])
   return result?.ok === false
     && result.canceled === false
@@ -66,19 +40,6 @@ const WINDOWS_ABSOLUTE_PATH_PATTERN = /^(?:[A-Za-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]
  */
 const GITHUB_IMPORT_PICKER_PROOF_PATTERN = /^[A-Za-z0-9_-]{1,4096}\.[A-Za-z0-9_-]{43}$/u
 
-type CodevalancheDesktopHostWorkspaceSelectionSelectedResult = {
-  readonly ok: true
-  readonly canceled: false
-  readonly path: string
-}
-
-type CodevalancheDesktopHostGithubImportSelectedResult = {
-  readonly ok: true
-  readonly canceled: false
-  readonly path: string
-  readonly pickerProof: string
-}
-
 function isCanonicalAbsolutePath(value: unknown): value is string {
   if (typeof value !== "string") return false
   if (value.length === 0 || value.length > MAX_SELECTED_PATH_LENGTH) return false
@@ -89,29 +50,13 @@ function isCanonicalAbsolutePath(value: unknown): value is string {
   return !value.split(/[\\/]+/u).some((segment) => segment === "." || segment === "..")
 }
 
-function isCodevalancheDesktopHostWorkspaceSelectionSelectedResult(
-  value: unknown,
-): value is CodevalancheDesktopHostWorkspaceSelectionSelectedResult {
-  const result = readExactSerializableRecord(value, ["ok", "canceled", "path"])
-  return result?.ok === true && result.canceled === false && isCanonicalAbsolutePath(result.path)
-}
-
-function isCodevalancheDesktopHostGithubImportSelectedResult(
-  value: unknown,
-): value is CodevalancheDesktopHostGithubImportSelectedResult {
+function isCodevalancheDesktopHostGithubImportSelectedResult(value: unknown): boolean {
   const result = readExactSerializableRecord(value, ["ok", "canceled", "path", "pickerProof"])
   return result?.ok === true
     && result.canceled === false
     && isCanonicalAbsolutePath(result.path)
     && typeof result.pickerProof === "string"
     && GITHUB_IMPORT_PICKER_PROOF_PATTERN.test(result.pickerProof)
-}
-
-/** `createWorkspaceFolder` and `pickWorkspaceFolder` share one answer union. */
-export function isCodevalancheDesktopHostWorkspaceSelectionResult(value: unknown): boolean {
-  return isCodevalancheDesktopHostWorkspaceSelectionSelectedResult(value)
-    || isCodevalancheDesktopHostWorkspaceSelectionCanceledResult(value)
-    || isCodevalancheDesktopHostWorkspaceSelectionUnauthorizedResult(value)
 }
 
 export function isCodevalancheDesktopHostGithubImportSelectionResult(value: unknown): boolean {

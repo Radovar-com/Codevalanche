@@ -7,8 +7,8 @@ import {
   isCodevalancheManagedLocalEngineBaseUrl,
   resolveCodevalancheManagedLocalEnginePaths,
 } from "./codevalancheDesktopManagedLocalEngineConfig.ts"
+import type { HealthyEngine } from "../../generated/contracts/engine-health.ts"
 import type {
-  CodevalancheManagedEngineHealthDocument,
   CodevalancheManagedEngineLockRecord,
   CodevalancheManagedEnginePaths,
 } from "../codevalancheDesktopManagedLocalEngineTypes.ts"
@@ -150,7 +150,7 @@ export function isCodevalancheManagedLocalEngineHealthIdentityMatch(
  */
 export function readCodevalancheManagedLocalEngineHealthDocument(
   health: unknown,
-): CodevalancheManagedEngineHealthDocument | null {
+): HealthyEngine | null {
   if (!health || typeof health !== "object" || Array.isArray(health)) return null
   const record = health as Record<string, unknown>
   if (

@@ -1,0 +1,77 @@
+{
+ "note": "Read by the shell (commands/pty.rs) and by the Studio: both must accept and refuse the same terminal owners.",
+ "valid": [
+  {
+   "kind": "user",
+   "seam": "user_terminal_ui",
+   "agentId": null,
+   "agentLabel": null,
+   "agentRunId": null
+  },
+  {
+   "kind": "agent",
+   "seam": "agent_run",
+   "agentId": "codex",
+   "agentLabel": "Codex",
+   "agentRunId": "run-1"
+  }
+ ],
+ "invalid": [
+  null,
+  {},
+  {
+   "kind": "user",
+   "seam": "agent_run",
+   "agentId": null,
+   "agentLabel": null,
+   "agentRunId": null
+  },
+  {
+   "kind": "agent",
+   "seam": "user_terminal_ui",
+   "agentId": "codex",
+   "agentLabel": "Codex",
+   "agentRunId": "run-1"
+  },
+  {
+   "kind": "system",
+   "seam": "user_terminal_ui",
+   "agentId": null,
+   "agentLabel": null,
+   "agentRunId": null
+  },
+  {
+   "kind": "user",
+   "seam": "user_terminal_ui",
+   "agentId": "codex",
+   "agentLabel": null,
+   "agentRunId": null
+  },
+  {
+   "kind": "user",
+   "seam": "user_terminal_ui",
+   "agentId": null,
+   "agentLabel": null
+  },
+  {
+   "kind": "agent",
+   "seam": "agent_run",
+   "agentId": null,
+   "agentLabel": "Codex",
+   "agentRunId": "run-1"
+  },
+  {
+   "kind": "agent",
+   "seam": "agent_run",
+   "agentId": "codex",
+   "agentLabel": "",
+   "agentRunId": "run-1"
+  },
+  {
+   "kind": "agent",
+   "seam": "agent_run",
+   "agentId": "codex",
+   "agentLabel": "Codex"
+  }
+ ]
+}

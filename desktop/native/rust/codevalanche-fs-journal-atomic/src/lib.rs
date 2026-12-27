@@ -39,7 +39,7 @@ pub mod journal_support {
     use std::path::Path;
 
     pub use crate::capability::{
-        file_meta, io_error, is_directory_link, is_link, sync_dir, WorkspaceFs,
+        file_meta, io_error, is_directory_link, is_link, sync_dir, HeldFolder, WorkspaceFs,
     };
 
     pub fn begin_at(
@@ -50,6 +50,15 @@ pub mod journal_support {
         limits: &FsLimits,
     ) -> FsResult<AtomicWrite> {
         AtomicWrite::begin_at(parent, name, diagnostic, options, limits)
+    }
+
+    pub fn commit_new(writer: AtomicWrite, filesystem: &WorkspaceFs) -> FsResult<()> {
+        writer.commit_new(filesystem)
+    }
+
+    #[cfg(windows)]
+    pub fn wait_out_busy<T>(act: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+        AtomicWrite::wait_out_busy(act)
     }
 
     pub fn set_cap_permissions(writer: &mut AtomicWrite, permissions: Permissions) -> FsResult<()> {

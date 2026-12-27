@@ -150,7 +150,7 @@ export function loadCodevalancheSubagentSummaries(
   const entry = ensureStudioEngineSubagents(run)
   const record = entry.summaries
   if (record.inFlight) return record.inFlight
-  if ((record.value || (entry.fold?.summaries().length ?? 0) > 0) && !options.force) return Promise.resolve()
+  if (((record.value && record.loadState !== "error") || (entry.fold?.summaries().length ?? 0) > 0) && !options.force) return Promise.resolve()
   if (!record.value) {
     record.loadState = "loading"
     notifyStudioEngineRun(run)
@@ -160,11 +160,16 @@ export function loadCodevalancheSubagentSummaries(
   record.readWhileLive = options.live === true
   record.inFlight = fetchCodevalancheAgentSubagentSummaries(runId, studioFetch)
     .then((result) => {
-      if (result.ok) record.value = result.subagents
-      record.loadState = result.ok || record.value ? "loaded" : "error"
+      if (result.ok) {
+        record.value = result.subagents
+        record.loadState = "loaded"
+      } else if (!record.value || record.loadState === "error") {
+        if (result.partial?.length) record.value = result.partial
+        record.loadState = "error"
+      }
     })
     .catch(() => {
-      record.loadState = record.value ? "loaded" : "error"
+      record.loadState = record.value && record.loadState !== "error" ? "loaded" : "error"
     })
     .finally(() => {
       record.inFlight = null

@@ -160,7 +160,6 @@
   "desktop/native/rust/codevalanche-projects/src/registry_identity.rs": 3,
   "desktop/native/rust/codevalanche-projects/src/registry_migration.rs": 2,
   "desktop/native/rust/codevalanche-projects/src/registry_services.rs": 1,
-  "desktop/native/rust/codevalanche-projects/src/snapshots_checkpoint.rs": 3,
   "desktop/native/rust/codevalanche-safe-reset/src/lib.rs": 6,
   "desktop/native/rust/codevalanche-share-lease-addon/src/lib.rs": 12,
   "desktop/native/rust/codevalanche-share-lease-addon/src/windows.rs": 2,

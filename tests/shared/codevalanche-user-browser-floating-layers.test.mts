@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
-  createCodevalancheUserBrowserCutoutSender,
+  createCodevalancheTabCutoutSender,
   observeCodevalancheUserBrowserFloatingLayers,
   type CodevalancheUserBrowserFloatingLayers,
 } from "../../lib/codevalanche/browser/codevalancheUserBrowserFloatingCover.ts"
@@ -76,8 +76,9 @@ test("the shell gets one call at a time and always the newest place, then a whol
   const answers: Array<(answer: { ok: boolean }) => void> = []
   let refusals = 0
   const settle = async (ok: boolean) => { answers.shift()!({ ok }); await new Promise((resolve) => setImmediate(resolve)) }
-  const sender = createCodevalancheUserBrowserCutoutSender({
-    send: (cutouts) => { sent.push(cutouts.map(({ x }) => x)); return new Promise((resolve) => answers.push(resolve)) },
+  const sender = createCodevalancheTabCutoutSender({
+    tabId: "tab_1",
+    bridge: { setTabCutouts: (_tabId, cutouts) => { sent.push(cutouts.map(({ x }) => x)); return new Promise((resolve) => answers.push(resolve)) } },
     onRefused: () => { refusals += 1 },
   })
   sender.set([])

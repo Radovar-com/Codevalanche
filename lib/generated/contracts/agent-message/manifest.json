@@ -8,8 +8,27 @@
   "wireSha256": "58bdc763d41b2483a056aa44590d3b9feef5f41f5488ee458d22436a58747425",
   "legacyRevision1WireSha256": "eb9cd056ecd74c1ae3cad17d77dbe335fb1e8e7ed7604e8124db895c580ed59d",
   "artifacts": {
-    "lib/generated/contracts/agent-actions/index.ts": "e2d457931b6d0343d312d0430d8c103d28bd2b375f5f86a0969d731886cce90d",
+    "lib/generated/contracts/agent-actions/index.ts": "800aa4ee8b114a27d7be6eec7e2356bcad0e0d8ebce34569f0dcc9bf23db0c95",
     "lib/generated/contracts/agent-message/index.ts": "a6d18a72ec323157f7a667008b13d3d2c1b986523caf29bc85e5f90cbdc77192",
-    "lib/agent/codevalancheAgentMessage.generated.ts": "f591214fae81b8688ba888f762bec4e88677d400b48263baa7e0536ab7ef2d4a"
+    "lib/generated/contracts/agent-message/native-operations.json": "b2aa7213243d450dac2b8a8e946ed990b28d4b112e6db0ecfb12632c283c9098",
+    "lib/agent/codevalancheAgentMessage.generated.ts": "f591214fae81b8688ba888f762bec4e88677d400b48263baa7e0536ab7ef2d4a",
+    "lib/agent/codevalancheRunRecoveryRead.ts": "5343e0187b1373a833d53a009c38696b16fd4981bcc1e982b7cd69d235a2beb6",
+    "lib/agent/codevalancheRunQueuedSteer.ts": "389675030d9bcabec6e8f1c54662c39848c36f918a550baa8bf68fdeef068a39",
+    "lib/agent/codevalanchePromptQueueClient.generated.ts": "ce8a49588535e1914dae52db4f229dc5b94f3e92b42b6bd90512d1e970a8f766",
+    "lib/agent/codevalancheRunStartPolicy.ts": "8a2d64019ccbcc018e8bfa3cd376e1df3820557ddb3ecdccb12ac564d854de1d",
+    "lib/agent/codevalancheProtocolReads.ts": "1753f4acc80988ce034c8ce47cf620baa62a88464d6d64597a2c84151d7a82bf",
+    "lib/agent/codevalancheChatAttachments.ts": "1261baf6732b5b25aa3eab754b26b7f948ec96de2042c67c4a9ec53a8da26d60",
+    "lib/agent/codevalancheWorkspaceAttachments.ts": "2926fa5a35ae56bd92f0e7425afc79c25505de55e10bb57644fb6090510f2ddc",
+    "lib/agent/codevalancheVisualAttachments.ts": "1bac8263cd21c4869365fe78fbefa836add3b27686acaba41918a8cd2f603cb1",
+    "lib/agent/codevalancheWorkspaceClose.ts": "e5b59595c89445a7b68aaa6b298e17f09979803a43570feceaf6d04a7943a9bd",
+    "lib/agent/codevalanchePassiveReads.ts": "b331e62419e41df56a6f9889ad0ecc5b9fe361b5e42b14241735fbcddb823925",
+    "lib/agent/codevalancheEventReads.ts": "6d91d60148fc9e9d782e5e4315fcb6c426704675d79d550d5c3071d315b921eb",
+    "desktop/native/rust/codevalanche-agent-runtime/src/http/event_detail.json": "7f3745ce7657081fe21389facf4d01a0d8324b83607a2b4e5b4694449f522199",
+    "lib/agent/codevalancheEventDetail.ts": "02b65fe766436f18358c8b8fbb33ac58eafe1520aab3e81470fd1bc2e43549f4",
+    "lib/agent/codevalancheRunSteer.ts": "a3d000452e36a7d5a845f6801b26ea2c79bfc857f5a6f4afa3fe0eb4f058d43e",
+    "lib/agent/codevalancheRunPermission.ts": "009a23bc0d3a7224038c50894a7d7e59b563295f9d84a4c366f4d5505573546c",
+    "lib/agent/codevalancheRunCommands.generated.ts": "7d46abc6f48294089dc87831ecf8f778b19b097afa66e642411c49a8a58e77f5",
+    "lib/agent/codevalancheLiveStream.ts": "ed004553dfc4dc64fad98005d359f6aadb7a2aa0d29c0a6354ca93c9fe2a68d6",
+    "lib/agent/codevalancheRunStreams.ts": "46c21fe461550f2c91ecc52da535ea50cc1327ffca0fe078dfe070b024bb04c2"
   }
 }

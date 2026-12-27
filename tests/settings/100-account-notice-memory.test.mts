@@ -1,8 +1,13 @@
+import { textsByLanguage } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import {readFileSync} from "node:fs"
 import {runInNewContext} from "node:vm"
 import ts from "typescript"
+import * as sessionAnswers from "../../lib/generated/contracts/session-display.ts"
+import * as accountState from "../../lib/generated/contracts/account-state-view.ts"
+import { isRecord } from "../../lib/isRecord.ts"
+import * as displayOptions from "../../app/account/webDisplayOptions.ts"
 import * as jsxRuntime from "react/jsx-runtime"
 import {renderToStaticMarkup} from "react-dom/server"
 
@@ -46,6 +51,7 @@ function draw(scope:string|null, owner:string|null, work:boolean, loaded:boolean
       }),
     },
     "CodevalancheWelcomeView":{CodevalancheWelcomeView:(p:any)=>[p.subtitle,p.welcomeNotice]},
+    "isRecord":{ isRecord }, "webDisplayOptions":displayOptions, "session-display":sessionAnswers, "account-state-view":accountState,
     "confirm-dialog":{ConfirmDialog:(p:any)=>p.open?[p.description,p.children]:null},
   }
   function load(path:string) {
@@ -98,18 +104,8 @@ test("empty, stale, unavailable and unauthorized activity stays hidden",()=>{
 })
 
 test("each Studio translation supplies a literal account work warning",()=>{
-  const missing:string[] = []
-  for (const locale of "ar de en es fr hi id it ja ko ptBR ro ru ta tr vi zhHans zhHant".split(" ")) {
-    const text = readFileSync(new URL("../../lib/localization/bundles/"+locale+"Studio.ts",import.meta.url),"utf8")
-    const tree = ts.createSourceFile(locale+".ts",text,ts.ScriptTarget.ESNext)
-    const matches:string[] = []
-    function visit(node:ts.Node) {
-      if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.name) && node.name.text===active
-          && ts.isStringLiteralLike(node.initializer)) matches.push(node.initializer.text.trim())
-      ts.forEachChild(node,visit)
-    }
-    visit(tree)
-    if (matches.length!==1 || !matches[0] || matches[0]===active) missing.push(locale)
-  }
+  const missing = Object.entries(textsByLanguage(active))
+    .filter(([,texts]) => { const text = Object.values(texts)[0]; return typeof text !== "string" || !text.trim() || text === active })
+    .map(([tag]) => tag)
   assert.deepEqual(missing,[])
 })

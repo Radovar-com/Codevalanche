@@ -10,21 +10,3 @@ export const NativeRunBindingSchema = z.object({
 }).strict()
 export type CodevalancheAgentNativeRunBinding = Readonly<z.infer<typeof NativeRunBindingSchema>>
 
-declare const proofBrand: unique symbol
-export type CodevalancheAgentNativeTerminalEvidence = Readonly<{
-  binding: CodevalancheAgentNativeRunBinding
-  terminalSequence: number
-  terminalKind: "run.finished" | "run.failed" | "run.cancelled"
-  terminalEventSha256: string
-  committedHeadMac: string
-  committedEventCount: number
-  readonly [proofBrand]: true
-}>
-
-// The journal reader records issued proofs under this process-wide key.
-const ISSUED = Symbol.for("codevalanche.agent.nativeTerminalEvidence.v1")
-const cells = globalThis as typeof globalThis & { [ISSUED]?: WeakSet<object> }
-
-export function isCodevalancheAgentNativeTerminalEvidence(value: unknown): value is CodevalancheAgentNativeTerminalEvidence {
-  return typeof value === "object" && value !== null && cells[ISSUED]?.has(value) === true
-}

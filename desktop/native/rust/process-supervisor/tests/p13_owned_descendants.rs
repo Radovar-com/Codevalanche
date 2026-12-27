@@ -12,14 +12,14 @@ use std::{
     time::{Duration, Instant},
 };
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0},
+    Foundation::{CloseHandle, FILETIME, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0},
     System::{
         Diagnostics::ToolHelp::{
             CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
         },
         Threading::{
-            OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
-            PROCESS_TERMINATE,
+            GetProcessTimes, OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION,
+            PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
         },
     },
 };
@@ -55,14 +55,32 @@ fn processes() -> Vec<(u32, u32, String)> {
     out
 }
 
-/// Every process below `root` (not `root` itself) that runs `name`.
+/// When the process started; `None` for one that is gone or may not be asked.
+fn born(pid: u32) -> Option<u64> {
+    // SAFETY: scalar arguments; a null handle is checked, a live one is closed by `Held`.
+    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if handle.is_null() {
+        return None;
+    }
+    let held = Held(handle, pid, String::new());
+    let [mut created, mut exited, mut kernel, mut user] = [FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 }; 4];
+    // SAFETY: a live handle with PROCESS_QUERY_LIMITED_INFORMATION and four local records.
+    let read = unsafe { GetProcessTimes(held.0, &mut created, &mut exited, &mut kernel, &mut user) } != 0;
+    read.then(|| (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime))
+}
+
+/// Every process below `root` (not `root` itself) that runs `name`. Windows gives the number of a
+/// process that is gone to a new one, and whoever the old one left running still names it as its
+/// parent. A run ends what it finds here: only a process known to be younger than its parent counts.
 fn descendants_named(root: u32, name: &str) -> Vec<u32> {
     let all = processes();
     let mut tree = vec![root];
     let mut i = 0;
     while i < tree.len() {
         let parent = tree[i];
-        let children: Vec<u32> = all.iter().filter(|(pid, ppid, _)| *ppid == parent && *pid != parent && !tree.contains(pid)).map(|(pid, _, _)| *pid).collect();
+        let children: Vec<u32> = all.iter().filter(|(pid, ppid, _)| *ppid == parent && *pid != parent && !tree.contains(pid)).map(|(pid, _, _)| *pid)
+            .filter(|pid| matches!((born(*pid), born(parent)), (Some(child), Some(parent)) if child >= parent))
+            .collect();
         tree.extend(children);
         i += 1;
     }

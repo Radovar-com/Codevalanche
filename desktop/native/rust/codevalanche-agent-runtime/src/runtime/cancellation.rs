@@ -10,6 +10,8 @@ use crate::{
 };
 use serde_json::{json, Value};
 
+pub(crate) const LEASE_INVALID: &str = "run_lease_invalid";
+pub(crate) const LEASE_HELD: &str = "run_lease_held";
 pub(crate) const INVALID_CURSOR: &str = "stop_view_cursor_invalid";
 pub(crate) const STARTED_AFTER_PRESS: &str = "stop_target_started_after_press";
 pub(crate) const NO_LONGER_CURRENT: &str = "stop_target_no_longer_current";
@@ -66,7 +68,7 @@ impl NativeRuntime {
         let first = events
             .first()
             .filter(|event| event.value["kind"] == "run.started")
-            .ok_or_else(|| fail("run_not_found"))?;
+            .ok_or_else(|| fail(super::RUN_NOT_FOUND))?;
         self.authorize_run_start(ctx, id, Some(first))?;
 
         let mut facts = StopFacts::default();
@@ -141,7 +143,7 @@ impl NativeRuntime {
         // The agent's events take this gate for every durable write; they stand aside for a Stop
         // that waits (`stop_first.rs`), so Stop waits for one write, not for the whole backlog.
         let waiting = self.stop_first.waiting();
-        let serial = transition.lock().map_err(|_| fail("run_owner_poisoned"))?;
+        let serial = transition.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?;
         drop(waiting);
         if let Some(press) = press_trace {
             super::run_trace::trace(id, "turn_stop.gate_acquired", json!({"traceId": press}));
@@ -149,7 +151,7 @@ impl NativeRuntime {
         let initial = self.state_unchecked(id)?;
         let was_ended = ended(initial.logic_view());
         let (adopted_elsewhere, successor_working) = {
-            let owned = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?;
+            let owned = self.owned.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?;
             let adopted = owned.get(id).and_then(|run| run.physical.as_ref()).is_some_and(|physical| !physical.owns(id));
             // P14: a Stop that reaches an ended run after the conversation's next
             // run started belongs to the past. It never pauses that run's queue.
@@ -180,7 +182,7 @@ impl NativeRuntime {
         let mut current = ctx.clone();
         current.now = self.clock.now();
         current.projects.now = current.now.clone();
-        if let Some(run) = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?.get(id) {
+        if let Some(run) = self.owned.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?.get(id) {
             if let Some(press) = trace_id.filter(|_| snapshot.is_none()
                 && !run.stop_requested.load(std::sync::atomic::Ordering::SeqCst)) {
                 super::run_trace::remember_press(&run.stop_requested, press);
@@ -207,7 +209,7 @@ impl NativeRuntime {
             super::run_trace::trace(id, "turn_stop.actor_signalled", json!({"traceId": trace_id}));
         }
         let reservation = {
-            let runs = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?;
+            let runs = self.owned.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?;
             runs.get(id).map(|run| run.reservation.clone())
         };
         let host_stop = reservation
@@ -285,7 +287,7 @@ impl NativeRuntime {
             if let Some(run) = self
                 .owned
                 .lock()
-                .map_err(|_| fail("run_owner_poisoned"))?
+                .map_err(|_| fail(super::RUN_OWNER_POISONED))?
                 .get_mut(id)
             {
                 run.stop_requested.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -327,7 +329,7 @@ impl NativeRuntime {
         signalled: bool,
     ) -> AgentResult<Result<std::sync::MutexGuard<'g, ()>, WireProjection>> {
         if !signalled {
-            return transition.lock().map(Ok).map_err(|_| fail("run_owner_poisoned"));
+            return transition.lock().map(Ok).map_err(|_| fail(super::RUN_OWNER_POISONED));
         }
         // Every journal append for this run wakes the subscription; the gate itself has no
         // wake, so its release is noticed on a short tick. Past a bound with no cancellation in
@@ -337,12 +339,12 @@ impl NativeRuntime {
         let mut read_at = None;
         loop {
             if std::time::Instant::now() >= until {
-                return transition.lock().map(Ok).map_err(|_| fail("run_owner_poisoned"));
+                return transition.lock().map(Ok).map_err(|_| fail(super::RUN_OWNER_POISONED));
             }
             let seen = subscription.wake.generation();
             match transition.try_lock() {
                 Ok(serial) => return Ok(Ok(serial)),
-                Err(std::sync::TryLockError::Poisoned(_)) => return Err(fail("run_owner_poisoned")),
+                Err(std::sync::TryLockError::Poisoned(_)) => return Err(fail(super::RUN_OWNER_POISONED)),
                 Err(std::sync::TryLockError::WouldBlock) => {}
             }
             if read_at != Some(seen) {
@@ -379,7 +381,7 @@ impl NativeRuntime {
         // desktop route, a transcript projection miss is reported separately.
         self.publish_terminal_projection(ctx, scope, id, state.logic_view(), None);
         let reservation = {
-            let mut runs = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?;
+            let mut runs = self.owned.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?;
             runs.get_mut(id).and_then(|run| {
                 // Completion reads these cached fields before the journal.
                 // A durably cancelled turn can no longer be parked.
@@ -408,9 +410,9 @@ impl NativeRuntime {
             if previous["ownerId"] != self.store.owner_id() {
                 let expires = previous["expiresAt"].as_str()
                     .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-                    .ok_or_else(|| fail("run_lease_invalid"))?;
+                    .ok_or_else(|| fail(LEASE_INVALID))?;
                 let now = chrono::DateTime::parse_from_rfc3339(at)
-                    .map_err(|_| fail("run_lease_invalid"))?;
+                    .map_err(|_| fail(LEASE_INVALID))?;
                 return Ok(Some(expires <= now));
             }
         }
@@ -455,11 +457,11 @@ impl NativeRuntime {
         let expires = previous["expiresAt"]
             .as_str()
             .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-            .ok_or_else(|| fail("run_lease_invalid"))?;
+            .ok_or_else(|| fail(LEASE_INVALID))?;
         let now = chrono::DateTime::parse_from_rfc3339(at)
-            .map_err(|_| fail("run_lease_invalid"))?;
+            .map_err(|_| fail(LEASE_INVALID))?;
         if previous["ownerId"] == self.store.owner_id() || expires > now {
-            return Err(fail("run_lease_held"));
+            return Err(fail(LEASE_HELD));
         }
         let expiry = (now + chrono::Duration::milliseconds(30_000))
             .with_timezone(&chrono::Utc)

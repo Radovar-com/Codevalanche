@@ -72,7 +72,7 @@ impl UpdateAuthorityImpl {
             return failure(HANDOFF_NOT_PACKAGED);
         };
         match check(handoff, version) {
-            Ok(()) => json!({ "ok": true, "version": version, "available": true }),
+            Ok(()) => json!(super::outcome_view::QuitAvailable { ok: true, version, available: true }),
             Err(reason) => failure(reason),
         }
     }
@@ -126,7 +126,7 @@ impl UpdateAuthorityImpl {
             freeze,
             armed_at_ms: now_ms,
         });
-        json!({ "ok": true, "version": version, "armed": true })
+        json!(super::outcome_view::QuitArmed { ok: true, version, armed: true })
     }
 
     /// Ordinary quit choices never authorize interruption for an update.

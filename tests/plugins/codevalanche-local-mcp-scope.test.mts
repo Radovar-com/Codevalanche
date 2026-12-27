@@ -45,13 +45,15 @@ test("local MCP receipts and pending checks belong to exactly one project, serve
       const entry = {
         id: entryId, name: "lab", sourceLabel: "Codex", kind: "mcp", iconId: "generic", description: "",
         origin: "codex", enabled: true, effectiveEnabled: true, workspaceOverride: null, builtinToolNames: [],
+        harnessManaged: false, catalogId: null, pluginDir: null,
         harnesses: ["codex", "claude-code"], mcp: { type: "http", url: new URL(endpoint).origin, headerNames: [] },
         localCheck: endpoint, localScope: scope,
         ...(url.searchParams.get("workspaceId") === "Elsewhere" ? { projectPath: "D:/Atlas", projectInScope: false } : {}),
       }
       return route.fulfill({ json: {
-        ok: true, workspaceId: url.searchParams.get("workspaceId"), catalog: [], connectors: { items: [] },
-        registry: { imports: {}, entries: [entry] },
+        ok: true, workspaceId: url.searchParams.get("workspaceId"), platform: "win32", catalog: [],
+        connectors: { storeAvailable: true, pendingConnectorIds: [], items: [] },
+        registry: { claudeMcpAuthority: false, imports: { claudeCode: null, codex: null }, entries: [entry] },
         launch: { codex: { enabledEntryIds: provider === "codex" ? [entryId] : [] },
           claudeCode: { enabledEntryIds: provider === "claude-code" ? [entryId] : [] } },
       } })

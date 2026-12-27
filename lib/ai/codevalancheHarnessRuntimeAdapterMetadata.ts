@@ -22,7 +22,7 @@ export type CodevalancheHarnessFollowUpDispatch =
   | { readonly ok: true; readonly harnessId: CodevalancheHarnessId }
   | { readonly ok: false; readonly error: CodevalancheHarnessNativeFollowUpError }
 
-type CodevalancheHarnessFollowUpLedgerEntry = {
+type SentFollowUpRecord = {
   readonly message: string
   /** The attached files' ids: the same id with other files is another message. */
   readonly materialsKey?: string
@@ -37,7 +37,7 @@ export type CodevalancheHarnessFollowUpDeliveryEvidence =
 
 export const CODEVALANCHE_HARNESS_FOLLOW_UP_LEDGER_KEY = "__codevalancheHarnessFollowUpLedgerV1" as const
 export type CodevalancheHarnessFollowUpLedgerObservationGlobal = typeof globalThis & {
-  [CODEVALANCHE_HARNESS_FOLLOW_UP_LEDGER_KEY]?: ReadonlyMap<string, Readonly<CodevalancheHarnessFollowUpLedgerEntry>>
+  [CODEVALANCHE_HARNESS_FOLLOW_UP_LEDGER_KEY]?: ReadonlyMap<string, Readonly<SentFollowUpRecord>>
 }
 
 /**

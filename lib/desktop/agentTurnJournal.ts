@@ -1,7 +1,7 @@
 import { isTurnChangeList, isTurnPath, type AgentTurnChange } from "../contracts/workspace/agentTurnChanges.ts"
 import { createHash } from "node:crypto"
 import { createDirectAgentTurnCustody, currentAgentTurnOwnerBirth, prepareNativeAgentTurnCustody, observeNativeAgentTurnCustody, readAgentTurnCustodyRef, type AgentTurnCustodyRef, type AgentTurnCustodyProof } from "./agentTurnJournalCustody.ts"
-export type { AgentTurnCustodyRef, AgentTurnCustodyBinding } from "./agentTurnJournalCustody.ts"
+export type { AgentTurnCustodyRef } from "./agentTurnJournalCustody.ts"
 import path from "node:path"
 import { getEnvironment } from "../config/environment.ts"
 import { resolveCodevalancheKernelHostPath } from "./codevalancheKernelHostPath.ts"
@@ -174,7 +174,7 @@ export async function requestAgentTurnJournal(input: {
 }
 
 /** ESRCH is proof of absence; access-denied and platform uncertainty retain the snapshot. */
-export function ownerIsDead(pid: number): boolean {
+function ownerIsDead(pid: number): boolean {
   if (!Number.isSafeInteger(pid) || pid < 1) return false
   try { process.kill(pid, 0); return false }
   catch (error) { return (error as NodeJS.ErrnoException).code === "ESRCH" }

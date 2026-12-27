@@ -1,5 +1,6 @@
 use crate::*;
 mod answers;
+mod beat_reply;
 mod idle;
 mod parked;
 mod pause;
@@ -437,7 +438,7 @@ impl AutomationDomain {
         source: Option<&str>,
         latest: bool,
         now: i64,
-    ) -> Result<Value> {
+    ) -> Result<reply::Manual> {
         self.poll_and_maintain(c, now)?;
         let store = self.store(w)?;
         let g = store.lock()?;
@@ -528,7 +529,7 @@ impl AutomationDomain {
         g: &WorkspaceGuard,
         lease: &DeliveryLeaseV1,
         now: i64,
-    ) -> Result<Value> {
+    ) -> Result<reply::Manual> {
         let mut run = g
             .runs()?
             .into_iter()
@@ -562,23 +563,25 @@ impl AutomationDomain {
                     )
                 })?;
                 self.drain(w, g, now)?;
-                return Ok(
-                    json!({"ok":true,"runId":lease.run_id,"conversationId":source.get("conversationId").unwrap_or(&Value::Null),"attempt":run["attempt"]}),
-                );
+                return Ok(reply::Manual::Agent(reply::Accepted {
+                    ok: reply::Flag, run_id: lease.run_id.clone(),
+                    conversation: source.get("conversationId").cloned().map(reply::StoredText),
+                    attempt: reply::Attempt::from_run(&run),
+                }));
             }
         }
         if run["definition"].get("watchFile").is_some()
             || (lease.kind == DeliveryKindV1::Retry
                 && g.definitions()?.iter().any(|a| a.watch.is_some() && run["automationId"] == a.id))
         {
-            return self.check_change(w, g, lease, run, now);
+            return self.check_change(w, g, lease, run, now).map(reply::Manual::Local);
         }
-        self.dispatch_agent(c, w, g, lease, run)
+        self.dispatch_agent(c, w, g, lease, run).map(reply::Manual::Agent)
     }
     fn dispatch_agent(
         &self, c: &AdmittedContext, w: &Workspace, g: &WorkspaceGuard,
         lease: &DeliveryLeaseV1, mut run: Value,
-    ) -> Result<Value> {
+    ) -> Result<reply::Accepted> {
         let mission = is_mission_routine_id(run["automationId"].as_str().unwrap_or_default());
         if mission {
             // Write before host preparation: a crash before the first native
@@ -625,9 +628,11 @@ impl AutomationDomain {
             .lock()
             .map_err(|_| DomainError::new(500, "automation_state_poisoned"))?
             .insert(lease.run_id.clone());
-        Ok(
-            json!({"ok":true,"runId":lease.run_id,"conversationId":accepted.conversation_id,"attempt":run["attempt"]}),
-        )
+        Ok(reply::Accepted {
+            ok: reply::Flag, run_id: lease.run_id.clone(),
+            conversation: accepted.conversation_id.map(|id| reply::StoredText(Value::String(id))),
+            attempt: reply::Attempt::from_run(&run),
+        })
     }
     pub(crate) fn cancel(
         &self,
@@ -636,7 +641,7 @@ impl AutomationDomain {
         id: &str,
         run_id: &str,
         now: i64,
-    ) -> Result<Value> {
+    ) -> Result<reply::Cancelled> {
         let store = self.store(w)?;
         let g = store.lock()?;
         self.drain(w, &g, now)?;
@@ -647,7 +652,9 @@ impl AutomationDomain {
         {
             Some(row) if row["outcome"] == "running" => row.clone(),
             _ if changes::stop_pending(&g, w, id, run_id)? => {
-                return Ok(json!({"ok":true,"runId":run_id}));
+                return Ok(reply::Cancelled {
+                    ok: reply::Flag, run_id: run_id.into(), already_requested: None,
+                });
             }
             Some(_) => return Err(DomainError::new(409, "run_already_finished")),
             None => return Err(DomainError::new(
@@ -676,7 +683,9 @@ impl AutomationDomain {
         // A durable request is retried until the native owner accepts it. A
         // request alone never changes the outcome to canceled.
         self.deliver_pending_cancel(c, w, &run, active)?;
-        Ok(json!({"ok":true,"runId":run_id,"alreadyRequested":already}))
+        Ok(reply::Cancelled {
+            ok: reply::Flag, run_id: run_id.into(), already_requested: Some(already),
+        })
     }
     fn deliver_pending_cancel(
         &self,
@@ -1107,13 +1116,11 @@ impl AutomationDomain {
             .remove(&lease.run_id);
         self.drain(w, g, now)
     }
-    pub fn tick(&self, c: &AdmittedContext, now: i64) -> Result<Value> {
+    fn tick_report(&self, c: &AdmittedContext, now: i64) -> Result<reply::EncodedTick> {
         let _gate = match self.tick_gate.try_lock() {
             Ok(gate) => gate,
             Err(std::sync::TryLockError::WouldBlock) => {
-                return Ok(
-                    json!({"ok":true,"tickAt":iso(now)?,"workspacesScanned":0,"automationsConsidered":0,"fired":[],"skipped":[],"retried":[],"interruptedReconciled":0,"runningCount":self.delivery.read()?.leases().count(),"alreadyTicking":true}),
-                )
+                return self.busy_tick(now)
             }
             Err(_) => return Err(DomainError::new(500, "automation_state_poisoned")),
         };
@@ -1184,14 +1191,25 @@ impl AutomationDomain {
                                         ))
                                     }
                                 };
-                                retried.push(json!({"automationId":a.id,"workspaceRoot":w.root,"runId":result["runId"],"retryOfRunId":source,"attempt":lease.identity.attempt()}));
+                                retried.push(reply::Retried {
+                                    automation: a.id.clone(), root: w.root.clone(),
+                                    run_id: result.run_id().into(), source: source.into(),
+                                    attempt: lease.identity.attempt(),
+                                });
                             } else {
-                                fired.push(json!({"automationId":a.id,"workspaceRoot":w.root,"runId":result["runId"],"scheduledFor":iso(lease.identity.scheduled_for_ms().unwrap_or(lease.claimed_at_ms))?}));
+                                fired.push(reply::Fired {
+                                    automation: a.id.clone(), root: w.root.clone(),
+                                    run_id: result.run_id().into(),
+                                    scheduled: iso(lease.identity.scheduled_for_ms().unwrap_or(lease.claimed_at_ms))?,
+                                });
                             }
                         }
                         AuthorityDecisionV1::Skipped(note) => {
                             history = None;
-                            skipped.push(json!({"automationId":a.id,"workspaceRoot":w.root,"scheduledFor":iso(note.scheduled_for_ms)?,"skipReason":note.skip_reason}));
+                            skipped.push(reply::Skipped {
+                                automation: a.id.clone(), root: w.root.clone(),
+                                scheduled: iso(note.scheduled_for_ms)?, reason: note.skip_reason,
+                            });
                             self.drain(w, &g, now)?;
                         }
                         AuthorityDecisionV1::NoDue => {}
@@ -1199,7 +1217,9 @@ impl AutomationDomain {
                     Ok(())
                 })();
                 if let Err(e) = result {
-                    errors.push(json!({"automationId":a.id,"workspaceRoot":w.root,"code":e.code,"at":iso(now)?}));
+                    errors.push(reply::TickError {
+                        automation: a.id.clone(), root: w.root.clone(), code: e.code, at: iso(now)?,
+                    });
                 }
             }
             if let Err(error) = self.retire_missing(w, &g, now) {
@@ -1222,33 +1242,12 @@ impl AutomationDomain {
         if let Some(error) = unreadable {
             return Err(error);
         }
-        Ok(
-            json!({"ok":true,"tickAt":iso(now)?,"workspacesScanned":empty_survey.unwrap_or(workspaces.len()),"automationsConsidered":considered,"fired":fired,"skipped":skipped,"retried":retried,"interruptedReconciled":interrupted,"runningCount":self.delivery.read()?.leases().count(),"automationErrors":errors}),
-        )
-    }
-    /// What a failed beat leaves in the scheduler health: its code and, for a
-    /// clock step back, when the authority accepts work again (D-R11-1).
-    pub fn record_tick_error(&self, error: &DomainError, now: i64) {
-        let mut row = json!({"code": error.code, "at": iso(now).unwrap_or_default()});
-        if error.code == "clock_regressed" {
-            if let Some(at) = self
-                .delivery
-                .read()
-                .ok()
-                .and_then(|state| iso(state.clock_high_water_ms).ok())
-            {
-                row["resumeAt"] = json!(at);
-            }
-        }
-        if let Ok(mut health) = self.health.lock() {
-            health["lastTickError"] = row;
-        }
-    }
-    pub fn run_beat(&self, c: &AdmittedContext, now: i64) -> Result<Value> {
-        let mut result = self.tick(c, now).inspect_err(|error| self.record_tick_error(error, now))?;
-        let _ = self.beat.housekeeping(c);
-        result["archive"] = self.beat.reconcile_archive(c, now)?;
-        Ok(result)
+        Ok(reply::Tick {
+            ok: reply::Flag, tick_at: iso(now)?, scanned: empty_survey.unwrap_or(workspaces.len()),
+            considered, fired, skipped, retried, interrupted,
+            running: self.delivery.read()?.leases().count(),
+            busy: None, errors: Some(errors),
+        }.encode())
     }
 }
 fn owns_stop_decision(definition: &Automation, row: &Value) -> bool {

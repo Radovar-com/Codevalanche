@@ -10,7 +10,7 @@ import {
   isCodevalancheDesktopPowerSurfaceAvailable,
   openCodevalancheDesktopWindowsPowerSettings,
   readCodevalancheDesktopPowerStatus,
-  type CodevalancheDesktopPowerStatusResult,
+  type CodevalancheDesktopPowerStatusAnswer,
 } from "@/lib/desktop/codevalancheDesktopPowerClient"
 import { projectCodevalancheDesktopLidPolicyDisplayKey } from "@/lib/desktop/codevalancheDesktopWindowsPowerContract"
 import { useCodevalancheDesktopSleepInterruption } from "@/app/studio/_components/useCodevalancheDesktopSleepInterruption"
@@ -44,7 +44,7 @@ export function CodevalancheDesktopSettingsPowerSection(input: {
   onChange: (next: CodevalancheDesktopPowerSettings) => void
 }) {
   const [mounted, setMounted] = useState(false)
-  const [status, setStatus] = useState<CodevalancheDesktopPowerStatusResult | null>(null)
+  const [status, setStatus] = useState<CodevalancheDesktopPowerStatusAnswer | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
   const sleepInterruption = useCodevalancheDesktopSleepInterruption()
 
@@ -88,8 +88,7 @@ export function CodevalancheDesktopSettingsPowerSection(input: {
 
       {/*
         The honest report of a sleep that happened anyway. It states plainly that
-        nothing ran while the PC was asleep and that the run was reconciled after
-        wake — the one thing this feature must never imply is continuous
+        nothing ran while the PC was asleep and asks for a check of the result — the one thing this feature must never imply is continuous
         execution through a suspend.
       */}
       {sleepInterruption ? (
@@ -102,9 +101,7 @@ export function CodevalancheDesktopSettingsPowerSection(input: {
             {settingsT("power.interruption.title")}
           </div>
           <p className="mt-1 text-platform-caption text-[var(--cv-fg-muted)]">
-            {settingsT("power.interruption.body", {
-              count: sleepInterruption.activeTaskCountAtSuspend,
-            })}
+            {settingsT("power.interruption.body")}
           </p>
         </div>
       ) : null}

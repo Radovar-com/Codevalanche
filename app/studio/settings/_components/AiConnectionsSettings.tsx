@@ -11,7 +11,7 @@ import type { AiConnectionsConnectValues } from "./aiConnectionsUiContracts"
 import { buildAiConnectionsAcpActions } from "./aiConnectionsAcpActions"
 import { startAiConnectionsAcpAuthentication } from "./aiConnectionsAcpAuthentication"
 import { completeAiConnectionsAcpManagement, completeAiConnectionsAcpSetup, aiConnectionsAcpSetupInit } from "./aiConnectionsAcpSetupFlow"
-import { buildAiConnectionsDedicatedAcpOffers, AiConnectionsDedicatedAcpOffersSchema, aiConnectionsDedicatedOfferId, type AiConnectionsDedicatedAgentId } from "./aiConnectionsAcpOffers"
+import { buildAiConnectionsDedicatedAcpOffers, readDedicatedAcpOffers, type AiConnectionsDedicatedAcpOffers, aiConnectionsDedicatedOfferId, type AiConnectionsDedicatedAgentId } from "./aiConnectionsAcpOffers"
 import { codevalancheDedicatedAcpAgentLabel, codevalancheExternalAgentRoute } from "@/lib/desktop/codevalancheDedicatedAcpAgent"
 import { resolveCodevalancheDesktopExternalHost, openCodevalancheDesktopExternalWithBrowserFallback } from "@/lib/desktop/codevalancheDesktopHostContract"
 import { useCodevalancheSettingsProviderCatalogSnapshot } from "./SettingsProviderCatalogState"
@@ -72,7 +72,7 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
   const journal = useMemo(() => mounted ? createAiConnectionsPendingIntentJournal(profileScope) : null, [mounted, profileScope])
   const [qualification, setQualification] = useState<CodevalancheDesktopCliQualificationReport | null>(null)
   const [runtimeInventory, setRuntimeInventory] = useState<CodevalancheDesktopRuntimeInventory | null | undefined>(undefined)
-  const [dedicatedAgents, setDedicatedAgents] = useState<unknown>([])
+  const [dedicatedAgents, setDedicatedAgents] = useState<AiConnectionsDedicatedAcpOffers>([])
   const runtimeRead = useRef(0)
   // Whether the page's first reading of the PC's AI programs finished (1.1.69.7 live: until then, and while the
   // page checks each official sign-in once, an account's status is "Checking", not "Not observed").
@@ -94,9 +94,8 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
         if (ticket === runtimeRead.current && runtime.ok) setRuntimeInventory(runtime.inventory)
       }),
       requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche-desktop/providers/acp/connections"), { cache: "no-store" }).then(async response => {
-        if (!response.ok) return
-        const payload = await response.json(), parsed = AiConnectionsDedicatedAcpOffersSchema.safeParse(payload?.agents)
-        if (ticket === runtimeRead.current && payload?.ok === true && parsed.success) setDedicatedAgents(parsed.data)
+        const agents = await readDedicatedAcpOffers(response)
+        if (ticket === runtimeRead.current && agents !== null) setDedicatedAgents(agents)
       })])
     if (ticket === runtimeRead.current) setRuntimeReadDone(true)
   }, [])
@@ -282,10 +281,10 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
         : entry.externalAgent ? codevalancheDedicatedAcpAgentLabel(entry.externalAgent.agentId) : null)
         ?? getCodevalancheDesktopAiProviderDefinition(entry.driverId)?.label ?? (entry.driverId === "kimi" ? "Kimi Code" : entry.driverId),
       category: entry.kind === "api_key" ? "api_key" : entry.kind === "local" ? "local" : entry.driverId === "kimi" ? "sign_in" : "agents",
-      accountLabel: entry.label || t("settings.aiConnections.method." + (entry.kind === "api_key" ? "api_key" : entry.method)),
+      accountLabel: entry.label || t(`settings.aiConnections.method.${entry.kind === "api_key" ? "api_key" : entry.method}`),
       methodLabel: entry.kind === "api_key" && apiKeyChatUnavailable(entry.driverId)
         ? t("settings.aiConnections.chatUnavailable")
-        : t("settings.aiConnections.method." + (entry.kind === "api_key" ? "api_key" : entry.method)),
+        : t(`settings.aiConnections.method.${entry.kind === "api_key" ? "api_key" : entry.method}`),
       environmentLabel: t("settings.aiConnections.environmentThisComputer"),
       scopeLabel: t("settings.aiConnections.scopeAllProjects"),
       catalogFreshness: currentSnapshot ? currentSnapshot.answerError ? "stale" : "current" : "unknown",

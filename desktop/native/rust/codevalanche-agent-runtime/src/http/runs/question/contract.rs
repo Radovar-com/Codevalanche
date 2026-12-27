@@ -2,6 +2,7 @@
 //! projection stays stable while Studio validates the full schemas below.
 use super::{forms, questions, wire};
 use super::super::{
+    action_contract::{ActionContract, ActionPolicy},
     action_routes, command_receipts as headers, edge, query, recover, recovery_attempts,
     unwaited_approval,
 };
@@ -55,22 +56,23 @@ fn deadlines() -> Value {
     })
 }
 
-fn policy(request: &Value, response: &Value) -> Value {
-    json!({
-        "schemas":{"request":request,"response":response},
-        "errors":[
+fn policy(request: Value, response: Value) -> ActionPolicy {
+    ActionPolicy {
+        request,
+        response,
+        errors: [
             action_routes::RUN_ID_INVALID, action_routes::WORKSPACE_NOT_AUTHORIZED,
             headers::COMMAND_ID_INVALID,headers::COMMAND_ID_CONFLICT,headers::COMMAND_IN_PROGRESS,
             edge::INVALID_REQUEST_BODY,edge::INVALID_JSON,
             questions::MISSING_REQUEST,questions::MISSING_ANSWERS,
-            format!("{},{}",questions::MISSING_REQUEST,questions::MISSING_ANSWERS),
+            &format!("{},{}",questions::MISSING_REQUEST,questions::MISSING_ANSWERS),
             questions::ANSWER_INVALID,questions::IDENTITY_MISMATCH,questions::ALREADY_SETTLED,
             forms::CONTENT_INVALID,forms::CLOSED,controls::NATIVE_APPROVAL_NOT_DELIVERED,
             runtime::RUN_NOT_FOUND,runtime::RUN_OWNER_POISONED,runtime::RUN_TERMINAL
-        ],
-        "limits":limits(),
-        "deadlines":deadlines(),
-        "values":{
+        ].into_iter().map(str::to_owned).collect(),
+        limits: limits(),
+        deadlines: deadlines(),
+        values: json!({
             "closedRequestErrors":[questions::IDENTITY_MISMATCH,questions::ALREADY_SETTLED,forms::CLOSED],
             "invalidFormErrors":[forms::CONTENT_INVALID],
             "questionPromptCodes":[questions::UNWORDED],
@@ -81,11 +83,11 @@ fn policy(request: &Value, response: &Value) -> Value {
             "elicitationDateTimePattern":[forms::DATE_TIME_PATTERN],
             "elicitationRules":forms::RULES,
             "terminalErrorPrefix":[runtime::TERMINAL_ERROR_PREFIX]
-        }
-    })
+        }),
+    }
 }
 
-pub(super) fn operation() -> Value {
+pub(super) fn operation() -> ActionContract {
     let request = wire::request_schema();
     let response = wire::response_schema();
     let mut fields = request["properties"].clone();
@@ -95,21 +97,26 @@ pub(super) fn operation() -> Value {
     fields["answers"] = json!({"type":"object"});
     fields["elicitation"] = json!({"type":"object"});
     let reply = &response["properties"];
-    json!({
-        "method":action_routes::QUESTION.method,
-        "path":action_routes::QUESTION.path,
-        "action":action_routes::QUESTION.action,
-        "request":{"type":"object","properties":fields,"additionalProperties":{}},
-        "studio":{"required":request["required"]},
-        "response":{
+    // The deployed message projection exposes the same detail names with open values.
+    let mut details = reply["details"]["anyOf"][0].clone();
+    for field in details["properties"].as_object_mut().into_iter().flat_map(|fields| fields.values_mut()) {
+        *field = json!({});
+    }
+    ActionContract {
+        route: action_routes::QUESTION,
+        native_schema: None,
+        wire_request: json!({"type":"object","properties":fields,"additionalProperties":{}}),
+        required: request["required"].clone(),
+        wire_response: json!({
             "type":"object",
             "properties":{
-                "details":{"type":"object","properties":{"field":{},"rule":{}}},
+                "details":details,
                 "delivered":reply["delivered"],"resumed":reply["resumed"],
                 "nextRunId":reply["nextRunId"]
             },
             "base":{"$type":"CodevalancheAgentApiResponse"}
-        },
-        "policy":policy(&request, &response)
-    })
+        }),
+        browser: None,
+        policy: policy(request, response),
+    }
 }

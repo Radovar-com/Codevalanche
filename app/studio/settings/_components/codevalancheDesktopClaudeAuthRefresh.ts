@@ -1,3 +1,5 @@
+import { isClaudeSnapshot } from "../../../../lib/generated/contracts/cli-account-display.ts"
+import { isRecord } from "../../../../lib/isRecord.ts"
 import { CODEVALANCHE_ROUTE_NO_LIMIT, codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheDesktopClaudeAuthRequests } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 import type { CodevalancheDesktopClaudeAuthSnapshot } from "./codevalancheDesktopClaudeAccountSwitch.ts"
@@ -13,9 +15,10 @@ async function parseCodevalancheDesktopClaudeAuthResponse(
   response: Response,
   fallbackMessage: string,
 ): Promise<CodevalancheDesktopClaudeAuthSnapshot> {
-  const snapshot = (await response.json().catch(() => null)) as CodevalancheDesktopClaudeAuthSnapshot | null
-  if (!response.ok || !snapshot || snapshot.ok === false) {
-    throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.claudeAuthRefreshFailed, snapshot?.message || fallbackMessage)
+  const snapshot: unknown = await response.json().catch(() => null)
+  if (!response.ok || !isClaudeSnapshot(snapshot) || !snapshot.ok) {
+    const message = isRecord(snapshot) && typeof snapshot.message === "string" ? snapshot.message : null
+    throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.claudeAuthRefreshFailed, message || fallbackMessage)
   }
   return snapshot
 }

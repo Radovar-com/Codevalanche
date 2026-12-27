@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { chromium } from "@playwright/test"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as EN } from "../helpers/localizedTexts.mts"
 import { buildCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
   CODEVALANCHE_ICON_STUB, openCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
@@ -81,7 +81,9 @@ for (const end of ["save_edit", "cancel_edit"] as const) {
       })
       await page.route("**/studio-ui-state**", route => {
         const req = route.request()
-        let key = new URL(req.url()).searchParams.get("conversationId")
+        const { pathname, searchParams } = new URL(req.url())
+        const workspaceId = pathname.split("/").at(-2)
+        let key = searchParams.get("conversationId")
         if (req.method() === "PATCH") {
           const { conversationId, composerDraft, expectedDraftRevision } = req.postDataJSON()
           assert.equal(expectedDraftRevision, versions.get(conversationId) ?? null)
@@ -93,7 +95,7 @@ for (const end of ["save_edit", "cancel_edit"] as const) {
         } else assert.equal(req.method(), "GET")
         if (req.method() === "GET" && key?.includes("#queue-edit:")) reads++
         const visible = key && saved[key] ? { [key]: saved[key] } : {}
-        return route.fulfill({ json:{ ok:true, workspaceId:"w", composerDrafts:visible, draftRevision:key ? versions.get(key) ?? null : null } })
+        return route.fulfill({ json:{ ok:true, workspaceId, composerDrafts:visible, draftRevision:key ? versions.get(key) ?? null : null } })
       })
       const { errors } = await openCodevalancheChromiumBundle(t, script, { page, origin:"http://127.0.0.1:" + port })
       const editor = page.getByRole("textbox", { name:EN["studio.midRun.edit"] })

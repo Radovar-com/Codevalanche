@@ -283,17 +283,7 @@ export type ProjectsOwnerNotice = { seq: number; kind: string; atMs: number; tex
   past?: boolean
   /** n10 I2: `budget.reached_80` / `budget.reached_100`; tokens, or points of the plan's % for `planPercent`. */
   budgetKind?: "tokens" | "planPercent"; used?: number; limit?: number; estimatedRuns?: number }
-type ProjectsLibraryItem = {
-  id: string
-  label: string
-  kind: "file" | "result"
-  threadId: string
-  conversationId: string
-  path?: string
-  href?: string
-  createdAt: string
-}
-export type ProjectsLibraryView = { items: ProjectsLibraryItem[] }
+export type { ProjectsLibraryView } from "../generated/contracts/workspace-routes/project-reads.ts"
 /**
  * What one Projects conversation produced or points at, for the chips above its composer (owner, 30 Oct 2026, "like claude.ai").
  * A pull request's `state` and `branch` are null when the forge could not be asked: the chip then shows only what is known.

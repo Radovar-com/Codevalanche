@@ -14,3 +14,5 @@ Why they are frozen: these two tests used to compare the native adapters with th
   - the Codex file's time is fixed in the test at 2026-01-01T00:02:00Z.
 
 The assertions on UTF-16 (lone surrogates), on anchors and on the Cursor database and WAL bytes stay in the tests as they were.
+
+`state.json` is the saved import state for the fixed state in `state_save_matches_ts_bytes_preserves_surrogates_and_bounds_only_clone`: the exact bytes the TypeScript writer (`saveConversationImportState`) gave for it, captured right before that file was deleted. The native writer must give the same bytes.

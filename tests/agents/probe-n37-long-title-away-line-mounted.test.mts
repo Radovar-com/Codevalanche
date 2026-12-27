@@ -13,7 +13,7 @@ test("probe_n37: a long agent title stays inside the away line", async t => {
     entry: `import React from 'react';import{createRoot}from'react-dom/client';
       import{CodevalancheStudioCoordinatorContext as Context}from'@/app/studio/_components/codevalancheStudioCoordinatorContext';
       import{CodevalancheStudioCoordinatorAwayLine as Line}from'@/app/studio/_components/CodevalancheStudioCoordinatorAwayLine';
-      const view=title=>({visit:{since:{atMs:1},changes:[{identity:'worker:a',kind:'verified',agentId:'a',title,attempt:1,state:{attempt:1}}]},ownerDecisions:{items:[]},missionResult:{workers:[{agentId:'a',title,conversationId:'c-a',attempt:1,status:'verified'}]}});
+      const view=title=>({coordinatorConversationId:'coord',threads:[],visit:{since:{atMs:1},changes:[{identity:'worker:a',kind:'verified',agentId:'a',title,attempt:1,state:{attempt:1}}]},ownerDecisions:{items:[]},missionResult:{workers:[{agentId:'a',title,conversationId:'c-a',attempt:1,status:'verified'}]}});
       window.fetch=async url=>Response.json({ok:true,view:view(String(url).includes('/short/')?'Menu':${JSON.stringify(LONG)})});
       const at=id=><section data-case={id} style={{width:460}}><Context.Provider value={{workspaceId:id,conversationId:'coord',overview:view('x'),summary:null,openThread(){}}}><Line/></Context.Provider></section>;
       createRoot(document.getElementById('root')).render(<>{at('short')}{at('long')}</>);window.__ready=true;`,

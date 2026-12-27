@@ -5,10 +5,14 @@ use super::{
 };
 
 pub fn status(root: &Path) -> ProjectsResult<Value> {
+    Ok(json!(snapshot(root)?))
+}
+
+pub(super) fn snapshot(root: &Path) -> ProjectsResult<super::wire::TreeStatus<'static>> {
     // One private folder serves every read of this answer.
     crate::read_scope::one_read(|| read_status(root))
 }
-fn read_status(root: &Path) -> ProjectsResult<Value> {
+fn read_status(root: &Path) -> ProjectsResult<super::wire::TreeStatus<'static>> {
     let repository = bound(root)?;
     let StatusEntries {
         head,
@@ -36,7 +40,7 @@ fn read_status(root: &Path) -> ProjectsResult<Value> {
     };
     let unstaged_patch = match patch_fingerprint(&["diff", "--find-renames", "--binary"]) {
         Err(e) if unknown(&e) => {
-            let files = unstaged.iter().map(|f| json!([f["path"], untracked_identity(root, f["path"].as_str().unwrap_or(""))])).collect::<Vec<_>>();
+            let files = unstaged.iter().map(|f| json!([f.path, untracked_identity(root, &f.path)])).collect::<Vec<_>>();
             crate::read_scope::check()?;
             format!("unknown {}", Value::Array(files))
         }
@@ -45,7 +49,7 @@ fn read_status(root: &Path) -> ProjectsResult<Value> {
     let mut identities = vec![];
     for file in &untracked {
         crate::read_scope::check()?;
-        let p = file["path"].as_str().unwrap_or_default();
+        let p = file.path.as_str();
         let identity = untracked_identity(root, p);
         crate::read_scope::check()?;
         identities.push(json!([p, identity]));
@@ -57,13 +61,28 @@ fn read_status(root: &Path) -> ProjectsResult<Value> {
     )?
     .is_empty()
     {
-        json!({"code":"app_state_already_tracked","cleanupCommand":"git rm -r --cached --ignore-unmatch -- .creator .creator-worktrees"})
+        Some(super::wire::Warning {
+            code: "app_state_already_tracked",
+            cleanup_command: "git rm -r --cached --ignore-unmatch -- .creator .creator-worktrees",
+        })
     } else {
-        Value::Null
+        None
     };
-    Ok(
-        json!({"repositoryRoot":repository,"trackedAppStateWarning":warning,"headSha":head,"branch":branch,"detached":detached,"upstream":upstream,"ahead":ahead,"behind":behind,"staged":staged,"unstaged":unstaged,"untracked":untracked,"statusToken":token,"diffTotals":summary::diff_totals(root)}),
-    )
+    Ok(super::wire::TreeStatus {
+        repository_root: repository,
+        tracked_app_state_warning: warning,
+        head_sha: head,
+        branch,
+        detached,
+        upstream,
+        ahead,
+        behind,
+        staged,
+        unstaged,
+        untracked,
+        status_token: token,
+        diff_totals: summary::diff_totals(root),
+    })
 }
 
 /// What one `git status --porcelain=v2` says: the branch line and every
@@ -79,9 +98,9 @@ pub(super) struct StatusEntries {
     pub(super) upstream_exists: bool,
     pub(super) ahead: Option<u64>,
     pub(super) behind: Option<u64>,
-    pub(super) staged: Vec<Value>,
-    pub(super) unstaged: Vec<Value>,
-    pub(super) untracked: Vec<Value>,
+    pub(super) staged: Vec<super::wire::ChangedPath>,
+    pub(super) unstaged: Vec<super::wire::ChangedPath>,
+    pub(super) untracked: Vec<super::wire::ChangedPath>,
     pub(super) fingerprint: Vec<Value>,
 }
 
@@ -144,8 +163,9 @@ pub(super) fn status_entries(root: &Path) -> ProjectsResult<StatusEntries> {
         }
         if kind == '?' {
             let p = &record[2..];
-            untracked
-                .push(json!({"path":p,"indexStatus":"?","worktreeStatus":"?","renamedFrom":null}));
+            untracked.push(super::wire::ChangedPath {
+                path: p.to_owned(), index_status: "?".into(), worktree_status: "?".into(), renamed_from: None,
+            });
             fingerprint.push(json!([
                 "untracked",
                 p,
@@ -206,7 +226,9 @@ pub(super) fn status_entries(root: &Path) -> ProjectsResult<StatusEntries> {
         } else {
             (xy[1] as char).to_string()
         };
-        let change = json!({"path":p,"indexStatus":x,"worktreeStatus":y,"renamedFrom":origin});
+        let change = super::wire::ChangedPath {
+            path: p.to_owned(), index_status: x.clone(), worktree_status: y.clone(), renamed_from: origin.map(str::to_owned),
+        };
         if x != " " {
             staged.push(change.clone())
         }

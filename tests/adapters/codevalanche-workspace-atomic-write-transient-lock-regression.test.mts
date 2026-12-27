@@ -8,7 +8,6 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import test, { mock } from "node:test"
 
-import { replaceCodevalancheConversationTurnLedgerAtomically } from "../../lib/codevalanche/workspace/conversationTurnLedgerIo.ts"
 import { writeFileAtomic } from "../../lib/codevalanche/workspace/workspaceAtomicWrite.ts"
 import { writeJsonFileAtomicSync as currentAtomicWrite } from "../../lib/codevalanche/workspace/workspaceAtomicWriteSync.ts"
 const writeJsonFileAtomicSync: typeof currentAtomicWrite = process.env.CODEVALANCHE_R14_BASE_ATOMIC_MODULE
@@ -20,8 +19,7 @@ import { resolveCodevalancheKernelHostPath } from "../../lib/desktop/codevalanch
  * iar scrierea esueaza (datele noi nu ajung pe disc).
  *
  * Pe Windows `rename` peste un fisier deschis fara FILE_SHARE_DELETE de alt proces (antivirus, indexare, backup)
- * esueaza o fereastra scurta cu EPERM/EACCES/EBUSY. Codul stie asta: `conversationTurnLedgerIo.ts:127-139`
- * (`renameWithRetry`, 4 incercari, 20-80 ms) protejeaza ledgerul de ture. Aceeasi protectie lipseste din:
+ * esueaza o fereastra scurta cu EPERM/EACCES/EBUSY. Protectia (4 incercari, 20-80 ms) lipsea din:
  *   - `workspaceAtomicWriteSync.ts:16` (`writeJsonFileAtomicSync`: snapshot-ul de recuperare a sesiunii, ledgerul
  *     de utilizare, lease-ul de worker la claim, intent store);
  *   - Rust `codevalanche-contained-fs/src/ops.rs:261` (`StagedWrite::commit`, un singur `std::fs::rename`; pe el
@@ -60,24 +58,6 @@ function transientRenameFailure(times: number, code = "EPERM") {
   })
 }
 
-test("control: the existing conversation ledger uses the shared retry for two transient failures", () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "l8-atomic-control-"))
-  const target = path.join(dir, "ledger.jsonl")
-  const restorePlatform = runAs("win32")
-  let calls = 0
-  const realRename = fs.renameSync.bind(fs)
-  mock.method(fs, "renameSync", (from: fs.PathLike, to: fs.PathLike) => {
-    calls += 1
-    if (calls <= 2) throw Object.assign(new Error("EPERM fixture"), { code: "EPERM" })
-    return realRename(from, to)
-  })
-  try {
-    writeFileSync(target, "old\n")
-    replaceCodevalancheConversationTurnLedgerAtomically(target, Buffer.from("new\n"))
-    assert.equal(calls, 3)
-    assert.equal(readFileSync(target, "utf8"), "new\n")
-  } finally { mock.restoreAll(); restorePlatform(); rmSync(dir, { recursive: true, force: true }) }
-})
 test("control: off Windows the same refusal is a real answer: one attempt, the old file kept, no temporary left", () => {
   const dir = mkdtempSync(path.join(tmpdir(), "l8-atomic-posix-"))
   const target = path.join(dir, "state.json")
@@ -119,7 +99,7 @@ for (const code of ["EPERM", "EBUSY", "EACCES"]) {
 // ---- Dovada cu un blocaj REAL al sistemului de operare (nu mock): un proces tine tinta deschisa cu FileShare.ReadWrite (fara DELETE),
 // ca un antivirus/indexer; `rename` peste ea esueaza imediat cu EPERM / "Access is denied (os error 5)" cateva zeci de ms.
 const WINDOWS = process.platform === "win32"
-const HOLD_MS = 70 // sub fereastra celor 4 incercari ale ledgerului de ture (0, +20, +60, +120 ms)
+const HOLD_MS = 70 // sub fereastra celor 4 incercari (0, +20, +60, +120 ms)
 
 // The hold is timed by .NET directly. Start-Sleep is a cmdlet: loading its
 // module AFTER the file is open stretched a "70 ms" hold to many seconds on a
@@ -158,12 +138,6 @@ async function withHeldTarget(run: (target: string) => unknown | Promise<unknown
     rmSync(dir, { recursive: true, force: true })
   }
 }
-
-test("control (OS real): ledgerul de ture (renameWithRetry) supravietuieste unui blocaj real de ~70 ms al tintei", { skip: !WINDOWS && "doar Windows" }, async () => {
-  const result = await withHeldTarget((target) => replaceCodevalancheConversationTurnLedgerAtomically(target, Buffer.from("new")))
-  assert.equal(result.failure, null, `ledgerul trebuie sa reuseasca: ${String(result.failure).slice(0, 160)}`)
-  assert.equal(result.content, "new")
-})
 
 test("H-L8-06 (OS real, TS): writeJsonFileAtomicSync trebuie sa supravietuiasca unui blocaj real de ~70 ms al tintei", { skip: !WINDOWS && "doar Windows" }, async () => {
   const result = await withHeldTarget((target) => writeJsonFileAtomicSync(target, { version: "new" }))

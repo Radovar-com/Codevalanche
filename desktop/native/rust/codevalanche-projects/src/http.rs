@@ -7,11 +7,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-#[derive(Debug)]
-pub struct RouteDefinition {
-    pub path: &'static str,
-    pub methods: &'static [(&'static str, &'static str)],
-}
+pub use crate::refusal::refusal;
+include!("route_definition.rs");
 impl RouteDefinition {
     pub fn action(&self, method: &str) -> Option<&'static str> {
         let method = if method == "HEAD" { "GET" } else { method };
@@ -115,10 +112,6 @@ pub const ROUTES: &[RouteDefinition] = &[
     },
     RouteDefinition {
         path: "/api/codevalanche/workspaces/[workspaceId]/search-replace",
-        methods: READ_EDIT,
-    },
-    RouteDefinition {
-        path: "/api/codevalanche/workspaces/[workspaceId]/snapshots",
         methods: READ_EDIT,
     },
     RouteDefinition {
@@ -248,6 +241,9 @@ fn append_project_error_fields(body: &mut Value, details: ProjectsErrorDetails) 
         }
     }
 }
+/// Why the project refused to create, save, rename, duplicate or delete a file.
+/// The Files panel picks its sentence by these codes, never by the English text.
+pub const FILE_WRITE_REFUSAL_CODES: [&str; 3] = ["workspace_file_exists", "unsafe_workspace_path", "protected_workspace_path"];
 /// Domain errors retain useful private classifications. Only codes explicitly
 /// published by each retained route cross the HTTP adapter boundary.
 pub fn route_error_response(
@@ -284,7 +280,7 @@ pub fn route_error_response(
             "selective_apply_receipt_rejected",
         ]
         .contains(&code)
-            || method == "PUT" && code == "protected_workspace_path"
+            || method != "GET" && FILE_WRITE_REFUSAL_CODES.contains(&code)
     } else if path.ends_with("/search-replace") {
         ![
             "io_error",
@@ -319,8 +315,6 @@ pub fn route_error_response(
     } else if path.ends_with("/studio-ui-state") && method == "PATCH" {
         // Plan fundație A2: the composer says why a draft was not saved.
         matches!(code, "studio_composer_drafts_full" | "studio_composer_draft_conflict")
-    } else if path.ends_with("/snapshots") && method == "POST" {
-        code.starts_with("checkpoint_restore_")
     } else {
         false
     };
@@ -333,6 +327,16 @@ pub fn route_error_response(
     }
     if !public {
         error.code.clear();
+    }
+    if path.ends_with("/git") {
+        let mut body = refusal(error.message);
+        if !error.code.is_empty() {
+            body["code"] = json!(error.code);
+        }
+        if let Some(details) = error.details {
+            append_project_error_fields(&mut body, details);
+        }
+        return NativeResponse::json(error.status, body);
     }
     error_response(error)
 }
@@ -443,11 +447,6 @@ pub trait NativeProjectsHost {
         ctx: &ProjectsContext,
         workspace_id: Option<&str>,
     ) -> ProjectsResult<()>;
-    fn checkpoint_runtime_sources(
-        &self,
-        ctx: &ProjectsContext,
-        manifest: &Value,
-    ) -> ProjectsResult<crate::snapshots::CheckpointRuntimeSources>;
     fn preview_session(&self, ctx: &ProjectsContext, manifest: &Value) -> ProjectsResult<Value>;
     fn git_external_operation(
         &self,
@@ -588,15 +587,44 @@ fn dispatch_admitted(
         }
         return response;
     }
+    if matches!(route.definition.path, "/api/codevalanche/activity-inbox" | "/api/codevalanche/unread-notifications") {
+        let root_guard =
+            |root: &Path, id: Option<&str>| host.check_project_root(ctx, root, id);
+        return crate::notifications::http_reply(
+            ctx,
+            method,
+            route.definition.path.rsplit('/').next().unwrap(),
+            query,
+            body,
+            host.notifications(),
+            Some(&root_guard),
+        ).unwrap_or_else(|e| route_error_response(route, method, e));
+    }
     let creation_status = std::cell::Cell::new(201);
     let result = (|| -> ProjectsResult<Value> {
         match route.definition.path {
             "/api/codevalanche-desktop/folders" => crate::folders::handle_with_cwd_and_settings(
                 ctx, query, &std::env::current_dir()?, host.settings(),
-            ),
+            ).or_else(|error| {
+                use crate::files::reply::{BrowseFolders, FolderQueryInvalid, No, Writer};
+                if error.code == "folders_query_invalid" {
+                    Ok(Writer::<BrowseFolders>::send(FolderQueryInvalid { ok: No, error: error.message }))
+                } else {
+                    Err(error)
+                }
+            }),
             "/api/codevalanche-desktop/onboarding" => {
                 if method == "GET" {
-                    let (root, facts) = host.onboarding_model(ctx)?;
+                    let (root, facts) = match host.onboarding_model(ctx) {
+                        Ok(input) => input,
+                        Err(error) if error.status == 503 && error.details.is_none() => {
+                            use crate::files::reply::{OnboardingNo, OnboardingRefused, ReadOnboarding, Writer};
+                            return Ok(Writer::<ReadOnboarding>::send(OnboardingRefused {
+                                ok: OnboardingNo, error: error.message,
+                            }));
+                        }
+                        Err(error) => return Err(error),
+                    };
                     Ok(crate::onboarding::space_report(
                         &facts,
                         crate::onboarding::available_bytes(&root),
@@ -606,7 +634,10 @@ fn dispatch_admitted(
                 }) {
                     Ok(crate::onboarding::create_sample(&ctx.home_dir))
                 } else {
-                    Err(ProjectsError::new(400, "", "Unknown onboarding action."))
+                    use crate::files::reply::{CreateSample, OnboardingNo, SampleInvalid, Writer};
+                    Ok(Writer::<CreateSample>::send(SampleInvalid {
+                        ok: OnboardingNo, error: "Unknown onboarding action.".into(),
+                    }))
                 }
             }
             "/api/codevalanche-desktop/session-recovery" => {
@@ -631,19 +662,6 @@ fn dispatch_admitted(
             }
             "/api/codevalanche-desktop/session-recovery/end-run" => {
                 crate::recovery::end_session(ctx, host.recovery())
-            }
-            "/api/codevalanche/activity-inbox" | "/api/codevalanche/unread-notifications" => {
-                let root_guard =
-                    |root: &Path, id: Option<&str>| host.check_project_root(ctx, root, id);
-                crate::notifications::handle_with_sources_and_root_guard(
-                    ctx,
-                    method,
-                    route.definition.path.rsplit('/').next().unwrap(),
-                    query,
-                    body,
-                    host.notifications(),
-                    Some(&root_guard),
-                )
             }
             "/api/codevalanche/workspaces" | "/api/codevalanche/workspaces/[workspaceId]" => {
                 if method == "PATCH" && !body.is_object() {
@@ -711,25 +729,7 @@ fn dispatch_admitted(
                         let scoped = crate::git::scope_to_agent_copy(ctx, manifest.clone(), copy);
                         crate::git::handle_with_settings(ctx, &scoped, method, query, body, host.settings().desktop_settings_store())
                     }
-                    "snapshots" => {
-                        let sources = if method == "POST"
-                            && tail == "snapshots"
-                            && body["action"] == "capture-checkpoint-bundle"
-                        {
-                            Some(host.checkpoint_runtime_sources(ctx, &manifest)?)
-                        } else {
-                            None
-                        };
-                        crate::snapshots::handle_with_sources(
-                            ctx,
-                            &manifest,
-                            method,
-                            tail,
-                            query,
-                            body,
-                            sources.as_ref(),
-                        )
-                    }
+                    "snapshots" => crate::snapshots::handle(ctx, &manifest, method, tail, query, body),
                     "compare" => crate::compare::handle(ctx, &manifest, method, tail, query, body),
                     "search-replace" => {
                         crate::search::handle(ctx, &manifest, method, tail, query, body)
@@ -758,26 +758,22 @@ fn dispatch_admitted(
     match result {
         Err(error) => route_error_response(route, method, error),
         Ok(body) => {
-            let status = if route.definition.path == "/api/codevalanche-desktop/folders"
+            let selector = if route.definition.path == "/api/codevalanche-desktop/folders" {
+                &body
+            } else {
+                &r.body
+            };
+            let status = if route.definition.path == "/api/codevalanche-desktop/session-recovery/snapshot"
                 && body["ok"] == false
             {
                 400
-            } else if route.definition.path == "/api/codevalanche-desktop/session-recovery/snapshot"
-                && body["ok"] == false
-            {
-                400
-            } else if route.definition.path == "/api/codevalanche-desktop/onboarding"
-                && body["ok"] == false
-            {
-                500
+            } else if route.definition.path == "/api/codevalanche-desktop/onboarding" {
+                crate::files::reply::status(method, route.definition.path, &body)
+                    .unwrap_or(400)
             } else if method == "POST" && route.definition.path == "/api/codevalanche/workspaces" {
                 creation_status.get()
-            } else if method == "POST"
-                && (route.definition.path.ends_with("/files")
-                    || route.definition.path.ends_with("/snapshots")
-                        && r.body["action"] == "capture-checkpoint-bundle")
-            {
-                201
+            } else if let Some(status) = crate::files::reply::status(method, route.definition.path, selector) {
+                status
             } else if body["ok"] == false
                 && (route.definition.path.ends_with("/git")
                     || route.definition.path.ends_with("/session-recovery/end-run")

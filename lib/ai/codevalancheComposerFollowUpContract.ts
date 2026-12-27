@@ -1,3 +1,5 @@
+import { STEER_DEFINITE_REFUSALS } from "../generated/contracts/wire-constants/wire-constants.ts"
+
 /**
  * What happens to a message the user writes while a run is still going, and
  * what may happen to a question the run asks while nobody is watching.
@@ -96,21 +98,7 @@ export type CodevalancheComposerSteerAttempt = {
  * "unconfirmed" forever instead of queueing it.
  */
 export const CODEVALANCHE_COMPOSER_STEER_DEFINITE_REFUSALS: ReadonlySet<string> = new Set([
-  "steer_run_not_live",
-  "steer_message_empty",
-  "steer_message_identity_required",
-  "steer_message_identity_conflict",
-  "steer_stdin_closed",
-  "steer_turn_rejected",
-  "steer_run_not_live_or_identity_missing",
-  "steer_gemini_cli_follow_up_unsupported",
-  "steer_pi_steer_refused",
-  // The turn was closing: refused before the agent was sent anything.
-  "steer_retained_cli_check_failed",
-  "steer_actor_stopping",
-  "steer_actor_closed",
-  "steer_actor_handed_over",
-  "steer_actor_mailbox_full",
+  ...STEER_DEFINITE_REFUSALS.map(code => "steer_" + code),
   "steer_materials_unsupported",
   "steer_body_identity_conflict",
   // Files and stop-and-redirect, refused before any native write.

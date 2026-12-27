@@ -2,12 +2,47 @@ import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import test from "node:test"
+import { readCodevalanchePeerMessageTurn } from "../../lib/agent/codevalanchePeerMessageTurn.ts"
 import { operationContracts } from "../../lib/generated/contracts/agent-actions/index.ts"
 import { corpus, families, mcpWitnesses, seed } from "./agent-action-corpus.mjs"
+import { messageFamilies } from "./message-parity-corpus.mjs"
 import { independentLine, typescriptLine } from "./agent-action-typescript.mjs"
 
 const limits = operationContracts["runs.question"].policy.limits
 const allCases = () => [...corpus(), ...mcpWitnesses(limits)]
+
+function checkMessages(rows) {
+  for (const family of messageFamilies) {
+    const cases = rows.filter(row => row.family === family)
+    const fixed = cases.filter(row => row.origin === "fixed")
+    assert.ok(fixed.length >= 8 && fixed.every(row => independentLine(row)), "Missing fixed witness for " + family)
+    assert.ok(cases.filter(row => row.origin === "generated").length >= 32, "Missing generated inputs for " + family)
+    assert.equal(new Set(cases.map(row => JSON.stringify(row.input))).size, cases.length, "Duplicate input for " + family)
+  }
+  // Keep the exact pair and the cut pair distinct even if names and counts survive.
+  return [["exact", 198, "😀"], ["split", 199, "\ufffd"]].map(([label, count, end]) => {
+    const id = "peerHeading/fixed/" + label
+    const index = rows.findIndex(row => row.id === id)
+    const row = rows[index]
+    assert.ok(row?.family === "peerHeading" && row.origin === "fixed", "Missing " + id)
+    const prefix = "a".repeat(count)
+    assert.equal(row.input.fromTitle, prefix + "😀", "Wrong UTF-16 input for " + id)
+    const fromTitle = prefix + end
+    const fromConversationId = "cwc_a-1"
+    assert.equal(row.input.fromConversationId, fromConversationId, id)
+    assert.equal(row.messageWitness, 'Codevalanche: a message from the conversation "' + fromTitle +
+      '" (codevalanche://conversation/' + fromConversationId + ').', "Wrong heading witness for " + id)
+    return { index, id, fromTitle, fromConversationId }
+  })
+}
+
+// peer_prompt follows the heading with LF. Studio must recover both fields.
+function checkHeadingReader(headings, lineAt) {
+  for (const { index, id, fromTitle, fromConversationId } of headings) {
+    const parsed = readCodevalanchePeerMessageTurn(lineAt(index) + "\n")
+    assert.deepEqual(parsed, { fromTitle, fromConversationId }, "Studio heading mismatch for " + id)
+  }
+}
 
 function checkLabels(rows) {
   const max = limits.elicitationTitle.value
@@ -87,7 +122,24 @@ function count(rows) {
 }
 
 test("the comparator rejects changes to bytes, order, record count and framing", () => {
-  const examples = corpus().filter(row => row.formatVerdict)
+  const inputs = corpus()
+  const headings = checkMessages(inputs)
+  checkHeadingReader(headings, index => inputs[index].messageWitness)
+  for (const { id, index } of headings) {
+    const changed = patch => inputs.map((row, i) => i === index ? { ...row, ...patch } : row)
+    assert.throws(() => checkMessages(changed({
+      input: { ...inputs[index].input, fromTitle: "ascii" },
+      messageWitness: 'Codevalanche: a message from the conversation "ascii" (codevalanche://conversation/cwc_a-1).',
+    })), /Wrong UTF-16 input/)
+    assert.throws(() => checkMessages(changed({ messageWitness: "" })), /Wrong heading witness/)
+    const truncated = inputs[index].messageWitness.replace(/." \(/u, '" (')
+    assert.throws(() => checkHeadingReader(headings, i => i === index ? truncated : inputs[i].messageWitness),
+      error => error.message.includes("Studio heading mismatch for " + id))
+  }
+  assert.throws(() => checkMessages(inputs.filter(row => row.id !== "peerHeading/fixed/split")), /Missing/)
+  assert.throws(() => checkMessages(inputs.map(row => row.id === "peerReference/fixed/161"
+    ? { ...row, messageWitness: undefined } : row)), /Missing fixed witness/)
+  const examples = inputs.filter(row => row.formatVerdict)
   for (const format of ["date", "date-time", "email", "uri"]) {
     for (const verdict of ["accept", "reject"]) {
       const row = examples.find(item => item.input.fields[0].format === format && item.formatVerdict === verdict)
@@ -122,6 +174,7 @@ test("the comparator rejects changes to bytes, order, record count and framing",
 test("agent actions produce identical canonical UTF-8 bytes in Rust and TypeScript", async t => {
   const rows = allCases()
   checkLabels(rows)
+  const headings = checkMessages(rows)
   const coverage = count(rows)
   const lines = rows.map(row => JSON.stringify(row) + "\n")
   assert.deepEqual(allCases().map(row => JSON.stringify(row) + "\n"), lines, "Unstable seed")
@@ -163,6 +216,7 @@ test("agent actions produce identical canonical UTF-8 bytes in Rust and TypeScri
     report.mismatches = compare(rows, expected, rust.stdout, independent)
     report.compared = expected.length
     assert.equal(report.mismatches.length, 0, "Action parity mismatch. See case IDs and byte offsets.")
+    checkHeadingReader(headings, index => JSON.parse(nativeLines[index]).result)
     report.ok = true
   } finally {
     t.diagnostic("CV_AGENT_ACTION_PARITY " + JSON.stringify(report))

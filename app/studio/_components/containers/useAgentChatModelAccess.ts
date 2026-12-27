@@ -1,5 +1,6 @@
 "use client"
 import { useAgentChatVoiceModelReport } from "./useAgentChatVoiceModelReport.ts"
+import { resolveAgentChatEffortModel } from "./agentChatEffortModel.ts"
 import { useAgentChatActiveGoalRef } from "./agentChatGoalControlWiring"
 import type { AgentChatContainerProps } from "./agentChatContainerProps.ts"
 import { useMemo } from "react"
@@ -172,8 +173,9 @@ export function useAgentChatModelAccess(
     input, selectedHarnessId, nativePermissionEntryPoint, modelAuthorityIdentity, discovery: nativeDiscovery, runningPrompt: chat.pendingPrompt,
     readReportedRunId: () => readDesktopAgentProjection(activeConversationKey)?.runId ?? null, coordinator: Boolean(coordinatorSurface), coordinatorOwn: !!coordinatorSurface && coordinatorSurface.conversationId === input.conversationId,
   })
+  const selectedEffortModel = resolveAgentChatEffortModel(selectedChatModel, chat.selectedChatRunChoice ?? chat.selectedChatModelChoice, chat.chatConfiguredConnectionInventory)
   const selectedChatModelIntelligence = chat.selectedChatRunChoice ? null : coerceChatModelIntelligence(
-    adaptCodevalancheChatModelOptionToPolicy(selectedChatModel),
+    adaptCodevalancheChatModelOptionToPolicy(selectedEffortModel),
     selectedChatModelReasoning,
   )
   const {
@@ -217,7 +219,7 @@ export function useAgentChatModelAccess(
     isModelAuthorityTicketCurrent, isRunModelAuthorityCurrent, runWithCurrentModelAuthority,
     abortStaleModelAuthorityContinuations, beginModelAuthorityContinuation,
     accountAdjustedChatModelOptions, chatWithAccountSelections, terminalDefaultChatModelId,
-    selectedChatModel, selectedRunModelChoice, resolvedModelSelection, selectedHarnessId,
+    selectedChatModel, selectedEffortModel, selectedRunModelChoice, resolvedModelSelection, selectedHarnessId,
     selectedChatModelId, nativeDiscovery, codevalancheFirstSurface, permissionDiscovery,
     nativePermissionCatalog, nativePermissionDiscoveryStatus, chatModelHarnessAvailability,
     selectedHarnessLabel, nativePermissionEntryPoint, nativePermission, nativePermissionPreferredProfileId,

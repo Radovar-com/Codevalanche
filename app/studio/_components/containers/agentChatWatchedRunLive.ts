@@ -2,7 +2,7 @@ import type {
   CodevalancheAgentEvent,
   CodevalancheAgentRunStartedPayload,
 } from "../../../../lib/agent/codevalancheAgentWireTypes.ts"
-import type { CodevalancheAgentRunObservationOutcome } from "../../../../lib/agent/codevalancheAgentProtocolStreamClient.ts"
+import type { AgentScreenData } from "../../../../lib/agent/codevalancheAgentScreen.ts"
 import { parseCodevalancheAgentPlanEnvelope } from "../../../../lib/agent/codevalancheAgentPlanEnvelope.ts"
 import {
   appendCodevalancheAgentStudioRunLedgerEvents,
@@ -394,7 +394,7 @@ export function startAgentChatWatchedRunLive(input: {
     afterSeq: number,
     onEvent: (event: CodevalancheAgentEvent) => void,
     signal: AbortSignal,
-  ) => Promise<CodevalancheAgentRunObservationOutcome>
+  ) => Promise<AgentScreenData<"runs.observe">>
   /** The live events appended to the ledger, in seq order, each once. */
   onEvents: (events: readonly CodevalancheAgentEvent[]) => void
   onProjectionEvent: () => void

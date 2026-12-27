@@ -1,8 +1,8 @@
 //! Read-only native projection of the already admitted tenant's workspace index.
 //!
 //! Disk contracts: workspaceStoragePaths.ts, workspaceStoreManifest.ts,
-//! workspaceExternalMetadataSidecar.ts, workspaceRootIdentity.ts and
-//! workspaceConversations.ts. This does not admit sessions or execute agents.
+//! workspaceExternalMetadataSidecar.ts, workspaceRootIdentity.ts and the
+//! conversation index (codevalanche-conversations). This does not admit sessions or execute agents.
 //! The shell supplies its existing absolute workspace storage root; no profile,
 //! machine path, project-name lookup, directory census, or Node call is needed.
 use codevalanche_ai_connections::json::Value;

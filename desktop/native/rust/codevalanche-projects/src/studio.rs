@@ -1,4 +1,5 @@
 //! Studio project resource projections and durable per-conversation drafts.
+use crate::files::reply::{self, Writer, Yes};
 use crate::read_scope::unless_unreadable_in;
 use crate::{compare, files, fs, snapshots, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json, Value};
@@ -36,20 +37,26 @@ pub fn handle(
                 ));
             }
             if let Some(folder) = query.get("folder") {
-                let tree = files::tree::tree(ctx, m, Some(folder)).map_err(|_| {
+                let mut tree = files::tree::tree(ctx, m, Some(folder)).map_err(|_| {
                     ProjectsError::new(
                         400,
                         "tree_folder_unavailable",
                         "codevalanche_workspace_tree_folder_unavailable",
                     )
                 })?;
-                return Ok(
-                    json!({"ok":true,"folder":{"path":folder,"entries":tree["entries"],"truncated":tree["truncated"]}}),
-                );
+                return Ok(Writer::<reply::StudioFiles>::send(reply::Listing {
+                    ok: Yes,
+                    folder: reply::Folder {
+                        path: folder.clone(), entries: tree["entries"].take().into(),
+                        truncated: tree["truncated"] == true,
+                    },
+                }));
             }
-            Ok(
-                json!({"ok":true,"details":read_files(ctx,m,query.get("path").filter(|s|!s.is_empty()).map(String::as_str)).map_err(|e|ProjectsError::new(500,e.code,e.message))?}),
-            )
+            let details = read_files(ctx, m, query.get("path").filter(|s| !s.is_empty()).map(String::as_str))
+                .map_err(|e| ProjectsError::new(500, e.code, e.message))?;
+            Ok(Writer::<reply::StudioFiles>::send(reply::Selected {
+                ok: Yes, details: reply::Selection(details),
+            }))
         }
         _ => Err(ProjectsError::new(
             404,

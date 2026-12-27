@@ -217,3 +217,28 @@ test('O70 a late successful pause cannot replace the goal displayed in another c
   assert.equal(result.pending, null)
   assert.deepEqual(result.errors, [])
 })
+
+test('returning before a pause lands reads the goal again without adopting the earlier visit response', async t => {
+  const page = await mount(t)
+  const read = () => page.evaluate(() => globalThis.__goalVisit.read())
+  await page.evaluate(() => globalThis.__goalNavigation.hold())
+  await flush(page)
+  for (const id of ['b', 'a']) {
+    await page.evaluate(next => globalThis.__goalVisit.navigate(next), id)
+    await flush(page)
+    await page.evaluate(next => globalThis.__goalVisit.settle(next === 'b' ? 1 : 2, true, 'goal-' + next), id)
+    await flush(page)
+  }
+  await page.evaluate(() => globalThis.__goalNavigation.release())
+  await flush(page)
+  assert.equal((await read()).requests[3].body?.action, 'pause_goal')
+  await page.evaluate(() => globalThis.__goalVisit.settle(3, true, 'goal-a', 2))
+  await flush(page)
+  const waiting = await read()
+  assert.equal(waiting.revision, 1)
+  assert.deepEqual(waiting.requests.slice(4).map(r => [r.conversation, r.method]), [['a', 'GET']])
+  await page.evaluate(() => globalThis.__goalVisit.settle(4, true, 'goal-a', 3))
+  await flush(page)
+  assert.equal((await read()).revision, 3)
+  assert.deepEqual((await read()).errors, [])
+})

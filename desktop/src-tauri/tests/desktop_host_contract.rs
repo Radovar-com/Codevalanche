@@ -56,6 +56,8 @@ fn workspace_editor_open_canonicalizes_an_existing_path_and_closes_the_editor_vo
         prepare_workspace_editor_open(file.to_str().unwrap(), "vscode", &admit_everything)
             .unwrap();
     assert_eq!(prepared.canonical_path, fs::canonicalize(&file).unwrap());
+    assert_eq!(prepared.path, dunce::simplified(&prepared.canonical_path));
+    assert!(!prepared.path.to_string_lossy().starts_with(r"\\?\"));
     assert!(prepared.url.starts_with("vscode://file/"));
     assert!(prepared.url.ends_with("hello%20%231.txt"));
     assert_eq!(

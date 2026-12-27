@@ -1,0 +1,642 @@
+{
+  "DELETE /api/codevalanche-desktop/agent/restart-intent": "lib/generated/contracts/agent-message/restart-receipts.ts#withdrawRestart",
+  "DELETE /api/codevalanche-desktop/archive/conversations/delete": "lib/codevalanche/workspace/readArchiveReplies.ts#readArchiveDeleted",
+  "DELETE /api/codevalanche-desktop/archive/workspaces": "app/studio/settings/_components/codevalancheAppRemovedProjectsModel.ts#finishCodevalancheAppRemovedProjectsDeletion",
+  "DELETE /api/codevalanche-desktop/automations/:param": "lib/desktop/readAutomationReplies.ts#readAutomationDeleted",
+  "DELETE /api/codevalanche-desktop/browser/downloads": "lib/desktop/codevalancheDesktopBrowserDataClient.ts#clearCodevalancheDesktopBrowserDataViaApi",
+  "DELETE /api/codevalanche-desktop/browser/history": "lib/desktop/codevalancheDesktopBrowserDataClient.ts#removeCodevalancheDesktopBrowserHistoryEntryViaApi",
+  "DELETE /api/codevalanche-desktop/providers/qualification/updates/active": "lib/generated/contracts/maintenance-replies.ts#ActiveState",
+  "DELETE /api/codevalanche/workspaces/:param": "lib/generated/contracts/workspace-routes/project-reads.ts#readProjectRemoval",
+  "DELETE /api/codevalanche/workspaces/:param/conversations/:param": "lib/generated/contracts/workspace-routes/project-reads.ts#readProjectChatRemoval",
+  "DELETE /api/codevalanche/workspaces/:param/conversations/:param/messages": "lib/client-runtime/codevalancheConversationReceipts.ts#confirmedConversationMessages",
+  "DELETE /api/delete": "lib/desktop/local-models/codevalancheDesktopLocalAiEngineClient.ts#runCodevalancheLocalEngineDeleteFromHttp",
+  "GET /api/codevalanche-desktop/agent/chat-attachments": "lib/agent/codevalancheWorkspaceAttachments.ts#readWorkspacePaste",
+  "GET /api/codevalanche-desktop/agent/companion": {
+    "none": "No Studio screen reads it. The phone bridge (codevalanche-phone-bridge, Rust) and the phone app do."
+  },
+  "GET /api/codevalanche-desktop/agent/live/stream": "lib/agent/codevalancheAgentProtocolStreamClient.ts#observeCodevalancheAgentRunningWorkStream",
+  "GET /api/codevalanche-desktop/agent/running": "app/studio/_components/codevalancheStudioRestartGateModel.ts#readCodevalancheRunsARestartWouldStop",
+  "GET /api/codevalanche-desktop/agent/runs": "lib/agent/codevalancheAgentProtocolClient.ts#getCodevalancheAgentRunHistory",
+  "GET /api/codevalanche-desktop/agent/runs/:param": "app/studio/_components/codevalancheStudioRunDiffInspection.ts#readCodevalancheStudioRunDiffInspection",
+  "GET /api/codevalanche-desktop/agent/runs/:param/events": "lib/agent/codevalancheAgentProtocolClient.ts#getCodevalancheAgentRunEvents",
+  "GET /api/codevalanche-desktop/agent/runs/:param/events/detail": "lib/agent/codevalancheAgentProtocolClient.ts#getCodevalancheAgentRunEventDetail",
+  "GET /api/codevalanche-desktop/agent/runs/:param/events/stream": "lib/agent/codevalancheAgentProtocolStreamClient.ts#observeCodevalancheAgentRunStream",
+  "GET /api/codevalanche-desktop/agent/runs/:param/recover": "lib/agent/codevalancheRunRecoveryRead.ts#readRecoveryStateAnswer",
+  "GET /api/codevalanche-desktop/agent/runs/:param/steps": "lib/agent/codevalancheAgentRunStepsClient.ts#fetchCodevalancheAgentRunSteps",
+  "GET /api/codevalanche-desktop/archive/conversations": "lib/codevalanche/workspace/readArchiveReplies.ts#readArchivePage",
+  "GET /api/codevalanche-desktop/archive/sweep-plan": "lib/codevalanche/workspace/readArchivePlan.ts#readArchivePlan",
+  "GET /api/codevalanche-desktop/archive/workspaces": "app/studio/settings/_components/codevalancheAppRemovedProjectsModel.ts#loadCodevalancheAppRemovedProjects",
+  "GET /api/codevalanche-desktop/automations": "lib/generated/contracts/workspace-routes/automation-reads.ts#PageReply",
+  "GET /api/codevalanche-desktop/automations/runs": "lib/generated/contracts/workspace-routes/automation-reads.ts#HistoryReply",
+  "GET /api/codevalanche-desktop/automations/tick": "lib/generated/contracts/workspace-routes/automation-reads.ts#HeartbeatReply",
+  "GET /api/codevalanche-desktop/browser-reachability": "lib/codevalanche/workspace/readLocalServers.ts#readServerObservation",
+  "GET /api/codevalanche-desktop/browser/consent": "lib/generated/contracts/consent-views.ts#consentListing",
+  "GET /api/codevalanche-desktop/browser/downloads": "lib/desktop/codevalancheDesktopBrowserDataClient.ts#fetchCodevalancheDesktopBrowserDownloadsOutcomeViaApi",
+  "GET /api/codevalanche-desktop/browser/history": "lib/desktop/codevalancheDesktopBrowserDataClient.ts#fetchCodevalancheDesktopBrowserHistoryOutcomeViaApi",
+  "GET /api/codevalanche-desktop/claude/accounts": "lib/generated/contracts/cli-account-display.ts#readAccountRows",
+  "GET /api/codevalanche-desktop/claude/auth": "app/studio/settings/_components/codevalancheDesktopClaudeAuthRefresh.ts#refreshCodevalancheDesktopClaudeAuthStatus",
+  "GET /api/codevalanche-desktop/codex/accounts": "lib/generated/contracts/cli-account-display.ts#readAccountRows",
+  "GET /api/codevalanche-desktop/codex/auth": {
+    "none": "The Studio asks the same address with POST and the action refresh; nothing sends GET."
+  },
+  "GET /api/codevalanche-desktop/codex/history-separation": "lib/generated/contracts/workspace-routes/history-display.ts#historyDisplay",
+  "GET /api/codevalanche-desktop/codex/windows-sandbox": "lib/generated/contracts/workspace-routes/windows-sandbox-display.ts#readSandboxDisplay",
+  "GET /api/codevalanche-desktop/composer-prediction": "lib/generated/contracts/workspace-routes/composer-prediction.ts#readComposerAvailability",
+  "GET /api/codevalanche-desktop/connected-services": "lib/generated/contracts/workspace-routes/service-panel-reads.ts#readServicePanel",
+  "GET /api/codevalanche-desktop/connections/login": "lib/ai/codevalancheConnectionLoginContracts.ts#CodevalancheConnectionLoginResultSchema",
+  "GET /api/codevalanche-desktop/connections/native-setup": "lib/ai/codevalancheNativeSetupContracts.ts#CodevalancheNativeSetupResultSchema",
+  "GET /api/codevalanche-desktop/connectors": {
+    "none": "The Studio reads the connectors from the plugin page; this address is only called with POST."
+  },
+  "GET /api/codevalanche-desktop/diagnostics/boot-timeline": {
+    "none": "No screen reads it: the timeline is read by scripts and by the exported diagnostics, inside Rust."
+  },
+  "GET /api/codevalanche-desktop/disk-cleanup": "lib/generated/contracts/workspace-routes/cleanup-client.ts#readCleanupOutcome",
+  "GET /api/codevalanche-desktop/feature-flags": "lib/desktop/codevalancheFeatureFlags.ts#readCodevalancheFeatureFlagsSnapshot",
+  "GET /api/codevalanche-desktop/folders": "lib/codevalanche/workspace/readFolderListing.ts#readFolderListing",
+  "GET /api/codevalanche-desktop/harness-commands": "lib/generated/contracts/workspace-routes/harness-catalog.ts#readHarnessCatalog",
+  "GET /api/codevalanche-desktop/image-proxy": {
+    "none": "The browser shows the picture itself from this address; no code reads the bytes."
+  },
+  "GET /api/codevalanche-desktop/import/conversation": "app/studio/_components/codevalancheConversationImportSyncModel.ts#readConversationImportProvenanceReceipt",
+  "GET /api/codevalanche-desktop/import/sources": "app/studio/settings/_components/codevalancheDesktopImportSectionModel.ts#readImportResponse",
+  "GET /api/codevalanche-desktop/import/status": "app/studio/settings/_components/codevalancheDesktopImportSectionModel.ts#readImportResponse",
+  "GET /api/codevalanche-desktop/local-ai": "lib/generated/contracts/workspace-routes/local-ai-status-display.ts#readLocalStatusDisplay",
+  "GET /api/codevalanche-desktop/local-ai/browse": "lib/generated/contracts/workspace-routes/local-ai-views.ts#readBrowse",
+  "GET /api/codevalanche-desktop/local-ai/continue": "lib/generated/contracts/workspace-routes/local-ai-views.ts#readContinueLocalGate",
+  "GET /api/codevalanche-desktop/local-servers": {
+    "reader": "lib/codevalanche/workspace/readLocalServers.ts#readLocalServers",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheDesktopLocalServersRequests"
+  },
+  "GET /api/codevalanche-desktop/models": "lib/generated/contracts/model-picker-display.ts#CatalogRow",
+  "GET /api/codevalanche-desktop/onboarding": "lib/desktop/onboarding/codevalancheOnboardingSpaceClient.ts#readCodevalancheOnboardingSpaceResult",
+  "GET /api/codevalanche-desktop/page-frame": {
+    "none": "The browser loads this page into a frame; its text is generated in page-frame.ts, not read as a reply."
+  },
+  "GET /api/codevalanche-desktop/permissions": "lib/generated/contracts/workspace-routes/service-panel-reads.ts#readModePanel",
+  "GET /api/codevalanche-desktop/plugins": "lib/generated/contracts/workspace-routes/plugin-reads.ts#PluginRegistry",
+  "GET /api/codevalanche-desktop/providers/acp/connections": "app/studio/settings/_components/aiConnectionsAcpOffers.ts#readDedicatedAcpOffers",
+  "GET /api/codevalanche-desktop/providers/acp/registry": "lib/desktop/codevalancheAcpCatalogReply.ts#readAcpCatalogReply",
+  "GET /api/codevalanche-desktop/providers/inventory": "lib/generated/contracts/workspace-routes/provider-displays.ts#inventoryReply",
+  "GET /api/codevalanche-desktop/providers/qualification": "lib/generated/contracts/workspace-routes/provider-displays.ts#qualificationReply",
+  "GET /api/codevalanche-desktop/providers/qualification/updates/active": "lib/generated/contracts/maintenance-replies.ts#ActiveState",
+  "GET /api/codevalanche-desktop/providers/status": "lib/generated/contracts/workspace-routes/provider-counts.ts#readProviderModelCount",
+  "GET /api/codevalanche-desktop/release-history": "lib/desktop/codevalancheDesktopInformation.ts#readReleaseInformation",
+  "GET /api/codevalanche-desktop/session-recovery": "lib/generated/contracts/workspace-routes/session-recovery.ts#readSessionRecovery",
+  "GET /api/codevalanche-desktop/settings": "lib/generated/contracts/workspace-routes/studio-configuration.ts#NativeSettings",
+  "GET /api/codevalanche-desktop/storage": "lib/generated/contracts/workspace-routes/settings-reads.ts#storageSummary",
+  "GET /api/codevalanche-desktop/storage/space": "lib/generated/contracts/workspace-routes/settings-reads.ts#diskReport",
+  "GET /api/codevalanche-desktop/supabase": "lib/generated/contracts/workspace-routes/supabase-result-view.ts#SupabaseSettingsPage",
+  "GET /api/codevalanche-desktop/terminal-command": "lib/generated/contracts/workspace-routes/desktop-information.ts#terminalCommandRead200",
+  "GET /api/codevalanche-desktop/terminal-shells": "lib/desktop/readDetectedShells.ts#readDetectedShells",
+  "GET /api/codevalanche-desktop/third-party-notices": "lib/desktop/codevalancheDesktopInformation.ts#readNoticesText",
+  "GET /api/codevalanche-desktop/update/download": "lib/desktop/codevalancheDesktopUpdateUiContract.ts#readCodevalancheDesktopUpdateState",
+  "GET /api/codevalanche-desktop/update/status": "lib/desktop/updates/codevalancheDesktopUpdateAffordance.ts#readCodevalancheDesktopUpdateStatus",
+  "GET /api/codevalanche-desktop/usage": "app/studio/_components/containers/codevalancheDesktopRateLimitNotice.ts#readCodevalancheDesktopUsageProviders",
+  "GET /api/codevalanche-desktop/vercel": "app/studio/settings/_components/vercelReconnect.ts#readVercelSettings",
+  "GET /api/codevalanche-desktop/visual-frame": {
+    "none": "The browser loads this page into a frame; its text is generated in visual-frame.ts, not read as a reply."
+  },
+  "GET /api/codevalanche-desktop/voice/engine": "lib/generated/contracts/workspace-routes/settings-reads.ts#readVoiceSettings",
+  "GET /api/codevalanche-desktop/voice/synthesis": "lib/generated/contracts/workspace-routes/neural-replies.ts#readNaturalVoiceStatus",
+  "GET /api/codevalanche-desktop/voice/transcribe": "lib/generated/contracts/workspace-routes/neural-replies.ts#readTranscriptionAvailability",
+  "GET /api/codevalanche-desktop/web-remote": "lib/generated/contracts/web-remote-view.ts#readWebRemoteReply",
+  "GET /api/codevalanche-desktop/whats-new-online": "lib/generated/contracts/workspace-routes/desktop-information.ts#online200",
+  "GET /api/codevalanche/accounts": "lib/generated/contracts/account-links.ts#readAccountOverview",
+  "GET /api/codevalanche/accounts/adoption": "app/studio/_components/codevalancheGuestAdoptionModel.ts#fetchCodevalancheGuestAdoptionSummary",
+  "GET /api/codevalanche/activity-inbox": "app/studio/_components/codevalancheStudioActivityReplies.ts#readActivityInbox",
+  "GET /api/codevalanche/auth/dev-signin": "lib/generated/contracts/session-display.ts#readGuestAdmitted",
+  "GET /api/codevalanche/auth/session": "lib/codevalanche/session/codevalancheSessionStore.ts#parseCodevalancheSessionClientResponse",
+  "GET /api/codevalanche/auth/web/capabilities": "app/account/webDisplayOptions.ts#readWebDisplayOptions",
+  "GET /api/codevalanche/auth/web/start": {
+    "none": "The browser navigates to this address and is redirected; no code reads a reply."
+  },
+  "GET /api/codevalanche/models": "lib/generated/contracts/model-picker-display.ts#StudioModels",
+  "GET /api/codevalanche/profile": "lib/generated/contracts/workspace-routes/profile-display.ts#readProfileDisplay",
+  "GET /api/codevalanche/studio-ui-state": "lib/codevalanche/studio/studioUiStateDocument.ts#readStudioAppUiStateReply",
+  "GET /api/codevalanche/unread-notifications": "app/studio/_components/codevalancheStudioActivityReplies.ts#readUnreadNotifications",
+  "GET /api/codevalanche/workspaces": "lib/generated/contracts/workspace-routes/project-reads.ts#readProjectList",
+  "GET /api/codevalanche/workspaces/:param": "lib/generated/contracts/workspace-routes/project-settings.ts#readProjectSettingsState",
+  "GET /api/codevalanche/workspaces/:param/activity/computer-use": "lib/generated/contracts/workspace-routes/computer-activity.ts#readComputerActivity",
+  "GET /api/codevalanche/workspaces/:param/agent-coordination": "lib/generated/contracts/workspace-routes/agent-coordination.ts#readCoordination",
+  "GET /api/codevalanche/workspaces/:param/agent-turns": "app/studio/_components/agentTurnJournalClient.ts#readAgentTurnJournal",
+  "GET /api/codevalanche/workspaces/:param/agent-undo": "lib/generated/contracts/workspace-routes/agent-undo.ts#readUndoPlan",
+  "GET /api/codevalanche/workspaces/:param/ai-review-decisions": "lib/generated/contracts/workspace-routes/review-replies.ts#reviewWire.Ledger",
+  "GET /api/codevalanche/workspaces/:param/android-device": "lib/generated/contracts/workspace-routes/android-status.ts#readAndroidStatus",
+  "GET /api/codevalanche/workspaces/:param/artifact-versions": "lib/codevalanche/workspace/readResultVersions.ts#readResultVersions",
+  "GET /api/codevalanche/workspaces/:param/artifacts": "lib/codevalanche/workspace/readWorkspaceArtifacts.ts#readWorkspaceArtifactList",
+  "GET /api/codevalanche/workspaces/:param/browser-agent": "lib/generated/contracts/browser-agent-replies.ts#readBrowserAck",
+  "GET /api/codevalanche/workspaces/:param/chat-attachments": "lib/agent/codevalancheWorkspaceAttachments.ts#readWorkspacePaste",
+  "GET /api/codevalanche/workspaces/:param/chat-attachments/generated": {
+    "none": "The browser loads the picture itself from the generated address (codevalancheVisualAttachments.ts#visualImagePath); no code reads the bytes."
+  },
+  "GET /api/codevalanche/workspaces/:param/chat-attachments/produced": {
+    "none": "The browser loads the picture or file itself from the generated address (codevalancheWorkspaceAttachments.ts#producedAttachmentUrl); no code reads the bytes."
+  },
+  "GET /api/codevalanche/workspaces/:param/claude-settings-trust": "lib/generated/contracts/folder-trust-view.ts#folderTrust",
+  "GET /api/codevalanche/workspaces/:param/compare": "lib/codevalanche/workspace/readRunningReview.ts#readRunningReview",
+  "GET /api/codevalanche/workspaces/:param/conversation": "lib/generated/contracts/workspace-routes/conversation-report.ts#readConversationSliceResponse",
+  "GET /api/codevalanche/workspaces/:param/conversations": "lib/codevalanche/workspace/readSidebarConversations.ts#readSidebarConversations",
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/activity-context": "app/studio/_components/codevalancheStudioActivityReplies.ts#readActivityContext",
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/export": {
+    "reader": "lib/generated/contracts/workspace-routes/transfer-replies.ts#readTransferFile",
+    "caller": "lib/desktop/conversation-transfer/conversationTransferClient.ts#createConversationTransfer"
+  },
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/goals": "lib/generated/contracts/workspace-routes/chat-replies.ts#readGoalReply",
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/handoff": "lib/generated/contracts/workspace-routes/studio-archive.ts#readArchiveHandoff",
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/harness-turn": "app/studio/_components/containers/useAgentChatHarnessTurnDiscovery.ts#readAgentChatHarnessTurnDroppedWork",
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/reactions": {
+    "reader": "app/studio/_components/codevalancheMessageReactions.ts#readReactionReply",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceConversationReactionsRequests"
+  },
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/report": "lib/generated/contracts/workspace-routes/conversation-report.ts#readConversationHistoryResponse",
+  "GET /api/codevalanche/workspaces/:param/conversations/search": "lib/generated/contracts/workspace-routes/conversation-http.ts#conversationEnvelope",
+  "GET /api/codevalanche/workspaces/:param/files": {
+    "reader": "lib/generated/contracts/workspace-routes/editor-file-replies.ts#readEditorFile",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceFilesRequests"
+  },
+  "GET /api/codevalanche/workspaces/:param/files/status": "app/studio/_components/codevalancheStudioWorkspaceRequest.ts#readWorkspaceFileProbe",
+  "GET /api/codevalanche/workspaces/:param/git": "lib/codevalanche/workspace/git/readGitStatus.ts#readGitStatus",
+  "GET /api/codevalanche/workspaces/:param/ios-preview": "lib/codevalanche/workspace/previewDataReplies.ts#readIosCapture",
+  "GET /api/codevalanche/workspaces/:param/preview": {
+    "reader": "lib/codevalanche/workspace/schemas/preview.ts#readWorkspacePreviewReply",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspacePreviewRequests"
+  },
+  "GET /api/codevalanche/workspaces/:param/preview/logs": {
+    "reader": "lib/codevalanche/workspace/schemas/preview.ts#readWorkspacePreviewLogs",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspacePreviewLogsRequests"
+  },
+  "GET /api/codevalanche/workspaces/:param/projects": "lib/generated/contracts/workspace-routes/project-views.ts#readProjectsOverview",
+  "GET /api/codevalanche/workspaces/:param/projects/approvals": "lib/generated/contracts/workspace-routes/owner-approvals.ts#readOwnerApprovalPage",
+  "GET /api/codevalanche/workspaces/:param/projects/attention": "lib/projects/codevalancheProjectsAttentionView.ts#readProjectsAttentionView",
+  "GET /api/codevalanche/workspaces/:param/projects/attention/stream": {
+    "reader": "lib/generated/contracts/workspace-routes/panel-reads.ts#streamReply",
+    "caller": "lib/projects/codevalancheProjectsAttentionView.ts#ProjectsAttentionDiscoverySchema"
+  },
+  "GET /api/codevalanche/workspaces/:param/projects/owner-cards": "lib/generated/contracts/workspace-routes/owner-cards.ts#readOwnerCardList",
+  "GET /api/codevalanche/workspaces/:param/prompt-queue": "lib/agent/codevalanchePromptQueueClient.generated.ts#readPromptQueue",
+  "GET /api/codevalanche/workspaces/:param/publish": "lib/codevalanche/workspace/publishResults.ts#readPublishStatus",
+  "GET /api/codevalanche/workspaces/:param/pull-requests": "lib/generated/contracts/workspace-routes/git-reads.ts#readPrPage",
+  "GET /api/codevalanche/workspaces/:param/pull-requests/:param": "lib/generated/contracts/workspace-routes/git-reads.ts#readPrItem",
+  "GET /api/codevalanche/workspaces/:param/pull-requests/:param/files": "lib/generated/contracts/workspace-routes/git-reads.ts#readPrStatistics",
+  "GET /api/codevalanche/workspaces/:param/pull-requests/:param/watch": "lib/generated/contracts/workspace-routes/git-reads.ts#readPrWatch",
+  "GET /api/codevalanche/workspaces/:param/search-replace": {
+    "reader": "lib/codevalanche/workspace/workspaceSearchReplaceContract.ts#readWorkspaceSearchReport",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceSearchReplaceRequests"
+  },
+  "GET /api/codevalanche/workspaces/:param/snapshots/:param": {
+    "none": "The Studio only restores a copy and never reads one; the restore has its own reader."
+  },
+  "GET /api/codevalanche/workspaces/:param/studio-files": {
+    "reader": "lib/codevalanche/workspace/schemas/workspaceTree.ts#readIgnoredFolderReply",
+    "caller": "app/studio/_components/codevalancheStudioIgnoredFolderLoader.ts#createCodevalancheStudioIgnoredFolderLoader"
+  },
+  "GET /api/codevalanche/workspaces/:param/studio-panels": "app/studio/_components/studioWorkspaceResourceReplies.ts#readStudioPanelStatus",
+  "GET /api/codevalanche/workspaces/:param/studio-ui-state": "lib/codevalanche/studio/studioUiStateDocument.ts#readStudioDraftsReply",
+  "GET /api/codevalanche/workspaces/:param/visual-proof": {
+    "reader": "lib/codevalanche/workspace/previewDataReplies.ts#readProofDetection",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceVisualProofRequests"
+  },
+  "GET /api/health": "lib/desktop/local-models/codevalancheDesktopManagedLocalEngineEndpointTrust.ts#isCodevalancheManagedLocalEngineEndpointTrusted",
+  "GET /api/runtime/status": "lib/generated/contracts/engine-views.ts#readRuntimePage",
+  "GET /api/tags": "lib/generated/contracts/engine-views.ts#readInstalledTags",
+  "GET /generation-progress": {
+    "none": "The engine reads it, from Rust (provider_routes/hold_local.rs, harness_telemetry.rs); no screen does."
+  },
+  "GET /v1/models": {
+    "reader": "lib/generated/contracts/engine-models.ts#readModelContexts",
+    "caller": "lib/desktop/local-models/codevalancheDesktopLocalAiEngineClient.ts#readCodevalancheLocalEngineEffectiveContexts"
+  },
+  "PATCH /api/codevalanche-desktop/automations/:param": "lib/desktop/readAutomationReplies.ts#readAutomationSaved",
+  "PATCH /api/codevalanche-desktop/providers/acp/connections": "lib/generated/contracts/acp-mutation-replies.ts#readAcpMutation",
+  "PATCH /api/codevalanche/studio-ui-state": "lib/codevalanche/studio/studioUiStateDocument.ts#readStudioAppUiStateReply",
+  "PATCH /api/codevalanche/workspaces/:param": "lib/generated/contracts/workspace-routes/project-settings.ts#readProjectSettingsChange",
+  "PATCH /api/codevalanche/workspaces/:param/conversations/:param": "lib/generated/contracts/workspace-routes/conversation-http.ts#conversationEnvelope",
+  "PATCH /api/codevalanche/workspaces/:param/conversations/:param/activity-context": "app/studio/_components/codevalancheStudioActivityReplies.ts#readActivityContext",
+  "PATCH /api/codevalanche/workspaces/:param/conversations/:param/reactions": {
+    "reader": "app/studio/_components/codevalancheMessageReactions.ts#readReactionReply",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceConversationReactionsRequests"
+  },
+  "PATCH /api/codevalanche/workspaces/:param/studio-ui-state": "lib/codevalanche/studio/studioUiStateDocument.ts#readStudioDraftsReply",
+  "POST /api/chat": "lib/desktop/local-models/codevalancheDesktopLocalAiInvocation.ts#invokeCodevalancheDesktopLocalAiModel",
+  "POST /api/codevalanche-desktop/agent/admissions/receipt": "lib/agent/codevalancheProtocolReads.ts#receivedSendReceipt",
+  "POST /api/codevalanche-desktop/agent/chat-attachments": "lib/agent/codevalancheChatAttachments.ts#readWorkspaceAttachment",
+  "POST /api/codevalanche-desktop/agent/queued-steer": "lib/agent/codevalancheRunQueuedSteer.ts#sendQueuedSteer",
+  "POST /api/codevalanche-desktop/agent/restart-intent": "lib/generated/contracts/agent-message/restart-receipts.ts#recordRestart",
+  "POST /api/codevalanche-desktop/agent/runs": "lib/agent/codevalancheAgentProtocolClient.ts#startCodevalancheAgentProtocolRun",
+  "POST /api/codevalanche-desktop/agent/runs/:param/approve": "lib/generated/contracts/agent-actions/index.ts#approveRun",
+  "POST /api/codevalanche-desktop/agent/runs/:param/cancel": "lib/generated/contracts/agent-actions/index.ts#cancelRun",
+  "POST /api/codevalanche-desktop/agent/runs/:param/effort": "lib/agent/codevalancheLiveControlReplies.ts#readEffortReceipt",
+  "POST /api/codevalanche-desktop/agent/runs/:param/input": "lib/agent/codevalancheAgentProtocolClient.ts#requestCodevalancheAgentTool",
+  "POST /api/codevalanche-desktop/agent/runs/:param/permission-mode": "lib/agent/codevalancheRunPermission.ts#readPermissionReceipt",
+  "POST /api/codevalanche-desktop/agent/runs/:param/question": "lib/generated/contracts/agent-actions/index.ts#answerQuestion",
+  "POST /api/codevalanche-desktop/agent/runs/:param/recover": "lib/agent/codevalancheAgentProtocolClient.ts#requestCodevalancheAgentRunRecovery",
+  "POST /api/codevalanche-desktop/agent/runs/:param/run": "lib/agent/codevalancheAgentProtocolClient.ts#runCodevalancheAgentNextActions",
+  "POST /api/codevalanche-desktop/agent/runs/:param/run/stream": "lib/agent/codevalancheAgentProtocolStreamClient.ts#runCodevalancheAgentNextActionsStreamed",
+  "POST /api/codevalanche-desktop/agent/runs/:param/steer": "lib/agent/codevalancheRunSteer.ts#readSteerReply",
+  "POST /api/codevalanche-desktop/agent/runs/:param/subagents": "lib/agent/codevalancheLiveControlReplies.ts#readSubagentReceipt",
+  "POST /api/codevalanche-desktop/agent/workspace-close": "lib/agent/codevalancheWorkspaceClose.ts#requestWorkspaceClose",
+  "POST /api/codevalanche-desktop/automations": "lib/desktop/readAutomationReplies.ts#readAutomationSaved",
+  "POST /api/codevalanche-desktop/automations/:param/cancel": "lib/desktop/readAutomationReplies.ts#readAutomationCancelled",
+  "POST /api/codevalanche-desktop/automations/:param/retry": "lib/desktop/readAutomationReplies.ts#readAutomationRetried",
+  "POST /api/codevalanche-desktop/automations/:param/run": "lib/desktop/readAutomationReplies.ts#readAutomationStarted",
+  "POST /api/codevalanche-desktop/automations/tick": {
+    "none": "Only the engine's own clock posts it; the Studio reads the timer with GET on the same address."
+  },
+  "POST /api/codevalanche-desktop/browser/consent": "lib/generated/contracts/consent-views.ts#recorded",
+  "POST /api/codevalanche-desktop/browser/history": "lib/generated/contracts/workspace-routes/browser-data.ts#HistorySaved",
+  "POST /api/codevalanche-desktop/browser/screenshot": "app/studio/_components/codevalancheStudioBrowserScreenshot.ts#requireCodevalancheStudioBrowserScreenshotBlob",
+  "POST /api/codevalanche-desktop/claude/accounts": "lib/generated/contracts/cli-account-display.ts#readAccountRows",
+  "POST /api/codevalanche-desktop/claude/auth": "app/studio/settings/_components/codevalancheDesktopClaudeAuthRefresh.ts#requestCodevalancheDesktopClaudeAuthAction",
+  "POST /api/codevalanche-desktop/codex/accounts": "lib/generated/contracts/cli-account-display.ts#readAccountRows",
+  "POST /api/codevalanche-desktop/codex/auth": "lib/generated/contracts/cli-account-display.ts#readSignInCommand",
+  "POST /api/codevalanche-desktop/codex/windows-sandbox": "lib/generated/contracts/workspace-routes/windows-sandbox-display.ts#readSandboxDisplay",
+  "POST /api/codevalanche-desktop/composer-prediction": "lib/generated/contracts/workspace-routes/composer-prediction.ts#readComposerAction",
+  "POST /api/codevalanche-desktop/computer-use": "app/studio/computer-use-pip/computerUsePipPolling.ts#readComputerUsePipPreview",
+  "POST /api/codevalanche-desktop/connections/auth-observation": "lib/ai/codevalancheConfiguredAuthenticationContracts.ts#CodevalancheConfiguredAuthenticationResultSchema",
+  "POST /api/codevalanche-desktop/connections/configuration": "lib/ai/codevalancheManagedConnectionConfigurationContracts.ts#CodevalancheManagedConnectionConfigurationResultSchema",
+  "POST /api/codevalanche-desktop/connections/local-generation": "lib/generated/contracts/local-generation-display.ts#GenerationSnapshot",
+  "POST /api/codevalanche-desktop/connections/login": "lib/ai/codevalancheConnectionLoginContracts.ts#CodevalancheConnectionLoginResultSchema",
+  "POST /api/codevalanche-desktop/connections/native-setup": "lib/ai/codevalancheNativeSetupContracts.ts#CodevalancheNativeSetupResultSchema",
+  "POST /api/codevalanche-desktop/connections/verify": "lib/generated/contracts/connection-verification-receipt.ts#ConnectionVerificationReceipt",
+  "POST /api/codevalanche-desktop/connectors": "lib/generated/contracts/connector-sign-in-view.ts#ConnectorSignInState",
+  "POST /api/codevalanche-desktop/diagnostic-pack": "lib/generated/contracts/workspace-routes/diagnostic-preview.ts#readDiagnosticPreparation",
+  "POST /api/codevalanche-desktop/diagnostics/boot-timeline": {
+    "none": "The screen only reports that it is interactive; it sends the signal and ignores the answer."
+  },
+  "POST /api/codevalanche-desktop/disk-cleanup": "lib/generated/contracts/workspace-routes/cleanup-client.ts#runCleanupOutcome",
+  "POST /api/codevalanche-desktop/error-reports": "lib/generated/contracts/workspace-routes/error-report-replies.ts#readErrorReportReply",
+  "POST /api/codevalanche-desktop/harness-commands": "lib/generated/contracts/workspace-routes/harness-catalog.ts#readHarnessExpansion",
+  "POST /api/codevalanche-desktop/import/autosync": "app/studio/settings/_components/codevalancheDesktopImportSectionModel.ts#readImportResponse",
+  "POST /api/codevalanche-desktop/import/chatgpt-export": "app/studio/settings/_components/codevalancheDesktopImportSectionModel.ts#readImportResponse",
+  "POST /api/codevalanche-desktop/import/conversation/sync": "app/studio/_components/codevalancheConversationImportSyncModel.ts#readConversationImportSyncReceipt",
+  "POST /api/codevalanche-desktop/import/run": "app/studio/settings/_components/codevalancheDesktopImportSectionModel.ts#readImportResponse",
+  "POST /api/codevalanche-desktop/local-ai": "lib/generated/contracts/local-action-view.ts#readLocalActionReceipt",
+  "POST /api/codevalanche-desktop/onboarding": "lib/generated/contracts/workspace-routes/project-reads.ts#readSampleProject",
+  "POST /api/codevalanche-desktop/plugins": "lib/generated/contracts/workspace-routes/plugin-reads.ts#PluginRegistry",
+  "POST /api/codevalanche-desktop/prompt-queue/tick": {
+    "none": "Only the desktop host calls it, from Rust (backend_lifecycle_control.rs), to wake the message queue."
+  },
+  "POST /api/codevalanche-desktop/providers/acp/connections": "lib/generated/contracts/acp-mutation-replies.ts#readAcpMutation",
+  "POST /api/codevalanche-desktop/providers/acp/registry": "lib/desktop/codevalancheAcpCatalogReply.ts#readAcpCatalogReply",
+  "POST /api/codevalanche-desktop/providers/qualification": "lib/generated/contracts/workspace-routes/provider-displays.ts#qualificationReply",
+  "POST /api/codevalanche-desktop/providers/qualification/sign-in": "lib/generated/contracts/qualification-display.ts#readTerminalCommand",
+  "POST /api/codevalanche-desktop/providers/qualification/updates/active": "lib/generated/contracts/maintenance-replies.ts#ActiveState",
+  "POST /api/codevalanche-desktop/providers/qualification/updates/auto-update": {
+    "none": "The Studio only sends its decisions for the log and ignores the answer on purpose."
+  },
+  "POST /api/codevalanche-desktop/runtime-packs": "lib/generated/contracts/maintenance-replies.ts#PackReady",
+  "POST /api/codevalanche-desktop/session-recovery/continue": {
+    "reader": "lib/generated/contracts/workspace-routes/session-recovery.ts#readSessionContinue",
+    "caller": "app/studio/_components/containers/useCodevalancheSessionRecovery.ts#useCodevalancheSessionRecovery"
+  },
+  "POST /api/codevalanche-desktop/session-recovery/end-run": {
+    "reader": "lib/generated/contracts/workspace-routes/session-recovery.ts#readSessionEnd",
+    "caller": "app/studio/_components/containers/useCodevalancheSessionRecovery.ts#useCodevalancheSessionRecovery"
+  },
+  "POST /api/codevalanche-desktop/settings": "lib/generated/contracts/workspace-routes/studio-configuration.ts#NativeSettings",
+  "POST /api/codevalanche-desktop/storage/space": "lib/generated/contracts/workspace-routes/settings-reads.ts#diskCleared",
+  "POST /api/codevalanche-desktop/supabase": "lib/generated/contracts/workspace-routes/supabase-result-view.ts#savedResult",
+  "POST /api/codevalanche-desktop/terminal-command": "lib/generated/contracts/workspace-routes/desktop-information.ts#terminalCommandWrite200",
+  "POST /api/codevalanche-desktop/update/download": "lib/desktop/codevalancheDesktopUpdateUiContract.ts#sendCodevalancheDesktopUpdateCommand",
+  "POST /api/codevalanche-desktop/usage/reset-credits/consume": "lib/generated/contracts/reset-credit-receipt.ts#ResetCreditReceipt",
+  "POST /api/codevalanche-desktop/vercel": "lib/generated/contracts/vercel-action-view.ts#vercelActionReply",
+  "POST /api/codevalanche-desktop/voice/activity": "lib/generated/contracts/workspace-routes/neural-replies.ts#readNeuralActivity",
+  "POST /api/codevalanche-desktop/voice/engine": "lib/generated/contracts/workspace-routes/settings-reads.ts#readVoiceSettings",
+  "POST /api/codevalanche-desktop/voice/synthesis": "lib/generated/contracts/workspace-routes/neural-replies.ts#readNaturalVoiceStatus",
+  "POST /api/codevalanche-desktop/voice/transcribe": "lib/generated/contracts/workspace-routes/neural-replies.ts#readTranscript",
+  "POST /api/codevalanche-desktop/web-remote": "lib/generated/contracts/web-remote-view.ts#readWebRemoteReply",
+  "POST /api/codevalanche/accounts": "lib/generated/contracts/account-refusal.ts#postAccountAction",
+  "POST /api/codevalanche/accounts/adoption": "app/studio/_components/codevalancheGuestAdoptionModel.ts#requestCodevalancheGuestAdoption",
+  "POST /api/codevalanche/accounts/events": "lib/codevalanche/session/codevalancheDesktopAccountSignalsClient.ts#flushDesktopAccountSignalActivity",
+  "POST /api/codevalanche/accounts/feedback": "lib/generated/contracts/feedback-receipt.ts#readFeedbackConfirmation",
+  "POST /api/codevalanche/auth/logout": "lib/generated/contracts/session-display.ts#readSignedOut",
+  "POST /api/codevalanche/workspaces": "lib/generated/contracts/workspace-routes/project-reads.ts#readCreatedProject",
+  "POST /api/codevalanche/workspaces/:param/activity/computer-use": "lib/generated/contracts/workspace-routes/computer-activity.ts#readComputerActivity",
+  "POST /api/codevalanche/workspaces/:param/agent-coordination": {
+    "none": "No screen sends it. Agents write to each other through their own tools, inside the engine."
+  },
+  "POST /api/codevalanche/workspaces/:param/agent-turns": "app/studio/_components/agentTurnJournalClient.ts#changeAgentTurnJournal",
+  "POST /api/codevalanche/workspaces/:param/agent-undo": "lib/generated/contracts/workspace-routes/agent-undo.ts#readUndoReport",
+  "POST /api/codevalanche/workspaces/:param/ai-review-decisions": "lib/generated/contracts/workspace-routes/review-replies.ts#reviewWire.Acknowledged",
+  "POST /api/codevalanche/workspaces/:param/android-device": "lib/generated/contracts/workspace-routes/android-status.ts#readAndroidAction",
+  "POST /api/codevalanche/workspaces/:param/artifact-versions": "lib/generated/contracts/workspace-routes/artifact-replies.ts#FileRestored",
+  "POST /api/codevalanche/workspaces/:param/artifacts": "lib/generated/contracts/workspace-routes/page-edit-replies.ts#readPageActionReceipt",
+  "POST /api/codevalanche/workspaces/:param/browser-agent": "lib/generated/contracts/browser-agent-replies.ts#readBrowserAck",
+  "POST /api/codevalanche/workspaces/:param/chat-attachments": "lib/agent/codevalancheWorkspaceAttachments.ts#uploadWorkspaceAttachment",
+  "POST /api/codevalanche/workspaces/:param/chat-attachments/generated": "lib/agent/codevalancheVisualAttachments.ts#uploadStudioVisual",
+  "POST /api/codevalanche/workspaces/:param/compare/selective-apply": {
+    "reader": "lib/generated/contracts/workspace-routes/review-panel-replies.ts#selectiveApplyReply",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceSelectiveApplyRequests"
+  },
+  "POST /api/codevalanche/workspaces/:param/conversations": "lib/generated/contracts/workspace-routes/chat-replies.ts#readCreatedConversation",
+  "POST /api/codevalanche/workspaces/:param/conversations/:param/fork": {
+    "reader": "lib/generated/contracts/workspace-routes/chat-replies.ts#readCreatedConversation",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheForkWorkspaceConversationRequest"
+  },
+  "POST /api/codevalanche/workspaces/:param/conversations/:param/goals": "lib/generated/contracts/workspace-routes/chat-replies.ts#readGoalReply",
+  "POST /api/codevalanche/workspaces/:param/conversations/:param/messages": "lib/client-runtime/codevalancheConversationReceipts.ts#confirmedConversationMessages",
+  "POST /api/codevalanche/workspaces/:param/conversations/transfer/import": {
+    "reader": "lib/generated/contracts/workspace-routes/transfer-replies.ts#readTransferResult",
+    "caller": "lib/desktop/conversation-transfer/conversationTransferClient.ts#createConversationTransfer"
+  },
+  "POST /api/codevalanche/workspaces/:param/conversations/transfer/preview": {
+    "reader": "lib/generated/contracts/workspace-routes/transfer-replies.ts#readTransferPreview",
+    "caller": "lib/desktop/conversation-transfer/conversationTransferClient.ts#createConversationTransfer"
+  },
+  "POST /api/codevalanche/workspaces/:param/files": {
+    "reader": "lib/generated/contracts/workspace-routes/editor-file-replies.ts#readEditorFileWrite",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceFilesRequests"
+  },
+  "POST /api/codevalanche/workspaces/:param/files/operation": {
+    "reader": "lib/generated/contracts/workspace-routes/editor-file-replies.ts#readEditorFileWrite",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceFileOperationRequests"
+  },
+  "POST /api/codevalanche/workspaces/:param/git": "lib/codevalanche/workspace/git/readGitActivity.ts#readGitActivityResult",
+  "POST /api/codevalanche/workspaces/:param/github-task": "app/studio/_components/githubTaskReplies.ts#readGithubTaskReply",
+  "POST /api/codevalanche/workspaces/:param/ios-preview": "lib/codevalanche/workspace/previewDataReplies.ts#readIosCapture",
+  "POST /api/codevalanche/workspaces/:param/preview": {
+    "reader": "lib/codevalanche/workspace/schemas/preview.ts#readWorkspacePreviewReply",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspacePreviewRequests"
+  },
+  "POST /api/codevalanche/workspaces/:param/projects": "lib/generated/contracts/workspace-routes/project-commands.ts#projectCommandAcknowledgement",
+  "POST /api/codevalanche/workspaces/:param/projects/owner-cards/:param/retry": {
+    "reader": "lib/generated/contracts/workspace-routes/owner-cards.ts#readOwnerCardRetry",
+    "caller": "app/studio/_components/codevalancheStudioWakeGaveUpCardModel.ts#retryCodevalancheStudioOwnerCard"
+  },
+  "POST /api/codevalanche/workspaces/:param/prompt-queue": "lib/agent/codevalanchePromptQueueClient.generated.ts#postPromptQueueIntent",
+  "POST /api/codevalanche/workspaces/:param/publish": "lib/codevalanche/workspace/publishResults.ts#readPublishAction",
+  "POST /api/codevalanche/workspaces/:param/pull-requests": "lib/generated/contracts/workspace-routes/git-reads.ts#readPrCreated",
+  "POST /api/codevalanche/workspaces/:param/pull-requests/:param": "lib/generated/contracts/workspace-routes/git-reads.ts#readPrMerge",
+  "POST /api/codevalanche/workspaces/:param/pull-requests/:param/watch": "lib/generated/contracts/workspace-routes/git-reads.ts#readPrAcknowledgement",
+  "POST /api/codevalanche/workspaces/:param/search-replace": {
+    "reader": "lib/codevalanche/workspace/workspaceSearchReplaceContract.ts#readWorkspaceReplacement",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceSearchReplaceRequests"
+  },
+  "POST /api/codevalanche/workspaces/:param/snapshots/:param": "lib/codevalanche/workspace/schemas/history.ts#readSnapshotRestoreReply",
+  "POST /api/codevalanche/workspaces/:param/visual-proof": {
+    "reader": "lib/codevalanche/workspace/previewDataReplies.ts#readProofPreparation",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceVisualProofRequests"
+  },
+  "POST /api/codevalanche/workspaces/import-github": "lib/generated/contracts/workspace-routes/project-reads.ts#readCreatedProject",
+  "POST /api/pull": "lib/desktop/local-models/codevalancheDesktopLocalAiEngineClient.ts#runCodevalancheLocalEngineRuntimeAction",
+  "POST /api/pull/control": {
+    "none": "The screen sends pause or cancel and does not read the reply; the download state comes from the pull stream."
+  },
+  "POST /api/runtime/:param": "lib/generated/contracts/engine-views.ts#readRuntimeChange",
+  "POST /shutdown": "lib/generated/contracts/engine-views.ts#readShutdownReceipt",
+  "PUT /api/codevalanche-desktop/feature-flags": {
+    "none": "No screen writes the flags: the Settings switch was retired and only the environment turns the feature on."
+  },
+  "PUT /api/codevalanche-desktop/session-recovery/snapshot": "lib/generated/contracts/workspace-routes/session-recovery.ts#readSnapshotReceipt",
+  "PUT /api/codevalanche-desktop/settings": "lib/generated/contracts/workspace-routes/studio-configuration.ts#NativeSettings",
+  "PUT /api/codevalanche/workspaces/:param/claude-settings-trust": "lib/generated/contracts/folder-trust-view.ts#folderTrust",
+  "PUT /api/codevalanche/workspaces/:param/files": {
+    "reader": "lib/generated/contracts/workspace-routes/editor-file-replies.ts#readEditorFileWrite",
+    "caller": "lib/generated/contracts/workspace-routes/index.ts#codevalancheWorkspaceFilesRequests"
+  },
+  "dom:codevalanche-desktop-close-requested": "signature",
+  "dom:codevalanche-desktop-inbox": "signature",
+  "dom:codevalanche-quick-ask-shown": "signature",
+  "event:codevalanche-desktop:account-auth-event": {
+    "reader": "lib/generated/contracts/account-state-view.ts#isAccountState",
+    "caller": "app/studio/_components/CodevalancheStudioAccountRestoreNotice.tsx#CodevalancheStudioAccountRestoreNotice"
+  },
+  "event:codevalanche-desktop:cli-update-event": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostCliUpdateSchemas.ts#isCodevalancheDesktopHostCliUpdateProgressEvent",
+    "caller": "lib/desktop/onboarding/codevalancheOnboardingInstallProgress.ts#subscribeToCodevalancheOnboardingCliProgress"
+  },
+  "event:codevalanche-desktop:host-load": "signature",
+  "event:codevalanche-desktop:menu-action": "signature",
+  "event:codevalanche-desktop:power-event": "signature",
+  "event:codevalanche-desktop:pty-event": "signature",
+  "event:codevalanche-desktop:sidecar-event": {
+    "none": "Rust never sends it and no screen listens; the channel only stays in the published host list."
+  },
+  "event:codevalanche-desktop:user-browser-event": {
+    "reader": "lib/generated/contracts/user-browser-event/index.ts#isUserBrowserEvent",
+    "caller": "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx#useCodevalancheUserBrowserEventSubscription"
+  },
+  "tauri:account_auth_cancel": {
+    "reader": "lib/generated/contracts/account-state-view.ts#isAccountState",
+    "caller": "app/_components/CodevalancheWelcomeView.tsx#CodevalancheWelcomeView"
+  },
+  "tauri:account_auth_get_state": {
+    "reader": "lib/generated/contracts/account-state-view.ts#isAccountState",
+    "caller": "app/_components/LoginModal.tsx#LoginModal"
+  },
+  "tauri:account_auth_list_accounts": {
+    "none": "No screen lists the app accounts of this PC yet; only the bridge offers the command."
+  },
+  "tauri:account_auth_sign_out": {
+    "reader": "lib/generated/contracts/account-state-view.ts#isAccountState",
+    "caller": "app/studio/_components/CodevalancheLogoutConfirmDialog.tsx#CodevalancheLogoutConfirmDialog"
+  },
+  "tauri:account_auth_skip": {
+    "reader": "lib/generated/contracts/account-state-view.ts#isAccountState",
+    "caller": "app/_components/LoginModal.tsx#LoginModal"
+  },
+  "tauri:account_auth_start": {
+    "reader": "lib/generated/contracts/account-state-view.ts#isAccountState",
+    "caller": "app/_components/LoginModal.tsx#LoginModal"
+  },
+  "tauri:account_auth_switch_account": {
+    "none": "No screen switches the app account of this PC yet; only the bridge offers the command."
+  },
+  "tauri:app_icon_get": "signature",
+  "tauri:app_icon_set": "signature",
+  "tauri:app_icon_set_badge": "signature",
+  "tauri:attachment_selection_pick": "signature",
+  "tauri:boot_report_milestone": "signature",
+  "tauri:cli_updates_get_state": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostCliUpdateSchemas.ts#readCodevalancheDesktopCliUpdateState",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopCliQualificationPanel.tsx#recoverCodevalancheDesktopCliUpdateProgress"
+  },
+  "tauri:cli_updates_install": "signature",
+  "tauri:cli_updates_update": "signature",
+  "tauri:computer_use_open_permission_settings": {
+    "reader": "lib/generated/contracts/computer-display-results.ts#readPermissionSettingsOpened",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx#CodevalancheDesktopSettingsComputerUseSection"
+  },
+  "tauri:computer_use_pip": {
+    "reader": "lib/generated/contracts/computer-display-results.ts#readComputerPipResult",
+    "caller": "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx#CodevalancheStudioPinnedActivitySummary"
+  },
+  "tauri:computer_use_revoke_rule": {
+    "reader": "lib/generated/contracts/computer-rule-display.ts#readRuleRevoked",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx#CodevalancheDesktopSettingsComputerUseSection"
+  },
+  "tauri:computer_use_status": {
+    "reader": "lib/generated/contracts/computer-status-display.ts#readComputerUseStatus",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx#CodevalancheDesktopSettingsComputerUseSection"
+  },
+  "tauri:computer_use_stop": {
+    "reader": "lib/generated/contracts/computer-display-results.ts#readComputerStop",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx#CodevalancheDesktopSettingsComputerUseSection"
+  },
+  "tauri:computer_use_upsert_rule": {
+    "reader": "lib/generated/contracts/computer-rule-display.ts#readRuleUpserted",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx#CodevalancheDesktopSettingsComputerUseSection"
+  },
+  "tauri:create_workspace_folder": "signature",
+  "tauri:diagnostic_export_save": "signature",
+  "tauri:get_build_info": "signature",
+  "tauri:host_load_snapshot": "signature",
+  "tauri:host_load_unwatch": "signature",
+  "tauri:host_load_watch": "signature",
+  "tauri:list_workspace_editors": "signature",
+  "tauri:menu_keymap_get": "signature",
+  "tauri:menu_keymap_set": "signature",
+  "tauri:menu_run_shell_action": "signature",
+  "tauri:mobile_bridge_approve_device": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts#isDeviceApproved",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx#CodevalancheDesktopMobileBridgeSection"
+  },
+  "tauri:mobile_bridge_disable": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts#isCodevalancheDesktopMobileBridgeAccessResult",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx#CodevalancheDesktopMobileBridgeSection"
+  },
+  "tauri:mobile_bridge_enable": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts#isCodevalancheDesktopMobileBridgeAccessResult",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx#CodevalancheDesktopMobileBridgeSection"
+  },
+  "tauri:mobile_bridge_get_state": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts#isCodevalancheDesktopMobileBridgeStateResult",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx#CodevalancheDesktopMobileBridgeSection"
+  },
+  "tauri:mobile_bridge_list_devices": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts#isDevicesListed",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx#CodevalancheDesktopMobileBridgeSection"
+  },
+  "tauri:mobile_bridge_open_pairing": {
+    "reader": "lib/desktop/codevalancheDesktopMobileBridge.ts#readCodevalancheMobilePairingResult",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx#CodevalancheDesktopMobileBridgeSection"
+  },
+  "tauri:mobile_bridge_read_audit": {
+    "none": "No screen shows the phone bridge's own record; only the bridge offers the command."
+  },
+  "tauri:mobile_bridge_rename_device": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts#isDeviceRenamed",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx#CodevalancheDesktopMobileBridgeSection"
+  },
+  "tauri:mobile_bridge_revoke_all_devices": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts#isDevicesRemoved",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx#CodevalancheDesktopMobileBridgeSection"
+  },
+  "tauri:mobile_bridge_revoke_device": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts#isDeviceRemoved",
+    "caller": "app/studio/settings/_components/CodevalancheDesktopMobileBridgeSection.tsx#CodevalancheDesktopMobileBridgeSection"
+  },
+  "tauri:notifications_publish": "signature",
+  "tauri:open_external": "signature",
+  "tauri:open_workspace_in_editor": "signature",
+  "tauri:pick_github_import_folder": "signature",
+  "tauri:pick_workspace_folder": "signature",
+  "tauri:power_get_status": "signature",
+  "tauri:power_open_windows_power_settings": "signature",
+  "tauri:power_publish_activity": "signature",
+  "tauri:pty_close": "signature",
+  "tauri:pty_interrupt": "signature",
+  "tauri:pty_list": "signature",
+  "tauri:pty_plan": "signature",
+  "tauri:pty_replay": "signature",
+  "tauri:pty_resize": "signature",
+  "tauri:pty_start": "signature",
+  "tauri:pty_write": "signature",
+  "tauri:remote_pcs_answer_approval": "signature",
+  "tauri:remote_pcs_answer_question": "signature",
+  "tauri:remote_pcs_check": "signature",
+  "tauri:remote_pcs_connect": "signature",
+  "tauri:remote_pcs_discard": "signature",
+  "tauri:remote_pcs_follow_run": "signature",
+  "tauri:remote_pcs_forget": "signature",
+  "tauri:remote_pcs_list": "signature",
+  "tauri:remote_pcs_pending_commands": "signature",
+  "tauri:remote_pcs_read_conversations": "signature",
+  "tauri:remote_pcs_rename": "signature",
+  "tauri:remote_pcs_resend": "signature",
+  "tauri:remote_pcs_send": "signature",
+  "tauri:remote_pcs_start_run": "signature",
+  "tauri:remote_pcs_stop": "signature",
+  "tauri:reveal_workspace": "signature",
+  "tauri:safe_reset_apply": "signature",
+  "tauri:safe_reset_preview": "signature",
+  "tauri:secrets_connection_activate": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostConnectionsSchemas.ts#parseCodevalancheDesktopConnectionActivateResult",
+    "caller": "lib/desktop/codevalancheDesktopSecretsClient.ts#activateCodevalancheDesktopConnectionFromGlobal"
+  },
+  "tauri:secrets_connection_create": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostConnectionsSchemas.ts#parseCodevalancheDesktopConnectionWriteResult",
+    "caller": "lib/desktop/codevalancheDesktopSecretsClient.ts#createCodevalancheDesktopConnectionFromGlobal"
+  },
+  "tauri:secrets_connection_delete": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostConnectionsSchemas.ts#parseCodevalancheDesktopConnectionDeleteResult",
+    "caller": "lib/desktop/codevalancheDesktopSecretsClient.ts#deleteCodevalancheDesktopConnectionFromGlobal"
+  },
+  "tauri:secrets_connection_discard": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostConnectionsSchemas.ts#parseCodevalancheDesktopConnectionWriteResult",
+    "caller": "lib/desktop/codevalancheDesktopSecretsClient.ts#discardCodevalancheDesktopConnectionFromGlobal"
+  },
+  "tauri:secrets_connection_prepare": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostConnectionsSchemas.ts#parseCodevalancheDesktopConnectionPrepareResult",
+    "caller": "lib/desktop/codevalancheDesktopSecretsClient.ts#prepareCodevalancheDesktopConnectionFromGlobal"
+  },
+  "tauri:secrets_connections_list": {
+    "reader": "lib/desktop/host-contract/codevalancheDesktopHostConnectionsSchemas.ts#parseCodevalancheDesktopConnectionListResult",
+    "caller": "lib/desktop/codevalancheDesktopSecretsClient.ts#listCodevalancheDesktopConnectionsFromGlobal"
+  },
+  "tauri:secrets_delete": {
+    "reader": "lib/desktop/codevalancheDesktopSecretsClient.ts#deleteCodevalancheDesktopSecretFromGlobal",
+    "caller": "lib/desktop/codevalancheDesktopSecretsClient.ts#deleteCodevalancheDesktopSecretFromGlobal"
+  },
+  "tauri:secrets_list": {
+    "reader": "lib/generated/contracts/inventory-display.ts#readInventory",
+    "caller": "lib/desktop/codevalancheDesktopSecretsClient.ts#listCodevalancheDesktopSecretRefsFromGlobal"
+  },
+  "tauri:secrets_set": {
+    "reader": "lib/desktop/codevalancheDesktopSecretsClient.ts#setCodevalancheDesktopSecretFromGlobal",
+    "caller": "lib/desktop/codevalancheDesktopSecretsClient.ts#setCodevalancheDesktopSecretFromGlobal"
+  },
+  "tauri:sidecar_get_state": "signature",
+  "tauri:sidecar_request_restart": "signature",
+  "tauri:updates_get_state": {
+    "reader": "lib/generated/contracts/desktop-host/update-display.ts#readUpdateNotice",
+    "caller": "lib/desktop/updates/codevalancheDesktopUpdateRollbackNotice.ts#readCodevalancheDesktopLastInstall"
+  },
+  "tauri:updates_install_and_restart": {
+    "reader": "lib/desktop/codevalancheDesktopStagedInstallClient.ts#installCodevalancheDesktopUpdateAndRestart",
+    "caller": "lib/desktop/codevalancheDesktopStagedInstallClient.ts#installCodevalancheDesktopUpdateAndRestart"
+  },
+  "tauri:updates_install_on_quit": {
+    "reader": "lib/desktop/codevalancheDesktopStagedInstallClient.ts#armCodevalancheDesktopUpdateInstallOnQuit",
+    "caller": "lib/desktop/codevalancheDesktopStagedInstallClient.ts#armCodevalancheDesktopUpdateInstallOnQuit"
+  },
+  "tauri:updates_observe_restart": {
+    "reader": "lib/desktop/codevalancheDesktopStagedInstallClient.ts#observeCodevalancheDesktopUpdateRestart",
+    "caller": "lib/desktop/codevalancheDesktopStagedInstallClient.ts#observeCodevalancheDesktopUpdateRestart"
+  },
+  "tauri:updates_open_staged_installer": {
+    "reader": "lib/desktop/codevalancheDesktopStagedInstallClient.ts#openCodevalancheDesktopStagedInstaller",
+    "caller": "lib/desktop/codevalancheDesktopStagedInstallClient.ts#openCodevalancheDesktopStagedInstaller"
+  },
+  "tauri:user_browser_agent": {
+    "reader": "lib/codevalanche/browser/codevalancheUserBrowserFloatingCover.ts#readCodevalancheUserBrowserScreenshotFrame",
+    "caller": "lib/codevalanche/browser/codevalancheUserBrowserFloatingCover.ts#buildCodevalancheUserBrowserTabCapture"
+  },
+  "tauri:user_browser_close_tab": "signature",
+  "tauri:user_browser_create_tab": "signature",
+  "tauri:user_browser_eval_script": "signature",
+  "tauri:user_browser_navigate_tab": "signature",
+  "tauri:user_browser_set_tab_bounds": "signature",
+  "tauri:user_browser_set_tab_cutouts": "signature",
+  "tauri:user_browser_set_tab_visibility": "signature",
+  "tauri:user_browser_traverse_history": "signature",
+  "tauri:voice_synthesis_list_voices": "signature",
+  "tauri:voice_synthesis_speak": "signature",
+  "tauri:window_close": "signature",
+  "tauri:window_close_gate": "signature",
+  "tauri:window_material_set": "signature",
+  "tauri:window_minimize": "signature",
+  "tauri:window_page_heartbeat": "signature",
+  "tauri:window_toggle_maximize": "signature"
+}

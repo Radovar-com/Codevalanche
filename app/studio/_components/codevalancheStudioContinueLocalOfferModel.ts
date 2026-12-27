@@ -28,10 +28,8 @@ import { isCodevalancheDesktopLocalAiProvider } from "../../../lib/desktop/codev
 import type { CodevalancheChatModelOption } from "./codevalancheStudioModelPickerCatalog.ts"
 import { isCodevalancheStudioModelHarnessExecutable } from "./codevalancheStudioModelPickerCatalog.ts"
 import { isCodevalancheDesktopRunnableLocalChatModel } from "./containers/studioChatModelRouting.ts"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+import { readContinueLocalGate } from "../../../lib/generated/contracts/workspace-routes/local-ai-views.ts"
 
-/** The desktop route that answers whether the offer may be shown. */
-const CODEVALANCHE_CONTINUE_LOCAL_GATE_PATH = codevalancheRoutePath("/api/codevalanche-desktop/local-ai/continue")
 
 export type CodevalancheContinueLocalFailure = Readonly<{
   workspaceId: string
@@ -56,11 +54,8 @@ function isCloudModelId(modelId: string): boolean {
 
 /** Cloud outages and explicit quota failures qualify; prose alone never proves quota. */
 export function isCodevalancheContinueLocalFailure(failure: Pick<CodevalancheContinueLocalFailure, "failedModelId" | "failedReason" | "message">): boolean {
-  const selection = classifyCodevalancheModelSelection(failure.failedModelId)
-  const quota = selection.kind === "qualified" && ["codex", "anthropic-cli"].includes(selection.driverId)
-    && isCodevalancheUsageLimitFailureCode(failure.failedReason)
   return isCloudModelId(failure.failedModelId)
-    && (quota || isCodevalancheCloudProviderOutage({ failedReason: failure.failedReason, message: failure.message }))
+    && (isCodevalancheUsageLimitFailureCode(failure.failedReason) || isCodevalancheCloudProviderOutage({ failedReason: failure.failedReason, message: failure.message }))
 }
 
 /**
@@ -132,12 +127,5 @@ export function subscribeCodevalancheContinueLocalFailure(listener: Listener): (
  * staying silent is always safe.
  */
 export async function readCodevalancheContinueLocalGate(fetchImpl: typeof fetch = codevalancheRouteFetch): Promise<boolean> {
-  try {
-    const response = await fetchImpl(CODEVALANCHE_CONTINUE_LOCAL_GATE_PATH, { method: "GET", cache: "no-store" })
-    if (!response.ok) return false
-    const payload = await response.json().catch(() => null) as { enabled?: unknown } | null
-    return payload?.enabled === true
-  } catch {
-    return false
-  }
+  return readContinueLocalGate(fetchImpl)
 }

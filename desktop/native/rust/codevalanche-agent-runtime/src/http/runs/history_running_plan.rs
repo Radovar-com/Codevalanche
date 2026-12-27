@@ -1,6 +1,9 @@
 //! `parseCodevalancheAgentPlanEnvelope` for the running list, and the plan's
 //! progress on a live row (split out of history_running.rs).
-use super::{bounded, iso, js_trim, projection_text, record, text};
+use super::{
+    bounded, iso, js_trim, projection_text, record, text, AGENT_PLAN_ACTIVITY_TARGET_UTF16,
+    AGENT_PLAN_ACTIVITY_TOOL_NAME_UTF16, AGENT_PLAN_MAX_STEPS, AGENT_PLAN_STEP_TITLE_UTF16,
+};
 use serde_json::{json, Map, Value};
 
 const PLAN_KINDS: [&str; 13] = [
@@ -39,7 +42,7 @@ pub(super) fn plan_envelope(wire: &Value) -> Option<Plan> {
     }
     bounded(&p["planId"], 200)?;
     let raw_steps = p["steps"].as_array()?;
-    if raw_steps.len() > 60 {
+    if raw_steps.len() > AGENT_PLAN_MAX_STEPS {
         return None;
     }
     let mut steps: Vec<(String, String, &'static str)> = vec![];
@@ -48,7 +51,7 @@ pub(super) fn plan_envelope(wire: &Value) -> Option<Plan> {
             return None;
         }
         let id = js_trim(bounded(&step["id"], 160)?).to_owned();
-        let title = js_trim(bounded(&step["title"], 200)?);
+        let title = js_trim(bounded(&step["title"], AGENT_PLAN_STEP_TITLE_UTF16)?);
         let state = match text(&step["state"]) {
             "pending" => "pending",
             "in_progress" => "in_progress",
@@ -81,7 +84,10 @@ pub(super) fn plan_envelope(wire: &Value) -> Option<Plan> {
         }
         let mut out = Map::new();
         out.insert("kind".into(), json!(kind));
-        for (key, max) in [("target", 200), ("toolName", 80)] {
+        for (key, max) in [
+            ("target", AGENT_PLAN_ACTIVITY_TARGET_UTF16),
+            ("toolName", AGENT_PLAN_ACTIVITY_TOOL_NAME_UTF16),
+        ] {
             match a.get(key) {
                 None => {}
                 Some(v) => {

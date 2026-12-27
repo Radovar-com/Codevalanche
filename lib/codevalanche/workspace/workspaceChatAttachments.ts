@@ -10,7 +10,6 @@ export {
   CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_DOCX_MAX_EXPANDED_XML_BYTES,
   CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_DOCX_MAX_TEXT_BYTES,
   CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_BYTES,
-  CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT,
   CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MIME_EXTENSIONS,
   CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MIME_TYPES,
   CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_PART_MAX_BASE64_CHARS,
@@ -23,7 +22,6 @@ export {
 } from "./workspaceChatAttachmentsCore.ts"
 export type {
   CodevalancheWorkspaceChatAttachment,
-  CodevalancheWorkspaceChatAttachmentErrorCode,
   CodevalancheWorkspaceChatAttachmentSummary,
   CodevalancheWorkspaceChatAttachmentUploadRequest,
 } from "./workspaceChatAttachmentsCore.ts"

@@ -1,18 +1,17 @@
-export type WorkspaceCommandRisk = "allow" | "approval_required" | "blocked"
+type WorkspaceCommandRisk = "allow" | "approval_required" | "blocked"
 
-export type WorkspaceCommandPolicyDecision = {
+type WorkspaceCommandPolicyDecision = {
   reason: string
   risk: WorkspaceCommandRisk
 }
 
 /**
- * Path containment is a server concern. Browser consumers use the conservative
- * lexical fallback; Node callers inject the real filesystem-aware resolver.
+ * Path containment here is lexical and conservative: any `..` in a delete
+ * target counts as outside. The engine decides against the real folder.
  */
-export type WorkspaceCommandRiskOptions = {
+type WorkspaceCommandRiskOptions = {
   cwd?: string | null
   workspaceRoot?: string | null
-  isTargetOutsideWorkspace?: (target: string, context: Pick<WorkspaceCommandRiskOptions, "cwd" | "workspaceRoot">) => boolean
 }
 
 export function findBlockedWorkspaceCommandReason(
@@ -559,9 +558,6 @@ function targetLeavesWorkspace(
   target: string,
   options: WorkspaceCommandRiskOptions,
 ) {
-  if (options.isTargetOutsideWorkspace) {
-    return options.isTargetOutsideWorkspace(target, options)
-  }
   const segments = target.split(/[\\/]+/).filter(Boolean)
   return segments.includes("..")
 }

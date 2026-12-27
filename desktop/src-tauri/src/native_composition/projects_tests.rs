@@ -82,18 +82,6 @@ impl ProjectLifecycleService for Fn3 {
         Ok(Box::new(Reservation))
     }
 }
-impl CheckpointRuntimeOwner for Fn3 {
-    fn checkpoint_runtime_sources(&self, _: &ProjectsContext, _: &Value) -> ProjectsResult<CheckpointRuntimeSources> {
-        self.record("checkpoint_runtime_sources");
-        let none = json!({"state":"not-collected","note":"No validated events were observed.","artifacts":[]});
-        Ok(CheckpointRuntimeSources {
-            tool_approval: none.clone(),
-            usage_budget: none.clone(),
-            runtime_generation: none.clone(),
-            mcp_operations: none,
-        })
-    }
-}
 impl RunPreparationOwner for Fn3 {
     fn prepare_projects(&self, _: &ProjectsContext, _: Option<&str>) -> ProjectsResult<()> {
         self.record("prepare_projects");
@@ -104,7 +92,6 @@ fn fn3_owners(fn3: &Arc<Fn3>) -> AgentRuntimeOwners {
     AgentRuntimeOwners {
         recovery: Some(fn3.clone()),
         lifecycle: Some(fn3.clone()),
-        checkpoint: Some(fn3.clone()),
         run_preparation: Some(fn3.clone()),
     }
 }
@@ -306,12 +293,11 @@ fn row_builds_only_with_every_live_owner() {
     assert!(compose(&env, &fixture.inputs()).is_some());
     // Each missing owner refuses the whole host: no partial host, Node answers.
     let mut missing = vec![];
-    for slot in 0..4 {
+    for slot in 0..3 {
         let mut inputs = fixture.inputs();
         match slot {
             0 => inputs.runtime.recovery = None,
             1 => inputs.runtime.lifecycle = None,
-            2 => inputs.runtime.checkpoint = None,
             _ => inputs.runtime.run_preparation = None,
         }
         missing.push(inputs);
@@ -436,16 +422,22 @@ fn one_positive_request_per_route_family_through_the_composed_host() {
     let panels = ok(&ingress, "GET", &format!("{base}/studio-panels"), Value::Null, 200);
     assert_eq!(panels["ok"], true, "{panels}");
 
-    // Snapshots: the checkpoint bundle takes FN-3's runtime sources.
-    ok(&ingress, "POST", &format!("{base}/snapshots"), json!({"action":"capture-checkpoint-bundle"}), 201);
-    assert!(fixture.fn3.called("checkpoint_runtime_sources"));
-
     // Local Git is FN-1's; the pull request read and the commit message are
     // FN-6's (the latter through FN-6's FN-2 generation port).
     ok(&ingress, "POST", &format!("{base}/git"), json!({"surface":"activity_git","action":"init"}), 200);
     ok(&ingress, "GET", &format!("{base}/git?view=changes"), Value::Null, 200);
-    let snapshots = ok(&ingress, "GET", &format!("{base}/snapshots"), Value::Null, 200);
-    let snapshot = snapshots["snapshotIndex"]["snapshots"][0]["id"].as_str().unwrap();
+    let conversations = codevalanche_conversations::Context::new(ProjectsContext {
+        storage_root: fixture.storage.clone(),
+        profile_dir: fixture.profile.clone(),
+        home_dir: fixture.home.clone(),
+        tenant_id: TENANT.into(),
+        owner_id: USER.into(),
+        now: "2026-10-29T10:00:00.000Z".into(),
+        authorization: Some(Arc::new(owners::LocalDevWorkspaceAuthorization)),
+    });
+    let manifest = conversations.projects.manifest(&id).unwrap();
+    let kept = codevalanche_projects::snapshots::read_index(&conversations.projects, &manifest).unwrap();
+    let snapshot = kept["snapshots"][0]["id"].as_str().unwrap();
     ok(&ingress, "GET", &format!("{base}/compare?snapshotId={snapshot}"), Value::Null, 200);
     let pull = ok(&ingress, "GET", &format!("{base}/git?view=pull-request"), Value::Null, 200);
     assert_eq!(pull["ok"], true, "{pull}");
@@ -459,15 +451,6 @@ fn one_positive_request_per_route_family_through_the_composed_host() {
     assert_eq!(push["result"]["code"], "invalid_remote_name", "{push}");
 
     // Notifications read FN-4's canonical summaries.
-    let conversations = codevalanche_conversations::Context::new(ProjectsContext {
-        storage_root: fixture.storage.clone(),
-        profile_dir: fixture.profile.clone(),
-        home_dir: fixture.home.clone(),
-        tenant_id: TENANT.into(),
-        owner_id: USER.into(),
-        now: "2026-10-29T10:00:00.000Z".into(),
-        authorization: Some(Arc::new(owners::LocalDevWorkspaceAuthorization)),
-    });
     let conversation = codevalanche_conversations::conversations::create(&conversations, &id, &json!({"title":"Say hello"})).unwrap();
     let cid = conversation["id"].as_str().unwrap();
     let manifest = conversations.projects.manifest(&id).unwrap();

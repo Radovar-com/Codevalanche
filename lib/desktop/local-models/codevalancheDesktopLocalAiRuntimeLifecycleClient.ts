@@ -1,3 +1,5 @@
+import { readRuntimePage, readRuntimeChange, readShutdownReceipt } from "../../generated/contracts/engine-views.ts"
+
 import {
   createCodevalancheOutboundFetch,
   type CodevalancheOutboundFetchInit,
@@ -236,8 +238,9 @@ export async function readCodevalancheDesktopLocalAiRuntimeState(
       signal: controller.signal,
     })
     if (!response.ok) return { ...CODEVALANCHE_DESKTOP_LOCAL_AI_RUNTIME_STOPPED, engineReachable: false }
-    const payload = await response.json().catch(() => null) as { runtime?: unknown } | null
-    return normalizeCodevalancheDesktopLocalAiRuntimeState(payload?.runtime, true)
+    const payload = readRuntimePage(await response.json().catch(() => null))
+    if (!payload) return { ...CODEVALANCHE_DESKTOP_LOCAL_AI_RUNTIME_STATUS_UNKNOWN, statusRead: "answered" }
+    return normalizeCodevalancheDesktopLocalAiRuntimeState(payload, true)
   } catch {
     if (timedOut) return CODEVALANCHE_DESKTOP_LOCAL_AI_RUNTIME_STATUS_UNKNOWN
     return { ...CODEVALANCHE_DESKTOP_LOCAL_AI_RUNTIME_STOPPED, engineReachable: false }
@@ -278,13 +281,22 @@ export async function sendCodevalancheDesktopLocalAiRuntimeAction(
       }),
       signal: controller.signal,
     })
-    const payload = await response.json().catch(() => null) as Record<string, unknown> | null
+    const raw: unknown = await response.json().catch(() => null)
+    if (input.action !== "shutdown") {
+      const result = readRuntimeChange(input.action, response.status, raw)
+      return {
+        ...result, status: response.status,
+        runtime: result.runtime
+          ? normalizeCodevalancheDesktopLocalAiRuntimeState(result.runtime, true)
+          : { ...CODEVALANCHE_DESKTOP_LOCAL_AI_RUNTIME_STATUS_UNKNOWN, statusRead: "answered" },
+      }
+    }
+    const receipt = readShutdownReceipt(response.status, raw)
     return {
-      ok: response.ok,
-      status: response.status,
-      code: typeof payload?.code === "string" ? payload.code : null,
-      message: typeof payload?.error === "string" ? payload.error : null,
-      runtime: normalizeCodevalancheDesktopLocalAiRuntimeState(payload?.runtime, true),
+      ...receipt, status: response.status,
+      runtime: receipt.ok
+        ? CODEVALANCHE_DESKTOP_LOCAL_AI_RUNTIME_STOPPED
+        : { ...CODEVALANCHE_DESKTOP_LOCAL_AI_RUNTIME_STATUS_UNKNOWN, statusRead: "answered" },
     }
   } catch (error) {
     // OUR clock ran out on a Start: the engine was reached and is still

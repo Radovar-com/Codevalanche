@@ -135,8 +135,8 @@ fn every_subscription_uses_the_channel_unsubscribe_and_delivery_the_fixture_pins
     );
     assert_eq!(
         actual["subscriptions"].as_object().map(|map| map.len()),
-        Some(9),
-        "all nine subscriptions must be exercised (eight DesktopHost ones and PC resources)"
+        Some(8),
+        "all eight subscriptions must be exercised (seven DesktopHost ones and PC resources)"
     );
 }
 
@@ -190,8 +190,8 @@ fn the_bridge_surface_is_the_methods_the_fixture_pins() {
     );
     assert_eq!(
         actual["methodNames"].as_array().map(|names| names.len()),
-        Some(109),
-        "the bridge no longer exposes 104 DesktopHost methods plus 5 Computer Use methods"
+        Some(108),
+        "the bridge no longer exposes 103 DesktopHost methods plus 5 Computer Use methods"
     );
     // Owner, 11 Oct 2026: no revert anywhere, neither for a CLI nor for the app.
     for retired in ["cliUpdates.revert", "updates.rollbackInfo", "updates.rollbackInstall"] {

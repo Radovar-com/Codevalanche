@@ -1,3 +1,5 @@
+import type { TabRequest } from "../../generated/contracts/desktop-host/tab-replies.ts"
+import { invokeTab } from "../../generated/contracts/desktop-host/tab-replies.ts"
 /**
  * Shared contracts for Codevalanche's in-app user browser (the
  * transplant, 2026-08-10 owner decision).
@@ -19,7 +21,6 @@
 
 import type {
   CodevalancheDesktopHostUserBrowserBounds,
-  CodevalancheDesktopHostUserBrowserCutout,
   CodevalancheDesktopHostUserBrowserEvent,
   CodevalancheDesktopHostUserBrowserLifecycleError,
   CodevalancheDesktopHostUserBrowserLifecycleResult,
@@ -102,7 +103,7 @@ export type CodevalancheDesktopUserBrowserBridge = {
   /** Opens the tab's window where renderer layers lie over it; an empty list makes it whole. Optional: older shells lack it. */
   setTabCutouts?: (
     tabId: string,
-    cutouts: readonly CodevalancheDesktopHostUserBrowserCutout[],
+    cutouts: TabRequest["set_tab_cutouts"]["cutouts"],
   ) => Promise<CodevalancheDesktopHostUserBrowserLifecycleResult>
   closeTab: (
     tabId: string,
@@ -442,12 +443,9 @@ export function commitCodevalancheUserBrowserTabNavigation(
 
 export type CodevalancheUserBrowserNativeEventAction =
   | { readonly type: "commitNavigation"; readonly tabId: string; readonly url: string }
-  | { readonly type: "historyChanged"; readonly tabId: string; readonly canGoBack: boolean; readonly canGoForward: boolean }
   | { readonly type: "openTab"; readonly sourceTabId: string; readonly url: string }
-  | { readonly type: "navigationDenied" | "popupDenied"; readonly tabId: string; readonly url: string }
-  | { readonly type: "downloadRefused"; readonly tabId: string; readonly url: string }
-  | { readonly type: "permissionDenied"; readonly tabId: string; readonly permissionKind: number }
-  | { readonly type: "titleChanged"; readonly tabId: string; readonly url: string; readonly title: string }
+  // What the shell announced, passed on as it came.
+  | Extract<CodevalancheDesktopHostUserBrowserEvent, { type: "historyChanged" | "navigationDenied" | "popupDenied" | "downloadRefused" | "permissionDenied" | "titleChanged" }>
 
 const nativeTabOperationQueues = new Map<string, Promise<void>>()
 
@@ -474,7 +472,8 @@ export async function traverseCodevalancheUserBrowserNativeHistory(
   if (typeof traverse !== "function") return { ok: false, error: "host_authority_unavailable" }
   let result: CodevalancheDesktopHostUserBrowserLifecycleResult = { ok: false, error: "user_browser_operation_failed" }
   await queueCodevalancheUserBrowserTabOperation(tabId, async () => {
-    try { result = await traverse.call(bridge, tabId, direction) } catch { /* The typed failure above remains. */ }
+    const receipt = await invokeTab(() => traverse.call(bridge, tabId, direction))
+    result = receipt.ok ? { ok: true } : { ok: false, error: receipt.error }
   })
   return result
 }
@@ -564,16 +563,10 @@ export function createCodevalancheUserBrowserNativeSurfaceSession(input: {
     ?? createCodevalancheUserBrowserVisibilityCoordinator()
   const visibilityParticipantId = `${input.workspaceId}\0${input.tabId}`
 
-  function run(operation: () => Promise<CodevalancheDesktopHostUserBrowserLifecycleResult>): Promise<boolean> {
-    return operation()
-      .then((result) => {
-        if (!result.ok && !disposed) input.onRefusal?.(result.error)
-        return result.ok
-      })
-      .catch(() => {
-        if (!disposed) input.onRefusal?.("user_browser_operation_failed")
-        return false
-      })
+  async function applyTab(operation: () => Promise<CodevalancheDesktopHostUserBrowserLifecycleResult>): Promise<boolean> {
+    const result = await invokeTab(operation)
+    if (!result.ok && !disposed) input.onRefusal?.(result.error)
+    return result.ok
   }
 
   function queue(operation: () => Promise<void>): Promise<void> {
@@ -594,7 +587,7 @@ export function createCodevalancheUserBrowserNativeSurfaceSession(input: {
       && boundsAreCurrent
       && navigationIsCurrent
     if (visible === appliedVisible) return true
-    if (!await run(() => input.bridge.setTabVisibility(input.tabId, visible))) return false
+    if (!await applyTab(() => input.bridge.setTabVisibility(input.tabId, visible))) return false
     appliedVisible = visible
     return true
   }
@@ -612,7 +605,7 @@ export function createCodevalancheUserBrowserNativeSurfaceSession(input: {
     const intentToApply = desiredNavigationIntent
     attemptedNavigationRevision = intentToApply.revision
     if (!initialUrlAlreadyLoaded || intentToApply.url !== input.initialUrl) {
-      if (!await run(() => input.bridge.navigateTab(input.tabId, intentToApply.url))) return false
+      if (!await applyTab(() => input.bridge.navigateTab(input.tabId, intentToApply.url))) return false
     }
     appliedNavigationRevision = intentToApply.revision
     return true
@@ -630,8 +623,8 @@ export function createCodevalancheUserBrowserNativeSurfaceSession(input: {
       // Owner, 12 Oct 2026: the conversation's tab kept live while it was not
       // on screen is taken over as it is, at this surface's place.
       if (input.keeper?.adopt(input.tabId, bounds)) {
-        const placed = await input.bridge.setTabBounds(input.tabId, bounds).catch(() => null)
-        if (placed?.ok) {
+        const placed = await invokeTab(() => input.bridge.setTabBounds(input.tabId, bounds))
+        if (placed.ok) {
           createQueued = false
           created = true
           appliedBounds = bounds
@@ -641,10 +634,10 @@ export function createCodevalancheUserBrowserNativeSurfaceSession(input: {
         }
         input.keeper.closed(input.tabId) // Gone meanwhile: created again below.
       }
-      const result = await (input.owner === undefined
+      const result = await invokeTab(() => input.owner === undefined
         ? input.bridge.createTab(input.workspaceId, input.tabId, input.initialUrl, bounds, false)
         : input.bridge.createTab(input.workspaceId, input.tabId, input.initialUrl, bounds, false, input.owner)
-      ).catch(() => ({ ok: false, error: "user_browser_operation_failed" } as const))
+      )
       createQueued = false
       if (!result.ok) {
         if (!disposed) input.onRefusal?.(result.error)
@@ -655,7 +648,7 @@ export function createCodevalancheUserBrowserNativeSurfaceSession(input: {
       appliedBounds = bounds
       if (desiredBounds && !sameCodevalancheUserBrowserBounds(bounds, desiredBounds)) {
         const currentBounds = desiredBounds
-        if (!await run(() => input.bridge.setTabBounds(input.tabId, currentBounds))) {
+        if (!await applyTab(() => input.bridge.setTabBounds(input.tabId, currentBounds))) {
           await applyVisibilityNow(false)
           return
         }
@@ -693,7 +686,7 @@ export function createCodevalancheUserBrowserNativeSurfaceSession(input: {
       if (!created || disposed || !desiredBounds) return
       const bounds = desiredBounds
       if (!appliedBounds || !sameCodevalancheUserBrowserBounds(appliedBounds, bounds)) {
-        if (!await run(() => input.bridge.setTabBounds(input.tabId, bounds))) {
+        if (!await applyTab(() => input.bridge.setTabBounds(input.tabId, bounds))) {
           await applyVisibilityNow(false)
           return
         }
@@ -773,7 +766,7 @@ export function createCodevalancheUserBrowserNativeSurfaceSession(input: {
           visibilityRegistration.remove()
           return
         }
-        if (!await run(() => input.bridge.closeTab(input.tabId))) return
+        if (!await applyTab(() => input.bridge.closeTab(input.tabId))) return
         input.keeper?.closed(input.tabId)
         appliedVisible = false
         created = false
@@ -815,11 +808,8 @@ export function closeCodevalancheUserBrowserTabOnDocumentUnload(input: {
   const onUnload = () => {
     if (fired) return
     fired = true
-    try {
-      void input.bridge.closeTab(input.tabId).catch(() => undefined)
-    } catch {
-      // The bridge is gone with the document; there is nothing left to close.
-    }
+    // Never throws: a bridge gone with the document leaves nothing to close.
+    void invokeTab(() => input.bridge.closeTab(input.tabId))
   }
   for (const type of CODEVALANCHE_USER_BROWSER_UNLOAD_EVENTS) input.target.addEventListener(type, onUnload)
   return () => {
@@ -837,19 +827,15 @@ export function resolveCodevalancheUserBrowserNativeEventAction(
     case "loadFinished":
     case "sameDocumentNavigation":
       return { type: "commitNavigation", tabId: event.tabId, url: event.url }
-    case "historyChanged":
-      return { type: "historyChanged", tabId: event.tabId, canGoBack: event.canGoBack, canGoForward: event.canGoForward }
     case "openUrlRequested":
       return { type: "openTab", sourceTabId: event.tabId, url: event.url }
+    case "historyChanged":
     case "navigationDenied":
     case "popupDenied":
-      return { type: event.type, tabId: event.tabId, url: event.url }
     case "downloadRefused":
-      return { type: event.type, tabId: event.tabId, url: event.url }
     case "permissionDenied":
-      return { type: event.type, tabId: event.tabId, permissionKind: event.permissionKind }
     case "titleChanged":
-      return { type: event.type, tabId: event.tabId, url: event.url, title: event.title }
+      return event
     // Inspector frames belong to the annotation transport, not to tab state.
     case "created":
     case "loadStarted":
@@ -859,30 +845,6 @@ export function resolveCodevalancheUserBrowserNativeEventAction(
     case "inspector":
       return null
   }
-}
-
-type CodevalancheLocalServerAddress = {
-  readonly host: string
-  readonly port: number
-  readonly url: string
-}
-
-/**
- * A real OS process listening on a local TCP port - the truth behind the
- * browser's new-tab home. Shape: a local server process
- * (MIT-licensed donor); Windows cannot cheaply resolve a process cwd, so
- * attribution fields stop at command line + executable name.
- */
-export type CodevalancheLocalServerProcess = {
-  readonly id: string
-  readonly pid: number
-  /** Present only when the listing can attribute this process to a specific project. */
-  readonly workspaceId?: string
-  readonly displayName: string
-  readonly command: string
-  readonly args: string
-  readonly ports: readonly number[]
-  readonly addresses: readonly CodevalancheLocalServerAddress[]
 }
 
 /**
@@ -897,13 +859,4 @@ export type CodevalancheWorkspaceLaunchServerRow = {
   readonly url: string
   readonly source: "launch.json"
   readonly running: boolean
-}
-
-export type CodevalancheLocalServersResponse = {
-  readonly ok: boolean
-  readonly generatedAt: string
-  readonly servers: readonly CodevalancheLocalServerProcess[]
-  /** Present when the request named a workspace; absent on older servers. */
-  readonly launchServers?: readonly CodevalancheWorkspaceLaunchServerRow[]
-  readonly error?: string
 }

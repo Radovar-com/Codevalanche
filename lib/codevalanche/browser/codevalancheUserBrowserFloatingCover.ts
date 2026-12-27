@@ -1,3 +1,5 @@
+import type { TabCapture } from "../../generated/contracts/tab-frame.ts"
+import { invokeTab } from "../../generated/contracts/desktop-host/tab-replies.ts"
 /**
  * A floating layer over a native Browser page (owner, 14 Oct 2026, EXE
  * 0.2.9416): "with the Browser pane open, the card of a subscription ring opens
@@ -35,6 +37,8 @@
  * (the page would blink to blank under every tooltip).
  */
 
+import type { CodevalancheDesktopUserBrowserBridge } from "./codevalancheUserBrowserContracts.ts"
+import { desktopCutoutLimits, readDesktopTabCutouts } from "../../generated/contracts/desktop-host/index.ts"
 import type { CodevalancheDesktopHostUserBrowserCutout } from "../../desktop/host-contract/codevalancheDesktopHostUserBrowserSchemas.ts"
 
 type Rectangle = {
@@ -70,8 +74,7 @@ export type CodevalancheUserBrowserFloatingLayers = {
 }
 
 /** The shell takes at most this many openings; more layers than this at once freeze the page instead. */
-const MAX_CUTOUTS = 16
-const MAX_CUTOUT_RADIUS = 64
+const { count: MAX_CUTOUTS, radius: MAX_CUTOUT_RADIUS } = desktopCutoutLimits
 
 type FloatingLayerElement = {
   getBoundingClientRect: () => Rectangle
@@ -193,12 +196,41 @@ export function observeCodevalancheUserBrowserFloatingLayers<Layer extends Float
   }
 }
 
+/** Bind one tab to the geometry queue. Snapshot before the queue compares layouts. */
+export function createCodevalancheTabCutoutSender(input: {
+  readonly tabId: string
+  readonly bridge: Pick<CodevalancheDesktopUserBrowserBridge, "setTabCutouts">
+  readonly onRefused: () => void
+}) {
+  const { tabId, bridge, onRefused } = input
+  let disposed = false
+  const queue = createCodevalancheUserBrowserCutoutSender({
+    send: cutouts => {
+      const apply = bridge.setTabCutouts
+      return invokeTab(apply && (() => apply.call(bridge, tabId, cutouts)))
+    },
+    onRefused,
+  })
+  return {
+    set(cutouts: readonly CodevalancheDesktopHostUserBrowserCutout[]) {
+      if (disposed) return
+      const request = readDesktopTabCutouts({ tabId, cutouts })
+      if (request) queue.set(request.cutouts)
+      else onRefused()
+    },
+    dispose() {
+      disposed = true
+      queue.dispose()
+    },
+  }
+}
+
 /**
  * Hands one page's openings to the shell, one call at a time and always the
  * newest: a layer that moves for ten frames never queues ten calls. A refusal
  * ends it (`onRefused`), and the page is frozen under its layers instead.
  */
-export function createCodevalancheUserBrowserCutoutSender(input: {
+function createCodevalancheUserBrowserCutoutSender(input: {
   readonly send: (cutouts: readonly CodevalancheDesktopHostUserBrowserCutout[]) => Promise<{ readonly ok: boolean }>
   readonly onRefused: () => void
 }): { set: (cutouts: readonly CodevalancheDesktopHostUserBrowserCutout[]) => void; dispose: () => void } {
@@ -420,10 +452,12 @@ export function createCodevalancheUserBrowserFloatingCover(input: {
  * else, a refusal included, is no picture.
  */
 export function readCodevalancheUserBrowserScreenshotFrame(answer: unknown): string | null {
-  if (!answer || typeof answer !== "object" || (answer as { ok?: unknown }).ok !== true) return null
-  const screenshot = (answer as { screenshot?: unknown }).screenshot
+  if (!answer || typeof answer !== "object") return null
+  const envelope = answer as Partial<Record<keyof TabCapture, unknown>>
+  if (envelope.ok !== true) return null
+  const screenshot = envelope.screenshot
   if (!screenshot || typeof screenshot !== "object") return null
-  const { mimeType, dataBase64 } = screenshot as { mimeType?: unknown; dataBase64?: unknown }
+  const { mimeType, dataBase64 } = screenshot as Partial<Record<keyof TabCapture["screenshot"], unknown>>
   // Every PNG starts with the same eight bytes, which are this in base64.
   if (mimeType !== "image/png" || typeof dataBase64 !== "string" || !dataBase64.startsWith("iVBORw0KGgo")) return null
   return `data:image/png;base64,${dataBase64}`

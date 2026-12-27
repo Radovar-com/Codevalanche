@@ -305,6 +305,33 @@ pub fn update(
     })
 }
 
+/// A newer reading of the agent's own model list. Only `probe` changes: the
+/// revision stays, because the configuration did not change and a kept agent
+/// process (held under that revision) must not be dropped for it. A row the
+/// person changed, removed or is setting up again meanwhile is left alone.
+pub fn observe(
+    profile_root: &Path,
+    connection_id: &str,
+    expected_revision: u64,
+    observed: &Value,
+) -> Result<(), Fail> {
+    mutate(profile_root, |document| {
+        let entries = document["entries"].as_array_mut().ok_or_else(invalid)?;
+        let entry = entries
+            .iter_mut()
+            .find(|entry| {
+                entry["connectionId"] == connection_id
+                    && entry["detached"] != Value::Bool(true)
+                    && entry["state"] == "initialized"
+                    && entry["revision"].as_u64() == Some(expected_revision)
+            })
+            .ok_or_else(|| code("acp_configuration_changed"))?;
+        entry["probe"] = observed.clone();
+        *entry = ordered(entry);
+        Ok(())
+    })
+}
+
 /// `store.remove`: a tombstone only; the launch, installation and probe of a
 /// removed connection are not kept on disk.
 pub fn remove(

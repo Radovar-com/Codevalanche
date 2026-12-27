@@ -1,3 +1,4 @@
+import { readProofDetection, readProofPreparation } from "../../../lib/codevalanche/workspace/previewDataReplies.ts"
 import { requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheWorkspaceVisualProofRequests } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 import { hasVisualProofChanges, isVisualProofLocalUrl, selectVisualProofUrl } from "../../../lib/codevalanche/workspace/workspaceVisualProofPolicy.ts"
@@ -36,7 +37,7 @@ export async function requestCompletedVisualProof(input: { workspaceId: string; 
     const read = visualProofReadRequest(input.workspaceId)
     const readInit = { method: read.method, cache: "no-store", signal } as const
     const detectedResponse = await requestCodevalancheRoute(read.path, readInit)
-    const detected = detectedResponse.ok ? await detectedResponse.json() : null
+    const detected = detectedResponse.ok ? readProofDetection(await detectedResponse.json()) : null
     if (!detected?.web || !current()) return
     const owner = binding.host.owner(input.conversationId)
     if (!owner) return
@@ -46,7 +47,7 @@ export async function requestCompletedVisualProof(input: { workspaceId: string; 
     const response = await requestCodevalancheRoute(prepare.path, {
       method: prepare.method, headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled: true }), signal,
     })
-    const prepared = response.ok ? await response.json() : null
+    const prepared = response.ok ? readProofPreparation(await response.json()) : null
     if (!current()) return
     const base = { key, workspaceId: input.workspaceId, conversationId: input.conversationId, runId: input.runId }
     if (prepared?.status !== "ready" || typeof prepared.url !== "string" || !isVisualProofLocalUrl(prepared.url)) {
@@ -60,7 +61,7 @@ export async function requestCompletedVisualProof(input: { workspaceId: string; 
     if (!current()) return
     // A restart invalidates even a capture at the same URL.
     const latestResponse = await requestCodevalancheRoute(read.path, readInit)
-    const latest = latestResponse.ok ? await latestResponse.json() : null
+    const latest = latestResponse.ok ? readProofDetection(await latestResponse.json()) : null
     const sameLaunch = prepared.launchId ? latest?.session?.status === "running" && latest.session.launchId === prepared.launchId : latest?.url === prepared.url
     if (!proof || !sameLaunch || !current()) {
       await saveVisualProof({ ...base, status: "unavailable" }); return

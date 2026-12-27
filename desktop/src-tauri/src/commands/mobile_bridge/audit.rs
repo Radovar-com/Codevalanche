@@ -1,5 +1,9 @@
 //! Validate the host's audit page as one chain, including partial reads.
-use super::{has_exact_keys, is_count, is_device_id, Value, JS_MAX_SAFE_INTEGER, MAX_AUDIT_ENTRIES};
+use super::results::{has_exact_keys, is_count, is_device_id, JS_MAX_SAFE_INTEGER};
+use codevalanche_phone_bridge::audit::{
+    BRIDGE_AUDIT_OUTCOMES, BRIDGE_AUDIT_READ_LIMIT, BRIDGE_AUDIT_SCHEMA, BRIDGE_AUDIT_TEXT_BYTES,
+};
+use serde_json::Value;
 
 fn is_lower_hex_64(value: &str) -> bool {
     value.len() == 64
@@ -25,7 +29,7 @@ fn validate_audit_entry(value: &Value) -> bool {
         ],
         &["runId", "decision", "operationId"],
     ) || entry.get("schema").and_then(Value::as_str)
-        != Some("codevalanche-mobile-bridge-audit-v1")
+        != Some(BRIDGE_AUDIT_SCHEMA)
         || !is_count(entry.get("at"))
         || !entry
             .get("deviceId")
@@ -34,26 +38,11 @@ fn validate_audit_entry(value: &Value) -> bool {
         || !entry
             .get("routeId")
             .and_then(Value::as_str)
-            .is_some_and(|route| route.len() <= 128)
+            .is_some_and(|route| route.len() <= BRIDGE_AUDIT_TEXT_BYTES)
         || !entry
             .get("outcome")
             .and_then(Value::as_str)
-            .is_some_and(|outcome| {
-                [
-                    "device_paired",
-                    "device_revoked",
-                    "scopes_changed",
-                    "write_relayed",
-                    "write_detached",
-                    "write_refused",
-                    "write_unknown",
-                    "replay_refused",
-                    "writes_gate_changed",
-                    // A PC the owner allowed on this PC (phase 2, 18 Dec 2026).
-                    "device_approved",
-                ]
-                .contains(&outcome)
-            })
+            .is_some_and(|outcome| BRIDGE_AUDIT_OUTCOMES.contains(&outcome))
         || !entry
             .get("sha256")
             .and_then(Value::as_str)
@@ -70,7 +59,7 @@ fn validate_audit_entry(value: &Value) -> bool {
         if entry.get(optional).is_some_and(|value| {
             !value
                 .as_str()
-                .is_some_and(|text| !text.is_empty() && text.len() <= 128 && !text.contains('\0'))
+                .is_some_and(|text| !text.is_empty() && text.len() <= BRIDGE_AUDIT_TEXT_BYTES && !text.contains('\0'))
         }) {
             return false;
         }
@@ -78,7 +67,7 @@ fn validate_audit_entry(value: &Value) -> bool {
     if entry.get("operationId").is_some_and(|value| {
         !value.as_str().is_some_and(|text| {
             !text.is_empty()
-                && text.len() <= 128
+                && text.len() <= BRIDGE_AUDIT_TEXT_BYTES
                 && text.bytes().all(|byte| {
                     byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b':' | b'-')
                 })
@@ -89,7 +78,7 @@ fn validate_audit_entry(value: &Value) -> bool {
     true
 }
 
-pub(super) fn validate_audit_result(object: &serde_json::Map<String, Value>) -> bool {
+pub fn validate_audit_result(object: &serde_json::Map<String, Value>) -> bool {
     let Some(ok) = object.get("ok").and_then(Value::as_bool) else {
         return false;
     };
@@ -116,7 +105,7 @@ pub(super) fn validate_audit_result(object: &serde_json::Map<String, Value>) -> 
         return false;
     };
     if total > JS_MAX_SAFE_INTEGER
-        || entries.len() > MAX_AUDIT_ENTRIES as usize
+        || entries.len() > BRIDGE_AUDIT_READ_LIMIT
         || total < entries.len() as u64
         || !entries.iter().all(validate_audit_entry)
     {

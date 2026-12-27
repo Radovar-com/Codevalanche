@@ -3,6 +3,7 @@
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { startTransition, useEffect, useRef, useState } from "react"
 import type { CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
+import { showStudioFeedbackToast } from "@/app/_components/studioFeedbackToast"
 import { dispatchCodevalancheStudioWorkspaceFilesChanged } from "@/app/studio/_components/codevalancheStudioWorkspaceFilesEvent"
 import { CodevalancheStudioServerRefusalError, formatCodevalancheStudioFailure, readCodevalancheStudioServerReason } from "../codevalancheStudioFailureMessage"
 import {
@@ -40,6 +41,10 @@ type ReviewInput = {
   setError: (message: CodevalancheStudioDisplayMessage | null) => void
 }
 
+function showPartialReviewNotice() {
+  showStudioFeedbackToast({ kind: "notice", message: studioT("studio.review.invalid.decisionsResponse") })
+}
+
 export function useAgentChatAiReviewLedger(input: ReviewInput, state: ReviewState) {
   const { aiReviewDecisionsRef, aiReviewConfirmedDecisionsRef, aiReviewDecisionGenerationRef,
     aiReviewCommentGenerationRef, aiReviewDecisionRequestVersionRef, setAiReviewDecisions, setAiReviewComments } = state
@@ -74,6 +79,7 @@ export function useAgentChatAiReviewLedger(input: ReviewInput, state: ReviewStat
         aiReviewDecisionsRef.current = next
         setAiReviewDecisions(next)
         setAiReviewComments(loaded.comments)
+        if (loaded.invalidRows?.length) showPartialReviewNotice()
       })
       .catch(() => {
         // Review annotations are optional UI state. A malformed or unavailable
@@ -209,7 +215,10 @@ export function createAgentChatAiReviewHandlers(ports: ReviewActionPorts) {
           if (
             workspaceRevisionWorkspaceIdRef.current === workspaceId &&
             aiReviewCommentGenerationRef.current === startedGeneration
-          ) setAiReviewComments(loaded.comments)
+          ) {
+            setAiReviewComments(loaded.comments)
+            if (loaded.invalidRows?.length) showPartialReviewNotice()
+          }
         })
       }
       void refresh().catch(() => { void refresh().catch(() => {}) })
@@ -254,7 +263,10 @@ export function createAgentChatAiReviewHandlers(ports: ReviewActionPorts) {
           if (
             workspaceRevisionWorkspaceIdRef.current === workspaceId &&
             aiReviewCommentGenerationRef.current === startedGeneration
-          ) setAiReviewComments(loaded.comments)
+          ) {
+            setAiReviewComments(loaded.comments)
+            if (loaded.invalidRows?.length) showPartialReviewNotice()
+          }
         })
       }
       void refresh().catch(() => { void refresh().catch(() => {}) })
@@ -288,6 +300,7 @@ export function createAgentChatAiReviewHandlers(ports: ReviewActionPorts) {
         aiReviewCommentGenerationRef.current === startedGeneration
       ) {
         setAiReviewComments(loaded.comments)
+        if (loaded.invalidRows?.length) showPartialReviewNotice()
       }
     } catch (error) {
       input.setError(formatCodevalancheStudioFailure("studio.controls.review.commentDeleteFailed", readCodevalancheStudioServerReason(error))) // Lot G — G1 (UI-14 part 2)

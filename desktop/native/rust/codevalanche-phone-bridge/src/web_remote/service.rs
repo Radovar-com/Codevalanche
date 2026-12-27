@@ -6,12 +6,13 @@
 //! The relay link itself (encrypted transport, replay counters, reconnect) is
 //! part d's; it is reached through [`RelayLink`].
 use super::active;
-use super::authority::{AccountVerifier, Authority, AuthorityHooks, OwnerGate, Snapshot};
+use super::authority::{AccountVerifier, Authority, AuthorityHooks, BrowserRow, OwnerGate, PendingRow, Snapshot};
 use super::codec::{b64, fail, BoxFuture, Clock, Fail, Result, Signal};
 use super::pairing_code::{self, PairingDevice};
 use super::phone_dispatch::WebDispatch;
 use super::protocol::{LaneSpec, Protocol, WebDescriptor};
 use super::route::PhonePolicy;
+use serde::Serialize;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
@@ -77,10 +78,21 @@ pub trait RelayLink: Send + Sync {
 }
 
 /// What the owner's screen gets from `openPairing`: the code only.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Invitation {
     pub code: String,
     pub expires_at: i64,
+}
+
+/// What the owner's screen gets from `state`, in Node's key order.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct OwnerState {
+    pub enabled: bool,
+    pub pending: Vec<PendingRow>,
+    pub matching: Vec<PendingRow>,
+    pub browsers: Vec<BrowserRow>,
+    pub relay: String,
 }
 
 pub struct ServiceConfig {
@@ -354,12 +366,12 @@ impl Service {
     pub fn state(&self) -> Value {
         let snapshot = self.snapshot();
         let relay = self.0.lock().runtime.as_ref().map(|r| r.status()).unwrap_or_else(|| "off".into());
-        json!({
-            "enabled": snapshot.enabled,
-            "pending": snapshot.pending,
-            "matching": snapshot.matching,
-            "browsers": snapshot.browsers,
-            "relay": relay,
+        json!(OwnerState {
+            enabled: snapshot.enabled,
+            pending: snapshot.pending,
+            matching: snapshot.matching,
+            browsers: snapshot.browsers,
+            relay,
         })
     }
 
@@ -487,7 +499,7 @@ impl OwnerService for BlockingService {
     fn open_pairing(&self) -> std::result::Result<Value, String> {
         let service = self.service.clone();
         match self.run(async move { service.open_pairing().await }) {
-            Some(Ok(invitation)) => Ok(json!({ "code": invitation.code, "expiresAt": invitation.expires_at })),
+            Some(Ok(invitation)) => Ok(json!(invitation)),
             Some(Err(error)) => Err(error.0),
             None => Err("web_remote_unavailable".into()),
         }

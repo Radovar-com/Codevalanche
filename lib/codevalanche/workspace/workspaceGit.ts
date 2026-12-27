@@ -9,7 +9,6 @@ import {
   type CodevalancheWorkspaceGitChange,
   type CodevalancheWorkspaceGitStatus,
   type CodevalancheWorkspaceGitDiffTotals,
-  type CodevalancheWorkspaceGitCommit,
   type CodevalancheWorkspaceGitRepositoryState,
 } from "./workspaceGitModel.ts"
 export {
@@ -25,7 +24,6 @@ export {
   type CodevalancheWorkspaceGitChange,
   type CodevalancheWorkspaceGitStatus,
   type CodevalancheWorkspaceGitDiffTotals,
-  type CodevalancheWorkspaceGitCommit,
   type CodevalancheWorkspaceGitRepositoryState,
 } from "./workspaceGitModel.ts"
 import {
@@ -229,35 +227,7 @@ export async function commitWorkspaceGitSnapshot(input: {
   }
 }
 
-export async function listWorkspaceGitCommits(input: {
-  workspaceRoot: string
-  limit?: number
-}): Promise<CodevalancheWorkspaceGitCommit[]> {
-  const limit = Math.max(1, Math.min(input.limit || 12, 30))
-
-  try {
-    const { stdout } = await execCodevalancheSterileGit(
-      ["log", "-n", String(limit), "--pretty=format:%H%x09%cI%x09%s"],
-      { cwd: input.workspaceRoot },
-    )
-
-    return stdout
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((line) => {
-        const [sha, createdAt, ...messageParts] = line.split("\t")
-        return {
-          sha,
-          createdAt,
-          message: messageParts.join("\t"),
-        }
-      })
-  } catch {
-    return []
-  }
-}
-
-export async function getWorkspaceGitHeadSha(workspaceRoot: string) {
+async function getWorkspaceGitHeadSha(workspaceRoot: string) {
   try {
     const { stdout } = await execCodevalancheSterileGit(
       ["rev-parse", "--verify", "HEAD"],
@@ -266,54 +236,6 @@ export async function getWorkspaceGitHeadSha(workspaceRoot: string) {
     return stdout.trim() || null
   } catch {
     return null
-  }
-}
-
-export async function getWorkspaceGitRootCommitSha(workspaceRoot: string) {
-  try {
-    const { stdout } = await execCodevalancheSterileGit(
-      ["rev-list", "--max-parents=0", "HEAD"],
-      { cwd: workspaceRoot },
-    )
-    return stdout.split(/\r?\n/).find(Boolean)?.trim() || null
-  } catch {
-    return null
-  }
-}
-
-export async function listWorkspaceGitChangedFiles(input: {
-  workspaceRoot: string
-  baseSha: string
-  headSha?: string | null
-}) {
-  try {
-    const range = input.headSha ? `${input.baseSha}..${input.headSha}` : input.baseSha
-    const { stdout } = await execCodevalancheSterileGit(
-      ["diff", "--name-only", "-z", "--end-of-options", range],
-      { cwd: input.workspaceRoot },
-    )
-    return stdout
-      .split("\0")
-      .filter(Boolean)
-  } catch {
-    return []
-  }
-}
-
-export async function buildWorkspaceGitDiffPatch(input: {
-  workspaceRoot: string
-  baseSha: string
-  headSha?: string | null
-}) {
-  try {
-    const range = input.headSha ? `${input.baseSha}..${input.headSha}` : input.baseSha
-    const { stdout } = await execCodevalancheSterileGit(
-      ["diff", "--find-renames", "--binary", "--end-of-options", range],
-      { cwd: input.workspaceRoot, maxBuffer: 16 * 1024 * 1024 },
-    )
-    return stdout
-  } catch {
-    return ""
   }
 }
 
@@ -1187,4 +1109,3 @@ export async function applyWorkspaceGitHunk(input: {
   }
   return readWorkspaceGitStatus({ workspaceRoot: input.workspaceRoot })
 }
-

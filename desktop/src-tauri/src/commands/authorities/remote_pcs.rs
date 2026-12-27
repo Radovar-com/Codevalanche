@@ -29,9 +29,15 @@ use codevalanche_remote_pc::{
     new_command_id, PcApprovalVerdict, CommandKind, PcConnectFailure, Need, PcPresence, PcView, PcReadFailure, PlacementCause, RemotePcs, RunEnd, RunFollow,
     NewPcRun, PlacementTarget as PlaceTarget, PcWriteFailure, WriteReply,
 };
+mod connect_view;
+mod receipts;
 use serde_json::{json, Map, Value};
 
-use crate::commands::remote_pcs::{MAX_CONVERSATIONS, MAX_MESSAGES};
+use crate::commands::remote_pcs::{
+    CANNOT_RUN_ERROR, COMMAND_ERRORS, RUN_UNKNOWN,
+    ANSWER_ID_MAX, APPROVAL_COMMAND_MAX, CARD_TITLE_MAX, DESCRIPTION_MAX, HEADER_MAX, LABEL_MAX, MAX_CONVERSATIONS, MAX_MESSAGES,
+    OPTIONS_MAX, PROMPT_MAX, QUESTIONS_MAX, UNWORDED,
+};
 
 /// The pace a PC is asked at while it answers (Connected lasts 15 s).
 const ANSWERING_PACE: Duration = Duration::from_secs(4);
@@ -125,7 +131,7 @@ fn reason_word(reason: PlacementCause) -> &'static str {
 }
 
 fn cannot_run(name: &str, why: &str) -> Value {
-    json!({ "ok": false, "error": "pc_cannot_run", "name": name, "why": why })
+    json!({ "ok": false, "error": CANNOT_RUN_ERROR, "name": name, "why": why })
 }
 
 /// The other PC's workspace for the same project (`repoKey`), as `(rootDir, id)`.
@@ -208,10 +214,10 @@ pub fn reduce_approval(payload: &Value) -> Option<Value> {
     let approval_id = payload.get("approvalId").and_then(Value::as_str).filter(|id| codevalanche_phone_bridge::policy::contracts::approval_id(id))?;
     let native = payload.get("nativeRequest");
     let mut approval = json!({ "approvalId": approval_id, "allowAlways": native.and_then(|native| native.get("allowAlways")).is_some_and(Value::is_object) });
-    if let Some(title) = native.and_then(|native| native.get("title")).and_then(Value::as_str).map(|title| cut(title, 500)).filter(|title| !title.is_empty()) {
+    if let Some(title) = native.and_then(|native| native.get("title")).and_then(Value::as_str).map(|title| cut(title, CARD_TITLE_MAX)).filter(|title| !title.is_empty()) {
         approval["title"] = Value::String(title);
     }
-    if let Some(command) = native.and_then(|native| native.get("commandPreview")).and_then(Value::as_str).map(|command| cut(command, crate::commands::remote_pcs::APPROVAL_COMMAND_MAX)).filter(|command| !command.is_empty()) {
+    if let Some(command) = native.and_then(|native| native.get("commandPreview")).and_then(Value::as_str).map(|command| cut(command, APPROVAL_COMMAND_MAX)).filter(|command| !command.is_empty()) {
         approval["command"] = Value::String(command);
     }
     Some(approval)
@@ -226,8 +232,8 @@ pub fn reduce_question(payload: &Value) -> Option<Value> {
         .and_then(Value::as_array)?
         .iter()
         .filter_map(|item| {
-            let id = text(item.get("id"), 160).filter(|id| !id.is_empty())?;
-            let prompt = text(item.get("prompt"), 4_000)?;
+            let id = text(item.get("id"), ANSWER_ID_MAX).filter(|id| !id.is_empty())?;
+            let prompt = text(item.get("prompt"), PROMPT_MAX)?;
             let options: Vec<Value> = item
                 .get("options")
                 .and_then(Value::as_array)
@@ -235,13 +241,13 @@ pub fn reduce_question(payload: &Value) -> Option<Value> {
                     options
                         .iter()
                         .filter_map(|option| {
-                            let mut row = json!({ "id": text(option.get("id"), 160).filter(|id| !id.is_empty())?, "label": text(option.get("label"), 500)? });
-                            if let Some(description) = text(option.get("description"), 2_000).filter(|text| !text.is_empty()) {
+                            let mut row = json!({ "id": text(option.get("id"), ANSWER_ID_MAX).filter(|id| !id.is_empty())?, "label": text(option.get("label"), LABEL_MAX)? });
+                            if let Some(description) = text(option.get("description"), DESCRIPTION_MAX).filter(|text| !text.is_empty()) {
                                 row["description"] = Value::String(description);
                             }
                             Some(row)
                         })
-                        .take(50)
+                        .take(OPTIONS_MAX)
                         .collect()
                 })
                 .unwrap_or_default();
@@ -252,16 +258,16 @@ pub fn reduce_question(payload: &Value) -> Option<Value> {
                 "allowOther": item.get("allowOther").and_then(Value::as_bool).unwrap_or(false),
                 "options": options,
             });
-            if let Some(header) = text(item.get("header"), 200).filter(|text| !text.is_empty()) {
+            if let Some(header) = text(item.get("header"), HEADER_MAX).filter(|text| !text.is_empty()) {
                 question["header"] = Value::String(header);
             }
             // Asked without words: the card here words it in this person's language.
-            if item.get("promptCode").and_then(Value::as_str) == Some("unworded") {
-                question["promptCode"] = json!("unworded");
+            if item.get("promptCode").and_then(Value::as_str) == Some(UNWORDED) {
+                question["promptCode"] = json!(UNWORDED);
             }
             Some(question)
         })
-        .take(20)
+        .take(QUESTIONS_MAX)
         .collect();
     (!questions.is_empty()).then(|| json!({ "requestId": request_id, "questions": questions }))
 }
@@ -269,18 +275,18 @@ pub fn reduce_question(payload: &Value) -> Option<Value> {
 /// What `followRun` answers for a followed run.
 pub fn follow_view(follow: &RunFollow) -> Value {
     let ended = follow.ended.map(|end| match end {
-        RunEnd::Finished => "finished",
-        RunEnd::Failed => "failed",
-        RunEnd::Cancelled => "cancelled",
+        RunEnd::Finished => receipts::PcEnd::Finished,
+        RunEnd::Failed => receipts::PcEnd::Failed,
+        RunEnd::Cancelled => receipts::PcEnd::Cancelled,
     });
-    let answer: String = follow.answer.chars().take(crate::commands::remote_pcs::ANSWER_MAX_CHARS).collect();
-    json!({
-        "ok": true,
-        "runId": follow.run_id,
-        "answer": answer,
-        "approval": follow.approval.as_ref().and_then(reduce_approval),
-        "question": follow.question.as_ref().and_then(reduce_question),
-        "ended": ended,
+    let answer = follow.answer.chars().take(crate::commands::remote_pcs::ANSWER_MAX_CHARS).collect();
+    json!(receipts::PcFollow {
+        ok: true,
+        run_id: follow.run_id.clone(),
+        answer,
+        approval: follow.approval.as_ref().and_then(reduce_approval),
+        question: follow.question.as_ref().and_then(reduce_question),
+        ended,
     })
 }
 
@@ -288,14 +294,19 @@ pub fn follow_view(follow: &RunFollow) -> Value {
 fn write_result(command_id: &str, result: Option<Result<WriteReply, PcWriteFailure>>) -> Value {
     match result {
         Some(Ok(reply)) if reply.ok() => {
-            let mut answer = json!({ "ok": true, "commandId": command_id, "replayed": reply.replayed });
-            if let Some(run) = reply.run_id().filter(|run| codevalanche_phone_bridge::policy::contracts::run_id(run)) {
-                answer["runId"] = Value::String(run.to_owned());
-            }
-            answer
+            let run_id = reply.run_id()
+                .filter(|run| codevalanche_phone_bridge::policy::contracts::run_id(run))
+                .map(|run| run.to_owned());
+            json!(receipts::PcSent {
+                ok: true, command_id: command_id.to_owned(), replayed: reply.replayed, run_id,
+            })
         }
-        Some(Ok(_)) => json!({ "ok": false, "error": "pc_command_refused", "commandId": command_id }),
-        Some(Err(PcWriteFailure::Unsent)) => json!({ "ok": false, "error": "pc_command_unsent", "commandId": command_id }),
+        Some(Ok(_)) => json!(receipts::PcUnsent {
+            ok: false, error: receipts::PcWriteFault::PcCommandRefused, command_id: command_id.to_owned(),
+        }),
+        Some(Err(PcWriteFailure::Unsent)) => json!(receipts::PcUnsent {
+            ok: false, error: receipts::PcWriteFault::PcCommandUnsent, command_id: command_id.to_owned(),
+        }),
         Some(Err(PcWriteFailure::UnknownPc)) => refusal("pc_unknown"),
         Some(Err(PcWriteFailure::NotConnected)) => refusal("pc_not_connected"),
         Some(Err(PcWriteFailure::Invalid)) => refusal("pc_command_invalid"),
@@ -345,43 +356,35 @@ pub fn load_summary(snapshot: &Value, received_at: u64) -> Option<Value> {
 
 /// One row as the renderer may see it.
 pub fn row(view: &PcView, load: Option<Value>) -> Value {
-    let mut row = Map::new();
-    row.insert("id".into(), Value::String(view.id.clone()));
-    row.insert("name".into(), Value::String(cut(&view.name, NAME_MAX_CHARS)));
-    let (state, with_load) = match &view.state {
-        PcPresence::WaitingForApproval { match_number } => {
-            if match_number.len() == 4 && match_number.bytes().all(|byte| byte.is_ascii_digit()) {
-                row.insert("matchNumber".into(), Value::String(match_number.clone()));
-            }
-            ("waitingForApproval", false)
-        }
-        PcPresence::Connected { route } => {
-            let route = match route {
+    json!(display_row(view, load))
+}
+
+fn display_row(view: &PcView, load: Option<Value>) -> receipts::PairedPcDisplay {
+    use receipts::PairedPcReach;
+    let state = match &view.state {
+        PcPresence::WaitingForApproval { match_number } => PairedPcReach::WaitingForApproval {
+            match_number: (match_number.len() == 4 && match_number.bytes().all(|byte| byte.is_ascii_digit()))
+                .then(|| match_number.clone()),
+        },
+        PcPresence::Connected { route } => PairedPcReach::Connected {
+            route: match route {
                 codevalanche_remote_pc::PcRoute::Home => "home",
                 codevalanche_remote_pc::PcRoute::Internet => "internet",
-            };
-            row.insert("route".into(), Value::String(route.into()));
-            ("connected", true)
-        }
-        PcPresence::Reconnecting { lost_at } => {
-            row.insert("lostAt".into(), json!(lost_at));
-            ("reconnecting", true)
-        }
-        PcPresence::Offline { last_seen_at } => {
-            row.insert("lastSeenAt".into(), json!(last_seen_at));
-            ("offline", true)
-        }
-        PcPresence::Revoked => ("removed", false),
-        PcPresence::NotApproved => ("notApproved", false),
-        PcPresence::UpdateHost => ("updateHost", false),
-        PcPresence::ClockSkew => ("clockSkew", false),
-        PcPresence::TurnedOffOnHost => ("turnedOffOnHost", false),
+            },
+        },
+        PcPresence::Reconnecting { lost_at } => PairedPcReach::Reconnecting { lost_at: *lost_at },
+        PcPresence::Offline { last_seen_at } => PairedPcReach::Offline { last_seen_at: *last_seen_at },
+        PcPresence::Revoked => PairedPcReach::Removed,
+        PcPresence::NotApproved => PairedPcReach::NotApproved,
+        PcPresence::UpdateHost => PairedPcReach::UpdateHost,
+        PcPresence::ClockSkew => PairedPcReach::ClockSkew,
+        PcPresence::TurnedOffOnHost => PairedPcReach::TurnedOffOnHost,
     };
-    row.insert("state".into(), Value::String(state.into()));
-    if let Some(load) = load.filter(|_| with_load) {
-        row.insert("load".into(), load);
+    let show_load = matches!(&state, PairedPcReach::Connected { .. } | PairedPcReach::Reconnecting { .. } | PairedPcReach::Offline { .. });
+    receipts::PairedPcDisplay {
+        id: view.id.clone(), name: cut(&view.name, NAME_MAX_CHARS),
+        state, load: load.filter(|_| show_load),
     }
-    Value::Object(row)
 }
 
 pub fn connect_error(error: PcConnectFailure) -> &'static str {
@@ -410,7 +413,7 @@ fn read_error(error: PcReadFailure) -> &'static str {
 
 fn store_result(result: Result<(), PcStoreFailure>) -> Value {
     match result {
-        Ok(()) => json!({ "ok": true }),
+        Ok(()) => json!(receipts::PcChanged { ok: true }),
         Err(_) => refusal("pc_store_failed"),
     }
 }
@@ -418,7 +421,7 @@ fn store_result(result: Result<(), PcStoreFailure>) -> Value {
 /// The other PC's `/companion/options`, reduced to what a read-only view
 /// shows: workspace names, conversation titles, user and assistant text.
 /// Folders, models, permission modes and everything else stay behind.
-pub fn reduce_conversations(options: &Value) -> (Vec<Value>, Vec<Value>) {
+fn conversation_rows(options: &Value) -> (Vec<receipts::PcWorkspace>, Vec<receipts::PcConversation>) {
     let text = |value: Option<&Value>| value.and_then(Value::as_str).map(str::to_owned);
     let workspaces = options
         .get("workspaces")
@@ -432,7 +435,7 @@ pub fn reduce_conversations(options: &Value) -> (Vec<Value>, Vec<Value>) {
                     let folder = text(workspace.get("rootDir")).and_then(|root| {
                         root.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().map(str::to_owned)
                     });
-                    Some(json!({ "id": cut(&id, 256), "name": cut(&named.or(folder).unwrap_or_default(), 256) }))
+                    Some(receipts::PcWorkspace { id: cut(&id, 256), name: cut(&named.or(folder).unwrap_or_default(), 256) })
                 })
                 .take(MAX_CONVERSATIONS)
                 .collect::<Vec<_>>()
@@ -454,26 +457,33 @@ pub fn reduce_conversations(options: &Value) -> (Vec<Value>, Vec<Value>) {
                             messages
                                 .iter()
                                 .filter_map(|message| {
-                                    let role = message.get("role").and_then(Value::as_str).filter(|role| matches!(*role, "user" | "assistant"))?;
+                                    let role = match message.get("role")?.as_str()? {
+                                        "user" => receipts::PcRole::User,
+                                        "assistant" => receipts::PcRole::Assistant,
+                                        _ => return None,
+                                    };
                                     let id = text(message.get("id")).filter(|id| id.chars().count() <= 256)?;
                                     let body = text(message.get("body"))?;
-                                    Some(json!({ "id": id, "role": role, "body": body }))
+                                    Some(receipts::PcMessage { id, role, body })
                                 })
                                 .take(MAX_MESSAGES)
                                 .collect::<Vec<_>>()
                         })
                         .unwrap_or_default();
-                    let mut row = json!({ "id": id, "workspaceId": workspace_id, "title": title, "messages": messages });
-                    if let Some(updated_at) = text(conversation.get("updatedAt")).filter(|at| at.chars().count() <= 64) {
-                        row["updatedAt"] = Value::String(updated_at);
-                    }
-                    Some(row)
+                    let updated_at = text(conversation.get("updatedAt")).filter(|at| at.chars().count() <= 64);
+                    Some(receipts::PcConversation { id, workspace_id, title, messages, updated_at })
                 })
                 .take(MAX_CONVERSATIONS)
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
     (workspaces, conversations)
+}
+
+#[cfg(test)]
+fn reduce_conversations(options: &Value) -> (Vec<Value>, Vec<Value>) {
+    let (workspaces, conversations) = conversation_rows(options);
+    (workspaces.iter().map(|row| json!(row)).collect(), conversations.iter().map(|row| json!(row)).collect())
 }
 
 impl RemotePcsAuthority {
@@ -587,14 +597,14 @@ impl RemotePcsAuthority {
             }
         }
         let Ok(views) = pcs.try_list() else { return refusal("host_authority_unavailable") };
-        let rows: Vec<Value> = views.iter().map(|view| row(view, self.load_of(&pcs, &view.id))).collect();
-        json!({ "ok": true, "enabled": true, "pcs": rows })
+        let rows = views.iter().map(|view| display_row(view, self.load_of(&pcs, &view.id))).collect();
+        json!(receipts::PcList { ok: true, enabled: true, pcs: rows })
     }
 
     pub fn invoke(&self, path: &str, request: &Value) -> Value {
         let enabled = (self.enabled)();
         if !enabled {
-            return if path == "remotePcs.list" { json!({ "ok": true, "enabled": false, "pcs": [] }) } else { refusal("feature_disabled") };
+            return if path == "remotePcs.list" { json!(receipts::PcList { ok: true, enabled: false, pcs: Vec::new() }) } else { refusal("feature_disabled") };
         }
         let pc_id = request.get("pcId").and_then(Value::as_str).unwrap_or_default().to_owned();
         match path {
@@ -605,7 +615,7 @@ impl RemotePcsAuthority {
                 match self.block_on(async move { pcs.connect_with_key(&key).await }) {
                     Some(Ok(view)) => {
                         self.paced(&view.id, true, Instant::now());
-                        json!({ "ok": true, "pc": row(&view, None) })
+                        json!(connect_view::PcConnected { ok: true, pc: display_row(&view, None) })
                     }
                     Some(Err(error)) => refusal(connect_error(error)),
                     None => refusal("pc_store_failed"),
@@ -620,7 +630,9 @@ impl RemotePcsAuthority {
                     self.paced(&view.id, answering, Instant::now());
                 }
                 let pcs = self.pcs();
-                json!({ "ok": true, "pc": view.map(|view| row(&view, self.load_of(&pcs, &pc_id))) })
+                json!(receipts::PcChecked {
+                    ok: true, pc: view.map(|view| display_row(&view, self.load_of(&pcs, &pc_id))),
+                })
             }
             "remotePcs.rename" => {
                 let name = request.get("name").and_then(Value::as_str).unwrap_or_default();
@@ -639,7 +651,7 @@ impl RemotePcsAuthority {
                 let pcs = self.pcs();
                 let id = pc_id.clone();
                 match self.block_on(async move { pcs.forget_remote(&id).await }) {
-                    Some(Ok(confirmed)) => json!({ "ok": true, "confirmed": confirmed }),
+                    Some(Ok(confirmed)) => json!(receipts::PcForgotten { ok: true, confirmed }),
                     _ => refusal("pc_store_failed"),
                 }
             }
@@ -650,8 +662,8 @@ impl RemotePcsAuthority {
                     Some(Ok(catalog)) => {
                         self.paced(&pc_id, true, Instant::now());
                         lock(&self.targets).insert(pc_id.clone(), targets_of(&catalog.conversations));
-                        let (workspaces, conversations) = reduce_conversations(&catalog.conversations);
-                        json!({ "ok": true, "workspaces": workspaces, "conversations": conversations, "readAt": catalog.read_at })
+                        let (workspaces, conversations) = conversation_rows(&catalog.conversations);
+                        json!(receipts::PcConversations { ok: true, workspaces, conversations, read_at: catalog.read_at })
                     }
                     Some(Err(error)) => refusal(read_error(error)),
                     None => refusal("pc_read_failed"),
@@ -683,14 +695,17 @@ impl RemotePcsAuthority {
             "remotePcs.followRun" => self.follow(&pc_id, &text_of(request, "runId")),
             "remotePcs.startRun" => self.start_elsewhere(request),
             "remotePcs.pendingCommands" => {
-                let commands: Vec<Value> = self
+                let commands = self
                     .pcs()
                     .pending_commands(&pc_id)
                     .into_iter()
-                    .take(100)
-                    .map(|command| json!({ "commandId": command.command_id, "kind": kind_word(command.kind) }))
+                    .take(crate::commands::remote_pcs::MAX_PENDING_ROWS)
+                    .map(|command| receipts::PcWaitingCommand {
+                        command_id: command.command_id,
+                        kind: kind_word(command.kind),
+                    })
                     .collect();
-                json!({ "ok": true, "commands": commands })
+                json!(receipts::PcPending { ok: true, commands })
             }
             "remotePcs.resend" => {
                 let command_id = text_of(request, "commandId");
@@ -710,7 +725,7 @@ impl RemotePcsAuthority {
                 if pcs.pending_commands(&pc_id).iter().any(|command| command.command_id == command_id) {
                     pcs.drop_pending(&command_id);
                 }
-                json!({ "ok": true })
+                json!(receipts::PcChanged { ok: true })
             }
             _ => refusal("remote_pcs_request_invalid"),
         }
@@ -770,7 +785,7 @@ impl RemotePcsAuthority {
                 Ok(load) => load,
                 Err(LoadUnreadable) => {
                     let another = pcs.list().iter().any(|view| matches!(view.state, PcPresence::Connected { .. }));
-                    return json!({ "ok": true, "ranOn": "thisPc", "reason": kept_here_reason(another) });
+                    return json!(receipts::PcLocalStart { ok: true, ran_on: receipts::LocalPlace::Here, reason: kept_here_reason(another) });
                 }
             };
             let (placer, own_name) = (pcs.clone(), (self.own_name)());
@@ -778,7 +793,7 @@ impl RemotePcsAuthority {
                 return refusal("pc_store_failed");
             };
             match choice.target {
-                PlaceTarget::ThisPc => return json!({ "ok": true, "ranOn": "thisPc", "reason": reason_word(choice.reason) }),
+                PlaceTarget::ThisPc => return json!(receipts::PcLocalStart { ok: true, ran_on: receipts::LocalPlace::Here, reason: reason_word(choice.reason) }),
                 PlaceTarget::OtherPc { id, name, workspace_root, workspace_id } => (id, name, workspace_root, workspace_id, reason_word(choice.reason)),
             }
         } else {
@@ -815,7 +830,7 @@ impl RemotePcsAuthority {
         let result = write_result(&command_id, self.block_on(async move { starter.start_run(&pc, &run, &id).await }));
         match result.get("error").and_then(Value::as_str) {
             // A first run is not resent: whether it started shows in that PC's conversations.
-            Some(error @ ("pc_command_unsent" | "pc_command_refused")) => {
+            Some(error) if COMMAND_ERRORS.contains(&error) => {
                 pcs.drop_pending(&command_id);
                 return json!({ "ok": false, "error": error, "name": name });
             }
@@ -826,15 +841,24 @@ impl RemotePcsAuthority {
             return refusal("pc_command_refused");
         };
         lock(&self.follows).insert(follow_key(&pc_id, &run_id), RunFollow::new(&run_id));
-        let mut answer = json!({ "ok": true, "ranOn": "otherPc", "reason": reason, "pcId": pc_id, "name": name, "commandId": command_id, "runId": run_id });
+        let mut conversation_id = None;
         let (reader, id) = (pcs.clone(), pc_id.clone());
         if let Some(Ok(catalog)) = self.block_on(async move { reader.read_catalog(&id).await }) {
             lock(&self.targets).insert(pc_id.clone(), targets_of(&catalog.conversations));
             if let Some(conversation) = started_conversation(&catalog.conversations, &catalog.runs, &run_id, workspace_id.as_deref(), &prompt) {
-                answer["conversationId"] = Value::String(cut(&conversation, 256));
+                conversation_id = Some(cut(&conversation, 256));
             }
         }
-        answer
+        json!(receipts::PcRemoteStart {
+            ok: true,
+            ran_on: receipts::RemotePlace::There,
+            reason,
+            pc_id,
+            name,
+            command_id,
+            run_id,
+            conversation_id,
+        })
     }
 
     fn start_following(&self, pc_id: &str, result: &Value) {
@@ -854,7 +878,7 @@ impl RemotePcsAuthority {
                 .then(|| approval.get("scope").and_then(Value::as_str).map(str::to_owned))
                 .flatten()
         });
-        let Some(scope) = scope else { return refusal("pc_run_unknown") };
+        let Some(scope) = scope else { return refusal(RUN_UNKNOWN) };
         let decision = match request.get("decision").and_then(Value::as_str) {
             Some("allowAlways") => PcApprovalVerdict::AllowAlways,
             Some("deny") => PcApprovalVerdict::Deny,

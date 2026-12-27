@@ -1,3 +1,5 @@
+import { isAccountState } from "../../../../lib/generated/contracts/account-state-view.ts"
+
 /**
  * "The stored account could not be re-established", as a pure question about a
  * frame.
@@ -29,7 +31,6 @@ export type CodevalancheStudioAccountRestoreFailure = {
 export function readCodevalancheStudioAccountRestoreFailure(
   frame: CodevalancheStudioAccountAuthFrame | null | undefined,
 ): CodevalancheStudioAccountRestoreFailure | null {
-  if (!frame || typeof frame !== "object") return null
-  if (frame.phase !== "error" || frame.mode !== "restore") return null
+  if (!isAccountState(frame) || frame.phase !== "error" || frame.mode !== "restore") return null
   return { errorCode: typeof frame.errorCode === "string" && frame.errorCode ? frame.errorCode : null }
 }

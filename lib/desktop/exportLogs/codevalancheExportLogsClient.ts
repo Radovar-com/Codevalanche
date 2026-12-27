@@ -1,8 +1,12 @@
+import { diagnosticSaveCodes, diagnosticSaveLimits, readDiagnosticSaveResult,
+  type DesktopHostArgs } from "../../generated/contracts/desktop-host/index.ts"
+import { acceptsDiagnosticDownload, readDiagnosticDiscard, readDiagnosticPreparation, readDiagnosticRefusal, type PreparedDiagnostic } from "../../generated/contracts/workspace-routes/diagnostic-preview.ts"
 import { codevalancheRoutePath } from "../../generated/contracts/workspace-routes/index.ts"
 
 const ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/diagnostic-pack")
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
-type Save = (zip: string, title: string) => Promise<{ ok?: boolean; cancelled?: boolean; error?: unknown }>
+type SaveArgs = DesktopHostArgs<"diagnostic_export_save">
+type Save = (zip: SaveArgs["zip"], title: SaveArgs["title"]) => Promise<unknown>
 type ExportGlobal = { codevalancheDesktop?: { windowControls?: { saveDiagnosticPack?: Save } } }
 const nativeSave = (): Save | undefined => (globalThis as ExportGlobal).codevalancheDesktop?.windowControls?.saveDiagnosticPack
 export const canSaveDiagnosticExport = (): boolean => typeof nativeSave() === "function"
@@ -14,22 +18,26 @@ const localFetch: Fetch = (_url, init) => globalThis.fetch(ENDPOINT, { ...init, 
 /** The route's or the save dialog's code (`diagnostic_export_failed`, `diagnostic_save_failed`), never its words. */
 const codeOf = (value: unknown): string | null => typeof value === "string" && /^[a-z][a-z0-9_]{2,80}$/u.test(value) ? value : null
 
-async function prepare(deps: { fetch?: Fetch; signal?: AbortSignal }): Promise<{ token: string; preview: { files: readonly { path: string }[] } } | { code: string | null }> {
+async function prepare(deps: { fetch?: Fetch; signal?: AbortSignal }): Promise<PreparedDiagnostic | { code: string | null }> {
   try {
     const response = await (deps.fetch ?? localFetch)(ENDPOINT, { method: "POST", signal: deps.signal, body: JSON.stringify({ action: "prepare" }) })
-    const body = await response.json()
-    if (!response.ok || body?.ok !== true || typeof body.token !== "string" || !Array.isArray(body.preview?.files)) return { code: codeOf(body?.error) }
-    return { token: body.token, preview: body.preview }
+    const result = readDiagnosticPreparation(response.ok, await response.json(), response.status)
+    if (result.state === "ready") return result
+    if (result.state === "discard") await discard(result.token, deps)
+    return { code: codeOf(result.error) }
   } catch { return { code: null } }
 }
 
 /** A refused download answers JSON with its code; anything else has none. */
 async function refusalCode(response: Response): Promise<string | null> {
-  try { return codeOf((await response.json())?.error) } catch { return null }
+  try { return readDiagnosticRefusal(response.status, await response.json()) } catch { return null }
 }
 
-async function discard(token: string, deps: { fetch?: Fetch }): Promise<void> {
-  try { await (deps.fetch ?? localFetch)(ENDPOINT, { method: "POST", body: JSON.stringify({ action: "discard", token }) }) } catch { /* An expired snapshot cannot be downloaded. */ }
+async function discard(token: string, deps: { fetch?: Fetch }) {
+  try {
+    const response = await (deps.fetch ?? localFetch)(ENDPOINT, { method: "POST", body: JSON.stringify({ action: "discard", token }) })
+    return readDiagnosticDiscard(response.status, await response.json().catch(() => null))
+  } catch { return { state: "unavailable" as const, error: null } }
 }
 
 /**
@@ -43,21 +51,23 @@ export async function exportCodevalancheLogs(title: string,
   if (!save) return { ok: false, stage: "prepare", code: null }
   const prepared = await prepare(deps)
   if (!("token" in prepared)) return { ok: false, stage: "prepare", code: prepared.code }
-  const selected = prepared.preview.files.map(file => file.path)
   let code: string | null = null
   try {
-    if (!selected.length) throw new Error("nothing_collected")
-    const response = await (deps.fetch ?? localFetch)(ENDPOINT, { method: "POST", signal: deps.signal, body: JSON.stringify({ action: "download", token: prepared.token, selected }) })
-    if (!response.ok || response.headers.get("content-type") !== "application/zip") {
+    const response = await (deps.fetch ?? localFetch)(ENDPOINT, { method: "POST", signal: deps.signal, body: JSON.stringify({ action: "download", token: prepared.token, selected: prepared.selected }) })
+    if (!acceptsDiagnosticDownload(response)) {
       code = await refusalCode(response)
       throw new Error("download_refused")
     }
     const bytes = new Uint8Array(await response.arrayBuffer())
-    if (bytes.length > 2 * 1024 * 1024 + 64 * 1024) throw new Error("zip_too_large")
+    if (bytes.length < diagnosticSaveLimits.minZipBytes || bytes.length > diagnosticSaveLimits.maxZipBytes ||
+      new TextEncoder().encode(title).length > diagnosticSaveLimits.titleBytes || /\p{Cc}/u.test(title)) {
+      code = diagnosticSaveCodes.Invalid
+      throw new Error(code)
+    }
     let binary = ""
     for (let offset = 0; offset < bytes.length; offset += 8192) binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192))
     if (deps.signal?.aborted) throw new Error("aborted")
-    const result = await save(btoa(binary), title)
+    const result = readDiagnosticSaveResult(await save(btoa(binary), title))
     if (result?.ok !== true) {
       code = codeOf(result?.error)
       throw new Error("save_failed")
@@ -79,6 +89,6 @@ export async function exportCodevalancheLogs(title: string,
 export function codevalancheExportLogsFailureKey(stage: "prepare" | "save", code: string | null):
   "settings.diagnosticExport.collectFailed" | "settings.diagnosticExport.saveFailed" | "settings.diagnosticPack.createFailed" | "settings.diagnosticExport.failed" {
   if (code === "diagnostic_export_failed") return "settings.diagnosticExport.collectFailed"
-  if (code === "diagnostic_save_failed") return "settings.diagnosticExport.saveFailed"
+  if (code === diagnosticSaveCodes.Failed) return "settings.diagnosticExport.saveFailed"
   return stage === "prepare" ? "settings.diagnosticPack.createFailed" : "settings.diagnosticExport.failed"
 }

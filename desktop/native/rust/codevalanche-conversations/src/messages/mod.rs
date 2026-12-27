@@ -10,6 +10,7 @@ use std::{
 mod annotations;
 pub mod journal;
 mod migration;
+mod moment;
 mod runtime;
 mod schema;
 mod send_projection;
@@ -430,6 +431,7 @@ fn append_internal(
     crate::search::mutate(ctx, wid, || {
         let marker = migration::ensure(ctx, &root, wid)?;
         let store = journal::Store::new(&root, wid, &cid, &marker.store_id)?;
+        let incoming = moment::in_order(ctx, &store, incoming, authority)?;
         let retained = match authority {
             AppendAuthority::RuntimeRecovery => store.append_owned(ctx, incoming.clone(), None, Some("assistant"), None)?,
             AppendAuthority::RuntimeSend => store.append_owned(ctx, incoming.clone(), None, Some("user"),

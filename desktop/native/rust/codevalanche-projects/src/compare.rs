@@ -1,3 +1,5 @@
+pub mod replies;
+use replies::{self as wire, Field, Success};
 #[path = "compare_current.rs"]
 mod current;
 use crate::snapshots::{id, sha256};
@@ -22,8 +24,17 @@ fn hash_parts(parts: &[String]) -> String {
     }
     sha256(bytes)
 }
+#[path = "compare_skipped.rs"]
+mod skipped;
 #[path = "compare_wide.rs"]
 mod wide;
+#[path = "compare_rows.rs"]
+mod rows;
+#[path = "compare_running.rs"]
+mod running;
+use rows::{trimmed, Row};
+use running::RunningReviewSummary;
+use skipped::{created_after, may_be_skipped};
 use wide::{content_id, line_key};
 fn hunk_id(path: &str, core: String, n: usize) -> String {
     format!(
@@ -35,47 +46,6 @@ fn hunk_id(path: &str, core: String, n: usize) -> String {
             n.to_string()
         ])[..32]
     )
-}
-#[derive(Clone)]
-struct Row {
-    kind: &'static str,
-    value: String,
-    old: Option<usize>,
-    new: Option<usize>,
-    oc: usize,
-    nc: usize,
-}
-impl Row {
-    fn json(&self) -> Value {
-        json!({"type":self.kind,"value":self.value})
-    }
-}
-fn trimmed(rows: &[Row]) -> Vec<Value> {
-    let mut out = vec![];
-    let mut i = 0;
-    while i < rows.len() {
-        if rows[i].kind != "context" {
-            out.push(rows[i].json());
-            i += 1;
-            continue;
-        }
-        let start = i;
-        while i < rows.len() && rows[i].kind == "context" {
-            i += 1
-        }
-        let block = &rows[start..i];
-        if start == 0 || i == rows.len() {
-            out.extend(block[block.len().saturating_sub(3)..].iter().map(Row::json));
-        } else if block.len() <= 6 {
-            out.extend(block.iter().map(Row::json));
-        } else {
-            out.extend(block[..3].iter().map(Row::json));
-            out.push(json!({"type":"context","value":"..."}));
-            out.extend(block[block.len() - 3..].iter().map(Row::json));
-        }
-    }
-    out.truncate(120);
-    out
 }
 #[cfg(test)]
 #[path = "compare_read_tests.rs"]
@@ -335,35 +305,19 @@ pub fn build(
     unchanged: bool,
     ignore: bool,
 ) -> ProjectsResult<Value> {
-    build_compare(ctx, m, snapshot_id, unchanged, ignore, false)
+    build_compare(ctx, m, snapshot_id, unchanged, ignore, false).map(Compared::encode)
 }
 
-#[derive(Default, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct RunningReviewSummary {
-    file_count: usize,
-    added_line_count: u64,
-    deleted_line_count: u64,
-    first_changed_path: Option<String>,
-    #[serde(skip_serializing_if = "nothing")]
-    skipped_file_count: usize,
-    #[serde(skip_serializing_if = "nothing")]
-    partial_line_file_count: usize,
+enum Compared {
+    Report(wire::DiffReport),
+    Review(wire::Review),
 }
 
-fn nothing(count: &usize) -> bool {
-    *count == 0
-}
-
-impl RunningReviewSummary {
-    fn record(&mut self, path: String, counts: Option<(usize, usize)>) {
-        self.file_count += 1;
-        self.first_changed_path.get_or_insert(path);
-        if let Some((added, deleted)) = counts {
-            self.added_line_count += added as u64;
-            self.deleted_line_count += deleted as u64;
-        } else {
-            self.partial_line_file_count += 1;
+impl Compared {
+    fn encode(self) -> Value {
+        match self {
+            Self::Report(report) => report.encode(),
+            Self::Review(review) => review.encode(),
         }
     }
 }
@@ -375,10 +329,10 @@ fn build_compare(
     unchanged: bool,
     ignore: bool,
     running_review: bool,
-) -> ProjectsResult<Value> {
+) -> ProjectsResult<Compared> {
     let index = crate::snapshots::read_index(ctx, m)?;
     let base = snapshot_tree_from_index(ctx, m, snapshot_id, &index)?;
-    build_compare_from_tree(ctx, m, snapshot_id, unchanged, ignore, running_review, base, current::saved_at(&index, snapshot_id))
+    compare_tree(ctx, m, snapshot_id, unchanged, ignore, running_review, (base, current::saved_at(&index, snapshot_id)))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -392,21 +346,27 @@ fn build_compare_from_tree(
     base: BTreeMap<String, String>,
     since: Option<std::time::SystemTime>,
 ) -> ProjectsResult<Value> {
+    compare_tree(ctx, m, snapshot_id, unchanged, ignore, running_review, (base, since))
+        .map(Compared::encode)
+}
+
+fn compare_tree(
+    ctx: &ProjectsContext,
+    m: &Value,
+    snapshot_id: &str,
+    unchanged: bool,
+    ignore: bool,
+    running_review: bool,
+    (base, since): (BTreeMap<String, String>, Option<std::time::SystemTime>),
+) -> ProjectsResult<Compared> {
     let root = ctx.root(m)?;
-    let (target, left_out) =
-        current::files(&root, crate::search::inventory_entries(&root, None)?, &base, since)?;
-    let mut review = running_review.then(|| RunningReviewSummary {
-        skipped_file_count: crate::search::left_out_count(&left_out),
-        ..RunningReviewSummary::default()
-    });
-    let skipped = if running_review {
-        crate::search::AnswerGaps::default()
-    } else {
-        crate::search::AnswerGaps::of(&left_out)
-    };
+    let (target, mut left_out, partial) = current::files(
+        &root, crate::search::inventory_entries(&root, None)?, &base, since, running_review,
+    )?;
+    let mut review = running_review.then(RunningReviewSummary::default);
     // Nothing is known about an unread entry, nor about a snapshot file below
     // an unread folder. Neither side may turn that into a claim.
-    let unread = left_out.into_iter().map(|f| f.path).collect::<BTreeSet<_>>();
+    let unread = left_out.iter().map(|f| f.path.as_str()).collect::<BTreeSet<_>>();
     let known = |p: &str| {
         !unread.contains(p)
             && !p.match_indices('/').any(|(i, _)| {
@@ -417,6 +377,7 @@ fn build_compare_from_tree(
     let mut paths = base
         .keys()
         .chain(target.keys())
+        .chain(&partial)
         .filter(|p| known(p))
         .cloned()
         .collect::<BTreeSet<_>>()
@@ -424,7 +385,8 @@ fn build_compare_from_tree(
         .collect::<Vec<_>>();
     paths.sort_by(|a, b| crate::recovery::locale_compare(a, b));
     let mut files = vec![];
-    let mut summary = json!({"addedFileCount":0,"removedFileCount":0,"modifiedFileCount":0,"unchangedFileCount":0,"changedFileCount":0});
+    let mut created = None;
+    let mut summary = wire::Counts { added: 0, removed: 0, modified: 0, unchanged: 0, changed: 0 };
     for p in paths {
         crate::read_scope::check()?;
         if p == "next-env.d.ts" || p.ends_with(".tsbuildinfo") {
@@ -432,8 +394,16 @@ fn build_compare_from_tree(
         }
         let before = base.get(&p).map(String::as_str);
         let after = target.get(&p).map(String::as_str);
+        if before.is_some() && after.is_none() && !current::removed(&root, &p)? {
+            left_out.push(crate::search::ProjectTextFile {
+                path: p, content: None, size: 0, skip: Some(crate::search::UNREADABLE),
+            });
+            continue;
+        }
         if let Some(review) = &mut review {
-            if before != after {
+            if partial.contains(&p) {
+                review.record(p, None);
+            } else if before != after {
                 let comparison = compare_file(&p, before, after, ignore);
                 review.record(p, comparison.line_counts);
             }
@@ -442,29 +412,53 @@ fn build_compare_from_tree(
         // Studio requests counts but no unchanged details. A byte equality
         // check is sufficient here even when whitespace is ignored in hunks.
         if !unchanged && before == after {
-            summary["unchangedFileCount"] = json!(summary["unchangedFileCount"].as_u64().unwrap_or(0) + 1);
+            summary.unchanged += 1;
             continue;
         }
         let mut d = file_diff(&p, before, after, ignore);
-        let s = d["status"]
-            .as_str()
-            .filter(|status| matches!(*status, "added" | "removed" | "modified" | "unchanged"))
-            .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::InvalidData))?;
-        let k = format!("{s}FileCount");
-        summary[&k] = json!(summary[&k].as_u64().unwrap_or(0) + 1);
-        if s != "unchanged" {
-            summary["changedFileCount"] = json!(summary["changedFileCount"].as_u64().unwrap_or(0) + 1);
+        if d["status"] == "added" && may_be_skipped(&p, &base) {
+            if created.is_none() {
+                created = Some(created_after(ctx, m, snapshot_id)?);
+            }
+            if !created.as_ref().is_some_and(|paths| paths.contains(&p)) {
+                d["baselineUnknown"] = json!(true);
+            }
+        }
+        let s = d["status"].as_str();
+        match s {
+            Some("added") => summary.added += 1,
+            Some("removed") => summary.removed += 1,
+            Some("modified") => summary.modified += 1,
+            Some("unchanged") => summary.unchanged += 1,
+            _ => return Err(std::io::Error::from(std::io::ErrorKind::InvalidData).into()),
+        }
+        if s != Some("unchanged") {
+            summary.changed += 1;
         }
         d["path"] = Value::String(p);
-        files.push(d)
+        files.push(wire::object(d)?)
     }
-    if let Some(review) = review {
-        return Ok(json!(review));
+    if let Some(mut review) = review {
+        review.skipped_file_count = crate::search::left_out_count(&left_out);
+        return Ok(Compared::Review(review.finish()));
     }
-    let mut report = json!({"workspaceId":id(m),"base":{"type":"snapshot","snapshotId":snapshot_id,"label":format!("Snapshot {}",snapshot_id.chars().take(12).collect::<String>())},"target":{"type":"current","snapshotId":null,"label":"Current workspace"},"summary":summary,"files":null,"createdAt":ctx.timestamp()?});
-    report["files"] = Value::Array(files);
-    skipped.write_to(&mut report);
-    Ok(report)
+    let skipped = crate::search::AnswerGaps::of(&left_out);
+    let (skipped_files, skipped_count) = match skipped.into_rows() {
+        Some((rows, count)) => (Some(rows), Some(count)),
+        None => (None, None),
+    };
+    Ok(Compared::Report(wire::DiffReport {
+        workspace: id(m).into(),
+        base: wire::Endpoint {
+            kind: wire::Side::Snapshot, snapshot: Some(snapshot_id.into()),
+            label: format!("Snapshot {}", snapshot_id.chars().take(12).collect::<String>()),
+        },
+        target: wire::Endpoint {
+            kind: wire::Side::Current, snapshot: None, label: "Current workspace".into(),
+        },
+        summary, files, created: ctx.timestamp()?,
+        skipped_files, skipped_count,
+    }))
 }
 pub fn latest(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
     latest_with_index_reader(ctx, m, || crate::snapshots::read_index(ctx, m))
@@ -492,6 +486,10 @@ pub(crate) fn latest_with_index_reader<T: Borrow<Value>>(
     build_compare_from_tree(ctx, m, snapshot_id, false, false, false, base, current::saved_at(index, snapshot_id))
 }
 pub fn whitespace(ctx: &ProjectsContext, query: &BTreeMap<String, String>) -> Value {
+    whitespace_options(ctx, query).encode()
+}
+
+pub(crate) fn whitespace_options(ctx: &ProjectsContext, query: &BTreeMap<String, String>) -> wire::Whitespace {
     let persisted = crate::preferences::application_settings(ctx)
         .ok()
         .is_some_and(|store| store.diff_ignores_whitespace_by_default());
@@ -502,7 +500,11 @@ pub fn whitespace(ctx: &ProjectsContext, query: &BTreeMap<String, String>) -> Va
             "0" => Some(false),
             _ => None,
         });
-    json!({"ignoreWhitespace":over.unwrap_or(persisted),"source":if over.is_some(){"override"}else{"default"},"persistedDefault":persisted})
+    wire::Whitespace {
+        ignore: over.unwrap_or(persisted),
+        source: if over.is_some() { wire::Source::Override } else { wire::Source::Default },
+        persisted,
+    }
 }
 #[path = "compare_materialize.rs"]
 mod selection;
@@ -515,6 +517,12 @@ fn refusal(msg: &str) -> ProjectsError {
     ProjectsError::new(422, "selective_apply_refused", msg)
 }
 pub fn proposal(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<Value> {
+    selective(ctx, m, body).map(Field::encode)
+}
+
+const FILE_NOT_COMPARED: &str = "Selective hunk apply requires a file present in the compared snapshot or workspace.";
+const INCOMPLETE_HUNKS: &str = "The byte change is not represented by complete hunks.";
+fn selective(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<wire::Proposal> {
     let p = body["path"].as_str().unwrap_or("");
     if !crate::search::readable(p) {
         return Err(refusal("Selective apply refused an invalid path."));
@@ -534,10 +542,9 @@ pub fn proposal(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResul
         Err(_) => return Err(refusal("selective_apply_text_unreadable")),
     };
     let after = after.as_deref();
-    if before.is_none() && after.is_none() {
-        return Err(refusal(
-            "Selective hunk apply requires a file present in the compared snapshot or workspace.",
-        ));
+    let unknown = may_be_skipped(p, &base) && !created_after(ctx, m, sid)?.contains(p);
+    if before.is_none() && (after.is_none() || unknown) {
+        return Err(refusal(FILE_NOT_COMPARED));
     }
     if before.into_iter().chain(after).any(|s| {
         s.as_bytes().contains(&0)
@@ -558,12 +565,9 @@ pub fn proposal(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResul
             "Selective hunk apply refused a stale diff generation.",
         ));
     }
-    let hs = d["hunks"].as_array().unwrap();
-    if hs.is_empty() {
-        return Err(refusal(
-            "The byte change is not represented by complete hunks.",
-        ));
-    }
+    let Some(hs) = d["hunks"].as_array().filter(|hunks| !hunks.is_empty()) else {
+        return Err(refusal(INCOMPLETE_HUNKS));
+    };
     if hs.iter().any(|h| h["truncated"] == true) {
         return Err(refusal("Selective hunk apply refused a truncated hunk."));
     }
@@ -590,41 +594,44 @@ pub fn proposal(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResul
             "Selective hunk apply requires exactly one decision for every hunk.",
         ));
     }
-    let (action, content, previous) = if let (Some(b), Some(a)) = (before, after) {
+    let diff = d["diffSha256"].as_str()
+        .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::InvalidData))?.to_owned();
+    let (save, previous) = if let (Some(b), Some(a)) = (before, after) {
         let br = records(b);
         let ar = records(a);
         let accepted = choices.keys().map(|k| (k.clone(), true)).collect();
         let rejected = choices.keys().map(|k| (k.clone(), false)).collect();
         if materialize(hs, &br, &ar, &accepted)? != a || materialize(hs, &br, &ar, &rejected)? != b
         {
-            return Err(refusal(
-                "The byte change is not represented by complete hunks.",
-            ));
+            return Err(refusal(INCOMPLETE_HUNKS));
         }
         (
-            "write",
-            Some(materialize(hs, &br, &ar, &choices)?),
+            Some((wire::Save::Write, materialize(hs, &br, &ar, &choices)?)),
             sha256(a),
         )
-    } else if *choices.values().next().unwrap() {
-        return Ok(json!({"action":"none","path":p,"diffSha256":d["diffSha256"]}));
-    } else if after.is_some() {
-        ("delete", None, sha256(after.unwrap()))
+    } else if choices.values().next() != Some(&false) {
+        return Ok(wire::Proposal::None(wire::Unchanged {
+            action: wire::NoChange::None, path: p.into(), diff,
+        }));
+    } else if let Some(after) = after {
+        (None, sha256(after))
     } else {
-        ("create", before.map(str::to_string), "absent".to_string())
+        (before.map(|s| (wire::Save::Create, s.to_owned())), "absent".to_string())
     };
+    let action = save.as_ref().map_or(wire::Remove::Delete.text(), |(kind, _)| kind.text());
+    let content = save.as_ref().map(|(_, text)| text);
     let receipt = sign_receipt(
-        json!({"version":1,"workspaceId":id(m),"conversationId":body["conversationId"].as_str().unwrap_or("default"),"runId":run,"path":p,"snapshotId":sid,"action":action,"diffSha256":d["diffSha256"],"beforeSha256":d["beforeSha256"],"afterSha256":d["afterSha256"],"hunkIds":hs.iter().map(|h|h["id"].clone()).collect::<Vec<_>>(),"choices":body["choices"],"proposalContentSha256":content.as_ref().map(sha256),"expectedPreviousContentSha256":previous,"issuedAt":ctx.timestamp()?}),
+        json!({"version":1,"workspaceId":id(m),"conversationId":body["conversationId"].as_str().unwrap_or("default"),"runId":run,"path":p,"snapshotId":sid,"action":action,"diffSha256":d["diffSha256"],"beforeSha256":d["beforeSha256"],"afterSha256":d["afterSha256"],"hunkIds":hs.iter().map(|h|h["id"].clone()).collect::<Vec<_>>(),"choices":body["choices"],"proposalContentSha256":content.map(sha256),"expectedPreviousContentSha256":previous,"issuedAt":ctx.timestamp()?}),
     );
-    let mut result =
-        json!({"action":action,"path":p,"diffSha256":d["diffSha256"],"receipt":receipt});
-    if action == "delete" {
-        result["expectedContentSha256"] = json!(previous)
-    } else {
-        result["content"] = json!(content);
-        result["expectedPreviousContentSha256"] = json!(previous)
-    }
-    Ok(result)
+    let receipt = wire::object(receipt)?;
+    Ok(match save {
+        None => wire::Proposal::Delete(wire::Delete {
+            action: wire::Remove::Delete, path: p.into(), diff, receipt, previous,
+        }),
+        Some((action, content)) => wire::Proposal::Write(wire::Write {
+            action, path: p.into(), diff, receipt, content, previous,
+        }),
+    })
 }
 struct Authority {
     key: [u8; 32],
@@ -910,7 +917,9 @@ pub fn handle(
 ) -> ProjectsResult<Value> {
     if method == "POST" && tail == "compare/selective-apply" {
         crate::search::validation::selective(body)?;
-        return Ok(json!({"ok":true,"proposal":proposal(ctx,m,body)?}));
+        return Ok(wire::Select::write(wire::Selective {
+            ok: Success, proposal: selective(ctx, m, body)?,
+        }));
     }
     if method != "GET" {
         return Err(ProjectsError::new(
@@ -937,21 +946,25 @@ pub fn handle(
         .get("snapshotId")
         .filter(|s| !s.is_empty())
         .ok_or_else(|| ProjectsError::new(400, "", "Missing snapshotId for workspace compare."))?;
-    let ws = whitespace(ctx, query);
-    if query.get("view").map(String::as_str) == Some("running-review") {
+    let ws = whitespace_options(ctx, query);
+    let running = query.get("view").map(String::as_str) == Some("running-review");
+    let unchanged = !running && query.get("includeUnchanged").map(String::as_str) == Some("1");
+    let result = build_compare(ctx, m, sid, unchanged, ws.ignore, running)?;
+    let response = wire::Compare::write(match result {
+        Compared::Review(review) => wire::Comparison::Running(wire::Running { ok: Success, review }),
+        Compared::Report(report) => wire::Comparison::Full(wire::Full {
+            ok: Success, report, whitespace: ws,
+        }),
+    });
+    if running {
         // A readable path has at most 240 UTF-16 units. The counters and the
         // first path fit without shipping file contents or the diff preview.
         const RESPONSE_BUDGET_BYTES: usize = 2 * 1024;
-        let summary = build_compare(ctx, m, sid, false, ws["ignoreWhitespace"] == true, true)?;
-        let response = json!({"ok":true,"runningReview":summary});
         if crate::fs::json_stringify(&response, false).len() > RESPONSE_BUDGET_BYTES {
             return Err(std::io::Error::from(std::io::ErrorKind::InvalidData).into());
         }
-        return Ok(response);
     }
-    Ok(
-        json!({"ok":true,"compare":build(ctx,m,sid,query.get("includeUnchanged").map(String::as_str)==Some("1"),ws["ignoreWhitespace"]==true)?,"whitespace":ws}),
-    )
+    Ok(response)
 }
 
 #[cfg(test)]

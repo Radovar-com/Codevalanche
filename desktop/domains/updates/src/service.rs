@@ -1,3 +1,6 @@
+mod progress_view;
+mod status_view;
+
 use crate::{
     feed::{self, Candidate},
     storage, NativeHttpsTransport, PRODUCTION_FEED_PUBLIC_KEY,
@@ -8,8 +11,8 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha512};
 use std::{
     collections::BTreeMap,
-    io::{Read, Seek, SeekFrom, Write},
-    path::PathBuf,
+    io::{Read, Seek, SeekFrom},
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicU8, Ordering},
         Arc, Condvar, Mutex, MutexGuard, TryLockError,
@@ -70,6 +73,8 @@ pub struct UpdateConfig {
     pub releases_url: String,
     pub idle: Option<Arc<dyn IdleCollaborator>>,
     pub release_manifest_path: Option<PathBuf>,
+    /// Opt in to signed v2 ranges and retaining one installer for reuse.
+    pub small_updates: bool,
     pub experimental_installer_files: Option<InstallerFilesConfig>,
 }
 #[derive(Clone)]
@@ -89,6 +94,7 @@ impl UpdateConfig {
             releases_url: "not-configured".into(),
             idle: None,
             release_manifest_path: None,
+            small_updates: false,
             experimental_installer_files: None,
         }
     }
@@ -119,17 +125,22 @@ struct Inner {
     active: bool,
 }
 pub struct NativeUpdateService {
-    config: UpdateConfig,
-    keys: Vec<String>,
-    transport: Arc<dyn HttpTransport>,
+    pub(super) config: UpdateConfig,
+    pub(super) keys: Vec<String>,
+    pub(super) transport: Arc<dyn HttpTransport>,
     inner: Mutex<Inner>,
     operation: Mutex<()>,
-    stop: AtomicU8,
+    pub(super) stop: AtomicU8,
     settled: Condvar,
     events: crate::events::Signal,
     remote_features: crate::remote_features::RemoteFeatures,
 }
 impl NativeUpdateService {
+    /// The update's record, also after another thread failed while it held it.
+    fn record(&self) -> std::sync::MutexGuard<'_, Inner> {
+        let held = self.inner.lock();
+        held.unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
     pub fn subscribe(&self, listener: crate::NativeListener) -> crate::Subscription {
         self.events.subscribe(listener)
     }
@@ -152,11 +163,11 @@ impl NativeUpdateService {
         let outcome =
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.refresh_status()));
         match outcome {
-            Ok(Ok(status)) => (200, json!({"ok":true,"status":status})),
+            Ok(Ok(status)) => (200, json!(status_view::UpdateStatusReply { ok: true, status })),
             _ => (500, crate::errors::envelope("update_failed")),
         }
     }
-    fn refresh_status(&self) -> Result<Value, String> {
+    fn refresh_status(&self) -> Result<status_view::UpdateBadge, String> {
         let _operation = self.operation.lock().map_err(|_| "update_failed")?;
         let Some(authority) = &self.config.feed else {
             return self.fallback_status();
@@ -188,30 +199,10 @@ impl NativeUpdateService {
             None => self.fallback_status(),
         }
     }
-    fn build_status(&self, source: Value) -> Value {
-        let latest = source["latestVersion"]
-            .as_str()
-            .unwrap_or(&self.config.current_version);
-        let latest_commit = source["latestCommit"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .unwrap_or(&self.config.current_commit);
-        let difference = feed::compare_versions(&self.config.current_version, latest);
-        let available = difference > 0
-            || (difference == 0
-                && self.config.current_commit != "unknown"
-                && latest_commit != "unknown"
-                && latest_commit != self.config.current_commit);
-        let mut status = json!({"appName":source["appName"].as_str().unwrap_or(&self.config.app_name),"currentVersion":self.config.current_version,"latestVersion":latest,"currentCommit":self.config.current_commit,"latestCommit":latest_commit,"updateSource":source["updateSource"].as_str().unwrap_or("manual-release"),"releasesUrl":source["releasesUrl"].as_str().unwrap_or(&self.config.releases_url),"available":available,"autoUpdateEnabled":false,"status":if available{"update_available"}else{"manual_check_only"}});
-        if let Some(url) = source["downloadUrl"].as_str() {
-            status["downloadUrl"] = json!(url);
-        }
-        if let Some(label) = &self.config.build_label {
-            status["buildLabel"] = json!(label);
-        }
-        status
+    fn build_status(&self, source: Value) -> status_view::UpdateBadge {
+        status_view::badge(&self.config, &source)
     }
-    fn fallback_status(&self) -> Result<Value, String> {
+    fn fallback_status(&self) -> Result<status_view::UpdateBadge, String> {
         if let Some(path) = &self.config.release_manifest_path {
             let text = std::fs::read_to_string(path).map_err(|_| "update_failed")?;
             if let Ok(manifest) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}'))
@@ -286,7 +277,7 @@ impl NativeUpdateService {
     pub fn snapshot(&self) -> Value {
         self.inner.lock().unwrap().state.clone()
     }
-    fn publish(&self, patch: Value) {
+    pub(super) fn publish(&self, patch: Value) {
         let mut inner = self.inner.lock().unwrap();
         for (key, value) in patch.as_object().unwrap() {
             inner.state[key] = value.clone();
@@ -501,11 +492,16 @@ impl NativeUpdateService {
         inner.state.as_object_mut().unwrap().remove("restartPolicy");
     }
     pub fn download(self: &Arc<Self>) -> ActionResult {
+        self.start_download(false)
+    }
+    /// `automatic`: nobody pressed anything. The screen decided from a state it read earlier, so what
+    /// the person stopped since then is asked here, under the lock that starts the transfer.
+    fn start_download(self: &Arc<Self>, automatic: bool) -> ActionResult {
         let Ok(_operation) = self.operation.try_lock() else {
             return ActionResult::err("update_operation_in_progress");
         };
-        let candidate = {
-            let mut inner = self.inner.lock().unwrap();
+        let (candidate, interrupted) = {
+            let mut inner = self.record();
             if inner.active {
                 return ActionResult::err("update_download_already_running");
             }
@@ -518,6 +514,9 @@ impl NativeUpdateService {
             let Some(candidate) = inner.candidate.clone() else {
                 return ActionResult::err("no_update_candidate");
             };
+            if automatic && self.person_stop(&candidate.version).is_some() {
+                return ActionResult::err("no_update_candidate");
+            }
             // Dropped before the transfer exists and under the lock `pause`
             // takes, so nothing the transfer does later can erase a new pause.
             if self.forget_person_stop(&candidate.version).is_err() {
@@ -526,9 +525,10 @@ impl NativeUpdateService {
             self.stop.store(0, Ordering::SeqCst);
             inner.active = true;
             inner.state["status"] = json!("downloading");
+            let interrupted = inner.state["downloadInterrupted"] == true;
             Self::set_download_flags(&mut inner.state, false, false);
             inner.state["failureCode"] = json!("");
-            candidate
+            (candidate, interrupted)
         };
         self.events.emit(self.snapshot());
         let service = self.clone();
@@ -536,7 +536,7 @@ impl NativeUpdateService {
             .name("creator-update-download".into())
             .spawn(move || {
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    service.transfer(&candidate)
+                    service.transfer(&candidate, interrupted)
                 }));
                 match result {
                     Ok(Err(code)) => {
@@ -554,13 +554,13 @@ impl NativeUpdateService {
                     }
                     _ => {}
                 }
-                let mut inner = service.inner.lock().unwrap();
+                let mut inner = service.record();
                 inner.active = false;
                 service.settled.notify_all();
             })
             .is_err()
         {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.record();
             inner.active = false;
             self.settled.notify_all();
             return ActionResult::err("update_transport_failed");
@@ -667,7 +667,7 @@ impl NativeUpdateService {
     }
     pub fn handle_download(self: &Arc<Self>, method: &str, body: &Value) -> (u16, Value) {
         if method == "GET" {
-            return (200, json!({"ok":true,"state":self.snapshot()}));
+            return (200, json!(progress_view::ProgressReply { ok: true, state: self.snapshot() }));
         }
         if method != "POST" {
             return (
@@ -678,7 +678,7 @@ impl NativeUpdateService {
         let action = body.get("action").and_then(Value::as_str).unwrap_or("");
         let result = match action {
             "check" => self.check(),
-            "download" | "resume" => self.download(),
+            "download" | "resume" => self.start_download(body["automatic"] == true),
             "pause" => self.pause(),
             "cancel" => self.cancel(),
             "clear" => self.clear(),
@@ -714,11 +714,19 @@ impl NativeUpdateService {
         if !root.exists() {
             return Ok(());
         }
+        // A publisher halt still clears the entire staging area.
+        let base = if !self.config.small_updates || root.join("update-publisher-halt.json").exists()
+        {
+            None
+        } else {
+            self.small_update_base()
+        };
         for entry in std::fs::read_dir(root).map_err(|_| "update_clear_failed")? {
             let entry = entry.map_err(|_| "update_clear_failed")?;
             let name = entry.file_name();
             let name = name.to_str().ok_or("update_clear_failed")?;
             if Some(name) != keep
+                && base.as_deref().and_then(Path::parent) != Some(entry.path().as_path())
                 && name.starts_with(|c: char| c.is_ascii_digit())
                 && name.contains('.')
                 && feed::safe_version(name)
@@ -729,7 +737,7 @@ impl NativeUpdateService {
         }
         Ok(())
     }
-    fn verify_file(&self, candidate: &Candidate, path: &std::path::Path) -> Result<(), String> {
+    pub(super) fn verify_file(&self, candidate: &Candidate, path: &Path) -> Result<(), String> {
         let mut file = storage::open_file(path, false, false)?;
         if file
             .metadata()
@@ -785,7 +793,7 @@ impl NativeUpdateService {
         )
         .map_err(|_| "update_metadata_persist_failed".into())
     }
-    fn transfer(&self, candidate: &Candidate) -> Result<(), String> {
+    fn transfer(&self, candidate: &Candidate, interrupted: bool) -> Result<(), String> {
         let dir = self.config.staging_root.join(&candidate.version);
         storage::create_dir(&dir)?;
         let partial = dir.join("installer.part");
@@ -793,29 +801,8 @@ impl NativeUpdateService {
         if final_path.exists() {
             return Err("update_installer_promotion_collision".into());
         }
-        if let Some(config) = &self.config.experimental_installer_files {
-            if crate::installer_files::reconstruct(
-                config,
-                candidate,
-                &self.config.staging_root,
-                &self.keys,
-                self.transport.as_ref(),
-                &self.stop,
-                |count| {
-                    self.publish(json!({"status":"downloading","bytesDownloaded":count,"totalBytes":candidate.expected_total_bytes,"resumed":false}))
-                },
-            ) {
-                if self.verify_file(candidate, &partial).is_ok() {
-                    return self.finish_transfer(
-                        candidate,
-                        candidate.expected_total_bytes,
-                        false,
-                        None,
-                        None,
-                    );
-                }
-                storage::remove_file(&partial)?;
-            }
+        if self.reconstruct(candidate, interrupted, &dir, &partial)? {
+            return Ok(());
         }
         let mut file = storage::open_file(&partial, true, true)?;
         let mut count = file
@@ -832,7 +819,7 @@ impl NativeUpdateService {
             file.sync_all().map_err(|_| "update_transport_failed")?;
             drop(file);
             if self.verify_file(candidate, &partial).is_ok() {
-                return self.finish_transfer(candidate, count, true, None, None);
+                return self.finish_transfer(candidate, partial, true, None, None);
             }
             file = storage::open_file(&partial, true, true)?;
             file.set_len(0).map_err(|_| "update_transport_failed")?;
@@ -916,8 +903,10 @@ impl NativeUpdateService {
             if count + bytes as u64 > candidate.expected_total_bytes {
                 return Err("update_total_mismatch".into());
             }
-            file.write_all(&chunk[..bytes])
-                .map_err(|_| "update_transport_failed")?;
+            crate::small_updates::write_or_release(&mut file, count, &chunk[..bytes], || {
+                self.small_update_base()
+            })
+            .map_err(|_| "update_transport_failed")?;
             count += bytes as u64;
             self.publish(json!({"status":"downloading","bytesDownloaded":count,"totalBytes":candidate.expected_total_bytes,"resumed":resumed}));
         }
@@ -928,22 +917,22 @@ impl NativeUpdateService {
         }
         self.finish_transfer(
             candidate,
-            count,
+            partial,
             resumed,
             etag.as_deref(),
             modified.as_deref(),
         )
     }
-    fn finish_transfer(
+    pub(super) fn finish_transfer(
         &self,
         candidate: &Candidate,
-        count: u64,
+        partial: PathBuf,
         resumed: bool,
         etag: Option<&str>,
         modified: Option<&str>,
     ) -> Result<(), String> {
         let dir = self.config.staging_root.join(&candidate.version);
-        let partial = dir.join("installer.part");
+        let count = candidate.expected_total_bytes;
         let final_path = dir.join(&candidate.file_name);
         if self.stop.load(Ordering::SeqCst) != 0 {
             self.publish(json!({"status":"paused"}));
@@ -956,6 +945,10 @@ impl NativeUpdateService {
             return Ok(());
         }
         storage::promote(&partial, &final_path).map_err(|_| "update_installer_promotion_failed")?;
+        if partial == dir.join(crate::small_updates::REBUILT) {
+            storage::remove_file(&dir.join("installer.part"))
+                .map_err(|_| "update_metadata_persist_failed")?;
+        }
         self.write_metadata(
             candidate,
             "ready_to_install",

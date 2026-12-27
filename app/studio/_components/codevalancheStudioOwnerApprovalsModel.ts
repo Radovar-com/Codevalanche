@@ -9,19 +9,17 @@
  */
 
 import { codevalancheStudioOwnerCardWaitsForOwner, type CodevalancheStudioWakeGaveUpOwnerCard } from "./codevalancheStudioWakeGaveUpCardModel.ts"
-import type { ProjectsCheckRequest, ProjectsOwnerQuestion, ProjectsRoutineProposal, ProjectsStartPlan } from "../../../lib/projects/codevalancheProjectsView.ts"
-import { studioRequest } from "../../../lib/client-runtime/studioRequest.ts"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+import { fetchOwnerApprovalPage, ownerApprovalsPolicy, readOwnerApprovalPage, type OwnerApprovalPage } from "../../../lib/generated/contracts/workspace-routes/owner-approvals.ts"
 
-type OwnerOpenActionRow = { actionId?: unknown; action?: unknown; state?: unknown; from?: unknown }
-export type OwnerApprovals = { openActions: readonly OwnerOpenActionRow[]
+const { actionKinds, actionStates, setup } = ownerApprovalsPolicy.policy.response
+
+export type OwnerApprovals = OwnerApprovalPage & {
   /** Window-local only. A lost receipt needs a fresh read, a closed action must not reappear from a stale list. */
   checkingActionIds?: readonly string[]
   closedActionIds?: readonly string[]
   /** n10 A3 UI 0002: the open cards of a coordinator wake that did not get through (A3 0005's own route). */
   ownerCards?: readonly CodevalancheStudioWakeGaveUpOwnerCard[]
-  /** n10 U-2 p5 (C-3 0007): the Coordinator's own decisions, for the tab of a project whose overview is not read. Absent from an older app. */
-  coordinator?: { ownerQuestions: ProjectsOwnerQuestion[]; checkRequests: ProjectsCheckRequest[]; routineProposals: ProjectsRoutineProposal[]; startPlan?: ProjectsStartPlan | null } }
+}
 
 export type OwnerApprovalText = { key: string; values?: Record<string, string | number> }
 /** What leaves: a push's address and each ref, or the exact command when nobody can tell; the folder it runs in
@@ -125,7 +123,7 @@ export function codevalancheStudioOwnerActionWhat(action: unknown, options: { un
   if (!record(action)) return null
   const v = codevalancheStudioVisibleText
   const folder = text(action.repository) ? v(action.repository) : null
-  if (action.kind === "git_push") {
+  if (action.kind === actionKinds.push) {
     if (!text(action.push_url) || !Array.isArray(action.updates) || typeof action.force !== "boolean") return null
     const refs: string[] = [], deletes: string[] = []
     for (const update of action.updates) {
@@ -142,7 +140,7 @@ export function codevalancheStudioOwnerActionWhat(action: unknown, options: { un
       : record(binding) && text(binding.path) && text(binding.hash) ? { path: v(binding.path) } : "unreadable" as const
     return { pushUrl: v(action.push_url), refs, deletes, force: action.force, command: null, folder, remote: null, call: null, remoteAddresses: [], hook }
   }
-  if (action.kind === "git_raw") {
+  if (action.kind === actionKinds.raw) {
     if (!text(action.subcommand) || !Array.isArray(action.arguments) || !action.arguments.every(a => typeof a === "string")) return null
     // S30 0010 (RV1 C1): with several addresses `remote_url` is empty by construction; the yes is bound
     // to all of them, so each is shown. One that says the same as `remote_url` is not said twice.
@@ -159,7 +157,7 @@ export function codevalancheStudioOwnerActionWhat(action: unknown, options: { un
       command: v(["git", action.subcommand, ...action.arguments as string[]].map(shellWord).join(" ")) }
   }
   // A harness's own command, or a tool when the action says so (`call`); the address the app computed for it.
-  if (action.kind === "harness_command") {
+  if (action.kind === actionKinds.command) {
     if (!text(action.command)) return null
     const call = toolCall(action.call, action.command)
     if (action.call !== undefined && action.call !== null && !call && options.unreadableCall !== "asCommand") return null
@@ -181,7 +179,7 @@ export function codevalancheStudioCheckRequestCards(requests: readonly unknown[]
     const what: OwnerActionWhat = { pushUrl: null, refs: [], deletes: [], force: false, command: v(row.command), folder: text(row.cwd) ? v(row.cwd) : null,
       remote: null, call: null, remoteAddresses: [], hook: null }
     // C-2 G3b-F1: the project's setup command (kind "setup") runs in each new copy, so it names no folder of its own.
-    if (row.kind === "setup") return [{ key: `check:${row.id}`, requestId: row.id, title: { key: `${K}setupTitle` }, what,
+    if (row.kind === setup) return [{ key: `check:${row.id}`, requestId: row.id, title: { key: `${K}setupTitle` }, what,
       lines: [{ key: `${K}setupNewCopies` }, { key: `${K}checkRuns` }, { key: `${K}checkOnce` }] }]
     return [{ key: `check:${row.id}`, requestId: row.id, title: { key: `${K}checkTitle` }, what,
       lines: [...what.folder ? [] : [{ key: `${K}cannotTellWhere` }], { key: `${K}checkRuns` }, { key: `${K}checkOnce` }] }]
@@ -199,7 +197,7 @@ function fromLine(from: unknown): OwnerApprovalText {
 export function codevalancheStudioOwnerUnknownActionCards(approvals: OwnerApprovals | null | undefined): OwnerUnknownActionCardSpec[] {
   return (approvals?.openActions ?? []).flatMap(row => {
     const what = codevalancheStudioOwnerActionWhat(row.action, { unreadableCall: "asCommand" })
-    if (!what || !text(row.actionId) || row.state !== "unknown") return []
+    if (!what || !text(row.actionId) || row.state !== actionStates[1]) return []
     return [{ key: `settle:${row.actionId}`, actionId: row.actionId, title: { key: `${U}title` }, what,
       lines: [...what.force ? [{ key: `${K}force` }] : [], fromLine(row.from), { key: `${U}line` }] }]
   })
@@ -220,7 +218,8 @@ export function mergeCodevalancheStudioOwnerCopy(previous: OwnerApprovals | null
   ownerCards: readonly CodevalancheStudioWakeGaveUpOwnerCard[] | null): OwnerApprovals | null {
   if (!approvals && !ownerCards) return null
   const { ownerCards: _kept, ...base } = approvals ?? previous ?? { openActions: [] }
-  const copy = { ...base, ownerCards: ownerCards ?? previous?.ownerCards ?? [] }
+  const copy = { ...base, ownerCards: ownerCards ?? previous?.ownerCards ?? [],
+    ...(approvals?.incomplete && previous?.checkingActionIds ? { checkingActionIds: previous.checkingActionIds } : {}) }
   // A failed approvals read (even with fresh wake cards) retains both guards.
   if (!approvals || !previous?.closedActionIds?.length) return copy
   const closed = new Set(previous.closedActionIds)
@@ -230,24 +229,16 @@ export function mergeCodevalancheStudioOwnerCopy(previous: OwnerApprovals | null
     closedActionIds.push(row.actionId)
     return false
   })
+  if (approvals.incomplete) return { ...copy, openActions, closedActionIds: previous.closedActionIds }
   return closedActionIds.length ? { ...copy, openActions, closedActionIds } : copy
 }
 
-/** The route's answer, read strictly: anything else is "nothing to show". */
+const readable = (action: unknown) => codevalancheStudioOwnerActionWhat(action, { unreadableCall: "asCommand" }) !== null
+
 export function readCodevalancheStudioOwnerApprovals(payload: unknown): OwnerApprovals | null {
-  if (!record(payload) || payload.ok !== true) return null
-  const list = (value: unknown) => Array.isArray(value) ? value.filter(record) : []
-  const coordinator = Array.isArray(payload.ownerQuestions) || Array.isArray(payload.checkRequests) || Array.isArray(payload.routineProposals)
-    ? { ownerQuestions: list(payload.ownerQuestions).filter(row => row.state === "open" && Array.isArray(row.options) && row.options.length >= 2) as unknown as ProjectsOwnerQuestion[],
-      checkRequests: list(payload.checkRequests).filter(row => text(row.id) && text(row.command)) as unknown as ProjectsCheckRequest[],
-      routineProposals: list(payload.routineProposals) as unknown as ProjectsRoutineProposal[],
-      startPlan: record(payload.startPlan) && Array.isArray(payload.startPlan.parts) ? payload.startPlan as unknown as ProjectsStartPlan : null } : null
-  return { openActions: list(payload.openActions), ...coordinator ? { coordinator } : {} }
+  return readOwnerApprovalPage(payload, readable)
 }
 
 export async function fetchCodevalancheStudioOwnerApprovals(workspaceId: string, signal?: AbortSignal): Promise<OwnerApprovals | null> {
-  // A list: studioRequest's 15 s limit, joined to the caller's cancel.
-  const answer = await studioRequest(codevalancheRoutePath("/api/codevalanche/workspaces/:param/projects/approvals", workspaceId), { cache: "no-store", credentials: "same-origin", signal })
-  // An app without the route (before S3), a refusal or no answer: nothing to show.
-  return answer.ok ? readCodevalancheStudioOwnerApprovals(answer.body) : null
+  return fetchOwnerApprovalPage(workspaceId, readable, signal)
 }

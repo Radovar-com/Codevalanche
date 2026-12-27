@@ -1,4 +1,5 @@
 "use client"
+import { ArtifactOpened } from "../../../lib/generated/contracts/workspace-routes/artifact-replies.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheWorkspaceArtifactsRequests } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -12,6 +13,7 @@ import { readBoards, readDamagedBoards, type DamagedBoard, type StudioBoard } fr
 import { readDamagedPages, readPublishedPages, type DamagedPage, type PublishedPage } from "./codevalancheStudioPublishedPages.ts"
 import { readCodevalancheStudioAgentCopyConversation } from "./codevalancheStudioAgentCopyScope.ts"
 import { projectWorkspaceArtifacts, safeArtifactPath, artifactKind, workspaceArtifactKey, workspaceArtifactRecordKey, type WorkspaceArtifact, type WorkspaceArtifactDocument } from "@/lib/codevalanche/workspace/workspaceArtifactsModel.ts"
+import { readWorkspaceArtifactDocument, readWorkspaceArtifactList } from "@/lib/codevalanche/workspace/readWorkspaceArtifacts.ts"
 import type { ResultComparison } from "./codevalancheStudioResultVersions.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -155,8 +157,8 @@ export function useCodevalancheStudioArtifacts(input: ArtifactsInput) {
   useEffect(() => observeArtifactRead(input.visible ? "running" : null, input.workspaceId, async signal => {
     try {
       const response = await requestRouteWithin(urlFor(), { method: readMethod, signal: studioRequestSignal(STUDIO_REQUEST_TIMEOUT_MS, signal), cache: "no-store" })
-      const value = await pageResult(response)
-      if (value.workspaceId !== input.workspaceId || !Array.isArray(value.documents)) {
+      const value = readWorkspaceArtifactList(await pageResult(response), input.workspaceId)
+      if (!value) {
         throw new CodevalancheStudioError("artifact_list_read_invalid")
       }
       if (signal.aborted) return false
@@ -169,10 +171,10 @@ export function useCodevalancheStudioArtifacts(input: ArtifactsInput) {
         // An open page whose file can't be read now stays, with what is being written on it; only a removed one closes.
         return current ?? (previous.latestVersion === 0 || unreadable.some(row => row.pageId === previous.pageId) ? previous : null)
       })
-      setDocuments(value.documents)
-      setCanOpenExternally(value.canOpenExternally === true)
-      setListReadState({ scope: readScope, phase: "ready" })
-      return true
+      if (!value.incomplete || value.documents.length) setDocuments(value.documents)
+      setCanOpenExternally(value.canOpenExternally)
+      setListReadState({ scope: readScope, phase: value.incomplete ? "error" : "ready" })
+      return !value.incomplete
     } catch (cause) {
       if (!signal.aborted) setListReadState({ scope: readScope, phase: "error", failure: pageFailureKey(cause, "studio.artifacts.error") })
       return false
@@ -184,7 +186,9 @@ export function useCodevalancheStudioArtifacts(input: ArtifactsInput) {
     const controller = new AbortController()
     void requestRouteWithin(urlFor(), { method: readMethod, signal: studioRequestSignal(STUDIO_REQUEST_TIMEOUT_MS, controller.signal), cache: "no-store" })
       .then(response => pageResult(response)).then(value => {
-        if (!controller.signal.aborted && value.workspaceId === input.workspaceId && Array.isArray(value.documents)) setVariantRows(value.documents)
+        if (controller.signal.aborted) return
+        const list = readWorkspaceArtifactList(value, input.workspaceId)
+        if (list && (!list.incomplete || list.documents.length)) setVariantRows(list.documents)
       }).catch(() => { /* The answer only offers what was read. */ })
     return () => controller.abort()
   }, [variants, input.visible, input.workspaceId, readMethod, urlFor, input.settledTurn])
@@ -197,9 +201,8 @@ export function useCodevalancheStudioArtifacts(input: ArtifactsInput) {
     return observeArtifactRead("files", input.workspaceId, async signal => {
       try {
         const response = await requestRouteWithin(urlFor(path, false, origin), { method: readMethod, signal: studioRequestSignal(STUDIO_REQUEST_TIMEOUT_MS, signal), cache: "no-store" })
-        const value = await pageResult(response)
-        const document = value.document as WorkspaceArtifactDocument | undefined
-        if (value.workspaceId !== input.workspaceId || document?.path !== path) {
+        const document = readWorkspaceArtifactDocument(await pageResult(response), input.workspaceId, path)
+        if (!document) {
           throw new CodevalancheStudioError("artifact_document_read_invalid")
         }
         if (signal.aborted) return false
@@ -281,6 +284,10 @@ export function useCodevalancheStudioArtifacts(input: ArtifactsInput) {
     openDefault: async (path: string, record?: WorkspaceArtifact) => {
       const scope = !record && path === selection?.path ? selection.origin : fileOrigin(path, record)
       const attempt = { scope: readScope }
+      const failed = (cause?: unknown) => {
+        const failure = pageFailureKey(cause, "studio.artifacts.error")
+        setOpenAttempt(current => current === attempt ? { ...attempt, failure } : current)
+      }
       setOpenAttempt(attempt)
       try {
         const response = await requestRouteWithin(endpoint, {
@@ -288,10 +295,10 @@ export function useCodevalancheStudioArtifacts(input: ArtifactsInput) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "open", path, ...scope, expectedWorkspaceId: input.workspaceId }),
         })
-        await pageResult(response)
+        const receipt = await pageResult(response)
+        if (response.status !== 200 || !ArtifactOpened.safeParse(receipt).success) failed()
       } catch (cause) {
-        const failure = pageFailureKey(cause, "studio.artifacts.error")
-        setOpenAttempt(current => current === attempt ? { ...attempt, failure } : current)
+        failed(cause)
       }
     },
   }

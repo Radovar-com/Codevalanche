@@ -1,7 +1,7 @@
 //! The host's transport state, activation deadline and access decisions.
 //! This is not a client presence check or a device approval.
-use crate::feature_flags::BridgeMode;
-use super::{has_exact_keys, is_count, is_https_endpoints, Value};
+use super::results::{has_exact_keys, is_count, is_https_endpoints};
+use serde_json::Value;
 
 /// The closed refusal vocabulary of the two access commands.
 const ACCESS_ERRORS: &[&str] = &[
@@ -11,7 +11,18 @@ const ACCESS_ERRORS: &[&str] = &[
     "bridge_not_ready",
 ];
 
-const STATE_ERRORS: &[&str] = &[
+/// `disabled` is the owner's decision, `blocked` a transport that could not
+/// come up under a standing one, `stopping`/`stopped` the teardown states.
+const STATUSES: &[&str] = &["disabled", "stopped", "starting", "ready", "stopping", "blocked", "error"];
+/// The statuses a person has to act on: `ok` is false and an error is named.
+const FAILED_STATUSES: &[&str] = &["blocked", "error"];
+/// Which account the bridge may act for: this install's own identity, or none
+/// under Accounts, where the session-gated routes would refuse it.
+const DELEGATIONS: &[&str] = &["local-owner", "unavailable"];
+const TRANSPORTS: &[&str] = &["lan", "lan_relay"];
+const PAIRING_STATES: &[&str] = &["available", "requires_tls"];
+
+pub const STATE_ERRORS: &[&str] = &[
     "invalid_configuration",
     "port_in_use",
     "bridge_module_missing",
@@ -56,13 +67,16 @@ fn validate_access_activation(value: Option<&Value>, access_enabled: bool) -> bo
     }
 }
 
-pub(super) fn local_pc_request(value: &Value) -> bool {
+/// The one scope a state read may name: this PC's own bridge to other PCs.
+const STATE_SCOPE: &str = "local_pc";
+
+pub fn local_pc_request(value: &Value) -> bool {
     value.as_object().is_some_and(|request| {
-        request.len() == 1 && request.get("scope").and_then(Value::as_str) == Some("local_pc")
+        request.len() == 1 && request.get("scope").and_then(Value::as_str) == Some(STATE_SCOPE)
     })
 }
 
-pub(super) fn validate_state_result(object: &serde_json::Map<String, Value>, mode: BridgeMode) -> bool {
+pub fn validate_state_result(object: &serde_json::Map<String, Value>, local_pcs: bool) -> bool {
     if object.get("ok") == Some(&Value::Bool(false))
         && object.get("error") == Some(&Value::String("unauthorized_sender".to_owned()))
     {
@@ -101,10 +115,10 @@ pub(super) fn validate_state_result(object: &serde_json::Map<String, Value>, mod
         return false;
     };
     if object.get("accessEnabled").and_then(Value::as_bool).is_none()
-        || !matches!(
-            object.get("delegation").and_then(Value::as_str),
-            Some("local-owner" | "unavailable")
-        )
+        || !object
+            .get("delegation")
+            .and_then(Value::as_str)
+            .is_some_and(|delegation| DELEGATIONS.contains(&delegation))
         || !validate_access_activation(
             object.get("accessActivation"),
             object.get("accessEnabled") == Some(&Value::Bool(true)),
@@ -112,24 +126,18 @@ pub(super) fn validate_state_result(object: &serde_json::Map<String, Value>, mod
     {
         return false;
     }
-    // `disabled` is the owner's decision, `blocked` a transport that could not
-    // come up under a standing one, `stopping`/`stopped` the teardown states.
-    // `ok` is false for exactly the two a user has to act on.
-    if ![
-        "disabled", "stopped", "starting", "ready", "stopping", "blocked", "error",
-    ]
-    .contains(&status)
-        || object.get("ok").and_then(Value::as_bool)
-            != Some(!matches!(status, "error" | "blocked"))
+    let failed = FAILED_STATUSES.contains(&status);
+    if !STATUSES.contains(&status)
+        || object.get("ok").and_then(Value::as_bool) != Some(!failed)
         || !object
             .get("port")
             .and_then(Value::as_u64)
             .is_some_and(|port| (1..=65_535).contains(&port))
         || !is_count(object.get("deviceCount"))
-        || !matches!(
-            object.get("transport").and_then(Value::as_str),
-            Some("lan" | "lan_relay")
-        )
+        || !object
+            .get("transport")
+            .and_then(Value::as_str)
+            .is_some_and(|transport| TRANSPORTS.contains(&transport))
         || !(object.get("lastAuditAt") == Some(&Value::Null) || is_count(object.get("lastAuditAt")))
     {
         return false;
@@ -137,7 +145,7 @@ pub(super) fn validate_state_result(object: &serde_json::Map<String, Value>, mod
     let bound = object.get("boundHost").and_then(Value::as_str);
     let pairing = object.get("pairing").and_then(Value::as_str);
     if !matches!(bound, Some("127.0.0.1" | "0.0.0.0"))
-        || !matches!(pairing, Some("available" | "requires_tls"))
+        || !pairing.is_some_and(|pairing| PAIRING_STATES.contains(&pairing))
         || !is_https_endpoints(object.get("endpoints"), true)
     {
         return false;
@@ -153,7 +161,7 @@ pub(super) fn validate_state_result(object: &serde_json::Map<String, Value>, mod
     // advertises nothing until a pairing window is open or a PC is paired;
     // on the LAN it must say so exactly as the phone listener does. A phone
     // listener read through this scope satisfies the same rule.
-    if mode == BridgeMode::Pcs {
+    if local_pcs {
         if bound == Some("127.0.0.1") && !endpoints_empty {
             return false;
         }
@@ -171,11 +179,10 @@ pub(super) fn validate_state_result(object: &serde_json::Map<String, Value>, mod
     // An error belongs to exactly the two statuses that carry one: the terminal
     // `error` and the reversible `blocked`. A `disabled` bridge is not a failed
     // one and must not present a remedy.
-    let carries_error = matches!(status, "error" | "blocked");
     match object.get("error") {
         Some(Value::String(error))
-            if carries_error && STATE_ERRORS.contains(&error.as_str()) => {}
-        None if !carries_error => {}
+            if failed && STATE_ERRORS.contains(&error.as_str()) => {}
+        None if !failed => {}
         _ => return false,
     }
     match object.get("errorDetail") {
@@ -194,7 +201,7 @@ pub(super) fn validate_state_result(object: &serde_json::Map<String, Value>, mod
 /// answered `accessEnabled: false` (or said nothing) would leave the UI and the
 /// transport disagreeing about whether remote access is on — which is exactly
 /// the class of drift this lot exists to remove.
-pub(super) fn validate_access_result(object: &serde_json::Map<String, Value>, enabling: bool) -> bool {
+pub fn validate_access_result(object: &serde_json::Map<String, Value>, enabling: bool) -> bool {
     match object.get("ok").and_then(Value::as_bool) {
         Some(true) => {
             has_exact_keys(object, &["ok", "accessEnabled"], &[])

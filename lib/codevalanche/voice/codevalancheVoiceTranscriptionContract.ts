@@ -30,6 +30,7 @@
  * never the other way round.
  */
 
+import type { TranscriptionRecipient } from "../../generated/contracts/workspace-routes/neural-replies.ts"
 import type { TextModelUsage } from "../../ai/textModelTypes.ts"
 
 /**
@@ -214,7 +215,7 @@ export const CODEVALANCHE_VOICE_DEFAULT_ROUTE: CodevalancheVoiceRoute = "local"
 export const CODEVALANCHE_VOICE_DEFAULT_CLOUD_FALLBACK = false
 
 /** The cloud providers a voice clip can be sent to. */
-export type CodevalancheVoiceCloudRecipient = "groq" | "openai"
+export type CodevalancheVoiceCloudRecipient = TranscriptionRecipient
 
 /** Their names, as the providers write them (not translated). */
 export const CODEVALANCHE_VOICE_CLOUD_RECIPIENT_NAMES: Readonly<Record<CodevalancheVoiceCloudRecipient, string>> = {
@@ -407,7 +408,7 @@ export type CodevalancheVoiceEngineResolutionInput = {
 
 export type CodevalancheVoiceEngineResolution =
   | { readonly kind: "local" }
-  | { readonly kind: "provider"; readonly providerId: TextModelUsage["provider"]; readonly endpoint: string }
+  | { readonly kind: "provider"; readonly providerId: TextModelUsage["provider"] | CodevalancheVoiceCloudRecipient; readonly endpoint: string }
   /**
    * No engine. The composer HIDES the control rather than showing a dead
    * button — a disabled control the user cannot ever enable is just clutter

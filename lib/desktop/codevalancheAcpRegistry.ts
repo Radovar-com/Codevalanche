@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { dedicatedIntegrations } from "../generated/contracts/agent-tables.ts"
 import { isCodevalancheAcpJsonValue } from "./acpProtocolValidation.ts"
 import { normalizeConversationSearchNeedle } from "../codevalanche/workspace/workspaceConversationSearchText.ts"
 
@@ -75,9 +76,5 @@ export function selectCodevalancheAcpDistribution(agent: CodevalancheAcpRegistry
 }
 /** Aliases route to dedicated setup; this map grants no capability and never creates a second executor. */
 export function codevalancheAcpDedicatedIntegration(agentId: string): string | null {
-  const dedicated: Readonly<Record<string, string>> = {
-    "claude-acp": "claude-code", "codex-acp": "codex", gemini: "gemini-cli", cursor: "cursor", "grok-build": "grok",
-    grok: "grok", opencode: "opencode", "antigravity-acp": "antigravity", "pi-acp": "pi",
-  }
-  return Object.hasOwn(dedicated, agentId) ? dedicated[agentId]! : null
+  return Object.hasOwn(dedicatedIntegrations, agentId) ? dedicatedIntegrations[agentId as keyof typeof dedicatedIntegrations] : null
 }

@@ -21,8 +21,11 @@ pub mod route;
 mod run_notice;
 pub(crate) mod shell;
 pub(crate) mod state;
+#[cfg(test)]
+mod stopped_command_tests;
 pub(crate) mod text;
 pub(crate) mod transcripts;
+mod wire;
 
 use serde_json::Value;
 
@@ -39,17 +42,27 @@ pub(crate) struct Limits {
     pub subagent_text_chars: usize,
     pub review_rationale_chars: usize,
 }
+const STEP_MAX_ROWS: usize = 300;
+const STEP_OUTPUT_LINES: usize = 40;
+const STEP_LINE_CHARS: usize = 300;
+const STEP_LABEL_CHARS: usize = 400;
+const STEP_SNAPSHOT_OUTPUT_CHARS: usize = 400_000;
+const STEP_NARRATION_ITEMS: usize = 200;
+const STEP_NARRATION_CHARS: usize = 4_000;
+const STEP_SNAPSHOT_NARRATION_CHARS: usize = 120_000;
+const STEP_SUBAGENT_TEXT_CHARS: usize = 4_000;
+const STEP_REVIEW_RATIONALE_CHARS: usize = 2_000;
 pub(crate) const LIMITS: Limits = Limits {
-    steps: 300,
-    output_lines: 40,
-    line_chars: 300,
-    label_chars: 400,
-    snapshot_output_chars: 400_000,
-    narration_items: 200,
-    narration_chars: 4_000,
-    snapshot_narration_chars: 120_000,
-    subagent_text_chars: 4_000,
-    review_rationale_chars: 2_000,
+    steps: STEP_MAX_ROWS,
+    output_lines: STEP_OUTPUT_LINES,
+    line_chars: STEP_LINE_CHARS,
+    label_chars: STEP_LABEL_CHARS,
+    snapshot_output_chars: STEP_SNAPSHOT_OUTPUT_CHARS,
+    narration_items: STEP_NARRATION_ITEMS,
+    narration_chars: STEP_NARRATION_CHARS,
+    snapshot_narration_chars: STEP_SNAPSHOT_NARRATION_CHARS,
+    subagent_text_chars: STEP_SUBAGENT_TEXT_CHARS,
+    review_rationale_chars: STEP_REVIEW_RATIONALE_CHARS,
 };
 
 /// `[...events].sort((l, r) => l.seq - r.seq)` (stable).

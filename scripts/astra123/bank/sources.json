@@ -4673,5 +4673,148 @@
       }
     ],
     "reconstructed": []
+  },
+  {
+    "added": true,
+    "source": "tests/agents/codex-context-without-total.test.mts",
+    "sha256": "b062782e96b96b670a4e7f9144de203a0e89ba0154131c90d089d49fa7582812",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 23,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [],
+    "reconstructed": [
+      {
+        "line": 23,
+        "sha256": "349a52e60c9db4017df80686a698ceb164a854f40e12688f8cc0a095fc531a15"
+      }
+    ]
+  },
+  {
+    "added": true,
+    "source": "tests/chat/network-approval-card.test.mts",
+    "sha256": "ef43bf34ca4d6080c16fe2ee3a7fe5229ec4117023ad7574acf20f60711e4841",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 37,
+        "sha256": "ed22693555bad3d1f0e502f8df6732de769d8e2de56a81279aacb97fb71591ba"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "added": true,
+    "source": "tests/chat/run-opening-hydration.test.mts",
+    "sha256": "dba2c2de9bebdcbc569de89aaa465b33467911cfbfc3f5ef48458b724b14c145",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 104,
+        "sha256": "70772d55bdf82a890d73c6c48f6cda71d5550802758233cae71e3605e8f7c33b"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "added": true,
+    "source": "tests/contracts/context-occupancy.test.mjs",
+    "sha256": "d7281383113e1e79cfc9161d0a21b6149ee7dc9ca36908af72743f96e2cafccf",
+    "fixture": false,
+    "unresolved": [
+      {
+        "line": 18,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 96,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      },
+      {
+        "line": 106,
+        "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
+      }
+    ],
+    "frames": [
+      {
+        "line": 89,
+        "sha256": "daee89f358f9c81d02e8bf3417ad9dabaa565a88ffb1619bef9418eb4889bd47"
+      },
+      {
+        "line": 97,
+        "sha256": "91d595978024803793972882416acc65500f5f6d2b382fd0ecb165c9b17fc740"
+      },
+      {
+        "line": 100,
+        "sha256": "7cbd147383a0b684fcde0b4acb7071e9cc2d33cf90fb4fe69349f4d1c2410785"
+      }
+    ],
+    "reconstructed": [
+      {
+        "line": 18,
+        "sha256": "346041f673606634d1137b8597b77bdc0935f286f02b40a032ec3eaae7b3aced"
+      },
+      {
+        "line": 96,
+        "sha256": "2363c236e9d0a4a5645d2004113a2868fcc7b8d96695f2905e1b0251d12f3487"
+      },
+      {
+        "line": 106,
+        "sha256": "5ed4a0b4287b6e46cadcd917d4ef3bcc1e3df0e6d7b797e8466bab862b5d1e7c"
+      }
+    ]
+  },
+  {
+    "added": true,
+    "source": "tests/contracts/run-streams-client.test.mjs",
+    "sha256": "a18e1768135c8d7321c3690e71980cde649780b02d986840bf01e4ce40978093",
+    "fixture": false,
+    "unresolved": [],
+    "frames": [
+      {
+        "line": 248,
+        "sha256": "a71c83c0af107c23a51239640083869df8801a6ba5f6f578445dcef10dbac8b1"
+      },
+      {
+        "line": 249,
+        "sha256": "388f4288ab5b324dd88e2afac875a2ccad8fac448771dba8cb770a63dfe0083a"
+      }
+    ],
+    "reconstructed": []
+  },
+  {
+    "added": true,
+    "source": "tests/fixtures/fn3-agent-runtime/claude-nested-agents.json",
+    "sha256": "c52483c5f012792f1cd9e14f9acaa2492298d841ce3ab77df640733848d701a5",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "added": true,
+    "source": "tests/fixtures/fn3-agent-runtime/codex-later-tasks.json",
+    "sha256": "d31065208c33af0300a4aa766e50e9eaf19d66087b099a5c907d745a26e5f13e",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "added": true,
+    "source": "tests/fixtures/fn3-agent-runtime/codex-v2-agent.json",
+    "sha256": "14b8f2faf750b504d6e2921b2705b04f07d7b3961466822fa49c26922ff0532d",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
   }
 ]

@@ -1,3 +1,4 @@
+import type { MeasuredTiming } from "../generated/contracts/engine-measurements.ts"
 /**
  * Two provider-neutral envelopes a native harness runtime may put on the run's
  * stdout stream, and the readers the Studio working row uses.
@@ -79,11 +80,7 @@ type CodevalancheHarnessTransportErrorOptionalField = "maxAttempts" | "retryDela
 export type CodevalancheHarnessGenerationSpeed = {
   readonly format: typeof CODEVALANCHE_HARNESS_GENERATION_SPEED_FORMAT
   readonly source: CodevalancheHarnessTransportErrorSource
-  readonly promptTokens: number
-  readonly promptMs: number
-  readonly predictedTokens: number
-  readonly predictedMs: number
-}
+} & Required<MeasuredTiming>
 
 /**
  * W2-H48: the turn is alive and the model has not spoken yet.
@@ -173,12 +170,7 @@ function readPositiveInteger(value: unknown): number | null {
  * pair a rate can be divided by. A partial extension yields `null` — half a
  * measurement is not a slower measurement, it is no measurement.
  */
-export function readCodevalancheEngineUsageExtension(usage: unknown): {
-  readonly promptTokens: number
-  readonly promptMs: number
-  readonly predictedTokens: number
-  readonly predictedMs: number
-} | null {
+export function readCodevalancheEngineUsageExtension(usage: unknown): Required<MeasuredTiming> | null {
   if (!isRecord(usage)) return null
   const extension = isRecord(usage.codevalanche) ? usage.codevalanche : null
   if (!extension) return null

@@ -9,7 +9,7 @@ import { createCodevalancheStudioMessage, type CodevalancheStudioDisplayMessage 
 import { buildStudioChatConversationKey } from "./studioConversationChatState"
 import { fetchAgentChatConversationGoals, isAgentChatGoalRunnable, postAgentChatConversationGoalAction, type AgentChatGoalsApiResult } from "./agentChatGoals"
 import { mergeAgentChatGoalSnapshots } from "./agentChatGoalSnapshots"
-import type { AgentChatGoalControlState, AgentChatGoalScope } from "./agentChatGoalControl"
+import type { AgentChatGoalControlProgress, AgentChatGoalScope } from "./agentChatGoalControl"
 
 export type AgentChatGoalActionPending = "set" | "complete" | "pause" | "resume" | "stop" | null
 
@@ -26,7 +26,7 @@ export function useAgentChatGoalRegistry(input: UseAgentChatGoalRegistryInput) {
   const key = JSON.stringify([input.authorityIdentity, input.workspaceId, input.conversationId])
   const authority = JSON.stringify([input.authorityIdentity, input.workspaceId])
   const owner = useRef({ key, authority, generation: 0, mounted: true })
-  const goalControlStateRef = useRef<AgentChatGoalControlState>({ pendingOperationId: null, retryIntent: null })
+  const goalControlStateRef = useRef<AgentChatGoalControlProgress>({ pendingOperationId: null, retryIntent: null })
   if (owner.current.key !== key) {
     if (owner.current.authority !== authority) goalControlStateRef.current.writes?.clear()
     owner.current = { key, authority, generation: owner.current.generation + 1, mounted: true }
@@ -87,8 +87,8 @@ export function useAgentChatGoalRegistry(input: UseAgentChatGoalRegistryInput) {
     try {
       const result = await fetchAgentChatConversationGoals({ ...scope, signal: options.signal })
       if (!isGoalScopeCurrent(scope) || options.signal?.aborted) return result
-      if (result.ok) apply(scope, result, options.showList)
-      else input.setError(result.error || studioT("studio.goal.loadFailed"))
+      if (result.ok || result.partial) apply(scope, result, options.showList)
+      if (!result.ok) input.setError(result.error || studioT("studio.goal.loadFailed"))
       return result
     } catch (error) {
       const message = error instanceof Error ? error.message : studioT("studio.goal.loadFailed")
@@ -109,7 +109,19 @@ export function useAgentChatGoalRegistry(input: UseAgentChatGoalRegistryInput) {
       result = { ok: false, goals: [], activeGoal: null, ambiguous: true,
         error: error instanceof Error ? error.message : studioT("studio.goal.updateFailed") }
     }
-    if (!isGoalScopeCurrent(scope)) return result
+    if (!isGoalScopeCurrent(scope)) {
+      // A → B → A may have read the goal before this older hold landed. Let the
+      // new visit read its own state; never publish the earlier visit's answer.
+      const state = goalControlStateRef.current
+      const current = state.currentVisit
+      if ((action.action === "pause_goal" || action.action === "stop_goal")
+        && scope.operationId && state.writes && [...state.writes.values()].includes(scope.operationId)
+        && current && current.conversationId === scope.conversationId && current.workspaceId === scope.workspaceId
+        && current.visitGeneration !== scope.visitGeneration && isGoalScopeCurrent(current)) {
+        void refreshConversationGoals({ scope: current })
+      }
+      return result
+    }
     if (result.ok) apply(scope, result)
     else if (CONTROL_CONFLICTS.has(result.error || "") || action.action === "complete_goal" && result.conflict) {
       // Conflict replies carry no snapshot. Refresh the same operation/visit,

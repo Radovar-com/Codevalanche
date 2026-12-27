@@ -32,6 +32,7 @@ use codevalanche_agent_runtime::{
         auto_antigravity,
         distribution::{self, Distribution},
         flow::{self, Dedicated, Dependencies, Installed, Registry},
+        live_models,
         package_install::{self, ProcessRunner},
         probe, user_antigravity, user_pi,
     },
@@ -257,6 +258,12 @@ pub struct AcpConnectionsRoute {
     fixture_archive_digest: Option<String>,
 }
 
+#[path = "acp_mutation_reply.rs"]
+mod mutation_reply;
+
+#[path = "acp_offer_reply.rs"]
+mod offer_reply;
+
 fn json_answer(status: u16, body: &Value) -> ExtensionResponse {
     ExtensionResponse {
         status,
@@ -410,23 +417,23 @@ impl AcpConnectionsRoute {
     }
     fn offers(&self) -> ExtensionResponse {
         // Pi is offered only where the person's own install is: no install control without it.
-        let agents: Vec<Value> = offered(platform(), arch())
+        let agents: Vec<offer_reply::AgentOffer> = offered(platform(), arch())
             .into_iter()
             .filter_map(|(id, label, version, _)| {
                 if id == user_antigravity::AGENT_ID {
                     // The person's own `agy` is used as it is: connecting it downloads nothing.
                     return Some(match user_antigravity::locate(&self.environment) {
-                        Some(found) => json!({"id":id,"label":label,"version":found.version,"installed":true}),
-                        None => json!({"id":id,"label":label,"version":version}),
+                        Some(found) => offer_reply::present(id, label, found.version),
+                        None => offer_reply::available(id, label, version),
                     });
                 }
                 if id != "pi" {
-                    return Some(json!({"id":id,"label":label,"version":version}));
+                    return Some(offer_reply::available(id, label, version));
                 }
-                user_pi::locate(&self.environment).map(|found| json!({"id":id,"label":label,"version":found.version}))
+                user_pi::locate(&self.environment).map(|found| offer_reply::available(id, label, found.version))
             })
             .collect();
-        json_answer(200, &json!({"ok":true,"agents":agents}))
+        offer_reply::listing(agents)
     }
     pub fn handle(&self, method: &Method, accept: Option<&str>, body: &[u8]) -> ExtensionResponse {
         if *method == Method::GET {
@@ -463,7 +470,7 @@ impl AcpConnectionsRoute {
         match outcome {
             Ok(done) => json_answer(
                 200,
-                &json!({"ok":true,"connectionId":done["connectionId"],"state":done["state"]}),
+                &mutation_reply::completed(&done),
             ),
             Err(error) => {
                 let code = if is_acp_code(&error) {
@@ -477,7 +484,7 @@ impl AcpConnectionsRoute {
                     } else {
                         409
                     },
-                    &json!({"ok":false,"error":code}),
+                    &mutation_reply::refused(code),
                 )
             }
         }
@@ -525,6 +532,32 @@ impl ExtensionHandler for AcpConnectionsRoute {
         let head = ExtensionResponse { status: 200, headers: ndjson_headers(), body: Vec::new() };
         Some(Ok((head, Some(Box::new(SignInStream { sign_in })))))
     }
+}
+
+/// The connected agents of the profile, with their model lists kept current
+/// (`acp_setup::live_models`): checked with the same doors as Settings' own check.
+pub fn live_source() -> live_models::LiveAcpSource {
+    let mut environment: BTreeMap<String, String> = crate::bootstrap::inherited_environment();
+    crate::playlist_mode::project_agent_user_profile(&mut environment);
+    live_models::LiveAcpSource::new(
+        move |root| {
+            Box::new(Doors {
+                root: root.to_owned(),
+                transport: None,
+                #[cfg(test)]
+                fixture_archive_digest: None,
+                registry: None,
+                environment: environment.clone(),
+                cancelled: Arc::new(AtomicBool::new(false)),
+                challenges: None,
+            })
+        },
+        |agent, outcome| match outcome {
+            Ok(()) => crate::logging::info("acp.models.refreshed", Some(json!({"agent":agent}))),
+            Err(error) => crate::logging::info("acp.models.kept", Some(json!({"agent":agent,"reason":error}))),
+        },
+    )
+    .resting(std::time::Duration::from_secs(20))
 }
 
 pub fn build(environment: &HashMap<&str, &str>) -> Option<Arc<dyn ExtensionHandler>> {

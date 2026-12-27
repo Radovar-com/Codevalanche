@@ -18,6 +18,8 @@ mod launch;
 mod local_mcp;
 mod oauth;
 mod registry;
+mod public_catalog;
+pub use public_catalog::plugin_snapshot_contract;
 mod supabase;
 pub use history::ServiceScope;
 pub use launch::{codex_home_mcp_server_keys, codex_toml_mcp_server_keys, normalize_registry, project_launch};

@@ -17,6 +17,10 @@ mod token_access;
 use refreshed::{save_refreshed, unsaved};
 pub(crate) use http::{request, request_cancellable};
 use http::{discovery_challenge, json_get};
+#[path = "connector_disconnect_receipt.rs"]
+mod disconnect_receipt;
+#[path = "connector_sign_in_view.rs"]
+mod sign_in_view;
 #[path = "oauth_status.rs"]
 mod status;
 use status::OAUTH_REFUSALS;
@@ -124,7 +128,7 @@ impl Pending {
         result
             .as_ref()
             .map(|(value, _)| value.clone())
-            .unwrap_or_else(|| json!({"state":"pending","connectorId":self.connector}))
+            .unwrap_or_else(|| sign_in_view::pending(&self.connector))
     }
 
     fn finish(&self, v: Value, now: i64) {
@@ -140,10 +144,7 @@ impl Pending {
         self.failed("cancelled", now)
     }
     fn failed(&self, error: &str, now: i64) {
-        self.finish(
-            json!({"state":"failed","connectorId":self.connector,"error":error}),
-            now,
-        )
+        self.finish(sign_in_view::failed(&self.connector, error), now)
     }
 }
 pub(crate) fn endpoint_allowed(endpoint: &str, resource: &str) -> bool {
@@ -760,12 +761,7 @@ impl Services {
         if r.method == "GET" {
             let mut v = self.statuses(c);
             v["ok"] = true.into();
-            v["available"] = self
-                .definitions(c)
-                .iter()
-                .map(|d| json!({"id":d.id,"name":d.name}))
-                .collect::<Vec<_>>()
-                .into();
+            v["available"] = self.definitions(c).iter().map(|d| status::choice(&d.id, &d.name)).collect();
             return Response::json(200, v);
         }
         let b = &r.body;
@@ -782,15 +778,15 @@ impl Services {
             "verify" => {
                 let id = text(&b["connectorId"]);
                 let Some(definition) = self.definitions(c).into_iter().find(|d| d.id == id && id != "supabase")
-                    else {return Response::error(400, "unknown_connector")};
+                    else {return super::public_catalog::refused(400, "unknown_connector")};
                 let cancel = client_gone.map(Cancellation::from_client_gone).unwrap_or_default();
                 let Ok(token) = self.access_token_cancellable(c, id, &cancel)
-                    else {return Response::error(409, "needs_sign_in")};
+                    else {return super::public_catalog::refused(409, "needs_sign_in")};
                 match verified::tools(c, &definition.resource_url, &format!("Bearer {token}")) {
                     Ok(n) if !cancel.is_cancelled() && c.secret_authority_current()
                         && read_store(c).is_ok_and(|records| records.get(id).is_some_and(|record| record["accessToken"] == token)) =>
-                        Response::json(200, json!({"ok":true,"toolCount":n.len(),"tools":n})),
-                    _ => Response::error(409, "tools_unavailable"),
+                        super::public_catalog::tools(n),
+                    _ => super::public_catalog::refused(409, "tools_unavailable"),
                 }
             }
             "connect" | "disconnect" => {
@@ -815,7 +811,7 @@ impl Services {
                     }
                 } else {
                     match self.disconnect(c, id) {
-                        Ok(revoked) => Response::json(200, json!({"ok":true,"revoked":revoked})),
+                        Ok(revoked) => Response::json(200, json!(disconnect_receipt::completed(revoked))),
                         Err(e) => Response::error(500, &e),
                     }
                 }
@@ -844,13 +840,13 @@ impl Services {
                     });
                     Response::json(200, json!({"ok":true,"cancelled":cancelled}))
                 } else {
-                    let mut v = if let Some(p) = p {
-                        p.wait(c.now_ms, client_gone.as_deref())
-                    } else {
-                        json!({"state":"unknown"})
-                    };
-                    v["ok"] = true.into();
-                    Response::json(200, v)
+                    Response::json(
+                        200,
+                        p.map_or_else(
+                            sign_in_view::unknown,
+                            |p| p.wait(c.now_ms, client_gone.as_deref()),
+                        ),
+                    )
                 }
             }
             _ => Response::error(400, "unknown_action"),
@@ -1045,6 +1041,7 @@ impl Services {
                     }
                     match listener.accept() {
                         Ok((mut stream, _)) => {
+                            let _ = stream.set_nonblocking(false); // Windows hands the listener's mode on.
                             let Some(query) =
                                 callback_request(&mut stream, &address.to_string(), &state)
                             else {
@@ -1088,9 +1085,13 @@ impl Services {
                 drop(this);
             })
             .map_err(|_| "loopback_failed")?;
-        Ok(
-            json!({"ok":true,"pendingId":pending_id,"connectorId":connector,"authorizationUrl":authorization.as_str(),"expiresAt":stamp(expires)}),
-        )
+        Ok(json!(sign_in_view::ConnectorSignInStart {
+            ok: true,
+            pending_id,
+            connector_id: connector.into(),
+            authorization_url: authorization.into(),
+            expires_at: stamp(expires),
+        }))
     }
 }
 fn entry_id(d: &ConnectorDefinition) -> String {
@@ -1262,8 +1263,7 @@ fn complete(
         }
         .into());
     }
-    let connected =
-        json!({"state":"connected","connectorId":d.id,"accountLabel":record["accountLabel"]});
+    let connected = sign_in_view::connected(&d.id, record["accountLabel"].as_str());
     p.finish(connected.clone(), c.now_ms);
     if let Some(prior) = previous {
         revoke(c, &prior);

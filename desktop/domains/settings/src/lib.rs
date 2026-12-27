@@ -9,6 +9,8 @@ mod preference;
 mod readiness;
 mod store;
 const SETTINGS_SCHEMA_VERSION: &str = "1.0.0";
+/// The `loadError` code of a settings file that is not whole JSON (damaged, or read while half-written).
+pub const SETTINGS_JSON_INVALID: &str = "settings_json_invalid";
 pub use compat::{
     ParsedSettings, default_settings, export_settings, merge_settings, parse_settings,
     redact_settings, revision, validate_settings,

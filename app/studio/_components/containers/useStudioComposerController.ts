@@ -123,6 +123,8 @@ export function useStudioComposerController(input: {
   conversationId: string
   selectedWorkspaceId: string
   selectedChatModel: CodevalancheChatModelOption | null
+  /** Whose reasoning levels apply (`resolveAgentChatEffortModel`). */
+  selectedEffortModel: CodevalancheChatModelOption | null
   selectedChatModelReasoning: ChatModelIntelligenceLevel | null
   selectedChatModelIntelligence: ChatModelIntelligenceLevel | null
   setSelectedChatModelReasoning: Dispatch<SetStateAction<ChatModelIntelligenceLevel | null>>
@@ -176,11 +178,11 @@ export function useStudioComposerController(input: {
       ? (unlistedChatModelName && getChatModelTriggerShortLabel(unlistedChatModelName)) || unselectedChatModelLabel
       : emptyChatModelLabel
   const availableChatModelIntelligenceSet = getChatModelIntelligenceSet(
-    adaptCodevalancheChatModelOptionToPolicy(selectedChatModel),
+    adaptCodevalancheChatModelOptionToPolicy(input.selectedEffortModel),
   )
   const selectedChatModelIntelligenceLabel = selectedChatModelIntelligence
     ? getChatModelIntelligenceLabel(
-      adaptCodevalancheChatModelOptionToPolicy(selectedChatModel),
+      adaptCodevalancheChatModelOptionToPolicy(input.selectedEffortModel),
       selectedChatModelIntelligence,
     )
     : ""
@@ -296,13 +298,13 @@ export function useStudioComposerController(input: {
       level,
       availableLevels: availableChatModelIntelligenceSet,
       currentReasoning: selectedChatModelIntelligence,
-      hasSelectedModel: Boolean(selectedChatModel),
+      hasSelectedModel: Boolean(input.selectedEffortModel),
     })
     if (!decision) return false
     input.setSelectedChatModelReasoning(decision.reasoningEffort)
     input.patchActiveComposerDraft({ reasoningEffort: decision.reasoningEffort })
-    if (decision.shouldRecordNotice && selectedChatModel) {
-      input.recordChatModelNotice(selectedChatModel, decision.reasoningEffort)
+    if (decision.shouldRecordNotice && input.selectedEffortModel) {
+      input.recordChatModelNotice(input.selectedEffortModel, decision.reasoningEffort)
     }
     return true
   }

@@ -1,0 +1,82 @@
+[
+ {
+  "name": "an answer",
+  "body": "I changed the button and ran the tests."
+ },
+ {
+  "name": "an answer with a colon",
+  "body": "Changed files: src/a.ts\nStatus: applied"
+ },
+ {
+  "name": "an answer that talks about usage",
+  "body": "Codex usage: 12% of the weekly limit."
+ },
+ {
+  "name": "words close to a mark",
+  "body": "run: npm test"
+ },
+ {
+  "name": "no words",
+  "body": ""
+ },
+ {
+  "name": "a report with nothing else",
+  "body": "Run: run_1",
+  "readable": "Codevalanche worked on your request in this project.\nThe changes are ready for review."
+ },
+ {
+  "name": "files and status",
+  "body": "Run: run_1\nChanged files: src/a.ts, src/b.ts.\nStatus: applied.",
+  "readable": "Codevalanche worked on your request in this project.\nFiles touched: src/a.ts, src/b.ts.\nThe changes were applied to the project."
+ },
+ {
+  "name": "rejected in capitals",
+  "body": "Codex generated a workspace diff\nStatus: REJECTED",
+  "readable": "Codevalanche worked on your request in this project.\nThe changes were rejected."
+ },
+ {
+  "name": "failed",
+  "body": "Tool output: x\nStatus: failed",
+  "readable": "Codevalanche worked on your request in this project.\nThe run did not succeed."
+ },
+ {
+  "name": "an unknown status",
+  "body": "Tool exited: 1\nStatus: paused",
+  "readable": "Codevalanche worked on your request in this project.\nThe changes are ready for review."
+ },
+ {
+  "name": "no name after the files",
+  "body": "Evidence captured: 2\nChanged files:\nStatus: applied",
+  "readable": "Codevalanche worked on your request in this project.\nThe changes were applied to the project."
+ },
+ {
+  "name": "no word after the status",
+  "body": "Tool resolved: x\nStatus:\napplied",
+  "readable": "Codevalanche worked on your request in this project.\nThe changes are ready for review."
+ },
+ {
+  "name": "the first of two lines",
+  "body": "Recent agent events: 3\nStatus: applied\nStatus: failed",
+  "readable": "Codevalanche worked on your request in this project.\nThe changes were applied to the project."
+ },
+ {
+  "name": "a field inside a line",
+  "body": "Run: run_1\n  Status: applied",
+  "readable": "Codevalanche worked on your request in this project.\nThe changes are ready for review."
+ },
+ {
+  "name": "Windows line ends",
+  "body": "Run: run_1\r\nChanged files: a.ts\r\nStatus: applied\r\n",
+  "readable": "Codevalanche worked on your request in this project.\nFiles touched: a.ts.\nThe changes were applied to the project."
+ },
+ {
+  "name": "a folder up at the end",
+  "body": "Run: run_1\nChanged files: a...",
+  "readable": "Codevalanche worked on your request in this project.\nFiles touched: a.\nThe changes are ready for review."
+ },
+ {
+  "name": "names in other scripts",
+  "body": "Run: run_1\nChanged files: 文件/é😀.ts",
+  "readable": "Codevalanche worked on your request in this project.\nFiles touched: 文件/é😀.ts.\nThe changes are ready for review."
+ }
+]

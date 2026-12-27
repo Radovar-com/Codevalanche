@@ -5,7 +5,7 @@ import path from "node:path"
 import {getEnvironment} from "../../lib/config/environment.ts"
 import {motionRegressionCss} from "../_helpers/codevalancheMotionRegression.mts"
 import {PLAYLIST_TEST_IDS} from "../../components/ui/test-ids.ts"
-import {CODEVALANCHE_STUDIO_MESSAGES_AR} from "../../lib/localization/bundles/arStudio.ts"
+import {CODEVALANCHE_STUDIO_MESSAGES_AR} from "../helpers/localizedTexts.mts"
 import { chromium } from "@playwright/test"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB, CODEVALANCHE_TEST_REPO_ROOT, createCodevalancheStudioTranslatorStub } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 

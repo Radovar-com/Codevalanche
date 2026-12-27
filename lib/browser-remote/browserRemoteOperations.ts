@@ -1,17 +1,22 @@
 import catalog from "../../desktop/bridge/browser/operations.json" with { type: "json" }
 import type { BrowserRemoteApplicationRequest, BrowserRemoteDispatch } from "./browserRemoteFetch.ts"
-import { codevalancheRoutePath, codevalancheStudioModelsRequests } from "../generated/contracts/workspace-routes/index.ts"
+import { codevalancheStudioModelsRequests } from "../generated/contracts/workspace-routes/index.ts"
 
 /** Browser and PC consume the same committed, closed operation catalog. */
 export function resolveBrowserRemoteOperation(request: BrowserRemoteApplicationRequest): BrowserRemoteDispatch | null {
   // The canonical shell's browser discovery uses this legacy-shaped URI. Its
   // response DTO is the same catalog shape; the authority stays the real PC.
   const models = codevalancheStudioModelsRequests.GET()
-  if (request.path === models.path) {
+  const studioAlias = request.path === models.path
+  if (studioAlias) {
     if (request.method !== models.method || request.query.size !== 0) return null
-    request = { ...request, path: codevalancheRoutePath("/api/codevalanche-desktop/models") }
+    // Only the catalog's models operation can consume the Studio alias.
+    const remote = catalog.operations.find(op => op.operationId === "models.read")
+    if (!remote?.path || remote.kind !== "http" || remote.method !== models.method) return null
+    request = { ...request, path: remote.path }
   }
   for (const operation of catalog.operations) {
+    if (studioAlias && operation.operationId !== "models.read") continue
     if (operation.kind !== "http" || operation.method !== request.method || !operation.path || operation.operationId.startsWith("uiState.")) continue
     const template = operation.path.split("/")
     const supplied = request.path.split("/")

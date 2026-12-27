@@ -55,14 +55,21 @@ export function reduceStudioFileEditor(state: StudioState, action: StudioAction)
       // carries what it holds when that is not the text sent. Words typed
       // while the save ran stay.
       const written = typeof action.written === "string" ? action.written : action.content
-      const buffer = state.fileEditor.codeContent
-      const unchanged = normalizeCodevalancheStudioEditorLineEndings(buffer) === normalizeCodevalancheStudioEditorLineEndings(action.content)
+      const { codeContent: buffer, pendingSaveContent, conflict } = state.fileEditor
+      const sent = normalizeCodevalancheStudioEditorLineEndings(action.content)
+      const unchanged = normalizeCodevalancheStudioEditorLineEndings(buffer) === sent
+      // A refresh can observe our BOM or EOL conversion before the PUT replies.
+      // Settle only this save's exact echo, never an unrelated edit or unsure draft.
+      const ownEcho = pendingSaveContent === action.content && written !== action.content
+        && conflict?.kind === "external_edit" && !conflict.unsureDraft && conflict.theirs === written
+        && normalizeCodevalancheStudioEditorLineEndings(written).replace(/^\uFEFF/, "") === sent.replace(/^\uFEFF/, "")
       return {
         ...state,
         fileEditor: {
           ...state.fileEditor,
           codeContent: written !== action.content && unchanged ? written : buffer,
           baselineCodeContent: written,
+          conflict: ownEcho ? null : conflict,
           baselineIsAbsent: false,
           pendingSaveContent: null,
           draftRestored: false,

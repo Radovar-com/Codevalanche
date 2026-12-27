@@ -228,7 +228,7 @@ async function fixtureScript(wire?: string, extra = "") {
         payload: { id, body, modelId: 'codex:gpt-6.1-terra', modelChoice: terra, attachments: [], createdAt: queueDate } };
     }
     let queuedSteerSnapshot = {
-      workspaceId: workspace.id, conversationId: 'coordinator', queueGeneration: 'pqg_fixture', sequence: 10,
+      workspaceId: workspace.id, conversationId: 'coordinator', queueGeneration: 'pqg_f1', sequence: 10,
       rows: [queuedSteerRow('pqr_neighbor', 'neighbor-prompt', 'Second follow-up stays in the queue')], claims: [],
       steering: [{ ...queuedSteerRow('pqr_discard', 'discard-prompt', 'Discard only this uncertain follow-up'),
         delivery: { state: 'steering', steerId: 'steer-discard', deliveryId: 'discard-prompt.r1', runId: 'run-old',
@@ -240,7 +240,7 @@ async function fixtureScript(wire?: string, extra = "") {
     const nextRow = queuedSteerRow('pqr_after_direct','after-direct','The next queued message');
     let claimCleared = false, redundantPause = false, newerSettlementSnapshot = null;
     function concurrentSnapshot() {
-      return { workspaceId:workspace.id,conversationId:'coordinator',queueGeneration:'pqg_fixture',sequence:redundantPause?13:window.__directFailed?12:claimCleared?11:10,
+      return { workspaceId:workspace.id,conversationId:'coordinator',queueGeneration:'pqg_f1',sequence:redundantPause?13:window.__directFailed?12:claimCleared?11:10,
         rows:window.__directFailed?[nextRow]:[],steering:[],migration:null,capabilities:{liveInterjection:true},
         claims:claimCleared?[]:[{...claimRow,delivery:{state:'claimed',claimId:'claim-fixture',claimantId:'claimant-fixture',startedAt:queueDate,serverRunId:formerRun,serverRunKind:'desktop_agent'}}],
         dispatchPaused:!!window.__directFailed,...(window.__directFailed?{dispatchPauseReason:redundantPause?'stopped':'previous_failed'}:{}),
@@ -366,7 +366,7 @@ async function fixtureScript(wire?: string, extra = "") {
         const conversationId=body?.conversationId??u.searchParams.get('conversationId');
         if(body?.kind==='pause')pausedQueues.add(conversationId);
         const paused=pausedQueues.has(conversationId);
-        return json({ok:true,snapshot:{workspaceId:workspace.id,conversationId,queueGeneration:'pqg_fixture',sequence:paused?1:0,
+        return json({ok:true,snapshot:{workspaceId:workspace.id,conversationId,queueGeneration:'pqg_f1',sequence:paused?1:0,
           rows:[],claims:[],steering:[],dispatchPaused:paused,...(paused?{dispatchPauseReason:'stopped'}:{})}});
       }
       if(u.pathname==='/api/codevalanche-desktop/agent/runs'&&method==='POST')return json({ok:false,error:'fixture_stop_after_observed_admission'});
@@ -377,10 +377,11 @@ async function fixtureScript(wire?: string, extra = "") {
       if(u.pathname.includes('/agent/runs/run-new/events')&&!u.pathname.endsWith('/stream')){const events=journal();return json({ok:true,runId:'run-new',state:replay(events),events:events.filter(e=>e.seq>Number(u.searchParams.get('afterSeq')||0))})}
       if(u.pathname.endsWith('/agent/runs/run-new/control'))return json({ok:true,runId:'run-new',control:{status:stage==='finished'?'finished':'running',headSeq:stage==='finished'?6:4}});
       if(u.pathname.endsWith('/stream'))return new Response(new ReadableStream({start(){}}),{headers:{'Content-Type':'text/event-stream'}});
+      if(config.queuedRows&&u.pathname.endsWith('/prompt-queue')&&method==='GET')return json({ok:true,snapshot:{workspaceId:workspace.id,conversationId:'coordinator',queueGeneration:'pqg_f1',sequence:1,dispatchPaused:true,rows:config.queuedRows,claims:[],steering:[]}});
       if(config.projectFile&&u.pathname==='/api/codevalanche/auth/session'&&method==='GET')return json({ok:true,session:subject});
       if(config.projectFile&&u.pathname==='/api/codevalanche/workspaces/workspace-fixture/studio-ui-state')return json({ok:true,composerDrafts:{},draftRevision:null,...(method==='GET'?config.projectFile:{})});
       if(u.pathname.endsWith('/studio-ui-state'))return json({ok:true,state:{version:1,lastModelPreference:{modelId:models[0].id,reasoningEffort:null},workspaces:{},composerDrafts:{}}});
-      return json({ok:true,goals:[],entries:[],runs:[],presets:[],plan:[],requests:[],state:null});
+      return json({ok:true,goals:[],activeGoal:null,entries:[],runs:[],presets:[],plan:[],requests:[],state:null});
     };
     writeStoredAppModelPreference({modelId:models[0].id,reasoningEffort:null});
     if(config.projectFile)void refreshCodevalancheSession();
@@ -1365,7 +1366,7 @@ async function mountWorkingRun(t: Parameters<typeof mount>[0], modelId = "codex:
             createdAt: now, updatedAt: now, idempotencyKey: body.idempotencyKey, delivery: { state: "pending" }, payload: body.payload }]
         }
         return Response.json({ ok: true, snapshot: { workspaceId: "workspace-fixture", conversationId: body?.conversationId ?? u.searchParams.get("conversationId"),
-          queueGeneration: "pqg_fixture", sequence, rows: w.__engineRows, claims: [], steering: [], dispatchPaused: paused,
+          queueGeneration: "pqg_f1", sequence, rows: w.__engineRows, claims: [], steering: [], dispatchPaused: paused,
           ...(paused ? { dispatchPauseReason: "stopped" } : {}), migration: null, capabilities: { liveInterjection: true } } })
       }
       if (u.pathname.endsWith("/cancel")) {
@@ -1617,5 +1618,25 @@ for (const [name, projectFile, shown] of [
   if (shown === recoveredSession.draft.body) await page.waitForFunction(() => (window as any).__requests.some((row: any) => String(row.path ?? row.url).includes("studio-ui-state") && row.method === "PATCH" && row.body?.composerDraft?.body))
   const saved = await page.evaluate(() => (window as any).__requests.filter((row: any) => String(row.path ?? row.url).includes("studio-ui-state") && row.method === "PATCH").at(-1)?.body?.composerDraft?.body)
   if (shown === recoveredSession.draft.body) assert.equal(saved, shown, "and they are saved in the project's file")
+  assert.deepEqual(errors, [])
+})
+
+// The page can also die after the queue took the message and before the emptied box is saved: the project's file and the
+// session record still hold the words, and they came back into the box while their message waited its turn.
+const waitingRow = (createdAt: string) => ({
+  rowId: "row_waiting", idempotencyKey: "enqueue:waiting", enqueuedAt: createdAt, revision: 1,
+  snapshotSha256: "a".repeat(64), actor: "owner-fixture", createdAt, updatedAt: createdAt,
+  payload: { id: "prompt_waiting", conversationId: "coordinator", body: "Words typed just before", createdAt, workspaceRevision: "rev-1", modelId: "claude-fixture", mode: "write", attachments: [], references: [] },
+})
+for (const [name, projectFile, sentAt, shown] of [
+  ["the project's file", inFile("Words typed just before", TYPED_AT), "2026-12-25T19:33:54.000Z", ""],
+  ["the session record", { draftRevision: null }, "2026-12-25T19:33:54.000Z", ""],
+  ["the project's file, typed again after an older message with the same words", inFile("Words typed just before", TYPED_AT), "2026-12-25T19:30:00.000Z", "Words typed just before"],
+] as const) test(`after the page died, a message the queue holds is not also in the box: ${name}`, async t => {
+  const { page, errors } = await mount(t, { recoveredSession, projectFile, queuedRows: [waitingRow(sentAt)] })
+  await page.waitForFunction(() => (window as any).__requests.some((row: any) => String(row.url).includes("workspace-fixture/studio-ui-state")))
+  await page.getByText("Words typed just before").first().waitFor()
+  await painted(page)
+  assert.equal(await editorFor(page, "coordinator").inputValue(), shown)
   assert.deepEqual(errors, [])
 })

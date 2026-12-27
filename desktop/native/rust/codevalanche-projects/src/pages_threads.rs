@@ -170,7 +170,10 @@ pub fn threads(ctx: &ProjectsContext, project: &str, page_id: &str) -> ProjectsR
     let root = open_store(ctx, project)?.ok_or_else(missing)?;
     let page = id(page_id)?;
     let saved = store::page(&root, project, page)?;
-    Ok(json!({"ok":true,"pageId":page,"latestVersion":saved.latest_version,"threads":load(&root, page)?}))
+    Ok(super::replies::ThreadList {
+        ok: super::replies::Yes, page_id: page, latest_version: saved.latest_version,
+        threads: load(&root, page)?,
+    }.body())
 }
 
 /// One action the person took in the app: create, reply, resolve, reopen, delete or mark as sent.
@@ -256,7 +259,9 @@ pub fn person_action(
             _ => return Err(bad_request()),
         }
         save(root, page, &rows)?;
-        Ok(json!({"ok":true,"pageId":page,"threads":rows}))
+        Ok(super::replies::ThreadAction {
+            ok: super::replies::Yes, page_id: page, threads: rows,
+        }.body())
     })?
     .ok_or_else(missing)
 }

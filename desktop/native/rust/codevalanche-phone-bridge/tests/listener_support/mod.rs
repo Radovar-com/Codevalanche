@@ -3,6 +3,9 @@
 //! compare what was served), a minted per-install identity, and stub parts.
 #![allow(dead_code)]
 
+#[path = "../b_support/shell_validators.rs"]
+pub mod shell_validators;
+
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -442,6 +445,7 @@ impl BridgeComponents for StubComponents {
 
 /// `assertStateEnvelope` in shell-host.test.mjs.
 pub fn assert_state_envelope(state: &Value, label: &str) {
+    assert!(shell_validators::state_ok(state, false), "{label}: the shell refuses {state}");
     const REQUIRED: &[&str] = &[
         "ok",
         "status",

@@ -1,3 +1,4 @@
+use super::wire::{ConflictState, ForgeAnswer, ForgeCheck, ForgeProvider, ForgeRepository, ForgeRequest};
 use super::{HttpRequest, HttpTransport, REMOTE_API_POLICY};
 use crate::source::matches;
 use crate::task::encode_component;
@@ -58,15 +59,18 @@ pub(super) fn remotes(output: &str) -> impl Iterator<Item = Remote> + '_ {
     })
 }
 
-pub(super) fn read(transport: &mut impl HttpTransport, remote: Remote, branch: &str) -> Value {
+pub(super) fn read(transport: &mut impl HttpTransport, remote: Remote, branch: &str) -> ForgeAnswer {
     let (owner, project) = remote
         .project
         .rsplit_once('/')
         .expect("validated project path");
-    let repository = json!({
-        "owner": owner, "repository": project, "remote": remote.name,
-        "provider": "gitlab", "forgeOrigin": remote.origin,
-    });
+    let repository = ForgeRepository {
+        owner: owner.to_owned(),
+        repository: project.to_owned(),
+        remote: remote.name.clone(),
+        provider: Some(ForgeProvider::Gitlab),
+        forge_origin: Some(remote.origin.clone()),
+    };
     let base = format!(
         "{}/api/v4/projects/{}/merge_requests",
         remote.origin,
@@ -121,7 +125,7 @@ pub(super) fn read(transport: &mut impl HttpTransport, remote: Remote, branch: &
             }
         }
         let Some((iid, project_id)) = candidate else {
-            return Ok(Value::Null);
+            return Ok(None);
         };
         let detail = get(&format!("/{iid}"))?;
         let sha = super::s(&detail["sha"]);
@@ -136,7 +140,7 @@ pub(super) fn read(transport: &mut impl HttpTransport, remote: Remote, branch: &
             return Err(invalid());
         }
         if detail["state"] == "closed" || detail["state"] == "merged" {
-            return Ok(Value::Null);
+            return Ok(None);
         }
         if detail["state"] != "opened" {
             return Err(invalid());
@@ -151,30 +155,39 @@ pub(super) fn read(transport: &mut impl HttpTransport, remote: Remote, branch: &
             String::new()
         };
         let conflict_state = match super::s(&detail["detailed_merge_status"]) {
-            "conflict" => "conflicting",
-            "mergeable" => "mergeable",
-            _ if detail["has_conflicts"] == true => "conflicting",
-            _ => "unknown",
+            "conflict" => ConflictState::Conflicting,
+            "mergeable" => ConflictState::Mergeable,
+            _ if detail["has_conflicts"] == true => ConflictState::Conflicting,
+            _ => ConflictState::Unknown,
         };
-        Ok(json!({
-            "number": iid, "title": detail["title"], "url": url, "state": "opened",
-            "draft": detail["draft"] == true, "author": super::s(&detail["author"]["username"]),
-            "baseBranch": detail["target_branch"], "headBranch": branch, "headSha": sha,
-            "conflictState": conflict_state, "checks": pipeline(&detail["head_pipeline"], sha),
-            "comments": [], "commentCount": 0, "reviewCommentCount": 0,
+        Ok(Some(ForgeRequest {
+            number: json!(iid),
+            title: super::s(&detail["title"]).to_owned(),
+            url,
+            state: "opened".to_owned(),
+            draft: detail["draft"] == true,
+            author: super::s(&detail["author"]["username"]).to_owned(),
+            base_branch: super::s(&detail["target_branch"]).to_owned(),
+            head_branch: branch.to_owned(),
+            head_sha: sha.to_owned(),
+            conflict_state,
+            checks: pipeline(&detail["head_pipeline"], sha),
+            comments: vec![],
+            comment_count: json!(0),
+            review_comment_count: json!(0),
+            requested_reviewers: None,
+            review_comments_incomplete: None,
+            merge_blocked: None,
         }))
     })();
+    let repository = Some(repository);
     match result {
-        Ok(mr) => {
-            json!({"available": true, "reason": null, "repository": repository, "pullRequest": mr})
-        }
-        Err(reason) => {
-            json!({"available": false, "reason": reason, "repository": repository, "pullRequest": null})
-        }
+        Ok(pull_request) => ForgeAnswer { available: true, reason: None, repository, pull_request },
+        Err(reason) => ForgeAnswer { available: false, reason: Some(reason), repository, pull_request: None },
     }
 }
 
-fn pipeline(head: &Value, sha: &str) -> Vec<Value> {
+fn pipeline(head: &Value, sha: &str) -> Vec<ForgeCheck> {
     // A merged-results pipeline can have a different SHA from the MR source.
     if head["sha"] != sha {
         return vec![];
@@ -191,8 +204,12 @@ fn pipeline(head: &Value, sha: &str) -> Vec<Value> {
         "manual" => ("action_required", None),
         _ => return vec![],
     };
-    vec![json!({
-        "name": "pipeline", "status": status, "conclusion": conclusion, "url": null,
-        "source": super::optional(&head["source"]),
-    })]
+    vec![ForgeCheck {
+        name: "pipeline".to_owned(),
+        status: status.to_owned(),
+        conclusion: conclusion.map(str::to_owned),
+        url: None,
+        source: Some(super::optional(&head["source"])),
+        app_name: None,
+    }]
 }

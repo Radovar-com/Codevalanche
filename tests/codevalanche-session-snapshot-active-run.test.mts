@@ -102,8 +102,8 @@ test("the snapshot records the run AgentChatContainer stored, and follows it sta
 test("the Studio shell keys the snapshot read on the same identity as AgentChatContainer", async () => {
   const shell = await read("app/studio/_components/CodevalancheStudioShell.tsx")
   const call = shell.slice(
-    shell.indexOf("useCodevalancheSessionSnapshotSource({"),
-    shell.indexOf("const sessionAutosave = useCodevalancheSessionAutosave"),
+    shell.indexOf("<CodevalancheStudioSessionAutosave view="),
+    shell.indexOf("}} save={{ writerId"),
   )
   assert.match(
     call,

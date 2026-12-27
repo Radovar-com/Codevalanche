@@ -607,7 +607,7 @@ impl PermissionService {
         };
         request_lease.assert_current()?;
         check_budget(cancelled, deadline + PROBE_BUDGET)?; // FINAL-10: a slow read answers late, not 503
-        Ok(json!({"ok":true,"harnessId":effective,"mode":mode,"profileId":profile}))
+        super::permission_display::reply(effective, mode, profile)
     }
     /// Claude's start mode is read by starting the Claude CLI (1.3-15 s).
     /// A fresh answer is reused; a kept one, in memory or from the last app

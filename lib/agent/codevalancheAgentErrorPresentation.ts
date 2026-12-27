@@ -60,10 +60,12 @@ export function describeCodevalancheAgentFailure(
     return nativeWords.includes(failureCode) ? nativeWords : `${nativeWords} (${failureCode})`
   }
   // Lot F-B — B3: the harness's own words, as it wrote them. See below.
-  if (CODEVALANCHE_AGENT_NATIVE_MESSAGE_FAILURE_CODES.has(failureCode) && detail && !BARE_FAILURE_CODE.test(detail)) {
+  const reported = CODEVALANCHE_AGENT_REPORTED_FAILURE_CODES.has(failureCode.split(":", 1)[0]!)
+  if ((reported || CODEVALANCHE_AGENT_NATIVE_MESSAGE_FAILURE_CODES.has(failureCode)) && detail && !BARE_FAILURE_CODE.test(detail)) {
     const nativeWords = formatCodevalancheAgentNativeHarnessMessage(detail)
     if (nativeWords) return nativeWords.includes(failureCode) ? nativeWords : `${nativeWords} (${failureCode})`
   }
+  if (reported) return `${CODEVALANCHE_AGENT_FAILURE_CLASS_SENTENCES["studio.runStatus.failureAgentGaveNoReason"]} (${failureCode})`
   if (failureCode) {
     const known = formatCodevalancheAgentUserFacingError(failureCode)
     if (known !== failureCode) return known
@@ -157,6 +159,28 @@ const CODEVALANCHE_AGENT_NATIVE_MESSAGE_FAILURE_CODES: ReadonlySet<string> = new
   "codex_cli_run_failed",
   "codex_cli_api_credits_exhausted",
   "claude_cli_error_result",
+  "agent_usage_limit_reached",
+])
+
+/**
+ * 26 Dec 2026: the codes that only say "the agent answered with an error"
+ * (`runtime/agent_failure.rs` `REPORTED`, kept equal by
+ * `tests/agents/codevalanche-agent-reported-failures.test.mts`). Their recorded
+ * message is the agent's own reason, shown as written; without one the run
+ * says the agent gave none.
+ */
+export const CODEVALANCHE_AGENT_REPORTED_FAILURE_CODES: ReadonlySet<string> = new Set([
+  "acp_rpc_error",
+  "acp_request_refused",
+  "gemini_cli_nonzero_exit",
+  "gemini_cli_turn_failed",
+  "msp_rpc_error",
+  "muse_turn_failed",
+  "opencode_native_error",
+  "pi_turn_failed",
+  "rpc_error",
+  // ZCode adds its own number after a colon: `zcode_native_turn_failed:1302`.
+  "zcode_native_turn_failed",
 ])
 
 /** B3: a native report longer than this is shown cut, with the cut marked; the run keeps it whole. */
@@ -427,6 +451,7 @@ export const CODEVALANCHE_AGENT_FAILURE_CLASS_SENTENCES = {
   // UPF S4 (15 Oct 2026): the token budget the person set on the project is used up. Not "send a follow-up": it is refused again until the budget is raised.
   "studio.runStatus.failureWorkspaceBudgetExhausted": "This project has used up the token budget set for it, so the run did not start. Raise or remove the budget to continue.",
   "studio.runStatus.failureHarnessStopped": "The AI app stopped unexpectedly before the task finished. Try again; if it keeps happening, check the app under Your AIs.",
+  "studio.runStatus.failureAgentGaveNoReason": "The AI app ended the run without explaining why. Try again, or choose another model.",
   "studio.runStatus.failureSessionUnconfirmed": "Codevalanche couldn't confirm that the AI app answered in this conversation's session, so the run stopped. Try again.",
   // N1-02 (13 Oct 2026): a follow-up whose native session the AI app no longer
   // has. Not "try again": the same session fails the same way every time.
@@ -638,7 +663,7 @@ function externalAgentRefusalCodes(): [string, CodevalancheAgentFailureClassKey]
       "acp_key_binding_unqualified", "muse_key_binding_unqualified", "pi_key_binding_unqualified",
       "acp_publisher_checksum_required", "muse_publisher_checksum_required", "opencode_publisher_checksum_required", "pi_publisher_checksum_required",
       "acp_session_not_verified", "muse_session_not_verified", "pi_session_not_verified",
-      "acp_installation_changed", "muse_installation_changed", "pi_installation_changed",
+      "acp_installation_changed", "muse_installation_changed", "opencode_installation_changed", "pi_installation_changed",
     ]],
     ["studio.runStatus.failureConnectionAuthMethod", ["pi_authentication_required"]],
     ["studio.runStatus.failureAccountChanged", ["acp_key_binding_changed", "muse_key_binding_changed", "pi_key_binding_changed"]],

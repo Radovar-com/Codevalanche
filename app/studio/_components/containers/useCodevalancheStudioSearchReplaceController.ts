@@ -1,5 +1,6 @@
 "use client"
 
+import { readResponseBody } from "../../../../lib/client-runtime/codevalancheResponseBody.ts"
 import { codevalancheRouteFetchWithin } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheWorkspaceSearchReplaceRequests } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
@@ -17,9 +18,11 @@ import {
   type CodevalancheStudioSearchReplaceAction,
   type CodevalancheStudioSearchReplaceState,
 } from "@/app/studio/_components/codevalancheStudioSearchReplaceModel"
-import type {
-  CodevalancheWorkspaceReplacementPlan,
-  CodevalancheWorkspaceSearchReport,
+import {
+  type AppliedReplacement,
+  type ReplacementRequest,
+  readWorkspaceReplacement,
+  readWorkspaceSearchReport,
 } from "@/lib/codevalanche/workspace/workspaceSearchReplaceContract.ts"
 import {
   CODEVALANCHE_WORKSPACE_AUTHORITY_FIELD,
@@ -189,17 +192,14 @@ export function useCodevalancheStudioSearchReplaceController(
         { method, cache: "no-store", signal: read.signal },
       )
       if (!isLatest() || !request.isCurrent()) return
-      const payload = await response.json().catch(() => null) as
-        | { ok?: boolean; error?: string; workspaceId?: string; report?: CodevalancheWorkspaceSearchReport }
-        | null
-      if (!response.ok || !payload?.report) {
-        throw createCodevalancheStudioRequestError(payload, studioT("studio.search.workspaceFailed"))
-      }
-      // A report for a project the user has left is dropped, not shown: its
-      // matches would be selectable and a Replace would target this project.
-      if (!request.isCurrent(payload ?? undefined)) return
-      if (!isLatest()) return
-      dispatch({ type: "searchSucceeded", report: payload.report })
+      const payload: unknown = await readResponseBody(response)
+      if (!isLatest() || !request.isCurrent()) return
+      const report = response.ok && readWorkspaceSearchReport(payload, workspaceId, {
+        query, caseSensitive: state.caseSensitive, wholeWord: state.wholeWord,
+        includePatterns: include, excludePatterns: exclude,
+      })
+      if (!report) throw createCodevalancheStudioRequestError(payload, studioT("studio.search.workspaceFailed"))
+      dispatch({ type: "searchSucceeded", report })
     } catch (error) {
       if (!request.isCurrent()) return
       if (!isLatest()) return
@@ -250,7 +250,7 @@ export function useCodevalancheStudioSearchReplaceController(
     const isLatest = () => ticket === previewTicketRef.current && previewKeyRef.current === key
     dispatch({ type: "planStarted" })
     try {
-      const plan = await postSearchReplace<{ plan: CodevalancheWorkspaceReplacementPlan }>({
+      const plan = await postSearchReplace({
         workspaceId,
         signal: request.signal,
         body: {
@@ -261,7 +261,7 @@ export function useCodevalancheStudioSearchReplaceController(
           dirtyPaths,
         },
       })
-      if (!request.isCurrent(plan as unknown as Record<string, unknown>) || !isLatest()) return
+      if (!request.isCurrent() || !isLatest() || plan.action !== "plan") return
       dispatch({ type: "planSucceeded", plan: plan.plan })
     } catch (error) {
       if (!request.isCurrent()) return
@@ -276,20 +276,26 @@ export function useCodevalancheStudioSearchReplaceController(
     const selections = buildCodevalancheStudioSearchReplaceSelections({ state, dirtyPaths })
 
     const request = openRequest()
-    const showApplied = (result: AppliedReplacement) => dispatch({
-      type: "applySucceeded",
-      sourceReport: state.report,
-      applied: {
-        runId: result.runId,
-        undoSnapshotId: result.undoSnapshotId,
-        changedPaths: result.changedPaths,
-        fileCount: result.plan.fileCount,
-        matchCount: result.plan.matchCount,
-      },
-    })
+    const showApplied = (result: AppliedReplacement, unverified = false) => {
+      // A case-insensitive search may select text already equal to the
+      // replacement. Keep the engine's full path set for the undo receipt.
+      const changed = result.plan.files.filter(file => file.preimageSha256 !== file.postimageSha256)
+      dispatch({
+        type: "applySucceeded",
+        sourceReport: state.report,
+        applied: {
+          unverified,
+          runId: result.runId,
+          undoSnapshotId: result.undoSnapshotId,
+          changedPaths: result.changedPaths,
+          fileCount: changed.length,
+          matchCount: selections.filter(item => item.matchText !== state.replacement).length,
+        },
+      })
+    }
     dispatch({ type: "applyStarted" })
     try {
-      const applied = await postSearchReplace<{ result: AppliedReplacement }>({
+      const applied = await postSearchReplace({
         workspaceId,
         signal: request.signal,
         body: {
@@ -301,14 +307,14 @@ export function useCodevalancheStudioSearchReplaceController(
           expectedPlanSha256: plan.planSha256,
         },
       })
-      if (!request.isCurrent(applied as unknown as Record<string, unknown>)) return
+      if (!request.isCurrent() || applied.action !== "apply") return
       showApplied(applied.result)
       await onRetryWorkspaceRead()
     } catch (error) {
       if (!request.isCurrent()) return
       // Something failed after the files changed: they are shown as changed, with their undo.
       if (error instanceof SearchReplaceRequestError && error.applied) {
-        showApplied(error.applied)
+        showApplied(error.applied, true)
         void onRetryWorkspaceRead()
       }
       dispatch({ type: "failed", error: readErrorMessage(error, studioT("studio.search.replaceFailed")) })
@@ -322,27 +328,29 @@ export function useCodevalancheStudioSearchReplaceController(
     if (!workspaceId || !applied) return
 
     const request = openRequest()
+    const reviewed = undoInput.acknowledgeExternalChanges ? state.undoReviewedState : null
+    searchReadRef.current?.abort()
+    previewTicketRef.current++
     dispatch({ type: "undoStarted" })
     try {
-      const undone = await postSearchReplace<{ result: { restoredPaths: string[] } }>({
+      const undone = await postSearchReplace({
         workspaceId,
         signal: request.signal,
+        changedPaths: applied.changedPaths,
         body: {
           action: "undo",
           undoSnapshotId: applied.undoSnapshotId,
-          acknowledgeExternalChanges: Boolean(undoInput.acknowledgeExternalChanges),
-          ...(undoInput.acknowledgeExternalChanges && state.undoReviewedState
-            ? { reviewedStateSha256: state.undoReviewedState }
-            : {}),
+          acknowledgeExternalChanges: reviewed !== null,
+          ...(reviewed ? { reviewedStateSha256: reviewed } : {}),
         },
       })
-      if (!request.isCurrent(undone as unknown as Record<string, unknown>)) return
+      if (!request.isCurrent() || undone.action !== "undo") return
       dispatch({ type: "undoSucceeded", restoredPaths: undone.result.restoredPaths })
       await onRetryWorkspaceRead()
     } catch (error) {
       if (!request.isCurrent()) return
       if (error instanceof SearchReplaceRequestError && error.code === "undo_stale") {
-        dispatch({ type: "undoRefusedAsStale", divergedPaths: error.divergedPaths, reviewedState: error.reviewedState })
+        dispatch({ type: "undoRefusedAsStale", confirmed: reviewed !== null, divergedPaths: error.divergedPaths, reviewedState: error.reviewedState })
         return
       }
       dispatch({ type: "failed", error: readErrorMessage(error, studioT("studio.search.replaceFailed")) })
@@ -366,13 +374,6 @@ export function useCodevalancheStudioSearchReplaceController(
   }
 }
 
-type AppliedReplacement = {
-  runId: string
-  undoSnapshotId: string
-  changedPaths: string[]
-  plan: CodevalancheWorkspaceReplacementPlan
-}
-
 class SearchReplaceRequestError extends Error {
   readonly code: string
   readonly divergedPaths: string[]
@@ -390,11 +391,12 @@ class SearchReplaceRequestError extends Error {
   }
 }
 
-async function postSearchReplace<T>(input: {
+async function postSearchReplace(input: {
   workspaceId: string
-  body: Record<string, unknown>
+  body: ReplacementRequest
+  changedPaths?: readonly string[]
   signal?: AbortSignal
-}): Promise<T> {
+}) {
   // The workspace travels in the query string, not the body: the body is a
   // strict discriminated union that the service functions are spread from,
   // and a routing field has no business inside a replacement request.
@@ -408,19 +410,19 @@ async function postSearchReplace<T>(input: {
       body: JSON.stringify(input.body),
     },
   )
-  const payload = await response.json().catch(() => null) as
-    | (Record<string, unknown> & { ok?: boolean; error?: string; code?: string; divergedPaths?: string[]; reviewedStateSha256?: string; result?: AppliedReplacement })
-    | null
-  if (!response.ok || !payload?.ok) {
+  const payload: unknown = await readResponseBody(response)
+  const reply = readWorkspaceReplacement(payload, response.ok, input.workspaceId, input.body, input.changedPaths)
+  if (!reply || reply.action === "failed") {
+    const review = reply && "review" in reply ? reply.review : null
     throw new SearchReplaceRequestError(
-      typeof payload?.error === "string" ? payload.error : studioT("studio.search.replaceFailed"),
-      typeof payload?.code === "string" ? payload.code : "unknown",
-      Array.isArray(payload?.divergedPaths) ? payload.divergedPaths : [],
-      typeof payload?.reviewedStateSha256 === "string" ? payload.reviewedStateSha256 : null,
-      payload?.result?.undoSnapshotId ? payload.result : null,
+      reply?.error ?? studioT("studio.search.replaceFailed"),
+      reply?.code ?? "unknown",
+      review?.divergedPaths ?? [],
+      review?.reviewedStateSha256 ?? null,
+      reply && "applied" in reply ? reply.applied ?? null : null,
     )
   }
-  return payload as T
+  return reply
 }
 
 function readErrorMessage(error: unknown, fallback: string) {

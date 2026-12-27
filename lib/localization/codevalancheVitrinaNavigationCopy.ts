@@ -1,3 +1,4 @@
+import { vitrinaCopy } from "./codevalancheVitrinaCopy.ts"
 import type { CodevalancheUiLocaleTag } from "./codevalancheLocaleCatalog.ts"
 
 const fields = ["sections", "search", "empty", "basics", "agents", "voice", "confirm", "choices", "status", "progress", "cards"] as const
@@ -22,8 +23,8 @@ const labels = {
   vi: ["Các mục trong Vitrina", "Tìm mục hoặc ví dụ", "Không tìm thấy mục hoặc ví dụ phù hợp", "Thành phần cơ bản", "Tác nhân đang làm việc", "Chế độ giọng nói", "Thao tác cần xác nhận", "Lựa chọn", "Trạng thái và thông báo", "Số liệu và tiến độ", "Thẻ"],
   "zh-Hans": ["Vitrina 章节", "查找章节或示例", "找不到匹配的章节或示例", "基础元素", "智能体工作状态", "语音模式", "需要确认的操作", "选择", "状态和消息", "数字和进度", "卡片"],
   "zh-Hant": ["Vitrina 章節", "尋找章節或範例", "找不到相符的章節或範例", "基本元素", "代理運作中", "語音模式", "需要確認的操作", "選擇", "狀態與訊息", "數字與進度", "卡片"],
-} satisfies Record<CodevalancheUiLocaleTag, Labels<typeof fields>>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, Labels<typeof fields>>>
 
 export function vitrinaNavigationCopy(locale: CodevalancheUiLocaleTag) {
-  return Object.fromEntries(fields.map((field, index) => [field, labels[locale][index]])) as Record<typeof fields[number], string>
+  return Object.fromEntries(fields.map((field, index) => [field, vitrinaCopy(labels, locale)[index]])) as Record<typeof fields[number], string>
 }

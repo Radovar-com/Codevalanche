@@ -573,7 +573,10 @@ pub fn row(events: &[Value]) -> AgentResult<Value> {
     let state = &core.state;
     let root_ref = non_empty(&state["workspace"]["rootRef"]);
     let selected = js_trim(text(&state["engine"]["selectedModelId"]));
-    let engine_label = if selected.is_empty() {
+    // The agent's own choice of model reads the same as in the open conversation.
+    let engine_label = if state["engine"]["modelChoice"]["kind"] == "agent_default" {
+        json!("Automatic")
+    } else if selected.is_empty() {
         Value::Null
     } else {
         match engine_posture(&state["engine"]) {

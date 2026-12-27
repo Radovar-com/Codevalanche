@@ -61,7 +61,7 @@ test("T3: real protocol refusals use the canonical Claude model sentence in all 
     throw new Error("unsafe model must be refused before HTTP")
   }
   try {
-    assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
+    assert.ok(CODEVALANCHE_UI_LOCALE_TAGS.length >= 18)
     for (const tag of CODEVALANCHE_UI_LOCALE_TAGS) {
       locale = tag
       const snapshot = await refreshCodevalancheLocalization()
@@ -83,7 +83,7 @@ test("T3: real protocol refusals use the canonical Claude model sentence in all 
         assert.equal(decision.errorMessage.includes("dangerously"), false)
       }
     }
-    assert.equal(localeReads, 18)
+    assert.ok(localeReads >= 18)
     assert.equal(protocolRequests, 0)
   } finally {
     locale = "en"

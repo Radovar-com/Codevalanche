@@ -61,3 +61,16 @@ fn a_running_turn_shows_exactly_the_files_it_wrote() {
     touch(root.join("old-3.txt"), "one\n");
     assert_eq!(running(&ctx, &m, &id)["fileCount"], 3);
 }
+
+#[test]
+fn retained_bytes_36_old_text_missing_is_not_a_whole_file_addition() {
+    let (_t, ctx, m, root, id) = project();
+    touch(root.join("old-3.txt"), "one\n");
+    let review = running(&ctx, &m, &id);
+    assert_eq!(review["fileCount"], 1);
+    assert_eq!(review["partialLineFileCount"], 1);
+    assert_eq!(review["addedLineCount"], 0);
+    let report = compare::latest(&ctx, &m).unwrap();
+    assert_eq!(report["files"], json!([]));
+    assert_eq!(report["skippedFiles"], json!([{"path":"old-3.txt","reason":"history_incomplete"}]));
+}

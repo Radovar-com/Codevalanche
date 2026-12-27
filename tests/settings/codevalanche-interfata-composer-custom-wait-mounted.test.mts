@@ -16,7 +16,7 @@ import {
   CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
   openCodevalancheChromiumBundle,
 } from "../_helpers/codevalancheChromiumComponentBundle.mts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 
 const settingsTranslator = `const copy=${JSON.stringify(CODEVALANCHE_SETTINGS_MESSAGES_EN)};
   exports.translateCodevalancheSettings=(key,values)=>{let text=copy[key]??key;if(typeof text==='object')text=text.other;for(const [k,v] of Object.entries(values||{}))text=text.split('{'+k+'}').join(String(v));return text};`

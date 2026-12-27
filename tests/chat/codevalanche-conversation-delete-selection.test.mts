@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 import ts from "typescript"
+import { readProjectChatRemoval } from "../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import { buildStudioConversationHref, buildWorkspaceConversationApiPath } from "../../app/studio/_components/codevalancheStudioConversationData.ts"
 import { DEFAULT_WORKSPACE_CONVERSATION_ID, DRAFT_WORKSPACE_CONVERSATION_ID } from "../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { resolveCodevalancheStudioConversationRoute } from "../../app/studio/codevalancheStudioRouteResolution.ts"
@@ -29,6 +30,7 @@ function harness(handler: string, href: string, isActive = false) {
   const receipts: unknown[] = []
   const window = { location: { href }, dispatchEvent: (event: CustomEvent) => { receipts.push(event.detail); return true } }
   const bindings = {
+    readProjectChatRemoval,
     input: { workspaceId: "project", isActive, conversations: [{ id: "first" }, { id: "deleted" }, { id: "selected" }] },
     deleteConversation: { id: "deleted" }, window, URL, CustomEvent,
     fetch: () => new Promise<Response>((resolve) => { respond = resolve }),
@@ -45,11 +47,23 @@ function harness(handler: string, href: string, isActive = false) {
   Object.assign(bindings, { requestCodevalancheRoute: bindings.fetch })
   const compiled = ts.transpileModule(`${routeHelper}\n${handler}`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText
   const run = new Function(...Object.keys(bindings), `${compiled}; return handleDeleteConversation`)(...Object.values(bindings))
-  return { run, window, input: bindings.input, navigations, receipts, get refreshes() { return refreshes }, get error() { return error }, respond: (ok = true) => respond(new Response(JSON.stringify({ ok }), { status: ok ? 200 : 500 })) }
+  return { run, window, input: bindings.input, navigations, receipts, get refreshes() { return refreshes }, get error() { return error }, respond: (ok = true, fields = {}) => respond(new Response(JSON.stringify({ ok, ...fields }), { status: ok ? 200 : 500 })) }
 }
 
 for (const [index, handler] of handlers.entries()) {
   const menu = index === 0 ? "both menus" : `menu ${index + 1}`
+  test(`${menu}: an acknowledgement for a different conversation cannot navigate or confirm removal`, async () => {
+    const erased = { messageStores: 1, attachments: 0, row: true, draft: false, localSessions: 0, leftForLater: 0 }
+    for (const conversationId of ["other", "deleted"]) {
+      const h = harness(handler, "http://localhost/studio?workspaceId=project&conversationId=deleted", true)
+      const done = h.run()
+      h.respond(true, { erased, workspaceId: "project", conversationId })
+      await done
+      assert.equal(h.error, conversationId === "deleted" ? null : "Delete failed")
+      assert.equal(h.navigations.length, conversationId === "deleted" ? 1 : 0)
+      assert.equal(h.receipts.length, conversationId === "deleted" ? 1 : 0)
+    }
+  })
   for (const selection of ["selected", "draft-new"]) {
     test(`${menu}: deleting an inactive task preserves ${selection}`, async () => {
       const h = harness(handler, `http://localhost/studio?workspaceId=project&conversationId=${selection}`)

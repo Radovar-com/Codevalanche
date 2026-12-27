@@ -3,6 +3,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import type { ProjectsStartPlanOptions } from "@/lib/projects/codevalancheProjectsView"
+import { CodevalancheStudioModelSelect } from "./CodevalancheStudioModelSelect"
 import { codevalancheStudioReasoningEffortLabel } from "./codevalancheStudioReasoningEffortLabel"
 
 /** A select's own value for "nothing chosen": an empty one is not allowed. */
@@ -15,11 +16,13 @@ export function CodevalancheStudioAgentModelChoice(input: { testId: string; mode
   const { t } = useCodevalancheStudioLocalization()
   const known = input.models.find(entry => entry.model === input.model || entry.name === input.model), efforts = known?.efforts ?? []
   return <>
-    <Select value={known?.model ?? input.model ?? NO_CHOICE} onValueChange={value => input.onChange({ model: value === NO_CHOICE ? null : value, effort: null })}>
-      <SelectTrigger size="sm" className="max-w-full" data-testid={`${input.testId}-model`} aria-label={t("studio.remaining.model")}><SelectValue /></SelectTrigger>
-      <SelectContent><SelectItem value={NO_CHOICE}>{t("studio.coordinator.startPlan.coordinatorModel")}</SelectItem>
-        {input.model && !known ? <SelectItem value={input.model}>{input.goneName ?? input.model}</SelectItem> : null}
-        {input.models.map(entry => <SelectItem key={entry.model} value={entry.model}>{entry.name}</SelectItem>)}</SelectContent></Select>
+    <CodevalancheStudioModelSelect value={known?.model ?? input.model ?? NO_CHOICE} className="max-w-full" testId={`${input.testId}-model`}
+      aria-label={t("studio.remaining.model")} onValueChange={value => input.onChange({ model: value === NO_CHOICE ? null : value, effort: null })}
+      first={[{ value: NO_CHOICE, label: t("studio.coordinator.startPlan.coordinatorModel"), texts: [t("studio.coordinator.startPlan.coordinatorModel")] },
+        ...(input.model && !known ? [{ value: input.model, label: input.goneName ?? input.model, texts: [input.goneName, input.model] }] : [])]}
+      models={input.models.map(entry => ({ value: entry.model, label: entry.name, texts: [entry.name, entry.model] }))}>
+      {known?.name ?? (input.model ? input.goneName ?? input.model : t("studio.coordinator.startPlan.coordinatorModel"))}
+    </CodevalancheStudioModelSelect>
     {efforts.length ? <Select value={input.effort ?? NO_CHOICE} onValueChange={value => input.onChange({ model: input.model, effort: value === NO_CHOICE ? null : value })}>
       <SelectTrigger size="sm" data-testid={`${input.testId}-effort`} aria-label={t("studio.remaining.reasoning")}><SelectValue /></SelectTrigger>
       <SelectContent><SelectItem value={NO_CHOICE}>{t("studio.coordinator.startPlan.usualEffort")}</SelectItem>

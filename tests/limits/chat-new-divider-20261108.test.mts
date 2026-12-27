@@ -1,6 +1,7 @@
 // The "New" line above unread answers (owner, 8 Nov 2026): where it goes, how
 // the seen moment is kept, how it is drawn, and that the Coordinator chat and
 // the side chat get it from the same transcript rows.
+import { LANGUAGE_NAMES, localizedSource, textKeys } from "../helpers/localizedTexts.mts"
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {registerHooks} from 'node:module'
@@ -73,11 +74,11 @@ test('the Coordinator chat and the side chat both get the line from the shared t
 })
 
 test('every language has its own word for New',async()=>{
- for(const lang of ['ar','de','en','es','fr','hi','id','it','ja','ko','ptBR','ro','ru','ta','tr','vi','zhHans','zhHant']){
-  const source=readFileSync(new URL(`../../lib/localization/bundles/${lang}Studio.ts`,import.meta.url),'utf8')
+ for(const lang of LANGUAGE_NAMES){
+  const source=localizedSource(`${lang}Studio`)
   const word=source.match(/"studio\.chat\.newMessages": "([^"]+)"/)?.[1]
   assert.ok(word&&word.trim().length>0,lang)
   if(lang!=='en')assert.notEqual(word,'New',lang)
  }
- assert.match(readFileSync(new URL('../../lib/localization/codevalancheStudioLocaleKeys.ts',import.meta.url),'utf8'),/"studio\.chat\.newMessages",/)
+ assert.equal(textKeys("studio.chat.newMessages").length,1)
 })

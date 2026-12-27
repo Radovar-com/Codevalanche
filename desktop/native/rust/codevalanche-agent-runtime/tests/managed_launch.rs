@@ -179,6 +179,19 @@ fn a_managed_vendor_key_binds_its_lease_into_the_gateway_run() {
     }
 }
 
+/// A refusal that reaches the screen without its `code` field still names itself:
+/// the message is the code, never an English sentence the screen would have to know.
+#[test]
+fn a_claude_run_without_a_model_is_refused_by_code_alone() {
+    let (authority, _) = authority();
+    let world = world();
+    for (driver, connection) in [("anthropic", ANTHROPIC), ("deepseek", DEEPSEEK)] {
+        let unchosen = ModelChoice { model_id: String::new(), ..choice("claude-code", driver, connection) };
+        let refused = launch(route_of("claude-code", driver), &input(&world, &unchosen, &authority)).err().expect("refused");
+        assert_eq!((refused.status, refused.code.as_str(), refused.message.as_str()), (409, "ambiguous_model", "ambiguous_model"), "{driver}");
+    }
+}
+
 #[test]
 fn a_connection_native_does_not_publish_is_refused_before_anything_starts() {
     let (authority, _) = authority();

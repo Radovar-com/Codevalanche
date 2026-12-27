@@ -987,7 +987,7 @@ const stubsBySpec = {
     `,
     "@/lib/localization/codevalancheSettingsLocaleKeys": "exports.asCodevalancheSettingsTranslationKey = (key) => key;",
     "@/lib/localization/codevalancheSettingsLocalization": `
-      const { CODEVALANCHE_SETTINGS_MESSAGES_EN } = require("@/lib/localization/bundles/enSettings");
+      const { CODEVALANCHE_ENGLISH_TEXTS: CODEVALANCHE_SETTINGS_MESSAGES_EN } = require("@/lib/localization/codevalancheEnglishTexts");
       const plural = new Intl.PluralRules("en");
       exports.translateCodevalancheSettings = (key, values) => {
         const message = CODEVALANCHE_SETTINGS_MESSAGES_EN[key];

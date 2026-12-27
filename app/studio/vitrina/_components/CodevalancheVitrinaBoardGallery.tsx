@@ -203,7 +203,7 @@ function TasksExample() {
                   onClick={() => patch(conversation, { pinned: !conversation.pinned })}>
                   <Star aria-hidden="true" fill={conversation.pinned ? "currentColor" : "none"} />
                 </Button>
-                <CodevalancheConversationOptionsMenu {...menuProps} triggerClassName="cv-sbc-act h-6 w-6 rounded-[var(--cv-radius-control)]" />
+                <CodevalancheConversationOptionsMenu rowMenu {...menuProps} triggerClassName="cv-sbc-act h-6 w-6 rounded-[var(--cv-radius-control)]" />
               </div>,
             }} /></ContextMenu.Trigger>
             <CodevalancheConversationOptionsContextMenu {...menuProps} />

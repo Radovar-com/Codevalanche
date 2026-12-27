@@ -1045,9 +1045,7 @@ impl ComputerUseRuntime {
         ) = (hello, rules, apps)
         {
             let snapshot = self.read_snapshot();
-            Ok(
-                json!({"ok":true,"enabled":true,"capabilities":capabilities,"rules":rules,"apps":apps,"activeSession":snapshot.active_session,"authority":snapshot.authority}),
-            )
+            Ok(crate::status_display::enabled(capabilities, rules, apps, snapshot.active_session, snapshot.authority))
         } else {
             Err(error(
                 ComputerUseErrorCode::Unavailable,

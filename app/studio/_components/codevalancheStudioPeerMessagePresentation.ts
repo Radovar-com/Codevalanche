@@ -1,3 +1,4 @@
+import { z } from "zod"
 import { readCodevalanchePeerMessageTurn } from "../../../lib/agent/codevalanchePeerMessageTurn.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { splitProjectsContextBlock } from "../../../lib/projects/codevalancheProjectsContextBlock.ts"
@@ -93,6 +94,40 @@ export type CodevalancheMissionsEvent = {
   file?: { path: string; turn: number; undo: string }
 }
 
+// Stored text, not HTTP replies. The row writers are in codevalanche-missions
+// (remote.rs, merge/line.rs, verify/line.rs and zone_turns.rs). Consume only
+// the fields used for display. A damaged marker stays visible as peer text.
+const nonBlank = z.string().refine(value => value.trim().length > 0)
+const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
+const turn = count.positive()
+const noRefusal = { ok: z.literal(true).optional(), error: z.never().optional() }
+const remoteLine = z.object({
+  ...noRefusal, ahead: count.nullish(), behind: count.nullish(),
+  fetch: z.enum(["disabled", "unavailable", "succeeded", "failed"]).optional(),
+}).refine(row => (row.ahead ?? 0) > 0 || (row.behind ?? 0) > 0 || row.fetch === "failed")
+const mergeLine = z.object({
+  ...noRefusal,
+  branch: z.string().nullish(), target: z.string().nullish(), files: z.array(nonBlank).nullish(),
+  reason: z.string().nullish(), remade: z.boolean().nullish(),
+  teamRevision: z.string().regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/u).nullish(),
+}).refine(row => !!(row.branch || row.target || row.reason || row.teamRevision))
+// Early checkDecide rows carried an empty object, before the reason was recorded.
+const checkDecision = z.union([
+  z.object({ reason: nonBlank, reruns: count.optional() }).strict(),
+  z.object({}).strict(),
+])
+const unverified = z.object({ turn }).strict()
+const restoredFile = z.object({ ...noRefusal, path: nonBlank, turn, undo: nonBlank.optional() })
+
+// Historical Projects prompts are newline-separated text. Recognise only the
+// complete delivery form. An arbitrary JSON example must keep its own words.
+const outcomeLine = z.object({
+  origin: z.literal("projects_outcome"), eventId: nonBlank, threadId: nonBlank,
+  outcome: z.literal("completed"),
+  result: z.object({ kind: z.literal("available"), resultRef: nonBlank }).strict(),
+}).strict()
+const outcomeContext = z.object({ origin: z.literal("projects_context"), segments: z.record(z.string(), z.unknown()).optional() })
+
 /**
  * A row Projects v2 wrote in the coordinator's chat that is an event, not an
  * agent's answer (SPEC-SINCRONIZARE "Event line"): drawn as one line, never as
@@ -107,36 +142,39 @@ export function readCodevalancheMissionsEvent(entryId: string, storedBody: strin
   const remote = /^\[codevalanche:missions\.agentRemote\] (\{[^\r\n]*\})$/u.exec(body)
   if (remote) {
     try {
-      const data: unknown = JSON.parse(remote[1]!)
-      if (!data || typeof data !== "object" || Array.isArray(data)) return null
-      const row = data as Record<string, unknown>
-      const count = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null
-      return { key: "agentRemote", ...agent, remote: { ahead: count(row.ahead), behind: count(row.behind), fetch: typeof row.fetch === "string" ? row.fetch : undefined } }
+      const row = remoteLine.safeParse(JSON.parse(remote[1]!)).data
+      if (!row) return null
+      return { key: "agentRemote", ...agent, remote: { ahead: row.ahead ?? null, behind: row.behind ?? null, fetch: row.fetch } }
     } catch { return null }
   }
   const toAgent = TO_AGENT_MARKER.exec(body)
   if (toAgent) return { key: "toAgent", ...agent, toTitle: toAgent[1]!, text: toAgent[2]! }
   const merge = MERGE_MARKER.exec(body)
   if (merge) {
-    let data: Record<string, unknown> = {}
-    try { data = JSON.parse(merge[2]!) as Record<string, unknown> } catch { return null }
-    const text = (value: unknown) => typeof value === "string" ? value : ""
-    const files = Array.isArray(data.files) ? data.files.filter((file): file is string => typeof file === "string") : []
-    return { key: merge[1] as CodevalancheMissionsEventKey, ...agent,
-      merge: { ...(typeof data.teamRevision === "string" ? { teamRevision: data.teamRevision } : {}), branch: text(data.branch), target: text(data.target), files, reason: typeof data.reason === "string" ? data.reason : null, ...(data.remade === true ? { remade: true } : {}) } }
+    try {
+      const data = mergeLine.safeParse(JSON.parse(merge[2]!)).data
+      if (!data) return null
+      return { key: merge[1] as CodevalancheMissionsEventKey, ...agent, merge: {
+        branch: data.branch ?? "", target: data.target ?? "", files: data.files ?? [], reason: data.reason ?? null,
+        ...(data.teamRevision ? { teamRevision: data.teamRevision } : {}), ...(data.remade ? { remade: true } : {}),
+      } }
+    } catch { return null }
   }
-  // Its data says nothing the sentence needs; a row whose data cannot be read is not drawn as an event.
   const check = CHECK_MARKER.exec(body)
   if (check) {
-    try { JSON.parse(check[2]!) } catch { return null }
-    return { key: check[1] as CodevalancheMissionsEventKey, ...agent }
+    const key = check[1] === "agentUnverified" ? "agentUnverified" : "checkDecide"
+    const schema = key === "agentUnverified" ? unverified : checkDecision
+    try {
+      return schema.safeParse(JSON.parse(check[2]!)).success ? { key, ...agent } : null
+    } catch { return null }
   }
   const file = FILE_MARKER.exec(body)
   if (file) {
-    let data: Record<string, unknown> = {}
-    try { data = JSON.parse(file[2]!) as Record<string, unknown> } catch { return null }
-    if (typeof data.path !== "string" || !data.path || typeof data.turn !== "number") return null
-    return { key: "fileRestored", ...agent, file: { path: data.path, turn: data.turn, undo: typeof data.undo === "string" ? data.undo : "" } }
+    try {
+      const data = restoredFile.safeParse(JSON.parse(file[2]!)).data
+      if (!data) return null
+      return { key: "fileRestored", ...agent, file: { path: data.path, turn: data.turn, undo: data.undo ?? "" } }
+    } catch { return null }
   }
   const key = MISSIONS_MARKER.exec(body)?.[1] as CodevalancheMissionsEventKey | undefined
   return key ? { key, ...agent } : null
@@ -248,18 +286,18 @@ export function projectCodevalancheStudioProjectsOutcomeTurnPresentation(
 ): { originLabel: string; body: string } | null {
   if (role !== "user" || !storedBody.trimStart().startsWith("{") || !storedBody.includes('"projects_outcome"')) return null
   // The turn may end in the agent's advisory context block; that block is for the agent too, never shown.
-  const body = splitProjectsContextBlock(storedBody)?.lead ?? storedBody
-  let count = 0
-  for (const line of body.split(/\r?\n/u)) {
-    if (!line.trim()) continue
-    try {
-      const value: unknown = JSON.parse(line)
-      if (!value || typeof value !== "object" || (value as { origin?: unknown }).origin !== "projects_outcome") return null
-      count += 1
-    } catch {
-      return null
+  const block = splitProjectsContextBlock(storedBody)
+  const events = new Set<string>()
+  try {
+    if (block && !outcomeContext.safeParse(JSON.parse(block.contextJson)).success) return null
+    for (const line of (block?.lead ?? storedBody).split(/\r?\n/u)) {
+      if (!line.trim()) continue
+      const delivery = outcomeLine.safeParse(JSON.parse(line)).data
+      if (!delivery || events.has(delivery.eventId)) return null
+      events.add(delivery.eventId)
     }
-  }
+  } catch { return null }
+  const count = events.size
   if (count === 0) return null
   return {
     originLabel: studioT("studio.peerMessage.results"),

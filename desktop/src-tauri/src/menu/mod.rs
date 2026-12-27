@@ -28,7 +28,10 @@
 //! nothing about this moved.
 
 mod keyboard_defaults;
+mod renderer_action;
 mod zoom;
+
+pub use renderer_action::DesktopRendererAction;
 #[cfg(target_os = "windows")]
 pub use zoom::follow_browser_tab_zoom;
 pub use zoom::{restore_studio_zoom, studio_zoom};
@@ -48,7 +51,7 @@ pub const MENU_ACTION_EVENT: &str = "codevalanche-desktop:menu-action";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuAction {
     /// Emitted to the Studio window on [`MENU_ACTION_EVENT`].
-    Renderer(&'static str),
+    Renderer(DesktopRendererAction),
     /// Handled in Rust, because Electron used a native role Tauri lacks.
     Shell(ShellAction),
     /// A muda predefined role handles it; nothing to dispatch.
@@ -251,14 +254,14 @@ pub fn application_menu_template(platform: &str) -> Vec<MenuSectionSpec> {
             "New Chat",
             Some("menu-new-chat"),
             keyboard_defaults::accelerator("menu-new-chat"),
-            MenuAction::Renderer("new-chat"),
+            MenuAction::Renderer(DesktopRendererAction::NewChat),
         ),
         item(
             "menu-open-folder",
             "Open Folder",
             Some("menu-open-folder"),
             keyboard_defaults::accelerator("menu-open-folder"),
-            MenuAction::Renderer("open-folder"),
+            MenuAction::Renderer(DesktopRendererAction::OpenFolder),
         ),
         separator("file-sep-1"),
         item(
@@ -266,7 +269,7 @@ pub fn application_menu_template(platform: &str) -> Vec<MenuSectionSpec> {
             "Settings",
             Some("menu-settings"),
             keyboard_defaults::accelerator("menu-settings"),
-            MenuAction::Renderer("settings"),
+            MenuAction::Renderer(DesktopRendererAction::Settings),
         ),
         separator("file-sep-2"),
     ];
@@ -359,56 +362,56 @@ pub fn application_menu_template(platform: &str) -> Vec<MenuSectionSpec> {
                 "Toggle Sidebar",
                 Some("menu-toggle-sidebar"),
                 keyboard_defaults::accelerator("menu-toggle-sidebar"),
-                MenuAction::Renderer("toggle-sidebar"),
+                MenuAction::Renderer(DesktopRendererAction::ToggleSidebar),
             ),
             item(
                 "menu-toggle-terminal",
                 "Toggle Terminal",
                 Some("menu-toggle-terminal"),
                 keyboard_defaults::accelerator("menu-toggle-terminal"),
-                MenuAction::Renderer("toggle-terminal"),
+                MenuAction::Renderer(DesktopRendererAction::ToggleTerminal),
             ),
             item(
                 "menu-open-terminal",
                 "Open Terminal",
                 Some("menu-open-terminal"),
                 keyboard_defaults::accelerator("menu-open-terminal"),
-                MenuAction::Renderer("open-terminal"),
+                MenuAction::Renderer(DesktopRendererAction::OpenTerminal),
             ),
             item(
                 "menu-toggle-file-tree",
                 "Toggle File Tree",
                 Some("menu-toggle-file-tree"),
                 keyboard_defaults::accelerator("menu-toggle-file-tree"),
-                MenuAction::Renderer("toggle-file-tree"),
+                MenuAction::Renderer(DesktopRendererAction::ToggleFileTree),
             ),
             item(
                 "menu-open-browser-tab",
                 "Open Browser Tab",
                 None,
                 None,
-                MenuAction::Renderer("open-browser-tab"),
+                MenuAction::Renderer(DesktopRendererAction::OpenBrowserTab),
             ),
             item(
                 "menu-reload-browser-page",
                 "Reload Browser Page",
                 Some("menu-reload-browser-page"),
                 keyboard_defaults::accelerator("menu-reload-browser-page"),
-                MenuAction::Renderer("reload-browser-page"),
+                MenuAction::Renderer(DesktopRendererAction::ReloadBrowserPage),
             ),
             item(
                 "menu-toggle-side-panel",
                 "Toggle Side Panel",
                 Some("menu-toggle-side-panel"),
                 keyboard_defaults::accelerator("menu-toggle-side-panel"),
-                MenuAction::Renderer("toggle-side-panel"),
+                MenuAction::Renderer(DesktopRendererAction::ToggleSidePanel),
             ),
             item(
                 "menu-find",
                 "Find",
                 Some("menu-find"),
                 keyboard_defaults::accelerator("menu-find"),
-                MenuAction::Renderer("find"),
+                MenuAction::Renderer(DesktopRendererAction::Find),
             ),
             separator("view-sep-1"),
             item(
@@ -416,28 +419,28 @@ pub fn application_menu_template(platform: &str) -> Vec<MenuSectionSpec> {
                 "Previous Chat",
                 Some("menu-previous-chat"),
                 keyboard_defaults::accelerator("menu-previous-chat"),
-                MenuAction::Renderer("previous-chat"),
+                MenuAction::Renderer(DesktopRendererAction::PreviousChat),
             ),
             item(
                 "menu-next-chat",
                 "Next Chat",
                 Some("menu-next-chat"),
                 keyboard_defaults::accelerator("menu-next-chat"),
-                MenuAction::Renderer("next-chat"),
+                MenuAction::Renderer(DesktopRendererAction::NextChat),
             ),
             item(
                 "menu-back",
                 "Back",
                 Some("menu-back"),
                 keyboard_defaults::accelerator("menu-back"),
-                MenuAction::Renderer("back"),
+                MenuAction::Renderer(DesktopRendererAction::Back),
             ),
             item(
                 "menu-forward",
                 "Forward",
                 Some("menu-forward"),
                 keyboard_defaults::accelerator("menu-forward"),
-                MenuAction::Renderer("forward"),
+                MenuAction::Renderer(DesktopRendererAction::Forward),
             ),
             separator("view-sep-2"),
             item(
@@ -532,7 +535,7 @@ pub fn application_menu_template(platform: &str) -> Vec<MenuSectionSpec> {
                 "Provide Feedback",
                 None,
                 None,
-                MenuAction::Renderer("provide-feedback"),
+                MenuAction::Renderer(DesktopRendererAction::ProvideFeedback),
             ),
             // No `row_id` and no shipped chord ON PURPOSE. A rebindable row
             // would have to exist in `lib/ui/keyboard-shortcuts.ts` and in all
@@ -687,7 +690,7 @@ fn is_function_key(value: &str) -> bool {
 /// Where a clicked menu id goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuActionRoute {
-    Renderer(&'static str),
+    Renderer(DesktopRendererAction),
     Shell(ShellAction),
     Ignored,
 }
@@ -1144,14 +1147,10 @@ mod tests {
 
     #[test]
     fn menu_ids_route_to_the_action_the_renderer_already_handles() {
-        assert_eq!(
-            MenuActionRoute::from_menu_id("menu-new-chat"),
-            MenuActionRoute::Renderer("new-chat")
-        );
-        assert_eq!(
-            MenuActionRoute::from_menu_id("menu-toggle-side-panel"),
-            MenuActionRoute::Renderer("toggle-side-panel")
-        );
+        assert_eq!(MenuActionRoute::from_menu_id("menu-new-chat"),
+            MenuActionRoute::Renderer(DesktopRendererAction::NewChat));
+        assert_eq!(MenuActionRoute::from_menu_id("menu-toggle-side-panel"),
+            MenuActionRoute::Renderer(DesktopRendererAction::ToggleSidePanel));
         assert_eq!(
             MenuActionRoute::from_menu_id("menu-devtools"),
             MenuActionRoute::Shell(ShellAction::ToggleDevTools)

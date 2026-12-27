@@ -14,6 +14,7 @@ import { hasAgentHandoffDirtyEditors } from './agentHandoffDirtyEditors'
 import type { CodevalancheChatModelOption } from './codevalancheStudioModelPickerCatalog'
 import { ProviderIcon } from './ProviderIcon'
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
+import { handoffSuccessStatus, readArchiveHandoff } from "../../../lib/generated/contracts/workspace-routes/studio-archive.ts"
 import { codevalancheRoutePath } from "@/lib/generated/contracts/workspace-routes/index.ts"
 
 export type AgentHandoffMode = 'this-thread' | 'new-thread'
@@ -83,10 +84,8 @@ export function CodevalancheAgentHandoff(props: CodevalancheAgentHandoffProps) {
       try {
         const path = codevalancheRoutePath('/api/codevalanche/workspaces/:param/conversations/:param/handoff', p.workspaceId, p.conversationId)
         const response = await requestCodevalancheRoute(path, { method: 'GET', cache: 'no-store' })
-        const answer = await response.json()
-        if (!response.ok || !answer?.ok || !Array.isArray(answer.source?.entries)) {
-          throw new CodevalancheStudioError(typeof answer?.error === 'string' ? answer.error : 'studio.handoff.historyFailed')
-        }
+        const answer = readArchiveHandoff(response.ok && (response.status === undefined || response.status === handoffSuccessStatus), await response.json())
+        if (!answer.ok) throw new CodevalancheStudioError(answer.error ?? 'studio.handoff.historyFailed')
         return answer.source
       } catch (cause) {
         if (handoffRefusalKey(cause)) throw cause

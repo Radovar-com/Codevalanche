@@ -1,3 +1,4 @@
+import { readVoiceSettings } from "../../lib/generated/contracts/workspace-routes/settings-reads.ts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { after, before, test } from "node:test"
@@ -26,11 +27,11 @@ after(() => { globals.window = originalWindow })
 /** The engine carries an action out when it arrives; the test decides when, and how, it answers. */
 function engine() {
   const actions: { action: string; modelId: string; answer: (response?: Response) => void; lose: () => void }[] = []
-  const state = { active: third, actions, reads: 0, holdReads: null as null | ReturnType<typeof deferred>[] }
+  const state = { active: third, actions, reads: 0, extra: {}, holdReads: null as null | ReturnType<typeof deferred>[] }
   const request = async (_url: string, init: { method: string; body?: string }) => {
     if (init.method === "GET") {
       state.reads += 1
-      const seen = statusOf(state.active)
+      const seen = { ...statusOf(state.active), ...state.extra }
       if (state.holdReads) { const gate = deferred(); state.holdReads.push(gate); await gate.promise }
       return Response.json(seen)
     }
@@ -48,6 +49,7 @@ function engine() {
     ...Object.fromEntries(specifiers.map(name => [name, {}])),
     react: new Proxy({}, { get: (_target, name) => (react as any)[name], has: () => true, ownKeys: () => Object.keys(react), getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }),
     "../../../../lib/client-runtime/codevalancheRouteRequest.ts": { requestCodevalancheRoute: request },
+    "../../../../lib/generated/contracts/workspace-routes/settings-reads.ts": { readVoiceSettings },
     "./codevalancheDesktopSettingsVoiceSectionModel": voiceModel,
     "@/lib/desktop/voice/codevalancheDesktopVoiceSettings": { normalizeCodevalancheDesktopVoiceSettings: () => ({ route, cloudFallback: false }) },
     "@/lib/ui/keyboard-shortcuts.ts": { listCodevalancheKeyboardShortcuts: () => [], resolveCodevalancheKeyboardPlatform: () => "other" },
@@ -86,4 +88,90 @@ test("cancelling a download does not wait for an engine that is still starting",
   assert.equal(page.shown(), first)
   assert.deepEqual([...page.view().pendingModelIds], [])
   page.close()
+})
+
+test("a partial voice receipt keeps the valid catalog visible while the section rechecks", async () => {
+  const { state, open } = engine()
+  const page = open()
+  try {
+    await settle()
+    assert.equal(page.shown(), third)
+    state.holdReads = []
+    page.view().onOffer("cancel", second)
+    await settle()
+    state.actions[0]!.answer(Response.json({ ...statusOf(first), installed: [{ modelId: first }] }))
+    await settle()
+    assert.ok(page.view().error)
+    assert.equal(page.shown(), third)
+    assert.equal(state.holdReads.length, 1)
+    assert.equal(page.view().inventoryIncomplete, true)
+    page.view().onOffer("cancel", second)
+    await settle()
+    assert.equal(state.actions.length, 1)
+    for (const gate of state.holdReads) gate.resolve(undefined)
+    await settle()
+    assert.ok(page.view().error)
+    assert.equal(page.shown(), third)
+  } finally { page.close() }
+})
+
+test("first incomplete voice read shows confirmed installs without accepting offers until a full retry", async () => {
+  for (const broken of [
+    { variants: [...variants, { ...variants[0], id: "broken", sizeBytes: -1 }] },
+    { installed: [...installed, { ...installed[0], modelId: 7 }] },
+    { jobs: [{ modelId: "broken", phase: "future" }] },
+  ]) {
+    const { state, open } = engine()
+    state.extra = broken
+    const page = open()
+    try {
+      await settle()
+      const input = page.view()
+      assert.equal(input.status, null)
+      assert.ok(input.error)
+      assert.equal(input.inventoryIncomplete, true)
+      const view = voiceModel.buildCodevalancheVoiceEngineView(input.status, "local", input.installedPreview)
+      assert.deepEqual(view.installedSummary.rows.map(row => row.modelId), installed.map(row => row.modelId))
+      assert.equal(view.installedSummary.totalLabel, null)
+      assert.equal(view.statusLine, null)
+      assert.deepEqual(view.rows, [])
+      input.onOffer("remove", first)
+      await settle()
+      assert.equal(state.actions.length, 0)
+      state.extra = {}
+      page.view().onRetryLoad()
+      await settle()
+      assert.equal(page.shown(), third)
+      assert.equal(page.view().inventoryIncomplete, false)
+      assert.equal(page.view().installedPreview, undefined)
+      assert.equal(page.view().error, null)
+    } finally { page.close() }
+  }
+})
+
+test("incomplete voice refresh keeps the last full result read-only and restores offers after recovery", async () => {
+  const { state, open } = engine()
+  const page = open()
+  try {
+    await settle()
+    const old = page.view().status
+    state.extra = { installed: [installed[0], { modelId: "new" }] }
+    page.view().onRetryLoad()
+    await settle()
+    assert.ok(page.view().error)
+    assert.equal(page.view().status, old)
+    assert.equal(page.view().installedPreview, undefined)
+    assert.equal(page.view().inventoryIncomplete, true)
+    page.view().onOffer("cancel", first)
+    await settle()
+    assert.equal(state.actions.length, 0)
+    state.extra = {}
+    page.view().onRetryLoad()
+    await settle()
+    page.view().onOffer("cancel", first)
+    await settle()
+    assert.equal(state.actions.length, 1)
+    state.actions[0]!.answer()
+    await settle()
+  } finally { page.close() }
 })

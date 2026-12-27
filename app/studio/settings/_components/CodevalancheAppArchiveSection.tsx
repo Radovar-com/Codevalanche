@@ -3,7 +3,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { CARD_SURFACE_CLASS } from "@/lib/ui/surface-styles"
 import { LoadingState, EmptyState, ErrorState } from "@/components/ui/screen-states"
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
-import { ArchiveRestore, ChevronLeft, ChevronRight, Ellipsis, FolderOpen, Paperclip, Settings, Trash2, X } from "@/components/ui/icons"
+import { ArchiveRestore, ChevronLeft, ChevronRight, Ellipsis, FolderOpen, Paperclip, Settings, Trash2, X, ListChecks } from "@/components/ui/icons"
 import { SearchField } from "@/components/ui/search-field"
 
 import { Button } from "@/components/ui/button"
@@ -333,9 +333,11 @@ export function CodevalancheAppArchiveSection(input: {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem disabled={pendingKey !== null || loading} onSelect={() => setSelectedKeys(group.rows.every((row) => selectedKeys.includes(row.key)) ? [] : group.rows.map((row) => row.key))}>
+                        <ListChecks aria-hidden />
                         {translator.t(group.rows.every((row) => selectedKeys.includes(row.key)) ? "archive.list.clearSelection" : "archive.list.selectAll")}
                       </DropdownMenuItem>
                       <DropdownMenuItem variant="destructive" disabled={pendingKey !== null || loading} onSelect={() => confirmDeletion(group.id, true)}>
+                        <Trash2 aria-hidden />
                         {translator.t("archive.list.deleteProject")}
                       </DropdownMenuItem>
                     </DropdownMenuContent>

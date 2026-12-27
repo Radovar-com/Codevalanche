@@ -17,7 +17,7 @@ async function localServer(t: TestContext) {
     request.on("data", (chunk) => { body += chunk })
     request.on("end", () => {
       if (`${request.method} ${request.url}` !== LANGUAGE_READ) requests.push({ method: request.method ?? "", path: request.url ?? "", body })
-      response.writeHead(200, { "content-type": "application/json" }).end('{"ok":true}')
+      response.writeHead(200, { "content-type": "application/json" }).end(request.url === ROUTE ? '{"ok":true,"accepted":1}' : '{"ok":true}')
     })
   })
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))

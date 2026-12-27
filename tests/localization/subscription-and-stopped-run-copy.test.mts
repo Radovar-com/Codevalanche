@@ -35,6 +35,9 @@ const { buildCodevalancheDesktopRateLimitConversationNotice } = await import(`${
 const NOW = Date.UTC(2026, 11, 23, 10)
 const RESET = NOW / 1000 + 3 * 24 * 3600
 const ENGLISH = /\b(?:the|reached|approaching|close|resets|until|used|working|runs?|before|answer)\b/iu
+/** Words that a language really borrows from English: Dutch and Filipino say "run", Filipino says "address". */
+const BORROWED: Record<string, RegExp> = { fil: /\b(?:runs?|address)\b/giu, nl: /\bruns?\b/giu }
+const ownWords = (translator: typeof english, text: string) => BORROWED[translator.locale] ? text.replace(BORROWED[translator.locale]!, "") : text
 
 const banner = (translator: typeof english, status: string, rateLimitType: string | null, provider = "anthropic-cli") =>
   deriveCodevalancheStudioUsageLimitWarning({
@@ -52,7 +55,7 @@ test("the usage limit banner keeps its English and is read in the reader's langu
     assert.equal(near.title, `Approaching ${near.providerLabel} ${name} limit`)
     for (const translator of others) for (const [status, source] of [["rejected", reached], ["allowed_warning", near]] as const) {
       const shown = banner(translator, status, type)!
-      for (const text of [shown.title, shown.detail].filter(text => text !== null)) assert.doesNotMatch(text, ENGLISH, `${translator.locale}: ${text}`)
+      for (const text of [shown.title, shown.detail].filter(text => text !== null)) assert.doesNotMatch(ownWords(translator, text), ENGLISH, `${translator.locale}: ${text}`)
       assert.notEqual(shown.title, source.title)
       assert.ok(shown.title.includes(source.providerLabel), `${translator.locale}: ${shown.title}`)
     }
@@ -79,7 +82,7 @@ test("the notice of a close limit follows the interface language, in a toast and
     current = translator
     assert.equal(entry().body, stored.body, "the stored bytes do not depend on the language")
     for (const text of [toast(), entry().statusLabel, localizeCodevalancheRunStatusBody(stored.body, translator)]) {
-      assert.doesNotMatch(text, ENGLISH, `${translator.locale}: ${text}`)
+      assert.doesNotMatch(ownWords(translator, text), ENGLISH, `${translator.locale}: ${text}`)
       assert.doesNotMatch(text, /[{}]/u)
     }
   }
@@ -93,7 +96,7 @@ test("a run that ended with no answer says so in the reader's language", async (
   assert.equal(new Set(sentences).size, 4)
   for (const sentence of sentences) {
     assert.equal(localizeCodevalancheRunStatusBody(sentence, english), sentence)
-    for (const translator of others) assert.doesNotMatch(localizeCodevalancheRunStatusBody(sentence, translator), ENGLISH, `${translator.locale}: ${sentence}`)
+    for (const translator of others) assert.doesNotMatch(ownWords(translator, localizeCodevalancheRunStatusBody(sentence, translator)), ENGLISH, `${translator.locale}: ${sentence}`)
   }
 })
 
@@ -112,5 +115,5 @@ test("a built-in plugin is described from the translated catalog", () => {
 test("an address the browser cannot open is refused in the reader's language", async () => {
   const source = await readFile(path.join(import.meta.dirname, "..", "..", "app/studio/_components/useCodevalancheStudioBrowserNavigation.ts"), "utf8")
   assert.match(source, /!isCodevalancheStudioHttpBrowserUrl\(targetUrl\)\) \{\s*input\.setBrowserNotice\(studioT\("studio\.browser\.nativeUrlDenied"\)\)/u)
-  for (const translator of others) assert.doesNotMatch(translator.t("studio.browser.nativeUrlDenied"), /\b(?:address|cannot|again)\b/iu, translator.locale)
+  for (const translator of others) assert.doesNotMatch(ownWords(translator, translator.t("studio.browser.nativeUrlDenied")), /\b(?:address|cannot|again)\b/iu, translator.locale)
 })

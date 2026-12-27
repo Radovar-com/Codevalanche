@@ -53,10 +53,6 @@ type WorkspaceStoreWriteGenerationGlobal = typeof globalThis & {
   __codevalancheWorkspaceStoreWriteGeneration?: number
 }
 
-export function readCodevalancheWorkspaceStoreWriteGeneration(): number {
-  return (globalThis as WorkspaceStoreWriteGenerationGlobal).__codevalancheWorkspaceStoreWriteGeneration ?? 0
-}
-
 function bumpCodevalancheWorkspaceStoreWriteGeneration(): void {
   const cell = globalThis as WorkspaceStoreWriteGenerationGlobal
   cell.__codevalancheWorkspaceStoreWriteGeneration = (cell.__codevalancheWorkspaceStoreWriteGeneration ?? 0) + 1

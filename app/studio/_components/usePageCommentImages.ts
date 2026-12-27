@@ -1,4 +1,5 @@
 "use client"
+import { PageCapture } from "../../../lib/generated/contracts/workspace-routes/artifact-replies.ts"
 import { createContext, useContext, useLayoutEffect, useRef } from "react"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import { classifyCodevalancheModelSelection } from "@/lib/ai/codevalancheProviderContracts.ts"
@@ -24,6 +25,8 @@ function region(excerpt: string) {
 type Viewport = NonNullable<ReturnType<typeof region>>["viewport"]
 type DocumentId = { workspaceId: string; pageId: string; version: number }
 
+const captured = PageCapture.loose().partial({ width: true, height: true })
+
 async function screenshot({ workspaceId, pageId, version }: DocumentId, viewport: Viewport, signal: AbortSignal) {
   const theme = document.documentElement.classList.contains("dark") ? "dark" : "light"
   const response = await postStudioPage({
@@ -32,9 +35,9 @@ async function screenshot({ workspaceId, pageId, version }: DocumentId, viewport
     timeoutMs: 15_000, signal,
   })
   if (!response.ok || signal.aborted) return null
-  const body = await response.json()
+  const body = captured.safeParse(await response.json()).data
   if (body?.ok !== true || body.workspaceId !== workspaceId || body.pageId !== pageId || body.version !== version ||
-    typeof body.png !== "string" || body.png.length > 32_000_000 || !body.png.startsWith("iVBORw0KGgo")) return null
+    body.png.length > 32_000_000 || !body.png.startsWith("iVBORw0KGgo")) return null
   const binary = atob(body.png)
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i)

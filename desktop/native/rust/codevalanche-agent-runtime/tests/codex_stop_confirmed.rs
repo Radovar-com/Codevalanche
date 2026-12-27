@@ -78,6 +78,9 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', li
   } else if (r.method === 'thread/backgroundTerminals/terminate') {
     clearInterval(r.params.processId === '9' ? helpers.command : global.jobs[r.params.processId]);
     send({ id: r.id, result: { terminated: true } });
+    // As Codex 0.179.0: the ended command's own last word, after the turn's.
+    const { threadId, processId } = r.params;
+    if (threadId === 'thr') setTimeout(() => send({ method: 'item/completed', params: { threadId, turnId: 'turn_1', item: { type: 'commandExecution', id: 'c' + processId, processId, command: 'x', cwd: '.', status: 'failed', commandActions: [], exitCode: -1 } } }), 100);
   } else if (r.method === 'turn/interrupt' && r.params.threadId !== 'thr') {
     const { threadId, turnId } = r.params;
     if (HELPERS === 'deaf' || turnId !== threadId + '_1') return;
@@ -152,6 +155,10 @@ fn a_stop_of_codex_ends_the_command_it_was_on_and_keeps_an_earlier_server() {
     let work = run.size();
     goes_on();
     assert_eq!(run.size(), work, "the command went on writing after the stop");
+    // Its end is in the turn's record, or the conversation says that it may still be running.
+    let ended = |process: &str| run.sink.0 .0.lock().unwrap().iter().map(Value::to_string)
+        .filter(|e| e.contains("item/completed") && e.contains(&format!("c{process}")) && e.contains("stopped")).count();
+    assert_eq!((ended("8"), ended("7")), (1, 0));
     run.actor.handle.retire();
     run.actor.completion.recv_timeout(Duration::from_secs(15)).unwrap();
 }

@@ -389,7 +389,6 @@
     "test:batch-1": {
       "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
       "args": [
-        "tests/codevalanche-workspace-conversation*.test.mts",
         "tests/chat/codevalanche-workspace-conversation*.test.mts",
         "tests/*authority*.test.mts",
         "tests/adapters/*authority*.test.mts",
@@ -424,7 +423,6 @@
         "tests/chat/codevalanche-studio-permission-catalog-cached-state.test.mts",
         "tests/updates/codevalanche-desktop-update-status-feed-redirect.test.mts",
         "tests/local-models/codevalanche-desktop-managed-local-engine-crash-recovery.test.mts",
-        "tests/chat/codevalanche-conversation-turn-ledger-hash-domain-rename.test.mts",
         "tests/limits/codevalanche-desktop-usage-store-schema-drift.test.mts",
         "tests/limits/codevalanche-desktop-usage-store-atomic.test.mts",
         "tests/components/codevalanche-motion-stream-mounted.test.mts"
@@ -493,13 +491,9 @@
         "tests/agents/codevalanche-recovery-autosave-coordinator.test.mts",
         "tests/codevalanche-recovery-forced-crash.test.mts",
         "tests/agents/codevalanche-recovery-interrupted-run-report.test.mts",
-        "tests/agents/codevalanche-recovery-restore-route.test.mts",
         "tests/agents/codevalanche-recovery-run-pointer-carry.test.mts",
-        "tests/agents/codevalanche-recovery-runtime-adapters.test.mts",
         "tests/agents/codevalanche-recovery-session-snapshot-store.test.mts",
-        "tests/agents/codevalanche-recovery-stale-restore-degrades.test.mts",
         "tests/agents/codevalanche-recovery-state-machine.test.mts",
-        "tests/codevalanche-recovery-stop-verification.test.mts",
         "tests/agents/codevalanche-recovery-view-model.test.mts",
         "tests/agents/codevalanche-recovery-writer-identity.test.mts"
       ]
@@ -625,7 +619,6 @@
         "tests/components/conversation-data.test.mts",
         "tests/contracts/runtime-convergence-wire.test.mts",
         "tests/codevalanche-desktop-codex-turn-usage-regression.test.mts",
-        "tests/plugins/codevalanche-desktop-connector-cancel-settlement-regression.test.mts",
         "tests/codevalanche-desktop-codex-wire-schema-regression.test.mts"
       ]
     },
@@ -819,12 +812,6 @@
     "test:offline-readiness": {
       "shell": "node scripts/test-offline-readiness.mjs"
     },
-    "test:conversation-import-regressions": {
-      "profile": "ts-mock-node-test-serial",
-      "args": [
-        "tests/chat/astra7-import-engine-retry.test.mts"
-      ]
-    },
     "test:astra-17": {
       "profile": "ts-mock-node-test-serial",
       "args": [
@@ -833,7 +820,7 @@
       ]
     },
     "test:astra-followups": {
-      "shell": "npm run test:conversation-import-regressions && npm run test:astra-17"
+      "shell": "npm run test:astra-17"
     },
     "test:studio-bundle": {
       "shell": "node scripts/run-studio-bundle-benchmark.mjs"
@@ -979,12 +966,6 @@
     },
     "contracts:guard": {
       "shell": "node scripts/contracts/guard.mjs"
-    },
-    "test:contracts": {
-      "profile": "node-test-serial",
-      "args": [
-        "tests/chat/astra107-*.test.mjs"
-      ]
     },
     "test:application-errors": {
       "profile": "ts-mock-node-test-serial",
@@ -1198,8 +1179,7 @@
     "test:diff-stats": {
       "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
       "args": [
-        "tests/components/codevalanche-diff-stats-chat-mounted.test.mts",
-        "tests/codevalanche-diff-stats-command-stop-receipt.test.mts"
+        "tests/components/codevalanche-diff-stats-chat-mounted.test.mts"
       ]
     },
     "test:activity-codex": {

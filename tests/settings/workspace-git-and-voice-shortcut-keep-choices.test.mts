@@ -2,14 +2,14 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { build } from "esbuild"
 import { chromium } from "@playwright/test"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN as copy } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN as copy } from "../helpers/localizedTexts.mts"
 import { shortcutMessages } from "../../lib/localization/codevalancheShortcutMessages.ts"
 import { createDefaultCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
 
 async function mount(t: test.TestContext, contents: string, answer: (path: string) => { status?: number; json: unknown } | null, desktop?: unknown) {
   const bundle = await build({
     stdin: { loader: "tsx", resolveDir: import.meta.dirname, contents },
-    bundle: true, write: false, platform: "browser", jsx: "automatic", define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic", define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const chrome = await chromium.launch({ headless: true })
   t.after(() => chrome.close())

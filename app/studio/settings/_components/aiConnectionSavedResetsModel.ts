@@ -1,7 +1,9 @@
+import { ResetCreditReceipt } from "../../../../lib/generated/contracts/reset-credit-receipt.ts"
 import { CODEVALANCHE_ROUTE_WRITE_TIMEOUT_MS } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { studioRequest } from "../../../../lib/client-runtime/studioRequest.ts"
 import type { CodevalancheSettingsTranslationKey } from "../../../../lib/localization/codevalancheSettingsLocaleKeys.ts"
 import { formatCodevalancheDate, type CodevalancheTimePresentation } from "../../../../lib/localization/codevalancheTimeFormat.ts"
+import type { UsageFields, UsageResetRequest, UsageSavedReset, UsageSavedResets } from "../../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 /**
@@ -21,20 +23,21 @@ export type AiConnectionSavedReset = Readonly<{
   datesText: string | null
 }>
 export type AiConnectionSavedResets = Readonly<{ count: number; rows: readonly AiConnectionSavedReset[] }>
-export type AiConnectionSavedResetOutcome = "reset" | "nothingToReset" | "noCredit" | "alreadyRedeemed" | "failed"
+const resetAnswer = ResetCreditReceipt.pick({ outcome: true })
+export type AiConnectionSavedResetOutcome = ReturnType<typeof resetAnswer.parse>["outcome"] | "failed"
 type Translate = (key: CodevalancheSettingsTranslationKey, values?: Record<string, string | number>) => string
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null
+function record<T>(value: unknown): UsageFields<T> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as UsageFields<T> : null
 }
 
 export function buildAiConnectionSavedResets(credits: unknown, nowMs: number, t: Translate, presentation: CodevalancheTimePresentation): AiConnectionSavedResets | null {
-  const answer = record(credits)
+  const answer = record<UsageSavedResets>(credits)
   if (!answer || !Array.isArray(answer.credits)) return null
   const rows: AiConnectionSavedReset[] = []
   const seen = new Set<string>()
   for (const item of answer.credits) {
-    const credit = record(item)
+    const credit = record<UsageSavedReset>(item)
     if (!credit || credit.status !== "available" || typeof credit.id !== "string" || !credit.id || seen.has(credit.id)) continue
     const seconds = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null
     const expiresAt = seconds(credit.expiresAt), grantedAt = seconds(credit.grantedAt)
@@ -86,14 +89,14 @@ export const AI_CONNECTION_SAVED_RESET_CONSUME_PATH = codevalancheRoutePath("/ap
 export async function consumeAiConnectionSavedReset(fetchImpl: typeof fetch, creditId: string, idempotencyKey: string): Promise<AiConnectionSavedResetOutcome> {
   try {
     const response = await studioRequest(AI_CONNECTION_SAVED_RESET_CONSUME_PATH, {
-      method: "POST", cache: "no-store", json: { creditId, idempotencyKey },
+      method: "POST", cache: "no-store", json: { creditId, idempotencyKey } satisfies UsageResetRequest,
       fetchImpl, timeoutMs: CODEVALANCHE_ROUTE_WRITE_TIMEOUT_MS, parse: "none",
     })
-    const body = record(response.ok ? await response.response.json() : null)
-    const outcome = body?.outcome
-    if (outcome === "reset" || outcome === "nothingToReset" || outcome === "alreadyRedeemed") return outcome
+    const body = response.ok ? await response.response.json() : null
+    const receipt = resetAnswer.safeParse(body)
+    if (receipt.success) return receipt.data.outcome
     // A reset the last reading no longer lists is gone, as far as this page can tell.
-    if (outcome === "noCredit" || response.status === 404) return "noCredit"
+    if (response.status === 404) return "noCredit"
     return "failed"
   } catch {
     return "failed"

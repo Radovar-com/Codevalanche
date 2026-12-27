@@ -14,6 +14,7 @@ mod inventory;
 mod local_discovery;
 mod local_launch;
 mod local_selection;
+pub mod model_window;
 mod native;
 #[cfg(all(test, feature = "connections"))]
 #[path = "codex_metadata_source_tests.rs"]
@@ -23,8 +24,10 @@ mod codex_metadata_source_tests;
 pub(crate) mod codex_lists_agree_test;
 mod native_pair;
 mod native_protocol;
+mod picker_display;
 mod projection;
 mod resource;
+mod status_counts;
 pub mod zcode;
 pub use local_launch::{activation_refusal, local_server_launch, provider_activation, LocalLaunch, Refusal as LocalRefusal};
 /// The route that answers with every model the chat offers.
@@ -473,7 +476,7 @@ impl ModelsService {
                             }
                     })
             });
-            let mut response = json!({"providers":rows});
+            let mut response = status_counts::reply(rows);
             if let Some(id) = scoped {
                 response["verification"] = json!({"providerId":id,"source":if settings.ready{"runtime-provider-status"}else{"settings-authority"},"observedAt":crate::accounts::iso(ctx.now_ms),"durationMs":0,"error":null});
             }

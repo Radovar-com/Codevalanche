@@ -1,9 +1,10 @@
+import { ArtifactFailure, ArtifactOpened } from "../../../lib/generated/contracts/workspace-routes/artifact-replies.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
-import type { CodevalancheStudioArtifactsLocaleKey } from "../../../lib/localization/codevalancheStudioArtifactsLocaleKeys.ts"
+import type { CodevalancheStudioLocaleKey } from "../../../lib/localization/codevalancheStudioLocaleKeys.ts"
 
 // The error field is a legacy diagnostic, sometimes intended for an agent.
 // Only an explicit (code, pageIssue) pair can select localized copy.
-function issueKey(code: unknown, issue: unknown): CodevalancheStudioArtifactsLocaleKey | undefined {
+function issueKey(code: unknown, issue: unknown): Extract<CodevalancheStudioLocaleKey, `studio.artifacts.${string}`> | undefined {
   switch (code) {
     case "artifact_missing": return "studio.artifacts.fileGone"
     case "artifact_open_failed": return "studio.artifacts.openFailed"
@@ -40,26 +41,35 @@ function issueKey(code: unknown, issue: unknown): CodevalancheStudioArtifactsLoc
 }
 
 class PageFailure extends CodevalancheStudioError {
-  readonly key: CodevalancheStudioArtifactsLocaleKey
-  constructor(code: string, key: CodevalancheStudioArtifactsLocaleKey) {
+  readonly key: Extract<CodevalancheStudioLocaleKey, `studio.artifacts.${string}`>
+  constructor(code: string, key: Extract<CodevalancheStudioLocaleKey, `studio.artifacts.${string}`>) {
     super(code, key)
     this.key = key
   }
 }
 
-export function pageFailureKey(cause: unknown, fallback: CodevalancheStudioArtifactsLocaleKey) {
+export function pageFailureKey(cause: unknown, fallback: Extract<CodevalancheStudioLocaleKey, `studio.artifacts.${string}`>) {
   return cause instanceof PageFailure ? cause.key : fallback
 }
 
+function envelope(body: unknown): body is Record<string, unknown> {
+  return typeof body === "object" && body !== null && !Array.isArray(body)
+}
+
+const success = ArtifactOpened.loose()
+const failure = ArtifactFailure.loose().partial({ ok: true })
+
 /** Decode the body once. Malformed responses keep each operation's existing fallback. */
 export async function pageResult(response: Pick<Response, "ok" | "json" | "status">, action?: "editPageVersion") {
-  const body = await response.json()
-  if (response.ok && body?.ok === true) return body as Record<string, unknown>
-  // Only legacy version writes returned a bare 409. Never reinterpret another action or a diagnostic.
-  const legacyConflict = action === "editPageVersion" && response.status === 409
-    && body?.ok === false && Object.keys(body).length === 1
-  const code = legacyConflict ? "page_version_conflict" : body?.code
-  const key = issueKey(code, body?.pageIssue)
-  if (key) throw new PageFailure(code, key)
+  const body: unknown = await response.json()
+  if (envelope(body)) {
+    if (response.ok && success.safeParse(body).success && (action !== "editPageVersion" || response.status === 200)) return body
+    // Only legacy version writes returned a bare 409. Never reinterpret another action or a diagnostic.
+    const legacyConflict = action === "editPageVersion" && response.status === 409
+      && body.ok === false && Object.keys(body).length === 1
+    const code = legacyConflict ? "page_version_conflict" : failure.safeParse(body).data?.code
+    const key = issueKey(code, body.pageIssue)
+    if (key && typeof code === "string") throw new PageFailure(code, key)
+  }
   throw new Error()
 }

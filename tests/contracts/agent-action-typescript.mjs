@@ -1,3 +1,8 @@
+import { formatCodevalancheConversationMarkdownLink, readCodevalancheConversationReference } from "../../lib/codevalanche/workspace/codevalancheConversationLink.ts"
+import { composeCodevalanchePastedTextTurn, isCodevalanchePastedTextAttachment } from "../../lib/codevalanche/workspace/codevalanchePastedTextAttachment.ts"
+import { formatCodevalanchePeerMessageTurnHeading } from "../../lib/agent/codevalanchePeerMessageTurn.ts"
+import { redactSecretLikePlainText } from "../../lib/agent/codevalancheSecretLikeRedaction.ts"
+import { isCodevalancheComposerSessionCommand } from "../../lib/ai/codevalancheComposerFollowUpContract.ts"
 import { parseCodevalancheDesktopNativeApprovalDecisionInput } from "../../lib/desktop/codevalancheDesktopNativeApprovalBridge.ts"
 import { limitApprovalReason } from "../../lib/agent/codevalancheAgentApprovalInput.ts"
 import { ProjectsAttentionViewSchema } from "../../lib/projects/codevalancheProjectsAttentionView.ts"
@@ -112,7 +117,8 @@ function sourceCard(x) {
   return readCodevalancheAgentElicitation({ requestId, serverName, message, mode, ...details })
 }
 
-export function independentLine({ family, input, id }) {
+export function independentLine({ family, input, id, messageWitness }) {
+  if (messageWitness !== undefined) return Buffer.from(canonical({ id, result: messageWitness }) + "\n", "utf8")
   if (family !== "formCard" || (!input.sourceFields && !input.sourceUrl)) return null
   return Buffer.from(canonical({ id, result: sourceCard(input) }) + "\n", "utf8")
 }
@@ -143,6 +149,13 @@ function evaluate({ family, input: x, id }, nativeLine) {
     case "questionState":
     case "cancelState": return replay(x.events)
     case "redaction": return redactCodevalancheAgentStudioProjectionText(x.text)
+    case "sessionCommand": return isCodevalancheComposerSessionCommand(x.message)
+    case "providerText": return redactSecretLikePlainText(x.text, { policy: "provider" })
+    case "peerLink": return formatCodevalancheConversationMarkdownLink(x)
+    case "peerReference": return readCodevalancheConversationReference(x.text)
+    case "peerHeading": return formatCodevalanchePeerMessageTurnHeading(x)
+    case "pasteAttachment": return isCodevalanchePastedTextAttachment(x)
+    case "pasteTurn": return composeCodevalanchePastedTextTurn(x.typed, x.pasted)
     case "canonical": return canonical(x)
     default: throw new Error("Unknown family " + family)
   }

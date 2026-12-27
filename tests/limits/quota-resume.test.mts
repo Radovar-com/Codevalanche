@@ -1,9 +1,9 @@
+import { textsByLanguage } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { chromium } from "@playwright/test"
 import { createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
 import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
-import { QUOTA_PAUSE_STATUS, QUOTA_RESUME_MESSAGES } from "../../lib/localization/codevalancheQuotaResumeMessages.ts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
 const choice = { driverId: "codex", harnessId: "codex", connectionId: "original", modelId: "gpt" }
@@ -74,12 +74,12 @@ test("missing, conflicting and undated evidence cannot supply an account or time
   const changed = journal()
   Object.assign(changed.state.toolCalls[0].input, {pickedChoice:{...choice,connectionId:"new"}})
   assert.equal(restored(changed)?.connectionId, null)
-  assert.equal(Object.keys(QUOTA_RESUME_MESSAGES).length, 18)
-  assert.deepEqual(Object.keys(QUOTA_PAUSE_STATUS), Object.keys(QUOTA_RESUME_MESSAGES))
-  for (const [observed, waiting, unknown] of Object.values(QUOTA_PAUSE_STATUS)) {
-    assert.ok(observed.includes("{time}") && waiting.includes("{time}") && !unknown.includes("{time}"))
+  const languages = Object.values(textsByLanguage("copy.quotaResume."))
+  assert.ok(languages.length >= 18)
+  for (const texts of languages) {
+    assert.ok(texts["copy.quotaResume.observed"].includes("{time}") && texts["copy.quotaResume.waiting"].includes("{time}") && !texts["copy.quotaResume.unknown"].includes("{time}"))
+    assert.equal(texts["copy.quotaResume.retry"].split("{time}").length, 2)
   }
-  for (const copy of Object.values(QUOTA_RESUME_MESSAGES)) assert.equal(copy.split("{time}").length, 2)
 })
 
 test("reopening a paused conversation binds cancel to the original run even after switching accounts", async t => {

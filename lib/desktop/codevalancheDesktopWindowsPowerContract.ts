@@ -22,8 +22,6 @@ import { isRecord } from "../isRecord.ts"
 /** `codevalanche_windows_power::POWER_PROTOCOL_VERSION` and `POWER_REQUEST_SCOPE` (generated). */
 const CODEVALANCHE_DESKTOP_WINDOWS_POWER_PROTOCOL_VERSION = WINDOWS_POWER_PROTOCOL_VERSION
 
-export const CODEVALANCHE_DESKTOP_POWER_REQUEST_SCOPE = WINDOWS_POWER_REQUEST_SCOPE
-
 /** Every lid-close action the authority may report. */
 const CODEVALANCHE_DESKTOP_LID_CLOSE_ACTIONS = [
   "do_nothing",
@@ -33,12 +31,12 @@ const CODEVALANCHE_DESKTOP_LID_CLOSE_ACTIONS = [
   "unreadable",
 ] as const
 
-export type CodevalancheDesktopLidCloseAction =
+type CodevalancheDesktopLidCloseAction =
   (typeof CODEVALANCHE_DESKTOP_LID_CLOSE_ACTIONS)[number]
 
 const CODEVALANCHE_DESKTOP_POWER_SOURCES = ["ac", "dc", "unknown"] as const
 
-export type CodevalancheDesktopPowerSource = (typeof CODEVALANCHE_DESKTOP_POWER_SOURCES)[number]
+type CodevalancheDesktopPowerSource = (typeof CODEVALANCHE_DESKTOP_POWER_SOURCES)[number]
 
 /**
  * The three sentences the product is allowed to show for lid-close policy, as
@@ -213,7 +211,7 @@ const SCOPE_CLAIM_KEYS = [
  * a user about whether their laptop can be closed.
  */
 function readScopeClaims(value: Record<string, unknown>): void {
-  if (value.scope !== CODEVALANCHE_DESKTOP_POWER_REQUEST_SCOPE) invalid()
+  if (value.scope !== WINDOWS_POWER_REQUEST_SCOPE) invalid()
   if (value.preventsIdleSleep !== true) invalid()
   if (value.preventsDisplaySleep !== false) invalid()
   if (value.overridesManualSleep !== false) invalid()

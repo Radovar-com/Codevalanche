@@ -1,3 +1,4 @@
+import { LANGUAGE_NAMES, localizedSource, textKeys } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
@@ -8,7 +9,6 @@ import {
   isAiConnectionCodexBundledOnly,
 } from "../../app/studio/settings/_components/aiConnectionCliLineModel.ts"
 import { buildCodevalancheDesktopCliUnavailableUpdateRoute } from "../../lib/desktop/codevalancheDesktopCliQualification.ts"
-import { CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS } from "../../lib/localization/codevalancheSettingsLocaleKeys.ts"
 
 // Linux 1.1.85.2: the native side reports the bundled Codex with an `unavailable` / `unsupported_platform`
 // update route (no runtime pack exists off Windows). Settings must neither offer nor promise an update.
@@ -35,9 +35,9 @@ test("a bundled-only Codex offers no update or pack, never says it updates itsel
 test("every new Linux sentence is declared and translated in all 17 locales", () => {
   const keys = ["settings.cli.autoUpdate.unavailableHere", "settings.aiConnections.secretStoreUnavailableLinux",
     "settings.voice.localEngineUnavailableOnLinux", "settings.cli.signInLinkFallback", "settings.cli.signInLinkCopied"]
-  const declared = new Set((CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS as readonly { key: string }[]).map((entry) => entry.key))
-  for (const locale of ["en", "ro", "de", "es", "fr", "it", "ptBR", "ru", "ta", "tr", "ar", "hi", "id", "ja", "ko", "vi", "zhHans", "zhHant"]) {
-    const bundle = readFileSync(new URL(`../../lib/localization/bundles/${locale}Settings.ts`, import.meta.url), "utf8")
+  const declared = new Set(textKeys("settings."))
+  for (const locale of LANGUAGE_NAMES) {
+    const bundle = localizedSource(`${locale}Settings`)
     for (const key of keys) {
       assert.ok(declared.has(key), key)
       assert.match(bundle, new RegExp(`"${key.replaceAll(".", "\\.")}": "[^"]+"`, "u"), `${locale}: ${key}`)

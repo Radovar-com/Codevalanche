@@ -47,13 +47,13 @@ test("four agents waiting in four projects are answered from the list, with no p
         const path=new URL(url,location.href).pathname
         if(path.endsWith("/agent/running"))return Response.json({ok:true,runs:runs.filter(r=>!r.done).map(r=>r.row),serverNowMs:Date.now()})
         if(path.endsWith("/idle/projects/owner-cards"))return Response.json({ok:true,cards:lab.told?[]:[{id:7,kind:"delivery_unconfirmed",eventCount:1,createdAtMs:Date.parse(ts)}]})
-        if(path.endsWith("/idle/projects/owner-cards/7/retry")){lab.told=(lab.told??0)+1;return Response.json({ok:true,card:{}})}
+        if(path.endsWith("/idle/projects/owner-cards/7/retry")){lab.told=(lab.told??0)+1;return Response.json({ok:true,card:{id:7,kind:"delivery_unconfirmed",eventCount:1,createdAtMs:Date.parse(ts)}})}
         if(path.endsWith("/conversations"))return Response.json({ok:true,conversations:[{id:"chat",title:"Chat "+path.split("/").at(-2)}]})
         const run=runs.find(r=>path.includes("/"+r.row.runId+"/")||path.endsWith("/"+r.row.runId))
         if(run&&init.method==="POST"){
           lab.posts.push([run.row.workspaceId,path.split("/").at(-1),JSON.parse(init.body)])
           run.done=true
-          return Response.json({ok:true,delivered:true,runId:run.row.runId})
+          return Response.json({ok:true,runId:run.row.runId,state:{runId:run.row.runId,status:"running"}})
         }
         if(run)return Response.json({ok:true,runId:run.row.runId,events:run.events,state:replayCodevalancheAgentRunState(run.events)})
         return Response.json({ok:true,settings:{},items:[],requests:[],openActions:[]})

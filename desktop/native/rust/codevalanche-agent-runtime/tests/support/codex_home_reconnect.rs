@@ -35,7 +35,7 @@ use std::{
 
 pub mod native_composition {
     pub mod agents_recap {
-        pub fn schedule(_: &super::super::AgentContext, _: &super::super::TranscriptWrite) {}
+        pub fn save(_: &super::super::AgentContext, _: &super::super::TranscriptWrite) {}
     }
 }
 

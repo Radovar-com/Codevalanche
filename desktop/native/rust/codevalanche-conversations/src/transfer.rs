@@ -11,7 +11,14 @@ use codevalanche_projects::files::lease::DirectoryLease;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
+pub(crate) mod archive_reply;
+
 const FORMAT: &str = "codevalanche.conversation.v1";
+const USER: &str = "user";
+const ASSISTANT: &str = "assistant";
+const ACTIVE: &str = "conversation_transfer_active";
+const UNREPRESENTABLE: &str = "conversation_transfer_unrepresentable";
+const TOO_LARGE: &str = "The conversation exceeds the transfer file size limit.";
 const ID_PREFIX: &str = "cwc_transfer_";
 
 pub(crate) fn is_transfer_id(id: &str) -> bool {
@@ -101,7 +108,7 @@ impl Archive {
         transcript.validate().map_err(|_| {
             Error::new(
                 422,
-                "conversation_transfer_unrepresentable",
+                UNREPRESENTABLE,
                 "The conversation cannot be exported in the transfer format.",
             )
         })?;
@@ -142,7 +149,7 @@ fn export(ctx: &Context, wid: &str, cid: &str, services: &dyn NativeServices) ->
     {
         return Err(Error::new(
             409,
-            "conversation_transfer_active",
+            ACTIVE,
             "The conversation has an active run.",
         ));
     }
@@ -161,8 +168,8 @@ fn export(ctx: &Context, wid: &str, cid: &str, services: &dyn NativeServices) ->
         .into_iter()
         .filter_map(|entry| {
             let role = match entry.kind.as_str() {
-                "user" => "user",
-                "agent" => "assistant",
+                "user" => USER,
+                "agent" => ASSISTANT,
                 _ => return None,
             };
             Some(TransferMessage {
@@ -177,15 +184,7 @@ fn export(ctx: &Context, wid: &str, cid: &str, services: &dyn NativeServices) ->
         title: copies::wide(&conversation.title).slice(0, 120),
         messages: rows,
     })?;
-    let bytes = serde_json::to_vec(&file)?;
-    if bytes.len() > TRANSFER_JSON_BYTES {
-        return Err(Error::new(
-            413,
-            "conversation_transfer_too_large",
-            "The conversation exceeds the transfer file size limit.",
-        ));
-    }
-    Ok(Response::bytes(200, bytes, "application/json"))
+    archive_reply::export(file)
 }
 
 #[derive(Serialize)]
@@ -244,20 +243,17 @@ fn import(ctx: &Context, wid: &str, body: &[u8], preview: bool) -> Result<Respon
     if preview {
         let planned = plan(ctx, wid, &id, &file.transcript)?;
         let pending = planned.pending.len();
-        return Response::json(
-            200,
-            &Preview {
-                title: &file.transcript.title,
-                messages: planned
-                    .pending
-                    .into_iter()
-                    .map(|(_, message)| message)
-                    .collect(),
-                total,
-                pending,
-                will_create_conversation: !planned.published,
-            },
-        );
+        return archive_reply::preview(Preview {
+            title: &file.transcript.title,
+            messages: planned
+                .pending
+                .into_iter()
+                .map(|(_, message)| message)
+                .collect(),
+            total,
+            pending,
+            will_create_conversation: !planned.published,
+        });
     }
 
     // Serialize imports of this archive before checking and publishing rows.
@@ -277,13 +273,7 @@ fn import(ctx: &Context, wid: &str, body: &[u8], preview: bool) -> Result<Respon
     if created_conversation || !pending.is_empty() {
         messages::publish_transfer(ctx, wid, &id, file.transcript.title, &pending)?;
     }
-    Response::json(
-        200,
-        &serde_json::json!({
-            "conversationId": id, "total": total, "pending": 0, "imported": pending.len(),
-            "createdConversation": created_conversation,
-        }),
-    )
+    archive_reply::imported(id, total, pending.len(), created_conversation)
 }
 
 pub(crate) fn handle(
@@ -304,5 +294,5 @@ pub(crate) fn handle(
         RouteId::ConversationImport => import(ctx, wid, request.body, false),
         _ => unreachable!("only conversation transfer routes"),
     };
-    Ok(outcome.unwrap_or_else(Response::from_error).no_store())
+    outcome.or_else(|error| archive_reply::native_error(route.definition.id, error))
 }

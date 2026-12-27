@@ -58,3 +58,43 @@ test("unanswered remote feedback is released at the send deadline without retran
   assert.equal(attempts[1].body, attempts[0].body)
   assert.equal(attempts[1].credentials, "omit")
 })
+
+const anonymous = { origin: "https://accounts.example.test", description: "Synthetic feedback", category: "other",
+  consent: true, platform: "web" as const }
+
+test("hosted feedback requires a consistent nonempty confirmation and never replays a malformed success", async () => {
+  for (const body of [null, [], { ok: true, id: "  " }, { ok: true, id: null, delivery: "confirmed" },
+    { ok: true, id: "a", reason: "invalid_fields" }, { ok: true, id: "a", error: "failed" },
+    { ok: true, id: "a", delivery: "failed" }, { ok: false, id: "a" }, "{"]) {
+    let count = 0
+    await assert.rejects(submitCodevalancheFeedback(anonymous, async () => {
+      count++
+      return typeof body === "string" ? new Response(body) : Response.json(body)
+    }), error => codevalancheFeedbackFailureKey(error) === "settings.feedback.notConfirmed")
+    assert.equal(count, 1)
+  }
+})
+
+test("only an unambiguous hosted refusal of the consent key permits a single legacy retry", async () => {
+  for (const extra of [{}, { ok: false }]) {
+    const attempts: RequestInit[] = []
+    const result = await submitCodevalancheFeedback(anonymous, async (_, init) => {
+      attempts.push(init!)
+      return attempts.length === 1 ? Response.json({ reason: "invalid_fields", ...extra }, { status: 400 })
+        : Response.json({ ok: true, id: "confirmed" })
+    })
+    assert.equal(result, "confirmed")
+    assert.equal(attempts.length, 2)
+    for (const item of attempts) assert.equal(item.credentials, "omit")
+    assert.deepEqual(JSON.parse(String(attempts[0].body)), { ...JSON.parse(String(attempts[1].body)), consent: true })
+    assert.ok(!("consent" in JSON.parse(String(attempts[1].body))))
+  }
+  for (const extra of [{ ok: true }, { ok: null }, { id: "confirmed" }, { delivery: "confirmed" }, { error: "other" }]) {
+    let count = 0
+    await assert.rejects(submitCodevalancheFeedback(anonymous, async () => {
+      count++
+      return Response.json({ reason: "invalid_fields", ...extra }, { status: 400 })
+    }), error => codevalancheFeedbackFailureKey(error) === "settings.feedback.notAccepted")
+    assert.equal(count, 1)
+  }
+})

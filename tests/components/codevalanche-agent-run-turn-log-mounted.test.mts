@@ -1,4 +1,5 @@
 import { buildCodevalancheSharedBrowserModules } from "../_helpers/codevalancheSharedBrowserModules.mts"
+import { addGeneratedContractModules } from "../_helpers/generatedContractModules.mts"
 import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
 import fs from "node:fs/promises"
@@ -16,7 +17,7 @@ import { foldCodevalancheAgentRunSteps } from "../../lib/agent/codevalancheAgent
 import { buildCodevalancheHarnessSteerDeliveredEnvelope } from "../../lib/agent/codevalancheAgentHarnessTelemetry.ts"
 import { projectCodevalancheHarnessSemanticEvent } from "../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts"
 import { operationContracts } from "../../lib/generated/contracts/agent-actions/index.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { ROUTE_CATALOG_SPECIFIERS, routeCatalogCommonJs } from "../helpers/routeCatalogModule.mts"
 
 /**
@@ -296,6 +297,7 @@ async function buildBundle(): Promise<string> {
     "@/lib/codevalanche/browser/codevalancheLocalBrowserReachability.ts": await compile("lib/codevalanche/browser/codevalancheLocalBrowserReachability.ts"),
     // 11 Oct 2026: the folded header, what the steps did, and each subagent's transcript, fed by the same store.
     "./CodevalancheAgentRunStepsHeader": await compile("app/studio/_components/CodevalancheAgentRunStepsHeader.tsx"),
+    "./CodevalancheAgentRunStepsNotes": await compile("app/studio/_components/CodevalancheAgentRunStepsNotes.tsx"),
     "./codevalancheAgentRunStepsSummary": await compile("app/studio/_components/codevalancheAgentRunStepsSummary.ts"),
     // Maintainer, 5 Dec 2026: a command that exited non-zero is its exit code, muted.
     // 1.1.90.3: the sentence of a notice the run carries.
@@ -315,6 +317,7 @@ async function buildBundle(): Promise<string> {
     "@/lib/desktop/codevalancheDesktopHarnessSemanticEvent": await compile("lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts"),
     "@/lib/agent/codevalancheAgentSubagentTranscripts": await compile("lib/agent/codevalancheAgentSubagentTranscripts.ts"),
     "./codevalancheAgentSubagentTranscripts.ts": "module.exports = require(\"@/lib/agent/codevalancheAgentSubagentTranscripts\");",
+    "../isRecord.ts": await compile("lib/isRecord.ts"),
     "./codevalancheAgentRunStepsWire.ts": await compile("lib/agent/codevalancheAgentRunStepsWire.ts"),
     // Lot E — E2 (decision 8): the store tells the queue view a run started or ended.
     "./containers/agentChatRunBoundarySignal.ts": await compile("app/studio/_components/containers/agentChatRunBoundarySignal.ts"),
@@ -341,6 +344,7 @@ async function buildBundle(): Promise<string> {
     "./codevalancheAgentStudioProjectionRedaction.ts": await compile("lib/agent/codevalancheAgentStudioProjectionRedaction.ts"),
     // 11 Oct 2026 (every harness): ZCode / Gemini CLI agents read into one signal, and their tool calls as steps.
     "./codevalancheAgentNativeSubagentSignals.ts": await compile("lib/agent/codevalancheAgentNativeSubagentSignals.ts"),
+    "../generated/contracts/wire-constants/wire-constants.ts": await compile("lib/generated/contracts/wire-constants/wire-constants.ts"),
     "./codevalancheAgentChildActivityEnvelope.ts": await compile("lib/agent/codevalancheAgentChildActivityEnvelope.ts"),
     "./codevalancheAgentRunHarnessToolCalls.ts": await compile("lib/agent/codevalancheAgentRunHarnessToolCalls.ts"),
     // Lot E — E4 (F9): the steps fold reads Codevalanche's own denial answer from here.
@@ -398,6 +402,7 @@ async function buildBundle(): Promise<string> {
   }
   // P07: the code under test builds its addresses from the generated route catalog.
   for (const id of ROUTE_CATALOG_SPECIFIERS) modules[id] ??= routeCatalogCommonJs()
+  await addGeneratedContractModules(modules)
   const factories = Object.entries(modules).map(([id, source]) => (
     `${JSON.stringify(id)}: function(module, exports, require, process) {\n${source}\n}`
   )).join(",\n")

@@ -1,5 +1,5 @@
 {
- "despre": "Textele scrise direct în ecran care rămân netraduse, fiecare cu motivul lui (28 nov 2026). Lista poate doar să scadă: --scrie scoate ce a dispărut și nu adaugă nimic. Un text nou se traduce în cele 17 limbi sau se adaugă aici de mână, cu motivul scris, într-un commit pe care îl vede cineva.",
+ "despre": "Textele scrise direct în ecran care rămân netraduse, fiecare cu motivul lui (28 nov 2026). Lista poate doar să scadă: --scrie scoate ce a dispărut și nu adaugă nimic. Un text nou se traduce în limbile aplicației sau se adaugă aici de mână, cu motivul scris, într-un commit pe care îl vede cineva.",
  "permise": {
   "ui:app/_components/CodevalancheWelcomeView.tsx:Radovar": "nume propriu, marcă, model de telefon sau unitate tehnică: se scrie la fel în toate limbile",
   "ui:app/account/AccountV2Page.tsx:Codevalanche": "nume propriu, marcă, model de telefon sau unitate tehnică: se scrie la fel în toate limbile",

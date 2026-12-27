@@ -52,7 +52,7 @@ struct Recorded(Mutex<Option<J>>);
 impl AcpSource for Recorded {
     fn read(&self, _: &Path) -> AcpSnapshot {
         let held = self.0.lock().unwrap();
-        let Some(held) = held.as_ref() else { return AcpSnapshot { state: "current", rows: Vec::new() } };
+        let Some(held) = held.as_ref() else { return AcpSnapshot { refreshing: false, state: "current", rows: Vec::new() } };
         let state = match jw::text(held, "state").unwrap() {
             "current" => "current",
             "stale" => "stale",
@@ -67,7 +67,7 @@ impl AcpSource for Recorded {
                 entry: e.get("entry").unwrap().clone(),
             })
             .collect();
-        AcpSnapshot { state, rows }
+        AcpSnapshot { refreshing: false, state, rows }
     }
 }
 

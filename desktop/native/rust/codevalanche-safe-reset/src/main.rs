@@ -1,14 +1,17 @@
-use codevalanche_safe_reset::{apply_shown_reset, preview_reset, ResetRequest, ShownFolder};
+use codevalanche_safe_reset::{
+    apply_shown_reset, preview_reset, AppliedEnvelope, PreviewEnvelope, RefusedEnvelope, ResetPlan, ResetReport,
+    ResetRequest, ShownFolder,
+};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Read;
 use std::path::PathBuf;
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ErrorEnvelope {
-    ok: bool,
-    code: String,
+#[serde(untagged)]
+enum HostAnswer {
+    Preview(PreviewEnvelope<ResetPlan>),
+    Applied(AppliedEnvelope<ResetReport>),
 }
 
 #[derive(Deserialize)]
@@ -37,20 +40,13 @@ fn main() {
             );
         }
         Err(code) => {
-            println!(
-                "{}",
-                serde_json::to_string(&ErrorEnvelope {
-                    ok: false,
-                    code: code.clone(),
-                })
-                .expect("serialize refusal")
-            );
+            println!("{}", serde_json::json!(RefusedEnvelope { ok: false, code: &code }));
             std::process::exit(2);
         }
     }
 }
 
-fn run_stdin() -> Result<serde_json::Value, String> {
+fn run_stdin() -> Result<HostAnswer, String> {
     let mut bytes = Vec::new();
     std::io::stdin()
         .take(1024 * 1024 + 1)
@@ -69,7 +65,7 @@ fn run_stdin() -> Result<serde_json::Value, String> {
     )
 }
 
-fn run_args(args: &[String]) -> Result<serde_json::Value, String> {
+fn run_args(args: &[String]) -> Result<HostAnswer, String> {
     let operation = args
         .first()
         .map(String::as_str)
@@ -86,15 +82,15 @@ fn execute(
     request: &ResetRequest,
     confirmed_plan_id: Option<&str>,
     shown_folders: &[ShownFolder],
-) -> Result<serde_json::Value, String> {
+) -> Result<HostAnswer, String> {
     match operation {
         "preview" => preview_reset(request)
-            .map(|plan| serde_json::json!({ "ok": true, "plan": plan }))
+            .map(|plan| HostAnswer::Preview(PreviewEnvelope { ok: true, plan }))
             .map_err(|error| error.code().to_string()),
         "apply" => {
             let plan_id = confirmed_plan_id.ok_or("missing_plan_id")?;
             apply_shown_reset(request, plan_id, shown_folders)
-                .map(|report| serde_json::json!({ "ok": true, "report": report }))
+                .map(|report| HostAnswer::Applied(AppliedEnvelope { ok: true, report }))
                 .map_err(|error| error.code().to_string())
         }
         _ => Err("unsupported_operation".to_string()),

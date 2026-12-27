@@ -3,10 +3,8 @@ import { translateCodevalancheStudio as studioT } from "../../../lib/localizatio
 // process, no filesystem: it turns the server's branch read model into rows and
 // says, per branch, whether Codevalanche may check it out here.
 
-import type {
-  CodevalancheGitBranchReadModel,
-  CodevalancheGitWorktreeEntry,
-} from "@/lib/codevalanche/workspace/git/gitStatusWorktrees"
+import type { readGitPicker } from "../../../lib/codevalanche/workspace/git/readGitViews.ts"
+import type { CodevalancheGitWorktreeEntry } from "@/lib/codevalanche/workspace/git/gitStatusWorktrees"
 
 type CodevalancheStudioGitBranchRow = {
   readonly refName: string
@@ -40,9 +38,7 @@ export type CodevalancheStudioGitBranchesView =
     }
   | { readonly kind: "unavailable"; readonly code: string; readonly summary: string }
 
-export type CodevalancheStudioGitBranchesResponse =
-  | { readonly ok: true; readonly branches: CodevalancheGitBranchReadModel }
-  | { readonly ok: false; readonly code?: string; readonly error?: string }
+export type CodevalancheStudioGitBranchesResponse = ReturnType<typeof readGitPicker>
 
 export type CodevalancheStudioGitPathPlatform = "win32" | "posix"
 

@@ -19,6 +19,7 @@ pub mod file_revision {
     pub fn remove_exact(_: &Path, _: impl FnOnce(Revision) -> bool) -> bool { false }
 }
 pub mod child_exit;
+pub mod editor;
 pub mod external;
 pub mod launch;
 pub use codevalanche_process_supervisor::bounded_exchange::OwnedProcess as ProcessTree;

@@ -19,7 +19,7 @@ pub fn build_host_env(
     let names: Vec<&str> = if operation == "codex_release_update" {
         SHARED_ENV.to_vec()
     } else if operation == "claude_native_install" {
-        // The installer is a PowerShell script: it needs the user's home and the shell's own
+        // The installer is a script: it needs the user's home and the shell's own
         // variables on top of the native list.
         NATIVE_ONLY_ENV
             .iter()

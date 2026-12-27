@@ -10,7 +10,6 @@ import type {
   CodevalancheAgentEngineCostPosture,
   CodevalancheAgentEngineKind,
   CodevalancheAgentEnginePrivacyPosture,
-  CodevalancheAgentReasoningEffort,
   CodevalancheAgentRunStartedPayload,
 } from "./codevalancheAgentPlatformKernel.ts"
 
@@ -30,7 +29,7 @@ const CODEVALANCHE_AGENT_REMOTE_ENGINE_PROVIDER_IDS = new Set([
 
 export function buildCodevalancheAgentRunEngineMetadata(input: {
   selectedModelId?: string | null
-  reasoningEffort?: CodevalancheAgentReasoningEffort | null
+  reasoningEffort?: string | null
   source?: NonNullable<CodevalancheAgentRunStartedPayload["engine"]>["source"]
   modelChoice?: NonNullable<CodevalancheAgentRunStartedPayload["engine"]>["modelChoice"] | null
 }): CodevalancheAgentRunStartedPayload["engine"] | undefined {

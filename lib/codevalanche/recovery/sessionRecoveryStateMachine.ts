@@ -27,7 +27,7 @@ import type {
   CodevalancheSessionSnapshotDegradation,
 } from "./sessionSnapshotContract.ts"
 import type { CodevalancheSessionSnapshotLoad } from "./sessionSnapshotStore.ts"
-import type { CodevalancheRunProcessRef, CodevalancheRunStopOutcome } from "./runStopVerification.ts"
+import type { SessionRunStopOutcome } from "../../generated/contracts/workspace-routes/session-recovery.ts"
 
 export type CodevalancheRecoveryPhase =
   | "inspecting"
@@ -46,6 +46,8 @@ export type CodevalancheRecoveryPhase =
   | "unrecoverable"
   | "dismissed"
 
+type RecoveryNoticeReport = Pick<CodevalancheInterruptedRunReport, "runId" | "availableActions" | "disposition">
+
 type CodevalancheRecoveryResumeResult =
   | { readonly state: "performed" }
   | { readonly state: "already_performed" }
@@ -59,19 +61,19 @@ export type CodevalancheSessionRecoveryState = {
   /** Why the snapshot is not the pristine current generation, if it is not. */
   readonly snapshotNotice: string | null
   readonly degraded: readonly CodevalancheSessionSnapshotDegradation[]
-  readonly report: CodevalancheInterruptedRunReport | null
+  readonly report: RecoveryNoticeReport | null
   readonly availableActions: readonly CodevalancheRecoveryActionId[]
-  readonly stopSurvivors: readonly CodevalancheRunProcessRef[]
+  readonly stopSurvivors: Extract<SessionRunStopOutcome, { state: "stop_failed" }>["survivors"]
   readonly stopEscalatedToKill: boolean
   readonly error: string | null
 }
 
 export type CodevalancheSessionRecoveryEvent =
   | { readonly type: "snapshot_loaded"; readonly load: CodevalancheSessionSnapshotLoad }
-  | { readonly type: "report_ready"; readonly report: CodevalancheInterruptedRunReport }
+  | { readonly type: "report_ready"; readonly report: RecoveryNoticeReport }
   | { readonly type: "action_requested"; readonly action: CodevalancheRecoveryActionId }
   | { readonly type: "resume_settled"; readonly result: CodevalancheRecoveryResumeResult }
-  | { readonly type: "stop_settled"; readonly outcome: CodevalancheRunStopOutcome }
+  | { readonly type: "stop_settled"; readonly outcome: SessionRunStopOutcome }
   | { readonly type: "review_closed" }
   | { readonly type: "dismissed" }
 
@@ -183,7 +185,7 @@ function applySnapshotLoad(
 
 function applyReport(
   state: CodevalancheSessionRecoveryState,
-  report: CodevalancheInterruptedRunReport,
+  report: RecoveryNoticeReport,
 ): CodevalancheSessionRecoveryState {
   // A report arriving after the user already acted must not yank them back to
   // the prompt they just answered, nor erase the outcome of what they did.
@@ -244,7 +246,7 @@ function applyResume(
 
 function applyStop(
   state: CodevalancheSessionRecoveryState,
-  outcome: CodevalancheRunStopOutcome,
+  outcome: SessionRunStopOutcome,
 ): CodevalancheSessionRecoveryState {
   // Once a stop has been verified, a late or duplicated message cannot
   // un-verify it. The process was observed gone; that fact does not expire.
@@ -289,7 +291,7 @@ function restToDisposition(state: CodevalancheSessionRecoveryState): Codevalanch
   }
 }
 
-function phaseForDisposition(report: CodevalancheInterruptedRunReport): CodevalancheRecoveryPhase {
+function phaseForDisposition(report: RecoveryNoticeReport): CodevalancheRecoveryPhase {
   switch (report.disposition) {
     case "clean":
       return "clean"
@@ -310,7 +312,7 @@ function phaseForDisposition(report: CodevalancheInterruptedRunReport): Codevala
  * makes another blind resume unsafe -- an uncertain resume, a stop that could
  * not be confirmed -- without inventing actions the report never allowed.
  */
-function withoutContinue(report: CodevalancheInterruptedRunReport | null): readonly CodevalancheRecoveryActionId[] {
+function withoutContinue(report: RecoveryNoticeReport | null): readonly CodevalancheRecoveryActionId[] {
   const offered = report?.availableActions ?? ["review_changes", "end_run"]
   return offered.filter((action) => action !== "continue_safely")
 }

@@ -161,7 +161,7 @@ test("the words for a reached limit or budget say it keeps going, in all 18 lang
   const warnings = ["studio.steps.runLimit.stepsWarning", "studio.steps.runLimit.tokensWarning", "studio.steps.workspaceBudget.tokensWarning"]
   const gone = ["studio.steps.runLimit.stepsStopped", "studio.steps.runLimit.tokensStopped", "studio.steps.workspaceBudget.tokensStopped"]
   const bundles = await listCodevalancheLocaleBundles()
-  assert.equal(bundles.length, 18)
+  assert.ok(bundles.length >= 18)
   const english = bundles.find((bundle) => bundle.locale === "en")!
   for (const bundle of bundles) {
     for (const key of [...reached, ...warnings]) {

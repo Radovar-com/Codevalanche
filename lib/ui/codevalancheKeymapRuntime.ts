@@ -66,8 +66,8 @@ function start(): void {
   // authority. Only commit() publishes an intentional edit; the revision
   // fence below still lets such an edit outrank this older read.
   void readCodevalancheDesktopKeymapFromHost().then((hostKeymap) => {
-    if (!hostKeymap || revision !== hydrationRevision) return
-    applySnapshot(hostKeymap)
+    if (hostKeymap.kind !== "success" || revision !== hydrationRevision) return
+    applySnapshot(hostKeymap.keymap)
   })
   window.addEventListener("storage", (event) => {
     if (event.key !== CODEVALANCHE_KEYBOARD_KEYMAP_STORAGE_KEY) return
@@ -135,8 +135,8 @@ function commit(edit: (current: CodevalancheKeyboardKeymap) => CodevalancheKeybo
   }
   writes = writes.then(async () => {
     const current = await readCodevalancheDesktopKeymapFromHost()
-    if (!current) return false
-    const next = edit(current)
+    if (current.kind !== "success") return false
+    const next = edit(current.keymap)
     if (!await publishCodevalancheDesktopMenuKeymap(next)) return false
     applySnapshot(next)
     return true

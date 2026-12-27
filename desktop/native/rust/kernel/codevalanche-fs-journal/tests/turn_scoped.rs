@@ -209,11 +209,11 @@ fn explicit_restore_requires_a_dead_owner_and_the_unchanged_interval() {
     let store = TurnStore::open(&root, &state).unwrap();
     let old = store.begin_with_owner("selected", 1, PID).unwrap();
     fs::write(root.join("a.txt"), "first change").unwrap();
-    assert_eq!(store.recover_turn(&old, 2, false).unwrap_err().code, FsErrorCode::LockBusy);
+    assert_eq!(store.recover_turn(&old, 2, false, None).unwrap_err().code, FsErrorCode::LockBusy);
     store.finish("selected", 3).unwrap();
     let resumed = store.begin_with_owner("selected", 4, PID).unwrap();
     fs::write(root.join("a.txt"), "resumed work").unwrap();
-    assert_eq!(store.recover_turn(&old, 5, true).unwrap_err().code, FsErrorCode::LockBusy);
+    assert_eq!(store.recover_turn(&old, 5, true, None).unwrap_err().code, FsErrorCode::LockBusy);
     assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "resumed work");
     assert_eq!(store.record("selected").unwrap(), Some(resumed));
     cleanup(store, &root);

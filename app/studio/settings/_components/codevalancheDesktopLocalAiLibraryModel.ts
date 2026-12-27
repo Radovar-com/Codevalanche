@@ -252,7 +252,9 @@ export function resolveCodevalancheLocalAiLibrary<TModel extends LibraryModel>(i
   const libraryCatalogModels = [...installed, ...downloads.filter(model => !installedIds.has(model.modelId))]
   const memoryPressure = new Set<string>()
   const blocked = new Set(input.compatibility.filter(entry => entry.verdict === "blocked").map(entry => entry.modelId))
-  const runnable = new Set(input.hardware?.agentModels?.filter(entry => entry.verdict === "runnable").map(entry => entry.modelId))
+  const runnable = new Set(input.hardware?.agentModels
+    ?.filter(entry => entry.verdict === "runnable" && entry.withinLoadBudget !== false)
+    .map(entry => entry.modelId))
 
   for (const model of input.models) {
     if (localAiMemoryPressure(model, input.hardware, input.loadedModelVramBytes ?? 0)) memoryPressure.add(model.modelId)

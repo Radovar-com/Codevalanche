@@ -12,28 +12,17 @@
  * a second authorization.
  */
 
-export type { CodevalancheWorkspaceMutationPolicy } from "./workspaceMutationPolicy.ts"
-export type { CodevalancheWorkspaceMutationReceipt } from "./workspaceMutationReceipt.ts"
-export { ensureWorkspaceStorageRoot, getWorkspaceStorageRoot } from "./workspaceStoragePaths.ts"
-export type { CodevalancheWorkspaceSnapshotConflictAuthority } from "./workspaceSchemas.ts"
+export { getWorkspaceStorageRoot  } from "./workspaceStoragePaths.ts"
 
 export {
-  readWorkspaceManifest,
-  readWorkspaceManifestAuthorizationCandidate,
-  migrateWorkspaceManifestIfNeeded,
   assertCodevalancheWorkspaceLegacyRootMigrationPreflight,
 } from "./workspaceStoreManifest.ts"
-export type { CodevalancheWorkspaceManifestDurabilityMode } from "./workspaceStoreManifest.ts"
 export {
   listCodevalancheWorkspaces,
-  listCodevalancheWorkspaceAuthorizationCandidates,
-  ensureCodevalancheReservedWorkspace,
-  findCodevalancheWorkspaceByStartRequestId,
   findCodevalancheWorkspaceByRootDir,
   restoreCodevalancheWorkspaceByRootDir,
   createCodevalancheWorkspace,
   getCodevalancheWorkspace,
-  publishCodevalancheWorkspace,
   setCodevalancheWorkspaceProjectContextId,
   renameCodevalancheWorkspace,
   duplicateCodevalancheWorkspace,
@@ -45,15 +34,5 @@ export {
 } from "./workspaceStoreReads.ts"
 export {
   writeCodevalancheWorkspaceFile,
-  createCodevalancheWorkspaceFileFromTemplate,
-  duplicateCodevalancheWorkspaceFile,
-  renameCodevalancheWorkspaceFile,
-  deleteCodevalancheWorkspaceFile,
-  applyCodevalancheWorkspaceMutation,
-  CodevalancheWorkspaceSnapshotRestoreRefusalError,
   restoreCodevalancheWorkspaceSnapshot,
-  restoreCodevalancheWorkspaceSnapshotWithPreimage,
-} from "./workspaceStoreEditor.ts"
-export type {
-  CodevalancheWorkspaceMutationPreimageReceipt,
 } from "./workspaceStoreEditor.ts"

@@ -3,7 +3,6 @@ import { CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS, requestCodevalancheRoute } 
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { translateCodevalancheStudio as t, useCodevalancheStudioLocalization } from '@/lib/localization/codevalancheStudioLocalization'
 import { studioTaskIntakeCopy } from '@/lib/localization/codevalancheStudioTaskIntakeCopy'
-import { taskIntakeDuplicateCopy } from '@/lib/localization/taskIntakeDuplicateCopy'
 import { admitTaskSource, checkTaskBinding, matchesIssueRequest, taskSourceKey } from './taskIntake.ts'
 import { parseGithubTaskInput } from '@/lib/codevalanche/workspace/git/githubTaskInput.ts'
 import type { GithubTaskImport } from '@/lib/codevalanche/workspace/git/githubTask.ts'
@@ -11,6 +10,7 @@ import { isCodevalancheStudioIssueImportCommand } from './codevalancheStudioSlas
 import { resolveCodevalancheStudioGithubRecovery } from './codevalancheStudioGitPullRequestsModel.ts'
 import { githubTaskDraftStorageKey, readGithubTaskDraft, writeGithubTaskDraft, type GithubTaskDraftSubject } from './githubTaskDraftStorage.ts'
 import { githubTaskImportReplacesDraft } from './githubTaskComposerModel.ts'
+import { readGithubTaskReply } from './githubTaskReplies.ts'
 import { isCodevalancheKeyboardCompositionActive } from '@/lib/ui/keyboard-surface-context.ts'
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -115,11 +115,11 @@ export function useGithubTaskComposer(input: Input) {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: abort.signal, timeoutMs: CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS,
           body: JSON.stringify({ action: 'read', input: text }),
         })
-        const result = await response.json()
+        const result = readGithubTaskReply(await response.json())
         if (!current()) return
-        if (result.code === 'issue_project_mismatch') { setState({ owner, notice: copy.project }); return }
-        if (!response.ok || !result.ok || !result.task) { setState({ owner, notice: t(`studio.githubTask.${resolveCodevalancheStudioGithubRecovery(String(result.code))}`) }); return }
-        const task = result.task as GithubTaskImport
+        if (!result.task && result.code === 'issue_project_mismatch') { setState({ owner, notice: copy.project }); return }
+        if (!response.ok || !result.task) { setState({ owner, notice: t(`studio.githubTask.${resolveCodevalancheStudioGithubRecovery(result.task ? '' : result.code)}`) }); return }
+        const task = result.task
         let replacing: string | undefined
         if (github?.kind !== 'pr') {
           if (!matchesIssueRequest(text, task) || latest.current.restricted) { setState({ owner, notice: copy.project }); return }
@@ -157,7 +157,7 @@ export function useGithubTaskComposer(input: Input) {
       || !(event.target instanceof HTMLTextAreaElement) || event.target.dataset.githubComment !== undefined) return
     if (importInput(event.target.value)) { event.preventDefault(); event.stopPropagation() }
   }
-  const notice = active?.duplicateDraft === input.prompt ? taskIntakeDuplicateCopy[locale] : active?.notice ?? null
+  const notice = active?.duplicateDraft === input.prompt ? copy.duplicate : active?.notice ?? null
   return { blocked, existing: active?.existing, send, task: active?.task ?? null,
     notice, reading: active?.reading === true, importInput, onPaste, onKeyDown, remove, submitted }
 }

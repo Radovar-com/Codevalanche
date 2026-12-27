@@ -14,6 +14,9 @@ use serde_json::{json, Map, Value};
 use std::collections::BTreeSet;
 
 const HISTORY: &str = ".creator/operation-history.json";
+/// The reason of a file the turn is known to have created: its name was compared with every name
+/// from before the turn, in any case. Older versions did not compare and never wrote this.
+pub(super) const CREATED: &str = "native_turn.created_file";
 /// `CODEVALANCHE_WORKSPACE_OPERATION_UNDO_MAX_PATHS` (`undoLimits.ts`).
 pub const UNDO_MAX_PATHS: usize = 2_000;
 /// `OperationHistoryEntrySchema`'s key order: zod's parse rebuilds every entry
@@ -72,7 +75,7 @@ pub fn record_native_turn(ctx: &ProjectsContext, workspace_id: &str, state: &Val
                         "operationKind": if file["previousContent"].is_null() { "ScaffoldFile" } else { "EditText" },
                         "path": path,
                         "status": "applied",
-                        "reason": "A native harness turn wrote this file.",
+                        "reason": if file["previousContent"].is_null() { CREATED } else { "A native harness turn wrote this file." },
                         "inverseOperations": [{"kind": "RestoreFile", "path": path, "content": file["previousContent"]}],
                         "postOperationState": [{"path": path, "contentSha256": file["contentSha256"]}],
                         "createdAt": created_at,

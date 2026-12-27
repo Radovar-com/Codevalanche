@@ -1,6 +1,7 @@
 use super::*;
 #[path = "text_head.rs"]
 mod text_head;
+include!("activity_wire_constants.generated.rs");
 
 /// Plan in chat 1.2 (Maintainer, 7 Dec 2026): Claude Code's incremental task tools.
 /// `TaskCreate` adds one task (its id arrives with the tool result),
@@ -40,7 +41,7 @@ impl TaskPlan {
     fn steps(&self) -> Vec<Value> {
         self.tasks
             .iter()
-            .take(60)
+            .take(AGENT_PLAN_MAX_STEPS)
             .map(|t| {
                 let title = if t.state == "in_progress" { t.active.clone().unwrap_or_else(|| t.subject.clone()) } else { t.subject.clone() };
                 json!({"id":format!("task_{}",t.id),"title":title,"state":t.state})
@@ -64,11 +65,11 @@ impl TaskPlan {
             }
             let input = &block["input"];
             if name == "taskcreate" {
-                let Some(subject) = bounded(&input["subject"], 200) else { continue };
+                let Some(subject) = bounded(&input["subject"], AGENT_PLAN_STEP_TITLE_UTF16) else { continue };
                 // Claude Code numbers a list's tasks 1, 2, 3...; the result's id wins.
                 let id = (self.tasks.len() + 1).to_string();
                 let id = if self.tasks.iter().any(|t| t.id == id) { format!("pending_{call}") } else { id };
-                self.tasks.push(Task { id, subject, active: bounded(&input["activeForm"], 200).or_else(|| bounded(&input["active_form"], 200)), state: "pending" });
+                self.tasks.push(Task { id, subject, active: bounded(&input["activeForm"], AGENT_PLAN_STEP_TITLE_UTF16).or_else(|| bounded(&input["active_form"], AGENT_PLAN_STEP_TITLE_UTF16)), state: "pending" });
                 self.pending.push((call, self.tasks.len() - 1));
                 changed = true;
             } else {
@@ -87,10 +88,10 @@ impl TaskPlan {
                 if let Some(state) = task_state(text(&input["status"])) {
                     task.state = state;
                 }
-                if let Some(subject) = bounded(&input["subject"], 200) {
+                if let Some(subject) = bounded(&input["subject"], AGENT_PLAN_STEP_TITLE_UTF16) {
                     task.subject = subject;
                 }
-                if let Some(active) = bounded(&input["activeForm"], 200).or_else(|| bounded(&input["active_form"], 200)) {
+                if let Some(active) = bounded(&input["activeForm"], AGENT_PLAN_STEP_TITLE_UTF16).or_else(|| bounded(&input["active_form"], AGENT_PLAN_STEP_TITLE_UTF16)) {
                     task.active = Some(active);
                 }
                 changed = true;
@@ -142,8 +143,8 @@ impl TaskPlan {
                     continue;
                 }
                 let mut tasks = Vec::new();
-                for row in listed.iter().take(60) {
-                    let (Some(id), Some(subject)) = (task_id_of(row), bounded(&row["subject"], 200)) else { continue };
+                for row in listed.iter().take(AGENT_PLAN_MAX_STEPS) {
+                    let (Some(id), Some(subject)) = (task_id_of(row), bounded(&row["subject"], AGENT_PLAN_STEP_TITLE_UTF16)) else { continue };
                     let active = self.tasks.iter().find(|t| t.id == id).and_then(|t| t.active.clone());
                     tasks.push(Task { id, subject, active, state: task_state(text(&row["status"])).unwrap_or("pending") });
                 }
@@ -196,8 +197,8 @@ impl Collector {
             };
             let mut steps = Vec::new();
             let mut valid = true;
-            for (i, row) in todos.iter().take(60).enumerate() {
-                let title = bounded(&row["content"], 200);
+            for (i, row) in todos.iter().take(AGENT_PLAN_MAX_STEPS).enumerate() {
+                let title = bounded(&row["content"], AGENT_PLAN_STEP_TITLE_UTF16);
                 if title.is_none() {
                     valid = false;
                     break;
@@ -208,7 +209,7 @@ impl Collector {
                     _ => "pending",
                 };
                 let title = if state == "in_progress" {
-                    bounded(&row["activeForm"], 200).or(title)
+                    bounded(&row["activeForm"], AGENT_PLAN_STEP_TITLE_UTF16).or(title)
                 } else {
                     title
                 };
@@ -254,7 +255,7 @@ impl Collector {
             };
             let mut activity = json!({"kind":kind});
             if kind == "tool" {
-                activity["toolName"] = json!(text_head::units(name, 80))
+                activity["toolName"] = json!(text_head::units(name, AGENT_PLAN_ACTIVITY_TOOL_NAME_UTF16))
             }
             if let Some(target) = target(&block["input"]) {
                 activity["target"] = json!(target)
@@ -353,7 +354,7 @@ impl Collector {
                             .lines()
                             .next()
                             .filter(|s| !s.trim().is_empty())
-                            .map(|s| text_head::units(s.trim(), 200).to_owned())
+                            .map(|s| text_head::units(s.trim(), CHILD_ACTIVITY_DETAIL_UTF16).to_owned())
                     } else {
                         None
                     }
@@ -407,7 +408,7 @@ impl Collector {
                     };
                     if !preview.trim().is_empty() {
                         child["resultPreview"] =
-                            json!(text_head::units(preview.trim(), 4000))
+                            json!(text_head::units(preview.trim(), CHILD_ACTIVITY_RESULT_PREVIEW_UTF16))
                     }
                     self.emit_child(
                         child.clone(),
@@ -525,6 +526,6 @@ fn target(v: &Value) -> Option<String> {
             v[k].as_str()
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .map(|s| text_head::units(s, 160).to_owned())
+                .map(|s| text_head::units(s, AGENT_PLAN_ACTIVITY_TARGET_UTF16.min(160)).to_owned())
         })
 }

@@ -1,3 +1,4 @@
+import { listCodevalancheLocaleBundles } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import "../helpers/codevalancheLocalizationTestBundles.mts"
@@ -16,6 +17,9 @@ import {
 } from "../../lib/ui/keyboard-keymap.ts"
 import { CODEVALANCHE_KEYBOARD_SHORTCUTS, filterCodevalancheKeyboardShortcuts } from "../../lib/ui/keyboard-shortcuts.ts"
 import { terminalOwnsShortcut } from "../../lib/ui/keyboard-desktop-menu.ts"
+
+// Every language is read below; the app itself downloads only the chosen one.
+await listCodevalancheLocaleBundles()
 
 const binding = { chord: { key: "F8", modifiers: ["mod"] }, condition: null } as const
 const removed = { chord: null, condition: null }
@@ -67,7 +71,7 @@ test("the localized palette name finds the corresponding command in all locales"
 })
 
 test("all supported locales report save and terminal refusals", () => {
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length,18)
+  assert.ok(CODEVALANCHE_UI_LOCALE_TAGS.length >= 18)
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const {saveFailed, terminalConflict} = shortcutMessages(locale)
     assert.ok(saveFailed.trim() && terminalConflict.trim())

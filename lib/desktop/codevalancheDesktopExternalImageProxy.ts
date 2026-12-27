@@ -1,4 +1,12 @@
 import {
+  CODEVALANCHE_EXTERNAL_IMAGE_PROXY_MAX_BYTES,
+  CODEVALANCHE_EXTERNAL_IMAGE_PROXY_TIMEOUT_MS,
+  CODEVALANCHE_EXTERNAL_IMAGE_PROXY_MAX_REDIRECTS,
+  CODEVALANCHE_EXTERNAL_IMAGE_PROXY_MAX_URL_CHARACTERS,
+  imageMedia,
+  type ExternalImageType,
+} from "../generated/contracts/image-response.ts"
+import {
   CodevalancheOutboundHttpError,
   createCodevalancheOutboundHttpClient,
   type CodevalancheOutboundHttpClient,
@@ -35,10 +43,7 @@ import {
  * A small bounded cache spares repeat fetches when a conversation is reopened.
  */
 
-export const CODEVALANCHE_EXTERNAL_IMAGE_PROXY_MAX_BYTES = 8 * 1024 * 1024
-const CODEVALANCHE_EXTERNAL_IMAGE_PROXY_TIMEOUT_MS = 10_000
-const CODEVALANCHE_EXTERNAL_IMAGE_PROXY_MAX_REDIRECTS = 3
-const CODEVALANCHE_EXTERNAL_IMAGE_PROXY_MAX_URL_CHARACTERS = 2048
+export { CODEVALANCHE_EXTERNAL_IMAGE_PROXY_MAX_BYTES }
 
 /**
  * The door's `artifact_download` budget, tightened to an image. The door only
@@ -62,7 +67,7 @@ const CODEVALANCHE_EXTERNAL_IMAGE_PROXY_REQUEST_HEADERS = {
   "User-Agent": "Codevalanche-Desktop/1.0 (image preview)",
 } as const
 
-export type CodevalancheExternalImageType = "image/png" | "image/jpeg" | "image/gif" | "image/webp" | "image/avif"
+export type CodevalancheExternalImageType = ExternalImageType
 
 type CodevalancheExternalImageRefusal =
   | "url_invalid"
@@ -122,17 +127,17 @@ export function sniffCodevalancheExternalImageType(bytes: Uint8Array): Codevalan
   const starts = (signature: readonly number[], offset = 0) =>
     bytes.length >= offset + signature.length && signature.every((value, index) => bytes[offset + index] === value)
   const ascii = (text: string, offset: number) => starts([...text].map((character) => character.charCodeAt(0)), offset)
-  if (starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png"
-  if (starts([0xff, 0xd8, 0xff])) return "image/jpeg"
-  if (ascii("GIF87a", 0) || ascii("GIF89a", 0)) return "image/gif"
-  if (ascii("RIFF", 0) && ascii("WEBP", 8)) return "image/webp"
+  if (starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return imageMedia.PNG
+  if (starts([0xff, 0xd8, 0xff])) return imageMedia.JPEG
+  if (ascii("GIF87a", 0) || ascii("GIF89a", 0)) return imageMedia.GIF
+  if (ascii("RIFF", 0) && ascii("WEBP", 8)) return imageMedia.WEBP
   if (ascii("ftyp", 4)) {
     // ISO-BMFF: the `ftyp` box names a major brand and its compatible brands.
     const boxSize = ((bytes[0]! << 24) | (bytes[1]! << 16) | (bytes[2]! << 8) | bytes[3]!) >>> 0
     const end = Math.min(bytes.length, boxSize, 64)
     for (let offset = 8; offset + 4 <= end; offset += 4) {
       if (offset === 12) continue // minor version, not a brand
-      if (ascii("avif", offset) || ascii("avis", offset)) return "image/avif"
+      if (ascii("avif", offset) || ascii("avis", offset)) return imageMedia.AVIF
     }
   }
   return null

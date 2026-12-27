@@ -1,5 +1,6 @@
 "use client"
 
+import { readIosCapture } from "../../../lib/codevalanche/workspace/previewDataReplies.ts"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
@@ -28,9 +29,9 @@ export function useCodevalancheIosPreview(workspaceId: string, running: boolean)
         const response = await requestCodevalancheRoute(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/ios-preview", workspaceId)}?expectedWorkspaceId=${encodeURIComponent(workspaceId)}`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(action), signal: controller.signal, timeoutMs: 20_000,
         })
-        const answer = await response.json().catch(() => ({}))
+        const answer = readIosCapture(await response.json().catch(() => null), workspaceId)
         if (version !== generation.current) return
-        if (!response.ok || !answer.ok || answer.workspaceId !== workspaceId || !answer.frame?.image?.startsWith("data:image/png;base64,")) throw new CodevalancheStudioError(typeof answer.error === "string" ? answer.error : "ios_preview_unavailable")
+        if (!response.ok || !answer.frame) throw new CodevalancheStudioError(answer.error ?? "ios_preview_unavailable")
         setFrame(answer.frame)
         setFailed(false)
         if (action.action !== "screenshot") setActionFailed(false)

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import test, {type TestContext} from 'node:test'
 import {createRequire} from 'node:module'
 import ts from 'typescript'
+import {build} from 'esbuild'
 import {chromium} from '@playwright/test'
 import {buildCodevalancheChromiumBundle,CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB} from '../_helpers/codevalancheChromiumComponentBundle.mts'
 import {listCodevalancheScheduleWeekdays} from '../../lib/desktop/codevalancheDesktopAutomationSchedule.ts'
@@ -45,6 +46,8 @@ const policy=compile(await read('app/studio/_components/codevalancheChatModelPol
 const base={react:await runtime('react','react.development.js'),'react-dom':await runtime('react-dom','react-dom.development.js'),'react-dom/client':await runtime('react-dom','react-dom-client.development.js'),scheduler:await runtime('scheduler','scheduler.development.js'),
  native,'../ai/codevalancheNativePermission.ts':native,'../../ai/codevalancheNativePermission.ts':native,'../../../lib/ai/codevalancheNativePermission.ts':native,'../ai/codevalancheHarnessRegistry.ts':ids,'../../ai/codevalancheHarnessRegistry.ts':ids,
  eligibility:compile(await read('lib/desktop/automations/codevalancheDesktopAutomationPermission.ts')),
+ // The permission model reads the catalog through the generated reader, bundled here with its validator.
+ '../../../lib/generated/contracts/workspace-routes/service-panel-reads.ts':(await build({entryPoints:[path.join(root,'lib/generated/contracts/workspace-routes/service-panel-reads.ts')],bundle:true,format:'cjs',platform:'browser',write:false})).outputFiles[0]!.text,
  './codevalancheStudioPermissionModes.ts':compile(await read('app/studio/_components/codevalancheStudioPermissionModes.ts')),
  model:compile(await read('app/studio/_components/codevalancheStudioNativePermissionModel.ts')),
  // The permission model builds its addresses from the generated route catalog (P07).
@@ -85,6 +88,8 @@ async function mount(t:TestContext,harness:string,options:{models?:unknown[];for
  // Radix mirrors the CHOSEN item's text into the closed trigger unless Select.Value is given its own children; the double does the same.
  const SelectItem=p=>{const c=React.useContext(SelectCtx);return React.createElement(React.Fragment,null,React.createElement('button',{type:'button',role:'option','data-value':p.value,onClick:()=>c.choose&&c.choose(p.value)},p.children),c.value===p.value&&c.valueNode?createPortal(p.children,c.valueNode):null)};
  const SelectValue=p=>{const c=React.useContext(SelectCtx);const placeholder=!c.value;return React.createElement('span',{'data-closed-select-value':'',ref:placeholder||p.children!==undefined?undefined:c.setValueNode},placeholder?p.placeholder:p.children)};
+ // The searchable list of models, closed value and rows both in the page like the Select double.
+ const CodevalancheStudioModelSelect=p=>React.createElement('div',{'data-select-value':p.value},React.createElement('span',{'data-closed-select-value':''},p.children),[...(p.first||[]),...p.models].map(o=>React.createElement('button',{key:o.value,type:'button',role:'option','data-value':o.value,onClick:()=>p.onValueChange(o.value)},o.label)));
  const Checkbox=props=>React.createElement('input',{...props,type:'checkbox','data-slot':'checkbox'});
  const Card=Box,Spinner=Box,SelectContent=Box,SelectTrigger=Box;
  function CodevalancheStudioNativePermissionPicker(p){const view=resolveCodevalancheStudioNativePermissionPickerView({harnessId:p.harnessId,catalog:p.catalog,selectedProfileId:p.value?.value??p.preferredProfileId,policyReady:p.policyReady,vocabulary:p.vocabulary,discoveryStatus:p.discoveryStatus});return React.createElement('output',{'data-testid':'picker','data-unselected-label':p.unselectedLabel||''},JSON.stringify(view));}

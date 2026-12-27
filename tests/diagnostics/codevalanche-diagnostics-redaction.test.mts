@@ -18,20 +18,23 @@ import {
   maskCodevalancheDiagnosticIdentifier,
 } from "../../lib/desktop/diagnostics/codevalancheDiagnosticsRedaction.ts"
 
+/** Reads as a fake at sight. Joined here so that no key scanner finds a whole key in this file. */
+const notAKey = (prefix: string, length: number) => prefix + "NotARealKey0".repeat(9).slice(0, length)
+
 /** Fake, but every one of them has the real shape and the real length. */
 const SECRETS = {
-  openai: "sk-proj-9Xk2LmQ4vB7nR1tYwE6dJ8hG3cA5uI0oP2nX4bV6mQ8sT1zW",
-  anthropic: "sk-ant-api03-QQfB7mZ2pLxNvR8sK1tYwE4dJ6hG9cA0uI3oP5nX7bV2mQ",
+  openai: notAKey("sk-proj-", 48),
+  anthropic: notAKey("sk-ant-api03-", 95),
   githubClassic: "ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8",
   githubFine: "github_pat_11ABCDEFG0aBcDeFgHiJkL_M2n3O4p5Q6r7S8t9U0vW1x2Y3z4A5b6C7d8E9f0G",
-  google: "AIzaSyD-1a2B3c4D5e6F7g8H9i0J1k2L3m4N5o6P",
-  slack: "xoxb-2401234567890-2409876543210-AbCdEfGhIjKlMnOpQrStUvWx",
+  google: notAKey("AIza", 35),
+  slack: notAKey("xoxb-", 52),
   aws: "AKIAIOSFODNN7EXAMPLE",
   awsSecret: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-  gitlab: "glpat-Ab3dEfGh1jK2lM3nO4pQ",
-  huggingface: "hf_AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEfGh",
+  gitlab: notAKey("glpat-", 20),
+  huggingface: notAKey("hf_", 34),
   npm: "npm_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
-  stripe: "sk_live_51AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+  stripe: notAKey("sk_live_", 38),
   googleOauth: "ya29.a0AfB_byC1d2E3f4G5h6I7j8K9l0M1n2O3p4Q5r6S7t8U9v0W1x2Y3z4",
   jwt: [
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",

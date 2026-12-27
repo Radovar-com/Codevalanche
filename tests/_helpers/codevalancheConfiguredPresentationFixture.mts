@@ -6,7 +6,7 @@ import { createCodevalancheDesktopProviderCatalogResource } from "../../lib/desk
 import { buildCodevalancheConfiguredApiCatalogObservation } from "./codevalancheDesktopConfiguredCatalogScope.mts"
 import { createCodevalancheDesktopConfiguredAuthenticationObserver } from "../../lib/desktop/codevalancheDesktopConfiguredAuthentication.ts"
 import { projectCodevalancheDesktopConfiguredConnections } from "./codevalancheDesktopConfiguredConnectionProjection.mts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { mountMotionRegression } from "./codevalancheMotionRegression.mts"
 
 export const PRESENTATION_IDS = { a: "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", b: "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", account: "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc" }

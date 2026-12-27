@@ -1,23 +1,23 @@
 "use client"
+import { readPublishStatus, readPublishAction, type PublishPlan } from "../../../lib/codevalanche/workspace/publishResults.ts"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { CODEVALANCHE_WORKSPACE_AUTHORITY_FIELD } from "@/lib/codevalanche/workspace/codevalancheWorkspaceRequestAuthority.ts"
-import { PublishRows, type PublishViewState } from "./CodevalancheStudioPublishRows"
+import { PublishRows, type PublishSnapshot } from "./CodevalancheStudioPublishRows"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
-type Plan = { token: string; repo: string; visibility: "public" | "private"; build: string | null }
-type PublishForm = { phase: "closed" | "editing" } | { phase: "confirming"; plan: Plan }
+type PublishForm = { phase: "closed" | "editing" } | { phase: "confirming"; plan: PublishPlan }
 export function CodevalancheStudioPublish({ workspaceId }: { workspaceId: string | null }) {
   if (!workspaceId) return null
   return <PublishWorkspace key={workspaceId} workspaceId={workspaceId} />
 }
 function PublishWorkspace({ workspaceId }: { workspaceId: string }) {
   const { t } = useCodevalancheStudioLocalization()
-  const [state, setState] = useState<PublishViewState | null>(null)
+  const [state, setState] = useState<PublishSnapshot | null>(null)
   const [form, setForm] = useState<PublishForm>({ phase: "closed" })
   const [name, setName] = useState("")
   const [visibility, setVisibility] = useState<"public" | "private">("public")
@@ -35,14 +35,17 @@ function PublishWorkspace({ workspaceId }: { workspaceId: string }) {
     setBusy(true)
     try {
       const response = await requestCodevalancheRoute(endpoint, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" })
-      const result = await response.json()
+      const raw: unknown = await response.json()
+      const result = body ? readPublishAction(raw, response, body.action === "prepare") : readPublishStatus(raw, response)
       if (!alive.current) return
       if (!result.ok) { setState(previous => ({ ...previous, code: result.code ?? "failed", findings: result.findings })); clearConfirmation(); return }
       if (result.workspaceId !== workspaceId) return
-      if (body?.action === "prepare") setForm({ phase: "confirming", plan: result })
+      if ("plan" in result && result.plan) setForm({ phase: "confirming", plan: result.plan })
       else {
-        setState(result)
-        if (body || result.available === false || result.pending || !!result.published !== !!state?.published) setForm({ phase: "closed" })
+        const view = result.value
+        if (!view) return
+        setState(view)
+        if (body || view.available === false || view.pending || !!view.published !== !!state?.published) setForm({ phase: "closed" })
         else clearConfirmation()
       }
     } catch { if (alive.current) { setState(previous => ({ ...previous, code: "failed" })); clearConfirmation() } }

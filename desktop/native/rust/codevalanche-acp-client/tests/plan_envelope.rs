@@ -36,15 +36,26 @@ fn an_acp_plan_update_becomes_the_agent_plan_envelope() {
 /// units: one long step with an emoji hid the whole list.
 #[test]
 fn a_long_step_with_an_emoji_does_not_hide_the_plan() {
-    const READER: &str = include_str!("../../../../../lib/agent/codevalancheAgentPlanEnvelope.ts");
+    const READER: &str = include_str!("../../../../../lib/generated/contracts/wire-constants/wire-constants.ts");
     const NAME: &str = "export const AGENT_PLAN_STEP_TITLE_MAX = ";
     let start = READER.find(NAME).expect("the reader's limit") + NAME.len();
     let max: usize = READER[start..].chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap();
-    for before in [0, max - 1] {
+    for before in [0, max - 2, max - 1] {
         let content = format!("{}\u{1F680}{}", "a".repeat(before), "b".repeat(max));
         let plan = plan_envelope(&json!({"sessionUpdate":"plan","entries":[{"content":content,"status":"pending"}]}), "2026-12-07T10:00:00.000Z").expect("a plan");
         let title = plan["steps"][0]["title"].as_str().unwrap();
         assert!(title.encode_utf16().count() <= max, "{} > {max}", title.encode_utf16().count());
+        assert_eq!(title.encode_utf16().count(), if before == max - 1 { max - 1 } else { max });
         assert!(content.starts_with(title));
+    }
+}
+
+#[test]
+fn acp_counts_steps_separately_from_title_units() {
+    for count in [60, 61] {
+        let entries = vec![json!({"content":"🚀".repeat(100),"status":"pending"}); count];
+        let update = json!({"sessionUpdate":"plan","entries":entries});
+        let plan = plan_envelope(&update, "2026-01-01T00:00:00.000Z");
+        assert_eq!(plan.is_some(), count == 60);
     }
 }

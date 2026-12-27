@@ -7,6 +7,7 @@ import type { CodevalancheChatModelOption } from "../../_components/codevalanche
 import { canonicalizeCodevalancheAgentPersistedJson } from "../../../../lib/agent/codevalancheAgentPersistedJson.ts"
 import { codevalancheAcpOptionsMatchModes } from "../../../../lib/desktop/codevalancheAcpAuthPolicy.ts"
 import { arrangeCodevalancheCurrentChatModels } from "../../../../lib/ai/codevalancheCurrentChatModels.ts"
+import { readCodevalancheReferenceEfforts } from "../../_components/codevalancheChatModelPolicy.ts"
 import { formatCodevalancheStudioModelIdAsName } from "../../_components/codevalancheStudioResolvedModelSelection.ts"
 
 export type AiConnectionModelDescriptor = CodevalancheChatModelOption & { readonly nativeFastMode?: CodevalancheNativeFastModeCapability }
@@ -19,6 +20,7 @@ export type AiConnectionModelRow = {
   readonly choice: CodevalancheModelChoice | null
   readonly visible: boolean
   readonly reasoningEfforts: readonly string[]
+  readonly reasoningEffortLabels?: Readonly<Record<string, string>>
   readonly nativeFastMode?: CodevalancheNativeFastModeCapability
   readonly contextWindow?: CodevalancheChatModelOption["contextWindow"]
 }
@@ -53,7 +55,8 @@ export function buildAiConnectionModelsOptions(input: {
     const declaration = reference.source !== "custom" && ownChoice && descriptor?.modelChoice && binding(ownChoice) === binding(descriptor.modelChoice) ? descriptor : null
     const custom = selection.kind === "qualified" ? preference?.userDeclaredModels?.find(model => model.rawModelId === selection.modelId) : null
     return { id: reference.modelId, label: custom?.label ?? readableModelName(reference.label ?? descriptor?.label ?? null, reference.modelId),
-      source: reference.source, ...(reference.source === "custom" && selection.kind === "qualified" ? { customModelId: selection.modelId } : {}), choice: ownChoice, visible: !hidden.has(reference.modelId), reasoningEfforts: declaration?.reasoningEfforts ?? [],
+      source: reference.source, ...(reference.source === "custom" && selection.kind === "qualified" ? { customModelId: selection.modelId } : {}), choice: ownChoice, visible: !hidden.has(reference.modelId),
+      reasoningEfforts: declaration?.reasoningEfforts ?? [], ...(entry.kind === "external_agent" && ownChoice ? readCodevalancheReferenceEfforts(reference) : {}),
       ...(declaration?.nativeFastMode ? { nativeFastMode: declaration.nativeFastMode } : {}),
       ...(reference.source !== "custom" && descriptor?.contextWindow ? { contextWindow: descriptor.contextWindow } : {}) }
   })

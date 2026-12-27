@@ -1,5 +1,5 @@
 use super::{
-    engine::EngineHost, response, text, transport::NativeTransport, TargetResolution, VoiceOwners,
+    engine::EngineHost, text, transport::NativeTransport, TargetResolution, VoiceOwners,
 };
 use crate::{
     http::{Request, Response},
@@ -9,7 +9,7 @@ use base64::Engine;
 use codevalanche_voice::transcription::{self, Decoding, Request as AudioRequest};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-const CACHE: &str = "no-store, max-age=0";
+use super::replies::{Availability, Available, Cold, Flag, Refused, Transcript, TranscribeGet, TranscribePost, Unavailable, Warm};
 static ACTIVE: AtomicUsize = AtomicUsize::new(0);
 struct Admission;
 impl Drop for Admission {
@@ -18,11 +18,7 @@ impl Drop for Admission {
     }
 }
 fn fail(message: &str, reason: Option<&str>, status: u16) -> Result<Response> {
-    let mut body = json!({"ok":false,"error":message});
-    if let Some(reason) = reason {
-        body["reason"] = json!(reason)
-    }
-    response(&body, status, CACHE)
+    TranscribePost::Failed(Refused { ok: Flag, error: message.into(), reason: reason.map(str::to_owned) }).send(status)
 }
 fn selection(body: &Value) -> Value {
     let route = text(body, "route").trim();
@@ -44,7 +40,7 @@ fn selection(body: &Value) -> Value {
         json!({"preference":if ["local","provider","auto"].contains(&pref){pref}else{"auto"},"modelId":model})
     }
 }
-fn availability(resolved: TargetResolution) -> Value {
+fn availability(resolved: TargetResolution) -> Availability {
     match resolved {
         TargetResolution::Available {
             target,
@@ -58,16 +54,24 @@ fn availability(resolved: TargetResolution) -> Value {
                     .as_deref()
                     .filter(|p| ["groq", "openai"].contains(p))
             };
-            json!({"ok":true,"available":true,"engine":engine,"providerId":provider_id,"label":target.label,"destination":destination,"startsOnDemand":false})
+            Availability::Yes(Available {
+                ok: Flag, available: Flag, engine, destination: destination.map(str::to_owned),
+                provider_id, label: target.label, starts_on_demand: false,
+            })
         }
         TargetResolution::Unavailable {
             starts_on_demand: Some((_, label)),
             ..
         } => {
-            json!({"ok":true,"available":true,"engine":"local","providerId":null,"label":label,"destination":"local","startsOnDemand":true})
+            Availability::Yes(Available {
+                ok: Flag, available: Flag, engine: "local".into(), provider_id: None,
+                label, destination: Some("local".into()), starts_on_demand: true,
+            })
         }
         TargetResolution::Unavailable { message, code, .. } => {
-            json!({"ok":true,"available":false,"engine":null,"label":null,"destination":null,"reason":message,"reasonCode":code})
+            Availability::No(Unavailable {
+                ok: Flag, available: Flag, engine: (), label: (), destination: (), reason: message, reason_code: code,
+            })
         }
     }
 }
@@ -220,7 +224,7 @@ pub fn handle(
     }
     if request.method == "GET" {
         let target = engine.resolve(ctx, &selection(&query), false, cancelled, owners)?;
-        return response(&availability(target), 200, CACHE);
+        return TranscribeGet::Probe(availability(target)).send(200);
     }
     if request.method != "POST" {
         return Err(Error::new(405, "", "Method not allowed."));
@@ -273,23 +277,19 @@ pub fn handle(
         selected["preference"] = json!(pref.unwrap())
     }
     if body["action"] == "probe" {
-        return response(
-            &availability(engine.resolve(ctx, &selected, false, cancelled, owners)?),
-            200,
-            CACHE,
-        );
+        return TranscribePost::Probe(availability(
+            engine.resolve(ctx, &selected, false, cancelled, owners)?,
+        )).send(200);
     }
     if body["action"] == "warm" {
         let _lease = engine.lease();
         return match engine.resolve(ctx, &selected, true, cancelled, owners)? {
             TargetResolution::Available { engine, .. } => {
-                response(&json!({"ok":true,"warm":true,"engine":engine}), 200, CACHE)
+                TranscribePost::Warm(Warm { ok: Flag, warm: Flag, engine }).send(200)
             }
-            TargetResolution::Unavailable { message, .. } => response(
-                &json!({"ok":false,"warm":false,"error":message,"reason":"no-engine"}),
-                503,
-                CACHE,
-            ),
+            TargetResolution::Unavailable { message, .. } => TranscribePost::Cold(Cold {
+                ok: Flag, warm: Flag, error: message, reason: "no-engine".into(),
+            }).send(503),
         };
     }
     let duration = body["durationMs"].as_f64();
@@ -368,31 +368,19 @@ pub fn handle(
     let outcome = transcription::transcribe(&mut NativeTransport, &target, &audio, cancelled);
     let processing_ms = started.elapsed().as_millis() as u64;
     match outcome {
-        Ok(transcript) => {
-            let mut value = json!({"ok":true,"text":transcript.text,"detectedLanguage":transcript.detected_language,"engine":transcript.engine});
-            // How sure the engine is of that language, only when it said: absent is "unknown" to the page.
-            if let Some(confidence) = transcript.detected_language_confidence {
-                value["detectedLanguageConfidence"] = json!(confidence);
-            }
-            if let Some(no_speech) = transcript.no_speech_probability {
-                value["noSpeechProbability"] = json!(no_speech);
-            }
-            if let Some(avg_logprob) = transcript.avg_logprob {
-                value["avgLogprob"] = json!(avg_logprob);
-            }
-            if live.purpose.is_some() {
-                value["processingMs"] = json!(processing_ms);
-            }
-            response(&value, 200, CACHE)
-        }
+        Ok(transcript) => TranscribePost::Words(Transcript {
+            ok: Flag, text: transcript.text, detected_language: transcript.detected_language, engine: transcript.engine,
+            confidence: transcript.detected_language_confidence,
+            no_speech: transcript.no_speech_probability, avg_logprob: transcript.avg_logprob,
+            processing_ms: live.purpose.is_some().then_some(processing_ms),
+        }).send(200),
         Err(_) if cancelled.load(Ordering::Acquire) => fail("Cancelled.", Some("cancelled"), 499),
         // A live phrase that held no words is an empty phrase, not a failed
         // dictation: the speaker breathed, or the preview caught a pause.
-        Err(error) if live.purpose.is_some() && error.kind == "empty" => response(
-            &json!({"ok":true,"text":"","detectedLanguage":null,"engine":target.label,"processingMs":processing_ms}),
-            200,
-            CACHE,
-        ),
+        Err(error) if live.purpose.is_some() && error.kind == "empty" => TranscribePost::Words(Transcript {
+            ok: Flag, text: String::new(), detected_language: None, engine: target.label,
+            confidence: None, no_speech: None, avg_logprob: None, processing_ms: Some(processing_ms),
+        }).send(200),
         Err(error) => fail(&error.message, Some(&error.kind), 502),
     }
 }

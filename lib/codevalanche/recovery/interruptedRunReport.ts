@@ -22,10 +22,7 @@
 import type { CodevalancheAgentRunState, CodevalancheAgentRunStatus } from "../../agent/codevalancheAgentPlatformKernel.ts"
 import { hasCodevalancheAgentRunStatusCapability } from "../../agent/codevalancheAgentRunStatusTable.ts"
 
-export type CodevalancheRecoveryRunLiveness = "worker_in_this_app" | "worker_live" | "worker_dead" | "unknown"
-
-/** A project without Git has no list of changes; nothing failed. */
-export const CODEVALANCHE_RECOVERY_NOT_A_GIT_REPOSITORY = "not_a_git_repository"
+type CodevalancheRecoveryRunLiveness = "worker_in_this_app" | "worker_live" | "worker_dead" | "unknown"
 
 /**
  * `pending`: the run or its liveness could not be read yet (the lifecycle host
@@ -45,7 +42,7 @@ type CodevalancheRecoveryOperation = {
   readonly errorCode: string | null
 }
 
-export type CodevalancheRecoveryChangedFile = {
+type CodevalancheRecoveryChangedFile = {
   readonly path: string
   readonly change: "added" | "modified" | "deleted" | "renamed" | "unknown"
 }

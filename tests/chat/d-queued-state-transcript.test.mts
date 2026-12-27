@@ -10,6 +10,7 @@
  *  - A late echo of the previous run belongs to that run: it does not cut the
  *    answer of the run now streaming.
  */
+import { localizedFiles, localizedSource } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 
@@ -51,12 +52,10 @@ test("A2: a message that can only wait in the queue says 'Queued' -- not the lin
 })
 
 test("A2: the 'Queued' words exist in all 18 locales (Romanian: 'În coadă')", async () => {
-  const { readdirSync, readFileSync } = await import("node:fs")
-  const dir = new URL("../../lib/localization/bundles/", import.meta.url)
-  const bundles = readdirSync(dir).filter((name) => /^[a-z]{2}[A-Za-z]*Studio\.ts$/u.test(name))
-  const found = bundles.filter((name) => /"studio\.core\.queuedFollowUpStateQueued":\s*"[^"]+"/u.test(readFileSync(new URL(name, dir), "utf8")))
-  assert.equal(found.length, 18)
-  assert.match(readFileSync(new URL("roStudio.ts", dir), "utf8"), /"studio\.core\.queuedFollowUpStateQueued":\s*"În coadă"/u)
+  const bundles = localizedFiles("Studio")
+  const found = bundles.filter((name) => /"studio\.core\.queuedFollowUpStateQueued":\s*"[^"]+"/u.test(localizedSource(name)))
+  assert.equal(found.length, bundles.length)
+  assert.match(localizedSource("roStudio"), /"studio\.core\.queuedFollowUpStateQueued":\s*"În coadă"/u)
 })
 
 test("A2: when the next turn starts with the queued message, it is in the conversation once", () => {

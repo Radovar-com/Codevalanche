@@ -33,7 +33,12 @@ type GoalRecordLike = {
   controlRevision?: number
 }
 
-type GoalActionResultLike = { ok: boolean; error?: string; ambiguous?: boolean }
+type GoalActionResultLike = {
+  ok: boolean
+  error?: string
+  ambiguous?: boolean
+  goals?: ReadonlyArray<{ id: string; status?: string; controlState?: string }>
+}
 
 export type AgentChatGoalScope = { workspaceId: string; conversationId: string; visitGeneration: number; operationId?: string }
 type GoalControlAction = "pause" | "resume" | "stop"
@@ -49,7 +54,7 @@ export type AgentChatGoalControlTarget = {
   couldCancel: boolean
   interruption: AgentChatGoalRunInterruption
 }
-export type AgentChatGoalControlState = {
+export type AgentChatGoalControlProgress = {
   pendingOperationId: string | null
   retryIntent: AgentChatGoalControlTarget | null
   /** The registry's live visit and the latest admitted write for each target. */
@@ -136,7 +141,7 @@ const GOAL_SET_TOASTS = {
 const AGENT_CHAT_GOAL_OBJECTIVE_MAX_LENGTH = 4000
 
 export type AgentChatGoalControlDeps = {
-  state: AgentChatGoalControlState
+  state: AgentChatGoalControlProgress
   captureScope: () => AgentChatGoalScope
   isScopeCurrent: (scope: AgentChatGoalScope) => boolean
   readActiveGoal: () => GoalRecordLike | null
@@ -212,6 +217,7 @@ const GOAL_CONTROL_UNCONFIRMED_TOASTS = {
   stop: "studio.goal.stoppedRunUnconfirmed",
 } as const
 
+const GOAL_CONTROL_STATES = { pause: "paused", resume: "running", stop: "stopped" } as const
 const GOAL_CONTROL_ACTIONS = {
   pause: "pause_goal",
   resume: "resume_goal",
@@ -263,7 +269,9 @@ export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
       return { ok: false, interruption: "not_required" }
     }
     const retry = deps.state.retryIntent
-    const retrying = retry?.action === action && retry.goalId === goal.id && deps.isScopeCurrent(retry.scope)
+    // Once a later state of the goal is on screen, the person asks about that one, not again.
+    const retrying = retry?.action === action && retry.goalId === goal.id
+      && retry.expectedControlRevision === (goal.controlRevision ?? 0) && deps.isScopeCurrent(retry.scope)
     const target: AgentChatGoalControlTarget = retrying ? retry : {
       scope, goalId: goal.id, expectedControlRevision: goal.controlRevision ?? 0,
       intentId: crypto.randomUUID(), action, runId: deps.readDesktopRunId() || goal.runId || null,
@@ -287,7 +295,10 @@ export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
             if (owns(operationId, scope) && cancelled.error) deps.setError(cancelled.error)
             return { ok: false, interruption }
           }
-        } else if (target.wasRunning && currentRunId !== target.runId) interruption = "pending"
+        } else if ((target.wasRunning && currentRunId !== target.runId) || deps.readIsRunActive()) {
+          // Something still works here and nothing confirmed its end: never say it stopped.
+          interruption = "pending"
+        }
       }
       if (!maySubmit(operationId, scope)) return { ok: false, interruption }
       posted = true
@@ -299,6 +310,13 @@ export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
       if (!owns(operationId, scope)) return { ok: result.ok, interruption, result }
       deps.state.retryIntent = result.ambiguous ? { ...target, interruption } : null
       if (!result.ok) return { ok: false, interruption, result }
+      // The server answers a repeated request with the goal as it is now: another action may have come after it.
+      const current = result.goals?.find(row => row.id === target.goalId)
+      if (current && ((current.status ?? "active") !== "active"
+          || (current.controlState ?? GOAL_CONTROL_STATES[action]) !== GOAL_CONTROL_STATES[action])) {
+        deps.setError(createCodevalancheStudioMessage("studio.core.goalControlChanged"))
+        return { ok: false, interruption, result }
+      }
       deps.setStudioFeedbackToast({ kind: "success", message: studioT(interruption === "pending"
         ? GOAL_CONTROL_UNCONFIRMED_TOASTS[action] : GOAL_CONTROL_TOASTS[action]) })
       if (action === "resume") deps.focusComposer(scope)

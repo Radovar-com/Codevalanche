@@ -1,3 +1,5 @@
+import { saveHistory, type HistoryWrite, removeDownloads, type DownloadRemoval, removeHistory, type HistoryEntryRemoval, downloadsListUrl, downloadsRoute, historyListUrl, historyRoute, type BrowserListQuery } from "../generated/contracts/workspace-routes/browser-requests.ts"
+import { consentListing, consentRequest, recorded, refused } from "../generated/contracts/consent-views.ts"
 /**
  * Renderer-side client for the browser data routes (history, downloads,
  * consent). Client-safe: no node imports, only the shared entry types.
@@ -7,6 +9,8 @@
  * restarting. A failed read is told apart from an empty list.
  */
 
+import { z } from "zod"
+import { browserReplies, DataRefusal, DataStatus, DownloadsList, downloadsLimit, HistoryList, HistoryProblem, HistorySaved } from "../generated/contracts/workspace-routes/browser-data.ts"
 import { codevalancheHeldAsks } from "../client-runtime/codevalancheHeldAsks.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../client-runtime/codevalancheRouteRequest.ts"
 import type {
@@ -21,36 +25,76 @@ import type {
 } from "./codevalancheDesktopBrowserConsent.ts"
 import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
 
-export const CODEVALANCHE_DESKTOP_BROWSER_HISTORY_ROUTE = codevalancheRoutePath("/api/codevalanche-desktop/browser/history")
-export const CODEVALANCHE_DESKTOP_BROWSER_DOWNLOADS_ROUTE = codevalancheRoutePath("/api/codevalanche-desktop/browser/downloads")
+export const CODEVALANCHE_DESKTOP_BROWSER_HISTORY_ROUTE = historyRoute
+export const CODEVALANCHE_DESKTOP_BROWSER_DOWNLOADS_ROUTE = downloadsRoute
 const CODEVALANCHE_DESKTOP_BROWSER_CONSENT_ROUTE = codevalancheRoutePath("/api/codevalanche-desktop/browser/consent")
 
-export type CodevalancheDesktopBrowserDataReadOutcome<T> =
+type CodevalancheDesktopBrowserDataEntries<T> =
   | { readonly ok: true; readonly entries: T[] }
-  | { readonly ok: false }
+  | DataFailure
 
 const fetchBrowserDataRead = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
 
-async function readBrowserDataList<T>(url: string, fetchImpl: typeof fetch = fetchBrowserDataRead): Promise<CodevalancheDesktopBrowserDataReadOutcome<T>> {
+type DataFailure = { readonly ok: false; readonly kind: "refused" | "unavailable" | "invalid" }
+type ReplyStatus = (typeof browserReplies)[keyof typeof browserReplies]
+
+function dataFailure(status: number, value: unknown, contract: ReplyStatus): DataFailure {
+  if ([404, 405, 501, 503].includes(status)) return { ok: false, kind: "unavailable" }
+  if (status === contract.invalid && "problems" in contract) {
+    const problem = HistoryProblem.strict().safeParse(value).data
+    if (problem && contract.problems.some(code => code === problem.error)) return { ok: false, kind: "refused" }
+  }
+  if ("failed" in contract && status === contract.failed && DataStatus.safeParse(value).data?.ok === false) return { ok: false, kind: "refused" }
+  if (status === contract.invalid && DataRefusal.safeParse(value).data?.error === contract.error) return { ok: false, kind: "refused" }
+  return { ok: false, kind: "invalid" }
+}
+
+const listSuccess = { error: z.never().optional(), issues: z.never().optional(), code: z.never().optional() }
+
+async function readBrowserList<T extends { workspaceId: string }>(
+  url: string,
+  schema: z.ZodType<{ ok: true; entries: T[] }>,
+  contract: ReplyStatus,
+  input: BrowserListQuery,
+  fetchImpl: typeof fetch = fetchBrowserDataRead,
+): Promise<{ ok: true; entries: T[] } | DataFailure> {
   try {
     const response = await fetchImpl(url, { cache: "no-store" })
-    if (!response.ok) return { ok: false }
-    const payload = await readJson<{ ok: unknown; entries: T[] }>(response)
-    return payload?.ok === true && Array.isArray(payload.entries)
-      ? { ok: true, entries: [...payload.entries] }
-      : { ok: false }
+    const value: unknown = await response.json().catch(() => null)
+    if (!response.ok || response.status !== contract.success) return dataFailure(response.status, value, contract)
+    const result = schema.safeParse(value).data
+    const scope = input.workspaceId?.trim()
+    if (!result || (scope && result.entries.some(row => row.workspaceId !== scope))
+      || (input.limit && input.limit > 0 && result.entries.length > input.limit)) {
+      return { ok: false, kind: "invalid" }
+    }
+    return result
   } catch {
-    return { ok: false }
+    return { ok: false, kind: "unavailable" }
   }
 }
 
-type CodevalancheDesktopBrowserConsentApiResponse = {
-  readonly ok: boolean
-  readonly requests: readonly CodevalancheDesktopBrowserConsentRequest[]
-  /** CU-W10 B04: names the list this answer carries; a held ask brings it back as `after`. */
-  readonly cursor?: string
-  readonly error?: string
-}
+const historyList = HistoryList.extend(listSuccess)
+// Compact drawer replies may omit detail fields. Use the same defaults as the native reader.
+const downloadRow = DownloadsList.shape.entries.element
+const downloadsList = DownloadsList.extend({
+  ...listSuccess,
+  entries: z.array(downloadRow.extend({
+    origin: downloadRow.shape.origin.default(""),
+    grantedBy: downloadRow.shape.grantedBy.default(""),
+    bytes: downloadRow.shape.bytes.default(null),
+    completedAt: downloadRow.shape.completedAt.default(null),
+    error: downloadRow.shape.error.default(null),
+  })).max(downloadsLimit),
+})
+
+// Older sidecars return a snapshot without a resume cursor. Only the held read requires it.
+const consentRows = z.array(consentRequest.extend({ kind: z.enum(["open_website", "download"]) }))
+const snapshot = consentListing.extend({
+  ...({ ok: z.literal(true), requests: consentRows } satisfies Partial<Record<keyof typeof consentListing.shape, z.ZodType>>),
+  error: z.never().optional(),
+}).partial({ cursor: true })
+const heldListing = snapshot.required({ cursor: true })
 
 function withQuery(route: string, params: Record<string, string | number | null | undefined>): string {
   const search = new URLSearchParams()
@@ -62,19 +106,21 @@ function withQuery(route: string, params: Record<string, string | number | null 
   return query ? `${route}?${query}` : route
 }
 
-async function readJson<T>(response: Response): Promise<T | null> {
-  try {
-    return (await response.json()) as T
-  } catch {
-    return null
-  }
-}
+const consentRecorded = recorded.extend({ ok: z.literal(true), error: z.never().optional(), reason: z.never().optional() })
+const consentRefused = refused.extend({ ok: z.literal(false), remembered: z.never().optional() })
 
-async function readMutationAcknowledgment(response: Response, requirePersisted = false): Promise<boolean> {
-  if (!response.ok) return false
-  const payload = await readJson<Record<string, unknown>>(response)
-  return Boolean(payload && typeof payload === "object" && !Array.isArray(payload)
-    && payload.ok === true && (!requirePersisted || payload.persisted === true))
+const cleared = DataStatus.strict()
+const saved = HistorySaved.strict()
+
+async function readBrowserWrite(response: Response, contract: ReplyStatus): Promise<{ ok: true } | DataFailure> {
+  const value: unknown = await response.json().catch(() => null)
+  if (!response.ok || response.status !== contract.success) return dataFailure(response.status, value, contract)
+  if (contract === browserReplies.saveHistory) {
+    const reply = saved.safeParse(value).data
+    if (!reply) return { ok: false, kind: "invalid" }
+    if (!reply.persisted) return { ok: false, kind: "refused" }
+  } else if (cleared.safeParse(value).data?.ok !== true) return { ok: false, kind: "invalid" }
+  return { ok: true }
 }
 
 // Preserve the renderer's visit/remove/clear order before requests reach the
@@ -102,15 +148,15 @@ function serializeHistoryMutation<T>(workspaceId: string | null | undefined, ope
 }
 
 export function fetchCodevalancheDesktopBrowserHistoryOutcomeViaApi(
-  input: { workspaceId?: string | null; limit?: number } = {},
+  input: BrowserListQuery = {},
   fetchImpl?: typeof fetch,
-): Promise<CodevalancheDesktopBrowserDataReadOutcome<CodevalancheDesktopBrowserHistoryEntry>> {
-  return readBrowserDataList(withQuery(CODEVALANCHE_DESKTOP_BROWSER_HISTORY_ROUTE, input), fetchImpl)
+): Promise<CodevalancheDesktopBrowserDataEntries<CodevalancheDesktopBrowserHistoryEntry>> {
+  return readBrowserList(historyListUrl(input), historyList, browserReplies.history, input, fetchImpl)
 }
 
 /** `origin`: who opened the page this time; absent is the person (owner, 12 Oct 2026). */
 export async function recordCodevalancheDesktopBrowserHistoryVisitViaApi(
-  input: { workspaceId: string; url: string; title?: string | null; origin?: CodevalancheDesktopBrowserHistoryOrigin },
+  input: Omit<HistoryWrite, "origin" | "titleOnly"> & { origin?: CodevalancheDesktopBrowserHistoryOrigin },
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean> {
   return postHistoryMutation(input.workspaceId, input, fetchImpl)
@@ -122,21 +168,17 @@ export async function recordCodevalancheDesktopBrowserHistoryVisitViaApi(
  * stays without one.
  */
 export async function updateCodevalancheDesktopBrowserHistoryTitleViaApi(
-  input: { workspaceId: string; url: string; title: string },
+  input: Pick<HistoryWrite, "workspaceId" | "url"> & { title: string },
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean> {
   return postHistoryMutation(input.workspaceId, { ...input, titleOnly: true }, fetchImpl)
 }
 
-function postHistoryMutation(workspaceId: string, body: Record<string, unknown>, fetchImpl: typeof fetch): Promise<boolean> {
+function postHistoryMutation(workspaceId: string, body: HistoryWrite, fetchImpl: typeof fetch): Promise<boolean> {
   return serializeHistoryMutation(workspaceId, async () => {
     try {
-      const response = await fetchImpl(CODEVALANCHE_DESKTOP_BROWSER_HISTORY_ROUTE, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      })
-      return await readMutationAcknowledgment(response, true)
+      const response = await fetchImpl(...saveHistory(body))
+      return (await readBrowserWrite(response, browserReplies.saveHistory)).ok
     } catch {
       return false
     }
@@ -144,13 +186,16 @@ function postHistoryMutation(workspaceId: string, body: Record<string, unknown>,
 }
 
 export async function removeCodevalancheDesktopBrowserHistoryEntryViaApi(
-  input: { workspaceId?: string | null; url: string },
+  input: HistoryEntryRemoval,
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean> {
-  return serializeHistoryMutation(input.workspaceId, async () => {
+  // A missing address means clear the scope. A single-entry removal may never send that request.
+  const { workspaceId, url } = input
+  if (typeof url !== "string" || !url.trim()) return false
+  return serializeHistoryMutation(workspaceId, async () => {
     try {
-      const response = await fetchImpl(withQuery(CODEVALANCHE_DESKTOP_BROWSER_HISTORY_ROUTE, input), { method: "DELETE" })
-      return await readMutationAcknowledgment(response)
+      const response = await fetchImpl(...removeHistory({ workspaceId, url }))
+      return (await readBrowserWrite(response, browserReplies.removeHistory)).ok
     } catch {
       return false
     }
@@ -158,29 +203,29 @@ export async function removeCodevalancheDesktopBrowserHistoryEntryViaApi(
 }
 
 export function fetchCodevalancheDesktopBrowserDownloadsOutcomeViaApi(
-  input: { workspaceId?: string | null; limit?: number } = {},
+  input: BrowserListQuery = {},
   fetchImpl?: typeof fetch,
-): Promise<CodevalancheDesktopBrowserDataReadOutcome<CodevalancheDesktopBrowserDownloadEntry>> {
-  return readBrowserDataList(withQuery(CODEVALANCHE_DESKTOP_BROWSER_DOWNLOADS_ROUTE, input), fetchImpl)
+): Promise<CodevalancheDesktopBrowserDataEntries<CodevalancheDesktopBrowserDownloadEntry>> {
+  return readBrowserList(downloadsListUrl(input), downloadsList, browserReplies.downloads, input, fetchImpl)
 }
 
 /** Clears history and the download list together: one "Clear browsing data" action, two files. */
 export async function clearCodevalancheDesktopBrowserDataViaApi(
-  input: { workspaceId?: string | null } = {},
+  input: DownloadRemoval = {},
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean> {
   return serializeHistoryMutation(input.workspaceId, async () => {
     try {
       const [history, downloads] = await Promise.allSettled([
-        fetchImpl(withQuery(CODEVALANCHE_DESKTOP_BROWSER_HISTORY_ROUTE, input), { method: "DELETE" }),
-        fetchImpl(withQuery(CODEVALANCHE_DESKTOP_BROWSER_DOWNLOADS_ROUTE, input), { method: "DELETE" }),
+        fetchImpl(...removeHistory(input)),
+        fetchImpl(...removeDownloads(input)),
       ])
       if (history.status !== "fulfilled" || downloads.status !== "fulfilled") return false
       const [historyCleared, downloadsCleared] = await Promise.all([
-        readMutationAcknowledgment(history.value),
-        readMutationAcknowledgment(downloads.value),
+        readBrowserWrite(history.value, browserReplies.removeHistory),
+        readBrowserWrite(downloads.value, browserReplies.removeDownloads),
       ])
-      return historyCleared && downloadsCleared
+      return historyCleared.ok && downloadsCleared.ok
     } catch {
       return false
     }
@@ -194,9 +239,8 @@ export async function fetchPendingCodevalancheDesktopBrowserConsentsViaApi(
 ): Promise<CodevalancheDesktopBrowserConsentRequest[] | null> {
   try {
     const response = await fetchImpl(withQuery(CODEVALANCHE_DESKTOP_BROWSER_CONSENT_ROUTE, input), { cache: "no-store" })
-    if (!response.ok) return null
-    const payload = await readJson<CodevalancheDesktopBrowserConsentApiResponse>(response)
-    return payload?.ok && Array.isArray(payload.requests) ? [...payload.requests] : null
+    if (response.status !== 200) return null
+    return snapshot.safeParse(await response.json()).data?.requests ?? null
   } catch {
     return null
   }
@@ -231,11 +275,10 @@ export async function waitForCodevalancheDesktopBrowserConsentChangeViaApi(
       waitMs: Math.max(0, Math.trunc(input.waitMs)),
     })
     const response = await fetchImpl(url, { cache: "no-store", signal: held.signal })
-    if (!response.ok) return null
-    const payload = await readJson<CodevalancheDesktopBrowserConsentApiResponse>(response)
-    if (payload?.ok !== true || !Array.isArray(payload.requests)) return null
-    if (typeof payload.cursor !== "string" || !payload.cursor) return null
-    return { requests: [...payload.requests], cursor: payload.cursor }
+    if (response.status !== 200) return null
+    const payload = heldListing.safeParse(await response.json()).data
+    if (!payload?.cursor) return null
+    return { requests: payload.requests, cursor: payload.cursor }
   } catch {
     return null
   } finally {
@@ -260,11 +303,15 @@ export async function decideCodevalancheDesktopBrowserConsentViaApi(
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
     }))
-    if (response.ok) return true
-    const refusal = await readJson<{ reason?: unknown; error?: unknown }>(response)
-    // "Always allow" that could not be stored is refused before anything is allowed (browser-consent, 409).
-    if (refusal?.error === "browser_consent_not_remembered") return { ok: false, reason: "not_remembered" }
-    const reason = refusal?.reason
+    const body: unknown = await response.json()
+    if (response.status === 200) return consentRecorded.safeParse(body).success
+    const refusal = consentRefused.safeParse(body).data
+    if (!refusal) return false
+    if (response.status === 409 && refusal.error === "browser_consent_not_remembered") {
+      return { ok: false, reason: "not_remembered" }
+    }
+    if (response.status !== 404 || refusal.error !== "unknown_request") return false
+    const reason = refusal.reason
     return reason === "expired" || reason === "run_ended" || reason === "not_waiting" ? { ok: false, reason } : false
   } catch {
     return false

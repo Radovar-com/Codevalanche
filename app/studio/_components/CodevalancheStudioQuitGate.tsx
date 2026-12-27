@@ -45,6 +45,7 @@ import {
 import { codevalancheStudioDecisionSends as decisions } from "./codevalancheStudioDecisionSends.ts"
 import {
   CODEVALANCHE_DESKTOP_CLOSE_REQUESTED_EVENT,
+  onDesktopCloseRequest,
   createCodevalancheStudioQuitGate,
   readCodevalancheDesktopCloseGate,
   type CodevalancheQuitGateSignal,
@@ -123,7 +124,7 @@ export function CodevalancheStudioQuitGate() {
       prepareUpdateInstallOnQuit: prepareUpdateInstallOnQuitFromTheQuitGate,
       updateInstallOnQuitTimedOut: reportUpdateInstallOnQuitTimedOut,
     })
-    const onCloseRequested = () => gate.onCloseRequested()
+    const onCloseRequested = onDesktopCloseRequest(() => gate.onCloseRequested())
     // Plan fundație A1/A2: the one place that tells the person a draft is not saved.
     const onDraftNotSaved = (event: Event) => {
       const reason = (event as CustomEvent<{ reason?: CodevalancheComposerDraftNotSavedReason }>).detail?.reason

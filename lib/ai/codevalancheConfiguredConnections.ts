@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { ConnectionVerification } from "../generated/contracts/connection-verification-receipt.ts"
 import { CodevalancheConnectionInstanceIdSchema, CodevalancheConnectionCredentialRefSchema, CODEVALANCHE_CONNECTION_CREDENTIAL_PROVIDER_IDS, CodevalancheCompatibleCloudRunConfigSchema, CodevalancheConnectionKeyHintSchema } from "./codevalancheConnectionsContracts.ts"
 import { CodevalancheConnectionStateVectorSchema } from "./codevalancheConnectionStateVector.ts"
 import { CODEVALANCHE_HARNESS_IDS } from "./codevalancheHarnessIds.ts"
@@ -17,19 +18,20 @@ const modeText = (value: string) => value === value.trim() && Array.from(value).
   const code = character.charCodeAt(0)
   return code >= 32 && (code < 127 || code > 159)
 })
-export const CodevalancheConfiguredConnectionVerificationSchema = z.object({
-  descriptiveVerificationContext: z.object({
+const verifiedContext = ConnectionVerification.shape.descriptiveVerificationContext
+export const CodevalancheConfiguredConnectionVerificationSchema = ConnectionVerification.extend({
+  descriptiveVerificationContext: verifiedContext.extend({
     providerId: Driver, connectionId: CodevalancheConnectionInstanceIdSchema, configRevision: Revision.nullable(),
     credentialRef: CodevalancheConnectionCredentialRefSchema.nullable(), activationId: Identity.nullable(), storeEpoch: Identity,
     runtimeRevision: Identity, policyId: Identity, policyRevision: Revision,
-    context: z.object({ routeId: Identity, methodId: Identity, environmentId: Identity, accountId: Identity.nullable(),
-      selectionId: z.string().min(1).max(512).nullable(), scopeId: Identity }).strict(),
+    context: verifiedContext.shape.context.extend({ routeId: Identity, methodId: Identity, environmentId: Identity, accountId: Identity.nullable(),
+      selectionId: z.string().min(1).max(512).nullable(), scopeId: Identity }),
     authorityGeneration: Identity, observationGeneration: Revision,
-  }).strict(),
-  receipt: z.object({ state: z.enum(["untested", "checking", "verified", "failed", "inconclusive"]),
+  }),
+  receipt: ConnectionVerification.shape.receipt.extend({ state: z.enum(["untested", "checking", "verified", "failed", "inconclusive"]),
     facet: z.enum(["catalog", "authentication", "execution"]).nullable(), effects: z.array(z.enum(["network", "inference"])),
-    observedAtMs: z.number().int().nonnegative().safe().nullable() }).strict(),
-}).strict().refine(value => value.descriptiveVerificationContext.configRevision !== null
+    observedAtMs: z.number().int().nonnegative().safe().nullable() }),
+}).refine(value => value.descriptiveVerificationContext.configRevision !== null
   || (value.descriptiveVerificationContext.context.methodId === "official_login"
     && (value.descriptiveVerificationContext.providerId === "codex" || value.descriptiveVerificationContext.providerId === "anthropic-cli")
     && value.descriptiveVerificationContext.credentialRef === null && value.descriptiveVerificationContext.activationId === null
@@ -42,6 +44,8 @@ export const CodevalancheConfiguredConnectionStateSchema = CodevalancheConnectio
   configRevision: Revision.nullable(),
 }).strict()
 
+const EffortId = z.string().min(1).max(64).refine(value => value === value.trim())
+
 /** References into the existing model resource; this is not another model catalog. */
 const ModelReference = z.object({
   modelId: z.string().min(1).max(512),
@@ -50,6 +54,9 @@ const ModelReference = z.object({
   scope: z.enum(["provider_catalog", "connection"]),
   /** Exact server-bound intent for this UUID; descriptive until the native owner ratifies it. */
   choice: CodevalancheModelChoiceSchema.optional(),
+  /** What a connected agent announced for this model, under its own names, shortest thinking first. */
+  reasoningEfforts: z.array(z.object({ id: EffortId, label: z.string().min(1).max(256) }).strict()).min(1).max(16).optional(),
+  defaultReasoningEffort: EffortId.optional(),
 }).strict()
 
 const ModelSelection = z.union([

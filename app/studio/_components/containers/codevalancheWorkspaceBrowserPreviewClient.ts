@@ -1,3 +1,4 @@
+import { readResponseBody } from "../../../../lib/client-runtime/codevalancheResponseBody.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheWorkspacePreviewRequests } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 import { STUDIO_CONTAINER_ERROR_CODE, StudioContainerError } from "./studioContainerErrors.ts"
@@ -11,15 +12,9 @@ import { STUDIO_CONTAINER_ERROR_CODE, StudioContainerError } from "./studioConta
  */
 
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
-import type { CodevalancheWorkspacePreviewSession } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
+import { readWorkspacePreviewReply, type CodevalancheWorkspacePreviewSession } from "../../../../lib/codevalanche/workspace/schemas/preview.ts"
 import type { CodevalancheStudioPreviewStartApproval } from "../../../../lib/codevalanche/studio/codevalancheStudioTechnicalApprovals.ts"
 import { CodevalancheStudioServerRefusalError } from "../codevalancheStudioFailureMessage.ts" // Lot G — G1 (UI-14 part 2)
-
-type CodevalancheWorkspacePreviewActionResponse = {
-  ok?: boolean
-  session?: CodevalancheWorkspacePreviewSession
-  error?: string
-}
 
 const CODEVALANCHE_WORKSPACE_BROWSER_PREVIEW_TIMEOUT_MS = 120_000
 const CODEVALANCHE_WORKSPACE_BROWSER_PREVIEW_POLL_INTERVAL_MS = 5_000
@@ -39,7 +34,7 @@ export async function startCodevalancheWorkspaceBrowserPreviewSession(
       permissionGrant,
     }),
   })
-  const payload = await response.json().catch(() => ({})) as CodevalancheWorkspacePreviewActionResponse
+  const payload = readWorkspacePreviewReply(await readResponseBody(response), workspaceId)
   if (!response.ok || !payload.session) {
     // Lot G — G1 (UI-14 part 2): same message as before; the server's words ride along
     // so the chat shows its own sentence followed by them.
@@ -59,7 +54,7 @@ async function fetchCodevalancheWorkspaceBrowserPreviewSession(
     signal,
     timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
   })
-  const payload = await response.json().catch(() => ({})) as CodevalancheWorkspacePreviewActionResponse
+  const payload = readWorkspacePreviewReply(await readResponseBody(response), workspaceId)
   if (!response.ok || !payload.session) {
     throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.previewReadSessionFailed, payload.error || studioT("studio.preview.readSessionFailed"))
   }

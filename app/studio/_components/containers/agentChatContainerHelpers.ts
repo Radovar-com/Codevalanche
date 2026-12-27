@@ -76,6 +76,15 @@ export function buildStudioConversationHref(workspaceId: string, conversationId:
   return `/studio?${params.toString()}`
 }
 
+/** The same address with the conversation it shows, when it names only the project (or nothing). */
+export function nameStudioConversationInAddress(address: { pathname: string; search: string }, workspaceId: string, conversationId: string) {
+  const params = new URLSearchParams(address.search)
+  if (address.pathname !== "/studio" || params.has("conversationId") || (params.get("workspaceId") ?? workspaceId) !== workspaceId) return null
+  params.set("workspaceId", workspaceId)
+  params.set("conversationId", conversationId)
+  return `/studio?${params.toString()}`
+}
+
 export { buildAiReviewDecisionKey } from "./agentChatAiReviewDecisions.ts"
 
 function copyTextWithTextareaFallback(content: string) {

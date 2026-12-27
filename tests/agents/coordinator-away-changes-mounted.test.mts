@@ -20,7 +20,7 @@ const changes: AwayVisit["changes"] = [
 const people = ["Bank", "Import", "Login", "Export", "Docs", "Theme", "Cards"].map(id => ({ agentId: id, title: id, conversationId: `chat-${id}`, attempt: 1, status: "working" }))
 const decision = (id: string, agent: string, state: string) => ({ decisionId: id, kind: "worker_approval" as const, state, author: { kind: "worker" as const, agentId: agent, title: agent },
   destination: { conversationId: `chat-${agent}`, runId: null, agentId: agent }, requestRef: `ref-${id}` })
-const view = { visit: { since: { atMs: 1 }, changes }, ownerDecisions: { items: [decision("d1", "Bank", "open"), decision("d0", "Cards", "resolved")] }, missionResult: { workers: people } }
+const view = { coordinatorConversationId: "coord", threads: [], visit: { since: { atMs: 1 }, changes }, ownerDecisions: { items: [decision("d1", "Bank", "open"), decision("d0", "Cards", "resolved")] }, missionResult: { workers: people } }
 
 test("rules: no change is lost, a repaired failure is one repaired change, and only a new outcome is an update", () => {
   const line = buildCodevalancheStudioCoordinatorAwayLine({ visit: view.visit, decisions: view.ownerDecisions.items, workers: people })
@@ -70,6 +70,8 @@ test("the rest opens exactly what is counted; opening reads one, the mark reads 
   await page.getByTestId("coordinator-away-rest").nth(3).waitFor()
   assert.deepEqual(await identities("coordinator-away-rest"), ["worker:Export", "worker:Docs", "worker:Theme", "decision:d0"])
   await page.getByTestId("coordinator-away-rest").nth(1).click()
+  // The menu opens the thread once it has closed.
+  await page.waitForFunction(() => (window as any).__opened.length > 0)
   assert.deepEqual(await page.evaluate(() => (window as any).__opened.map((args: unknown[]) => args[0])), ["chat-Docs"])
   assert.deepEqual(await posts(), [["visit_read", "coord", ["worker:Docs"]]])
 

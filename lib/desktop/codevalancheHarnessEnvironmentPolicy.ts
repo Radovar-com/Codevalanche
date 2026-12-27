@@ -19,8 +19,7 @@ export type CodevalancheEnvironmentHarness = "codex" | "claude-code" | "gemini-c
 // AI_USAGE_DIGEST_SECRET per launch) and the app's NEXT_PUBLIC_CODEVALANCHE_*.
 const APP_PREFIX = /^(?:CODEVALANCHE_|CREATOR_|AI_USAGE_|NEXT_PUBLIC_CODEVALANCHE_)/u
 // The sidecar's own Next/Turbopack runtime (the standalone server writes
-// __NEXT_PRIVATE_STANDALONE_CONFIG into its process); the same shape as
-// isHostNextRuntimeEnvKey in workspaceCommandRunner.ts. Left in place they
+// __NEXT_PRIVATE_STANDALONE_CONFIG into its process). Left in place they
 // would point the person's own Next project at Codevalanche's build.
 const SIDECAR_RUNTIME_PREFIX = /^(?:NEXT_PRIVATE_|__NEXT)/u
 const SIDECAR_RUNTIME = new Set(["NEXT_RUNTIME", "TURBOPACK", "TURBOPACK_ROOT"])

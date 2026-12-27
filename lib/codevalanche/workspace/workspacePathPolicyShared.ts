@@ -1,4 +1,8 @@
 /** Client-safe, context-free workspace path classification. */
+import { normalizeCodevalancheWorkspaceRelativePath } from "./workspaceRelativePathContract.ts"
+
+export { normalizeCodevalancheWorkspaceRelativePath }
+
 const INTERNAL_SEGMENTS = new Set([".git", ".creator", ".codex-run"])
 const CREDENTIAL_DIRECTORY_SEGMENTS = new Set([
   "secrets", "credentials", ".ssh", ".aws", ".azure", ".gnupg",
@@ -21,14 +25,6 @@ const CREDENTIAL_PATH_SEQUENCES = [
   [".kube", "config"],
   [".terraform.d", "credentials.tfrc.json"],
 ] as const
-
-export function normalizeCodevalancheWorkspaceRelativePath(relativePath: string) {
-  // Whitespace is filename data. Trimming it can select a different existing
-  // file; unsupported spellings must be refused by validation, never repaired.
-  let normalized = relativePath.replace(/\\/g, "/").replace(/\/+/g, "/")
-  while (normalized.startsWith("./")) normalized = normalized.slice(2)
-  return normalized
-}
 
 export function isCodevalancheWorkspaceWritablePath(relativePath: string) {
   const normalized = normalizeCodevalancheWorkspaceRelativePath(relativePath)

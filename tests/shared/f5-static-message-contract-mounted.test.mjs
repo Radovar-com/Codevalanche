@@ -40,6 +40,10 @@ const { outputFiles: [{ text: script }] } = await build({
         export const StaticStudioRendererPreferencesGate = ThemeProvider
         export const StaticStudioHistoryNavigation = ThemeProvider
       ` }))
+      // The page is read in English; the other languages' texts are most of the script.
+      builder.onLoad({ filter: /[\\/]localization[\\/]texts[\\/][^\\/]+[\\/][^\\/]+\.json$/ }, ({ path: file }) => (
+        path.basename(path.dirname(file)) === 'en' ? undefined : { contents: '{}', loader: 'json' }
+      ))
     },
   }],
 })

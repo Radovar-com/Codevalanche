@@ -6,8 +6,8 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { mountU1a } from "../_helpers/n10U1aMount.mts"
 import { codevalancheStudioMergeCard } from "../../app/studio/_components/codevalancheStudioMergeCardModel.ts"
-import { CODEVALANCHE_COORDINATOR_MESSAGES_EN } from "../../lib/localization/bundles/enCoordinator.ts"
-import { CODEVALANCHE_COORDINATOR_MESSAGES_RO } from "../../lib/localization/bundles/roCoordinator.ts"
+import { CODEVALANCHE_COORDINATOR_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_COORDINATOR_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 /** The first line of the card of a merge that waits for this reason, in both languages. */
 function waitingWords(reason: string) {

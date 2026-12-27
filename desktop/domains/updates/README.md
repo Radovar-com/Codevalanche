@@ -56,6 +56,27 @@ owners. Missing, malformed, unsafe-count, or contradictory observations remain
 `status: unknown` with an unknown source. This domain does not synthesize an
 empty project, worker, or queue registry.
 
+## Optional range transfers
+
+Both switches default to off. A local build may set
+`CODEVALANCHE_INSTALLER_SEPARATE_FILES=1` to keep unchanged files byte-stable.
+The shell may pass `CODEVALANCHE_DESKTOP_SMALL_UPDATES=1` to opt in to retaining
+one staged installer of the running release. The first transfer without a
+base uses the full file. Removing the runtime switch restores ordinary staging
+cleanup. The explicit v1 experiment keeps its existing behavior.
+
+For an offline rehearsal, call `prepareSmallUpdateFeed(unsignedFeed, file)`
+from `scripts/prepare-small-update-parts.mjs` on the final installer. Sign the
+returned copy with the existing feed signer and check the serialized, signed
+document against 256 KiB. No release script enables this automatically.
+
+The v2 reader checks each SHA-256 against the signed list. It accepts exact
+206 ranges from the original installer URL. An incomplete assembly is never
+an HTTP resume prefix. On error the ordinary transfer takes over, subject to
+the existing pause and cancel controls. After a crash the next download drops
+the interrupted assembly and uses the ordinary transfer. Both paths verify
+the same final size and SHA-512 before the existing handoff.
+
 ## Transport and trust
 
 HTTPS terminates through `ureq` 2 and `native-tls` (Windows SChannel). Each hop

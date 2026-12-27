@@ -18,7 +18,7 @@ test("the memory screen sends the current version to the agents picked, after a 
           if(window.__fail)return Response.json({ok:false},{status:503});
           const outcome={a:'received',b:'unconfirmed'};window.__earlier=window.__earlier.filter(one=>one.agentId!=='a');
           return Response.json({ok:true,sent:body.agents.map(agentId=>({agentId,outcome:outcome[agentId]??'refused'}))})}
-        if(url.includes('view=memory'))return Response.json({ok:true,view:{instructions:{text,revision,maxChars:8000},index:null,topics:[],limits:{fileBytes:262144,entries:200}}});
+        if(url.includes('view=memory'))return Response.json({ok:true,view:{instructions:{text,revision,maxChars:12000},index:null,topics:[],limits:{fileBytes:262144,entries:200}}});
         return Response.json({ok:true,view:{text:'x',bytes:1,parts:[],earlier:window.__earlier}})};
       createRoot(document.getElementById('root')).render(<Memory workspaceId="w1" conversationId="c1" enabled onAuthorizationFailure={nobody}/>);window.__ready=true;`,
   }), { viewport: { width: 420, height: 900 } })

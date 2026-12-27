@@ -12,6 +12,7 @@ import {
 import { resolveCodevalancheAgentDurableEventLogArchiveLedgerPath } from "./codevalancheAgentDurableEventLogCacheVersion.ts"
 import { reportCodevalancheAgentDurableEventLogIssue } from "./codevalancheAgentDurableEventLogDiagnostics.ts"
 import { verifyCodevalancheAgentDurableEventLogAuditStreaming } from "./codevalancheAgentDurableEventLogIndex.ts"
+import { parseJournalBackup, parseJournalHead } from "./codevalancheAgentDurableEventLogJson.ts"
 import { scanCodevalancheAgentDurableEventLogJsonl } from "./codevalancheAgentDurableEventLogScan.ts"
 import { isCodevalancheFileLockHeldError, withCodevalancheFileLock } from "./codevalancheFileLock.ts"
 import { prepareContainedWriteUnderRootSync } from "../codevalanche/workspace/workspaceStoreFileTree.ts"
@@ -210,9 +211,7 @@ export const CODEVALANCHE_AGENT_JOURNAL_BACKUPS_DIR = "backups"
 export const CODEVALANCHE_AGENT_JOURNAL_COMPACTION_LOCK = "compaction.lock"
 
 export function readCodevalancheAgentJournalCompactionBackup(backupDir: string): CodevalancheAgentJournalCompactionBackup {
-  const backup = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ backupDir, CODEVALANCHE_AGENT_JOURNAL_BACKUP_MANIFEST), "utf8")) as CodevalancheAgentJournalCompactionBackup
-  if (backup.format !== "codevalanche.journal-compaction-backup.v1") throw new Error("codevalanche_agent_journal_backup_format_unknown")
-  return backup
+  return parseJournalBackup(fs.readFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ backupDir, CODEVALANCHE_AGENT_JOURNAL_BACKUP_MANIFEST), "utf8"))
 }
 
 export function labelCodevalancheAgentJournalCompactionBackup(
@@ -356,7 +355,7 @@ export function restoreCodevalancheAgentJournalFromBackupUnderLocks(input: {
   if (backup.logId !== audit.logId) throw new Error("codevalanche_agent_journal_restore_log_mismatch")
   const backupEvents = path.join(/*turbopackIgnore: true*/ input.backupDir, "events.jsonl")
   if (sha256OfFile(backupEvents, backup.eventsBytes) !== backup.eventsSha256) throw new Error("codevalanche_agent_journal_restore_backup_corrupt")
-  const current = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ input.paths.headPath, "utf8")) as CodevalancheAgentDurableEventLogHead
+  const current = parseJournalHead(fs.readFileSync(/*turbopackIgnore: true*/ input.paths.headPath, "utf8"))
   const tempName = `events.jsonl.restoring-${randomUUID()}`
   const tempPath = containedUnderJournalRoot(input.paths.rootDir, path.join(/*turbopackIgnore: true*/ input.paths.rootDir, tempName))
   const handle = openScratchFileSync(/*turbopackIgnore: true*/ tempPath, "wx", 0o600)

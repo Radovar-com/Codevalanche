@@ -12,7 +12,7 @@ test("retained image group automatically loads a Markdown image through the prox
         createRoot(document.getElementById("root")).render(<CodevalancheStudioAssistantMarkdownImage src="https://images.example.org/answer.png" alt="Answer image" workspaceId={null} />);`,
       resolveDir: path.resolve(import.meta.dirname, "../.."), loader: "tsx",
     },
-    bundle: true, write: false, platform: "browser", format: "iife", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", format: "iife", jsx: "automatic",
     define: { "process.env.NODE_ENV": '"production"' },
     plugins: [{ name: "unrelated-presentation", setup(builder) {
       // The actual image component and its URL policy execute unchanged. Only

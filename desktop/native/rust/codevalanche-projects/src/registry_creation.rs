@@ -77,7 +77,7 @@ pub fn create_route(
                 m["updatedAt"] = json!(ctx.timestamp()?);
                 write_manifest(ctx, &m)?;
             }
-            return Ok(json!({"ok":true,"workspace":m}));
+            return Ok(registry_wire::created_project(m, None));
         }
         if let Some(s) = body.get("startScreenshot") {
             attachments::validate(s)?;
@@ -97,7 +97,7 @@ pub fn create_route(
                 .then(text(a, "id").cmp(text(b, "id")))
         });
         if let Some(m) = candidates.first() {
-            return Ok(json!({"ok":true,"existing":true,"workspace":m}));
+            return Ok(registry_wire::created_project(m.clone(), Some(true)));
         }
         let mut body = body.clone();
         body["name"] = json!("Tasks");
@@ -106,14 +106,14 @@ pub fn create_route(
         } else {
             text(&body, "brief")
         });
-        return Ok(json!({"ok":true,"existing":true,"workspace":summary(&create(ctx,&body)?)}));
+        return Ok(registry_wire::created_project(summary(&create(ctx, &body)?), Some(true)));
     }
     let folder = text(body, "rootDir").js_trim();
     if !folder.is_empty() && !text(body, "restoreWorkspaceId").is_empty() {
         let requested = project_folder(Path::new(folder))?;
         let found = super::moved::choose_new_place(ctx, text(body, "restoreWorkspaceId"), &requested, body["confirmFolder"].as_str())?;
         let _ = settings.remember_add_project_directory(ctx, &requested);
-        return Ok(json!({"ok":true,"existing":true,"workspace":found}));
+        return Ok(registry_wire::created_project(found, Some(true)));
     }
     // "Open folder" sends a start id too since 28 Nov 2026, and with it a moved project's own folder
     // made a second, empty project. A start alone (the New project window) still makes a new one.
@@ -127,13 +127,13 @@ pub fn create_route(
                 write_manifest(ctx, &existing)?;
             }
             let _ = settings.remember_add_project_directory(ctx, &requested);
-            return Ok(json!({"ok":true,"existing":true,"workspace":existing}));
+            return Ok(registry_wire::created_project(existing, Some(true)));
         }
         let mut body = body.clone();
         body["rootDir"] = json!(path_text(&requested));
         let m = create(ctx, &body)?;
         let _ = settings.remember_add_project_directory(ctx, &requested);
-        return Ok(json!({"ok":true,"existing":false,"workspace":m}));
+        return Ok(registry_wire::created_project(m, Some(false)));
     }
     let mut body = body.clone();
     if start.is_empty() && body["reservedRole"].is_null() {
@@ -148,14 +148,14 @@ pub fn create_route(
             }
             let suffix = format!(" {i}");
             let mut base = name.clone();
-            while base.chars().count() + suffix.len() > 120 {
+            while base.chars().count() + suffix.chars().count() > WORKSPACE_NAME_SCALARS {
                 base.pop();
             }
             available = format!("{}{suffix}", base.trim_end());
         }
         body["name"] = json!(available);
     }
-    Ok(json!({"ok":true,"workspace":create(ctx,&body)?}))
+    Ok(registry_wire::created_project(create(ctx, &body)?, None))
 }
 fn validate_request(b: &Value) -> ProjectsResult<()> {
     let invalid = || {

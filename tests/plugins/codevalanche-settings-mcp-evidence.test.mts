@@ -1,15 +1,15 @@
+import { LANGUAGE_NAMES, localizedTexts, textKeys } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
-import { SETTINGS_PLUGIN_EVIDENCE_LOCALE_KEYS } from "../../lib/localization/settingsLocaleKeys/pluginEvidence.ts"
 import { chromium, expect } from "@playwright/test"
 import { buildCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { motionRegressionCss } from "../_helpers/codevalancheMotionRegression.mts"
 
 test("all Settings languages include the MCP evidence and permission notices", async () => {
-  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
-    const module = await import(`../../lib/localization/bundles/${locale}Settings.ts`)
+  for (const locale of LANGUAGE_NAMES) {
+    const module = { messages: localizedTexts(`${locale}Settings`) }
     const messages = Object.values(module)[0] as Record<string, string>
-    for (const { key } of SETTINGS_PLUGIN_EVIDENCE_LOCALE_KEYS) assert.ok(messages[key]?.trim(), locale + " " + key)
+    for (const key of textKeys("settings.plugins.proof.")) assert.ok(messages[key]?.trim(), locale + " " + key)
   }
 })
 
@@ -46,6 +46,7 @@ test("MCP startup, project plan and account checks stay independent through erro
     const delayed = Promise.withResolvers<void>()
     const entry = {
       id: "local", name: "Archive", sourceLabel: "Lab", kind: "mcp", iconId: "generic", description: "",
+      catalogId: null, pluginDir: null, harnessManaged: false,
       origin: "user", enabled: true, effectiveEnabled: true, workspaceOverride: null, builtinToolNames: [],
       harnesses: ["codex", "claude-code"], mcp: { type: "stdio", command: "lab", args: [], envNames: [] },
     }
@@ -77,16 +78,19 @@ test("MCP startup, project plan and account checks stay independent through erro
       const local = restricted ? { ...entry, projectPath: "D:/Lab/Atlas" } : restarted ? entry : { ...entry, startupProblem: "failed", launchProblems: { codex: "failed" },
         launchSignals: { codex: { issue: "failed" }, "claude-code": { issue: null, at: 1764561600000 } } }
       return route.fulfill({ json: {
-        ok: true, workspaceId: url.searchParams.get("workspaceId"), catalog: extra ? [{
+        ok: true, platform: "win32", workspaceId: url.searchParams.get("workspaceId"), catalog: extra ? [{
           id: "github", kind: "mcp", installKind: "mcp-http", connect: { state: "token" }, matchedEntryIds: ["git"],
-          sources: [], availability: "installed", name: "GitHub", iconId: "github",
+          sourceLabel: "Lab", sourceUrl: "https://github.test/", descriptionKey: "github", verifiedAt: "2026-12-01",
+          installCommand: null, installUrl: null, sources: [], availability: "installed", name: "GitHub", iconId: "github",
         }] : [],
-        registry: { imports: {}, entries: extra ? [local, hosted, {
+        registry: { claudeMcpAuthority: false, imports: { codex: null, claudeCode: null }, entries: extra ? [local, hosted, {
           ...hosted, id: "git", name: "GitHub", description: "Lab", catalogId: "github",
           mcp: { ...hosted.mcp, url: "https://github.test/mcp/", headerNames: ["Authorization"] },
         }] : disconnected ? [local] : [local, hosted] },
         launch: { codex: { enabledEntryIds: ["local", "remote"] }, claudeCode: { enabledEntryIds: ["local"] } },
-        connectors: { items: disconnected ? [] : [{ entryId: "remote", connectorId: "lab", state: "connected" }] },
+        connectors: { storeAvailable: true, pendingConnectorIds: [], items: disconnected ? [] : [{
+          entryId: "remote", connectorId: "lab", state: "connected", accountLabel: null, connectedAt: "2026-12-01T10:00:00Z",
+        }] },
       } })
     })
     const byId = (id: string) => page.getByTestId(id)

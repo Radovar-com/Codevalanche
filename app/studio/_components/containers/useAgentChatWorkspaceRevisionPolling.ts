@@ -5,6 +5,7 @@ import { studioRequest } from "../../../../lib/client-runtime/studioRequest.ts"
 import type { CodevalancheWorkspaceAgentCoordinationDecision } from "../../../../lib/codevalanche/workspace/workspaceRevision.ts"
 import { getStateNotificationClient } from "../../../../lib/desktop/notifications/stateNotificationClient.ts"
 import { scheduleQuietStateRead } from "../../../../lib/desktop/notifications/observeStateWithQuietFallback.ts"
+import { coordinationRead, readCoordination } from "../../../../lib/generated/contracts/workspace-routes/agent-coordination.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 type WorkspaceRevisionObservation = {
@@ -78,21 +79,18 @@ export function startAgentChatWorkspaceRevisionPolling(input: RevisionPollingInp
     inFlight = true
     lastReadAt = Date.now()
     try {
-      const query = new URLSearchParams({ workspaceRevision: input.baselineRevision })
-      if (input.selectedPath) query.set("selectedPath", input.selectedPath)
-      const route = codevalancheRoutePath("/api/codevalanche/workspaces/:param/agent-coordination", input.workspaceId)
-      const response = await studioRequest<Partial<WorkspaceRevisionObservation> | null>(
+      const query = new URLSearchParams({ [coordinationRead.baseline]: input.baselineRevision })
+      if (input.selectedPath) query.set(coordinationRead.selected, input.selectedPath)
+      const route = codevalancheRoutePath(coordinationRead.path, input.workspaceId)
+      const response = await studioRequest(
         `${route}?${query.toString()}`,
-        { cache: "no-store", signal: controller.signal, fetchImpl: input.fetchImpl },
+        { method: coordinationRead.method, cache: "no-store", signal: controller.signal, fetchImpl: input.fetchImpl },
       )
-      if (!response.ok) return
-      const payload = response.body
-      if (controller.signal.aborted || !payload
-        || typeof payload.workspaceRevision !== "string" || !payload.workspaceRevision
-        || typeof payload.workspaceUpdatedAt !== "string" || !payload.workspaceUpdatedAt) return
-      input.onResponse(input.baselineRevision, payload as WorkspaceRevisionObservation)
-    } catch {
+      if (controller.signal.aborted) return
       // Advisory only. Submit/write admission still enforces the actual revision.
+      const payload = readCoordination(response, input.baselineRevision)
+      if (!payload.ok) return
+      input.onResponse(input.baselineRevision, payload)
     } finally {
       inFlight = false
       if (invalidatedDuringRead) {

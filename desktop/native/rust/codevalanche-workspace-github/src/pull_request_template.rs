@@ -40,7 +40,7 @@ pub(crate) fn fill_template(root: &Path, body: &mut Value) -> Result<Value, Gith
             // or push, even when the editor has since supplied custom text.
             std::fs::File::open(&path).map_err(|_| unreadable())?
                 .take(80_001).read_to_string(&mut content).map_err(|_| unreadable())?;
-            if content.contains('\0') || content.encode_utf16().count() > 20_000 {
+            if content.contains('\0') || content.encode_utf16().count() > crate::boundary::PR_BODY_UTF16 {
                 return Err(unreadable());
             }
             let relative = if relative.is_empty() { name.clone() } else { format!("{relative}/{name}") };

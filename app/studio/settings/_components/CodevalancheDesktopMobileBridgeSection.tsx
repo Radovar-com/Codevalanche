@@ -1,5 +1,6 @@
 "use client"
 
+import { isDeviceApproved, isCodevalancheDesktopMobileBridgeAccessResult, isDevicesRemoved, isDeviceRemoved, isDeviceRenamed, isDevicesListed } from "../../../../lib/desktop/host-contract/codevalancheDesktopHostMobileBridgeSchemas.ts"
 import { useCallback, useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import QRCode from "qrcode"
@@ -16,6 +17,7 @@ import {
   readCodevalancheDesktopMobileBridge as readMobileBridge,
   readCodevalancheMobileAccessPhase,
   readCodevalancheMobileBridgeErrorTechnicalDetail,
+  readCodevalancheMobilePairingResult,
   readCodevalancheMobileTemporaryActivation,
   resolveCodevalancheMobileBridgeErrorKey,
   shouldShowCodevalancheMobilePairingIdentityRemedy,
@@ -159,9 +161,9 @@ export function CodevalancheDesktopMobileBridgeSection() {
 
   const applyDeviceList = useCallback((listed: DeviceListResult, generation: number) => {
     if (generation !== requestGenerationRef.current) return null
-    if (listed.ok !== true || !Array.isArray(listed.devices)) {
+    if (!isDevicesListed(listed)) {
       setDevices([])
-      setDeviceListError(listed.error || "device_list_failed")
+      setDeviceListError(listed?.error || "device_list_failed")
       return null
     }
     const next = [...listed.devices]
@@ -389,8 +391,10 @@ export function CodevalancheDesktopMobileBridgeSection() {
     setAccessError(null)
     try {
       const result = await bridge.enable()
-      if (result.ok !== true) {
-        setAccessError(result.error || "access_change_failed")
+      if (!isCodevalancheDesktopMobileBridgeAccessResult(result, true)) {
+        setAccessError("access_change_failed")
+      } else if (!result.ok) {
+        setAccessError(result.error)
       }
       // Whether this was a trial is the AUTHORITY's answer, not this card's
       // guess: it counts the paired devices itself, gives a trial the pairing
@@ -414,7 +418,11 @@ export function CodevalancheDesktopMobileBridgeSection() {
     pairedBeforePairingRef.current = null
     try {
       const result = await bridge.disable()
-      if (result.ok !== true) setAccessError(result.error || "access_change_failed")
+      if (!isCodevalancheDesktopMobileBridgeAccessResult(result, false)) {
+        setAccessError("access_change_failed")
+      } else if (!result.ok) {
+        setAccessError(result.error)
+      }
     } catch {
       setAccessError("access_change_failed")
     } finally {
@@ -445,7 +453,7 @@ export function CodevalancheDesktopMobileBridgeSection() {
       // Install the baseline BEFORE the host opens the single-use window. A
       // phone cannot spend a code against a snapshot that does not yet exist.
       pairedBeforePairingRef.current = new Set(snapshot.map((device) => device.deviceId))
-      const result = await bridge.openPairing()
+      const result = readCodevalancheMobilePairingResult(await bridge.openPairing())
       if (generation !== requestGenerationRef.current) return
       setPairing(result)
       if (result.ok !== true) pairedBeforePairingRef.current = null
@@ -468,7 +476,7 @@ export function CodevalancheDesktopMobileBridgeSection() {
     setDeviceError(null)
     try {
       const result = await bridge.revokeDevice(deviceId)
-      if (result.ok !== true) {
+      if (!isDeviceRemoved(result)) {
         setDeviceError(result.accessRevoked
           ? settingsT("settings.connections.error.tokenCleanupFailed")
           : describeBridgeError(result.error, "revoke"))
@@ -490,7 +498,7 @@ export function CodevalancheDesktopMobileBridgeSection() {
     let answer: string | null
     try {
       const result = await bridge.renameDevice(deviceId, name)
-      answer = result.ok === true ? null : describeBridgeError(result.error, "rename")
+      answer = isDeviceRenamed(result) ? null : describeBridgeError(result?.error, "rename")
     } catch {
       answer = describeBridgeError(null, "rename")
     }
@@ -506,7 +514,7 @@ export function CodevalancheDesktopMobileBridgeSection() {
     setDeviceError(null)
     try {
       const result = await bridge.approveDevice(deviceId)
-      if (result.ok !== true) setDeviceError(describeBridgeError(result.error, "approve"))
+      if (!isDeviceApproved(result)) setDeviceError(describeBridgeError(result.error, "approve"))
     } catch {
       setDeviceError(describeBridgeError(null, "approve"))
     } finally {
@@ -522,7 +530,7 @@ export function CodevalancheDesktopMobileBridgeSection() {
     setDeviceError(null)
     try {
       const result = await bridge.revokeAllDevices()
-      if (result.ok !== true) setDeviceError(describeBridgeError(result.error, "revoke-all"))
+      if (!isDevicesRemoved(result)) setDeviceError(describeBridgeError(result.error, "revoke-all"))
     } catch {
       setDeviceError(describeBridgeError(null, "revoke-all"))
     } finally {

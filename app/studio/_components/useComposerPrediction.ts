@@ -1,7 +1,8 @@
 "use client"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { useEffect, useRef, useState } from "react"
-import { isPredictionAction, PREDICTION_BUDGET_MS, type PredictionAction, type PredictionFacts } from "@/lib/ai/composerPrediction"
+import { composerFactsBody, composerRoute, readComposerAction } from "../../../lib/generated/contracts/workspace-routes/composer-prediction.ts"
+import { PREDICTION_BUDGET_MS, type PredictionAction, type PredictionFacts } from "@/lib/ai/composerPrediction"
 import { CODEVALANCHE_DESKTOP_SETTINGS_CHANGED_EVENT } from "@/lib/desktop/settings/codevalancheDesktopSettingsReadOrder"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -19,7 +20,7 @@ export function useComposerPrediction(context: ComposerPredictionContext | undef
   const running = context?.running ?? false
   const terminalKey = context?.terminalKey
   const blocked = context?.blocked ?? true
-  const factsKey = context ? JSON.stringify(context.facts) : ""
+  const factsKey = context ? composerFactsBody(context.facts) : null
   function dismiss() {
     life.current.armed = false
     life.current.controller?.abort()
@@ -54,15 +55,16 @@ export function useComposerPrediction(context: ComposerPredictionContext | undef
     }
     state.lastTerminal = terminalKey
     state.armed = false
+    if (factsKey === null) return
     const controller = new AbortController()
     state.controller = controller
     const started = performance.now()
     const timer = setTimeout(() => controller.abort(), PREDICTION_BUDGET_MS)
-    void requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche-desktop/composer-prediction"), {
-      method: "POST", cache: "no-store", headers: { "content-type": "application/json" },
+    void readComposerAction(requestCodevalancheRoute(codevalancheRoutePath(composerRoute.path), {
+      method: composerRoute.post, cache: composerRoute.cache, headers: { "content-type": composerRoute.content },
       body: factsKey, signal: controller.signal,
-    }).then(async response => response.ok ? response.json() : null).then(payload => {
-      if (!controller.signal.aborted && performance.now() - started < PREDICTION_BUDGET_MS && isPredictionAction(payload?.action)) {
+    })).then(payload => {
+      if (!controller.signal.aborted && performance.now() - started < PREDICTION_BUDGET_MS && payload.kind === "ok") {
         setSuggestion({ scope, action: payload.action })
       }
     }).catch(() => undefined).finally(() => clearTimeout(timer))

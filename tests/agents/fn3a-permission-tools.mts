@@ -1,6 +1,5 @@
 import '../_helpers/codevalancheTestSandboxIsolate.mts'
 import { readFileSync } from 'node:fs'
-import { listCodevalancheWorkspaceAgentTools } from '../../lib/codevalanche/workspace/workspaceAgentToolDefinitions.ts'
 import { listCodevalancheComputerUseMcpTools as computer } from '../../lib/desktop/codevalancheDesktopComputerUseTools.ts'
 import { listCodevalancheBrowserMcpTools as browser } from '../../lib/desktop/codevalancheDesktopBrowserTools.ts'
 import { listCodevalanchePeerMcpTools as peer } from '../../lib/desktop/codevalancheDesktopPeerTools.ts'
@@ -37,11 +36,9 @@ const android = [{
   } },
 }]
 
-function readOnlyAutomation(name: string, properties: Record<string, unknown>, required: string[] = []) {
-  const definition = listCodevalancheWorkspaceAgentTools().find(tool => tool.name === name)
-  if (!definition || definition.writeAccess || definition.riskLevel !== 'read_only') throw new Error(name)
+function readOnlyAutomation(name: string, description: string, properties: Record<string, unknown>, required: string[] = []) {
   return {
-    name, description:definition.description,
+    name, description,
     inputSchema:{ type:'object', properties, required, additionalProperties:false },
     annotations:{ readOnlyHint:true, destructiveHint:false, idempotentHint:true, openWorldHint:false },
   }
@@ -49,12 +46,12 @@ function readOnlyAutomation(name: string, properties: Record<string, unknown>, r
 const limit = (count:number) => ({ type:'integer', minimum:1, maximum:50, description:'Optional. Defaults to ' + count + '.' })
 const automationId = {type:'string', minLength:1, maxLength:200}
 const automation = [
-  readOnlyAutomation('codevalanche_list_automations', {limit:limit(50)}),
-  readOnlyAutomation('codevalanche_read_automation', {
+  readOnlyAutomation('codevalanche_list_automations', "List this workspace's automations with their trigger, model, enabled state, and revision. Read-only.", {limit:limit(50)}),
+  readOnlyAutomation('codevalanche_read_automation', "Read one automation's definition plus a bounded tail of its run history. Saved approval patterns are returned as a count, never as text.", {
     automationId:{...automationId, description:'Required automation ID.'},
     runLimit:{type:'integer', minimum:0, maximum:20, description:'Optional. Recent runs to include. Defaults to 5.'},
   }, ['automationId']),
-  readOnlyAutomation('codevalanche_list_automation_runs', {
+  readOnlyAutomation('codevalanche_list_automation_runs', "Read the workspace automation run ledger, newest first, optionally filtered to one automation. Read-only.", {
     automationId:{...automationId, description:'Optional automation ID filter.'}, limit:limit(20),
   }),
 ]

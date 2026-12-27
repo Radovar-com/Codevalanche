@@ -2,6 +2,11 @@
 //! connection, the frozen upload snapshot, file upload, deployment creation and its wait.
 use crate::vercel_api::{Api, Call};
 mod reconnect;
+mod settings_view;
+mod action_view;
+pub(crate) use action_view::valid_body;
+use action_view::VercelActionReply;
+use settings_view::VercelResources;
 pub use crate::vercel_api::{Timing, API_BASE};
 use crate::{err, files, NativeVerification, Result, Verification};
 use base64::Engine;
@@ -631,12 +636,12 @@ impl VercelPublisher {
         ctx: &Context,
         scope: Option<&str>,
         cancelled: &AtomicBool,
-    ) -> Result<Value> {
+    ) -> Result<VercelResources> {
         let (token, user) = self.authenticated(ctx, cancelled)?;
         let known = self.scopes(ctx, &token, &user, cancelled)?;
         let scopes = known.iter().map(|(name, _)| name.clone()).collect::<Vec<_>>();
         let Some(scope) = scope else {
-            return Ok(json!({"scopes":scopes,"projects":[]}));
+            return Ok(VercelResources { scopes, projects: Vec::new() });
         };
         if !scopes.iter().any(|s| s == scope) {
             return Err(err("vercel_scope_unavailable"));
@@ -652,7 +657,7 @@ impl VercelPublisher {
                     .map(str::to_owned)
             })
             .collect::<Vec<_>>();
-        Ok(json!({"scopes":scopes,"projects":projects}))
+        Ok(VercelResources { scopes, projects })
     }
     pub fn link(
         &self,
@@ -1146,12 +1151,15 @@ pub(crate) fn route(ctx: &Context, req: &Request, publisher: &VercelPublisher) -
                 .and_then(|s| s.trim().parse::<f64>().ok())
                 .is_some_and(|n| n > 8192.0))
     {
-        return Response::json(413, json!({"ok":false}));
+        return Response::json(413, json!(VercelActionReply { ok: false, error: None }));
     }
     let failure = |error: crate::PublishError| {
         Response::json(
             409,
-            json!({"ok":false,"error":if matches(r"^vercel_[a-z_]+$",&error.code){error.code}else{"vercel_request_failed".into()}}),
+            json!(VercelActionReply {
+                ok: false,
+                error: Some(if matches(r"^vercel_[a-z_]+$",&error.code){error.code}else{"vercel_request_failed".into()}),
+            }),
         )
     };
     let result = (|| -> Result<Value> {
@@ -1169,11 +1177,18 @@ pub(crate) fn route(ctx: &Context, req: &Request, publisher: &VercelPublisher) -
             let resources = if authenticated {
                 publisher.resources(ctx, req.query("scope"), &req.cancelled)?
             } else {
-                json!({"scopes":[],"projects":[]})
+                VercelResources::default()
             };
             let link = reconnect::review(workspace.as_ref())?;
             return Ok(
-                json!({"ok":true,"installed":installed,"encryptionAvailable":encryption,"authenticated":authenticated,"scopes":resources["scopes"],"projects":resources["projects"],"link":link}),
+                json!(settings_view::VercelSettingsReply {
+                    ok: true,
+                    installed,
+                    encryption_available: encryption,
+                    authenticated,
+                    resources,
+                    link,
+                }),
             );
         }
         let body = req.json().map_err(|_| err("vercel_request_failed"))?;
@@ -1208,31 +1223,14 @@ pub(crate) fn route(ctx: &Context, req: &Request, publisher: &VercelPublisher) -
                 &req.cancelled,
             )?,
         }
-        Ok(json!({"ok":true}))
+        Ok(json!(VercelActionReply { ok: true, error: None }))
     })();
     match result {
         Ok(v) => Response::json(200, v),
         Err(e) if e.code == "vercel_request_invalid" => {
-            Response::json(400, json!({"ok":false,"error":e.code}))
+            Response::json(400, json!(VercelActionReply { ok: false, error: Some(e.code) }))
         }
         Err(e) => failure(e),
-    }
-}
-pub(crate) fn valid_body(v: &Value) -> bool {
-    let Some(o) = v.as_object() else { return false };
-    match v["action"].as_str() {
-        Some("connect" | "reconnect") => reconnect::valid_connection(v, o.len()),
-        Some("disconnect") => o.len() == 1,
-        Some("link") => {
-            o.len() == 5
-                && v["workspaceId"]
-                    .as_str()
-                    .is_some_and(|s| (1..=256).contains(&s.chars().count()))
-                && v["scope"].as_str().is_some_and(valid_name)
-                && v["project"].as_str().is_some_and(valid_name)
-                && v["create"].is_boolean()
-        }
-        _ => false,
     }
 }
 /// Explicit clean-profile opt-in only: this scoped DPAPI format is not a

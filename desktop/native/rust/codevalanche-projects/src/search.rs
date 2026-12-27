@@ -13,6 +13,7 @@ pub(crate) use project_text::UNREADABLE;
 pub use project_text::{inventory, inventory_body, inventory_entries, tool_inventory, ProjectTextFile, AnswerGaps};
 pub(crate) use project_text::left_out_count;
 use project_text::{binary_extension, collect_inventory, nameable, unread_row, InventoryRead, FILE_LIMIT};
+use crate::compare::replies::{self as wire, Field, Success};
 use crate::read_scope::unless_unreadable_in;
 use crate::snapshots::{id, sha256};
 use crate::{ProjectsContext, ProjectsError, ProjectsResult};
@@ -247,6 +248,14 @@ pub fn search(
     m: &Value,
     q: &BTreeMap<String, String>,
 ) -> ProjectsResult<Value> {
+    report(ctx, m, q).map(Field::encode)
+}
+
+fn report(
+    ctx: &ProjectsContext,
+    m: &Value,
+    q: &BTreeMap<String, String>,
+) -> ProjectsResult<wire::Report> {
     let request = validation::options(q).map_err(invalid_get)?;
     let root = ctx.root(m)?;
     crate::read_scope::check()?;
@@ -263,7 +272,7 @@ pub fn search(
     let mut skipped = vec![];
     let mut count = 0;
     let mut scanned = 0;
-    let mut truncation: Option<&str> = None;
+    let mut truncation = None;
     for file in inventory {
         crate::read_scope::check()?;
         let p = &file.path;
@@ -279,7 +288,7 @@ pub fn search(
             || (p.ends_with('/') && paths.range(p.clone()..).next().is_some_and(|c| c.starts_with(p)));
         if let Some(reason) = file.skip {
             if request.unfiltered() || scoped {
-                skipped.push(json!({"path":p,"reason":reason}));
+                skipped.push(wire::Skipped { path: p.clone(), reason: reason.into() });
             }
             continue;
         }
@@ -289,7 +298,7 @@ pub fn search(
         scanned += 1;
         if count >= request.max_matches {
             if truncation.is_none() {
-                truncation = Some("match_cap")
+                truncation = Some(wire::Cap::Matches)
             }
             continue;
         }
@@ -312,9 +321,9 @@ pub fn search(
         let truncated = found.len() > remaining;
         if truncated && truncation.is_none() {
             truncation = Some(if remaining >= request.per_file {
-                "file_match_cap"
+                wire::Cap::File
             } else {
-                "match_cap"
+                wire::Cap::Matches
             })
         }
         let visible = &found[..found.len().min(remaining)];
@@ -334,16 +343,26 @@ pub fn search(
             let end_offset = offset + utf16(&content[start..end]);
             let column = offset - ls + 1;
             let (line_preview, preview_start, preview_end) = preview(&units, ls, offset, end_offset);
-            results.push(json!({"byteStart":start,"byteEnd":end,"startOffset":offset,"endOffset":end_offset,"lineNumber":line,"columnNumber":column,"matchText":&content[start..end],"matchId":format!("{p}:{offset}"),"linePreview":line_preview,"previewMatchStart":preview_start,"previewMatchEnd":preview_end}));
+            results.push(wire::Hit {
+                byte_start: start, byte_end: end, start: offset, end: end_offset,
+                line, column, text: content[start..end].into(), id: format!("{p}:{offset}"),
+                preview: line_preview, preview_start, preview_end,
+            });
         }
         count += results.len();
-        files.push(json!({"path":p,"contentSha256":sha256(content.as_bytes()),"sizeBytes":file.size,"matchCount":results.len(),"matches":results,"truncated":truncated}));
+        files.push(wire::FileHits {
+            path: file.path, hash: sha256(content.as_bytes()), size: file.size,
+            count: results.len(), matches: results, truncated,
+        });
     }
     // What only the first pass could not look at was not searched either.
     skipped.extend(gaps.iter().filter_map(|gap| unread_row(&root, gap)));
-    Ok(
-        json!({"workspaceId":id(m),"query":request.query,"caseSensitive":request.case,"wholeWord":request.whole,"includePatterns":request.includes,"excludePatterns":request.excludes,"files":files,"fileCount":files.len(),"matchCount":count,"scannedFileCount":scanned,"truncated":truncation.is_some(),"truncationReason":truncation,"skippedFiles":skipped,"generatedAt":ctx.timestamp()?}),
-    )
+    Ok(wire::Report {
+        workspace: id(m).into(), query: request.query.into(), case: request.case,
+        whole: request.whole, includes: request.includes, excludes: request.excludes,
+        file_count: files.len(), files, count, scanned, truncated: truncation.is_some(),
+        reason: truncation, skipped, generated: ctx.timestamp()?,
+    })
 }
 struct Built {
     plan: Value,
@@ -597,6 +616,10 @@ pub fn plan(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<Va
     Ok(build_plan(ctx, m, body)?.plan)
 }
 pub fn apply(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<Value> {
+    apply_receipt(ctx, m, body).map(Field::encode)
+}
+
+fn apply_receipt(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<wire::Applied> {
     let built = build_plan(ctx, m, body)?;
     let plan = &built.plan;
     let root = ctx.root(m)?;
@@ -616,14 +639,15 @@ pub fn apply(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
     if body["expectedPlanSha256"] != plan["planSha256"] {
         return Err(refused("plan_changed","The workspace changed since this preview was built; review the new preview before applying.".into()));
     }
-    let failures = plan["refusals"].as_array().unwrap().len();
+    let incomplete = || std::io::Error::from(std::io::ErrorKind::InvalidData);
+    let failures = plan["refusals"].as_array().ok_or_else(incomplete)?.len();
     if failures > 0 {
         return Err(refused(
             "selection_refused",
             format!("{failures} selected file(s) cannot be replaced; nothing was written."),
         ));
     }
-    let files = plan["files"].as_array().unwrap();
+    let files = plan["files"].as_array().ok_or_else(incomplete)?;
     let changed = files
         .iter()
         .filter(|f| f["preimageSha256"] != f["postimageSha256"])
@@ -637,11 +661,11 @@ pub fn apply(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
         ));
     }
     let millis = chrono::DateTime::parse_from_rfc3339(&ctx.timestamp()?)
-        .unwrap()
+        .map_err(|_| incomplete())?
         .timestamp_millis();
     let run_id = format!(
         "cwsr_{}_{}",
-        &plan["planSha256"].as_str().unwrap()[..24],
+        plan["planSha256"].as_str().and_then(|hash| hash.get(..24)).ok_or_else(incomplete)?,
         radix36(millis as u64)
     );
     let summary = format!(
@@ -659,13 +683,12 @@ pub fn apply(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
     let edits = files
         .iter()
         .map(|f| {
-            (
-                f["path"].as_str().unwrap().to_string(),
-                Some(built.next[f["path"].as_str().unwrap()].clone()),
-                f["preimageSha256"].as_str().map(str::to_string),
-            )
+            let path = f["path"].as_str().ok_or_else(incomplete)?;
+            let next = built.next.get(path).ok_or_else(incomplete)?;
+            let before = f["preimageSha256"].as_str().map(str::to_string);
+            Ok((path.to_string(), Some(next.clone()), before))
         })
-        .collect();
+        .collect::<ProjectsResult<_>>()?;
     // The way back is kept before the first file changes, and it is given to the
     // person also when something fails after the files changed.
     let point = |summary: &str, before: bool| {
@@ -677,7 +700,11 @@ pub fn apply(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
         crate::snapshots::record(ctx, m, "file_operation", "user", summary, states.collect(), Some(&run_id))
     };
     let undo = point(&format!("Captured file state before search and replace run {run_id}."), true)?;
-    let mut result = json!({"ok":true,"runId":run_id,"undoSnapshotId":undo["id"],"plan":plan,"changedPaths":changed});
+    let mut result = wire::Applied {
+        ok: Success, run: run_id.clone(), snapshot: serde_json::from_value(undo["id"].clone())?,
+        plan: wire::object(plan.clone())?, changed: changed.iter().copied().map(String::from).collect(),
+        verified: None, created: None,
+    };
     let current = |p: &str| -> ProjectsResult<String> {
         Ok(sha256(std::fs::read(crate::fs::checked_path(&root, p, false)?)?))
     };
@@ -698,14 +725,14 @@ pub fn apply(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
             if mutation["mutationReceipt"]["verified"] != true || f["postimageSha256"] != actual {
                 return Err(refused("verification_failed",UNVERIFIED.into()));
             }
-            verified.push(json!({"path":p,"contentSha256":actual}));
+            verified.push(wire::Verified { path: p.into(), hash: actual });
         }
-        Ok((verified, mutation["createdAt"].clone()))
+        Ok((verified, serde_json::from_value::<String>(mutation["createdAt"].clone())?))
     })();
     match written {
         Ok((verified, created)) => {
-            result["verifiedFiles"] = json!(verified);
-            result["createdAt"] = created;
+            result.verified = Some(verified);
+            result.created = Some(created);
             Ok(result)
         }
         Err(mut error) => {
@@ -724,7 +751,7 @@ pub fn apply(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
             };
             if replaced && has_after().is_ok() {
                 let mut details = error.details.take().unwrap_or_else(|| json!({}));
-                details["result"] = result;
+                details["result"] = result.encode();
                 error.details = Some(details);
             }
             Err(error)
@@ -765,11 +792,19 @@ pub fn handle(
         validation::post(body)?;
     }
     match method {
-        "GET" => Ok(json!({"ok":true,"workspaceId":id(m),"report":search(ctx,m,q)?})),
+        "GET" => Ok(wire::Find::write(wire::Search {
+            ok: Success, workspace: id(m).into(), report: report(ctx, m, q)?,
+        })),
         "POST" => match body["action"].as_str() {
-            Some("plan") => Ok(json!({"ok":true,"workspaceId":id(m),"plan":plan(ctx,m,body)?})),
-            Some("apply") => Ok(json!({"ok":true,"workspaceId":id(m),"result":apply(ctx,m,body)?})),
-            Some("undo") => Ok(json!({"ok":true,"workspaceId":id(m),"result":undo(ctx,m,body)?})),
+            Some("plan") => Ok(wire::Replace::write(wire::Replacement::Plan(wire::Planned {
+                ok: Success, workspace: id(m).into(), plan: wire::object(plan(ctx, m, body)?)?,
+            }))),
+            Some("apply") => Ok(wire::Replace::write(wire::Replacement::Apply(wire::Written {
+                ok: Success, workspace: id(m).into(), result: apply_receipt(ctx, m, body)?,
+            }))),
+            Some("undo") => Ok(wire::Replace::write(wire::Replacement::Undo(wire::Restored {
+                ok: Success, workspace: id(m).into(), result: wire::object(undo(ctx, m, body)?)?,
+            }))),
             _ => Err(ProjectsError::new(
                 400,
                 "search_request_invalid",
@@ -782,4 +817,61 @@ pub fn handle(
             "Method not allowed",
         )),
     }
+}
+
+// Compare the actual literal search with Studio's check of a proposed hit.
+// Unique delimiters give the document exactly one candidate, even on a miss.
+#[cfg(test)]
+#[test]
+fn export_studio_literal_matches() {
+    let fixed = [
+        ("", "CAFÉ", "café", false, true),
+        ("", "CAFÉ", "café", true, false),
+        ("😀K", "Ⱥ", "ⱥ", false, true),
+        ("Ⱥ😃", "K", "k", false, true),
+        ("Å", "ΟΣ", "οσ", false, true),
+        ("Å", "ΟΣ", "ος", false, false),
+        ("k", "İ", "i", false, false),
+        ("i", "é", "e\u{301}", false, false),
+        ("e\u{301}", "𐐀", "𐐨", false, false),
+        ("🚀", "𐐀", "𐐀", true, true),
+        ("Ω", "ß", "ẞ", false, true),
+        ("K", "a", "ab", false, false),
+    ];
+    let mut rows = Vec::new();
+    let mut probe = |prefix: &str, text: &str, query: &str, case: bool, known: Option<bool>| {
+        let hit = format!("«{text}»");
+        let query = format!("«{query}»");
+        let document = format!("{prefix}{hit}");
+        let spans = matches(&document, &query, case, false, 1).expect("literal search");
+        if let Some(expected) = known {
+            assert_eq!(spans.len(), if expected { 1 } else { 0 }, "{text:?} / {query:?}");
+        }
+        let result: Vec<_> = spans.into_iter().map(|(start, end)| {
+            (start, end, utf16(&document[..start]), utf16(&document[..end]), &document[start..end])
+        }).collect();
+        rows.push(json!([prefix, hit, query, case, result]));
+    };
+    for &(prefix, text, query, case, expected) in &fixed {
+        probe(prefix, text, query, case, Some(expected));
+    }
+    let seed = 0x41c7_b93d_u32;
+    let mut state = seed;
+    let alphabet = ["K", "Ⱥ", "ẞ", "CAFÉ", "Ω", "Å", "İ", "Σ", "e\u{301}", "𐐀", "👩‍💻", "Ș"];
+    let mut pick = || {
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        alphabet[(state >> 16) as usize % alphabet.len()]
+    };
+    for index in 0..160 {
+        let prefix = format!("{index}:{}{}", pick(), pick());
+        let text = format!("{}{}{}", pick(), pick(), pick());
+        let query = match index % 4 {
+            0 => text.clone(),
+            1 => text.to_lowercase(),
+            2 => format!("{text}x"),
+            _ => text.to_uppercase(),
+        };
+        probe(&prefix, &text, &query, index % 5 == 0, None);
+    }
+    println!("\nCV_STUDIO_LITERAL_MATCHES {}", json!([seed, fixed.len(), rows]));
 }

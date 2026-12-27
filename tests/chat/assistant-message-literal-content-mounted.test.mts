@@ -244,3 +244,49 @@ test("O103 previously orphaned sources become references without duplication", a
   assert.equal((await reply.innerText()).includes("https://example.test/one"), false)
   assert.ok((await reply.innerText()).includes("https://example.test/two"))
 })
+
+test("copies the exact command inside compact details", async t => {
+  const command = String.raw`sed 's/\(a\)\(b\)/\2\1/' sample.txt`
+  const { page, reply } = await answer(t, "<details><summary>Steps</summary>\n    " + command + "\n</details>")
+  await reply.locator("summary").click()
+  const block = reply.locator(".cv-agent-code-block")
+  assert.equal(await block.locator("code").textContent(), command + "\n")
+  await block.locator(".cv-agent-code-copy").click({ force: true })
+  await page.waitForFunction(() => typeof (window as any).plain === "string")
+  assert.equal(await page.evaluate(() => (window as any).plain), command + "\n")
+})
+
+test("copies each multiline block in adjacent compact details without changing prices or the next paragraph", async t => {
+  const price = "Use $HOME and pay 20$/month."
+  const examples = [
+    { fence: "```", title: "Script", lines: ['const markup = "<summary>20$/month</summary>"', "", "console.log(markup)  "] },
+    { fence: "~~~~", title: "Template", lines: ["<details><summary>100$/month</summary>", "", "</details>"] },
+    { fence: "", title: "Command", lines: [String.raw`sed 's/\(a\)\(b\)/\2\1/' report.txt`, "", "echo '$HOME 20$/month'  "] },
+  ]
+  const sections = examples.map(({ fence, title, lines }) => [
+    "<details><summary>" + title + "</summary>",
+    ...(fence ? [fence + "txt", ...lines, fence] : lines.map(line => line && "    " + line)),
+    "</details>",
+  ].join("\n"))
+  const body = [price, "", ...sections, "", "After $x^2$."].join("\n")
+  const { page, reply } = await answer(t, body)
+  await reply.locator(".katex").first().waitFor({ state: "attached" })
+  assert.equal(await reply.locator(".katex").count(), 1)
+  assert.equal(await reply.locator("p").first().textContent(), price)
+  assert.deepEqual(await reply.locator("summary").allTextContents(), examples.map(example => example.title))
+  const details = reply.locator("details")
+  assert.equal(await details.count(), examples.length)
+  for (const [index, example] of examples.entries()) {
+    const section = details.nth(index)
+    await section.locator("summary").click()
+    const block = section.locator(".cv-agent-code-block")
+    const expected = example.lines.join("\n") + "\n"
+    assert.equal(await block.locator("code").textContent(), expected)
+    await page.evaluate(() => { (window as any).plain = null })
+    await block.locator(".cv-agent-code-copy").click({ force: true })
+    await page.waitForFunction(() => typeof (window as any).plain === "string")
+    assert.equal(await page.evaluate(() => (window as any).plain), expected, example.title)
+  }
+  assert.equal(await reply.locator("details .katex").count(), 0)
+  assert.match(await reply.locator("p").last().textContent() ?? "", /^After /u)
+})

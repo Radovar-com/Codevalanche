@@ -9,6 +9,9 @@
  * back. No path ever crosses in either direction.
  */
 
+import { readExactSerializableRecordOrNull } from "../../core/readExactSerializableRecord.ts"
+import { readExactSerializableArray } from "../../core/readExactSerializableArray.ts"
+
 export type CodevalancheDesktopHostAttachmentSelectionKind = "files" | "folder"
 
 export type CodevalancheDesktopHostAttachmentSelectionRequest = {
@@ -21,7 +24,7 @@ type CodevalancheDesktopHostAttachmentSelectionFile = {
   readonly contentBase64: string
 }
 
-export type CodevalancheDesktopHostAttachmentSelectionSkipReason = "too_large" | "too_many" | "unreadable"
+type CodevalancheDesktopHostAttachmentSelectionSkipReason = "too_large" | "too_many" | "unreadable"
 
 type CodevalancheDesktopHostAttachmentSelectionSkipped = {
   readonly name: string
@@ -61,17 +64,7 @@ const ERRORS: ReadonlySet<string> = new Set([
 
 const SKIP_REASONS: ReadonlySet<string> = new Set(["too_large", "too_many", "unreadable"])
 
-const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
-
-function readRecord(value: unknown, required: readonly string[], optional: readonly string[] = []): Record<string, unknown> | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null
-  const prototype = Object.getPrototypeOf(value)
-  if (prototype !== Object.prototype && prototype !== null) return null
-  const keys = Object.keys(value)
-  if (keys.some((key) => !required.includes(key) && !optional.includes(key))) return null
-  if (required.some((key) => !keys.includes(key))) return null
-  return value as Record<string, unknown>
-}
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/u
 
 function isSize(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
@@ -85,34 +78,41 @@ function decodedLength(base64: string): number {
 export function isCodevalancheDesktopHostAttachmentSelectionRequest(
   value: unknown,
 ): value is CodevalancheDesktopHostAttachmentSelectionRequest {
-  const request = readRecord(value, ["kind"])
+  const request = readExactSerializableRecordOrNull(value, ["kind"])
   return request !== null && (request.kind === "files" || request.kind === "folder")
 }
 
 export function isCodevalancheDesktopHostAttachmentSelectionResult(
   value: unknown,
+  limits?: { readonly files: number; readonly bytes: number },
 ): value is CodevalancheDesktopHostAttachmentSelectionResult {
-  const failure = readRecord(value, ["ok", "error"])
+  const failure = readExactSerializableRecordOrNull(value, ["ok", "error"])
   if (failure) return failure.ok === false && typeof failure.error === "string" && ERRORS.has(failure.error)
-  const result = readRecord(value, ["ok", "canceled", "files", "skipped", "truncated"])
+  const result = readExactSerializableRecordOrNull(value, ["ok", "canceled", "files", "skipped", "truncated"])
   if (!result || result.ok !== true || typeof result.canceled !== "boolean" || typeof result.truncated !== "boolean") return false
-  if (!Array.isArray(result.files) || !Array.isArray(result.skipped)) return false
-  const filesValid = result.files.every((entry) => {
-    const file = readRecord(entry, ["name", "sizeBytes", "contentBase64"])
+  const files = readExactSerializableArray(result.files, limits?.files ?? Infinity)
+  // An individual multi-select can report more skipped files than were accepted.
+  const skippedRows = readExactSerializableArray(result.skipped, Infinity)
+  if (!files || !skippedRows) return false
+  const filesValid = files.every((entry) => {
+    const file = readExactSerializableRecordOrNull(entry, ["name", "sizeBytes", "contentBase64"])
     return file !== null
       && typeof file.name === "string" && file.name.length > 0
-      && isSize(file.sizeBytes)
-      && typeof file.contentBase64 === "string" && BASE64.test(file.contentBase64)
-      && decodedLength(file.contentBase64) === file.sizeBytes
+      && isSize(file.sizeBytes) && (!limits || file.sizeBytes <= limits.bytes)
+      && typeof file.contentBase64 === "string" && file.contentBase64.length % 4 === 0
+      && decodedLength(file.contentBase64) === file.sizeBytes && BASE64.test(file.contentBase64)
   })
-  const skippedValid = result.skipped.every((entry) => {
-    const skipped = readRecord(entry, ["name", "reason"], ["sizeBytes"])
+  const skippedValid = skippedRows.every((entry) => {
+    const skipped = readExactSerializableRecordOrNull(entry, ["name", "reason"])
+      ?? readExactSerializableRecordOrNull(entry, ["name", "reason", "sizeBytes"])
     return skipped !== null
       && typeof skipped.name === "string" && skipped.name.length > 0
       && typeof skipped.reason === "string" && SKIP_REASONS.has(skipped.reason)
-      && (!Object.hasOwn(skipped, "sizeBytes") || isSize(skipped.sizeBytes))
+      && (!("sizeBytes" in skipped) || (isSize(skipped.sizeBytes)
+        && (!limits || skipped.reason !== "too_large" || skipped.sizeBytes > limits.bytes)))
+      && (!limits || skipped.reason !== "too_many" || files.length === limits.files)
   })
   if (!filesValid || !skippedValid) return false
   // A cancellation carries nothing: no files, no reasons, nothing cut short.
-  return !result.canceled || (result.files.length === 0 && result.skipped.length === 0 && result.truncated === false)
+  return !result.canceled || (files.length === 0 && skippedRows.length === 0 && result.truncated === false)
 }

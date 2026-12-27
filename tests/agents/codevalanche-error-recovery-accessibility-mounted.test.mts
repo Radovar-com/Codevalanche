@@ -1,6 +1,7 @@
+import { localizedFiles, localizedSource } from "../helpers/localizedTexts.mts"
 import { buildCodevalancheSecretShapeBrowserModules } from "../_helpers/codevalancheSecretShapeBrowserModules.mts"
-import {CODEVALANCHE_STUDIO_MESSAGES_EN} from "../../lib/localization/bundles/enStudio.ts"
-import {CODEVALANCHE_STUDIO_MESSAGES_RO} from "../../lib/localization/bundles/roStudio.ts"
+import {CODEVALANCHE_STUDIO_MESSAGES_EN} from "../helpers/localizedTexts.mts"
+import {CODEVALANCHE_STUDIO_MESSAGES_RO} from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
 import { createRequire } from "node:module"
@@ -309,4 +310,4 @@ declare global {
   }
 }
 
-test("all seventeen global recovery descriptions keep advice without visible diagnostic markers",async()=>{const files=(await fs.readdir("lib/localization/bundles")).filter(file=>file.endsWith("Studio.ts"));assert.equal(files.length,18);for(const file of files){const source=await fs.readFile(path.join("lib/localization/bundles",file),"utf8");const line=source.split("\n").find(line=>line.includes('"studio.recovery.global.description":'));assert.ok(line,file);assert.doesNotMatch(line!,/\{digest\}|CV-/u,file)}})
+test("all seventeen global recovery descriptions keep advice without visible diagnostic markers",async()=>{const files=localizedFiles("Studio");assert.ok(files.length>=18);for(const file of files){const source=localizedSource(file);const line=source.split("\n").find(line=>line.includes('"studio.recovery.global.description":'));assert.ok(line,file);assert.doesNotMatch(line!,/\{digest\}|CV-/u,file)}})

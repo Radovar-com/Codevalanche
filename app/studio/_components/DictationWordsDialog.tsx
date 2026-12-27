@@ -46,7 +46,7 @@ export function DictationWordsDialog({ scope, close }: { scope: DictionaryScope;
 
 function Terms({ storageKey }: { storageKey: string }) {
   const { translator } = useCodevalancheStudioLocalization()
-  const [protectLabel, ignore, enable, hint] = dictationWordsCopy[translator.locale]
+  const { protect: protectLabel, ignore, enable, hint } = dictationWordsCopy(translator.locale)
   const [entries, setEntries] = useState(() => dictionary(storageKey))
   const [failed, setFailed] = useState(false)
   const [editing, setEditing] = useState<Correction | null>(null)

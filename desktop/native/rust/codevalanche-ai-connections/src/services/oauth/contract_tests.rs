@@ -2,6 +2,8 @@ use super::*;
 use crate::{HttpRequest, HttpResponse, HttpTransport, SecretCustody, TransportError};
 use std::collections::VecDeque;
 
+mod sign_in;
+
 type Reply = Result<(u16, Vec<u8>), TransportError>;
 
 struct Script(Mutex<VecDeque<Reply>>);

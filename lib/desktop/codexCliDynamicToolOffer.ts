@@ -1,5 +1,3 @@
-import { SUPABASE_TOOLS, readCodevalancheSupabaseToolRunner } from "./supabase/codevalancheSupabaseToolCatalog.ts"
-import { supabaseToolsAvailable } from "./supabase/codevalancheSupabaseService.ts"
 /**
  * The dynamic tools Codevalanche itself offers a Codex thread, in one place.
  *
@@ -28,7 +26,6 @@ export type CodexCliDynamicToolOfferInput = Readonly<{
 
 export function listCodexCliOfferedDynamicTools(input: CodexCliDynamicToolOfferInput, env: NodeJS.ProcessEnv = process.env) {
   return discloseCodevalancheDynamicToolsProgressively([
-    ...(supabaseToolsAvailable(env) && readCodevalancheSupabaseToolRunner() ? SUPABASE_TOOLS.map(tool => ({type: "function" as const, ...tool, deferLoading: false})) : []),
     ...(input.computerUse ? listCodevalancheComputerUseDynamicTools() : []),
     ...(input.browserHost ? listCodevalancheBrowserDynamicTools(input.browserHost.screenshotSupported) : []),
     ...(input.peerHost ? listCodevalanchePeerDynamicTools(input.peerHost) : []),

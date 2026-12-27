@@ -4,6 +4,7 @@
  * preview_start" and the Projects attention list showed `remote.execute`, an
  * English sentence or "Projects", so the person did not learn what they approved.
  */
+import { localizedFiles, localizedTexts } from "./helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readdirSync } from "node:fs"
 import path from "node:path"
@@ -90,20 +91,20 @@ test("the new copy exists, translated, in every Studio bundle", async () => {
   const keys = ["studio.runCard.approval.scopePreviewStart", "studio.runCard.approval.previewStartDetail",
     "studio.projects.attention.requestTerminal", "studio.projects.attention.requestFileChanges", "studio.projects.attention.requestTool",
     "studio.projects.attention.requestPreviewStart", "studio.projects.attention.requestApproval", "studio.runCard.approval.asksAgain"]
-  const dir = path.join(process.cwd(), "lib/localization/bundles")
-  const files = readdirSync(dir).filter((name) => name.endsWith("Studio.ts"))
+  const files = localizedFiles("Studio")
   assert.ok(files.length >= 17)
   let english: Record<string, string> | null = null
   const bundles: Array<[string, Record<string, string>]> = []
   for (const file of files) {
-    const module = await import(pathToFileURL(path.join(dir, file)).href) as Record<string, unknown>
-    const messages = Object.values(module).find((value) => value && typeof value === "object" && "studio.runCard.approval.riskHigh" in (value as object)) as Record<string, string>
+    const messages = localizedTexts(file) as unknown as Record<string, string>
     assert.ok(messages, file)
-    if (file === "enStudio.ts") english = messages
+    if (file === "enStudio") english = messages
     bundles.push([file, messages])
   }
   for (const [file, messages] of bundles) for (const key of keys) {
     assert.ok(typeof messages[key] === "string" && messages[key].trim(), `${file}: ${key}`)
-    if (file !== "enStudio.ts") assert.notEqual(messages[key], english![key], `${file}: ${key} is still English`)
+    // Filipino keeps this technical name in English.
+    if (file === "filStudio" && key === "studio.runCard.approval.scopePreviewStart") continue
+    if (file !== "enStudio") assert.notEqual(messages[key], english![key], `${file}: ${key} is still English`)
   }
 })

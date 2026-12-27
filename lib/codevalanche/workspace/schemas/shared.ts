@@ -13,20 +13,13 @@ import { z } from "zod"
 export { CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT } from "./chatAttachmentLimitContract.ts"
 const CODEVALANCHE_WORKSPACE_TEMPLATE_IDS = ["general_code_project"] as const
 
-
-
 export const CodevalancheWorkspaceTemplateIdSchema = z.enum(CODEVALANCHE_WORKSPACE_TEMPLATE_IDS)
-
 
 export type CodevalancheWorkspaceTemplateId = z.infer<typeof CodevalancheWorkspaceTemplateIdSchema>
 
-
 export const CodevalancheWorkspaceFidelityModeSchema = z.enum(["exact", "close", "inspired"]).prefault("close")
 
-
 export type CodevalancheWorkspaceFidelityMode = z.infer<typeof CodevalancheWorkspaceFidelityModeSchema>
-
-
 
 export const CodevalancheWorkspaceAssistantFileChangeSchema = z.object({
   path: z.string().min(1),
@@ -36,11 +29,7 @@ export const CodevalancheWorkspaceAssistantFileChangeSchema = z.object({
   lineDelta: z.number().int(),
 })
 
-
-
 export type CodevalancheWorkspaceAssistantFileChange = z.infer<typeof CodevalancheWorkspaceAssistantFileChangeSchema>
-
-
 
 export const CodevalancheWorkspaceSessionActorMetadataSchema = z.object({
   actorUserId: z.string().min(1).optional(),
@@ -50,13 +39,9 @@ export const CodevalancheWorkspaceSessionActorMetadataSchema = z.object({
   entitlementSource: z.string().min(1).optional(),
 })
 
-
-
 export type CodevalancheWorkspaceSessionActorMetadata = z.infer<
   typeof CodevalancheWorkspaceSessionActorMetadataSchema
 >
-
-
 
 export const CodevalancheWorkspaceAgentToolNameSchema = z.enum([
   "list_files",
@@ -100,6 +85,3 @@ export const CodevalancheWorkspaceAgentToolNameSchema = z.enum([
   "codevalanche_set_automation_enabled",
 ])
 
-
-
-export type CodevalancheWorkspaceAgentToolName = z.infer<typeof CodevalancheWorkspaceAgentToolNameSchema>

@@ -54,6 +54,12 @@ impl workspace::ports::TurnMutationOwner for Owners{
         let Some(journal) = &self.reopened else { return Ok(None) };
         Ok(workspace::turns::unavailable_conversation(journal, ctx, m, run_id, lost)?.map(|(reason, _)| reason))
     }
+    fn last_sign_ms(&self, turn: &str) -> ProjectsResult<Option<i64>> {
+        match &self.reopened {
+            Some(journal) => Ok(workspace::turns::last_sign_ms(journal, turn).unwrap()),
+            None => Ok(Some(chrono::Utc::now().timestamp_millis())),
+        }
+    }
     fn quiet(&self) -> bool { self.preparing.ask(); !self.agent_works.load(Ordering::SeqCst) }
     fn spoke_only(&self, m: &Value, run_id: &str) -> bool {
         self.reopened.as_ref().is_some_and(|journal| workspace::turns::spoke_only(journal, m, run_id))
@@ -306,7 +312,7 @@ impl codevalanche_projects::WorkspaceAuthorization for DenyWrites {fn authorize(
 fn workspace_route_rechecks_live_authority_and_missing_roots_before_effects(){
  let(_t,mut c,m)=fixture();let owner=Arc::new(Owners::default());let runtime=runtime(owner.clone());c.authorization=Some(Arc::new(DenyWrites));
  let intent=json!({"kind":"pause","conversationId":"default","expectedGeneration":"pqg_0","expectedSequence":0,"idempotencyKey":"pause"});let denied=runtime.dispatch(&c,request(&m,"POST","prompt-queue",intent));assert_eq!(denied.status,403);assert_eq!(owner.wakes.load(Ordering::SeqCst),0);
- let dir=c.root(&m).unwrap();std::fs::remove_dir_all(&dir).unwrap();let missing=runtime.dispatch(&c,request(&m,"GET","agent-tools/manifest",Value::Null));assert_ne!(missing.status,200);
+ let dir=c.root(&m).unwrap();std::fs::remove_dir_all(&dir).unwrap();let missing=runtime.dispatch(&c,request(&m,"GET","agent-tools",Value::Null));assert_ne!(missing.status,200);
 }
 
 #[test]
@@ -344,7 +350,7 @@ fn node_post_receipts_replay_across_native_with_reordered_json(){
 fn turn_get_reports_dead_owner_and_only_restore_post_restores_files(){
  let(_t,c,m)=fixture();let root=c.root(&m).unwrap();std::fs::write(root.join("file.txt"),"before").unwrap();let store=codevalanche_fs_journal::turn::TurnStore::open(&root,&c.profile_dir).unwrap();store.begin_with_owner("dead-turn",1,u32::MAX-1).unwrap();std::fs::write(root.join("file.txt"),"after").unwrap();
  let runtime=runtime(Arc::new(Owners::default()));let mut req=request(&m,"GET","agent-turns",Value::Null);req.query.insert("runId".into(),"dead-turn".into());let response=runtime.dispatch(&c,req);assert_eq!(response.status,200);assert_eq!(response.body["turn"]["status"],"active");assert_eq!(response.body["needsRestore"],true);assert_eq!(std::fs::read_to_string(root.join("file.txt")).unwrap(),"after");
- let restored=runtime.dispatch(&c,request(&m,"POST","agent-turns",json!({"runId":"dead-turn","action":"restore"})));assert_eq!(restored.status,200,"{:?}",restored.body);assert_eq!(restored.body["turn"]["status"],"interrupted");assert_eq!(std::fs::read_to_string(root.join("file.txt")).unwrap(),"before");
+ let restored=runtime.dispatch(&c,request(&m,"POST","agent-turns",json!({"runId":"dead-turn","action":"restore"})));assert_eq!(restored.status,200,"{:?}",restored.body);assert_eq!(restored.body["turn"]["status"],"undone");assert_eq!(std::fs::read_to_string(root.join("file.txt")).unwrap(),"before");
 }
 
 #[test]
@@ -397,7 +403,7 @@ fn turn_restore_replays_interrupted_undo_keeps_a_live_turn_and_restores_a_dead_o
  // A turn whose owner process is gone: the read reports it and changes
  // nothing; the person's restore puts the before-files back.
  store.finish("live",5).unwrap();store.begin_with_owner("orphan",6,u32::MAX-1).unwrap();std::fs::write(root.join("file"),"orphan edit").unwrap();let mut req=request(&m,"GET","agent-turns",Value::Null);req.query.insert("runId".into(),"orphan".into());let orphan=runtime.dispatch(&c,req).body;assert_eq!(orphan["turn"]["status"],"active");assert_eq!(orphan["needsRestore"],true);assert_eq!(std::fs::read_to_string(root.join("file")).unwrap(),"orphan edit");
- let response=runtime.dispatch(&c,request(&m,"POST","agent-turns",json!({"runId":"orphan","action":"restore"})));assert_eq!(response.status,200);assert_eq!(response.body["turn"]["status"],"interrupted");assert_eq!(std::fs::read_to_string(root.join("file")).unwrap(),"live edit");
+ let response=runtime.dispatch(&c,request(&m,"POST","agent-turns",json!({"runId":"orphan","action":"restore"})));assert_eq!(response.status,200);assert_eq!(response.body["turn"]["status"],"undone");assert_eq!(std::fs::read_to_string(root.join("file")).unwrap(),"live edit");
     // A crash frees the owner's number: a running program that took it is not the owner.
     store.begin("stranger",7).unwrap();std::fs::write(root.join("file"),"stranger edit").unwrap();
     let manifest=std::fs::read_dir(c.profile_dir.join("agent-turns")).unwrap().map(|state|state.unwrap().path().join("turns/stranger.json")).find(|path|path.exists()).unwrap();
@@ -763,6 +769,8 @@ fn n10_r10_01_a_truncated_history_keeps_its_complete_entries(){
  assert_ne!(workspace::undo::plan(&c,&m,Some("C")).unwrap()["mode"],"operation","the cut entry is gone");
 }
 
+#[path = "support/turn_after_crash.rs"]
+mod turn_after_crash;
 #[path = "support/turn_summary_probe.rs"]
 mod turn_summary_probe;
 #[path = "support/turn_proof.rs"]

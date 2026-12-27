@@ -2,28 +2,38 @@
   <a href="https://codevalanche.com"><img src="docs/media/readme/banner.webp" alt="Codevalanche: your AI coding agents, in one calm place" width="100%"></a>
 </p>
 
+<h1 align="center">Codevalanche</h1>
+
 <p align="center">
-  <a href="https://github.com/Radovar-com/codevalanche-desktop-releases/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Radovar-com/codevalanche-desktop-releases?label=release&color=6cc0cb&labelColor=1a1a16&style=flat-square"></a>
-  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-6cc0cb?labelColor=1a1a16&style=flat-square"></a>
-  <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20Linux-e08a5c?labelColor=1a1a16&style=flat-square">
-  <img alt="66 languages" src="https://img.shields.io/badge/languages-66-7cc79a?labelColor=1a1a16&style=flat-square">
-  <a href="https://github.com/Radovar-com/Codevalanche/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Radovar-com/Codevalanche?color=f2f1ea&labelColor=1a1a16&style=flat-square"></a>
+  <b>The open source desktop app for AI coding agents, in the cloud or on your own computer.</b><br>
+  Run Claude Code, Codex, Gemini CLI and local models side by side, see what they change, and undo it.
 </p>
 
 <p align="center">
-  <a href="https://codevalanche.com"><b>Website</b></a> ·
-  <a href="https://github.com/Radovar-com/codevalanche-desktop-releases/releases/latest"><b>Download</b></a> ·
-  <a href="docs/BUILDING.md"><b>Build from source</b></a> ·
+  <a href="https://github.com/Radovar-com/Codevalanche/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Radovar-com/Codevalanche?label=release&color=6cc0cb&labelColor=1a1a16&style=flat-square"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-6cc0cb?labelColor=1a1a16&style=flat-square"></a>
+  <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20Linux-e08a5c?labelColor=1a1a16&style=flat-square">
+  <img alt="66 languages" src="https://img.shields.io/badge/languages-66-7cc79a?labelColor=1a1a16&style=flat-square">
+</p>
+
+<p align="center">
+  <a href="#download"><b>Download</b></a> ·
+  <a href="#run-agents-on-local-models"><b>Local models</b></a> ·
+  <a href="https://codevalanche.com/docs/"><b>Docs</b></a> ·
+  <a href="#build-from-source"><b>Build from source</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contribute</b></a> ·
   <a href="https://github.com/Radovar-com/Codevalanche/discussions"><b>Discussions</b></a> ·
-  <a href="https://x.com/Codevalanche"><b>Follow on X</b></a>
+  <a href="https://codevalanche.com"><b>Website</b></a> ·
+  <a href="https://x.com/Codevalanche"><b>X</b></a>
 </p>
 
 ---
 
-**Codevalanche** is a fast, faithful desktop front-end for the AI coding tools you already use: **Claude Code, Codex, Gemini CLI and local models** (llama.cpp). It does not replace your agents. It gives them one calm place to work, shows you what they do, and lets you review what changed.
+**Codevalanche** is a free desktop app for Windows and Linux that puts your AI coding agents in one window. It does not replace **Claude Code**, **Codex** or **Gemini CLI**: it runs them on your computer, with the accounts you already have. You can also run Claude Code and Codex on a **local model**, with no subscription.
 
-Your projects stay where they are on your PC. Your conversations and code go straight from your computer to the AI provider you picked, or never leave it when you use a local model.
+- **Several agents at once.** Give a project one goal, and a Coordinator splits it between agents that work in parallel.
+- **Changes you can check.** Read each edit as a diff next to the conversation, and undo a whole turn when its earlier state was saved.
+- **Your code goes where you choose.** Straight to the AI provider you pick, or to a model on your own computer.
 
 <p align="center">
   <img src="docs/media/readme/workspace.webp" alt="The Codevalanche workspace: a project with three tasks and an agent's finished turn" width="100%">
@@ -33,10 +43,53 @@ Your projects stay where they are on your PC. Your conversations and code go str
 
 | Platform | Package | |
 |---|---|---|
-| **Windows 11** (x64) | `Codevalanche-Setup-1.1.92.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.92/Codevalanche-Setup-1.1.92.exe) |
-| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.92-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.92/codevalanche_1.1.92-1_amd64.deb) |
+| **Windows 11** (x64) | `Codevalanche-Setup-1.1.92.exe` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.92/Codevalanche-Setup-1.1.92.exe) |
+| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.92-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.92/codevalanche_1.1.92-1_amd64.deb) |
 
-Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.92/SHA256SUMS.txt). On Windows the app updates itself; on Linux you install each new package yourself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
+- **Windows:** the installer is not signed with a certificate yet, so SmartScreen may warn you. Choose **More info**, then **Run anyway**. After that, the app updates itself.
+- **Linux:** run `sudo apt install ./codevalanche_1.1.92-1_amd64.deb` in the folder with the file. Install each new version the same way.
+- **Check your download** against [`SHA256SUMS.txt`](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.92/SHA256SUMS.txt). See also [all releases](https://github.com/Radovar-com/Codevalanche/releases) and the [release history](https://codevalanche.com/changelog).
+
+You do not need a Codevalanche account: choose **Continue as guest**. There is no macOS version yet.
+
+## Run agents on local models
+
+A coding agent is two things: the app that reads files and runs commands, and the model that decides what to do. In Codevalanche, that model can run on your own computer.
+
+<p align="center">
+  <img src="docs/media/readme/local-models.webp" alt="Download models window: a list of open models and, for Qwen3.8 27B, how well each file fits this computer" width="100%">
+</p>
+
+1. Open **Settings › Your AIs › Local models**. The app recommends a model for your memory and graphics card.
+2. Press **Download**. The same click sets up the local engine, built on [llama.cpp](https://github.com/ggml-org/llama.cpp).
+3. Pick the model in a conversation, and choose **Claude Code** or **Codex** to run it.
+
+| | Windows | Linux |
+|---|---|---|
+| Built-in engine: download and run GGUF models in the app | ✅ | Not yet |
+| Models from [LM Studio](https://lmstudio.ai) or another OpenAI-compatible server on the same computer | ✅ | ✅ |
+
+- **Private.** The model reads your code and answers on your computer. The agent around it can still use the network, for example when it runs a command or opens a web page.
+- **Offline** once the model is downloaded, with no usage limits.
+- **Honest about fit.** Before you download, each file shows whether it should run on the graphics card, only partly, or is likely too large.
+- **Checked files.** A model is downloaded only if its publisher gives a SHA-256 checksum, and is pinned to an exact version. You can also import a `.gguf` file you already have.
+- **Images too**, with models that support them.
+
+Local models are smaller than the large cloud ones: they suit short, clear tasks best and can be slow. Read the guides: [run models on your PC](https://codevalanche.com/docs/local-models/), [connect LM Studio](https://codevalanche.com/docs/local-models/local-servers/), [use a local model in Claude Code or Codex](https://codevalanche.com/guides/local-model-in-claude-code/).
+
+## Agents and models it works with
+
+| | How you connect |
+|---|---|
+| **Codex** | Included in the app. Sign in with ChatGPT |
+| **Claude Code** | Installed separately, or by the app. Sign in with your Claude plan |
+| **Gemini CLI**, **ZCode** | Installed separately. Sign in with your own account |
+| **Antigravity**, **OpenCode**, **Grok Build**, **Kimi Code**, **Pi** | Windows only for now |
+| **Other agents** | Any agent that speaks the [Agent Client Protocol](https://agentclientprotocol.com) (ACP) |
+| **API keys** | Anthropic, OpenAI, Google, DeepSeek, xAI, Moonshot, Z.ai and Meta |
+| **Local models** | The built-in engine, LM Studio or another local server |
+
+You keep paying your providers as you do today. Codevalanche adds no cost.
 
 ## What it does
 
@@ -45,7 +98,7 @@ Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-
 <td width="50%" valign="top">
 
 ### 🧭 Projects with a Coordinator
-Describe the goal once. A Coordinator splits the work, starts one agent per task, runs them in parallel and reports back in plain words. Work that passes its check is merged into your local project by itself, without asking you first. You can write to any agent directly at any time.
+Describe the goal once. A Coordinator splits the work, starts one agent per task, runs them in parallel and reports back in plain words. Work that passes its check is merged into your local project by itself, unless you turn on **Ask me before merging**. You can write to any agent directly at any time.
 
 </td>
 <td width="50%" valign="top">
@@ -63,7 +116,7 @@ Describe the goal once. A Coordinator splits the work, starts one agent per task
 <td width="50%" valign="top">
 
 ### 🔍 Every change, in view
-Read each file an agent touched as a diff, right beside the conversation. Stage, discard or undo a whole turn. Branches, history and commits live in the same panel.
+Read each file an agent touched as a diff, right beside the conversation. Stage or discard single changes, or undo a whole turn when its earlier state was saved. Branches, history and commits live in the same panel.
 
 </td>
 </tr>
@@ -89,16 +142,32 @@ Sign in to your agents, add your own keys, keep several accounts per provider an
 
 **And more:**
 
-- 🎙️ **Talk with your agent.** A natural voice that ships with the app, answers sooner and stops the moment you cut in. Offline dictation for writing.
-- 🖥️ **Local models.** Run models on your own machine with llama.cpp, including models that read images. Nothing leaves your PC.
+- 🎙️ **Voice.** Talk with your agent hands-free, or dictate, with speech recognition and voices that run on your PC (Windows). On Linux, dictation works with your own Groq or OpenAI key.
 - 📄 **Pages.** Agents write living documents you can comment on, tweak and accept change by change, then export as Markdown.
-- 🖱️ **Computer use.** Let an agent operate desktop apps for you, and step aside the moment you move the mouse.
+- 🖱️ **Computer use** (beta, Windows). An agent can see and use the app windows you approve. It is off until you turn it on, and Esc stops it.
 - 🌐 **Built-in browser and terminal**, side by side with the conversation.
-- 🌍 **66 languages** and four themes, light and dark.
+- 🌍 **66 languages**, most of them machine translated, and a choice of themes, light and dark.
 
 <p align="center">
   <img src="docs/media/readme/projects.webp" alt="The projects overview" width="100%">
 </p>
+
+## Questions
+
+**Can I use Claude Code or Codex without a subscription?**
+Yes, with a local model or with your own API key. A local model is slower and less capable than a large cloud one.
+
+**Does my code go through your servers?**
+No. It goes from your computer to the AI provider you pick, or stays on your computer with a local model. The one exception is remote access from a phone, if you turn it on: its messages pass through a relay, encrypted. See [what the app connects to](https://codevalanche.com/docs/privacy/network/).
+
+**Does it work offline?**
+Conversations with a downloaded local model do. Cloud agents, updates and downloads need the internet.
+
+**What does not work on Linux yet?**
+The built-in engine for local models, dictation on your computer, voice conversation, computer use and automatic updates. Agents, projects, approvals, changes and undo work. See the [Linux guide](https://codevalanche.com/guides/claude-code-linux-app/).
+
+**How does it compare with other apps for coding agents?**
+We keep [side by side comparisons](https://codevalanche.com/compare/), including where the others are the better choice.
 
 ## Why open source
 
@@ -151,7 +220,7 @@ Bug reports, fixes, translations and documentation are all welcome. Start with [
 
 - 🌱 New here? Pick a [good first issue](https://github.com/Radovar-com/Codevalanche/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Native speakers can help a lot by checking the app's text in their language ([translation issues](https://github.com/Radovar-com/Codevalanche/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation)).
 - 💬 Questions, ideas or something you built with it: [Discussions](https://github.com/Radovar-com/Codevalanche/discussions).
-- ⭐ If Codevalanche is useful to you, a star helps other developers find it.
+- 💛 Thank you to [Srimaha02](https://github.com/Srimaha02), who started the Tamil translation, [willowform-studio](https://github.com/willowform-studio), who corrected the Korean one, and [mohmad-dev](https://github.com/mohmad-dev), who corrected the Arabic one.
 
 🔒 Found a security problem? Please report it privately to **security@radovar.com** or through GitHub's [private vulnerability reporting](https://github.com/Radovar-com/Codevalanche/security/advisories/new), never in a public issue. See [SECURITY.md](SECURITY.md).
 

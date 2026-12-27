@@ -572,7 +572,7 @@ export const CODEVALANCHE_SETTINGS_MESSAGES_AR: Readonly<Record<string, Codevala
   "settings.profileShare.copiedImageToClipboard": "تم نسخ الصورة إلى الحافظة.",
   "settings.profileShare.couldNotCopyTheImageUseSaveInstead": "تعذر نسخ الصورة. استخدم «حفظ» بدلًا من ذلك.",
   "settings.profileShare.couldNotSaveTheImage": "تعذر حفظ الصورة.",
-  "settings.profileShare.dayCount": { zero: "صفر أيام", one: "يوم واحد", two: "يومان", few: "⁦{count}⁩ أيام", many: "⁦{count}⁩ يومًا", other: "⁦{count}⁩ يومًا" },
+  "settings.profileShare.dayCount": { zero: "صفر أيام", one: "يوم واحد", two: "يومان", few: "⁦{count}⁩ أيام", many: "⁦{count}⁩ يومًا", other: "⁦{count}⁩ يوم" },
   "settings.profileShare.imageCopiedButTheSocialComposerCouldNot": "نُسخت الصورة، لكن تعذر فتح محرّر المشاركة.",
   "settings.profileShare.imageCopiedPasteItIntoYourPost": "تم نسخ الصورة — الصقها في منشورك.",
   "settings.profileShare.imageCopyUnavailableUseSaveInstead": "نسخ الصورة غير متاح. استخدم «حفظ» بدلًا من ذلك.",

@@ -40,7 +40,7 @@ node .\teste\run-lanes.mjs Tot "$exe"
 
 Fiecare bandă are propriul profil `creator-desktop-test-1` … `creator-desktop-test-4`, director `live/projects`, port local 49221 … 49224 și lacăte `execution.lock` / `app.lock`. Benzile 1 și 2 primesc probele cu agenți reali și codurile neclasificate. Când o probă existentă începe să trimită mesaje unui agent real, scoate codul ei din lista `withoutRealAgent` din `lib/lanes.mjs`.
 
-Pregătește separat datele dedicate benzilor înainte de comparația cu serialul. Agenții folosesc directoarele `agent-home/.codex` și `agent-home/.claude` ale benzilor 1 și 2. Probele Preview care copiază Vite cer cache-ul fizic Vite 8.3.6 în `fixture-cache/vite/node_modules` al benzii din `plan.json`. T002 și T011 folosesc propriile fixturi dedicate din `control/credentials` și pot rămâne în așteptare. Runnerul nu migrează date, chei, autentificări sau cache-uri din profilul serial.
+Pregătește separat datele dedicate benzilor înainte de comparația cu serialul. Agenții folosesc directoarele `agent-home/.codex` și `agent-home/.claude` ale benzilor 1 și 2. Probele Preview care copiază Vite cer cache-ul fizic Vite 8.3.7 în `fixture-cache/vite/node_modules` al benzii din `plan.json`. T002 și T011 folosesc propriile fixturi dedicate din `control/credentials` și pot rămâne în așteptare. Runnerul nu migrează date, chei, autentificări sau cache-uri din profilul serial.
 
 Raportul comun `raport.html` și `rezultat.json` apar în `_teste/rapoarte/benzi-<id>`. Un al treilea argument poate indica un folder nou pentru raport. `plan.json` înregistrează împărțirea înainte de pornire, iar `banda-1` … `banda-4` păstrează rapoartele și dovezile individuale.
 

@@ -111,12 +111,16 @@ export function createSteerClientOutbox(options: {
       || view.bodyIdentity !== record.bodyIdentity) return unknown(record, "steer_client_ack_binding_mismatch")
     if (view.kind === "refused") {
       if (record.phase === "accepted" || record.phase === "consumed") return unknown(record, "steer_client_contradictory_receipt")
-      const saved = await update(record, current => current.phase === "accepted" || current.phase === "consumed" || current.reason === STEER_CLIENT_LET_GO ? current
-        : { ...current, phase: "refused", reason: view.reason })
+      let settledElsewhere = false
+      const saved = await update(record, current => {
+        settledElsewhere = current.phase === "refused"
+        return current.phase === "accepted" || current.phase === "consumed" || current.reason === STEER_CLIENT_LET_GO ? current
+          : { ...current, phase: "refused", reason: view.reason }
+      })
       // Deleted while this answer was on its way: a refusal does not free it for the queue.
       if (saved.phase === "withdrawn") return freeze({ kind: "withdrawn", record: saved, reason: STEER_CLIENT_LET_GO })
       if (saved.phase !== "refused") return unknown(saved, "steer_client_contradictory_receipt")
-      return freeze({ kind: "refused", record: saved, reason: view.reason })
+      return freeze({ kind: "refused", record: saved, reason: view.reason, ...(settledElsewhere ? { settledElsewhere: true as const } : {}) })
     }
     if (view.receipt === null) return unknown(record, "steer_client_empty_receipt")
     const receipt = freeze(JSON.parse(canonical(view.receipt)) as SteerClientJson)
@@ -131,7 +135,8 @@ export function createSteerClientOutbox(options: {
     return result
   }
   async function reconcileRecord(record: SteerClientRecord): Promise<SteerClientResult> {
-    if (record.phase === "refused" || record.phase === "withdrawn") return freeze({ kind: record.phase, record, reason: record.reason ?? record.phase })
+    if (record.phase === "refused") return freeze({ kind: "refused", record, reason: record.reason ?? record.phase, settledElsewhere: true })
+    if (record.phase === "withdrawn") return freeze({ kind: "withdrawn", record, reason: record.reason ?? record.phase })
     if (!isCurrent(record)) return freeze({ kind: "withdrawn", record, reason: "steer_client_authority_withdrawn" })
     if (record.phase === "prepared") return unknown(record, "steer_client_not_dispatched")
     try { return await inspect(record, await ack.lookup(record)) }
@@ -153,14 +158,19 @@ export function createSteerClientOutbox(options: {
     const attemptId = globalThis.crypto.randomUUID()
     const claim = await update(record, current => current.phase === "prepared" ? { ...current, phase: "inflight", attemptId } : current)
     if (claim.phase !== "inflight" || claim.attemptId !== attemptId) return reconcileRecord(claim)
-    // An account switch can happen during the commit. No await between this
-    // fence and invoking send, which independently authenticates on the server.
-    if (!isCurrent(claim)) {
+    const withdraw = async (): Promise<SteerClientResult> => {
       const saved = await update(claim, current => ({ ...current, phase: "withdrawn", reason: "steer_client_authority_withdrawn" }))
       return freeze({ kind: "withdrawn", record: saved, reason: "steer_client_authority_withdrawn" })
     }
+    // An account switch can happen during the commit. No await between this
+    // fence and invoking send, which independently authenticates on the server.
+    if (!isCurrent(claim)) return withdraw()
     try { return await inspect(claim, await ack.send(claim)) }
-    catch { return unknown(claim, "steer_client_delivery_unknown") }
+    catch (error) {
+      // The port's own fence, passed while it hashed the message: nothing was requested.
+      if (error instanceof Error && error.message === "steer_client_authority_withdrawn") return withdraw()
+      return unknown(claim, "steer_client_delivery_unknown")
+    }
   }
   function canAdopt(result: SteerClientResult, ticket: SteerClientDraft) {
     const issued = liveAccepted.get(result)

@@ -7,6 +7,19 @@ use super::*;
 const GIVEN_BACK_KEY: &str = "given-back";
 /// The coordinator's turn the owner's pause cut, until a wake tells it so.
 const CUT_BY_PAUSE: &str = "cut-by-pause";
+/// A coordinator's turn the next one replaced before the engine saw how it ended (one row per run).
+const LEFT_TURN: &str = "left-turn:";
+
+/// The project points at a new turn: the one before it is still to be looked at
+/// (`left_turns_failed`), written with the pointer that forgets it.
+pub(super) fn left_turn_in(conn: &rusqlite::Connection, now: i64, project: &Project, next: &str) -> rusqlite::Result<()> {
+    let Some(left) = project.coordinator_run_id.as_deref().filter(|run| *run != next) else { return Ok(()) };
+    conn.execute(
+        "INSERT OR REPLACE INTO missions_watch_state (workspace_id, key, value, updated_at_ms) VALUES (?1, ?2, '', ?3)",
+        rusqlite::params![project.workspace_id, format!("{LEFT_TURN}{left}"), now],
+    )?;
+    Ok(())
+}
 
 /// A wake's watch taken out of the map; it goes back however its look ends (a
 /// panic too: losing `stop` would lose the wake's events).
@@ -145,6 +158,7 @@ impl Missions {
         // Before the turn's end is settled: updates it received belong to it.
         self.reconcile_groups(project)?;
         self.watch_wake(project)?;
+        self.left_turns_failed(project)?;
         self.owners_turn_failed(project)?;
         let ws = project.workspace_id.as_str();
         // n10 E1 (K8.9): a coordinator stopped by its plan's limit takes no
@@ -383,17 +397,50 @@ impl Missions {
     /// itself is the owner's: nothing here stops it.
     fn owners_turn_failed(&self, project: &Project) -> MissionsResult<()> {
         let Some(run) = project.coordinator_run_id.as_deref() else { return Ok(()) };
-        let Some(seen) = self.ports.observe(run).filter(|seen| matches!(seen.phase, Phase::Failed | Phase::Interrupted)) else { return Ok(()) };
-        // The owner's own words stay with an interrupted turn (`keep_told`).
-        let lost = |i: &crate::model::InboxItem| seen.phase == Phase::Failed || i.event != Some(crate::model::EventKind::OwnerWrote);
-        // A turn that answered has read them.
-        if !seen.answer.trim().is_empty() || self.store.wake_batch_for_run(run)?.is_some() {
-            return Ok(());
-        }
-        let Some(last) = self.store.delivered_by(run)?.iter().filter(|i| lost(i)).map(|i| i.id).max() else { return Ok(()) };
+        let Some(seen) = self.ports.observe(run) else { return Ok(()) };
+        let Some(last) = self.lost_with_turn(run, &seen)? else { return Ok(()) };
         // Written first: a crash in between only does both again.
         self.store.set_watch_value(&project.workspace_id, GIVEN_BACK_KEY, &format!("{run} {last}"))?;
         self.store.requeue(run, seen.phase == Phase::Interrupted)?;
+        Ok(())
+    }
+
+    /// The last update an owner's turn that ended badly took and never answered.
+    fn lost_with_turn(&self, run: &str, seen: &Observation) -> MissionsResult<Option<i64>> {
+        // A turn that answered has read them.
+        if !matches!(seen.phase, Phase::Failed | Phase::Interrupted) || !seen.answer.trim().is_empty() || self.store.wake_batch_for_run(run)?.is_some() {
+            return Ok(None);
+        }
+        // The owner's own words stay with an interrupted turn (`keep_told`).
+        let lost = |i: &crate::model::InboxItem| seen.phase == Phase::Failed || i.event != Some(crate::model::EventKind::OwnerWrote);
+        Ok(self.store.delivered_by(run)?.iter().filter(|i| lost(i)).map(|i| i.id).max())
+    }
+
+    /// 25 Dec 2026: only the coordinator's last turn was looked at. The app died in
+    /// the owner's turn that had taken an agent's result; opened again, the owner wrote
+    /// before the first look, and the result stayed with the cut turn, unread, for good.
+    /// Every turn left behind is now looked at once, when it has ended. What it
+    /// gives back may wake the Coordinator: the owner's later turn is not that one.
+    pub(crate) fn left_turns_failed(&self, project: &Project) -> MissionsResult<()> {
+        let left = self.store.watch_keys(&project.workspace_id, LEFT_TURN)?;
+        if left.is_empty() { return Ok(()) }
+        let steered = self.store.steered_groups(&project.workspace_id)?;
+        for run in left {
+            // A delivery to it still has no answer: received after this look, it would be lost with the turn.
+            if steered.iter().any(|group| group.run == run && !group.set_aside) { continue }
+            // Not readable now says nothing about how it ended: asked again.
+            let Ok(seen) = self.ports.observe_known(&run) else { continue };
+            if seen.as_ref().is_some_and(|seen| matches!(seen.phase, Phase::Running | Phase::Waiting | Phase::QuotaPaused)) {
+                continue;
+            }
+            if let Some(seen) = seen {
+                if self.lost_with_turn(&run, &seen)?.is_some() {
+                    self.store.requeue(&run, seen.phase == Phase::Interrupted)?;
+                }
+            }
+            // Last: a crash before it only looks again.
+            self.store.clear_watch_value(&project.workspace_id, &format!("{LEFT_TURN}{run}"))?;
+        }
         Ok(())
     }
 

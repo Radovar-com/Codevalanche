@@ -597,6 +597,7 @@ impl Missions {
                 p.settings.goal = goal;
             }
             crate::requests::turn_in(db, now, &p.workspace_id, &run, turn.by_missions)?;
+            wake::left_turn_in(db, now, p, &run)?;
             p.coordinator_run_id = Some(run);
             if let Some(model) = model {
                 // The owner picked another model in the chat: that choice

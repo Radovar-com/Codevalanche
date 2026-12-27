@@ -10,8 +10,7 @@ const build = () => buildCodevalancheChromiumBundle({
     import React from "react"
     import {createRoot} from "react-dom/client"
     import {CodevalancheStudioSidebarDecisions} from "@/app/studio/_components/CodevalancheStudioSidebarDecisions"
-    import {useCodevalancheStudioProjectDecisions} from "@/app/studio/_components/useCodevalancheStudioProjectDecisions"
-    import {useCodevalancheStudioDecisionSends} from "@/app/studio/_components/codevalancheStudioDecisionSends"
+    import {useCodevalancheStudioSidebarDecisions} from "@/app/studio/_components/useCodevalancheStudioSidebarDecisions"
     import {createAgentChatDesktopRunControlActions} from "@/app/studio/_components/containers/agentChatDesktopRunControlActions"
 
     const runId = "run_fixture", workspaceId = "w1", conversationId = "c1"
@@ -51,9 +50,7 @@ const build = () => buildCodevalancheChromiumBundle({
     }
     const root = createRoot(document.getElementById("root"))
     function Screen(){
-      const sends = useCodevalancheStudioDecisionSends()
-      const hidden = new Set(sends.map(send=>send.key.slice(workspaceId.length+1)))
-      const view = useCodevalancheStudioProjectDecisions({project,conversations,hidden,active:true})
+      const {view} = useCodevalancheStudioSidebarDecisions({project,rows:conversations,sort:rows=>rows,options:null,active:true})
       return <CodevalancheStudioSidebarDecisions workspaceId={workspaceId} view={view} hrefOf={()=>"#"}
         onOpenConversation={()=>{}} expandGroup={()=>{}} refreshOverview={view.refreshOverview} elsewhere={[]}
         onOpenProject={()=>{}} coordinatorConversationId={null} />
@@ -158,6 +155,21 @@ for (const mode of ["answered","late","http"]) {
   })
 }
 
+test("the answer can be given again from the card a refusal brought back", async t => {
+  const {page,errors} = await openCodevalancheChromiumBundle(t, await (script ??= build()), {fakeClock:true})
+  await page.evaluate(() => Reflect.get(window,"start")("once","refused",false))
+  for (const posts of [1,2]) {
+    await page.getByTestId("playlist-approval-allow-once").first().click()
+    await page.getByTestId("decision-undo").first().waitFor()
+    assert.equal(await page.getByTestId("decision-failed").count(),0)
+    assert.equal(await page.getByTestId("decision-card").count(),0)
+    await page.clock.runFor(5001)
+    await page.getByTestId("decision-failed").first().waitFor()
+    assert.equal((await page.evaluate(() => Reflect.get(window,"probe"))).posts.length,posts)
+  }
+  assert.deepEqual(errors,[])
+})
+
 for (const mode of ["refused", "down", "http"]) {
   test("a refusal remains distinct from an inconclusive decision read: " + mode, async t => {
     const {page,errors} = await openCodevalancheChromiumBundle(t, await (script ??= build()), {fakeClock:true})
@@ -167,6 +179,11 @@ for (const mode of ["refused", "down", "http"]) {
     await page.clock.runFor(5001)
     const line = page.getByTestId(mode === "refused" ? "decision-failed" : "decision-unconfirmed").first()
     await line.waitFor()
+    // A refused answer brings its card back at once; one that may have arrived only when its line is closed.
+    if (mode === "refused") {
+      await page.getByTestId("playlist-approval-allow-once").first().waitFor()
+      assert.equal(await line.count(),1)
+    } else assert.equal(await page.getByTestId("decision-card").count(),0)
     await line.getByRole("button").click()
     await page.getByTestId("playlist-approval-allow-once").first().waitFor()
     const result = await page.evaluate(() => Reflect.get(window,"probe"))

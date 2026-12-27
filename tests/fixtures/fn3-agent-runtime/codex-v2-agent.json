@@ -1,0 +1,532 @@
+{
+ "codex": "0.179.0",
+ "root": "root",
+ "child": "child",
+ "notifications": [
+  {
+   "method": "turn/started",
+   "params": {
+    "threadId": "root",
+    "turn": {
+     "id": "turn_1",
+     "status": "inProgress",
+     "durationMs": null,
+     "error": null
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "subAgentActivity",
+     "model": "gpt-6.2-sol",
+     "reasoningEffort": "low",
+     "id": "call_a73_1",
+     "kind": "started",
+     "agentThreadId": "child",
+     "agentPath": "/root/card73",
+     "startedAtMs": 1798230153117,
+     "completedAtMs": null
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "startedAtMs": 1798230153117
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "subAgentActivity",
+     "model": "gpt-6.2-sol",
+     "reasoningEffort": "low",
+     "id": "call_a73_1",
+     "kind": "started",
+     "agentThreadId": "child",
+     "agentPath": "/root/card73",
+     "startedAtMs": 1798230153117,
+     "completedAtMs": 1798230153118
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "contentTokenCount": null,
+    "completedAtMs": 1798230153118
+   }
+  },
+  {
+   "method": "turn/started",
+   "params": {
+    "threadId": "child",
+    "turn": {
+     "id": "turn_2",
+     "status": "inProgress",
+     "durationMs": null,
+     "error": null
+    }
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "root",
+    "turnId": "turn_1",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 31
+     }
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "collabAgentToolCall",
+     "id": "call_a73_2",
+     "tool": "wait",
+     "status": "inProgress",
+     "senderThreadId": "root",
+     "receiverThreadIds": [],
+     "prompt": null,
+     "model": null,
+     "reasoningEffort": null,
+     "agentsStates": {},
+     "startedAtMs": 1798230153139,
+     "completedAtMs": null
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "startedAtMs": 1798230153139
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_local_3",
+     "text": "",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1798230153147,
+     "completedAtMs": null
+    },
+    "threadId": "child",
+    "turnId": "turn_2",
+    "startedAtMs": 1798230153147
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_local_3",
+     "text": "first result passed",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1798230153147,
+     "completedAtMs": 1798230153147
+    },
+    "threadId": "child",
+    "turnId": "turn_2",
+    "contentTokenCount": null,
+    "completedAtMs": 1798230153147
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "child",
+    "turnId": "turn_2",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 31
+     }
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "subAgentActivity",
+     "model": null,
+     "reasoningEffort": null,
+     "id": "subagent-completed-turn_2",
+     "kind": "completed",
+     "agentThreadId": "child",
+     "agentPath": "/root/card73",
+     "startedAtMs": 1798230153158,
+     "completedAtMs": null
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "startedAtMs": 1798230153158
+   }
+  },
+  {
+   "method": "turn/completed",
+   "params": {
+    "threadId": "child",
+    "turn": {
+     "id": "turn_2",
+     "status": "completed",
+     "durationMs": 37,
+     "error": null
+    }
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "subAgentActivity",
+     "model": null,
+     "reasoningEffort": null,
+     "id": "subagent-completed-turn_2",
+     "kind": "completed",
+     "agentThreadId": "child",
+     "agentPath": "/root/card73",
+     "startedAtMs": 1798230153158,
+     "completedAtMs": 1798230153158
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "contentTokenCount": null,
+    "completedAtMs": 1798230153158
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "collabAgentToolCall",
+     "id": "call_a73_2",
+     "tool": "wait",
+     "status": "completed",
+     "senderThreadId": "root",
+     "receiverThreadIds": [],
+     "prompt": null,
+     "model": null,
+     "reasoningEffort": null,
+     "agentsStates": {},
+     "startedAtMs": 1798230153139,
+     "completedAtMs": 1798230153160
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "contentTokenCount": null,
+    "completedAtMs": 1798230153160
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "root",
+    "turnId": "turn_1",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 62
+     }
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "subAgentActivity",
+     "model": null,
+     "reasoningEffort": null,
+     "id": "call_a73_3",
+     "kind": "interacted",
+     "agentThreadId": "child",
+     "agentPath": "/root/card73",
+     "startedAtMs": 1798230153275,
+     "completedAtMs": null
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "startedAtMs": 1798230153275
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "subAgentActivity",
+     "model": null,
+     "reasoningEffort": null,
+     "id": "call_a73_3",
+     "kind": "interacted",
+     "agentThreadId": "child",
+     "agentPath": "/root/card73",
+     "startedAtMs": 1798230153275,
+     "completedAtMs": 1798230153275
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "contentTokenCount": null,
+    "completedAtMs": 1798230153275
+   }
+  },
+  {
+   "method": "turn/started",
+   "params": {
+    "threadId": "child",
+    "turn": {
+     "id": "turn_3",
+     "status": "inProgress",
+     "durationMs": null,
+     "error": null
+    }
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "root",
+    "turnId": "turn_1",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 93
+     }
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "collabAgentToolCall",
+     "id": "call_a73_4",
+     "tool": "wait",
+     "status": "inProgress",
+     "senderThreadId": "root",
+     "receiverThreadIds": [],
+     "prompt": null,
+     "model": null,
+     "reasoningEffort": null,
+     "agentsStates": {},
+     "startedAtMs": 1798230153292,
+     "completedAtMs": null
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "startedAtMs": 1798230153292
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_local_6",
+     "text": "",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1798230153471,
+     "completedAtMs": null
+    },
+    "threadId": "child",
+    "turnId": "turn_3",
+    "startedAtMs": 1798230153471
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_local_6",
+     "text": "second result failed",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1798230153471,
+     "completedAtMs": 1798230153471
+    },
+    "threadId": "child",
+    "turnId": "turn_3",
+    "contentTokenCount": null,
+    "completedAtMs": 1798230153471
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "child",
+    "turnId": "turn_3",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 62
+     }
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "subAgentActivity",
+     "model": null,
+     "reasoningEffort": null,
+     "id": "subagent-completed-turn_3",
+     "kind": "completed",
+     "agentThreadId": "child",
+     "agentPath": "/root/card73",
+     "startedAtMs": 1798230153484,
+     "completedAtMs": null
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "startedAtMs": 1798230153484
+   }
+  },
+  {
+   "method": "turn/completed",
+   "params": {
+    "threadId": "child",
+    "turn": {
+     "id": "turn_3",
+     "status": "completed",
+     "durationMs": 206,
+     "error": null
+    }
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "subAgentActivity",
+     "model": null,
+     "reasoningEffort": null,
+     "id": "subagent-completed-turn_3",
+     "kind": "completed",
+     "agentThreadId": "child",
+     "agentPath": "/root/card73",
+     "startedAtMs": 1798230153484,
+     "completedAtMs": 1798230153484
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "contentTokenCount": null,
+    "completedAtMs": 1798230153484
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "collabAgentToolCall",
+     "id": "call_a73_4",
+     "tool": "wait",
+     "status": "completed",
+     "senderThreadId": "root",
+     "receiverThreadIds": [],
+     "prompt": null,
+     "model": null,
+     "reasoningEffort": null,
+     "agentsStates": {},
+     "startedAtMs": 1798230153292,
+     "completedAtMs": 1798230153486
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "contentTokenCount": null,
+    "completedAtMs": 1798230153486
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "root",
+    "turnId": "turn_1",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 124
+     }
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_local_7",
+     "text": "",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1798230153500,
+     "completedAtMs": null
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "startedAtMs": 1798230153500
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_local_7",
+     "text": "parent turn completed",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1798230153500,
+     "completedAtMs": 1798230153501
+    },
+    "threadId": "root",
+    "turnId": "turn_1",
+    "contentTokenCount": null,
+    "completedAtMs": 1798230153501
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "root",
+    "turnId": "turn_1",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 155
+     }
+    }
+   }
+  },
+  {
+   "method": "turn/completed",
+   "params": {
+    "threadId": "root",
+    "turn": {
+     "id": "turn_1",
+     "status": "completed",
+     "durationMs": 442,
+     "error": null
+    }
+   }
+  }
+ ]
+}

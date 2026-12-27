@@ -8,7 +8,7 @@ import { isRecord } from "../isRecord.ts"
 /**
  * Which of the connection's other threads are the run's subagents (owner,
  * 11 Oct 2026). A thread is one when the parent's `collabAgentToolCall` names
- * it in `receiverThreadIds`, or when its own `thread/started` says the parent
+ * it in `receiverThreadIds` or a `subAgentActivity` in `agentThreadId`, or when its own `thread/started` says the parent
  * spawned it; Codex's own helper threads (a review, a compaction) never are.
  * What a thread sends before either is known waits, bounded, and is dropped if
  * the thread turns out not to be an agent. Its kept notifications go to `emit`
@@ -51,7 +51,11 @@ export function createCodexSubagentThreadForwarder(input: {
   }
 
   function observeItem(item: unknown) {
-    if (!isRecord(item) || normalizeKey(item.type) !== "collabagenttoolcall" || !Array.isArray(item.receiverThreadIds)) return
+    if (!isRecord(item)) return
+    // The newer agent tools name the agent here, and only here: they send no `thread/started` for it.
+    if (normalizeKey(item.type) === "subagentactivity" && typeof item.agentThreadId === "string"
+      && !(typeof item.agentPath === "string" && /^\/*root\/*$/u.test(item.agentPath.trim()))) learnAgent(item.agentThreadId.trim())
+    if (normalizeKey(item.type) !== "collabagenttoolcall" || !Array.isArray(item.receiverThreadIds)) return
     for (const threadId of item.receiverThreadIds) if (typeof threadId === "string") learnAgent(threadId.trim())
   }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createCodevalancheStudioDecisionSends, CODEVALANCHE_STUDIO_DECISION_SENT_LINGER_MS } from "../../app/studio/_components/codevalancheStudioDecisionSends.ts"
+import { createCodevalancheStudioDecisionSends, foldsCodevalancheStudioDecisionCard, CODEVALANCHE_STUDIO_DECISION_SENT_LINGER_MS } from "../../app/studio/_components/codevalancheStudioDecisionSends.ts"
 
 // SPEC-DECISIONS §3 (Maintainer, 14 Nov 2026): a click folds the card, leaves after ~5 s; Undo only before it left.
 function clock() {
@@ -69,4 +69,28 @@ test("an answer to a request that closed says why, then goes", async () => {
   assert.equal(sends.read().length, 1, "not a failure to put away")
   await time.advance(CODEVALANCHE_STUDIO_DECISION_SENT_LINGER_MS)
   assert.deepEqual(sends.read(), [])
+})
+
+// 25 Dec 2026, seen in the app: "That did not work. Try again." with nothing to try again on; the card came
+// back only after Close. A refused answer gives the card back at once, and a second answer leaves from it.
+test("a refused answer gives its card back, and the next answer takes the red line's place", async () => {
+  const time = clock(); const sends = createCodevalancheStudioDecisionSends(time.timers, 5000)
+  sends.schedule(entry, async () => ({ ok: false, notNeeded: false, message: "That did not work. Try again." }))
+  assert.equal(foldsCodevalancheStudioDecisionCard(sends.read()[0]!), true, "folded while it waits to leave")
+  await time.advance(5000)
+  assert.deepEqual(sends.read().map(send => [send.phase, foldsCodevalancheStudioDecisionCard(send)]), [["failed", false]])
+  let sent = 0
+  sends.schedule({ ...entry, result: "Deny" }, async () => { sent += 1; return { ok: true } })
+  assert.deepEqual(sends.read().map(send => [send.phase, send.result, send.error]), [["waiting", "Deny", null]])
+  await time.advance(5000)
+  assert.deepEqual([sent, sends.read()[0]?.phase], [1, "sent"])
+})
+
+test("an answer that may have arrived keeps its card folded", async () => {
+  const time = clock(); const sends = createCodevalancheStudioDecisionSends(time.timers, 5000)
+  sends.schedule(entry, async () => ({ ok: false, notNeeded: false, message: "No confirmation yet.", unconfirmedRunId: "r" }))
+  await time.advance(5000)
+  assert.equal(foldsCodevalancheStudioDecisionCard(sends.read()[0]!), true)
+  sends.schedule(entry, async () => ({ ok: true }))
+  assert.equal(sends.read()[0]?.phase, "unconfirmed", "not sent twice")
 })

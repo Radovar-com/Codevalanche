@@ -136,39 +136,6 @@
       }
     }
   },
-  "GET /api/codevalanche/workspaces/:param/snapshots": {
-    "status": 200,
-    "body": {
-      "ok": "boolean",
-      "retentionReceipt": "null",
-      "snapshotIndex": {
-        "retentionReceipt": "null",
-        "snapshots": [
-          {
-            "actor": "string",
-            "changedPaths": [
-              "string"
-            ],
-            "createdAt": "string",
-            "detailSha256": "string",
-            "fileCount": "number",
-            "id": "string",
-            "source": "string",
-            "summary": "string",
-            "turnId": "null",
-            "workspaceId": "string"
-          }
-        ],
-        "warnings": [
-          "empty"
-        ],
-        "workspaceId": "string"
-      },
-      "warnings": [
-        "empty"
-      ]
-    }
-  },
   "GET /api/codevalanche/workspaces/:param/studio-files": {
     "status": 200,
     "body": {

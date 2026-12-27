@@ -1028,7 +1028,12 @@
       "direction": "bidirectional",
       "pattern": "request-reply",
       "kind": "rust-owned",
-      "state": "hand-written-duplicate",
+      "state": "generated",
+      "generator": {
+        "script": "scripts/contracts/generate-computer-status-display.mjs",
+        "artifacts": ["lib/generated/contracts/computer-status-display.ts"],
+        "check": "scripts/contracts/generate-computer-status-display.mjs"
+      },
       "owner": ["desktop/src-tauri/src/commands/computer_use.rs:COMPUTER_USE_COMMANDS"],
       "versions": ["unversioned"],
       "validation": ["desktop/src-tauri/src/commands/computer_use.rs:validate_request"],
@@ -1038,11 +1043,11 @@
         "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx",
         "app/studio/settings/_components/codevalancheDesktopComputerUseSettingsModel.ts"
       ],
-      "copies": ["app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx:ComputerUseBridgeSnapshot"],
+      "copies": [],
       "driftGuards": [],
       "sideTests": ["desktop/src-tauri/tests/computer_use_commands.rs"],
       "satellites": ["computer-use"],
-      "notes": "Five commands share the injected global with DesktopHost but are intentionally not descriptors (the census script excludes them). The Rust side validates requests (validate_request) and produces the status snapshot; the renderer restates the snapshot as a hand-written type (ComputerUseBridgeSnapshot) and checks only that the methods are functions, so the response side has no reader."
+      "notes": "Five commands share the injected global with DesktopHost but are intentionally not descriptors (the census script excludes them). The Rust side validates requests (validate_request) and produces the status snapshot; the renderer uses the generated snapshot type (lib/generated/contracts/computer-status-display.ts) and checks only that the methods are functions, so the response side has no reader."
     },
     {
       "id": "automation-delivery.host-protocol",
@@ -1060,7 +1065,7 @@
       "versions": ["protocol:1"],
       "validation": ["lib/desktop/codevalancheDesktopAutomationDeliveryContract.ts:readCodevalancheDesktopAutomationDeliveryResponse"],
       "validationDepth": "shape-full",
-      "consumers": ["lib/desktop/codevalancheDesktopAutomationDeliveryClient.ts", "lib/desktop/codevalancheDesktopAutomationStore.ts"],
+      "consumers": ["lib/desktop/codevalancheDesktopAutomationDeliveryClient.ts"],
       "copies": ["lib/desktop/codevalancheDesktopAutomationDeliveryContract.ts:readCodevalancheDesktopAutomationDeliveryResponse"],
       "driftGuards": [
         "scripts/contracts/generate-wire-constants.mjs",
@@ -1532,7 +1537,7 @@
         "lib/desktop/codevalancheDesktopAppIconClient.ts"
       ],
       "copies": ["desktop/src-tauri/src/commands/mod.rs:SHELL_COMMAND_PATHS", "desktop/src-tauri/src/contract.rs:DesktopHostError"],
-      "driftGuards": [],
+      "driftGuards": ["scripts/contracts/generate-wire-constants.mjs", "scripts/contracts/generate-desktop-host.mjs"],
       "sideTests": ["desktop/src-tauri/tests/desktop_host_contract.rs"],
       "notes": "The error vocabulary (unauthorized_sender, workspace_editor_*, workspace_reveal_*) exists as TS string sets and as a Rust enum. TS 'central' spreads over Rust's shell commands plus part of platform.rs."
     },
@@ -2343,11 +2348,11 @@
       "boundary": { "from": "Desktop bridge audit log", "to": "Desktop settings UI and the paired phone", "transport": "http-json" },
       "direction": "to->from",
       "pattern": "document",
-      "kind": "ts-owned",
+      "kind": "rust-owned",
       "state": "single-definition",
-      "owner": ["desktop/bridge/audit.mjs:BRIDGE_AUDIT_SCHEMA"],
+      "owner": ["desktop/native/rust/codevalanche-phone-bridge/src/audit.rs:BRIDGE_AUDIT_SCHEMA"],
       "versions": ["codevalanche-mobile-bridge-audit-v1"],
-      "validation": ["desktop/bridge/audit.mjs:verifyBridgeAuditChain"],
+      "validation": ["desktop/native/rust/codevalanche-phone-bridge/src/audit.rs:verify_bridge_audit_chain"],
       "validationDepth": "shape-full",
       "consumers": ["desktop/native/rust/codevalanche-phone-bridge/src/compose/handler.rs", "desktop/native/rust/codevalanche-phone-bridge/src/listener/runtime.rs"],
       "copies": [],
@@ -2648,7 +2653,7 @@
       "validationDepth": "none",
       "consumers": ["lib/agent/codevalancheAgentRunStepsClient.ts"],
       "copies": [],
-      "driftGuards": [],
+      "driftGuards": ["scripts/contracts/generate-wire-constants.mjs", "tests/contracts/codevalanche-wire-constants.test.mts"],
       "sideTests": [],
       "notes": "Server and client import the step model; the client does not validate the response beyond the HTTP status."
     },
@@ -2666,7 +2671,7 @@
       "validationDepth": "none",
       "consumers": ["app/studio/_components/useCodevalancheRunningWork.ts"],
       "copies": [],
-      "driftGuards": [],
+      "driftGuards": ["scripts/contracts/generate-wire-constants.mjs", "tests/contracts/agent-text-limits.test.mts"],
       "sideTests": [],
       "notes": "The hook consumes the snapshot by type; there is no runtime reader."
     },
@@ -3202,7 +3207,7 @@
         "app/_components/GlobalSidebar.tsx"
       ],
       "copies": [],
-      "driftGuards": ["tests/contracts/workspace-routes-contract.test.mts"],
+      "driftGuards": ["scripts/contracts/generate-wire-constants.mjs", "tests/contracts/workspace-routes-contract.test.mts"],
       "sideTests": [],
       "satellites": ["desktop-domain-libraries", "shell-libraries"],
       "notes": "Added 23 Dec 2026. The generator reads the route declarations from the Rust sources and the screens' route names, writes the contract file and the typed paths, and its test regenerates both and fails on drift. Bodies stay with each route's own types. The agent-api and companion rows name this file as the place each route's native owner is recorded."

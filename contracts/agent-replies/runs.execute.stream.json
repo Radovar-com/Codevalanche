@@ -1,0 +1,100 @@
+{
+  "method": "POST",
+  "path": "/api/codevalanche-desktop/agent/runs/{runId}/run/stream",
+  "action": "agent.run",
+  "nativeSchema": "RunStreamBodySchema",
+  "request": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "id": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 512
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "timestamp": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 128
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "additionalProperties": {}
+  },
+  "studio": {},
+  "sse": {
+    "agent_event": {
+      "$type": "CodevalancheAgentEvent"
+    },
+    "projects_action": {
+      "$type": "CodevalancheProjectsActionChange"
+    },
+    "heartbeat": {
+      "$type": "CodevalancheAgentRunStreamHeartbeat"
+    },
+    "lagged": {
+      "$type": "CodevalancheAgentLagged"
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "message"
+      ]
+    },
+    "final_response": {
+      "$type": "CodevalancheAgentApiResponse"
+    }
+  },
+  "policy": {
+    "limits": {
+      "heldEvents": {
+        "value": 512,
+        "unit": "events"
+      },
+      "decodeSlice": {
+        "value": 65536,
+        "unit": "bytes"
+      },
+      "frame": {
+        "value": 1048576,
+        "unit": "utf16CodeUnits"
+      },
+      "activityId": {
+        "value": 256,
+        "unit": "utf16CodeUnits"
+      }
+    },
+    "errors": [
+      "stream_run_missing_body",
+      "stream_run_no_final_response",
+      "stream_run_error",
+      "stream_run_incomplete_projection"
+    ],
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": null,
+        "unit": "ms"
+      }
+    }
+  }
+}

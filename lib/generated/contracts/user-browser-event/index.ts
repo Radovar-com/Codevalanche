@@ -18,3 +18,30 @@ export type CodevalancheDesktopHostUserBrowserEvent =
   | { readonly type: "closed"; readonly tabId: string }
   | { readonly type: "inspector"; readonly tabId: string; readonly payload: Readonly<Record<string, unknown>>; readonly pressed: boolean }
   | { readonly type: "titleChanged"; readonly tabId: string; readonly url: string; readonly title: string }
+
+/** Every event with the members it carries beside `type`. The bridge admits exactly these. */
+export const userBrowserEventMembers = {
+  created: ["tabId","workspaceDigest"],
+  loadStarted: ["tabId","url"],
+  loadFinished: ["tabId","url"],
+  sameDocumentNavigation: ["tabId","url"],
+  historyChanged: ["tabId","canGoBack","canGoForward"],
+  navigationDenied: ["tabId","url"],
+  downloadRefused: ["tabId","url"],
+  openUrlRequested: ["tabId","url"],
+  popupDenied: ["tabId","url"],
+  permissionDenied: ["tabId","permissionKind"],
+  boundsChanged: ["tabId","bounds"],
+  visibilityChanged: ["tabId","visible"],
+  closed: ["tabId"],
+  inspector: ["tabId","payload","pressed"],
+  titleChanged: ["tabId","url","title"],
+} as const satisfies { [K in CodevalancheDesktopHostUserBrowserEvent["type"]]: readonly (keyof Extract<CodevalancheDesktopHostUserBrowserEvent, { type: K }>)[] }
+
+/** The bridge has checked the values; a member it dropped or added stops here. */
+export function isUserBrowserEvent(value: unknown): value is CodevalancheDesktopHostUserBrowserEvent {
+  if (!value || typeof value !== "object" || !("type" in value) || typeof value.type !== "string"
+    || !Object.hasOwn(userBrowserEventMembers, value.type)) return false
+  const members: readonly string[] = userBrowserEventMembers[value.type as keyof typeof userBrowserEventMembers]
+  return Object.keys(value).length === members.length + 1 && members.every(member => Object.hasOwn(value, member))
+}

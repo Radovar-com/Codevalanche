@@ -1,0 +1,63 @@
+{
+  "method": "POST",
+  "path": "/api/codevalanche-desktop/agent/workspace-close",
+  "action": "workspace.edit",
+  "request": {
+    "type": "object",
+    "properties": {
+      "workspaceId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "workspaceId"
+    ],
+    "additionalProperties": false
+  },
+  "studio": {},
+  "response": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "error": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ok"
+    ]
+  },
+  "policy": {
+    "errors": [
+      "workspace_close_input_invalid"
+    ],
+    "limits": {
+      "workspaceId": {
+        "value": 512,
+        "unit": "unicodeScalars"
+      }
+    },
+    "values": {
+      "forbiddenNames": [
+        ".",
+        ".."
+      ],
+      "separators": [
+        "/",
+        "\\"
+      ]
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": 35000,
+        "unit": "ms"
+      }
+    }
+  }
+}

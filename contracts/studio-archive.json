@@ -1,0 +1,586 @@
+{
+  "export": {
+    "method": "GET",
+    "path": "/api/codevalanche/workspaces/[workspaceId]/conversations/[conversationId]/export",
+    "status": 200,
+    "noStore": true,
+    "response": {
+      "type": "object",
+      "required": [
+        "format",
+        "transcript",
+        "sha256"
+      ],
+      "properties": {
+        "format": {
+          "type": "string"
+        },
+        "transcript": {
+          "type": "object",
+          "required": [
+            "title",
+            "messages"
+          ],
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "role",
+                  "title",
+                  "body",
+                  "createdAt"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "createdAt": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "refusal": {
+      "type": "object",
+      "required": [
+        "ok",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "string"
+        },
+        "errorCode": {
+          "type": "string"
+        },
+        "details": {}
+      },
+      "additionalProperties": false
+    }
+  },
+  "preview": {
+    "method": "POST",
+    "path": "/api/codevalanche/workspaces/[workspaceId]/conversations/transfer/preview",
+    "status": 200,
+    "noStore": true,
+    "response": {
+      "type": "object",
+      "required": [
+        "title",
+        "messages",
+        "total",
+        "pending",
+        "willCreateConversation"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "role",
+              "title",
+              "body",
+              "createdAt"
+            ],
+            "properties": {
+              "role": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pending": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "willCreateConversation": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "refusal": {
+      "type": "object",
+      "required": [
+        "ok",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "string"
+        },
+        "errorCode": {
+          "type": "string"
+        },
+        "details": {}
+      },
+      "additionalProperties": false
+    }
+  },
+  "import": {
+    "method": "POST",
+    "path": "/api/codevalanche/workspaces/[workspaceId]/conversations/transfer/import",
+    "status": 200,
+    "noStore": true,
+    "response": {
+      "type": "object",
+      "required": [
+        "conversationId",
+        "total",
+        "pending",
+        "imported",
+        "createdConversation"
+      ],
+      "properties": {
+        "conversationId": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pending": {
+          "const": 0
+        },
+        "imported": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "createdConversation": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "refusal": {
+      "type": "object",
+      "required": [
+        "ok",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "string"
+        },
+        "errorCode": {
+          "type": "string"
+        },
+        "details": {}
+      },
+      "additionalProperties": false
+    }
+  },
+  "handoff": {
+    "method": "GET",
+    "path": "/api/codevalanche/workspaces/[workspaceId]/conversations/[conversationId]/handoff",
+    "status": 200,
+    "noStore": true,
+    "response": {
+      "type": "object",
+      "required": [
+        "ok",
+        "source"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "entries",
+            "executionContext"
+          ],
+          "properties": {
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "body",
+                  "changedPaths",
+                  "status"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "changedPaths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "executionContext": {
+              "anyOf": [
+                {},
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "refusal": {
+      "type": "object",
+      "required": [
+        "ok",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "string"
+        },
+        "errorCode": {
+          "type": "string"
+        },
+        "details": {}
+      },
+      "additionalProperties": false
+    }
+  },
+  "report": {
+    "method": "GET",
+    "path": "/api/codevalanche/workspaces/[workspaceId]/conversations/[conversationId]/report",
+    "status": 200,
+    "noStore": false,
+    "response": {
+      "type": "object",
+      "required": [
+        "ok",
+        "report",
+        "agentLoopHistory"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "report": {
+          "type": "object",
+          "required": [
+            "workspaceId",
+            "workspaceName",
+            "templateId",
+            "readinessStatus",
+            "entries",
+            "entryTotal",
+            "entryLimit",
+            "entriesTruncated",
+            "promptPresets",
+            "generatedAt",
+            "modelId",
+            "modelPreference",
+            "reasoningEffort",
+            "permissionMode",
+            "projectlessTask"
+          ],
+          "properties": {
+            "workspaceId": {
+              "type": "string"
+            },
+            "workspaceName": {
+              "type": "string"
+            },
+            "templateId": {
+              "type": "string"
+            },
+            "readinessStatus": {
+              "type": "string"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "kind",
+                  "title",
+                  "body",
+                  "status",
+                  "changedPaths",
+                  "changedFiles",
+                  "changedFileDiffs",
+                  "coordinationFileDiffs",
+                  "relatedId",
+                  "createdAt"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "changedPaths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "changedFiles": {
+                    "type": "array",
+                    "items": {}
+                  },
+                  "changedFileDiffs": {
+                    "type": "array",
+                    "items": {}
+                  },
+                  "coordinationFileDiffs": {
+                    "type": "array",
+                    "items": {}
+                  },
+                  "relatedId": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "origin": {
+                    "type": "object",
+                    "required": [
+                      "taskId",
+                      "providerId"
+                    ],
+                    "properties": {
+                      "taskId": {
+                        "type": "string"
+                      },
+                      "providerId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "taskTitle": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "createdAt": {
+                    "type": "string"
+                  },
+                  "steerSegmentLead": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "entryTotal": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "entryLimit": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "entriesTruncated": {
+              "type": "boolean"
+            },
+            "promptPresets": {
+              "type": "array",
+              "items": {}
+            },
+            "generatedAt": {
+              "type": "string"
+            },
+            "modelId": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "modelPreference": {
+              "anyOf": [
+                {},
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reasoningEffort": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "permissionMode": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "projectlessTask": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agentLoopHistory": {
+          "type": "array",
+          "items": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "refusal": {
+      "type": "object",
+      "required": [
+        "ok",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "string"
+        },
+        "errorCode": {
+          "type": "string"
+        },
+        "details": {}
+      },
+      "additionalProperties": false
+    }
+  },
+  "deleted": {
+    "type": "object",
+    "required": [
+      "ok",
+      "code",
+      "error"
+    ],
+    "properties": {
+      "ok": {
+        "const": false
+      },
+      "code": {
+        "type": "string"
+      },
+      "error": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  },
+  "allQuery": "?entries=all",
+  "entryLimit": 80,
+  "format": "codevalanche.conversation.v1",
+  "bytes": 8388608,
+  "idPrefix": "cwc_transfer_",
+  "digestDigits": 64,
+  "titleUtf16": 120,
+  "labelCodePoints": 160,
+  "roles": [
+    "user",
+    "assistant"
+  ],
+  "errors": [
+    "conversation_transfer_unrepresentable",
+    "conversation_transfer_active"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "settings": {
+    "revision": "uint",
+    "goal": "string",
+    "localAccess": "boolean",
+    "preapprovedFolderPaths": "strings",
+    "useWorktrees": "boolean",
+    "fetchBeforeStart": "boolean",
+    "agentEnvNames": "names",
+    "setupCommand": "string?",
+    "minFreeGb": "uint",
+    "heavyCommands": "strings",
+    "nudgeAfterSeconds": "uint",
+    "restartAfterSeconds": "uint",
+    "giveUpAfterSeconds": "uint",
+    "resumeAfterLimit": "boolean",
+    "askBeforeMerge": "boolean",
+    "unreadable": "boolean",
+    "agentModel": "agentModel?"
+  },
+  "agentModel": {
+    "modelId": "json",
+    "effort": "json"
+  },
+  "ownerCard": {
+    "id": "int",
+    "kind": "string",
+    "eventCount": "count",
+    "createdAtMs": "int"
+  },
+  "write": {
+    "modes": [
+      "controlled",
+      "automatic",
+      "autonomous"
+    ],
+    "boundaries": [
+      "inherit",
+      "device_only"
+    ],
+    "patch": [
+      "fetchBeforeStart",
+      "resetUnreadableSettings",
+      "agentModel",
+      "resumeAfterLimit",
+      "askBeforeMerge",
+      "goal",
+      "agentEnv",
+      "setupCommand",
+      "minFreeGb",
+      "heavyCommands",
+      "localAccess",
+      "preapprovedFolderPaths",
+      "useWorktrees",
+      "nudgeAfterSeconds",
+      "restartAfterSeconds",
+      "giveUpAfterSeconds"
+    ],
+    "goalScalars": 8000,
+    "folderCount": 32,
+    "maxFreeGb": 1000000,
+    "minSeconds": 60,
+    "maxSeconds": 86400,
+    "actions": [
+      "restart",
+      "archive"
+    ],
+    "requestIdScalars": 256,
+    "reasonScalars": 2000
+  }
+}

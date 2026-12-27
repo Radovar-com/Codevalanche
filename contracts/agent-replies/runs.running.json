@@ -1,0 +1,195 @@
+{
+  "method": "GET",
+  "path": "/api/codevalanche-desktop/agent/running",
+  "action": "agent.run",
+  "response": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "runs": {
+        "type": "array",
+        "items": {}
+      },
+      "error": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ok",
+      "runs"
+    ]
+  },
+  "policy": {
+    "response": {
+      "envelope": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "runs": {
+            "type": "array",
+            "items": {}
+          },
+          "error": {
+            "type": "string"
+          },
+          "serverNowMs": {
+            "type": "integer"
+          },
+          "staleAfterMs": {
+            "type": "integer"
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "live": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stale": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "live",
+              "stale"
+            ],
+            "additionalProperties": false
+          },
+          "scanned": {
+            "type": "object",
+            "properties": {
+              "runs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "replayed": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "runs",
+              "replayed"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "ok",
+          "runs"
+        ],
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "serverNowMs": {
+                "type": "integer"
+              },
+              "staleAfterMs": {
+                "type": "integer"
+              },
+              "runs": {
+                "type": "array",
+                "items": {}
+              },
+              "counts": {
+                "type": "object",
+                "properties": {
+                  "live": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "stale": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "live",
+                  "stale"
+                ],
+                "additionalProperties": false
+              },
+              "scanned": {
+                "type": "object",
+                "properties": {
+                  "runs": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "replayed": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "runs",
+                  "replayed"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "ok",
+              "serverNowMs",
+              "staleAfterMs",
+              "runs",
+              "counts",
+              "scanned"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": false
+              },
+              "error": {
+                "type": "string"
+              },
+              "runs": {
+                "type": "array",
+                "items": {}
+              }
+            },
+            "required": [
+              "ok",
+              "error",
+              "runs"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "unchanged": 304,
+    "errors": [
+      "invalid_agent_protocol_response"
+    ],
+    "limits": {
+      "rows": {
+        "value": null,
+        "unit": "runs"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": 15000,
+        "unit": "ms"
+      }
+    }
+  }
+}

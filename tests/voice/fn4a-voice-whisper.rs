@@ -17,9 +17,11 @@ static WHISPER_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 #[path = "fn4a-voice-asr-control.rs"]
 mod asr_control;
 #[cfg(windows)]
+#[cfg_attr(not(feature = "voice-measurements"), allow(dead_code))]
 #[path = "fn4a-voice-asr-qualification.rs"]
 mod asr_qualification;
 #[cfg(windows)]
+#[cfg_attr(not(feature = "voice-measurements"), allow(dead_code))]
 #[path = "fn4a-voice-process-control.rs"]
 mod process_control;
 fn root() -> PathBuf {
@@ -240,9 +242,18 @@ fn diagnose_one_real_whisper_response_body_completion_against_connection_eof() {
     assert_eq!(observed.content_length, Some(response.body.len()));
     assert!(!payload["text"].as_str().unwrap().trim().is_empty());
 }
+fn node() -> PathBuf {
+    std::env::var_os("FN4A_NODE_EXE").map_or_else(
+        || root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"),
+        PathBuf::from,
+    )
+}
 fn ts(target: &Target, input: &Request) -> Value {
+    oracle(json!({"op":"transcribe","realHttp":true,"target":target,"input":input}))
+}
+fn oracle(request: Value) -> Value {
     let mut child =
-        Command::new(root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"))
+        Command::new(node())
             .arg("tests/voice/fn4a-voice-adapter-oracle.mts")
             .current_dir(root())
             .stdin(Stdio::piped())
@@ -255,9 +266,7 @@ fn ts(target: &Target, input: &Request) -> Value {
         .take()
         .unwrap()
         .write_all(
-            json!({"op":"transcribe","realHttp":true,"target":target,"input":input})
-                .to_string()
-                .as_bytes(),
+            request.to_string().as_bytes(),
         )
         .unwrap();
     let output = child.wait_with_output().unwrap();
@@ -382,7 +391,17 @@ fn real_pinned_whisper_transcribes_the_generated_corpus_identically_through_ts_a
             }
         }
         let actual = match rust.unwrap() {
-            Ok(value) => json!({"ok":true,"result":value}),
+            Ok(value) => {
+                let mut result = serde_json::to_value(&value).unwrap();
+                // The engine puts a line end between segments. The page joins them, TypeScript did it itself.
+                result["text"] = oracle(json!({"op":"join","text":value.text}));
+                // Only the native side reads the segment scores.
+                for score in ["noSpeechProbability", "avgLogprob"] {
+                    let removed = result.as_object_mut().unwrap().remove(score);
+                    assert!(removed.is_some_and(|score| score.is_f64()), "{score} missing: {}", clip["name"]);
+                }
+                json!({"ok":true,"result":result})
+            }
             Err(error) => json!({"ok":false,"error":error}),
         };
         let want = want.unwrap();
@@ -410,7 +429,9 @@ fn real_pinned_whisper_transcribes_the_generated_corpus_identically_through_ts_a
     .unwrap();
 }
 
-#[cfg(windows)]
+// A measurement: it times both sides on four physical cores, and compares with
+// audit/FN-4a/voice-transcription-windows.json, which is not in this repository.
+#[cfg(all(windows, feature = "voice-measurements"))]
 #[test]
 fn retained_transcription_peers_measure_the_same_whisper_without_oracle_startup() {
     asr_qualification::run_predeclared_comparison();

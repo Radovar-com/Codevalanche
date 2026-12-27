@@ -1,6 +1,7 @@
 """Makes the natural voice that ships inside the installer.
 
     python make-natural-voice-bundle.py <downloaded model folder> <speaker model> <output folder>
+    python make-natural-voice-bundle.py --speaker-only <speaker model> <output file>
 
 <downloaded model folder> is Supertonic 3 as the app downloads it (the folder
 holding onnx/, voice_styles/, vad/ and the two licence files; on a computer
@@ -48,30 +49,39 @@ SPEAKER_SHA256 = "b50810498b5bcf5773d086f6993d344476bd0c88b566a41e8d801aaf8461ef
 SPEAKER_NOTICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "public", "licenses", "wespeaker-campplus.txt")
 
 
+def check_speaker(speaker: str) -> None:
+    if hashlib.sha256(open(speaker, "rb").read()).hexdigest() != SPEAKER_SHA256:
+        raise SystemExit(f"{speaker} is not the pinned voxceleb_CAM++.onnx")
+
+
+def rewrite(source: str, path: str) -> None:
+    """Writes the model `source` to `path` with its numbers on 16 bits."""
+    original = onnx.load(source)
+    own_casts = {node.name for node in original.graph.node if node.op_type == "Cast"}
+    # The engine reads and writes 32-bit numbers: the graph's inputs and outputs keep their type.
+    model = float16.convert_float_to_float16(original, keep_io_types=True)
+    # The graph's OWN casts to 32-bit follow the rest to 16 (the converter leaves them behind, and the graph
+    # then does not load); the casts the converter added at the inputs and outputs stay.
+    for node in model.graph.node:
+        if node.op_type == "Cast" and node.name in own_casts:
+            for attribute in node.attribute:
+                if attribute.name == "to" and attribute.i == TensorProto.FLOAT:
+                    attribute.i = TensorProto.FLOAT16
+    onnx.save(model, path)
+    onnxruntime.InferenceSession(path, providers=["CPUExecutionProvider"])  # it must load
+
+
 def main(source: str, speaker: str, output: str) -> None:
     if os.path.exists(output):
         raise SystemExit(f"{output} already exists: name a new folder")
-    if hashlib.sha256(open(speaker, "rb").read()).hexdigest() != SPEAKER_SHA256:
-        raise SystemExit(f"{speaker} is not the pinned voxceleb_CAM++.onnx")
+    check_speaker(speaker)
     shutil.copytree(source, output, ignore=shutil.ignore_patterns("receipt.json", ".staging"))
     os.makedirs(os.path.join(output, "speaker"))
     with open(SPEAKER_NOTICE, "rb") as notice, open(os.path.join(output, "SPEAKER-LICENSE.txt"), "wb") as copy:
         copy.write(notice.read().replace(b"\r\n", b"\n"))  # the same bytes whatever the checkout's line ends
-    for name in [*MODELS, None]:
-        original = onnx.load(os.path.join(source, "onnx", name) if name else speaker)
-        own_casts = {node.name for node in original.graph.node if node.op_type == "Cast"}
-        # The engine reads and writes 32-bit numbers: the graph's inputs and outputs keep their type.
-        model = float16.convert_float_to_float16(original, keep_io_types=True)
-        # The graph's OWN casts to 32-bit follow the rest to 16 (the converter leaves them behind, and the graph
-        # then does not load); the casts the converter added at the inputs and outputs stay.
-        for node in model.graph.node:
-            if node.op_type == "Cast" and node.name in own_casts:
-                for attribute in node.attribute:
-                    if attribute.name == "to" and attribute.i == TensorProto.FLOAT:
-                        attribute.i = TensorProto.FLOAT16
-        path = os.path.join(output, "onnx", name) if name else os.path.join(output, "speaker", "campplus.onnx")
-        onnx.save(model, path)
-        onnxruntime.InferenceSession(path, providers=["CPUExecutionProvider"])  # it must load
+    for name in MODELS:
+        rewrite(os.path.join(source, "onnx", name), os.path.join(output, "onnx", name))
+    rewrite(speaker, os.path.join(output, "speaker", "campplus.onnx"))
     for directory, _, names in sorted(os.walk(output)):
         for name in sorted(names):
             path = os.path.join(directory, name)
@@ -82,4 +92,8 @@ def main(source: str, speaker: str, output: str) -> None:
 if __name__ == "__main__":
     if len(sys.argv) != 4:
         raise SystemExit(__doc__)
-    main(sys.argv[1], sys.argv[2], sys.argv[3])
+    if sys.argv[1] == "--speaker-only":
+        check_speaker(sys.argv[2])
+        rewrite(sys.argv[2], sys.argv[3])
+    else:
+        main(sys.argv[1], sys.argv[2], sys.argv[3])

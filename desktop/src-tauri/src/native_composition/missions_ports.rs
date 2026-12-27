@@ -256,10 +256,14 @@ impl Ports for ShellPorts {
         if explicit.is_some_and(|target| target.get("pickerAtRestart").is_none_or(|saved| *saved == picker)) {
             return Ok(explicit.cloned());
         }
+        let preference = &picker["modelPreference"];
+        // Automatic is a choice too, with no model to name.
+        if preference["modelChoice"]["kind"] == "agent_default" {
+            return Ok(Some(json!({"modelChoice":preference["modelChoice"]})));
+        }
         let Some(model_id) = picker["modelId"].as_str().filter(|id| !id.is_empty()) else {
             return Ok(explicit.cloned());
         };
-        let preference = &picker["modelPreference"];
         let effort = if preference.is_object() { &preference["reasoningEffort"] } else { &picker["reasoningEffort"] };
         let choice = &preference["modelChoice"];
         if choice.is_object() {

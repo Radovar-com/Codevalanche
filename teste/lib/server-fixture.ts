@@ -4,7 +4,7 @@ import { isTestProfileName } from "./playlist.mjs"
 import { assertPlainPath } from "./report-files.mjs"
 
 const codes = new Set(["T006", "T007", "T031", "T033", "T040"])
-const VITE_VERSION = "8.3.6"
+const VITE_VERSION = "8.3.7"
 
 /** Only reads trusted repository inputs. Preparing data never launches the dev script. */
 export async function loadServerFixture(code: string) {

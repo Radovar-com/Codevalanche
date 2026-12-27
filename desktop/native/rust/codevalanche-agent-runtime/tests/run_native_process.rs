@@ -6,6 +6,12 @@ mod native_support;
 mod owned_runtime_services;
 #[path = "support/regression_native.rs"]
 mod regression_native;
+/// Every event of a run is flushed to the disk before the next one, and the runs of these tests share that disk:
+/// on a slow machine several at once do not settle in time. One test after another has it to itself.
+fn disk() -> std::sync::MutexGuard<'static, ()> {
+    static DISK: Mutex<()> = Mutex::new(());
+    DISK.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 /// Prompt marker: `ProcessOwner` prepares a different Claude launch configuration.
 const SECOND_LAUNCH_CONFIGURATION: &str = "[fixture: second launch configuration]";
 struct ProcessOwner {
@@ -256,6 +262,7 @@ impl ActorPlanOwner for ProcessOwner {
 }
 #[test]
 fn native_codex_and_claude_run_owner_journals_human_decisions_and_transcripts() {
+    let _disk = disk();
     for protocol in ["codex", "codex-late", "claude", "claude-bg"] {
         let temp = native_support::temporary();
         let log = Arc::new(Mutex::new(vec![]));
@@ -473,6 +480,7 @@ fn native_codex_and_claude_run_owner_journals_human_decisions_and_transcripts() 
 /// tests/claude_repository_trust.rs.)
 #[test]
 fn claude_run_in_an_untrusted_folder_starts_without_a_card_and_without_its_settings() {
+    let _disk = disk();
     {
         let temp = native_support::temporary();
         std::fs::write(temp.path().join(".mcp.json"), "{}").unwrap();
@@ -587,6 +595,7 @@ fn claude_run_in_an_untrusted_folder_starts_without_a_card_and_without_its_setti
 /// `resolveCodevalancheDesktopNativeApproval`).
 #[test]
 fn a_tool_question_is_carded_on_its_run_and_answered_through_approve() {
+    let _disk = disk();
     use codevalanche_agent_runtime::runtime::tool_approvals::{kernel_grant, waiting, ToolApprovalRequest, ToolDecision};
     let temp = native_support::temporary();
     let log = Arc::new(Mutex::new(vec![]));
@@ -742,6 +751,7 @@ fn a_tool_question_is_carded_on_its_run_and_answered_through_approve() {
 /// `-32003`, `runtime::RPC_ERROR`), never with both.
 #[test]
 fn a_tool_call_is_answered_with_its_result_or_a_json_rpc_error() {
+    let _disk = disk();
     assert_eq!(codevalanche_agent_runtime::runtime::RPC_ERROR, "codevalancheRpcError");
     let answered = |tool: &str| -> Value {
         let temp = native_support::temporary();
@@ -837,6 +847,7 @@ fn a_tool_call_is_answered_with_its_result_or_a_json_rpc_error() {
 /// bypassPermissions`), the CLI then asks nothing and the app adds no card.
 #[test]
 fn full_native_plans_answer_permissions_without_any_approval_event() {
+    let _disk = disk();
     fn wait_full(condition: impl Fn() -> bool) {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
         while !condition() {
@@ -1149,6 +1160,7 @@ impl NativeAiPort for LocalEngineAi {
 
 #[test]
 fn a_local_engine_conversation_answers_every_turn_and_gives_each_round_back() {
+    let _disk = disk();
     for protocol in ["codex", "claude", "codex-refuse", "codex-stop", "codex-closed"] {
         let temp = native_support::temporary();
         let log = Arc::new(Mutex::new(vec![]));
@@ -1323,6 +1335,7 @@ impl ModelReservation for NodeModel {
 /// the same thread, and answers.
 #[test]
 fn cor_r2_a_turn_after_the_kept_app_server_died_starts_a_fresh_one_on_the_same_thread() {
+    let _disk = disk();
     let temp = native_support::temporary();
     let marker = temp.path().join("first-app-server-exited");
     std::fs::write(temp.path().join("codex-crash.cjs"), format!(r#"
@@ -1450,6 +1463,7 @@ require('node:readline').createInterface({{input:process.stdin}}).on('line', lin
 /// every file on disk hold no part of one; the words around them are complete.
 #[test]
 fn a_key_an_agent_says_is_in_no_view_and_in_no_file() {
+    let _disk = disk();
     fn files(root: &std::path::Path, found: &mut Vec<(std::path::PathBuf, Vec<u8>)>) {
         for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
             if entry.path().is_dir() {

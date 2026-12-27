@@ -803,7 +803,7 @@ impl ModelReservation for Fn2Reservation {
         self.assert_default()?;
         self.engine.as_ref().map_or(Ok(()), |engine| engine.assert_instance()).map_err(refusal)?;
         let command = match &self.executable {
-            Program::Native(program) => program.base_command(),
+            Program::Native(program) => program.run_command(&self.environment),
             Program::ThirdParty(program) => program.base_command(),
         };
         let mut material = command_material(command, args, self.cwd.clone(), self.environment.clone())?;

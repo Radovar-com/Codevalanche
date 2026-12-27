@@ -200,6 +200,9 @@
     #[cfg(windows)]
     #[test]
     fn zero_delay_descendants_die_on_terminal_timeout_and_host_close() {
+        // The first start of a program can take Windows seconds; the times below are for the ones after it.
+        let node = zero_delay_escape_command(Path::new("unused"), true).get_program().to_owned();
+        assert!(std::process::Command::new(node).args(["-e", "0"]).status().expect("node").success());
         for mode in [
             "terminal-probe",
             "terminal-updater",

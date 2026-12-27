@@ -761,8 +761,9 @@ fn a_window_with_only_its_own_children_frames_no_other_app() {
             w!("STATIC"),
             w!("frame fixture"),
             WS_POPUP | WS_VISIBLE,
-            0,
-            0,
+            // Beside the pointer fixtures, which another test shows in the corner at the same time.
+            200,
+            200,
             100,
             100,
             None,

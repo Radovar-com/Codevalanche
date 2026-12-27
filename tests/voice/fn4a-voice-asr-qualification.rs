@@ -124,7 +124,7 @@ pub(super) fn run_predeclared_comparison() {
     let (server, target, load_ms, assets) = load_whisper_server();
     let (whisper_before, whisper_actual) = regime.configure_child(&server.0).unwrap();
     let mut command =
-        Command::new(root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"));
+        Command::new(node());
     command
         .arg("tests/voice/fn4a-voice-transcription-benchmark-worker.mts")
         .current_dir(root())
@@ -148,7 +148,8 @@ pub(super) fn run_predeclared_comparison() {
     )
     .unwrap();
     let oracle: Value = serde_json::from_slice(
-        &std::fs::read(root().join("audit/FN-4a/voice-transcription-windows.json")).unwrap(),
+        &std::fs::read(root().join("audit/FN-4a/voice-transcription-windows.json"))
+            .expect("audit/FN-4a/voice-transcription-windows.json is not in this repository"),
     )
     .unwrap();
     assert_eq!(oracle["modelSha256"], assets["model"]["sha256"]);

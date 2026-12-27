@@ -77,6 +77,10 @@ impl SubagentForwarder {
             .filter(char::is_ascii_alphabetic)
             .flat_map(char::to_lowercase)
             .collect();
+        // The newer agent tools name the agent here, and only here: they send no `thread/started` for it.
+        if key == "subagentactivity" && text(&item["agentPath"]).is_none_or(|path| path.trim_matches('/') != "root") {
+            self.learn(text(&item["agentThreadId"]).unwrap_or(""), out);
+        }
         if key != "collabagenttoolcall" {
             return;
         }

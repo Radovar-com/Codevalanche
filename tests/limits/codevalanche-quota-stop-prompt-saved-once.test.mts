@@ -117,6 +117,7 @@ function directSendFixture(options: {
     },
     patchStoredComposerDraft: () => undefined,
     chatInputRef: { current: editor as HTMLTextAreaElement },
+    isComposerDraftScopeCurrent: () => true,
     composerDraftRef,
     clearComposerReferencesForConversation: () => undefined,
     failedSendRetryMarkersRef: { current: { attach: () => undefined } },

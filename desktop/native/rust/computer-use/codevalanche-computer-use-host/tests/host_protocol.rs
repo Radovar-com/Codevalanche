@@ -19,6 +19,16 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 
+/// Windows lends the desktop to one session at a time, whatever folder its lease is in. Tests that take
+/// the real lease run one after another, or one finds the other's session and is refused.
+static DESKTOP: Mutex<()> = Mutex::new(());
+
+fn desktop() -> std::sync::MutexGuard<'static, ()> {
+    DESKTOP
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 #[derive(Default)]
 struct BackendState {
     action_count: usize,
@@ -533,6 +543,7 @@ fn escape_releases_input_and_blocks_later_actions_in_the_turn() {
 
 #[test]
 fn machine_lock_is_released_when_the_owning_session_stops() {
+    let _desktop = desktop();
     let directory = tempfile::tempdir().unwrap();
     let (first_backend, _) = TestBackend::one_window();
     let (second_backend, _) = TestBackend::one_window();
@@ -648,6 +659,7 @@ fn native_binary_serves_the_versioned_protocol_over_stdio() {
 
 #[test]
 fn policy_revocation_invalidates_existing_sessions_before_acknowledgement() {
+    let _desktop = desktop();
     for change in ["revoke", "deny", "scope", "tier", "save_failure"] {
         let directory = tempfile::tempdir().unwrap();
         let (backend, state) = TestBackend::one_window();

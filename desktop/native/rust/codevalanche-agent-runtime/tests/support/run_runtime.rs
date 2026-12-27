@@ -617,7 +617,8 @@ pub fn wait_settled(runtime: &NativeRuntime, ctx: &AgentContext, run: &str) -> E
         }
         assert!(
             started.elapsed().as_secs() < 10,
-            "fixture execution failed to settle"
+            "fixture execution failed to settle: {status:?}; events: {:?}",
+            runtime.store.read_run(run).map(|events| events.iter().map(|event| format!("{} {}", event["ts"], event["kind"])).collect::<Vec<_>>())
         );
         std::thread::sleep(std::time::Duration::from_millis(10));
     }

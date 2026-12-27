@@ -208,6 +208,9 @@
     "rust:fleet": {
       "shell": "node scripts/rust-fleet-gate.mjs"
     },
+    "measure:voice": {
+      "shell": "cargo +1.100.1 test --locked --release --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-voice -p codevalanche-conversations --features codevalanche-voice/voice-measurements,codevalanche-conversations/voice-measurements --test fn4a-voice-whisper --test fn4-voice-real-transcription --no-fail-fast -- --test-threads=1 --nocapture"
+    },
     "test:rust:tauri-shell": {
       "shell": "cargo test --offline --locked --manifest-path desktop/src-tauri/Cargo.toml"
     },

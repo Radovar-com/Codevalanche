@@ -74,14 +74,17 @@ fn run_events(template: &[Value], id: &str, n: usize, finished: bool) -> Vec<(St
 }
 
 /// The built journal under FN3_TEST_ROOT. Building it appends 200,000
-/// signed events one by one (about 20 minutes), so it is built once and kept
+/// signed events (one by one it took about 20 minutes on a fast disk, and longer
+/// than a hosted machine is given), so it is written in groups, built once and kept
 /// for later runs and the other test binaries; a new `FIXTURE_VERSION`
 /// builds it again.
 pub struct Fixture {
     pub root: PathBuf,
     pub runs: Vec<String>,
 }
-const FIXTURE_VERSION: &str = "v1";
+const FIXTURE_VERSION: &str = "v2";
+/// The most events the store takes in one group.
+const GROUP: usize = 64;
 const COMPLETE: &str = "n10-h2-fixture-complete";
 
 pub fn fixture() -> &'static Fixture {
@@ -142,9 +145,14 @@ fn write_journal(root: &Path) {
         };
         let events = run_events(template, &id, n, finished);
         assert_eq!(events.len(), EVENTS_PER_RUN);
-        for (kind, payload, ts) in &events {
-            store.append(&id, kind, payload, ts).unwrap();
-            written += 1;
+        // The run's raw output goes in groups, as the app writes a streamed answer: one durable commit each.
+        let raw = |kind: &str| matches!(kind, "tool.stdout" | "tool.stderr" | "evidence.added");
+        for group in events.chunk_by(|a, b| a.2 == b.2 && raw(&a.0) && raw(&b.0)).flat_map(|group| group.chunks(GROUP)) {
+            let items: Vec<(String, Value)> = group.iter().map(|(kind, payload, _)| (kind.clone(), payload.clone())).collect();
+            let (committed, failure) = store.append_many(&id, &items, &group[0].2);
+            assert!(failure.is_none(), "{id}: {failure:?}");
+            assert_eq!(committed.len(), items.len(), "{id}");
+            written += items.len();
         }
         runs.push(id);
     }

@@ -41,6 +41,7 @@
 #![forbid(unsafe_code)]
 
 pub mod apply;
+mod canonical;
 pub mod error;
 pub mod intent;
 pub mod patch;

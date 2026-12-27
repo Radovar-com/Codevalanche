@@ -14,6 +14,9 @@ export function createAgentChatSteerOutboxActions(input: {
 }) {
   const projected = new Set<string>()
   async function publish(result: SteerClientResult, ticket: SteerClientDraft): Promise<CodevalancheComposerSteerDelivery> {
+    // Whoever saves a refusal gives its words back. A conversation left and opened again asks about the message
+    // while its first answer is still coming: both read the refusal, and the words went to the queue twice.
+    if (result.kind === "refused" && result.settledElsewhere) return "indeterminate"
     if (result.kind === "refused") return classifyCodevalancheComposerSteerDelivery({
       responseOk: false, status: 409,
       error: result.reason.startsWith("steer_") ? result.reason : `steer_${result.reason}`,

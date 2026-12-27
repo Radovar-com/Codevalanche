@@ -29,6 +29,9 @@ if(request.op==="transcribe"){
     })
     result={ok:true,result:value,captured}
   }catch(error){const typed=error as Error&{kind?:string;status?:number|null};result={ok:false,error:{kind:typed.kind,status:typed.status,message:typed.message},captured}}
+}else if(request.op==="join"){
+  const {joinCodevalancheVoiceTranscriptLines}=await import("../../lib/codevalanche/voice/codevalancheVoiceTranscriptionContract.ts")
+  result=joinCodevalancheVoiceTranscriptLines(request.text)
 }else if(request.op==="dialogue"){
   const api=await import("../../lib/codevalanche/voice/codevalancheVoiceDialogueController.ts")
   const original=Date.now

@@ -801,6 +801,24 @@ impl MissionsStore {
         })
     }
 
+    /// What follows `prefix` in the project's kept keys, oldest first.
+    pub fn watch_keys(&self, workspace_id: &str, prefix: &str) -> MissionsResult<Vec<String>> {
+        let (ws, prefix) = (workspace_id.to_owned(), prefix.to_owned());
+        self.read(move |c| {
+            let mut stmt = c.prepare("SELECT substr(key, length(?2) + 1) FROM missions_watch_state WHERE workspace_id = ?1 AND substr(key, 1, length(?2)) = ?2 ORDER BY updated_at_ms, key")?;
+            let rows = stmt.query_map(params![ws, prefix], |r| r.get(0))?;
+            rows.collect()
+        })
+    }
+
+    pub fn clear_watch_value(&self, workspace_id: &str, key: &str) -> MissionsResult<()> {
+        let (ws, key) = (workspace_id.to_owned(), key.to_owned());
+        self.transaction(move |conn, _now| {
+            conn.execute("DELETE FROM missions_watch_state WHERE workspace_id = ?1 AND key = ?2", params![ws, key])?;
+            Ok(())
+        })
+    }
+
     /// n10 E1 (K8.8): the coordinator worked at `at` (a wake started, or
     /// its turn ended), on the engine's clock. Kept in the store, so a
     /// restart still knows how long it has been idle.

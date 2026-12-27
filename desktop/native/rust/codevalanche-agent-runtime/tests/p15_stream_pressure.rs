@@ -46,10 +46,12 @@ fn seen(sink: &support::Sink, needle: &str) -> bool {
 fn p15_a_flooded_cli_does_not_hold_the_neighbor_or_stop() {
     let heavy = support::temporary();
     let normal = support::temporary();
-    let (busy, flood) = launch(heavy.path(), 100_000);
-    support::wait_until(|| !flood.0.lock().unwrap().is_empty());
+    // The neighbor waits at its question before the flood begins: on a slow machine
+    // its own start took longer than the whole flood.
     let (other, neighbor) = launch(normal.path(), 100);
     support::wait_until(|| seen(&neighbor, "pending-99 "));
+    let (busy, flood) = launch(heavy.path(), 100_000);
+    support::wait_until(|| seen(&flood, "pending-"));
     assert!(busy.handle.is_alive());
     let initial = flood.0.lock().unwrap().len();
     let start = Instant::now();
@@ -75,6 +77,9 @@ fn p15_a_flooded_cli_does_not_hold_the_neighbor_or_stop() {
         "{result:?}"
     );
     let elapsed = start.elapsed();
+    // The flood was already pouring before the answer, and goes on after the neighbor has finished.
+    let at_finish = flood.0.lock().unwrap().len();
+    support::wait_until(|| flood.0.lock().unwrap().len() > at_finish);
     let final_count = flood.0.lock().unwrap().len();
     let stop = Instant::now();
     busy.handle.stop();
@@ -97,7 +102,7 @@ fn p15_a_flooded_cli_does_not_hold_the_neighbor_or_stop() {
     ));
     assert!(!results[0].answer.is_empty());
     assert!(
-        final_count > initial,
+        initial <= at_finish && at_finish < final_count,
         "the other actor must run during output, not after it"
     );
 }

@@ -1,0 +1,697 @@
+{
+  "request": {
+    "op": "dialogue",
+    "nowMs": 1000,
+    "cases": [
+      {
+        "raw": "```json\n{\"reply\":\" Ready \",\"action\":\"none\"}\n```"
+      },
+      {
+        "raw": "{\"reply\":\"Ready\",\"action\":[\"submit\"]}"
+      },
+      {
+        "raw": "{\"reply\":\"\",\"action\":\"none\"}"
+      },
+      {
+        "raw": "{\"reply\":\"Ready\",\"action\":\"execute\"}"
+      },
+      {
+        "raw": "[1,2,3]"
+      },
+      {
+        "raw": "{\"reply\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\",\"action\":\"none\"}"
+      },
+      {
+        "proposed": "none",
+        "text": "What is it doing now?",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "Fix the compiler error",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "Please update the worker",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "Create a new task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "Cancel the current worker task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "Stop talking",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "Do not cancel the work",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "Cancel the work?",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "\"Cancel the task\"",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "Yes",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "ſtop the task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "Please﻿cancel the current run",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "What is it doing now?",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "Fix the compiler error",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "Please update the worker",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "Create a new task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "Cancel the current worker task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "Stop talking",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "Do not cancel the work",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "Cancel the work?",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "\"Cancel the task\"",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "Yes",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "ſtop the task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "submit",
+        "text": "Please﻿cancel the current run",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "What is it doing now?",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "Fix the compiler error",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "Please update the worker",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "Create a new task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "Cancel the current worker task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "Stop talking",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "Do not cancel the work",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "Cancel the work?",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "\"Cancel the task\"",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "Yes",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "ſtop the task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "steer",
+        "text": "Please﻿cancel the current run",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "What is it doing now?",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "Fix the compiler error",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "Please update the worker",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "Create a new task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "Cancel the current worker task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "Stop talking",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "Do not cancel the work",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "Cancel the work?",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "\"Cancel the task\"",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "Yes",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "ſtop the task",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "cancel",
+        "text": "Please﻿cancel the current run",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "worker-1"
+      },
+      {
+        "proposed": "none",
+        "text": "yes",
+        "pending": {
+          "targetRunId": "worker-1",
+          "expiresAt": "1970-01-01T00:00:30.000Z"
+        },
+        "targetRunId": "other-worker"
+      }
+    ]
+  },
+  "response": [
+    {
+      "ok": true,
+      "value": {
+        "reply": "Ready",
+        "action": "none"
+      }
+    },
+    {
+      "ok": true,
+      "value": {
+        "reply": "Ready",
+        "action": [
+          "submit"
+        ]
+      }
+    },
+    {
+      "ok": false,
+      "error": "voice_dialogue_answer_malformed"
+    },
+    {
+      "ok": false,
+      "error": "voice_dialogue_answer_malformed"
+    },
+    {
+      "ok": false,
+      "error": "voice_dialogue_answer_malformed"
+    },
+    {
+      "ok": false,
+      "error": "voice_dialogue_answer_malformed"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "cancel"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "submit"
+    },
+    {
+      "ok": true,
+      "value": "submit"
+    },
+    {
+      "ok": true,
+      "value": "submit"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "cancel"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "steer"
+    },
+    {
+      "ok": true,
+      "value": "steer"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "cancel"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "confirm_cancel"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    },
+    {
+      "ok": true,
+      "value": "cancel"
+    },
+    {
+      "ok": true,
+      "value": "confirm_cancel"
+    },
+    {
+      "ok": true,
+      "value": "confirm_cancel"
+    },
+    {
+      "ok": true,
+      "value": "none"
+    }
+  ]
+}

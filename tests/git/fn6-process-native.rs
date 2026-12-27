@@ -5,15 +5,20 @@ use std::{
     time::{Duration, Instant},
 };
 fn program() -> PathBuf {
-    let root = std::env::var_os("CARGO_TARGET_DIR")
-        .expect("CARGO_TARGET_DIR is required for FN6 native tests");
-    let p = PathBuf::from(root)
-        .join("debug")
-        .join("examples")
-        .join(format!(
-            "fn6-process-fixture{}",
-            std::env::consts::EXE_SUFFIX
-        ));
+    let p = std::env::var_os("FN6_PROCESS_FIXTURE").map_or_else(
+        || {
+            let root = std::env::var_os("CARGO_TARGET_DIR")
+                .expect("FN6_PROCESS_FIXTURE or CARGO_TARGET_DIR is required for FN6 native tests");
+            PathBuf::from(root)
+                .join("debug")
+                .join("examples")
+                .join(format!(
+                    "fn6-process-fixture{}",
+                    std::env::consts::EXE_SUFFIX
+                ))
+        },
+        PathBuf::from,
+    );
     assert!(
         p.is_file(),
         "build fn6-process-fixture before native process tests"

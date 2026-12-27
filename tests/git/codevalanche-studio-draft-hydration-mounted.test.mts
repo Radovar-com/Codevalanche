@@ -224,6 +224,8 @@ async function prepareModules() {
       const latestObservedWorkspaceRevisionRef=useRef({revision:workspaceRevisionRef.current,updatedAt});
       const setWorkspaceRevisionNotice=()=>{};const raiseWorkspaceRevisionNotice=React.useCallback(()=>{},[]);
       const countAgentChatPendingQueuedPrompts=prompts=>prompts.length;
+      // Words only the session record has (point 7): this fixture has none.
+      const restoreLaterSessionWords=async()=>{};
       ${container.setActiveComposerDraftWorkspaceRevision}
       ${container.revisionEffect}
       // Nobody here chose a model app-wide (tests/chat/start-sends-to-the-saved-model.test.mts covers the reading of it).

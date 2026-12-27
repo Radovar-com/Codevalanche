@@ -1,5 +1,7 @@
-param([switch]$VerifyOnly)
+# -WhisperOnly leaves out the natural voice and the ONNX runtime, for a run that only transcribes.
+param([switch]$VerifyOnly, [switch]$WhisperOnly)
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { throw 'Windows fixture preparer; see FN4-REPRO.md for Linux/macOS.' }
 $reproCheckout = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $reproTools = Join-Path $reproCheckout '.fn4-tools'
@@ -61,6 +63,7 @@ if (-not (Test-Path -LiteralPath $reproNode -PathType Leaf)) { throw 'FN4_NODE_E
 if ((& $reproNode --version).Trim() -ne 'v24.24.0') { throw 'FN4 requires the explicit Node v24.24.0 reference runtime.' }
 if (-not $VerifyOnly) { [IO.Directory]::CreateDirectory($reproTestRoot)|Out-Null }
 if (-not (Test-Path -LiteralPath $reproTestRoot -PathType Container)) { throw 'FN4_TEST_ROOT must exist in VerifyOnly.' }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 $reproTmp=Scoped (Join-Path $reproTestRoot 'tmp')
 if (-not $VerifyOnly) { [IO.Directory]::CreateDirectory($reproTmp)|Out-Null }
 $env:TEMP=$reproTmp;$env:TMP=$reproTmp;$env:TMPDIR=$reproTmp
@@ -70,13 +73,13 @@ $env:CODEVALANCHE_DESKTOP_USER_DATA_DIR=Join-Path $reproTestRoot 'reference-user
 $env:CODEVALANCHE_WORKSPACE_ROOT=Join-Path $reproTestRoot 'reference-workspaces'
 $env:CODEVALANCHE_DESKTOP_USAGE_STORE_PATH=Join-Path $reproTestRoot 'reference-usage.json'
 $reproCatalog=Get-Content -LiteralPath (Join-Path $reproCheckout 'desktop/native/rust/codevalanche-conversations/src/voice/catalog.json') -Raw|ConvertFrom-Json
+if (-not $WhisperOnly) {
 $reproRevision='aafc6e32416a594460b32413efc49d7fe4ce6d46'
 $env:FN4_VOICE_ASSETS=Scoped (Join-Path $reproTools "voice-assets/$reproRevision")
 if (@($reproCatalog.assets).Count -ne 11) { throw 'Expected the pinned eleven-asset ONNX/preprocessing catalog.' }
 if (-not $VerifyOnly) { & (Join-Path $PSScriptRoot 'fn4-download-assets.ps1') -DestinationRoot $env:FN4_VOICE_ASSETS }
 foreach($asset in $reproCatalog.assets) { Verify (Scoped (Join-Path $env:FN4_VOICE_ASSETS $asset.relativePath)) $asset.bytes $asset.sha256 }
 
-Add-Type -AssemblyName System.IO.Compression.FileSystem
 $reproDescriptor=Get-Content -LiteralPath (Join-Path $reproCheckout 'desktop/native/runtime/onnxruntime.package.json') -Raw|ConvertFrom-Json
 $reproOrt=@($reproDescriptor.artifacts|Where-Object target -eq 'x86_64-pc-windows-msvc')
 if ($reproDescriptor.version -ne '1.30.0' -or $reproOrt.Count -ne 1 -or $reproOrt[0].archiveSha256 -ne 'c6ba983baf5681af108599675d2a89c2d145512d02de28aed0bff177cd0ba949') { throw 'Unexpected official ORT descriptor identity.' }
@@ -100,6 +103,7 @@ try {
     }
 } finally { $zip.Dispose() }
 $env:FN4_ORT_LIBRARY=Scoped (Join-Path $env:FN4_ORT_PACKAGE_ROOT $reproOrt.library)
+}
 
 $reproWhisperRoot=Scoped (Join-Path $reproTools 'whisper-official')
 $reproWhisperArchive=Scoped (Join-Path $reproWhisperRoot 'whisper-bin-x64-v1.9.2.zip')
@@ -162,4 +166,4 @@ $env:FN4_CORPUS_KEEP_DIR=Scoped $env:FN4_CORPUS_KEEP_DIR
 $env:FN4_CORPUS_MANIFEST=Join-Path $env:FN4_CORPUS_KEEP_DIR 'manifest.json'
 $env:FN4_VOICE_PROOF_PATH=Join-Path $reproTestRoot ('voice-inference-reproduction-'+[Guid]::NewGuid().ToString()+'.json')
 if ($env:FN4_REFERENCE_ORT_LIBRARY) { $null=AbsoluteEnv 'FN4_REFERENCE_ORT_LIBRARY' }
-[ordered]@{verifyOnly=[bool]$VerifyOnly;onnxAssets=11;ortArchiveSha256=$reproOrt.archiveSha256;ortRuntimeSha256=$reproOrt.payload[0].sha256;whisperArchiveSha256=$reproWhisperSha;whisperModelSha256=$model.sha256;modelSingleLink=$true;microphoneCapturePerformed=$false}|ConvertTo-Json -Compress
+[ordered]@{verifyOnly=[bool]$VerifyOnly;whisperOnly=[bool]$WhisperOnly;onnxAssets=$(if ($WhisperOnly) {0} else {11});ortArchiveSha256=$(if (-not $WhisperOnly) {$reproOrt.archiveSha256});ortRuntimeSha256=$(if (-not $WhisperOnly) {$reproOrt.payload[0].sha256});whisperArchiveSha256=$reproWhisperSha;whisperModelSha256=$model.sha256;modelSingleLink=$true;microphoneCapturePerformed=$false}|ConvertTo-Json -Compress

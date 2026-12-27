@@ -242,12 +242,7 @@ fn mutate_with_list_revision<T>(
 ) -> Result<(T, Option<ListReadConfirmation>)> {
     let workspace = ctx.workspace(wid, "workspace.read")?;
     let root = ctx.projects.metadata_root(&workspace)?;
-    let lease = codevalanche_projects::files::lease::DirectoryLease::acquire(
-        &ctx.projects,
-        &root,
-        ".creator/conversations.json.lock",
-        "conversation_index_lock_held",
-    )?;
+    let lease = codevalanche_projects::files::lease::DirectoryLease::conversation_list(&ctx.projects, &root)?;
     let index_path = root.join(".creator/conversations.json");
     let fingerprint = || codevalanche_projects::fs::verified_file_revision(&index_path).ok().flatten();
     let before_index = previous.as_ref().and_then(|_| fingerprint());
@@ -439,12 +434,7 @@ pub fn with_archive_rows<T>(
 ) -> Result<T> {
     codevalanche_projects::registry::read_sidecar_manifest(&ctx.projects, wid)?;
     let root = ctx.projects.workspace_dir(wid)?;
-    let lease = codevalanche_projects::files::lease::DirectoryLease::acquire(
-        &ctx.projects,
-        &root,
-        ".creator/conversations.json.lock",
-        "conversation_index_lock_held",
-    )?;
+    let lease = codevalanche_projects::files::lease::DirectoryLease::conversation_list(&ctx.projects, &root)?;
     let file = messages::path(&root, ".creator/conversations.json", false)?;
     let raw = match std::fs::read_to_string(file) {
         Ok(raw) => raw,

@@ -272,6 +272,9 @@ fn a_push_that_fails_after_the_commit_says_the_commit_is_there() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     repository(root);
+    // The app commits in the owner's name.
+    git(root, &["config", "user.name", "t"]);
+    git(root, &["config", "user.email", "t@t"]);
     git(root, &["remote", "add", "origin", "./nowhere.git"]);
     std::fs::write(root.join("made.txt"), "work\n").unwrap();
     let settings = || Ok(json!({"effective":{}}));

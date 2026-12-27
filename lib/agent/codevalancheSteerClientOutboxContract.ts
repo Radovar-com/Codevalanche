@@ -40,4 +40,6 @@ export type SteerClientAckPort = {
 }
 export type SteerClientResult =
   | { kind: "accepted"; record: SteerClientRecord; receipt: SteerClientJson; localReceipt: "saved" | "pending"; publicationAllowed: boolean }
-  | { kind: "unknown" | "refused" | "withdrawn"; record: SteerClientRecord; reason: string }
+  | { kind: "unknown" | "withdrawn"; record: SteerClientRecord; reason: string }
+  /** `settledElsewhere`: the refusal was already saved, by whoever gives its words back. */
+  | { kind: "refused"; record: SteerClientRecord; reason: string; settledElsewhere?: true }

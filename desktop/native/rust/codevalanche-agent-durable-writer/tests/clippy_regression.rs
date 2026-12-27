@@ -241,10 +241,12 @@ fn run_archived_clippy(stage: &mut &'static str) -> ProofResult<()> {
     }
 
     *stage = "isolated-target";
-    // A plain workspace test run sets no target: it gets its own scratch root.
+    // A plain workspace test run sets no target, or names the workspace's own: it gets its own scratch root.
     let scratch = tempfile::Builder::new().prefix("durable-writer-proof-").tempdir()?;
     let target_root = env::var_os("CARGO_TARGET_DIR")
-        .map_or_else(|| scratch.path().to_owned(), PathBuf::from);
+        .map(PathBuf::from)
+        .filter(|target| *target != workspace.join("target"))
+        .unwrap_or_else(|| scratch.path().to_owned());
     if !target_root.is_absolute() || target_root.starts_with(workspace) {
         return Err("The Clippy proof requires an external Cargo target directory".into());
     }

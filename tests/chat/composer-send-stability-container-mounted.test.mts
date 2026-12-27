@@ -4,6 +4,7 @@ import { chromium, type Browser } from "@playwright/test"
 import { exerciseQueueRecovery } from "../_helpers/agentMessageQueueRecovery.mts"
 import { exerciseMessageWindowTransition, windowContractEntry, windowContractStubs } from "../_helpers/agentMessageWindowTransition.mts"
 import { motionRegressionCss } from "../_helpers/codevalancheMotionRegression.mts"
+import { sol02Receipt } from "../_helpers/sol02SteerRendererHarness.mts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
 // The real worker panel mounts the real AgentChatContainer. Only visual leaves
@@ -60,17 +61,23 @@ async function fixtureScript(wire?: string, extra = "") {
     import{CodevalancheStudioCoordinatorContext}from'@/app/studio/_components/codevalancheStudioCoordinatorContext';
     import{replayCodevalancheAgentRunState as replay}from'@/lib/agent/codevalancheAgentRunStateReducer';
     import{readStoredComposerRunDraftState,writeStoredAppModelPreference}from'@/app/studio/_components/containers/studioComposerDraftStorage';
+    import{refreshCodevalancheSession}from'@/lib/codevalanche/session/codevalancheSessionStore';
+    import{keepRecoveredSessionDraft}from'@/app/studio/_components/containers/studioRecoveredSessionDraft';
     import{publishAgentChatRunBoundary}from'@/app/studio/_components/containers/agentChatRunBoundarySignal';
     import{buildCodevalancheHarnessSteerDeliveredEnvelope,buildCodevalancheHarnessSteerPickedUpEnvelope}from'@/lib/agent/codevalancheAgentHarnessTelemetry';
     window.codevalancheDesktop={enabled:true,source:'local-sidecar',platform:'windows'};
     window.__panels={};window.__requests=[];window.__errors=[];window.__mounts={};window.__outcomes=[];window.__routePushes=[];
+    if(window.__fixtureConfig?.recoveredSession)keepRecoveredSessionDraft(window.__fixtureConfig.recoveredSession);
     window.__readStoredDraft=id=>readStoredComposerRunDraftState(subject,workspace.id,id,'fixture-revision')?.draft??null;
     const config=window.__fixtureConfig??{},subject={tenantId:'tenant-fixture',userId:'owner-fixture'};
+    const Drawn = ({id}) => { window.__drawn?.(id); return null };
+    const SlowRow = React.memo(({id}) => { const start=performance.now(); while(performance.now()-start<3); return null });
     const AgentChatContainer = props => {
       const [visibleConversation, setVisibleConversation] = React.useState(config.permissionReceipt?'draft-new':props.conversationId);
       const [mountVersion, remount] = React.useReducer(value=>value+1,0);
       const [creationError, setCreationError] = React.useState(null);
-      window.__navigatePrimary = setVisibleConversation;
+      // The app's own navigation is drawn in steps: an answer can arrive between the drawing and the change on screen.
+      window.__navigatePrimary = config.drawnNavigation ? id=>React.startTransition(()=>setVisibleConversation(id)) : setVisibleConversation;
       window.__remountPrimary = remount;
       window.__renderedOwner = props.composerDraftStorageSubject.userId;
       const created = config.followCreatedConversation && createdConversation?.receipt.id===visibleConversation
@@ -81,6 +88,7 @@ async function fixtureScript(wire?: string, extra = "") {
       if(config.showCreationErrors) return <>{container}<div data-testid="creation-error-banner" style={{position:'fixed',top:0,left:0}}>
         <CodevalancheStudioShellChatBanners error={creationError} workspaceDurability={null} latestWorkspaceSnapshotId={null} isRestoringSnapshot={false} onRestoreLatestSnapshot={()=>{}}/>
       </div></>;
+      if(config.drawnNavigation) return <>{container}<Drawn id={visibleConversation}/>{Array.from({length:40},(_,row)=><SlowRow key={row} id={visibleConversation}/>)}</>;
       // The desktop primary pane supplies a fixed vertical constraint. The
       // synthetic row otherwise bottom-aligns this child at its intrinsic height.
       return (config.queuedSteerDiscard || config.queueSettlementSnapshotRace) ? <div style={{display:'flex',flexDirection:'column',height:'100%',minHeight:0,minWidth:0,flex:1,overflow:'hidden'}}>
@@ -363,15 +371,19 @@ async function fixtureScript(wire?: string, extra = "") {
       }
       if(u.pathname==='/api/codevalanche-desktop/agent/runs'&&method==='POST')return json({ok:false,error:'fixture_stop_after_observed_admission'});
       if(u.pathname==='/api/codevalanche-desktop/agent/runs')return json({ok:true,runs:stage==='old'?[]:[{runId:'run-new',workspaceId:workspace.id,conversationId:'worker-a',status:stage==='finished'?'finished':'running_external_agent',lastSeq:stage==='finished'?6:4,lastTs:'2026-11-13T02:00:01Z'}]});
+      if(window.__answerSteer&&method==='POST'&&u.pathname.endsWith('/agent/runs/run-bound-send/steer'))return json(await window.__answerSteer(body));
       if(u.pathname.endsWith('/harness-turn'))return json({ok:true,kept:false,running:false,runId:null});
       if(config.holdBoundReceipt&&u.pathname.endsWith('/agent/runs/run-bound-send/events')){const read=window.__boundSendReads();return json({...read,requestId:'bound-events',events:read.events.filter(e=>e.seq>Number(u.searchParams.get('afterSeq')||0))})}
       if(u.pathname.includes('/agent/runs/run-new/events')&&!u.pathname.endsWith('/stream')){const events=journal();return json({ok:true,runId:'run-new',state:replay(events),events:events.filter(e=>e.seq>Number(u.searchParams.get('afterSeq')||0))})}
       if(u.pathname.endsWith('/agent/runs/run-new/control'))return json({ok:true,runId:'run-new',control:{status:stage==='finished'?'finished':'running',headSeq:stage==='finished'?6:4}});
       if(u.pathname.endsWith('/stream'))return new Response(new ReadableStream({start(){}}),{headers:{'Content-Type':'text/event-stream'}});
+      if(config.projectFile&&u.pathname==='/api/codevalanche/auth/session'&&method==='GET')return json({ok:true,session:subject});
+      if(config.projectFile&&u.pathname==='/api/codevalanche/workspaces/workspace-fixture/studio-ui-state')return json({ok:true,composerDrafts:{},draftRevision:null,...(method==='GET'?config.projectFile:{})});
       if(u.pathname.endsWith('/studio-ui-state'))return json({ok:true,state:{version:1,lastModelPreference:{modelId:models[0].id,reasoningEffort:null},workspaces:{},composerDrafts:{}}});
       return json({ok:true,goals:[],entries:[],runs:[],presets:[],plan:[],requests:[],state:null});
     };
     writeStoredAppModelPreference({modelId:models[0].id,reasoningEffort:null});
+    if(config.projectFile)void refreshCodevalancheSession();
     const base={composerDraftStorageSubject:subject,workspaces:[workspace],selectedWorkspace:workspace,previewSession:null,workspaceModelPreference:null,selectedPath:null,intakeReport:null,agentLoopHistory:[],activityLedger:null,latestReviewCompare:null,latestReviewRunId:null,latestWorkspaceSnapshotId:null,setError:e=>window.__errors.push(e),onConversationRunStateChange:(id,state)=>window.__outcomes.push([id,state]),children:()=>null};
     function App(){const[target,setTarget]=React.useState(null),[owner,setOwner]=React.useState(subject),[revision,setRevision]=React.useState(0),[context,setContext]=React.useState({});window.__context=value=>setContext(value);window.__openWorker=(id='worker-a')=>setTarget(id);window.__changeOwner=()=>setOwner({tenantId:'tenant-other',userId:'owner-other'});window.__revision=()=>setRevision(n=>n+1);window.__advance=(next)=>{stage=next;taskRevision++;setRevision(n=>n+1)};window.__progress=()=>{taskRevision++;setRevision(n=>n+1)};React.useEffect(()=>{window.__ready=true},[]);const props={...base,composerDraftStorageSubject:owner,selectedWorkspace:{...workspace,updatedAt:'2026-11-13T00:00:0'+revision+'Z'}};const coordinator={workspaceId:workspace.id,conversationId:'coordinator',workspaceName:'Fixture',overview:{coordinatorConversationId:'coordinator',lifecycle:'active',threads:[],tasks:[{assignmentId:'agent-a',conversationId:'worker-a',taskRevision,assignmentRevision:taskRevision,state:stage==='running'?'working':'done',nativeWorking:stage==='running'}]},refresh(){},openThread(){},requestModelPicker(){},modelPickerOpened(){},onSettings(){},onOpenFile(){}};return <CodevalancheStudioCoordinatorContext.Provider value={{...coordinator,...context}}><div style={{display:"flex",alignItems:"flex-end",height:850,width:1200}}><AgentChatContainer {...props} conversationId="coordinator" conversation={report('coordinator')}/>{target?<section style={{position:'relative',display:'flex',flexDirection:'column',overflow:'hidden',minHeight:0,width:600,height:700}}><CodevalancheStudioProjectWorkerPanel {...props} target={{...owner,workspaceId:workspace.id,coordinatorConversationId:'coordinator',conversationId:target,title:target}} controls={null}/></section>:null}</div></CodevalancheStudioCoordinatorContext.Provider>}
     ${wire ? windowContractEntry : ""}
@@ -382,6 +394,8 @@ async function fixtureScript(wire?: string, extra = "") {
 }
 
 const editorFor=(page: import('@playwright/test').Page,id:string)=>page.getByTestId('composer-'+id).locator('textarea[aria-haspopup=listbox]')
+/** Everything React had to do with what already happened is on screen. */
+const painted=(page: import('@playwright/test').Page)=>page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
 
 let fixtureBundle: Promise<string> | undefined
 let browser: Browser | undefined
@@ -400,6 +414,11 @@ async function mount(t: Parameters<typeof openCodevalancheChromiumBundle>[0], co
         sameOwner: globalThis.__c14FirstAdmissionOwner === pendingSends,
         keys: [...pendingSends.keys()],
       });`)
+  }
+  if ("holdDraftClear" in config) for (const phase of ["before-admission", "admitted"]) {
+    const clear = `input.clearSubmittedComposerDraft(draft, runContext, "${phase}")`
+    assert.equal(script.split(clear).length, 2, "the run lifecycle empties the box at one place per phase")
+    script = script.replace(clear, `await globalThis.__beforeDraftClear?.("${phase}");\n${clear}`)
   }
   browser ??= await chromium.launch({ headless: true })
   // The fixture is 850 px tall. In a 720 px window the DOCUMENT could scroll, and it did, by 24 px, one run in
@@ -1504,3 +1523,99 @@ for (const [harnessId, modelId] of [["codex", "codex:gpt-6.1-terra"], ["claude-c
     assert.deepEqual(errors, [])
   })
 }
+
+// A daily probe on Linux, 25 Dec 2026: Send, then a click on another conversation at once. The message reached the
+// agent and still stood in the box on the way back. Drawing the next conversation takes the shared draft before the
+// active conversation changes; an answer in between was compared with the other conversation's draft.
+for (const phase of ["before-admission", "admitted"]) {
+  test(`a Send answered (${phase}) while another conversation is being drawn leaves its own box empty`, async t => {
+    const { page, errors } = await mount(t, { boundSend: true, drawnNavigation: true, holdDraftClear: true })
+    const show = async (id: string) => {
+      await page.evaluate(id => (window as any).__navigatePrimary(id), id)
+      await editorFor(page, id).waitFor()
+    }
+    await show("sibling")
+    await editorFor(page, "sibling").fill("Unsent words of the other conversation")
+    await show("coordinator")
+    await editorFor(page, "coordinator").fill("Second message")
+    await page.evaluate(phase => {
+      const w = window as any
+      w.__drawnBeforeClear = new Promise<void>(resolve => { w.__drawn = (id: string) => { if (id === "sibling") resolve() } })
+      w.__beforeDraftClear = (at: string) => { if (at === phase) { w.__clearIsNext = true; return w.__drawnBeforeClear } }
+    }, phase)
+    await page.getByTestId("composer-coordinator").locator("button[type=submit]").click()
+    await page.waitForFunction(() => (window as any).__clearIsNext)
+    await show("sibling")
+    await page.waitForFunction(() => (window as any).__finishBoundSend)
+    assert.equal(await editorFor(page, "sibling").inputValue(), "Unsent words of the other conversation")
+    await page.evaluate(() => (window as any).__finishBoundSend())
+    // The sent words are not saved as unsent.
+    await page.waitForFunction(() => (window as any).__readStoredDraft("coordinator").body === "")
+    await show("coordinator")
+    await painted(page)
+    assert.equal(await editorFor(page, "coordinator").inputValue(), "")
+    assert.equal(await page.evaluate(() => (window as any).__requests.filter(({ url, method }: any) =>
+      url === "/api/codevalanche-desktop/agent/runs" && method === "POST").length), 1)
+    assert.deepEqual(errors, [])
+  })
+}
+
+// The same probe, the rarer case: the message left the box for the turn that was just ending, and the refusal came
+// after the person had opened another conversation. The words were nowhere: not sent, not queued, not in the box.
+test("a message the ending turn refuses after the person left waits in the box of its own conversation", async t => {
+  const { page, errors } = await mount(t, { boundSend: true, streamAcrossNavigation: true })
+  let refuse = () => {}, asked = () => {}
+  const reached = new Promise<void>(resolve => { asked = resolve }), held = new Promise<void>(resolve => { refuse = resolve })
+  t.after(() => refuse())
+  await page.exposeFunction("__answerSteer", async (body: { messageId: string; message: string }) => {
+    asked()
+    await held
+    const receipt = sol02Receipt("run-bound-send", body.messageId, body.message, {
+      tenantId: "tenant-fixture", userId: "owner-fixture", workspaceId: "workspace-fixture", conversationId: "coordinator" })
+    return { ok: false, receipt: { ...receipt, phase: "refused", native: null, refusal: "run_not_live", projection: "pending" } }
+  })
+  const send = page.getByTestId("composer-coordinator").locator("button[type=submit]")
+  await editorFor(page, "coordinator").fill("First message")
+  await send.click()
+  await page.waitForFunction(() => (window as any).__finishBoundSend)
+  await painted(page)
+  await editorFor(page, "coordinator").fill("Words for the ending turn")
+  await editorFor(page, "coordinator").press("Enter")
+  await reached
+  assert.equal(await editorFor(page, "coordinator").inputValue(), "", "the words left the box when they were sent")
+  await page.evaluate(() => (window as any).__navigatePrimary("sibling"))
+  await editorFor(page, "sibling").waitFor()
+  await page.evaluate(() => (window as any).__finishBoundSend())
+  refuse()
+  await page.waitForFunction(() => (window as any).__readStoredDraft("coordinator")?.body === "Words for the ending turn")
+  assert.equal(await editorFor(page, "sibling").inputValue(), "", "they do not land in the conversation on screen")
+  await page.evaluate(() => (window as any).__navigatePrimary("coordinator"))
+  await editorFor(page, "coordinator").waitFor()
+  await painted(page)
+  assert.equal(await editorFor(page, "coordinator").inputValue(), "Words for the ending turn")
+  assert.deepEqual(errors, [])
+})
+
+// Windows probe, 25 Dec 2026 (point 7): the page died a moment after the last key. The project's file did not have the
+// words yet, the session record did; the page that came back showed an empty box and saved it over them.
+const TYPED_AT = "2026-12-25T19:33:53.700Z"
+const recoveredSession = {
+  project: { workspaceId: "workspace-fixture", workspaceRoot: "C:/isolated/fixture", label: "Fixture" }, conversationId: "coordinator",
+  draft: { draftId: "draft_1", body: "Words typed just before", updatedAt: TYPED_AT, modelId: "", mode: "chat", attachmentIds: [], references: [] },
+}
+const inFile = (body: string, updatedAt: string) => ({ composerDrafts: { coordinator: { body, modelId: "", reasoningEffort: null, mode: "chat", references: [], workspaceRevision: "", updatedAt } }, draftRevision: "draft:1" })
+for (const [name, projectFile, shown] of [
+  ["the project's file has nothing: the session's words come back", { draftRevision: null }, "Words typed just before"],
+  ["the project's file is one sentence behind: the session's words come back", inFile("Words typed", "2026-12-25T19:33:52.000Z"), "Words typed just before"],
+  ["the project's file is newer: its words stay", inFile("Newer words", "2026-12-25T19:33:55.000Z"), "Newer words"],
+  ["the box was emptied since (a send): nothing comes back", { draftRevision: `clear:${Date.parse(TYPED_AT) + 40}` }, ""],
+] as const) test(`after the page died, ${name}`, async t => {
+  const { page, errors } = await mount(t, { recoveredSession, projectFile })
+  await page.waitForFunction(() => (window as any).__requests.some((row: any) => String(row.url).includes("workspace-fixture/studio-ui-state")))
+  await painted(page)
+  assert.equal(await editorFor(page, "coordinator").inputValue(), shown)
+  if (shown === recoveredSession.draft.body) await page.waitForFunction(() => (window as any).__requests.some((row: any) => String(row.path ?? row.url).includes("studio-ui-state") && row.method === "PATCH" && row.body?.composerDraft?.body))
+  const saved = await page.evaluate(() => (window as any).__requests.filter((row: any) => String(row.path ?? row.url).includes("studio-ui-state") && row.method === "PATCH").at(-1)?.body?.composerDraft?.body)
+  if (shown === recoveredSession.draft.body) assert.equal(saved, shown, "and they are saved in the project's file")
+  assert.deepEqual(errors, [])
+})

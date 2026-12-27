@@ -226,6 +226,11 @@ onSavedCopyRead?: (ownsModel: boolean) => void): Promise<(StudioUiComposerDraft 
   }
 }
 
+/** What the project's file last said about this conversation's draft; `undefined` when it has not answered. */
+export function readStudioDraftBaseRevision(workspaceId: string, conversationId: string): string | null | undefined {
+  return draftBaseRevisions.get(draftWriteKey(workspaceId, conversationId))
+}
+
 /**
  * Mirrors the last model chosen ANYWHERE. Written on the same event that
  * writes the localStorage cache, so the two never disagree for longer than one

@@ -2799,7 +2799,7 @@
         },
         {
           "file": "tests/git/fn6-process-native.rs",
-          "line": 8,
+          "line": 10,
           "key": "CARGO_TARGET_DIR",
           "kind": "native-read",
           "fallback": null
@@ -4085,7 +4085,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-cli-update/src/host_tests/native_tests.rs",
-          "line": 255,
+          "line": 258,
           "key": "CODEVALANCHE_CLI_UPDATE_HOST_JOB_HELPER",
           "kind": "native-read",
           "fallback": null
@@ -4101,7 +4101,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-cli-update/src/host_tests/native_tests.rs",
-          "line": 259,
+          "line": 262,
           "key": "CODEVALANCHE_CLI_UPDATE_HOST_JOB_MARKER",
           "kind": "native-read",
           "fallback": null
@@ -4117,7 +4117,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-cli-update/src/host_tests/native_tests.rs",
-          "line": 262,
+          "line": 265,
           "key": "CODEVALANCHE_CLI_UPDATE_HOST_JOB_READY",
           "kind": "native-read",
           "fallback": null
@@ -7919,7 +7919,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 71,
+          "line": 74,
           "key": "CODEVALANCHE_DESKTOP_USAGE_STORE_PATH",
           "kind": "native-read",
           "fallback": null
@@ -8684,7 +8684,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 69,
+          "line": 72,
           "key": "CODEVALANCHE_DESKTOP_USER_DATA_DIR",
           "kind": "native-read",
           "fallback": null
@@ -10415,6 +10415,22 @@
       ]
     },
     {
+      "name": "CODEVALANCHE_MISSIONS_GENERATED_CASES",
+      "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
+      "secret": false,
+      "testOnly": true,
+      "status": "numai în teste",
+      "reads": [
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 107,
+          "key": "CODEVALANCHE_MISSIONS_GENERATED_CASES",
+          "kind": "read",
+          "fallback": null
+        }
+      ]
+    },
+    {
       "name": "CODEVALANCHE_MONITOR_READY",
       "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
       "secret": false,
@@ -11353,7 +11369,7 @@
         },
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 38,
+          "line": 40,
           "key": "CODEVALANCHE_RUST_CARGO",
           "kind": "read",
           "fallback": null
@@ -11496,7 +11512,7 @@
       "reads": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 63,
+          "line": 65,
           "key": "CODEVALANCHE_RUST_FLEET_PART",
           "kind": "read",
           "fallback": null
@@ -11613,7 +11629,7 @@
       "reads": [
         {
           "file": "tests/chat/composer-send-stability-container-mounted.test.mts",
-          "line": 31,
+          "line": 32,
           "key": "CODEVALANCHE_SEND_STABILITY_BASELINE",
           "kind": "read",
           "fallback": null
@@ -14283,7 +14299,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 68,
+          "line": 71,
           "key": "CODEVALANCHE_WORKSPACE_GIT_INIT",
           "kind": "native-read",
           "fallback": null
@@ -15533,7 +15549,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 70,
+          "line": 73,
           "key": "CODEVALANCHE_WORKSPACE_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -15641,7 +15657,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 269,
+          "line": 270,
           "key": "CODEX_HOME",
           "kind": "native-read",
           "fallback": null
@@ -15938,7 +15954,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-process/tests/p13_four_exits.rs",
-          "line": 111,
+          "line": 124,
           "key": "ComSpec",
           "kind": "native-read",
           "fallback": null
@@ -16814,6 +16830,13 @@
           "line": 342,
           "key": "CV_TURN_PART",
           "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 104,
+          "key": "CV_TURN_PART",
+          "kind": "read",
           "fallback": null
         }
       ]
@@ -18835,7 +18858,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/foundation_send_admission_faults.rs",
-          "line": 684,
+          "line": 687,
           "key": "FN3_B2_TRANSCRIPT_HISTORY",
           "kind": "native-read",
           "fallback": null
@@ -18851,7 +18874,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/foundation_send_admission_faults.rs",
-          "line": 685,
+          "line": 688,
           "key": "FN3_B2_TRANSCRIPT_SEARCH_CLEAN",
           "kind": "native-read",
           "fallback": null
@@ -20564,7 +20587,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/run_native_process.rs",
-          "line": 1313,
+          "line": 1325,
           "key": "FN3_TEST_NODE",
           "kind": "native-read",
           "fallback": null
@@ -20692,28 +20715,28 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 213,
+          "line": 214,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 340,
+          "line": 341,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 465,
+          "line": 466,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 482,
+          "line": 483,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -21308,7 +21331,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/foundation_send_admission_faults.rs",
-          "line": 355,
+          "line": 358,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -21805,14 +21828,14 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/support/n10_h2_journal.rs",
-          "line": 93,
+          "line": 96,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/support/n10_h2_journal.rs",
-          "line": 112,
+          "line": 115,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -22512,35 +22535,35 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 160,
+          "line": 164,
           "key": "FN4_CORPUS_KEEP_DIR",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 160,
+          "line": 164,
           "key": "FN4_CORPUS_KEEP_DIR",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 161,
+          "line": 165,
           "key": "FN4_CORPUS_KEEP_DIR",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 161,
+          "line": 165,
           "key": "FN4_CORPUS_KEEP_DIR",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 162,
+          "line": 166,
           "key": "FN4_CORPUS_KEEP_DIR",
           "kind": "native-read",
           "fallback": null
@@ -22556,7 +22579,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 162,
+          "line": 166,
           "key": "FN4_CORPUS_MANIFEST",
           "kind": "native-read",
           "fallback": null
@@ -22713,21 +22736,21 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 84,
-          "key": "FN4_ORT_ARCHIVE",
-          "kind": "native-read",
-          "fallback": null
-        },
-        {
-          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 85,
-          "key": "FN4_ORT_ARCHIVE",
-          "kind": "native-read",
-          "fallback": null
-        },
-        {
-          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
           "line": 87,
+          "key": "FN4_ORT_ARCHIVE",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
+          "line": 88,
+          "key": "FN4_ORT_ARCHIVE",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
+          "line": 90,
           "key": "FN4_ORT_ARCHIVE",
           "kind": "native-read",
           "fallback": null
@@ -22743,14 +22766,14 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 102,
+          "line": 105,
           "key": "FN4_ORT_LIBRARY",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-voice-host.rs",
-          "line": 419,
+          "line": 423,
           "key": "FN4_ORT_LIBRARY",
           "kind": "native-read",
           "fallback": null
@@ -22766,21 +22789,14 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 86,
+          "line": 89,
           "key": "FN4_ORT_PACKAGE_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 92,
-          "key": "FN4_ORT_PACKAGE_ROOT",
-          "kind": "native-read",
-          "fallback": null
-        },
-        {
-          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 99,
+          "line": 95,
           "key": "FN4_ORT_PACKAGE_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -22788,6 +22804,13 @@
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
           "line": 102,
+          "key": "FN4_ORT_PACKAGE_ROOT",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
+          "line": 105,
           "key": "FN4_ORT_PACKAGE_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -22803,7 +22826,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-voice-real-transcription.rs",
-          "line": 506,
+          "line": 543,
           "key": "FN4_REAL_TRANSCRIPTION_MODE",
           "kind": "native-read",
           "fallback": null
@@ -22819,7 +22842,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 164,
+          "line": 168,
           "key": "FN4_REFERENCE_ORT_LIBRARY",
           "kind": "native-read",
           "fallback": null
@@ -22851,7 +22874,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-voice-host.rs",
-          "line": 532,
+          "line": 536,
           "key": "FN4_SPEAKER_MODEL",
           "kind": "native-read",
           "fallback": null
@@ -23219,28 +23242,28 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 74,
+          "line": 78,
           "key": "FN4_VOICE_ASSETS",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 76,
+          "line": 80,
           "key": "FN4_VOICE_ASSETS",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 77,
+          "line": 81,
           "key": "FN4_VOICE_ASSETS",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-voice-host.rs",
-          "line": 415,
+          "line": 419,
           "key": "FN4_VOICE_ASSETS",
           "kind": "native-read",
           "fallback": null
@@ -23256,7 +23279,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 163,
+          "line": 167,
           "key": "FN4_VOICE_PROOF_PATH",
           "kind": "native-read",
           "fallback": null
@@ -23272,21 +23295,21 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 154,
+          "line": 158,
           "key": "FN4_WHISPER_TEST_RECEIPT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 155,
+          "line": 159,
           "key": "FN4_WHISPER_TEST_RECEIPT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 157,
+          "line": 161,
           "key": "FN4_WHISPER_TEST_RECEIPT",
           "kind": "native-read",
           "fallback": null
@@ -23324,8 +23347,29 @@
       "status": "numai în teste",
       "reads": [
         {
+          "file": "tests/voice/fn4a-voice-adapters.rs",
+          "line": 18,
+          "key": "FN4A_NODE_EXE",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4a-voice-dialogue.rs",
+          "line": 18,
+          "key": "FN4A_NODE_EXE",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
           "file": "tests/voice/fn4a-voice-differential.rs",
           "line": 13,
+          "key": "FN4A_NODE_EXE",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4a-voice-whisper.rs",
+          "line": 246,
           "key": "FN4A_NODE_EXE",
           "kind": "native-read",
           "fallback": null
@@ -23357,7 +23401,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4a-voice-dialogue.rs",
-          "line": 49,
+          "line": 52,
           "key": "FN4A_RECORD_TS_ORACLE",
           "kind": "native-read",
           "fallback": null
@@ -23464,7 +23508,7 @@
         },
         {
           "file": "tests/adapters/fn5-browser-frames/browser.rs",
-          "line": 70,
+          "line": 73,
           "key": "FN5_CHROMIUM",
           "kind": "native-read",
           "fallback": null
@@ -23645,7 +23689,7 @@
         },
         {
           "file": "tests/adapters/fn5-browser-frames/browser.rs",
-          "line": 70,
+          "line": 73,
           "key": "FN5_FRAME_CHROMIUM",
           "kind": "native-read",
           "fallback": null
@@ -23846,6 +23890,22 @@
       ]
     },
     {
+      "name": "FN6_PROCESS_FIXTURE",
+      "purpose": "Control al testelor sau al calificării; vezi cititorii.",
+      "secret": false,
+      "testOnly": true,
+      "status": "numai în teste",
+      "reads": [
+        {
+          "file": "tests/git/fn6-process-native.rs",
+          "line": 8,
+          "key": "FN6_PROCESS_FIXTURE",
+          "kind": "native-read",
+          "fallback": null
+        }
+      ]
+    },
+    {
       "name": "FN6_RUN_CENSUS",
       "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
       "secret": false,
@@ -23916,7 +23976,7 @@
         },
         {
           "file": "tests/git/fn6-process-native.rs",
-          "line": 24,
+          "line": 29,
           "key": "FN6_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -26196,6 +26256,20 @@
           "fallback": "[contextual; vezi sursa]"
         },
         {
+          "file": "scripts/rust-fleet-parts.mjs",
+          "line": 66,
+          "key": "LOCALAPPDATA",
+          "kind": "read",
+          "fallback": null
+        },
+        {
+          "file": "scripts/rust-fleet-parts.mjs",
+          "line": 67,
+          "key": "LOCALAPPDATA",
+          "kind": "read",
+          "fallback": null
+        },
+        {
           "file": "scripts/setup-codevalanche-accounts-local.ps1",
           "line": 11,
           "key": "LOCALAPPDATA",
@@ -27500,7 +27574,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 67,
+          "line": 70,
           "key": "NODE_ENV",
           "kind": "native-read",
           "fallback": null
@@ -27724,14 +27798,14 @@
       "reads": [
         {
           "file": "tests/components/ui1141-session-recovery-notice-mounted.test.mts",
-          "line": 79,
+          "line": 80,
           "key": "NOTICE_SHOT",
           "kind": "read",
           "fallback": null
         },
         {
           "file": "tests/components/ui1141-session-recovery-notice-mounted.test.mts",
-          "line": 79,
+          "line": 80,
           "key": "NOTICE_SHOT",
           "kind": "read",
           "fallback": null
@@ -31178,7 +31252,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-cli-update/src/host_tests/native_tests.rs",
-          "line": 364,
+          "line": 367,
           "key": "ProgramFiles",
           "kind": "native-read",
           "fallback": null
@@ -31769,6 +31843,22 @@
           "file": "scripts/probes/harness-update/common.mjs",
           "line": 18,
           "key": "RUNNER_ENVIRONMENT",
+          "kind": "read",
+          "fallback": null
+        }
+      ]
+    },
+    {
+      "name": "RUNNER_TOOL_CACHE",
+      "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
+      "secret": false,
+      "testOnly": true,
+      "status": "numai în teste",
+      "reads": [
+        {
+          "file": "tests/voice/fn4-voice-speaker-model.mts",
+          "line": 38,
+          "key": "RUNNER_TOOL_CACHE",
           "kind": "read",
           "fallback": null
         }
@@ -32414,7 +32504,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 258,
+          "line": 259,
           "key": "SOL14_FIXTURE_HOME",
           "kind": "native-read",
           "fallback": null
@@ -32430,7 +32520,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter_accounts.rs",
-          "line": 260,
+          "line": 261,
           "key": "SOL14_FIXTURE_RESTART",
           "kind": "native-read",
           "fallback": null
@@ -34324,7 +34414,7 @@
         },
         {
           "file": "tests/voice/fn4-voice-real-transcription.rs",
-          "line": 270,
+          "line": 272,
           "key": "SystemRoot",
           "kind": "native-read",
           "fallback": null
@@ -34729,7 +34819,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 66,
+          "line": 69,
           "key": "TEMP",
           "kind": "native-read",
           "fallback": null
@@ -34935,7 +35025,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 66,
+          "line": 69,
           "key": "TMP",
           "kind": "native-read",
           "fallback": null
@@ -34972,7 +35062,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 66,
+          "line": 69,
           "key": "TMPDIR",
           "kind": "native-read",
           "fallback": null
@@ -40883,7 +40973,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 936,
+          "line": 939,
           "usage": "cod"
         },
         {
@@ -41053,17 +41143,17 @@
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 67,
+          "line": 70,
           "usage": "harness/test"
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 153,
+          "line": 195,
           "usage": "harness/test"
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 178,
+          "line": 220,
           "usage": "harness/test"
         },
         {
@@ -41385,12 +41475,7 @@
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 603,
-          "usage": "harness/test"
-        },
-        {
-          "file": "tests/components/codevalanche-agent-run-turn-log-mounted.test.mts",
-          "line": 72,
+          "line": 645,
           "usage": "harness/test"
         },
         {
@@ -41400,7 +41485,12 @@
         },
         {
           "file": "tests/components/codevalanche-agent-run-turn-log-mounted.test.mts",
-          "line": 93,
+          "line": 74,
+          "usage": "harness/test"
+        },
+        {
+          "file": "tests/components/codevalanche-agent-run-turn-log-mounted.test.mts",
+          "line": 94,
           "usage": "harness/test"
         },
         {
@@ -41733,12 +41823,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 267,
+          "line": 270,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 802,
+          "line": 805,
           "usage": "cod"
         },
         {
@@ -42270,7 +42360,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 455,
+          "line": 517,
           "usage": "CI"
         },
         {
@@ -42354,6 +42444,11 @@
           "usage": "oameni/documentație"
         },
         {
+          "file": "desktop/native/rust/codevalanche-conversations/Cargo.toml",
+          "line": 8,
+          "usage": "cod"
+        },
+        {
           "file": "desktop/native/rust/codevalanche-desktop-route-domains/README.md",
           "line": 10,
           "usage": "oameni/documentație"
@@ -42387,6 +42482,11 @@
           "file": "desktop/native/rust/codevalanche-share-lease-addon/README.md",
           "line": 10,
           "usage": "oameni/documentație"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-voice/Cargo.toml",
+          "line": 7,
+          "usage": "cod"
         },
         {
           "file": "desktop/native/rust/codevalanche-windows-power/README.md",
@@ -42670,12 +42770,12 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 24,
+          "line": 28,
           "usage": "harness/test"
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 38,
+          "line": 42,
           "usage": "harness/test"
         },
         {
@@ -42697,6 +42797,11 @@
           "file": "tests/updates/codevalanche-ci-release-pipeline-contract.test.mts",
           "line": 79,
           "usage": "EXE/build"
+        },
+        {
+          "file": "tests/voice/FN4-REPRO.md",
+          "line": 85,
+          "usage": "harness/test"
         }
       ]
     },
@@ -42858,7 +42963,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 465,
+          "line": 468,
           "usage": "cod"
         },
         {
@@ -42945,7 +43050,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1036,
+          "line": 1039,
           "usage": "cod"
         },
         {
@@ -45887,12 +45992,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 846,
+          "line": 849,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 849,
+          "line": 852,
           "usage": "cod"
         }
       ],
@@ -48196,7 +48301,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1036,
+          "line": 1039,
           "usage": "cod"
         },
         {
@@ -51558,12 +51663,12 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 162,
+          "line": 166,
           "usage": "harness/test"
         },
         {
           "file": "tests/voice/fn4a-voice-asr-control.rs",
-          "line": 72,
+          "line": 76,
           "usage": "harness/test"
         },
         {
@@ -51583,12 +51688,12 @@
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 205,
+          "line": 207,
           "usage": "harness/test"
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 346,
+          "line": 355,
           "usage": "harness/test"
         },
         {
@@ -53984,12 +54089,12 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 162,
+          "line": 166,
           "usage": "harness/test"
         },
         {
           "file": "tests/voice/fn4a-voice-asr-control.rs",
-          "line": 72,
+          "line": 76,
           "usage": "harness/test"
         },
         {
@@ -54009,12 +54114,12 @@
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 205,
+          "line": 207,
           "usage": "harness/test"
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 346,
+          "line": 355,
           "usage": "harness/test"
         },
         {
@@ -60902,12 +61007,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1150,
+          "line": 1153,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1168,
+          "line": 1171,
           "usage": "cod"
         }
       ],
@@ -61081,7 +61186,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1109,
+          "line": 1112,
           "usage": "cod"
         },
         {
@@ -61375,7 +61480,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1183,
+          "line": 1186,
           "usage": "cod"
         }
       ],
@@ -61507,12 +61612,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 541,
+          "line": 544,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1177,
+          "line": 1180,
           "usage": "cod"
         },
         {
@@ -61840,12 +61945,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1150,
+          "line": 1153,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1168,
+          "line": 1171,
           "usage": "cod"
         }
       ],
@@ -61934,7 +62039,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 431,
+          "line": 434,
           "usage": "cod"
         },
         {
@@ -62960,7 +63065,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 994,
+          "line": 997,
           "usage": "cod"
         }
       ],
@@ -65082,7 +65187,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1033,
+          "line": 1036,
           "usage": "cod"
         }
       ],
@@ -65405,7 +65510,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 550,
+          "line": 553,
           "usage": "cod"
         }
       ],
@@ -68110,7 +68215,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1036,
+          "line": 1039,
           "usage": "cod"
         },
         {
@@ -68147,7 +68252,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1021,
+          "line": 1024,
           "usage": "cod"
         }
       ],
@@ -69028,7 +69133,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 975,
+          "line": 978,
           "usage": "cod"
         }
       ],
@@ -69349,12 +69454,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 978,
+          "line": 981,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1000,
+          "line": 1003,
           "usage": "cod"
         },
         {
@@ -69954,7 +70059,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1036,
+          "line": 1039,
           "usage": "cod"
         },
         {
@@ -70135,12 +70240,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 978,
+          "line": 981,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1000,
+          "line": 1003,
           "usage": "cod"
         },
         {
@@ -70280,7 +70385,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1039,
+          "line": 1042,
           "usage": "cod"
         }
       ],
@@ -70462,7 +70567,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1066,
+          "line": 1069,
           "usage": "cod"
         }
       ],
@@ -70610,7 +70715,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1051,
+          "line": 1054,
           "usage": "cod"
         }
       ],
@@ -70661,7 +70766,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1063,
+          "line": 1066,
           "usage": "cod"
         }
       ],
@@ -70777,7 +70882,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1078,
+          "line": 1081,
           "usage": "cod"
         }
       ],
@@ -70894,17 +70999,17 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 997,
+          "line": 1000,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1018,
+          "line": 1021,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1045,
+          "line": 1048,
           "usage": "cod"
         },
         {
@@ -71570,7 +71675,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1072,
+          "line": 1075,
           "usage": "cod"
         }
       ],
@@ -71674,7 +71779,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1048,
+          "line": 1051,
           "usage": "cod"
         },
         {
@@ -71691,7 +71796,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 467,
+          "line": 529,
           "usage": "CI"
         },
         {
@@ -72178,7 +72283,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1069,
+          "line": 1072,
           "usage": "cod"
         },
         {
@@ -72321,7 +72426,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1060,
+          "line": 1063,
           "usage": "cod"
         }
       ],
@@ -72516,7 +72621,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1057,
+          "line": 1060,
           "usage": "cod"
         }
       ],
@@ -72656,7 +72761,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1054,
+          "line": 1057,
           "usage": "cod"
         }
       ],
@@ -72822,7 +72927,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1042,
+          "line": 1045,
           "usage": "cod"
         }
       ],
@@ -72930,7 +73035,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1075,
+          "line": 1078,
           "usage": "cod"
         }
       ],
@@ -73930,17 +74035,17 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 564,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/testing/verification-suites.json",
           "line": 567,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
           "line": 570,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/testing/verification-suites.json",
+          "line": 573,
           "usage": "cod"
         },
         {
@@ -77557,7 +77662,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1084,
+          "line": 1087,
           "usage": "cod"
         },
         {
@@ -77784,7 +77889,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1003,
+          "line": 1006,
           "usage": "cod"
         }
       ],
@@ -78533,7 +78638,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 215,
+          "line": 218,
           "usage": "cod"
         }
       ],
@@ -79399,7 +79504,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1109,
+          "line": 1112,
           "usage": "cod"
         },
         {
@@ -79577,7 +79682,7 @@
       "references": [
         {
           "file": "package-lock.json",
-          "line": 9143,
+          "line": 9130,
           "usage": "cod"
         },
         {
@@ -81151,7 +81256,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 550,
+          "line": 553,
           "usage": "cod"
         }
       ],
@@ -81190,8 +81295,25 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 836,
+          "line": 839,
           "usage": "cod"
+        }
+      ],
+      "status": "referințe găsite",
+      "purpose": "Utilitar; vezi referințele și sursa"
+    },
+    {
+      "file": "scripts/rust-fleet-frame-fixtures.mjs",
+      "references": [
+        {
+          "file": "scripts/rust-fleet-gate.mjs",
+          "line": 26,
+          "usage": "cod"
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 3,
+          "usage": "harness/test"
         }
       ],
       "status": "referințe găsite",
@@ -81222,17 +81344,17 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 245,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/testing/verification-suites.json",
           "line": 248,
           "usage": "cod"
         },
         {
+          "file": "scripts/testing/verification-suites.json",
+          "line": 251,
+          "usage": "cod"
+        },
+        {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 9,
+          "line": 13,
           "usage": "harness/test"
         },
         {
@@ -81249,12 +81371,12 @@
       "references": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 27,
+          "line": 28,
           "usage": "cod"
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 1,
+          "line": 2,
           "usage": "harness/test"
         }
       ],
@@ -81266,12 +81388,12 @@
       "references": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 26,
+          "line": 27,
           "usage": "cod"
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 2,
+          "line": 5,
           "usage": "harness/test"
         }
       ],
@@ -81283,12 +81405,34 @@
       "references": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 28,
+          "line": 30,
           "usage": "cod"
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 4,
+          "usage": "harness/test"
         }
       ],
       "status": "referințe găsite",
       "purpose": "Verificare sau calificare; vezi referințele"
+    },
+    {
+      "file": "scripts/rust-fleet-voice-fixtures.mjs",
+      "references": [
+        {
+          "file": "scripts/rust-fleet-gate.mjs",
+          "line": 29,
+          "usage": "cod"
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 1,
+          "usage": "harness/test"
+        }
+      ],
+      "status": "referințe găsite",
+      "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
       "file": "scripts/rust/README.md",
@@ -84153,7 +84297,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 576,
+          "line": 579,
           "usage": "cod"
         }
       ],
@@ -84182,7 +84326,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 573,
+          "line": 576,
           "usage": "cod"
         }
       ],
@@ -84261,17 +84405,17 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 564,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/testing/verification-suites.json",
           "line": 567,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
           "line": 570,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/testing/verification-suites.json",
+          "line": 573,
           "usage": "cod"
         },
         {
@@ -84308,7 +84452,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 924,
+          "line": 927,
           "usage": "cod"
         }
       ],
@@ -84347,7 +84491,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 882,
+          "line": 885,
           "usage": "cod"
         }
       ],
@@ -84359,7 +84503,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 817,
+          "line": 820,
           "usage": "cod"
         }
       ],
@@ -84391,7 +84535,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 233,
+          "line": 236,
           "usage": "cod"
         }
       ],
@@ -84403,7 +84547,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 961,
+          "line": 964,
           "usage": "cod"
         }
       ],
@@ -84425,7 +84569,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 538,
+          "line": 541,
           "usage": "cod"
         },
         {
@@ -84472,7 +84616,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 535,
+          "line": 538,
           "usage": "cod"
         },
         {
@@ -84505,7 +84649,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 879,
+          "line": 882,
           "usage": "cod"
         }
       ],
@@ -84758,7 +84902,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1081,
+          "line": 1084,
           "usage": "cod"
         }
       ],
@@ -84868,12 +85012,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 347,
+          "line": 350,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 630,
+          "line": 633,
           "usage": "cod"
         }
       ],
@@ -85226,7 +85370,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 814,
+          "line": 817,
           "usage": "cod"
         },
         {
@@ -85330,7 +85474,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 550,
+          "line": 553,
           "usage": "cod"
         },
         {
@@ -85620,7 +85764,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 811,
+          "line": 814,
           "usage": "cod"
         },
         {

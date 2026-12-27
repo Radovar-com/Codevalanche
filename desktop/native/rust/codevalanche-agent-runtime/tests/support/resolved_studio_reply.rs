@@ -15,6 +15,8 @@ enum ResultAtClose {
     UnreviewedEdit,
     NoWords,
     ExitOnly,
+    /// Killed inside the write of the result: it was rolled back, the agent's words and its end stayed.
+    RolledBack,
 }
 
 fn journal_prefix(
@@ -43,13 +45,18 @@ fn journal_prefix(
     let mut payload = json!({"toolCallId":tool,"capabilityId":"external_agent.run","providerId":"external-agent"});
     append("tool.started", &payload);
     append("tool.provider_entered", &payload);
+    if matches!(result, ResultAtClose::RolledBack) {
+        let mut words = payload.clone();
+        words["chunk"] = json!(format!("{}\n", json!({"format":"codevalanche.assistant_delta.v1","text":FINAL_REPLY})));
+        append("tool.stdout", &words);
+    }
     let mut exit = payload.clone();
     exit["exitCode"] = json!(0);
     append("tool.exited", &exit);
     payload["output"] = json!({"assistantMessage":FINAL_REPLY,"exitCode":0,"worktreePath":root,"evidenceCount":0,
         "diffArtifact":{"artifactId":"fixture-empty","format":"unified_diff","content":"","omittedCreatedPaths":[]}});
     match result {
-        ResultAtClose::ExitOnly => return runtime.store.read_run_full(RUN).unwrap(),
+        ResultAtClose::ExitOnly | ResultAtClose::RolledBack => return runtime.store.read_run_full(RUN).unwrap(),
         ResultAtClose::NoWords => payload["output"]["assistantMessage"] = json!("  "),
         ResultAtClose::KeptProcess => payload["output"]["diffArtifact"] = json!({
             "artifactId":"diff_external_agent","format":"unified_diff","content":"","unavailable":true
@@ -182,6 +189,20 @@ fn running_first_stops_a_kept_turn_without_declaring_its_unavailable_diff_succes
     let rt = f.open();
     assert_eq!(running_after_restart(&rt, &f.ctx)["runs"], json!([]));
     f.assert_recovered(&rt, &prefix, &prompt);
+}
+
+/// 25 Dec 2026 (5 of 5 on the installed app): killed while the result was being stored, a whole answer was read as a
+/// run cut in the middle, with "The last run stopped when Codevalanche closed." over it.
+#[test]
+fn a_whole_answer_whose_result_was_rolled_back_is_kept_and_its_run_is_not_left_interrupted() {
+    let mut f = Restart::new();
+    let prefix = f.interrupt(ResultAtClose::RolledBack);
+    let prompt = f.rows().remove(0);
+    for _ in 0..2 {
+        let rt = f.open();
+        assert_eq!(running_after_restart(&rt, &f.ctx)["runs"], json!([]));
+        f.assert_recovered(&rt, &prefix, &prompt);
+    }
 }
 
 #[test]

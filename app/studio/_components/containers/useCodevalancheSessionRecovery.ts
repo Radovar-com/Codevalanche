@@ -14,6 +14,7 @@ import type { CodevalancheRecoveryActionId } from "@/lib/codevalanche/recovery/i
 import { normalizeCodevalancheRunStopOutcomeForInventory } from "@/lib/codevalanche/recovery/runStopInventoryScope.ts"
 import { onCodevalancheRecoveryAnswered, requestCodevalancheConversationRecoveryContinue } from "./codevalancheRecoveryContinueBridge.ts"
 import { isCodevalancheRecoveryNoticeDismissed, rememberCodevalancheRecoveryNoticeDismissed } from "./codevalancheRecoveryNoticeDismissed.ts"
+import { keepRecoveredSessionDraft } from "./studioRecoveredSessionDraft.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends
@@ -83,10 +84,13 @@ export function useCodevalancheSessionRecovery(options: { enabled?: boolean; ret
       }
       if (!body.configured) {
         dispatch({ type: "snapshot_loaded", load: { state: "empty" } })
+        keepRecoveredSessionDraft(null)
         if (mounted.current) setHasRead(true)
         return "settled"
       }
       dispatch({ type: "snapshot_loaded", load: body.load })
+      // Before saving may start: this page's first save would write its own box over these words.
+      keepRecoveredSessionDraft(body.load?.snapshot ?? null)
       dispatch({ type: "report_ready", report: body.plan.run })
       const run = body.load?.snapshot?.run?.runId
       if (typeof run === "string" && isCodevalancheRecoveryNoticeDismissed(run)) dispatch({ type: "dismissed" })

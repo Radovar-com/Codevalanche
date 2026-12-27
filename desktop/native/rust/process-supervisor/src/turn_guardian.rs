@@ -29,7 +29,7 @@ use std::{
 #[cfg(target_os = "linux")]
 mod census;
 #[cfg(target_os = "linux")]
-use census::children;
+use census::{children, close_attempts_of_an_earlier_boot};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -220,7 +220,7 @@ fn load_launch(path: &Path) -> Result<Launch, String> {
             directory.join("transient.closed.json"),
         )
     };
-    let launch = Launch {
+    Ok(Launch {
         durable,
         controller_pid: input.controller_pid.unwrap_or(input.owner_pid),
         resume_required: input.resume_required,
@@ -236,8 +236,7 @@ fn load_launch(path: &Path) -> Result<Launch, String> {
         proof_path,
         attempt_id: input.attempt_id,
         process_identity: input.process_identity,
-    };
-    Ok(launch)
+    })
 }
 fn guard(launch: &Launch) -> Result<lock::LockGuard, String> {
     lock::acquire(
@@ -411,8 +410,7 @@ fn seal(launch: &Launch, record: &mut Value) -> Result<(), String> {
         .collect::<Vec<_>>();
     record["phase"] = json!("closed");
     save(&launch.record_path, record)?;
-    save(
-        &launch.proof_path,
+    save(&launch.proof_path,
         &json!({"format":"codevalanche.agent-turn-closure/v1","workspaceRoot":launch.workspace_root,"turnId":launch.turn_id,"binding":launch.binding,"ticket":launch.ticket,"proofToken":launch.ticket,"kind":"guardian","attempts":attempts}),
     )
 }
@@ -967,6 +965,8 @@ pub(crate) fn observe(path: &Path) -> Result<Value, String> {
     let dead = owner_dead(&record)?;
     #[cfg(target_os = "macos")]
     macos::reconcile(&launch, &mut record, dead)?;
+    #[cfg(target_os = "linux")]
+    close_attempts_of_an_earlier_boot(&mut record)?;
     let parent = unsafe { libc::getppid() } as u32;
     let own_parent = !dead && record["owner"]["pid"].as_u64() == Some(u64::from(parent));
     let native_controller = record["controllerPid"].as_u64() == Some(u64::from(parent))

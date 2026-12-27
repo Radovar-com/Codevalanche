@@ -28,7 +28,7 @@ import { buildApprovalPart } from "./codevalancheResponseTimelineModel"
 import { codevalancheStudioDecisionOutcomeBody } from "./codevalancheStudioCoordinatorDecisionOutcome.ts"
 import { buildCodevalancheStudioDecisionTrace, codevalancheStudioDecisionAuthor, codevalancheStudioDecisionCardKeyPrefix, findCodevalancheStudioOwnerDecision, type DecisionTraceLine } from "./codevalancheStudioCoordinatorDecisionTrace.ts"
 import { sendCodevalancheAgentApprovalAnswer, sendCodevalancheAgentElicitationAnswer, sendCodevalancheAgentQuestionAnswer, type CodevalancheAgentApprovalChoice } from "./containers/agentChatHumanAnswerSend"
-import { codevalancheStudioDecisionSends, useCodevalancheStudioDecisionSends, type DecisionSend, type DecisionSendResult } from "./codevalancheStudioDecisionSends"
+import { codevalancheStudioDecisionSends, foldsCodevalancheStudioDecisionCard, useCodevalancheStudioDecisionSends, type DecisionSend, type DecisionSendResult } from "./codevalancheStudioDecisionSends"
 import { CodevalancheStudioMergeCard, translateCodevalancheStudioMergeCardText } from "./CodevalancheStudioMergeCard"
 import { CODEVALANCHE_STUDIO_MERGE_OWNER_NEEDS, codevalancheStudioMergeCard, type MergeCardSpec, codevalancheStudioMergeNote } from "./codevalancheStudioMergeCardModel"
 import { translateCodevalancheSettings } from "@/lib/localization/codevalancheSettingsLocalization"
@@ -156,6 +156,7 @@ export function CodevalancheStudioSidebarDecisions(input: Props) {
   const studioLocale = useCodevalancheStudioLocalization().translator?.locale ?? getCodevalancheTimePresentation().locale
   const allSends = useCodevalancheStudioDecisionSends()
   const sends = allSends.filter(send => send.key.startsWith(`${input.workspaceId}|`))
+  const folded = new Set(sends.filter(foldsCodevalancheStudioDecisionCard).map(send => send.key))
   const listRef = useRef<HTMLDivElement>(null)
   const [, bumpWakeRetry] = useState(0)
   const [answerTooLongFor, setAnswerTooLongFor] = useState<string | null>(null)
@@ -381,8 +382,8 @@ export function CodevalancheStudioSidebarDecisions(input: Props) {
   const unknownCards = codevalancheStudioOwnerUnknownActionCards(input.view.ownerApprovals)
     .filter(card => !allSends.some(send => send.key.endsWith(`|${card.key}`)))
   // n10 A3 UI 0002: the coordinator's updates that did not get through come first: everything else it would do waits on them.
-  const checkCards = codevalancheStudioCheckRequestCards(input.view.checkRequests).filter(card => !sends.some(send => send.key === keyOf(card.key)))
-  const routineCards = codevalancheStudioRoutineProposalCards(input.view.routineProposals).filter(card => !sends.some(send => send.key === keyOf(card.key)))
+  const checkCards = codevalancheStudioCheckRequestCards(input.view.checkRequests).filter(card => !folded.has(keyOf(card.key)))
+  const routineCards = codevalancheStudioRoutineProposalCards(input.view.routineProposals).filter(card => !folded.has(keyOf(card.key)))
   // As Automations shows times: the interface's language, the PC's time zone.
   const timePresentation = { ...getCodevalancheTimePresentation(), locale: studioLocale, timeZone: resolveCodevalancheSystemTimeZone() }
   // An update that surely did not reach the Coordinator is the app's own error: the app tries it again by itself, once,
@@ -400,7 +401,7 @@ export function CodevalancheStudioSidebarDecisions(input: Props) {
     }
   }, [ownerCards, input.workspaceId])
   const wakeCards = (ownerCards ?? []).filter(card => (codevalancheStudioOwnerCardWaitsForOwner(card) || wakeAutoRetry.get(keyOf(`owner-card:${card.id}`)) === "failed")
-    && !sends.some(send => send.key === keyOf(`owner-card:${card.id}`)))
+    && !folded.has(keyOf(`owner-card:${card.id}`)))
   const coordinatorId = input.coordinatorConversationId ?? null
   const ownerApprovalCards = [
     // F02: the plan the owner asked to see before anything starts.

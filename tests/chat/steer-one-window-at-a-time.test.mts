@@ -46,8 +46,12 @@ function app(t: TestContext) {
   return { engine, open, records }
 }
 const again = { resend: true }
+/** A message is hashed on another thread, which a busy machine may start late. */
+let hashing = 0
+const digest = crypto.subtle.digest.bind(crypto.subtle)
+crypto.subtle.digest = async (...input) => { hashing++; try { return await digest(...input) } finally { hashing-- } }
 /** Lets everything that can go on do so. */
-const settle = async () => { for (let turn = 0; turn < 50; turn++) await new Promise(done => setImmediate(done)) }
+const settle = async () => { for (let turn = 0; turn < 50; turn = hashing ? 0 : turn + 1) await new Promise(done => setImmediate(done)) }
 
 for (const early of [true, false]) test(`the first answer is lost and Send again is pressed in a second window, the refusal ${early ? "there from the start" : "known later"}: queued once`, CASE, async t => {
   const { engine, open } = app(t), first = open(), second = open("1")
@@ -125,6 +129,26 @@ test("a window that leaves the conversation in the middle of a send does not hol
   await second.runtime.recover()
   engine.phase = "refused"
   assert.equal(await second.runtime.submit(WORDS, again), "refused")
+})
+// Leaving frees the message for the next runtime, and the answer still on its way is saved as well (25 Dec 2026).
+for (const last of ["the first answer", "the second question"]) test(`left in the middle of a send and opened again, ${last} comes last: the words are queued once`, CASE, async t => {
+  const { engine, open } = app(t), first = open()
+  engine.hangs.add("deliver intent_A")
+  const sent = first.runtime.submit(WORDS)
+  await engine.seen("deliver intent_A")
+  first.runtime.dispose()
+  const second = open("1")
+  await second.runtime.recover()
+  assert.deepEqual(second.rows, [WORDS.message])
+  engine.phase = "refused"
+  engine.asked.length = 0
+  engine.hangs.add("reconcile intent_A")
+  const clicked = second.runtime.submit(WORDS, again)
+  await engine.seen("reconcile intent_A")
+  const answers = last === "the first answer" ? [1, 0] : [0, 1]
+  for (const answer of answers) { engine.answer[answer](); await settle() }
+  assert.deepEqual([await sent, await clicked], last === "the first answer" ? ["indeterminate", "refused"] : ["refused", "indeterminate"])
+  assert.equal(await second.runtime.submit(WORDS, again), "taken_over", "the next look says where the words are")
 })
 test("a send that fails lets go: the next Send again goes through", CASE, async t => {
   const { engine, open } = app(t), page = open()

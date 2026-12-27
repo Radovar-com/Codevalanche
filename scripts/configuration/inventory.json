@@ -11629,7 +11629,7 @@
       "reads": [
         {
           "file": "tests/chat/composer-send-stability-container-mounted.test.mts",
-          "line": 31,
+          "line": 32,
           "key": "CODEVALANCHE_SEND_STABILITY_BASELINE",
           "kind": "read",
           "fallback": null
@@ -27798,14 +27798,14 @@
       "reads": [
         {
           "file": "tests/components/ui1141-session-recovery-notice-mounted.test.mts",
-          "line": 79,
+          "line": 80,
           "key": "NOTICE_SHOT",
           "kind": "read",
           "fallback": null
         },
         {
           "file": "tests/components/ui1141-session-recovery-notice-mounted.test.mts",
-          "line": 79,
+          "line": 80,
           "key": "NOTICE_SHOT",
           "kind": "read",
           "fallback": null
@@ -41143,17 +41143,17 @@
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 67,
+          "line": 70,
           "usage": "harness/test"
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 153,
+          "line": 195,
           "usage": "harness/test"
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 178,
+          "line": 220,
           "usage": "harness/test"
         },
         {
@@ -41475,7 +41475,7 @@
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 603,
+          "line": 645,
           "usage": "harness/test"
         },
         {
@@ -41763,7 +41763,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-canonical-nightly.yml",
-          "line": 89,
+          "line": 117,
           "usage": "CI"
         },
         {
@@ -41840,6 +41840,11 @@
           "file": "tests/gate/astra76-user-messages.test.mts",
           "line": 86,
           "usage": "harness/test"
+        },
+        {
+          "file": "tests/operations/release-runbook-current-route.test.mjs",
+          "line": 92,
+          "usage": "EXE/build"
         }
       ]
     },
@@ -42285,7 +42290,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-canonical-nightly.yml",
-          "line": 96,
+          "line": 159,
           "usage": "CI"
         },
         {
@@ -45762,7 +45767,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 112,
           "usage": "EXE/build"
         },
         {
@@ -48144,7 +48149,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 112,
           "usage": "EXE/build"
         },
         {
@@ -50501,7 +50506,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 112,
           "usage": "EXE/build"
         },
         {
@@ -60803,7 +60808,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 112,
           "usage": "EXE/build"
         },
         {
@@ -65064,7 +65069,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 112,
           "usage": "EXE/build"
         },
         {
@@ -66350,7 +66355,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 107,
+          "line": 135,
           "usage": "EXE/build"
         },
         {
@@ -73942,6 +73947,11 @@
       "file": "scripts/fn5/prepare-runtime-case.mjs",
       "references": [
         {
+          "file": ".github/workflows/codevalanche-canonical-nightly.yml",
+          "line": 124,
+          "usage": "CI"
+        },
+        {
           "file": ".github/workflows/codevalanche-ci.yml",
           "line": 339,
           "usage": "CI"
@@ -76834,7 +76844,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 112,
           "usage": "EXE/build"
         },
         {
@@ -79682,7 +79692,7 @@
       "references": [
         {
           "file": "package-lock.json",
-          "line": 9143,
+          "line": 9130,
           "usage": "cod"
         },
         {
@@ -79852,7 +79862,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 104,
+          "line": 132,
           "usage": "EXE/build"
         },
         {
@@ -83389,7 +83399,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 112,
           "usage": "EXE/build"
         },
         {
@@ -85651,7 +85661,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 97,
+          "line": 125,
           "usage": "EXE/build"
         },
         {

@@ -146,13 +146,13 @@ export async function startRegressionServer(app: JourneyApp, harness: Harness, c
   const directory = new URL('../../date/vite-server/', import.meta.url)
   const marker = `PLAYLIST_SERVER_${code}_${workspace.key.toUpperCase()}`
   const manifest = await fs.readFile(new URL('package.json', directory), 'utf8')
-  expect(JSON.parse(manifest).devDependencies.vite).toBe('8.3.6')
+  expect(JSON.parse(manifest).devDependencies.vite).toBe('8.3.7')
   expect(JSON.parse(manifest).scripts.dev).toBe('vite')
   const html = (await fs.readFile(new URL('index.html', directory), 'utf8')).replace('__MARKER__', marker)
   const files = [{ path: 'package.json', content: manifest }, { path: 'index.html', content: html }]
   await ownedPath(app, workspace.rootDir)
   const copied = await copyViteFixtureDependencies(app.profileRoot, workspace.rootDir)
-  expect(copied.version).toBe('8.3.6'); expect(copied.fileCount).toBeGreaterThan(0)
+  expect(copied.version).toBe('8.3.7'); expect(copied.fileCount).toBeGreaterThan(0)
   for (const file of files) {
     await ownedPath(app, path.join(workspace.rootDir, file.path))
     await api(app, `${route(workspace)}/files`, 'PUT', { ...file, expectedPreviousContentSha256: 'absent' })
@@ -164,7 +164,7 @@ export async function startRegressionServer(app: JourneyApp, harness: Harness, c
   await openConversation(app, workspace)
   await selectHarness(app, harness); await selectPermission(app, harness, 'full')
   const firstReply = `READY_${code}`
-  const firstPrompt = `The existing test project already has package.json, index.html containing ${marker}, and complete local Vite 8.3.6 dependencies. Its dev script is exactly vite. Start this project using the application's managed project Preview workflow. Let the Preview manager allocate both ports; never use port 3000. Do not install, edit, scaffold, or start an unmanaged shell server. Keep the managed server running after your turn completes. Reply exactly ${firstReply} only when it responds.`
+  const firstPrompt = `The existing test project already has package.json, index.html containing ${marker}, and complete local Vite 8.3.7 dependencies. Its dev script is exactly vite. Start this project using the application's managed project Preview workflow. Let the Preview manager allocate both ports; never use port 3000. Do not install, edit, scaffold, or start an unmanaged shell server. Keep the managed server running after your turn completes. Reply exactly ${firstReply} only when it responds.`
   const firstRunId = await send(app, workspace, firstPrompt)
   await finish(app, firstRunId, harness)
   await expect(app.page.getByTestId(ids.assistantMessage).last().getByTestId(ids.assistantBody).last()).toHaveText(firstReply)

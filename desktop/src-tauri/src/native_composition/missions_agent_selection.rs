@@ -51,6 +51,16 @@ pub(super) fn keep_first(ctx: &Context, workspace_id: &str, conversation_id: &st
     Ok(true)
 }
 
+/// The owner's turn on Automatic replaces the model a restart chose, as a turn
+/// on another model does. It names none, so it is told apart by its choice.
+/// Never refuses the turn.
+pub(super) fn automatic_replaces_a_restart(engine: &codevalanche_missions::Missions, workspace_id: &str, conversation_id: &str, input: &Value) {
+    if input["modelChoice"]["kind"] != "agent_default" || input.get("selectedModelId").is_some() { return }
+    if let Err(error) = engine.coordinator_on_automatic(workspace_id, conversation_id) {
+        eprintln!("missions_coordinator_automatic_unwritten workspace={workspace_id} code={}", error.code);
+    }
+}
+
 /// Whether the conversation has a model of its own saved.
 pub(super) fn has_model(conversation: &Value) -> bool {
     conversation["modelPreference"].is_object() || conversation["modelId"].as_str().is_some_and(|id| !id.trim().is_empty())

@@ -161,6 +161,33 @@ fn a_refused_save_tells_a_record_of_an_earlier_run() {
     third["writerId"] = json!("window_three");
     assert_eq!(recovery::save_snapshot(&restarted, &third)["earlierRun"], false);
 }
+/// A disk that refuses the first save of this run changes nothing about who wrote the record: no
+/// window of this run did, so the only window open is not asked to take over from itself.
+#[test]
+fn a_failed_first_save_leaves_the_record_an_earlier_runs() {
+    let (_d, c) = setup();
+    assert_eq!(recovery::save_snapshot(&c, &snapshot())["state"], "saved");
+    let (_other, restarted) = setup();
+    let current = |c: &ProjectsContext| recovery::RecoveryStore::new(c).directory().join("current.json");
+    // A folder under the record's name refuses the write; then the record is back as it was.
+    std::fs::create_dir_all(current(&restarted)).unwrap();
+    let mut only = snapshot();
+    only["writerId"] = json!("window_two");
+    assert_eq!(recovery::save_snapshot(&restarted, &only)["ok"], false);
+    std::fs::remove_dir(current(&restarted)).unwrap();
+    std::fs::copy(current(&c), current(&restarted)).unwrap();
+    let refused = recovery::save_snapshot(&restarted, &only);
+    assert_eq!((&refused["state"], &refused["earlierRun"]), (&json!("conflict"), &json!(true)));
+    // A write that reported an error and still landed is this run's: its window may be open.
+    let mut landed = snapshot();
+    landed["writerId"] = json!("window_two");
+    let (_third, elsewhere) = setup();
+    assert_eq!(recovery::save_snapshot(&elsewhere, &landed)["state"], "saved");
+    std::fs::copy(current(&elsewhere), current(&restarted)).unwrap();
+    let mut other = snapshot();
+    other["writerId"] = json!("window_three");
+    assert_eq!(recovery::save_snapshot(&restarted, &other)["earlierRun"], false);
+}
 /// Two conversations of one project each hold a cut run. The notice shows run_1;
 /// opening the other conversation autosaves run_2 before the click lands.
 #[test]

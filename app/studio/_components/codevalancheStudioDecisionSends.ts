@@ -5,7 +5,8 @@ import { useSyncExternalStore } from "react"
  * (SPEC-DECISIONS §3, Maintainer 14 Nov 2026): the card folds into "✓ <result> · <title>"
  * with Undo while the answer has not left; once it left, Undo goes. An answer
  * nothing waited for any more just goes away (answered elsewhere, expired); any
- * other failure stays as a red line with the real reason.
+ * other failure stays as a red line with the real reason, and its card comes back
+ * at once: "Try again" needs something to press (25 Dec 2026).
  */
 
 const CODEVALANCHE_STUDIO_DECISION_SEND_DELAY_MS = 5_000
@@ -28,6 +29,8 @@ export type DecisionSend = {
   phase: "waiting" | "sending" | "sent" | "closed" | "failed" | "unconfirmed"
   error: string | null
 }
+/** The card is folded into its line. Not after a refusal: the request still waits for an answer. */
+export const foldsCodevalancheStudioDecisionCard = (send: DecisionSend): boolean => send.phase !== "failed"
 type Timers = { set: (run: () => void, ms: number) => unknown; clear: (handle: unknown) => void }
 const WINDOW_TIMERS: Timers = { set: (run, ms) => setTimeout(run, ms), clear: handle => clearTimeout(handle as ReturnType<typeof setTimeout>) }
 
@@ -55,8 +58,9 @@ export function createCodevalancheStudioDecisionSends(timers: Timers = WINDOW_TI
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
     /** Fold the card now; `send` leaves after the wait unless undone. */
     schedule(entry: Omit<DecisionSend, "phase" | "error">, send: () => Promise<DecisionSendResult>) {
-      if (sends.some(existing => existing.key === entry.key)) return
-      sends = [...sends, { ...entry, phase: "waiting", error: null }]
+      if (sends.some(existing => existing.key === entry.key && foldsCodevalancheStudioDecisionCard(existing))) return
+      // Answered again from the card a refusal brought back: the new answer takes the red line's place.
+      sends = [...sends.filter(existing => existing.key !== entry.key), { ...entry, phase: "waiting", error: null }]
       const deliver = async () => {
         patch(entry.key, { phase: "sending" })
         let result: DecisionSendResult

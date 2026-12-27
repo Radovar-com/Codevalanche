@@ -14,6 +14,7 @@ import { resolveStudioModelPreference } from "@/lib/codevalanche/studio/studioUi
 import { buildStudioChatAttachmentBatchId } from "./studioChatAttachmentModel"
 import "./agentChatLostFollowUpStorage.ts"
 import { normalizeStoredComposerDraftAttachment } from "./studioComposerDraftAttachmentStorage.ts"
+import { readRecoveredSessionDraft } from "./studioRecoveredSessionDraft.ts"
 import { isDurableDraftAlreadySent, keepUnsentDraftFiles } from "./agentChatDurableDraftAlreadySent.ts"
 import { readAgentChatSavedConversationModel } from "./agentChatSavedConversationModel.ts"
 import { buildAgentChatWorkspaceRevisionTransition } from "./agentChatWorkspaceRevisionTransition"
@@ -25,7 +26,7 @@ import { buildStudioChatComposerDraft, hasWorkspaceRevisionSensitiveDraftWork, i
   writeStoredAppModelPreference, type StudioComposerDraftStorageSubject } from "./studioComposerDraftStorage"
 import type { ChatModelIntelligenceLevel } from "../codevalancheChatModelPolicy.ts"
 import type { CodevalancheModelPreference } from "../../../../lib/ai/codevalancheModelPreference.ts"
-import { fetchStudioAppUiState, fetchStudioWorkspaceComposerDraft, flushPendingStudioDurableWrites } from "./studioDurableUiStateClient.ts"
+import { fetchStudioAppUiState, fetchStudioWorkspaceComposerDraft, readStudioDraftBaseRevision, flushPendingStudioDurableWrites } from "./studioDurableUiStateClient.ts"
 import { readStoredComposerRunDraftState, writeStoredComposerRunDraftState } from "./studioComposerDraftStorage.ts"
 import { buildStudioChatComposerRunDraft, patchStudioChatComposerRunDraft } from "./studioComposerRunDraftModel.ts"
 import { buildAgentChatRunChoiceSelection, isAgentChatRestorableRunChoice, isAgentChatRunChoiceAvailable, resolveAgentChatConfiguredFallbackSelection, resolveAgentChatConfiguredInitialSelection } from "./agentChatNativeDefaultSelection.ts"
@@ -508,6 +509,22 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
   }, [activeConversationKey, isActiveConversationChatStateCurrent, modelAuthorityIdentity,
     chat.selectedChatModelId, chat.selectedChatModelChoice, chat.chatModelOptions])
   /**
+   * The page died before the last words reached the project's file, but the session record has them: they go into the
+   * box the restore below has just filled (or left empty), as long as nobody has touched it since. The model stays.
+   */
+  async function restoreLaterSessionWords(savedUpdatedAt: string | null, isCancelled: () => boolean): Promise<void> {
+    const box = captureComposerDraftHydrationState()
+    const place = { workspaceId: input.selectedWorkspace.id, conversationId: input.conversationId }
+    const later = await readRecoveredSessionDraft({ ...place, savedUpdatedAt, savedRevision: readStudioDraftBaseRevision(place.workspaceId, place.conversationId) })
+    if (!later || isCancelled() || activeConversationKeyRef.current !== activeConversationKey || !box.isContentCurrent()) return
+    if (Date.parse(composerDraftRef.current?.clearedAt ?? "") >= Date.parse(later.updatedAt)) return
+    if (isDurableDraftAlreadySent({ draft: later, entries: latestConversationRef.current?.entries })) return
+    durableRestoreRef.current = { conversationKey: activeConversationKey, body: later.body, updatedAt: later.updatedAt, withFiles: durableRestoreRef.current?.withFiles }
+    patchActiveComposerDraft({ body: later.body, references: [...later.references] })
+    dispatch({ type: "chat/setPrompt", prompt: later.body })
+    dispatch({ type: "chat/setComposerReferences", references: later.references })
+  }
+  /**
    * The durable half of the restore above.
    *
    * The effect before this one restores from `localStorage`, which is
@@ -623,6 +640,7 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
           setSelectedChatModelReasoning(durableModelPreference.reasoningEffort)
         }
       }
+      if (composerIsUntouched) void restoreLaterSessionWords(durableDraft?.updatedAt ?? null, () => cancelled)
 
       if (askForChoice) return
       // Defect D: a filled-in model is no one's choice. The conversation's own

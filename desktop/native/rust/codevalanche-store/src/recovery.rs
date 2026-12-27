@@ -1,5 +1,6 @@
 //! Opening a store under the process lock. Only an absent or empty database
-//! without recovery evidence is a first launch. A transient failure must never
+//! without recovery evidence is a first launch, or one that was killed before
+//! it committed anything (`first_creation`). A transient failure must never
 //! authorize a downgrade to an older snapshot.
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -120,8 +121,8 @@ pub(crate) fn prepare(path: &Path, options: &StoreOptions) -> Result<Prepared> {
     if damage.is_none()
         && copies.is_empty()
         && rejected.is_empty()
-        && !has_companions(path)?
         && !pending(path)?
+        && (!has_companions(path)? || len.is_some() && crate::first_creation::interrupted(path)?)
     {
         return Ok(Prepared {
             existed: false,

@@ -1,3 +1,6 @@
+mod progress_view;
+mod status_view;
+
 use crate::{
     feed::{self, Candidate},
     storage, NativeHttpsTransport, PRODUCTION_FEED_PUBLIC_KEY,
@@ -160,11 +163,11 @@ impl NativeUpdateService {
         let outcome =
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.refresh_status()));
         match outcome {
-            Ok(Ok(status)) => (200, json!({"ok":true,"status":status})),
+            Ok(Ok(status)) => (200, json!(status_view::UpdateStatusReply { ok: true, status })),
             _ => (500, crate::errors::envelope("update_failed")),
         }
     }
-    fn refresh_status(&self) -> Result<Value, String> {
+    fn refresh_status(&self) -> Result<status_view::UpdateBadge, String> {
         let _operation = self.operation.lock().map_err(|_| "update_failed")?;
         let Some(authority) = &self.config.feed else {
             return self.fallback_status();
@@ -196,30 +199,10 @@ impl NativeUpdateService {
             None => self.fallback_status(),
         }
     }
-    fn build_status(&self, source: Value) -> Value {
-        let latest = source["latestVersion"]
-            .as_str()
-            .unwrap_or(&self.config.current_version);
-        let latest_commit = source["latestCommit"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .unwrap_or(&self.config.current_commit);
-        let difference = feed::compare_versions(&self.config.current_version, latest);
-        let available = difference > 0
-            || (difference == 0
-                && self.config.current_commit != "unknown"
-                && latest_commit != "unknown"
-                && latest_commit != self.config.current_commit);
-        let mut status = json!({"appName":source["appName"].as_str().unwrap_or(&self.config.app_name),"currentVersion":self.config.current_version,"latestVersion":latest,"currentCommit":self.config.current_commit,"latestCommit":latest_commit,"updateSource":source["updateSource"].as_str().unwrap_or("manual-release"),"releasesUrl":source["releasesUrl"].as_str().unwrap_or(&self.config.releases_url),"available":available,"autoUpdateEnabled":false,"status":if available{"update_available"}else{"manual_check_only"}});
-        if let Some(url) = source["downloadUrl"].as_str() {
-            status["downloadUrl"] = json!(url);
-        }
-        if let Some(label) = &self.config.build_label {
-            status["buildLabel"] = json!(label);
-        }
-        status
+    fn build_status(&self, source: Value) -> status_view::UpdateBadge {
+        status_view::badge(&self.config, &source)
     }
-    fn fallback_status(&self) -> Result<Value, String> {
+    fn fallback_status(&self) -> Result<status_view::UpdateBadge, String> {
         if let Some(path) = &self.config.release_manifest_path {
             let text = std::fs::read_to_string(path).map_err(|_| "update_failed")?;
             if let Ok(manifest) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}'))
@@ -684,7 +667,7 @@ impl NativeUpdateService {
     }
     pub fn handle_download(self: &Arc<Self>, method: &str, body: &Value) -> (u16, Value) {
         if method == "GET" {
-            return (200, json!({"ok":true,"state":self.snapshot()}));
+            return (200, json!(progress_view::ProgressReply { ok: true, state: self.snapshot() }));
         }
         if method != "POST" {
             return (

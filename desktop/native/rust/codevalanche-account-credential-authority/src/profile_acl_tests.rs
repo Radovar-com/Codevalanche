@@ -279,6 +279,19 @@ fn re_applying_changes_nothing_and_keeps_the_first_saved_descriptor() {
     );
 }
 
+/// The save names the folder first, and a path on drive D starts like a descriptor does.
+#[test]
+fn a_save_made_for_a_folder_on_drive_d_is_read_back_whole() {
+    let scratch = Scratch::new("drive-d");
+    let saved = scratch.0.join("saved.acl");
+    let dacl = "D:AI(A;OICI;0x1200a9;;;BU)(A;OICIID;FA;;;SY)";
+    for folder in ["D:\\work\\.creator", "D:/work/.creator", "C:\\work\\.creator"] {
+        let text: Vec<u8> = format!("\u{feff}{folder}\r\n{dacl}\r\n").encode_utf16().flat_map(u16::to_le_bytes).collect();
+        fs::write(&saved, text).expect("save");
+        assert_eq!(parse_saved_descriptor(&saved).expect("read back").dacl(), dacl, "{folder}");
+    }
+}
+
 #[test]
 fn restoring_brings_back_the_descriptor_that_was_replaced() {
     let scratch = Scratch::new("restore");

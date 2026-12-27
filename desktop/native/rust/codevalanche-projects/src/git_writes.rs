@@ -438,6 +438,7 @@ fn remote(address: &str, windows: bool) -> Remote {
 fn check_remote(root: &Path, args: &[&str], named: &Named, ssh: bool, until: Instant) -> ProjectsResult<()> {
     let (name, push) = match args {
         ["fetch", name] | ["fetch", "--", name, _] => (*name, false),
+        [before @ .., name, _] if before == super::remote::BRANCHES => (*name, false),
         ["push", "--porcelain", .., name, _] => (*name, true),
         ["push", name, _] if !name.starts_with('-') => (*name, true),
         ["fetch" | "push" | "pull", ..] => return Err(refused()),

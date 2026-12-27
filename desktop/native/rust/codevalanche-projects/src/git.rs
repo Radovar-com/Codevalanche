@@ -12,6 +12,7 @@ pub use output::transfer_messages;
 use output::{Keep, TRANSFER_LIMIT};
 #[path = "git_remote.rs"]
 mod remote;
+pub use remote::fetch_branches;
 #[path = "git_private.rs"]
 mod private;
 pub(crate) use private::Folder as PrivateFolder;

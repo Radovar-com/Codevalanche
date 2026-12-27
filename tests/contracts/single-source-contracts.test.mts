@@ -86,7 +86,6 @@ test("types only their own module uses are not exported", () => {
 test("desktop delivery policies reuse the engine declarations", () => {
   const files = [
     "desktop/native/rust/codevalanche-automation-delivery/src/contract.rs",
-    "lib/desktop/codevalancheDesktopAutomationStore.ts",
     "lib/desktop/codevalancheDesktopAutomationTypes.ts",
   ]
   assert.deepEqual(copies(files).filter(message => /MisfirePolicy|RetryStrategy|SchedulePreset/u.test(message)), [])

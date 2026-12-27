@@ -4,6 +4,7 @@ import path from "node:path"
 import { createRequire } from "node:module"
 import test from "node:test"
 import ts from "typescript"
+import { buildSync } from "esbuild"
 import { chromium, type Locator, type Page } from "@playwright/test"
 
 import { buildCodevalanchePreviewInspectorOverlayScript, injectCodevalanchePreviewInspectorOverlay } from "../../lib/codevalanche/workspace/workspacePreviewInspector.ts"
@@ -131,6 +132,10 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
     annotateShortcut: "app/studio/_components/codevalancheStudioBrowserAnnotateShortcut.ts",
     realCrop: "lib/codevalanche/workspace/workspacePreviewAnnotationRealCrop.ts",
   })) modules[id] = compile(await fs.readFile(path.join(root, file), "utf8"))
+  // The Files probe is read with the generated contract, which brings the real zod.
+  modules["../../../lib/generated/contracts/workspace-routes/file-snapshot-replies.ts"] = buildSync({
+    entryPoints: [path.join(root, "lib/generated/contracts/workspace-routes/file-snapshot-replies.ts")], bundle: true, format: "cjs", write: false,
+  }).outputFiles[0].text
   modules["./codevalancheStudioAnnotationChipDetails.ts"] = `module.exports=require("chipDetails");`
   // d2b9b0219: a chip opens the shared AnchoredPopover (Radix Popper, covered by its own library tests).
   // Here it is a plain double: the chip stays the child as rendered, a click that the chip did not

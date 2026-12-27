@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 
+import { isUserBrowserEvent, userBrowserEventMembers } from "../../lib/generated/contracts/user-browser-event/index.ts"
 import { OUTPUT, OWNER, userBrowserEventTypes } from "../../scripts/contracts/generate-user-browser-event.mjs"
 
 const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n")
@@ -30,5 +31,22 @@ test("the bridge lets through every pick the shell sends, and only that shape", 
   assert.equal(admits({ ...event, pressed: false }), true)
   for (const refused of [event, { ...event, pressed: "yes" }, { ...event, pressed: true, url: "https://example.com/" }]) {
     assert.equal(admits(refused), false)
+  }
+})
+
+test("the bridge lets through every event the shell declares, with exactly its members", () => {
+  const bridge = read("desktop/src-tauri/src/desktop-host-bridge.js")
+  const start = bridge.indexOf("  const userBrowserId = ")
+  const end = bridge.indexOf("\n  }\n", bridge.indexOf("  const userBrowserEvent = ")) + 5
+  const admits = new Function(`${bridge.slice(start, end)}\nreturn userBrowserEvent`)() as (event: unknown) => boolean
+  const sample: Record<string, unknown> = {
+    tabId: "tab-1", workspaceDigest: "0123456789abcdef", url: "https://example.com/", canGoBack: true, canGoForward: false,
+    permissionKind: 2, bounds: { x: 0, y: 0, width: 800, height: 600 }, visible: true, payload: {}, pressed: false, title: "Example",
+  }
+  for (const [type, members] of Object.entries(userBrowserEventMembers)) {
+    const event = { type, ...Object.fromEntries(members.map(member => [member, sample[member]])) }
+    assert.deepEqual([type, admits(event), isUserBrowserEvent(event)], [type, true, true])
+    const { [members[0]]: _dropped, ...short } = event as Record<string, unknown>
+    for (const other of [{ ...event, extra: 1 }, short]) assert.deepEqual([type, admits(other), isUserBrowserEvent(other)], [type, false, false])
   }
 })

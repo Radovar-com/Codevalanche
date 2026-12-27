@@ -11,7 +11,7 @@ test("a commit the engine is still making is not reported as lost", async t => {
     await pending.opened
     const { body } = changesAnswer({ ...request, method: "GET", query: { view: "changes" } }) as { body: { changes: object } }
     return { body: { ok: true, commit: { sha: "c".repeat(40), message: "Save it", committedPaths: ["one.txt"] },
-      changes: { ...body.changes, statusToken: "next", unstaged: [changesEntry("two.txt")] } } }
+      changes: { ...body.changes, headSha: "c".repeat(40), statusToken: "next", unstaged: [changesEntry("two.txt")] } } }
   })
   await page.getByTestId("git-change-select-unstaged:one.txt").check()
   await page.getByTestId("git-commit-message").fill("Save it")

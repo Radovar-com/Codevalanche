@@ -120,7 +120,7 @@ const script = await buildCodevalancheChromiumBundle({
         if(studioWorkspace==="w" && f.mode!=="compat-manifest-only"){
           f.witnesses.push(expectedStamp);
           return Response.json({ok:true,workspaces:registryRows,studioSelection:{
-            workspace:workspace("w"),studioModelPreference:changed?{modelId:"selected-elsewhere"}:null,
+            workspace:workspace("w"),studioModelPreference:changed?{modelId:"selected-elsewhere",reasoningEffort:null}:null,
             ...(expectedStamp===stamp&&!changed?{conversationListStorageStamp:stamp}:{}),
           }});
         }
@@ -130,7 +130,7 @@ const script = await buildCodevalancheChromiumBundle({
         if(expectedStamp) {
           f.witnesses.push(expectedStamp);
         }
-        return Response.json({ok:true,workspace:workspace(wid),studioModelPreference:changed&&wid==="w"?{modelId:"selected-elsewhere"}:null,
+        return Response.json({ok:true,workspace:workspace(wid),studioModelPreference:changed&&wid==="w"?{modelId:"selected-elsewhere",reasoningEffort:null}:null,
           ...(expectedStamp===stamp&&!changed?{conversationListStorageStamp:stamp}:{})});
       }
       if(u.pathname.endsWith("/conversations")) return Response.json({ok:true,conversations:[
@@ -142,7 +142,7 @@ const script = await buildCodevalancheChromiumBundle({
           f.sliceRequests.push(revision);
           if(read&&revision===transcriptRevision) return Response.json({ok:true,unchanged:true});
         }
-        return Response.json({ok:true,slice:{agentLoopHistory:[],conversationReport:{
+        return Response.json({ok:true,slice:{selectedConversationId:u.searchParams.get("conversationId"),selectedConversationArchived:false,agentLoopHistory:[],conversationReport:{
         workspaceId:wid,workspaceName:workspace(wid).name,templateId:workspace(wid).templateId,readinessStatus:"ready",promptPresets:[],
         generatedAt:read?readAt:date,entries:changed&&wid==="w"?[warning,{...warning,id:"message:later",body:"Concurrent transcript entry"}]:[warning],
       }}},{headers:f.mode==="reuse-transcript"?{[transcriptHeader]:transcriptRevision}:{}});}

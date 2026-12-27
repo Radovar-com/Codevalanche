@@ -182,7 +182,7 @@ function createServer() {
         slice: {
           selectedConversationId: conversationId,
           selectedConversationArchived: false,
-          conversationReport: { entries: restateOlder && before > 0 ? all.slice(-limit) : all.slice(start, end), entryTotal: all.length, entriesTruncated: false },
+          conversationReport: { workspaceId: "cws_a", entries: restateOlder && before > 0 ? all.slice(-limit) : all.slice(start, end), entryTotal: all.length, entriesTruncated: false },
           agentLoopHistory: [], sourceDecisionDiagnostics: [], startProvenance: null,
         },
         page: { total: all.length, returned: end - start, olderRemaining: start, limit,
@@ -223,6 +223,7 @@ async function loadOwner() {
   const history = evaluate(historyFile, await productSource(historyFile), {
     react: ReactShim,
     "./studioConversationResource.ts": resource,
+    "../../../../lib/generated/contracts/workspace-routes/conversation-report.ts": await import("../../lib/generated/contracts/workspace-routes/conversation-report.ts"),
     "../boot/codevalancheStudioReadRecovery.ts": await import("../../app/studio/_components/boot/codevalancheStudioReadRecovery.ts"),
     "./studioContainerErrors.ts": await import("../../app/studio/_components/containers/studioContainerErrors.ts"),
     "../../../../lib/localization/codevalancheStudioLocalization.ts": studioLocalization,
@@ -248,6 +249,7 @@ async function loadOwner() {
     },
     "./containers/studioConversationResource": resource,
     "./containers/useStudioConversationHistory": history,
+    "../../../lib/generated/contracts/workspace-routes/conversation-report.ts": await import("../../lib/generated/contracts/workspace-routes/conversation-report.ts"),
     "./transcript/useStudioTranscriptSearchTarget.ts": searchTarget,
     "../../../lib/localization/codevalancheStudioLocalization.ts": studioLocalization,
     // 28 Nov 2026 (Ș3): the screen asks through the door with a time limit; here it passes straight to this test's fetch.
@@ -801,7 +803,7 @@ async function exerciseMountedOlderPage(t: import("node:test").TestContext, deli
     return route.fulfill({ contentType: "application/json", body: JSON.stringify({
       ok: true, revision: "rev-long",
       slice: { selectedConversationId: "cwc_long", selectedConversationArchived: false,
-        conversationReport: { entries: long.slice(start, end), entryTotal: long.length, entriesTruncated: false },
+        conversationReport: { workspaceId: "cws_a", entries: long.slice(start, end), entryTotal: long.length, entriesTruncated: false },
         agentLoopHistory: [], sourceDecisionDiagnostics: [], startProvenance: null },
       page: { total: long.length, returned: end - start, olderRemaining: start, limit },
     }) })

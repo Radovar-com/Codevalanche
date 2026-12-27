@@ -23,7 +23,8 @@ const bundle = () => buildCodevalancheChromiumBundle({
     const details = { provider: "codex", modelId, authRoute: "codex_chatgpt_subscription" }
     const output = { codevalancheSubscriptionQuota: { format: "codevalanche-agent-subscription-quota/v1", details } }
     const state = { runId, workspace, status: "running", cancelRequested: false, pendingApprovalIds: [],
-      toolCalls: [{ toolCallId: "tool", status: "resolved", output }] }
+      toolCalls: [{ toolCallId: "tool", status: "resolved", output }], permissionSnapshot: [], effectivePermissions: [],
+      planProposals: [], evidence: [], claimWaivers: [], externalDiffDecisions: [], degradedEvents: [] }
     const pause = { attempted: true, paused: true, error: null }
     const options = [{ id: "claude:claude-sonnet-5", label: "Alternative", providerStatus: "ready",
       modelChoice: { driverId: "anthropic-cli", connectionId: "fixture", modelId: "claude-sonnet-5", harnessId: "claude-code" },

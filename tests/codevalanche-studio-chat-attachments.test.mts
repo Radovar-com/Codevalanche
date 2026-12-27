@@ -226,7 +226,7 @@ test("ready documents preview through the authorized route and text renders with
       homesRef: { current: new Map() },
       removedInBatch: () => ({ attachmentIds: new Set<string>() }),
       removedInBatchRef: { current: new Map() },
-      codevalancheRoutePath,
+      uploadWorkspaceAttachment: (await import("../lib/agent/codevalancheWorkspaceAttachments.ts")).uploadWorkspaceAttachment,
       localizeStudioChatAttachmentError,
       requestRouteWithin: async (route: string, init: RequestInit) => {
         assert.equal(route, "/api/codevalanche/workspaces/workspace/chat-attachments")
@@ -817,12 +817,13 @@ test("the upload client reads the server's failure classification and keeps no s
     "utf8",
   )
 
+  // The answer is read by the client generated from the engine's contract.
   assert.match(
     hookSource,
-    /import type \{\s*CodevalancheWorkspaceChatAttachmentErrorCode,?\s*\} from "@\/lib\/codevalanche\/workspace\/workspaceChatAttachments\.ts"/,
-    "the client types its code field from the server's union",
+    /import \{ uploadWorkspaceAttachment \} from "[./]+\/lib\/agent\/codevalancheWorkspaceAttachments\.ts"/,
+    "the hook reads the answer through the generated client",
   )
-  assert.match(hookSource, /code\?: CodevalancheWorkspaceChatAttachmentErrorCode/)
+  assert.doesNotMatch(hookSource, /\.json\(\)/, "the hook does not decode an answer by hand")
   assert.doesNotMatch(
     hookSource,
     /"attachment_mime_extension_mismatch"/,

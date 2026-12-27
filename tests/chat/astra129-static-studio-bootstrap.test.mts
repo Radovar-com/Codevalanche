@@ -11,10 +11,10 @@ const workspace = (id: string, extra = {}) => ({ id, name: id, slug: id, templat
 const conversation = (id: string, archived = false) => ({ id, workspaceId: "two", title: id, archived })
 const report = {
   workspaceId: "two", workspaceName: "two", templateId: "nextjs-starter", readinessStatus: "ready",
-  entries: [{ id: "answer", kind: "assistant", text: "Existing answer" }], entryTotal: 101, entryLimit: 80, entriesTruncated: true,
-  promptPresets: [{ id: "canonical", label: "Canonical preset", prompt: "Use the server's preset" }], generatedAt: at,
+  entries: [{ id: "answer", kind: "agent", body: "Existing answer", createdAt: at }], entryTotal: 101, entryLimit: 80, entriesTruncated: true,
+  promptPresets: [{ id: "canonical", label: "Canonical preset", prompt: "Use the server's preset", intent: "polish" }], generatedAt: at,
 }
-const slice = (id: string) => ({ selectedConversationId: id, selectedConversationArchived: id === "archived", conversationReport: report, agentLoopHistory: [{ id: "new" }, { id: "old" }], startProvenance: null })
+const slice = (id: string, workspaceId = "two") => ({ selectedConversationId: id, selectedConversationArchived: id === "archived", conversationReport: { ...report, workspaceId, workspaceName: workspaceId }, agentLoopHistory: [{ id: "new" }, { id: "old" }], startProvenance: null })
 
 function api(input: { workspaces?: unknown[]; conversations?: unknown[]; recovery?: unknown; manifest?: unknown; overrides?: Record<string, unknown> } = {}) {
   const requests: Array<{ url: string; init: RequestInit }> = []
@@ -27,7 +27,7 @@ function api(input: { workspaces?: unknown[]; conversations?: unknown[]; recover
     else if (parsed.pathname === "/api/codevalanche/workspaces") body = { ok: true, workspaces: input.workspaces ?? [workspace("one"), workspace("two")] }
     else if (parsed.pathname === "/api/codevalanche-desktop/session-recovery") body = input.recovery ?? { ok: true, configured: true, plan: { session: { project: { workspaceId: "two" }, conversationId: "last" } } }
     else if (parsed.pathname.endsWith("/conversations")) body = { ok: true, conversations: input.conversations ?? [conversation("live"), conversation("last"), conversation("archived", true)] }
-    else if (parsed.pathname.endsWith("/conversation")) body = { ok: true, slice: slice(parsed.searchParams.get("conversationId")!), revision: "r1", page: { total: 101, returned: 80 } }
+    else if (parsed.pathname.endsWith("/conversation")) body = { ok: true, slice: slice(parsed.searchParams.get("conversationId")!, parsed.pathname.split("/").at(-2)), revision: "r1", page: { total: 101, returned: 1 } }
     else body = { ok: true, workspace: input.manifest ?? workspace(parsed.pathname.split("/").at(-1)!), tree: [{ path: "app/page.tsx" }], studioModelPreference: { modelId: "canonical-model", reasoningEffort: "high" } }
     if (body instanceof Response) return body
     return Response.json(body)
@@ -175,7 +175,8 @@ test("Astra129 unsupported tabs and absent recovery differ from an unread recove
   assert.deepEqual((await open("tab=unknown", fixture)).result, { kind: "not-found" })
   assert.deepEqual(fixture.requests, [])
   await assert.rejects(() => open("", api({ recovery: Response.json({ ok: false }, { status: 500 }) })), { status: 500 })
-  const props = ready((await open("", api({ recovery: Response.json({ ok: false }, { status: 404 }) }))).result)
+  const own = { ...conversation("live"), workspaceId: "one" }
+  const props = ready((await open("", api({ recovery: Response.json({ ok: false }, { status: 404 }), conversations: [own] }))).result)
   assert.equal(props.selected.workspace.id, "one")
 })
 
@@ -240,7 +241,7 @@ test("Astra129 real slice pagination metadata is restored to the exact SSR first
   // A slice deliberately reports its extent in page rather than these fields.
   assert.deepEqual(resolveWorkspaceConversationReportEntryWindow(101), { start: 21, end: 101, entryLimit: 80, truncated: true })
   assert.deepEqual(resolveWorkspaceConversationReportEntryWindow(101, { entryPage: { limit: 80 } }), { start: 21, end: 101, entryLimit: null, truncated: false })
-  const entries = Array.from({ length: 80 }, (_, index) => ({ id: `entry-${index + 21}`, kind: "assistant", text: `Answer ${index + 21}` }))
+  const entries = Array.from({ length: 80 }, (_, index) => ({ id: `entry-${index + 21}`, kind: "agent", body: `Answer ${index + 21}`, createdAt: at }))
   const pagedReport = { ...report, entries, entryTotal: 101, entryLimit: null, entriesTruncated: false }
   const fixture = api({ overrides: {
     "/api/codevalanche/workspaces/two/conversation?slice=1&conversationId=live&limit=80": {

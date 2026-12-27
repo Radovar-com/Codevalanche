@@ -41,7 +41,8 @@ test("P5: Stop without an attempt or run ID reports unconfirmed and cannot cance
     const path = new URL(input, "https://codevalanche.test").pathname
     if (path.endsWith("/prompt-queue")) {
       return Response.json({ ok: true, snapshot: {
-        queueGeneration: "queue-fixture", sequence: 1, rows: [],
+        workspaceId: "ws", conversationId: "restored", queueGeneration: "queue-fixture", sequence: 1,
+        rows: [], claims: [], steering: [], migration: null, capabilities: { liveInterjection: false },
         dispatchPaused: true, dispatchPauseReason: "stopped",
       } })
     }

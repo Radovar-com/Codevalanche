@@ -7,7 +7,12 @@ import test from "node:test"
 import { fetchCodevalancheStudioAutomationRunOwnership } from "../../app/studio/_components/codevalancheStudioAutomationsData.ts"
 
 const routes = fs.readFileSync(new URL("../../desktop/domains/automations/src/routes.rs", import.meta.url), "utf8")
-const most = Number(/if roots\.len\(\) > (\d+) \{\s*return Err\(DomainError::new\(400, "too_many_workspace_roots"\)\)/u.exec(routes)?.[1])
+const { AUTOMATION_OWNERSHIP_PROJECTS: most } = await import("../../lib/generated/contracts/wire-constants/wire-constants.ts")
+test("the project batch size follows the active root count check", () => {
+  assert.match(routes, /if roots\.len\(\) > AUTOMATION_OWNERSHIP_PROJECTS \{\s*return Err\(DomainError::new\(400, "too_many_workspace_roots"\)\)/u)
+  assert.equal(most, Number(/const AUTOMATION_OWNERSHIP_PROJECTS: usize = (\d+)/u.exec(routes)?.[1]))
+})
+assert.ok(Number.isSafeInteger(most) && most > 0, "positive size before scheduling batches")
 
 for (const count of [1, most, most + 1, most * 2 + 1]) {
   test(`every one of ${count} projects gets its answer`, async (t) => {

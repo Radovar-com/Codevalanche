@@ -22,7 +22,7 @@ import {
 } from "../../lib/desktop/codevalancheDesktopUpdateUiContract.ts"
 import {
   buildCodevalancheDesktopUpdateCheckAuditEntry,
-} from "../../lib/desktop/updates/codevalancheDesktopUpdateCheckAudit.ts"
+} from "./reference/codevalancheDesktopUpdateCheckAudit.ts"
 
 const FEED_URL = "https://updates.example.test/feed.json"
 

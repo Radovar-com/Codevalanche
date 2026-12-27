@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import test, {type TestContext} from 'node:test'
 import {createRequire} from 'node:module'
 import ts from 'typescript'
+import {build} from 'esbuild'
 import {chromium} from '@playwright/test'
 import {buildCodevalancheChromiumBundle,CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB} from '../_helpers/codevalancheChromiumComponentBundle.mts'
 import {listCodevalancheScheduleWeekdays} from '../../lib/desktop/codevalancheDesktopAutomationSchedule.ts'
@@ -45,6 +46,8 @@ const policy=compile(await read('app/studio/_components/codevalancheChatModelPol
 const base={react:await runtime('react','react.development.js'),'react-dom':await runtime('react-dom','react-dom.development.js'),'react-dom/client':await runtime('react-dom','react-dom-client.development.js'),scheduler:await runtime('scheduler','scheduler.development.js'),
  native,'../ai/codevalancheNativePermission.ts':native,'../../ai/codevalancheNativePermission.ts':native,'../../../lib/ai/codevalancheNativePermission.ts':native,'../ai/codevalancheHarnessRegistry.ts':ids,'../../ai/codevalancheHarnessRegistry.ts':ids,
  eligibility:compile(await read('lib/desktop/automations/codevalancheDesktopAutomationPermission.ts')),
+ // The permission model reads the catalog through the generated reader, bundled here with its validator.
+ '../../../lib/generated/contracts/workspace-routes/service-panel-reads.ts':(await build({entryPoints:[path.join(root,'lib/generated/contracts/workspace-routes/service-panel-reads.ts')],bundle:true,format:'cjs',platform:'browser',write:false})).outputFiles[0]!.text,
  './codevalancheStudioPermissionModes.ts':compile(await read('app/studio/_components/codevalancheStudioPermissionModes.ts')),
  model:compile(await read('app/studio/_components/codevalancheStudioNativePermissionModel.ts')),
  // The permission model builds its addresses from the generated route catalog (P07).

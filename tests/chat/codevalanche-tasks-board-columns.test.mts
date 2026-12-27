@@ -4,7 +4,6 @@ import { columnsCodevalancheStudioConversationBoard, listCodevalancheStudioConve
 import { shortSidebarModelLabel } from "../../app/studio/_components/codevalancheStudioSidebarCardModel.ts"
 import { isCodevalancheStudioUnusedTask } from "../../app/studio/_components/codevalancheStudioUnusedTask.ts"
 import { shortenWorkspaceConversationPromptTitle } from "../../lib/codevalanche/workspace/workspaceConversationShortTitle.ts"
-import { buildWorkspaceConversationTitleFromPrompt } from "../../lib/codevalanche/workspace/workspaceConversationTitle.ts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { motionRegressionCss } from "../_helpers/codevalancheMotionRegression.mts"
 
@@ -32,7 +31,6 @@ test("a prompt title ends where its first thought ends, in any language", () => 
     ["帮我检查这个项目的测试。然后修复", "帮我检查这个项目的测试"],
     ["Short", "Short"],
   ]) assert.equal(shortenWorkspaceConversationPromptTitle(from!), to)
-  assert.equal(buildWorkspaceConversationTitleFromPrompt("Check the login page. Then write a report about it"), "Check the login page")
 })
 
 test("a downloaded model reads as the model, any other name is untouched", () => {

@@ -11,9 +11,9 @@ export const changesEntry = (path: string, worktreeStatus = "M") => ({ path, ind
 /** Shapes of codevalanche-projects/src/git.rs: `read_status`, the `view=` reads and the mutations of one repository. */
 export function changesAnswer(request: GitPanelRequest): GitPanelAnswer {
   const { query, path, method } = request
-  const totals = { linesAdded: 1, linesDeleted: 1, binaryFileCount: 0, files: [] }
+  const totals = { linesAdded: 1, linesDeleted: 1, filesChanged: 0, binaryFiles: 0, renamedFiles: 0, files: [] }
   if (method === "PUT") return { body: { ok: true } }
-  if (path.endsWith("/files")) return { body: { ok: true, content: "new\n" } }
+  if (path.endsWith("/files")) return { body: { ok: true, path: query.path, content: "new\n" } }
   if (path.endsWith("/pull-requests")) return { body: { ok: true, state: "open", count: 0, pullRequests: [] } }
   if (query.view === "changes") return { body: { ok: true, changes: { repositoryRoot: "/demo", branch: "main", headSha: "a".repeat(40), statusToken: "token",
     staged: [], unstaged: [changesEntry("one.txt"), changesEntry("two.txt")], untracked: [], diffTotals: { staged: { ...totals, linesAdded: 0, linesDeleted: 0 }, unstaged: totals } } } }

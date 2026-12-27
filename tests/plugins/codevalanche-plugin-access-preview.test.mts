@@ -62,7 +62,7 @@ test("marketplace install opens access details first, cancellation cannot approv
   const entry = {
     id: "skill:claude-code:example@sample", name: catalog.name, sourceLabel: catalog.sourceLabel, kind: "plugin",
     origin: "claude-code", description: "", iconId: "skill", harnesses: ["claude-code"], harnessManaged: true,
-    builtinToolNames: [], enabled: true, effectiveEnabled: true, workspaceOverride: null, mcp: null, pluginDir: null,
+    builtinToolNames: [], enabled: true, effectiveEnabled: true, workspaceOverride: null, mcp: null, pluginDir: null, catalogId: null,
     manifestRevision: "a".repeat(64),
   }
   // A Codex registry entry may match an alias in a Claude marketplace listing.

@@ -7,7 +7,7 @@ import { createHookHost, deferred, loadWholeModule } from "./_helpers/repair-r13
 
 const b = { workspaceId: "w1", conversationId: "b", key: "synthetic-tenant::synthetic-user::w1::b::r1", revision: "r1" }
 const page = (revision = "r1") => ({ ok: true, json: async () => ({ ok: true, revision, slice: {
-  selectedConversationId: "b", conversationReport: { entries: [], entryTotal: 0 },
+  selectedConversationId: "b", selectedConversationArchived: false, agentLoopHistory: [], startProvenance: null, conversationReport: { workspaceId: "w1", entries: [], entryTotal: 0 },
 } }) })
 
 // Complete production hook/helpers; only React scheduling, Next's URL and IO
@@ -125,7 +125,7 @@ test("late success after returning to the server conversation does not repopulat
   f.openB()
   f.backToServer()
   f.reads[0].answer.resolve({ ok: true, json: async () => ({ ok: true, revision: "r1", slice: {
-    selectedConversationId: "b", conversationReport: { entries: [], entryTotal: 0 },
+    selectedConversationId: "b", selectedConversationArchived: false, agentLoopHistory: [], startProvenance: null, conversationReport: { workspaceId: "w1", entries: [], entryTotal: 0 },
   } }) })
   await flush()
   f.render()

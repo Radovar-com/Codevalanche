@@ -10,7 +10,7 @@ test("leaving a text as it was is not an edit; a real edit is, once", async t =>
       import React from "react"
       import { createRoot } from "react-dom/client"
       import { useCodevalanchePageEdits } from "@/app/studio/_components/useCodevalanchePageEdits"
-      window.fetch = async () => new Response('{"ok":true}', { headers: { "content-type": "application/json" } })
+      window.fetch = async () => new Response('{"ok":true,"workspaceId":"ws1","pageId":"p1","version":1}', { headers: { "content-type": "application/json" } })
       const doc = { pageId: "p1", title: "Report", source: "<!doctype html><html><body><h1>Monthly</h1></body></html>", version: 1, latestVersion: 1, versions: [{ version: 1 }] }
       function App() {
         const control = React.useRef(null)

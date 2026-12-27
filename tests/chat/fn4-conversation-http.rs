@@ -655,6 +655,27 @@ fn full_goal_ledger_reports_a_specific_conflict_through_the_native_route() {
 }
 
 #[test]
+fn an_unreadable_goal_ledger_is_named_by_its_code_and_left_as_it_is() {
+    let (_root, ctx) = fixture();
+    let services = Services::new();
+    let wid = project(&ctx);
+    let path = format!("/api/codevalanche/workspaces/{wid}/conversations/first/goals");
+    let set = r#"{"action":"set_goal","objective":"New"}"#;
+    assert_eq!(direct(&ctx, &services, &path, "POST", set, &BTreeMap::new()).status, 201);
+    let file = ctx.creator_root(&wid, "workspace.read").unwrap().join("conversation-goals.json");
+    let mut saved: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    saved["goals"][0]["status"] = json!("unknown");
+    let before = serde_json::to_vec(&saved).unwrap();
+    std::fs::write(&file, &before).unwrap();
+    for (method, body) in [("GET", ""), ("POST", set)] {
+        let result = direct(&ctx, &services, &path, method, body, &BTreeMap::new());
+        assert_eq!(result.status, 500, "{method}");
+        assert_eq!(serde_json::from_slice::<Value>(&result.body).unwrap()["error"], "goal_ledger_invalid");
+    }
+    assert_eq!(std::fs::read(file).unwrap(), before);
+}
+
+#[test]
 fn native_crud_messages_context_goals_projection_and_reservations_keep_real_bytes_and_authority() {
     let (_root, ctx) = fixture();
     let services = Services::new();

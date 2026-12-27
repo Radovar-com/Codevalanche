@@ -5,6 +5,7 @@ import test from "node:test"
 
 import {
   buildCodevalancheDesktopUpdateAffordance,
+  readCodevalancheDesktopUpdateStatus,
   summarizeCodevalancheDesktopUpdateAffordance,
   type CodevalancheDesktopUpdateStatusLike,
 } from "../../lib/desktop/updates/codevalancheDesktopUpdateAffordance.ts"
@@ -36,6 +37,15 @@ test("update affordance is hidden when no update is available", () => {
   assert.equal(affordance.visible, false)
   assert.equal(affordance.mode, "hidden")
   assert.deepEqual(affordance.detail, [])
+})
+
+test("an update stays offered when its answer carries an unknown status word or an extra field", () => {
+  const read = (patch: object) => readCodevalancheDesktopUpdateStatus({ ok: true, status: { ...status(), ...patch } })
+  assert.deepEqual(read({}), status())
+  const newer = buildCodevalancheDesktopUpdateAffordance(read({ status: "staged_rollout", buildLabel: "x", currentCommit: 7 }))
+  assert.equal(newer.visible, true)
+  assert.equal(newer.latestVersion, "0.2.0")
+  for (const body of [null, "x", {}, { status: null }]) assert.equal(readCodevalancheDesktopUpdateStatus(body), null)
 })
 
 test("update affordance exposes manual update copy for unsigned releases", () => {

@@ -11,7 +11,7 @@ const full = { contractId: "codex", value: ":danger-full-access", native: { perm
 test("Codex and Claude picker changes reach the running turn and are kept for the next turn", async () => {
   const previous = globalThis.fetch
   const requests: Array<{ url: string; body: unknown }> = [], notes: unknown[] = [], selections: unknown[] = []
-  globalThis.fetch = (async (url: unknown, init?: RequestInit) => { requests.push({ url: String(url), body: JSON.parse(String(init?.body)) }); return Response.json({ ok: true, applied: "live" }) }) as typeof fetch
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => { requests.push({ url: String(url), body: JSON.parse(String(init?.body)) }); return Response.json({ ok: true, applied: "live", runId: "running" }) }) as typeof fetch
   try {
     const claudeFull = { contractId: "claude-code", value: "bypassPermissions", native: { permissionMode: "bypassPermissions" } } as const
     for (const permission of [full, claudeFull] as const) {

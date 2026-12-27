@@ -8,14 +8,20 @@ const entry = `
   import { CodevalancheStudioAutomationsBoard } from "@/app/studio/_components/CodevalancheStudioAutomationsDialog"
   import { TooltipProvider } from "@/components/ui/tooltip"
   const item = name => ({ automation: { id: name, name, description: "", modelId: "model", trigger: { type: "manual" }, enabled: true,
-    retryPolicy: { strategy: "none", maxAttempts: 1 }, revision: 1 }, running: false, runningRunId: null, lastRun: null, nextRunAt: null })
+    kind: "agent", slug: "demo", executionLocality: "local", runMode: "local", workspaceRoot: "/w", workspaceId: "w",
+    connectionId: null, harnessId: null, reasoningEffort: null, nativePermission: null,
+    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", instructions: "Review",
+    retryPolicy: { strategy: "none", maxAttempts: 1, baseDelayMs: 1000, maxDelayMs: 1000, retryCanceled: false },
+    misfirePolicy: "skip", cooldown: { enabled: false, afterConsecutiveFailures: 3, cooldownMs: 60000 }, revision: 1 },
+    scheduleLabel: "Manual", currentAttempt: 1, pendingRetry: null, cooldownUntil: null, cancelRequested: false, retryAttemptsExhausted: false,
+    running: false, runningRunId: null, lastRun: null, nextRunAt: null })
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
   // Every history read waits here until the test answers it.
   window.reads = []
   window.fetch = url => String(url).includes("/automations/runs")
     ? new Promise(resolve => window.reads.push({ id: new URL(url, location.href).searchParams.get("automationId"), answer: (body, status) => resolve(json(body, status)) }))
     : Promise.resolve(json({ ok: true, items: [item("First"), item("Second")], models: [] }))
-  window.run = id => ({ runId: id, automationId: id, startedAt: "2026-12-01T10:00:00.000Z", outcome: "success", triggerFired: "manual", summary: "Ran " + id })
+  window.run = id => ({ runId: id, automationId: id, startedAt: "2026-12-01T10:00:00.000Z", outcome: "success", triggerFired: "manual", mode: "local", changedPaths: [], findings: [], summary: "Ran " + id })
   document.body.insertAdjacentHTML("beforeend", '<div id="codevalanche-studio-board-slot"></div>')
   const workspace = { id: "w", name: "Project", rootDir: "/w", slug: "project", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z" }
   createRoot(document.getElementById("root")).render(<TooltipProvider>

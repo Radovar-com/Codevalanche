@@ -158,7 +158,7 @@ function service(run: Awaited<ReturnType<typeof realRun>>, end: StreamEnd) {
       return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } })
     }
     if (paused && init?.method === "POST") {
-      return json({ requestId: "next", ok: false, runId: RUN_ID, error: "subscription_quota_exhausted", quotaCheckpoint: {
+      return json({ requestId: "next", ok: false, runId: RUN_ID, error: "subscription_quota_exhausted", state: run.workingState, quotaCheckpoint: {
         checkpointId: "csq_1234567890abcdef1234567890abcdef12345678", status: "paused_quota", provider: "anthropic-cli",
         modelId: "claude:claude-sonnet-5", authRoute: "claude_subscription", resetAt: "2026-12-23T10:00:00.000Z",
         rateLimitType: "five_hour", resumePolicy: "redispatch_same_request", physicalAttemptCount: 1,

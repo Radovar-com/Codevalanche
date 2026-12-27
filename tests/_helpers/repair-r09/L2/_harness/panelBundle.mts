@@ -1,4 +1,6 @@
+import { addGeneratedContractModules } from "../../../generatedContractModules.mts"
 import { buildCodevalancheSecretShapeBrowserModules } from "../../../codevalancheSecretShapeBrowserModules.mts"
+import { buildCodevalancheChromiumBundle } from "../../../codevalancheChromiumComponentBundle.mts"
 import fs from "node:fs/promises"
 import { createRequire } from "node:module"
 import path from "node:path"
@@ -480,11 +482,10 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   modules["./codevalancheStudioAppOwnFolder.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioAppOwnFolder.ts"))
   modules["./codevalancheStudioProjectSidebarGroupsModel.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"))
   modules["@/lib/client-runtime/codevalancheRouteRequest"] ??= "module.exports = require('../../../lib/client-runtime/codevalancheRouteRequest.ts');"
-  modules["../../../lib/generated/contracts/workspace-routes/index.ts"] ??= await compile(path.join(ROOT, "lib/generated/contracts/workspace-routes/index.ts"))
   modules["../../../../lib/client-runtime/codevalancheRouteRequest.ts"] ??= await compile(path.join(ROOT, "lib/client-runtime/codevalancheRouteRequest.ts"))
   modules["./codevalancheStudioPageHeartbeatModel.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioPageHeartbeatModel.ts"))
   modules["@/lib/codevalanche/session/codevalancheWelcomeScreenVisibility.ts"] ??= await compile(path.join(ROOT, "lib/codevalanche/session/codevalancheWelcomeScreenVisibility.ts"))
-  modules["../generated/contracts/workspace-routes/index.ts"] = await compile(path.join(ROOT, "lib/generated/contracts/workspace-routes/index.ts"))
+  modules["../../../core/readExactSerializableRecord.ts"] = await compile(path.join(ROOT, "lib/core/readExactSerializableRecord.ts"))
   modules["@/lib/desktop/codevalancheDesktopHarnessCommandsClient"] = await compile(path.join(ROOT, "lib/desktop/codevalancheDesktopHarnessCommandsClient.ts"))
   modules["@/lib/desktop/codevalancheNativeCompactionCapability"] = await compile(path.join(ROOT, "lib/desktop/codevalancheNativeCompactionCapability.ts"))
   modules["./useCodevalancheStudioCompaction"] = await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioCompaction.ts"))
@@ -518,7 +519,6 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   modules["./containers/agentChatSteerFiles"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatSteerFiles.ts"))
   modules["./agentChatFollowUpSubmitPlan.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatFollowUpSubmitPlan.ts"))
   modules["../../../../lib/ai/codevalancheComposerFollowUpContract.ts"] ??= await compile(path.join(ROOT, "lib/ai/codevalancheComposerFollowUpContract.ts"))
-  modules["../generated/contracts/wire-constants/wire-constants.ts"] ??= await compile(path.join(ROOT, "lib/generated/contracts/wire-constants/wire-constants.ts"))
   // Drumul zilei (28 Nov 2026): the running placeholder names the other send key (Ctrl+Enter) from the real contract and registry.
   modules["../../../lib/ai/codevalancheComposerFollowUpContract.ts"] ??= "module.exports = require('../../../../lib/ai/codevalancheComposerFollowUpContract.ts');"
   modules["@/lib/ai/codevalancheComposerFollowUpContract"] ??= "module.exports = require('../../../../lib/ai/codevalancheComposerFollowUpContract.ts');"
@@ -647,7 +647,13 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   // What New task shows (N48, 23 Dec 2026) runs for real.
   modules["./useCodevalancheStudioNewTaskScreen"] ??= await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioNewTaskScreen.ts"))
   modules["./codevalancheStudioMessageReach"] ??= "exports.useCodevalancheStudioMessageReader = () => {};"
+  await buildCodevalancheChromiumBundle({
+    entry: 'require("zod")',
+    serverPackageExports: new Set(["zod"]),
+  }, modules)
+  modules.zod = `module.exports=require(${JSON.stringify(runtimeRequire.resolve("zod"))})`
   Object.assign(modules, extra.modules ?? {})
+  await addGeneratedContractModules(modules)
   const factories = Object.entries(modules).map(([id, source]) => (
     `${JSON.stringify(id)}: function(module, exports, require, process) {\n${source}\n}`
   )).join(",\n")

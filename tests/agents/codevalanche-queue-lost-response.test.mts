@@ -29,7 +29,7 @@ function nativeQueue(scope: { workspaceId: string; conversationId: string }, { c
   const methods: string[] = []
   let sequence = 0
   const state = { next: "none" as Fault, readsFail: false }
-  const snapshot = (): QueueAuthoritySnapshot => ({ ...scope, queueGeneration: "pqg_native", sequence, rows: [...rows], claims: [], steering: [] })
+  const snapshot = (): QueueAuthoritySnapshot => ({ ...scope, queueGeneration: "pqg_a", sequence, rows: [...rows], claims: [], steering: [] })
   const apply = (body: Post) => {
     const prior = recorded.get(body.idempotencyKey)
     if (prior) return JSON.stringify(prior.payload) === JSON.stringify(body.payload)

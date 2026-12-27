@@ -145,6 +145,7 @@ function studio(t: TestContext, options: { interrupted?: boolean; dropReceipt?: 
       assert.deepEqual(page.page.events.map(event => event.seq), afterSeq === 0 ? [1, 2] : [2])
       return Response.json({
         ...result,
+        events: undefined, // the engine sends a page or the events, never both
         page: page.page,
         state: {
           ...result.state,

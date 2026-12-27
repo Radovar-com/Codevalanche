@@ -1,0 +1,76 @@
+{
+  "state": {
+    "revision": 181,
+    "controllerTerm": 0,
+    "project": {
+      "mode": "coordinator",
+      "lifecycle": "active",
+      "coordinatorThreadId": "thread_coordinator",
+      "target": {
+        "selectedModelId": "m",
+        "effort": {
+          "selection": "native_default"
+        }
+      },
+      "settings": {
+        "revision": 4,
+        "goal": "Șantier 🧰",
+        "localAccess": false,
+        "preapprovedFolderPaths": [
+          "/tmp/ș"
+        ],
+        "useWorktrees": true,
+        "fetchBeforeStart": false,
+        "agentEnvNames": [
+          "DEMO"
+        ],
+        "setupCommand": "check",
+        "minFreeGb": 12,
+        "heavyCommands": [
+          "check"
+        ],
+        "nudgeAfterSeconds": 61,
+        "restartAfterSeconds": 127,
+        "giveUpAfterSeconds": 301,
+        "resumeAfterLimit": true,
+        "askBeforeMerge": false,
+        "unreadable": false,
+        "agentModel": {
+          "modelId": "secondary",
+          "effort": null
+        }
+      },
+      "workspaceIds": [
+        "shop"
+      ],
+      "controlReceiptRef": "",
+      "autonomy": {
+        "mode": "controlled",
+        "revision": 2
+      },
+      "dataPolicy": {
+        "boundary": "device_only",
+        "revision": 3
+      }
+    },
+    "threads": {
+      "thread_coordinator": {
+        "threadId": "thread_coordinator",
+        "conversationId": "coord",
+        "role": "coordinator",
+        "status": "idle",
+        "title": "Coordinator"
+      }
+    },
+    "operations": {},
+    "assignments": {},
+    "attentionItems": {},
+    "targetSnapshots": {}
+  },
+  "card": {
+    "id": 31,
+    "kind": "wake_refused",
+    "eventCount": 2,
+    "createdAtMs": 990
+  }
+}

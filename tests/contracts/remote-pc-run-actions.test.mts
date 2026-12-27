@@ -124,18 +124,16 @@ function rendererWords(source: string, name: string): string[] {
 
 test("Rust and the renderer admit exactly the declared decisions and write errors", () => {
   const rust = read("desktop/src-tauri/src/commands/remote_pcs.rs")
-  const renderer = read(schema)
-  for (const [native, client] of [
-    ["DECISIONS", "APPROVAL_DECISIONS"],
-    ["COMMON_ERRORS", "CODEVALANCHE_REMOTE_PCS_COMMON_ERRORS"],
-    ["WRITE_ERRORS", "CODEVALANCHE_REMOTE_PCS_WRITE_ERRORS"],
-  ] as const) {
+  const renderer = read("lib/generated/contracts/desktop-host/pc-receipts.ts")
+  const imported = read(schema).split('from "../../generated/contracts/desktop-host/pc-receipts.ts"')[0]
+  for (const native of ["DECISIONS", "COMMON_ERRORS", "WRITE_ERRORS"]) {
+    assert.match(imported, new RegExp("\\b" + native + "\\b", "u"))
     const words = rustWords(rust, native)
-    assert.deepEqual(rendererWords(renderer, client), words)
+    assert.deepEqual(rendererWords(renderer, native), words)
     for (const word of words) {
       const changed = renderer.replaceAll(JSON.stringify(word), '"unlisted_word"')
       assert.notEqual(changed, renderer)
-      assert.notDeepEqual(rendererWords(changed, client), words)
+      assert.notDeepEqual(rendererWords(changed, native), words)
     }
   }
   assert.deepEqual(corpus.actions[0].valid.map((row: { decision: string }) => row.decision).sort(), rustWords(rust, "DECISIONS"))

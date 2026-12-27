@@ -8,7 +8,6 @@ import ts from "typescript"
 import { buildCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
 const COMPONENT_PATH = path.join(process.cwd(), "app/studio/_components/CodevalancheStudioPtyTerminalSurface.tsx")
-const PTY_CLIENT_PATH = path.join(process.cwd(), "lib/desktop/codevalancheDesktopPtyClient.ts")
 /**
  * COMPILED IN, not stubbed. The Ctrl+C mapping is pure, has no imports of
  * its own, and is the reason the surface installs a key handler at all — a
@@ -315,10 +314,9 @@ test("a shell still starting is replayed only once it runs, and only once", asyn
 })
 
 async function buildBrowserBundle(): Promise<string> {
-  const [component, keymap, ptyClient, display, notices, findBar, find] = await Promise.all([
+  const [component, keymap, display, notices, findBar, find] = await Promise.all([
     compile(COMPONENT_PATH),
     compile(KEYMAP_PATH),
-    compile(PTY_CLIENT_PATH),
     compile(DISPLAY_PATH),
     compile(NOTICES_PATH),
     compile(FIND_BAR_PATH),
@@ -326,7 +324,6 @@ async function buildBrowserBundle(): Promise<string> {
   ])
   const modules: Record<string, string> = {
     component,
-    "pty-client-real": ptyClient,
     "./codevalancheDesktopPtyOutputBuffer.ts": "",
     "./codevalancheDesktopPtyReplayCursor.cjs": "",
     "./codevalancheStudioPtyInterruptKeymap": keymap,
@@ -396,7 +393,8 @@ async function buildBrowserBundle(): Promise<string> {
       "exports.waitForCodevalancheTerminalFontReady = async () => {};",
     "./useCodevalancheStudioPtySessions": `
       const React = require("react");
-      const { resolveCodevalancheDesktopPtyDirectory } = require("pty-client-real");
+      // Resolve the client's generated desktop-host imports relative to the real client file.
+      const { resolveCodevalancheDesktopPtyDirectory } = require("@/lib/desktop/codevalancheDesktopPtyClient.ts");
       exports.areCodevalancheStudioPtyWorkspaceRootsEqual = (left, right) => Boolean(left && right && left.toLowerCase() === right.toLowerCase());
       globalThis.__ptyInitialAdoption = { workspaceRoot: "C:/workspace", status: "pending", liveWorkspaceSession: false };
       globalThis.__ptyReplays = [];

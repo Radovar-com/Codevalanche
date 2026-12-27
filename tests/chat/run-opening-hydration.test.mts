@@ -213,17 +213,18 @@ test("a malformed bounded page is refused without an unbounded fallback or inven
 })
 
 test("switching conversations aborts the discovered turn's events read and discards a late answer", async t => {
-  const { requestCodevalancheRoute, CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS } = await import("../../lib/client-runtime/codevalancheRouteRequest.ts")
+  const { requestCodevalancheRoute } = await import("../../lib/client-runtime/codevalancheRouteRequest.ts")
   const { codevalancheRoutePath } = await import("../../lib/generated/contracts/workspace-routes/index.ts")
   const { agentMessageRoutes } = await import("../../lib/generated/contracts/agent-message/index.ts")
   t.mock.timers.enable({ apis: ["setTimeout"] })
 
   const root = "app/studio/_components/containers/"
+  const { HarnessTurnRequest } = await import("../../lib/generated/contracts/workspace-routes/workspace-reads.ts")
   const discovery = new HookFixture().load(`${root}useAgentChatHarnessTurnDiscovery.ts`, [
     "useAgentChatHarnessTurnDiscovery", "planAgentChatHarnessTurnAnswer", "readAgentChatHarnessTurnAnswer",
-    "readAgentChatHarnessTurnDroppedWork", "AGENT_CHAT_DROPPED_WORK_REASONS", "AGENT_CHAT_HARNESS_TURN_POLL_MS",
+    "readAgentChatHarnessTurnDroppedWork", "readHarnessTurnResponse", "AGENT_CHAT_DROPPED_WORK_REASONS", "AGENT_CHAT_HARNESS_TURN_POLL_MS",
     "AGENT_CHAT_HARNESS_TURN_STARTUP_RETRIES", "AGENT_CHAT_HARNESS_TURN_RETRY_MS",
-  ], { requestCodevalancheRoute, CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRoutePath })
+  ], { requestCodevalancheRoute, HarnessTurnRequest, codevalancheRoutePath })
   t.after(() => discovery.unmount())
 
   const file = `${root}useAgentChatRunObservation.ts`
@@ -291,7 +292,7 @@ test("switching conversations aborts the discovered turn's events read and disca
   assert.deepEqual(writes, [["ws:new", "new-run"]])
   assert.deepEqual(publications, [["ws:new", "new-run"]])
   openConversation("new", true)
-  t.mock.timers.tick(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
+  t.mock.timers.tick(HarnessTurnRequest.timeoutMs)
   await new Promise(resolve => setImmediate(resolve))
   assert.deepEqual(requests.map(({ url, method }) => [method, url]),
     [oldDiscovery, oldEvents, newDiscovery, newEvents].map(url => ["GET", url]))

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
 import { createRequire } from "node:module"
+import { build } from "esbuild"
 import path from "node:path"
 import test from "node:test"
 import ts from "typescript"
@@ -316,6 +317,17 @@ test("a delayed steer acknowledgement preserves text written after the submitted
   assert.equal(clears, 0)
 })
 
+// Resolve the real readers and their relative imports before inserting them
+// into the page's closed CommonJS registry. The hooks still own the test fetch.
+async function browserModule(file: string) {
+  const result = await build({
+    entryPoints: [path.join(root, file)],
+    alias: { zod: runtimeRequire.resolve("zod") },
+    platform: "browser", format: "cjs", bundle: true, write: false,
+  })
+  return result.outputFiles[0]!.text
+}
+
 async function addConversationTypes(modules: Record<string, string>) {
   const file = "lib/codevalanche/workspace/workspaceConversationTypes.ts"
   modules[`../../../../${file}`] = compile(await fs.readFile(path.join(root, file), "utf8"))
@@ -337,6 +349,7 @@ test(`mounted attachment ${switchDuring} completes in A after switching to B wit
     modules[id] = await fs.readFile(path.join(path.dirname(runtimeRequire.resolve(`${packageName}/package.json`)), "cjs", file), "utf8")
   }
   modules.attachments = compile(await fs.readFile(path.join(root, "app/studio/_components/containers/useStudioChatAttachments.ts"), "utf8"))
+  modules["../../../../lib/agent/codevalancheWorkspaceAttachments.ts"] = await browserModule("lib/agent/codevalancheWorkspaceAttachments.ts")
   modules.composer = compile(await fs.readFile(path.join(root, "app/studio/_components/containers/useStudioComposerDraft.ts"), "utf8"))
   await addConversationTypes(modules)
   modules["./studioComposerDraftContinuityActions.ts"] = compile(await fs.readFile(path.join(root, "app/studio/_components/containers/studioComposerDraftContinuityActions.ts"), "utf8"))
@@ -507,6 +520,8 @@ async function openConversationHistoryProbe(t: import("node:test").TestContext) 
     modules[id] = await fs.readFile(path.join(path.dirname(runtimeRequire.resolve(`${packageName}/package.json`)), "cjs", file), "utf8")
   }
   // Real and unmodified: the loader, and the resource contract it reads.
+  modules["../../../../lib/generated/contracts/workspace-routes/conversation-report.ts"] = await browserModule("lib/generated/contracts/workspace-routes/conversation-report.ts")
+  modules["../../generated/contracts/workspace-routes/conversation-report.ts"] = modules["../../../../lib/generated/contracts/workspace-routes/conversation-report.ts"]!
   modules.history = compile(await fs.readFile(path.join(root, "app/studio/_components/containers/useStudioConversationHistory.ts"), "utf8"))
   modules["./studioConversationResource.ts"] = compile(await fs.readFile(path.join(root, "app/studio/_components/containers/studioConversationResource.ts"), "utf8"))
   const workspaceRoutes = "lib/generated/contracts/workspace-routes/index.ts"
@@ -518,14 +533,14 @@ async function openConversationHistoryProbe(t: import("node:test").TestContext) 
   modules["../../../lib/client-runtime/codevalancheRouteRequest.ts"] = "exports.CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS=35000;exports.codevalancheRouteFetchWithin=()=>(url,init)=>fetch(url,init);exports.requestCodevalancheRoute=(url,init)=>fetch(url,init);"
   await addConversationTypes(modules)
   // The history loader uses the Studio recovery rule to classify a deleted conversation.
+  modules["../../../../lib/isRecord.ts"] = compile(await fs.readFile(path.join(root, "lib/isRecord.ts"), "utf8"))
   modules["../boot/codevalancheStudioReadRecovery.ts"] = compile(await fs.readFile(path.join(root, "app/studio/_components/boot/codevalancheStudioReadRecovery.ts"), "utf8"))
   modules["../../../../lib/desktop/codevalancheDesktopBootRequestTiming.ts"] = compile(await fs.readFile(path.join(root, "lib/desktop/codevalancheDesktopBootRequestTiming.ts"), "utf8"))
   modules["./codevalancheDesktopBootRequestsInFlight.ts"] = compile(await fs.readFile(path.join(root, "lib/desktop/codevalancheDesktopBootRequestsInFlight.ts"), "utf8"))
   // Real, unmodified sources: lane P1 moved the page-interval arithmetic and the
   // revision join into `lib` so the SERVER cuts the same page the client asks
   // for. The probe compiles them rather than stubbing them, because the page
-  // plan this test asserts on is exactly what they compute. Both are pure and
-  // import nothing.
+  // plan this test asserts on is exactly what they compute. The entry bound shares the generated report limit.
   for (const leaf of ["workspaceConversationEntryBound", "workspaceConversationRevision"]) {
     modules[`../../../../lib/codevalanche/workspace/${leaf}.ts`] =
       compile(await fs.readFile(path.join(root, `lib/codevalanche/workspace/${leaf}.ts`), "utf8"))

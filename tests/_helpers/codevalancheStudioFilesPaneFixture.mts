@@ -82,13 +82,13 @@ export async function buildCodevalancheStudioFilesPaneFixture(options: { files?:
           const answer=body=>({ok:true,status:200,json:async()=>body});
           return answer({ok:true,details:{tree,treeTruncated:false,selectedPath:path,selectedFileContent:path?disk[path]??null:null,selectedFileUnsupported:null,latestReviewCompare:null,latestReviewRunId:null,intakeReport:null}});
         }
-        if(u.pathname.endsWith('/file-operations')||body?.operation){if(body.operation==='delete')delete disk[body.path];return Response.json({ok:true,path:body.path})}
+        if(u.pathname.endsWith('/file-operations')||body?.operation){if(body.operation==='delete')delete disk[body.path];return Response.json({ok:true,workspace:{id:project},operation:body.operation,path:body.targetPath??body.path,content:body.operation==='delete'?null:disk[body.path]??null})}
         if(u.pathname.endsWith('/search-replace')){const q=u.searchParams.get('query');return Response.json({ok:true,workspaceId:project,report:{workspaceId:project,query:q,caseSensitive:false,wholeWord:false,includePatterns:[],excludePatterns:[],
-          files:[{path:'b.ts',contentSha256:'0'.repeat(64),sizeBytes:9,matchCount:1,truncated:false,matches:[{matchId:'m1',lineNumber:1,columnNumber:1,startOffset:0,endOffset:4,byteStart:0,byteEnd:4,matchText:'text',linePreview:'text of b',previewMatchStart:0,previewMatchEnd:4}]}],
-          fileCount:1,matchCount:1,scannedFileCount:2,truncated:false,truncationReason:null,skippedFiles:[]}})}
-        if(init?.method==='POST'){disk[body.path]='new file';return Response.json({ok:true,path:body.path})}
-        if(init?.method==='PUT'){disk[body.path]=body.content;return Response.json({ok:true,path:body.path,content:body.content})}
-        return Response.json({ok:true,content:disk[u.searchParams.get('path')]??null});
+          files:[{path:'b.ts',contentSha256:'0'.repeat(64),sizeBytes:9,matchCount:1,truncated:false,matches:[{matchId:'b.ts:0',lineNumber:1,columnNumber:1,startOffset:0,endOffset:4,byteStart:0,byteEnd:4,matchText:'text',linePreview:'text of b',previewMatchStart:0,previewMatchEnd:4}]}],
+          fileCount:1,matchCount:1,scannedFileCount:2,truncated:false,truncationReason:null,skippedFiles:[],generatedAt:'2026-10-29T00:00:00.000Z'}})}
+        if(init?.method==='POST'){disk[body.path]='new file';return Response.json({ok:true,workspace:{id:project},path:body.path,content:disk[body.path]})}
+        if(init?.method==='PUT'){disk[body.path]=body.content;return Response.json({ok:true,workspace:{id:project},path:body.path,content:body.content})}
+        return Response.json({ok:true,path:u.searchParams.get('path'),content:disk[u.searchParams.get('path')]??null});
       };
       const payload=(project,path)=>({workspace:{id:project,name:project,rootDir:'/'+project},filesRequestUrl:'/api/codevalanche/workspaces/'+project+'/studio-files'+(path?'?path='+encodeURIComponent(path):''),
         tree:[],treeTruncated:false,selectedPath:null,selectedPathRequested:Boolean(path),selectedFileContent:null,selectedFileUnsupported:null});

@@ -104,12 +104,18 @@ test('desktop power client handles absent bridge, successful delivery and transp
   power.subscribeCodevalancheDesktopPowerEvents(() => {})()
   const claims = [{ kind: 'agent', workId: 'r' }] as any, events: unknown[] = []
   let unsubscribe = false
-  const bridge = { getStatus: async () => ({ ok: true, activeTaskCount: 1 }), publishActivity: async (value: unknown) => { assert.equal(value, claims); return { ok: true } }, openWindowsPowerSettings: async () => ({ ok: true }), onEvent: (cb: (x: unknown) => void) => { cb({ type: 'sleepInterruption' }); return () => { unsubscribe = true } } }
+  const status = {
+    type: 'status', held: true, activeTaskCount: 1, lidCloseAction: 'sleep', powerSource: 'dc',
+    capabilities: { systemRequiredRequest: true, lidPolicyRead: true }, scope: 'system_required_only',
+    preventsIdleSleep: true, preventsDisplaySleep: false, overridesManualSleep: false, overridesLidClose: false,
+    overridesShutdown: false, overridesLowBattery: false, overridesPolicy: false, executesWhileSuspended: false,
+  }
+  const bridge = { getStatus: async () => ({ ok: true, activeTaskCount: 1, status, authorityAvailable: true, holdReason: 'holding', activityState: 'active' }), publishActivity: async (value: unknown) => { assert.equal(value, claims); return { ok: true } }, openWindowsPowerSettings: async () => ({ ok: true, uri: 'ms-settings:powersleep', mutatedPowerPlan: false }), onEvent: (cb: (x: unknown) => void) => { cb({ type: 'sleepInterruption', suspendedAtMs: 1, resumedAtMs: 2, activeTaskCountAtSuspend: 1, executedWhileSuspended: false, reconciled: true }); return () => { unsubscribe = true } } }
   ;(globalThis as any).window = { codevalancheDesktop: { power: bridge } }
   assert.equal(power.isCodevalancheDesktopPowerSurfaceAvailable(), true)
   assert.equal((await power.readCodevalancheDesktopPowerStatus()).ok, true)
   assert.deepEqual(await power.publishCodevalancheDesktopPowerActivity(claims), { ok: true })
-  assert.deepEqual(await power.openCodevalancheDesktopWindowsPowerSettings(), { ok: true })
+  assert.deepEqual(await power.openCodevalancheDesktopWindowsPowerSettings(), { ok: true, uri: 'ms-settings:powersleep', mutatedPowerPlan: false })
   power.subscribeCodevalancheDesktopPowerEvents(x => events.push(x))(); assert.equal(unsubscribe, true); assert.equal(events.length, 1)
   for (const method of Object.keys(bridge)) (bridge as any)[method] = () => { throw Error('bridge unavailable') }
   assert.equal((await power.readCodevalancheDesktopPowerStatus()).ok, false)

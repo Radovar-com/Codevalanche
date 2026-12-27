@@ -8,9 +8,9 @@ const revision = "a".repeat(64)
 const refusal = (body: unknown, status = 409) => async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
 
 test("the client tells a kept working copy apart from any other failed delete", async () => {
-  assert.deepEqual(await clearCodevalancheDiskSpaceRow("worktrees", refusal({ ok: false, error: "missions_copy_kept" }), revision), { kept: true })
-  assert.equal(await clearCodevalancheDiskSpaceRow("worktrees", refusal({ ok: false }), revision), null)
-  assert.equal(await clearCodevalancheDiskSpaceRow("worktrees", refusal({ ok: false, error: "disk_space_row_unknown" }, 400), revision), null)
+  assert.deepEqual(await clearCodevalancheDiskSpaceRow("worktrees", refusal({ ok: false, error: "missions_copy_kept" }), revision), { kind: "refused", kept: true })
+  assert.deepEqual(await clearCodevalancheDiskSpaceRow("worktrees", refusal({ ok: false }), revision), { kind: "invalid" })
+  assert.deepEqual(await clearCodevalancheDiskSpaceRow("worktrees", refusal({ ok: false, error: "disk_space_row_unknown" }, 400), revision), { kind: "refused", error: "disk_space_row_unknown" })
 })
 
 test("Settings says the copies were kept in the person's language, then offers Delete again", async () => {

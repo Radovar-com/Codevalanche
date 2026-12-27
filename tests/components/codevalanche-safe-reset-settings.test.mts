@@ -1,3 +1,4 @@
+import * as resetContract from "../../lib/generated/contracts/desktop-host/index.ts"
 import { loadScreenStates } from "../astra77/load-ui.mts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
@@ -43,6 +44,7 @@ function loadComponentModule(): Record<string, unknown> {
   const moduleRecord = { exports: {} as Record<string, unknown> }
   const commonButtonCache = new Map<string, { exports: Record<string, unknown> }>()
   const runtimeRequire = (specifier: string) => {
+    if (specifier === "../../../../lib/generated/contracts/desktop-host/index.ts") return resetContract
     if (specifier === "@/components/ui/screen-states") return loadScreenStates()
     if (specifier === "react" || specifier === "react/jsx-runtime") return nodeRequire(specifier)
     if (Object.hasOwn(componentModules, specifier)) {
@@ -111,7 +113,7 @@ test("safe reset preview renders exact targets, preservation, and native refusal
         {
           path: "C:\\Users\\owner\\Projects\\kept-project",
           category: "selected_project",
-          reason: "registered_project_not_selected",
+          reason: "project_not_selected",
         },
       ],
       refused: [

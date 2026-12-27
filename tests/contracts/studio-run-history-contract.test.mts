@@ -11,5 +11,5 @@ test("the Studio run history signature uses its public alias of the normalized p
 })
 
 test("Studio run history takes the shared protocol options without exposing its capability filter", () => {
-  assert.match(studioClient, /fetchCodevalancheAgentStudioRunHistory\(\s*input: Pick<CodevalancheAgentRunHistoryRequest, "workspaceRoot" \| "fetchImpl"> = \{\},/)
+  assert.match(studioClient, /fetchCodevalancheAgentStudioRunHistory\(\s*input: Pick<CodevalancheAgentRunHistoryInput, "workspaceRoot" \| "fetchImpl"> = \{\},/)
 })

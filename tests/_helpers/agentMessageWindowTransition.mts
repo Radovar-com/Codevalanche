@@ -203,7 +203,7 @@ export async function exerciseMessageWindowTransition(t: TestContext, browser: B
   const intents = await a.page.evaluate(() => (window as any).__requests
     .filter((r: any) => r.url.endsWith("/prompt-queue") && r.method === "POST")
     .map((r: any) => [r.body.kind, r.body.conversationId, r.body.expectedGeneration, r.body.expectedSequence]))
-  assert.deepEqual(intents, [["pause", "coordinator", "pqg_fixture", 0]])
+  assert.deepEqual(intents, [["pause", "coordinator", "pqg_f1", 0]])
   assert.equal(await a.editor.inputValue(), message)
   assert.equal(drafts.get("coordinator")?.body, message)
   assert.deepEqual(a.errors, [])

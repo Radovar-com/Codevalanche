@@ -91,15 +91,19 @@ test("saved project command requires a review, refuses stale consent and never s
         if(init.method==="POST"){
           const body=JSON.parse(init.body)
           window.calls.push([id,body])
-          if(body.action==="stop_project_command") window.last.status="stopped"
+          if(body.action==="stop_project_command") {
+            const active=Response.json({ok:true,last:window.last})
+            window.last.status="stopped"
+            return active
+          }
           else {
             if(body.expected.id==="test" && body.expected.command!==window.cmd) return Response.json({ok:false},{status:409})
-            window.last={id:window.last?"next":"run",status:"running",target:body.expected,startedAtMs:100000}
+            window.last={id:window.last?"b".repeat(32):"a".repeat(32),status:"running",target:body.expected,startedAtMs:100000}
           }
           return Response.json({ok:true,last:window.last})
         }
         if(url.searchParams.get("view")!=="project_commands") throw Error(path)
-        const command={workspace:id,root:"/work/"+id,cwd:"/work/"+id+"/web",branch:"feature",command:window.cmd,id:"test",approvedBy:"owner"}
+        const command={commit:null,revision:"c".repeat(32),timeoutSec:60,workspace:id,root:"/work/"+id,cwd:"/work/"+id+"/web",branch:"feature",command:window.cmd,id:"test",approvedBy:"owner"}
         const start={...command,id:"start",cwd:"/work/"+id+"/api",branch:"main",command:"npm run dev",approvedBy:"mode"}
         return Response.json({ok:true,view:{commands:window.last?.status==="running"?[]:[start,command],last:window.last}})
       }
@@ -150,7 +154,7 @@ test("saved project command requires a review, refuses stale consent and never s
   await review.waitFor()
   assert.deepEqual(await page.evaluate("window.calls.map(([id,b])=>[id,b.action,b.confirmed,b.expected?.command??b.runId])"),
     [["two","run_project_command",true,"npm test"],["two","run_project_command",true,"npm run test:unit"],
-      ["two","stop_project_command",true,"run"],["two","run_project_command",true,"npm run dev"]])
+      ["two","stop_project_command",true,"a".repeat(32)],["two","run_project_command",true,"npm run dev"]])
   assert.equal(await page.evaluate("window.calls[3][1].expected.cwd"), "/work/two/api")
   assert.deepEqual(errors, [])
 })
@@ -167,13 +171,14 @@ test("manual results need a real exit code and survive closing the dialog", asyn
       import {ProjectActions} from "@/app/studio/_components/ProjectActions"
       const root=createRoot(document.getElementById("root"))
       const editor={current:null}
-      const target={workspace:"one",cwd:"/one/api",command:"npm test",id:"test",branch:"main",approvedBy:"owner"}
-      window.last={id:"old",status:"done",target,startedAtMs:100000}
+      const target={commit:null,revision:"c".repeat(32),timeoutSec:60,workspace:"one",root:"/one",cwd:"/one/api",command:"npm test",id:"test",branch:"main",approvedBy:"owner"}
+      const run=n=>String(n).repeat(32)
+      window.last={id:"0".repeat(32),status:"done",target,startedAtMs:100000}
       window.fetch=async (path,init)=>{
         if(init.method==="POST") {
           window.sent=(window.sent||0)+1
           return new Promise(resolve=>{window.finish=ok=>resolve(ok
-            ? Response.json({ok:true,last:{...window.last,id:"new"+window.sent,status:"running"}})
+            ? Response.json({ok:true,last:{id:run(window.sent),status:"running",target,startedAtMs:100000}})
             : Response.json({ok:false},{status:409}))})
         }
         return Response.json({ok:true,view:{commands:[target],last:window.last}})
@@ -227,11 +232,11 @@ test("manual results need a real exit code and survive closing the dialog", asyn
   await page.evaluate("window.finish(true)")
   await alert.waitFor()
   assert.equal(await done.count(), 0, "a different run cannot confirm the accepted request")
-  await page.evaluate("Object.assign(window.last,{id:'new2',status:'failed',exitCode:11})")
+  await page.evaluate("Object.assign(window.last,{id:'2'.repeat(32),status:'failed',exitCode:11})")
   await page.getByTestId("project-command-reload").click()
   await page.getByText("Exit code 11",{exact:true}).waitFor()
   await submit()
-  await page.evaluate("window.finish(true);Object.assign(window.last,{id:'new3',status:'failed',exitCode:19});window.show()")
+  await page.evaluate("window.finish(true);Object.assign(window.last,{id:'3'.repeat(32),status:'failed',exitCode:19});window.show()")
   await page.getByText("Failed",{exact:true}).waitFor()
   await page.getByText("Exit code 19",{exact:true}).waitFor()
   assert.equal(await page.evaluate("window.sent"), 3)

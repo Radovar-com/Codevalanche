@@ -83,8 +83,12 @@ async function mount(t: import("node:test").TestContext, initialPower: unknown =
   await page.goto("http://fixture.invalid/")
   await page.evaluate(({ initialPower, ok, capable }) => { Object.assign(window, {
     initialPower, statusReply: ok
-      ? {ok, authorityAvailable:true, status:{powerSource:"dc",lidCloseAction:"sleep",capabilities:{systemRequiredRequest:capable}}}
-      : {ok, authorityAvailable:true, error:"host_frame_refused"},
+      ? {ok, authorityAvailable:true, activeTaskCount:0, holdReason:"setting_off", activityState:"active",
+        status:{type:"status",held:false,activeTaskCount:0,powerSource:"dc",lidCloseAction:"sleep",
+          capabilities:{systemRequiredRequest:capable,lidPolicyRead:true}, scope:"system_required_only",
+          preventsIdleSleep:true,preventsDisplaySleep:false,overridesManualSleep:false,overridesLidClose:false,
+          overridesShutdown:false,overridesLowBattery:false,overridesPolicy:false,executesWhileSuspended:false}}
+      : {ok, authorityAvailable:true, activeTaskCount:0, error:"host_frame_refused"},
   }) }, { initialPower, ok, capable })
   await page.addScriptTag({ content:script })
   await page.locator('[data-shortcut-id="menu-settings"]').waitFor()

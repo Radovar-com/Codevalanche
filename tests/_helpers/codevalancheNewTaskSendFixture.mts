@@ -147,7 +147,7 @@ const entry = `
         put(frame("final_response", { ok: true, requestId: "send-" + runId, runId, headSeq: live.length, state: replay(live), nativeTerminalOutcome: "succeeded", finalText: "Done" }));
         controller.close();
       };
-      run.row = () => ({ runId, workspaceId: body.workspace.id, workspaceRoot: body.workspace.rootRef ?? null, conversationId, status: run.ended ? "finished" : "running", nativeRunStatus: run.ended ? "finished" : "running",
+      run.row = () => ({ runId, workspaceId: body.workspace.id, workspaceRoot: body.workspace.rootRef?.replace(/^local:/, "") ?? null, workspaceRootRef: body.workspace.rootRef ?? null, conversationId, status: run.ended ? "finished" : "running", nativeRunStatus: run.ended ? "finished" : "running",
         summary: "", eventCount: live.length, lastSeq: live.length, lastTs: live.at(-1).ts, ...(run.confirmed ? { confirmedAttachments: run.confirmed } : {}) });
     });
   }
@@ -195,7 +195,7 @@ const entry = `
         return json({ ok: true, conversation: { ...summary(create[1], [row.id, "Made " + row.id]), permissionMode: body.permissionMode } });
       }
       if (path.endsWith("/chat-attachments") && method === "POST" && await gate("upload")) return json({ ok: false, error: "refused" }, 503);
-      if (path.endsWith("/chat-attachments") && method === "POST") return json({ ok: true, attachment: { id: "file-" + (probe.asks.indexOf(ask) + 1), batchId: body.batchId, fileName: body.fileName, mimeType: body.mimeType, sizeBytes: 5, kind: "document" } });
+      if (path.endsWith("/chat-attachments") && method === "POST") return json({ ok: true, attachment: { id: "file-" + (probe.asks.indexOf(ask) + 1), batchId: body.batchId, fileName: body.fileName, mimeType: body.mimeType, sizeBytes: atob(body.contentBase64).length, kind: "document" } });
       if (path === "/api/codevalanche-desktop/models" && await gate("models")) return json({ ok: false, error: "refused" }, 503);
       if (path === "/api/codevalanche-desktop/models") return json({ ok: true, models, defaultModelId: models[0].id, connections: [], configuredConnectionInventory: { entries: [] } });
       if (path === "/api/codevalanche-desktop/permissions") {
@@ -221,16 +221,18 @@ const entry = `
         await gate("history"); // What the engine read stays as it was when asked.
         return json({ ok: true, runs });
       }
-      if (path.endsWith("/prompt-queue")) return json({ ok: true, snapshot: { workspaceId: path.split("/")[4], conversationId: body?.conversationId ?? url.searchParams.get("conversationId"), queueGeneration: "pqg_fixture", sequence: 0, rows: [], claims: [], steering: [], dispatchPaused: false } });
+      if (path.endsWith("/prompt-queue")) return json({ ok: true, snapshot: { workspaceId: path.split("/")[4], conversationId: body?.conversationId ?? url.searchParams.get("conversationId"), queueGeneration: "pqg_f1", sequence: 0, rows: [], claims: [], steering: [], dispatchPaused: false } });
       if (path.endsWith("/harness-turn")) return json({ ok: true, kept: false, running: false, runId: null });
       if (path.endsWith("/studio-ui-state") && method === "GET") await gate("saved");
       if (window.__firstStart && path === "/api/codevalanche/studio-ui-state") return json({ ok: true, studioUiState: { schemaVersion: 1, tenantId: "tenant", userId: "user", updatedAt: date, rendererPreferences: {},
         lastModelPreference: window.__firstStart.last ? { modelId: window.__firstStart.last, reasoningEffort: null } : null } });
       if (window.__firstStart?.draft && path.endsWith("/studio-ui-state") && method === "GET") return json({ ok: true, draftRevision: null, composerDrafts: { first: { body: "", mode: "chat", references: [],
         attachments: [], attachmentBatchId: "batch", reasoningEffort: null, updatedAt: date, modelId: window.__firstStart.draft } } });
+      // A project with no saved draft: the engine still names the empty list and its revision.
+      if (path.startsWith("/api/codevalanche/workspaces/") && path.endsWith("/studio-ui-state") && method === "GET") return json({ ok: true, composerDrafts: {}, draftRevision: null });
       if (path.endsWith("/studio-ui-state")) return json({ ok: true, state: { version: 1, lastModelPreference: { modelId: models[0].id, reasoningEffort: null }, workspaces: {}, composerDrafts: {} } });
       if (create) return json({ ok: true, conversations: rows[create[1]].map(row => summary(create[1], row)), total: rows[create[1]].length, archivedCount: 0 });
-      return json({ ok: true, goals: [], entries: [], runs: [], presets: [], plan: [], requests: [], conversations: [], workspaces: [], state: null });
+      return json({ ok: true, goals: [], activeGoal: null, entries: [], runs: [], presets: [], plan: [], requests: [], conversations: [], workspaces: [], state: null });
     } finally { ask.answered = true; if (!keeps) free(); }
   };
 

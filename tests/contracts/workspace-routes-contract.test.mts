@@ -149,6 +149,8 @@ test("reading a large run event follows the native detail route and keeps its ch
   registerRepositoryImportResolution()
   const clientFile = pathToFileURL(path.join(root, "lib/agent/codevalancheAgentProtocolClient.ts"))
   clientFile.search = "event-detail-contract-probe"
+  const addressFile = pathToFileURL(path.join(root, "lib/agent/codevalancheEventDetail.ts")).href
+  const addressProbe = addressFile + "?event-detail-contract-probe"
   const generatedFile = pathToFileURL(path.join(root, TYPES_FILE)).href
   const generatedProbe = "data:text/javascript," + encodeURIComponent(
     "export function codevalancheRoutePath(route, runId) {"
@@ -158,7 +160,10 @@ test("reading a large run event follows the native detail route and keeps its ch
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
       const resolution = nextResolve(specifier, context)
-      if (context.parentURL === clientFile.href && resolution.url === generatedFile) {
+      if (context.parentURL === clientFile.href && resolution.url === addressFile) {
+        return { ...resolution, url: addressProbe, shortCircuit: true }
+      }
+      if (context.parentURL === addressProbe && resolution.url === generatedFile) {
         return { url: generatedProbe, shortCircuit: true }
       }
       return resolution
@@ -198,8 +203,10 @@ test("every address a screen asks through the request door is a contract route",
   const canonical = (value: string) => value.replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/gu, ":param").split("?")[0]!.replace(/([^/]):param$/u, "$1").replace(/\/+$/u, "")
   const named: string[] = []
   const missing: string[] = []
+  let generated = 0 // `composerRoute.path`: tsc holds the name, the generator holds the address.
   for (const file of files) {
     const source = readFileSync(path.join(root, file), "utf8")
+    generated += [...source.matchAll(/requestCodevalancheRoute\(\s*\w+(?:\.\w+)*\.path\b/gu)].length
     const direct = [...source.matchAll(/requestCodevalancheRoute\(\s*([`'"])(\/api\/[^`'"]*)\1/gu)].map(match => canonical(match[2]!))
     const workspace = [...source.matchAll(/requestCodevalancheWorkspace\(\s*[^,()]+(?:\([^()]*\))?[^,()]*,\s*([`'"])(\/[^`'"]*)\1/gu)]
       .map(match => canonical("/api/codevalanche/workspaces/:param" + match[2]!))
@@ -208,7 +215,8 @@ test("every address a screen asks through the request door is a contract route",
     for (const route of [...direct, ...workspace, ...catalog]) (isCodevalancheRoute(route) ? named : missing).push(`${file} ${route}`)
   }
   assert.deepEqual(missing, [])
-  assert.ok(named.length >= 70, String(named.length))
+  assert.ok(named.length + generated >= 70, `${named.length} written, ${generated} generated`)
+  assert.ok(named.length >= 1 && generated >= 1, "both forms must still be recognised")
 })
 
 const reviewConsumer = "app/studio/_components/containers/agentChatAiReviewDecisions.ts"

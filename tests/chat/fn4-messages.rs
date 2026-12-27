@@ -13,6 +13,8 @@ use std::{
         Arc,
     },
 };
+#[path = "fn4-frozen-node.rs"]
+mod node;
 fn owned() -> PathBuf {
     for key in ["CARGO_TARGET_DIR", "FN4_TEST_ROOT", "FN4_NODE_EXECUTABLE"] {
         assert!(
@@ -318,60 +320,9 @@ fn differential_actual_typescript_seed_matches_every_committed_json_byte() {
             vec![row("c", &id, &format!("tail body {i}"))]
         })
         .collect::<Vec<_>>();
-    let input = tmp.path().join("oracle-input.json");
-    #[derive(serde::Serialize)]
-    #[serde(rename_all = "camelCase")]
-    struct OracleInput<'a> {
-        root: PathBuf,
-        store_id: &'a str,
-        messages: &'a [Message],
-        actions: &'a [Vec<Message>],
-    }
-    std::fs::write(
-        &input,
-        serde_json::to_vec(&OracleInput {
-            root: tmp.path().join("oracle"),
-            store_id: &store_id,
-            messages: &rows,
-            actions: &actions,
-        })
-        .unwrap(),
-    )
-    .unwrap();
-    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let output = std::process::Command::new(std::env::var_os("FN4_NODE_EXECUTABLE").unwrap())
-        .current_dir(&repo)
-        .args([
-            "--experimental-transform-types",
-            "tests/chat/fn4-messages-oracle.mjs",
-        ])
-        .arg(&input)
-        .env(
-            "CODEVALANCHE_DESKTOP_USER_DATA_DIR",
-            tmp.path().join("oracle-profile"),
-        )
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "TS oracle failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let oracle: Value = serde_json::from_slice(&output.stdout).unwrap();
-    let expected = oracle["files"].as_object().unwrap();
-    let batches = expected
-        .iter()
-        .filter(|(k, _)| k.contains("/commits/"))
-        .map(|(_, v)| {
-            let commit: Value = serde_json::from_str(v.as_str().unwrap()).unwrap();
-            (
-                commit["revision"].as_u64().unwrap(),
-                commit["batchId"].as_str().unwrap().to_string(),
-            )
-        })
-        .collect::<BTreeMap<_, _>>()
-        .into_values()
-        .collect::<Vec<_>>();
+    // Node wrote these same rows once; its batch names and the hash of every file are frozen.
+    let frozen = node::json("message-store.json");
+    let batches = serde_json::from_value::<Vec<String>>(frozen["batches"].clone()).unwrap();
     let batch_cursor = Arc::new(AtomicU64::new(0));
     let ctx = Context::with_ids(
         ctx.projects,
@@ -387,31 +338,14 @@ fn differential_actual_typescript_seed_matches_every_committed_json_byte() {
             .append(&ctx, action)
             .unwrap();
     }
-    let actual = tree(&root);
-    assert_eq!(
-        actual.len(),
-        expected.len(),
-        "committed JSON file count differs"
-    );
-    for (k, v) in actual {
-        let wanted = expected
-            .get(&k)
-            .unwrap_or_else(|| panic!("missing expected file {k}"))
-            .as_str()
-            .unwrap();
-        if v != wanted {
-            let offset = v
-                .bytes()
-                .zip(wanted.bytes())
-                .position(|(a, b)| a != b)
-                .unwrap_or(v.len().min(wanted.len()));
-            panic!(
-                "disk byte mismatch: {k} at byte {offset}; native {:?}, TS {:?}",
-                &v.as_bytes()[offset.saturating_sub(24)..v.len().min(offset + 80)],
-                &wanted.as_bytes()[offset.saturating_sub(24)..wanted.len().min(offset + 80)]
-            );
-        }
-    }
+    let (index, files): (BTreeMap<_, _>, BTreeMap<_, _>) = tree(&root)
+        .into_iter()
+        .map(|(name, text)| (name, node::sha256(&text)))
+        .partition(|(name, _)| name.contains("/index/"));
+    assert_eq!(serde_json::to_value(&files).unwrap(), frozen["files"]);
+    assert_eq!(index.len(), frozen["index"]["files"], "index file count differs");
+    let index = index.iter().map(|(name, hash)| format!("{name}\n{hash}\n")).collect::<String>();
+    assert_eq!(node::sha256(&index), frozen["index"]["sha256"].as_str().unwrap());
 }
 fn tree(root: &Path) -> BTreeMap<String, String> {
     fn walk(root: &Path, p: &Path, out: &mut BTreeMap<String, String>) {

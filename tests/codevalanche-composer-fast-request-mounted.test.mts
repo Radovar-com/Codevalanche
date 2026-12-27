@@ -1,4 +1,6 @@
 import { buildCodevalancheSharedBrowserModules } from "./_helpers/codevalancheSharedBrowserModules.mts"
+import { buildCodevalancheChromiumBundle } from "./_helpers/codevalancheChromiumComponentBundle.mts"
+import { commonJsModuleRequests, rewriteCommonJsModuleRequests } from "./_helpers/astra135CommonJsImports.mts"
 import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "./helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
@@ -1567,6 +1569,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   // Connections: the panel checks a captured run choice against the configured inventory. These fixtures never
   // capture one (selectedChatRunModelChoice stays unset), so the check must never run here.
   modules["./containers/agentChatNativeDefaultSelection.ts"] = "exports.isAgentChatRunChoiceAvailable = () => { throw new Error('captured run choices are not exercised here'); };"
+  modules["../../../core/readExactSerializableRecord.ts"] = await compile(path.join(ROOT, "lib/core/readExactSerializableRecord.ts"))
   modules["@/lib/desktop/codevalancheDesktopHarnessCommandsClient"] = await compile(path.join(ROOT, "lib/desktop/codevalancheDesktopHarnessCommandsClient.ts"))
   modules["./transcript/codevalancheTranscriptChangedFilesPlacement.ts"] = await compile(path.join(ROOT, "app/studio/_components/transcript/codevalancheTranscriptChangedFilesPlacement.ts"))
   modules["./codevalancheResponseTimelineRunFolder"] = await compile(path.join(ROOT, "app/studio/_components/codevalancheResponseTimelineRunFolder.ts"))
@@ -1662,6 +1665,12 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   modules["./containers/agentChatReturnedFollowUp.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatReturnedFollowUp.ts"))
   modules["./agentChatLostFollowUps.ts"] ??= "module.exports = require('./containers/agentChatLostFollowUps');"
   modules["./codevalancheStudioMessageReach"] ??= "exports.useCodevalancheStudioMessageReader = () => {};"
+  await buildCodevalancheChromiumBundle({
+    entry: 'require("zod")',
+    serverPackageExports: new Set(["zod"]),
+  }, modules)
+  modules.zod = `module.exports=require(${JSON.stringify(runtimeRequire.resolve("zod"))})`
+  await addGeneratedContracts(modules)
   const factories = Object.entries(modules).map(([id, source]) => (
     `${JSON.stringify(id)}: function(module, exports, require, process) {\n${source}\n}`
   )).join(",\n")
@@ -1681,6 +1690,31 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
       require("entry");
     })();
   `
+}
+
+/** The generated readers run for real, with whatever they import. A stand-in this fixture already has wins over the file. */
+async function addGeneratedContracts(modules: Record<string, string>) {
+  const load = async (file: string): Promise<string> => {
+    const id = path.relative(ROOT, file).replaceAll("\\", "/")
+    if (Object.hasOwn(modules, id)) return id
+    const standIn = id.startsWith("lib/generated/") ? undefined
+      : Object.keys(modules).find(key => /^(?:@|\.\.?)\//u.test(key) && [id, id.replace(/\.ts$/u, "")].some(name => key.endsWith("/" + name)))
+    if (standIn) return standIn
+    modules[id] = ""
+    const code = await compile(file)
+    const targets = new Map<string, string>()
+    for (const { specifier } of commonJsModuleRequests(code)) {
+      if (specifier.startsWith(".")) targets.set(specifier, await load(path.resolve(path.dirname(file), specifier)))
+    }
+    modules[id] = rewriteCommonJsModuleRequests(code, specifier => targets.get(specifier) ?? specifier)
+    return id
+  }
+  for (const code of Object.values(modules)) for (const { specifier } of commonJsModuleRequests(code)) {
+    const contract = /(?:^|\/)(generated\/contracts\/.+)$/u.exec(specifier)?.[1]
+    if (contract && !Object.hasOwn(modules, specifier)) {
+      modules[specifier] = `module.exports = require(${JSON.stringify(await load(path.join(ROOT, "lib", /\.ts$/u.test(contract) ? contract : contract + ".ts")))});`
+    }
+  }
 }
 
 async function compile(file: string, pureFunctionName?: string): Promise<string> {

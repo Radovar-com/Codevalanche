@@ -85,3 +85,14 @@ test("an unanswered project goal read reports the localized failure and the same
   assert.deepEqual(errors, [studioT("studio.goal.loadFailed")])
   assert.deepEqual(calls.map(call => call.url), [goalRoute(a), goalRoute(a), goalRoute(b), goalRoute(a)])
 })
+
+test("saved goals the engine cannot read are reported in the person's language, for a read and for a change", async () => {
+  const fetchImpl = async () => Response.json({ ok: false, error: "goal_ledger_invalid" }, { status: 500 })
+  const at = { workspaceId: "fixture", conversationId: "a", fetchImpl }
+  const read = await goals.fetchAgentChatConversationGoals(at)
+  const changed = await goals.postAgentChatConversationGoalAction({ ...at, action: { action: "set_goal", objective: "New" } })
+  for (const answer of [read, changed]) {
+    assert.equal(answer.ok, false)
+    assert.equal(answer.error, studioT("studio.goal.loadFailed"))
+  }
+})

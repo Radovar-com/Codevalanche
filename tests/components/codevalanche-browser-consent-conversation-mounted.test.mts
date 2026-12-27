@@ -1,3 +1,4 @@
+import { addGeneratedContractModules } from "../_helpers/generatedContractModules.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
 import { createRequire } from "node:module"
@@ -321,6 +322,7 @@ async function buildBundle(): Promise<string> {
       };
     `, { compilerOptions: { esModuleInterop: true, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
   }
+  await addGeneratedContractModules(modules)
   const factories = Object.entries(modules).map(([id, source]) => (
     `${JSON.stringify(id)}: function(module, exports, require, process) {\n${source}\n}`
   )).join(",\n")

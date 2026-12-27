@@ -409,7 +409,7 @@ function fetchFixture(answer: (call: Call) => Promise<unknown>) {
     const call = { ...body, runId: decodeURIComponent(url.split("/runs/")[1]!.split("/")[0]!), signal: init.signal }
     calls.push(call)
     const json = await answer(call)
-    return { json: async () => json }
+    return Response.json(json)
   }) as unknown as typeof fetch
   return { calls, fetchImpl }
 }

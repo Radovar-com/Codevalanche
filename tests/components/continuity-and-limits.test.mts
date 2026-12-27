@@ -30,7 +30,8 @@ test("usage summary, cleanup totals and cancellation even when no alternative is
         if(path==="/api/codevalanche-desktop/settings") return Response.json({ok:true,settings:{}})
         if(path==="/api/codevalanche-desktop/agent/runs/paused/events" && init.method==="GET")
           return Response.json({ok:true,runId:"paused",state:{runId:"paused",workspace:{id:"project",conversationId:"chat"},
-            status:"running",toolCalls:[{status:"resolved",output:{}}],pendingApprovalIds:[]}})
+            status:"running",toolCalls:[{status:"resolved",output:{}}],pendingApprovalIds:[],
+            permissionSnapshot:[],effectivePermissions:[],planProposals:[],evidence:[],claimWaivers:[],externalDiffDecisions:[],degradedEvents:[]}})
         if(path!=="/api/codevalanche-desktop/agent/runs/paused/cancel" || init.method!=="POST")
           throw Error("Unexpected request")
         const {id,...command}=JSON.parse(init.body)

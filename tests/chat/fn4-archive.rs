@@ -9,9 +9,7 @@ use codevalanche_conversations::{
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
-    io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
     sync::Arc,
 };
 fn temp() -> tempfile::TempDir {
@@ -270,7 +268,7 @@ fn projectless_scope_is_taken_from_archive_provenance() {
     assert_eq!(result["deleted"].as_array().unwrap().len(), 1);
 }
 #[test]
-fn sweep_plan_matches_actual_ts_and_uses_persisted_activity_not_rename_time() {
+fn sweep_plan_names_every_skip_and_uses_persisted_activity_not_rename_time() {
     let root = temp();
     let base = ctx(root.path());
     let m = project(&base);
@@ -295,33 +293,25 @@ fn sweep_plan_matches_actual_ts_and_uses_persisted_activity_not_rename_time() {
     let (plan, unevaluated) = archive::sweep::build(&now, &settings, &evidence, &Policy).unwrap();
     assert!(unevaluated.is_empty());
     assert_eq!(plan.eligible_count, 1);
-    let rows = codevalanche_conversations::conversations::list(&now, wid, "exclude").unwrap();
-    let candidates=rows.into_iter().map(|row|json!({"workspaceId":wid,"workspaceName":m["name"],"workspaceRootDir":m["rootDir"],"conversationId":row["id"],"title":row["title"],"pinned":row["pinned"],"archived":row["archived"],"deletedAt":row["deletedAt"],"lastActivityOrder":row["lastActivityOrder"],"lastActivityId":row["lastActivityId"],"readAt":row["readAt"],"createdAt":row["createdAt"],"updatedAt":row["updatedAt"],"hasActiveRun":row["id"]==active,"hasQueuedPrompts":row["id"]==queued,"hasPendingDecision":false,"ownership":{"kind":"none"},"projectless":false})).collect::<Vec<_>>();
-    let input = json!({"command":"archive-plan","roots":{"profile":root.path().join("profile"),"claude":root.path().join("claude"),"codex":root.path().join("codex"),"cursor":root.path().join("cursor")},"input":{"candidates":candidates,"settings":settings,"nowMs":chrono::DateTime::parse_from_rfc3339(&now.now().unwrap()).unwrap().timestamp_millis()}});
-    let node = std::env::var_os("FN4_NODE_EXECUTABLE").expect("FN4_NODE_EXECUTABLE required");
-    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../tests/chat/fn4-import-oracle.mjs");
-    let mut child = Command::new(node)
-        .arg(script)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(input.to_string().as_bytes())
-        .unwrap();
-    let output = child.wait_with_output().unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let expected: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(serde_json::to_value(plan).unwrap(), expected);
+    let plan = serde_json::to_value(plan).unwrap();
+    let kept = codevalanche_conversations::conversations::list(&now, wid, "exclude").unwrap();
+    let renamed = kept.iter().find(|row| row["id"] == old).unwrap();
+    let written = renamed["createdAt"].as_str().unwrap();
+    let idle = chrono::DateTime::parse_from_rfc3339(&now.now().unwrap()).unwrap()
+        - chrono::DateTime::parse_from_rfc3339(written).unwrap();
+    assert_eq!(plan["eligible"], json!([{
+        "workspaceId": wid, "workspaceName": m["name"], "workspaceRootDir": m["rootDir"],
+        "conversationId": old, "title": "Renamed a moment ago", "projectless": false,
+        "lastActivityAt": written, "inactiveDays": idle.num_days(), "expectedUpdatedAt": renamed["updatedAt"],
+    }]));
+    let mut skipped = plan["skipped"].as_array().unwrap().clone();
+    skipped.sort_by_key(|row| row["title"].to_string());
+    assert_eq!(json!(skipped), json!([
+        {"workspaceId": wid, "conversationId": active, "title": "Active conversation", "reason": "active_run"},
+        {"workspaceId": wid, "conversationId": queued, "title": "Queued conversation", "reason": "queued_prompts"},
+    ]));
+    assert_eq!(plan["evaluatedAt"], "2026-10-29T00:00:00.000Z");
+    assert_eq!(plan["thresholdDays"], settings.archive_after_days);
     let (_, unevaluated) =
         archive::sweep::build(&now, &settings, &archive::UnavailableArchiveOwners, &Policy)
             .unwrap();

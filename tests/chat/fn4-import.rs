@@ -5,9 +5,7 @@ use codevalanche_conversations::{
 };
 use serde_json::json;
 use std::{
-    io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
     sync::Arc,
 };
 fn root() -> tempfile::TempDir {
@@ -23,31 +21,6 @@ fn roots(path: &Path) -> SourceRoots {
         working_directory: None,
         max_session_file_bytes: 64 * 1024 * 1024,
     }
-}
-fn oracle(input: &str) -> String {
-    let node = std::env::var_os("FN4_NODE_EXECUTABLE").expect("FN4_NODE_EXECUTABLE required");
-    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../tests/chat/fn4-import-oracle.mjs");
-    let mut child = Command::new(node)
-        .arg(script)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(input.as_bytes())
-        .unwrap();
-    let output = child.wait_with_output().unwrap();
-    assert!(
-        output.status.success(),
-        "Node oracle failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    String::from_utf8(output.stdout).unwrap()
 }
 fn normalize_golden_paths(json: &str, escaped_root: &str) -> String {
     let root = escaped_root.replace("\\\\", "/");
@@ -85,9 +58,6 @@ fn golden<T: serde::Serialize>(name: &str, dir: &Path, actual: &T) {
     }
     let expected = std::fs::read_to_string(&file).unwrap().replace("\r\n", "\n");
     assert_eq!(normalized, expected, "{name}");
-}
-fn roots_json(roots: &SourceRoots, profile: &Path) -> serde_json::Value {
-    json!({"claude":roots.claude,"codex":roots.codex,"cursor":roots.cursor_user,"profile":profile})
 }
 #[test]
 fn claude_and_codex_adapters_match_frozen_ts_answers_including_utf16_and_anchors() {
@@ -152,7 +122,6 @@ fn cursor_wal_copy_and_lookup_match_frozen_ts_answers_and_leave_source_bytes_unc
 #[test]
 fn state_save_matches_ts_bytes_preserves_surrogates_and_bounds_only_clone() {
     let dir = root();
-    let roots = roots(dir.path());
     let profile = dir.path().join("native");
     std::fs::create_dir_all(&profile).unwrap();
     let store = StateStore::new(&profile);
@@ -163,10 +132,8 @@ fn state_save_matches_ts_bytes_preserves_surrogates_and_bounds_only_clone() {
     );
     let state: ImportState = serde_json::from_str(&raw).unwrap();
     store.save(&state).unwrap();
-    let expected = oracle(&format!(
-        r#"{{"command":"state","roots":{},"state":{raw}}}"#,
-        roots_json(&roots, &dir.path().join("node"))
-    ));
+    let expected = include_str!("../fixtures/fn4-import-golden/state.json").replace("\r\n", "\n");
+
     assert_eq!(std::fs::read_to_string(&store.path).unwrap(), expected);
     assert_eq!(
         state

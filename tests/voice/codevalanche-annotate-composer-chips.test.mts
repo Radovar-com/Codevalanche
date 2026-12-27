@@ -7,7 +7,7 @@ import { runAgentChatDesktopProtocolLifecycle } from "../../app/studio/_componen
 import type { StudioAnnotationChip } from "../../app/studio/_components/containers/useStudioAnnotationChips.ts"
 import { readStudioAnnotatedTurnForDisplay } from "../../app/studio/_components/previewAnnotationDisplay.ts"
 import { startCodevalancheAgentStudioExternalRun } from "../../lib/agent/codevalancheAgentStudioClient.ts"
-import { formatAgentLoopPromptBody } from "../../lib/codevalanche/workspace/workspaceConversationAgentLoopFormatting.ts"
+import { formatPreviewAnnotationPromptForTimeline } from "../../lib/codevalanche/workspace/workspaceConversationPreviewAnnotation.ts"
 import {
   CODEVALANCHE_PREVIEW_ANNOTATION_CHIP_LIMIT,
   addCodevalanchePreviewAnnotationChip,
@@ -175,7 +175,7 @@ test("the person's transcript form: their words, then one short line per chip, r
     ],
   })
   // The persisted transcript keeps the display prompt as it is.
-  assert.equal(formatAgentLoopPromptBody({ prompt: "the whole evidence", displayPrompt: display }), display)
+  assert.equal(formatPreviewAnnotationPromptForTimeline(display), null)
 })
 
 test("ordinary messages are never read as chips", () => {
@@ -386,7 +386,7 @@ test("Send: one turn with the message and every chip, pictures named for their c
   // turn's display text as the turn, so a short display body is what the agent
   // would get (FX, 2026-09-25). The transcript reads the prompt back as chips.
   assert.deepEqual(turns[0].keys, ["files", "prompt"])
-  assert.equal(formatAgentLoopPromptBody({ prompt: turns[0].prompt }), [
+  assert.equal(formatPreviewAnnotationPromptForTimeline(turns[0].prompt), [
     "Make these two match.",
     "",
     '[1] h1 "A little less on your mind."',
@@ -546,10 +546,8 @@ test("a chip turn stored as its prompt reads back as the words and one chip per 
   })
   const expected = 'Line one\nline two\n\n[1] h1 "A little less on your mind."\n[2] button "Buy"'
   assert.equal(readCodevalanchePreviewAnnotationTurnPromptDisplay(two), expected)
-  // The one formatter every transcript surface uses: the live row, the
-  // persisted transcript and the conversation report.
-  assert.equal(formatAgentLoopPromptBody({ prompt: two }), expected)
-  assert.equal(formatAgentLoopPromptBody({ prompt: "unused", displayPrompt: two }), expected)
+  // The one formatter the live row and the persisted transcript use.
+  assert.equal(formatPreviewAnnotationPromptForTimeline(two), expected)
   // A picture the model could not receive takes its line with it; the chips
   // read back the same.
   const omitted = applyCodevalanchePreviewAnnotationImageOmission(one)

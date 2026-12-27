@@ -157,15 +157,11 @@ const REVIEWED_WRITERS = new Set<string>([
   "lib/codevalanche/workspace/workspaceMutationJournal.ts",
   // Atomic-write callers that persist internal workspace state, not project
   // files: kernel diagnostics (deep-read 2026-07-20), checks reports,
-  // sidecar metadata, run arbiter, spec page, stabilization,
-  // studio preferences.
+  // sidecar metadata, run arbiter, spec page.
   "lib/codevalanche/workspace/generationKernelEngine.ts",
 
-  "lib/codevalanche/workspace/workspaceChecks.ts",
   "lib/codevalanche/workspace/workspaceExternalMetadataSidecar.ts",
   "lib/codevalanche/workspace/workspaceOrchestrationGlobalRunArbiter.ts",
-  "lib/codevalanche/workspace/workspaceStabilization.ts",
-  "lib/codevalanche/workspace/workspaceStudioPreferences.ts",
 ])
 
 // ---------------------------------------------------------------------------
@@ -282,11 +278,6 @@ const CONTAINMENT_MECHANISM = new Map<string, string>([
     "lib/codevalanche/workspace/workspaceAgentLoopDriverLiveness.ts",
     "delegated: roots arrive from assertCodevalancheWorkspaceAgentLoopDriverRoot -> "
       + "resolveCodevalancheWorkspaceAgentLoopDriverRoot -> resolveCodevalancheWorkspaceInternalMetadataPath",
-  ],
-  [
-    "lib/codevalanche/workspace/workspaceChecks.ts",
-    "delegated: getCodevalancheWorkspaceChecksPath (workspaceChecksReport.ts) -> "
-      + "resolveCodevalancheWorkspaceInternalMetadataPath",
   ],
   [
     "lib/desktop/local-models/claudeCliLocalEngineHome.ts",
@@ -545,9 +536,10 @@ test("single-door census pins CONTAINMENT, not only classification", async () =>
   // reviewed writers named a contained resolver when this pin was written.
   // L9b (Nov 2026): 18 reviewed writers left with the Node API routes; re-measured at 18.
   // Retiring Node checkout creation and its launch context removed two resolver users.
-  // Pin both the 13 remaining matches and all 25 readable writers, including exemptions.
+  // The server page took two more with it (stabilization, studio preferences).
+  // The unused checks report took its writer. Pin both the 11 remaining matches and all 22 readable writers, including exemptions.
   assert.ok(
-    contained >= 13 && sources.size >= 25,
+    contained >= 11 && sources.size >= 22,
     `containment discovery collapsed (${contained} contained, ${sources.size} readable, `
       + `${deleted.length} deleted); this test would pass vacuously`,
   )
@@ -636,8 +628,10 @@ test("single-door census pins RE-CHECK, not only containment", async () => {
   // stops matching, or REVIEWED_WRITERS is emptied, every writer silently
   // becomes "not skipping" and this test proves nothing.
   // L9b (Nov 2026): 18 reviewed writers left with the Node API routes; re-measured at 22.
+  // The server page took two more with it (stabilization, studio preferences).
+  // The unused checks report took one more.
   assert.ok(
-    rechecking >= 18,
+    rechecking >= 15,
     `re-check discovery collapsed (${rechecking} re-checking, ${sources.size} readable, `
       + `${deleted.length} deleted); this test would pass vacuously`,
   )

@@ -42,8 +42,11 @@ export async function readAgentScreen(runId: string, sample: Sample) {
     return
   }
   if (tail === "queued-steer") {
+    const snapshot = body.snapshot
+    assert.ok(snapshot && typeof snapshot === "object" && "workspaceId" in snapshot && typeof snapshot.workspaceId === "string")
+    const workspaceId = snapshot.workspaceId
     const submit = (payload: Sample["body"]) => submitQueuedSteerIntent({
-      workspaceId: "fixture", conversationId: "default", rowId: "pqr_fixture", runId, fetchImpl: replies(payload),
+      workspaceId, conversationId: "default", rowId: "pqr_fixture", runId, promptId: "prompt-1", deliveryId: "d1", fetchImpl: replies(payload),
     })
     await observe(body, "status", true, async payload => (await submit(payload)).result.status, "delivered")
     await observe(body, "messageId", [], async payload => (await submit(payload)).result.messageId, "desktop-run-steer:run_q:d1")

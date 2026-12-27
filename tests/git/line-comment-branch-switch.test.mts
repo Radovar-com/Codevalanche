@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
+import { readBranchPr } from "../../lib/generated/contracts/workspace-routes/git-reads.ts"
 
 const list = (number: number) => Response.json({ ok: true, pullRequests: [{ number, headSha: "1".repeat(40) }] })
 
@@ -16,6 +17,7 @@ test("a line comment cannot go to the previous branch's pull request while the n
     let saved: unknown, pending!: (reply: Response) => void, cleanup: (() => void) | undefined
     let previous: unknown[] | undefined
     const ports = {
+      readBranchPr,
       useCallback: (fn: unknown) => fn, useState: () => [saved, (v: unknown) => { saved = v }],
       useEffect: (fn: () => (() => void), deps: unknown[]) => {
         if (!previous || deps.some((d, i) => previous?.[i] !== d)) {

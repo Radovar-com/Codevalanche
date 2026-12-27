@@ -37,14 +37,15 @@ test("Chromium offers only the original source and rechecks an empty manual hist
     const errors: string[] = []
     const posts: unknown[] = []
     let checks = 0
+    const unread = { available: false, conversationCount: 0, storagePath: null }
     const detected = [
-      { ...localImportApp("t3-code"), installed: true, unavailableReason: "shared-profile" },
-      { ...localImportApp("synara"), installed: false, unavailableReason: "shared-profile" },
-      { ...localImportApp("orca"), installed: true, unavailableReason: "detection-only" },
+      { ...localImportApp("t3-code"), ...unread, installed: true, unavailableReason: "shared-profile" },
+      { ...localImportApp("synara"), ...unread, installed: false, unavailableReason: "shared-profile" },
+      { ...localImportApp("orca"), ...unread, installed: true, unavailableReason: "detection-only" },
     ]
     const sources = [
       { sourceId: "codex", label: "Codex", installed: true, available: true, conversationCount: 2 },
-      { ...localImportApp("zcode"), installed: false, unavailableReason: "preview" },
+      { ...localImportApp("zcode"), ...unread, installed: false, unavailableReason: "preview" },
       { sourceId: "cursor", label: "Cursor", installed: false, available: false, conversationCount: 0 },
       ...detected,
     ]

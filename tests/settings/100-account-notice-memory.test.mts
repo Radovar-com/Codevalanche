@@ -4,6 +4,10 @@ import test from "node:test"
 import {readFileSync} from "node:fs"
 import {runInNewContext} from "node:vm"
 import ts from "typescript"
+import * as sessionAnswers from "../../lib/generated/contracts/session-display.ts"
+import * as accountState from "../../lib/generated/contracts/account-state-view.ts"
+import { isRecord } from "../../lib/isRecord.ts"
+import * as displayOptions from "../../app/account/webDisplayOptions.ts"
 import * as jsxRuntime from "react/jsx-runtime"
 import {renderToStaticMarkup} from "react-dom/server"
 
@@ -47,6 +51,7 @@ function draw(scope:string|null, owner:string|null, work:boolean, loaded:boolean
       }),
     },
     "CodevalancheWelcomeView":{CodevalancheWelcomeView:(p:any)=>[p.subtitle,p.welcomeNotice]},
+    "isRecord":{ isRecord }, "webDisplayOptions":displayOptions, "session-display":sessionAnswers, "account-state-view":accountState,
     "confirm-dialog":{ConfirmDialog:(p:any)=>p.open?[p.description,p.children]:null},
   }
   function load(path:string) {

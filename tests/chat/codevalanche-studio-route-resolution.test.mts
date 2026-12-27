@@ -222,10 +222,10 @@ test("the studio page reads the archived rows and marks the selection read-only"
   const { readFile } = await import("node:fs/promises")
   const path = await import("node:path")
   const repoRoot = path.resolve(import.meta.dirname, "../..")
-  const page = await readFile(path.join(repoRoot, "app/studio/page.tsx"), "utf8")
+  const page = await readFile(path.join(repoRoot, "app/studio/_components/boot/loadCodevalancheStudioBootstrap.ts"), "utf8")
   // Reading with archived included is what gives the resolver an archived list
   // to answer from; without it the fix above can never fire in the app.
-  assert.match(page, /archived: "include"/)
+  assert.match(page, /conversations\?archived=include/)
   assert.match(page, /archivedConversations/)
   assert.match(page, /selectedConversationArchived/)
 

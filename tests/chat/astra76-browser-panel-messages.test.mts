@@ -24,7 +24,9 @@ function loadModule(relative: string, translate = english): Record<string, any> 
     if (specifier.includes("codevalancheStudioLocalization")) return { translateCodevalancheStudio: translate }
     if (specifier === "./codevalancheStudioErrors.ts") return loadModule("app/studio/_components/codevalancheStudioErrors.ts", translate)
     // P07: the panel builds its addresses from the generated route catalog.
-    if (specifier.endsWith("generated/contracts/workspace-routes/index.ts")) return loadModule("lib/generated/contracts/workspace-routes/index.ts")
+    // The capture reads its reply and its limits from the generated contracts too.
+    const target = path.posix.join(path.posix.dirname(relative), specifier)
+    if (/^lib\/(generated\/contracts|core)\//u.test(target)) return loadModule(target)
     throw new Error(`Unexpected runtime dependency: ${specifier}`)
   }, record, record.exports)
   return record.exports
@@ -58,6 +60,7 @@ function harness(overrides: Record<string, any> = {}) {
     fetch: async () => new Response(JSON.stringify({ error: raw }), { status: 500, headers: { "Content-Type": "application/json" } }),
     readCodevalancheStudioBrowserJson: (response: Response) => response.json(),
     ...loadModule("app/studio/_components/codevalancheStudioBrowserScreenshot.ts"),
+    ...loadModule("lib/generated/contracts/browser-screenshot.ts"),
     input: { selectedWorkspaceId: "workspace", previewState: { session: {} }, onSubmitPreviewEvidencePrompt: async (...args: unknown[]) => { attachments.push(args) } },
     isRefusedAgentChatPreviewEvidenceSubmission: () => false,
     readAgentChatPreviewEvidenceRefusalMessage: () => null,

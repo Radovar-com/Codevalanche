@@ -7,7 +7,6 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 
-import { CODEVALANCHE_CONNECTOR_LOOPBACK_HOST } from "../../lib/desktop/codevalancheDesktopConnectorLoopback.ts"
 import { ROOT, shippedText, sourceFiles } from "./_n10RegulScan.mts"
 
 const LOOPBACK = /127\.0\.0\.1|Ipv4Addr::LOCALHOST|Ipv6Addr::LOCALHOST|\[127,\s*0,\s*0,\s*1\]|random_loopback_host\(\)/
@@ -67,17 +66,13 @@ test("n10_reguli: fiecare server Rust al aplicației ascultă doar pe 127.0.0.1"
 })
 
 test("n10_reguli: fiecare server Node al aplicației ascultă doar pe 127.0.0.1", () => {
-  assert.equal(CODEVALANCHE_CONNECTOR_LOOPBACK_HOST, "127.0.0.1")
-  const named: Record<string, RegExp> = {
-    "lib/desktop/codevalancheDesktopConnectorLoopback.ts": /host: CODEVALANCHE_CONNECTOR_LOOPBACK_HOST/,
-  }
   const offenders: string[] = []
   let seen = 0
   for (const path of ["lib", "app", "components", "desktop/bridge"].flatMap((dir) => sourceFiles(dir, /\.(ts|tsx|mts|mjs|js)$/))) {
     const text = readFileSync(new URL(path, ROOT), "utf8")
     for (const match of text.matchAll(/\.listen\(([^\n]{0,120})/g)) {
       seen++
-      if (/["']127\.0\.0\.1["']/.test(match[1]) || named[path]?.test(match[0])) continue
+      if (/["']127\.0\.0\.1["']/.test(match[1])) continue
       offenders.push(`${path}: ${match[0]}`)
     }
     for (const match of text.matchAll(/["']--host(?:name)?["']\s*,\s*([^,\]\n]+)/g)) {

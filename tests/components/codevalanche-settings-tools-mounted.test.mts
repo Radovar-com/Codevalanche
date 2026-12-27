@@ -28,6 +28,7 @@ test("Settings separates MCP launch errors from plugin preferences, recovers she
     const record = (id: string, kind: string) => ({
       id, kind, name:id, sourceLabel:"Lab", description:"", iconId:"generic", builtinToolNames:[], origin:"user",
       harnesses:["codex"], enabled:true, effectiveEnabled:true, workspaceOverride:null,
+      harnessManaged:false, catalogId:null, pluginDir:null,
       mcp: kind === "mcp" ? {type:"stdio",command:"demo",args:[],envNames:[]} : null,
     })
     const plugin = record("Review","plugin")
@@ -48,9 +49,9 @@ test("Settings separates MCP launch errors from plugin preferences, recovers she
       if (change) {
         actions.push(change.action)
         if (change.action === "add_mcp") entries.push(record(change.name,"mcp"))
-        if (change.action === "set_enabled" && change.entryId === "Review") plugin.effectiveEnabled = change.enabled
+        if (change.action === "set_enabled" && change.entryId === "Review") plugin.enabled = plugin.effectiveEnabled = change.enabled
       }
-      return route.fulfill({json:{ok:true,workspaceId:null,entryId:change?.name,registry:{entries,imports:{},claudeMcpAuthority:false},catalog:[]}})
+      return route.fulfill({json:{ok:true,workspaceId:null,platform:"win32",entryId:change?.name,registry:{entries,imports:{claudeCode:null,codex:null},claudeMcpAuthority:false},catalog:[]}})
     })
     await page.goto("http://settings.test/")
     await page.addScriptTag({content:bundle})
@@ -122,7 +123,7 @@ test("A server the system keyring refused is not shown as saved, and the dialog 
       if (path === "/") return route.fulfill({ contentType:"text/html", body:'<div id="root"></div>' })
       if (!path.endsWith("/plugins")) return route.fulfill({status:404})
       if (req.method() === "POST") return route.fulfill({status:500,json:{ok:false,error:refusals.shift()}})
-      return route.fulfill({json:{ok:true,workspaceId:null,registry:{entries,imports:{},claudeMcpAuthority:false},catalog:[]}})
+      return route.fulfill({json:{ok:true,workspaceId:null,platform:"win32",registry:{entries,imports:{claudeCode:null,codex:null},claudeMcpAuthority:false},catalog:[]}})
     })
     await page.goto("http://settings.test/")
     await page.addScriptTag({content:bundle})
@@ -168,7 +169,7 @@ test("While a locked keyring waits for its password the dialog says so, and a di
         const code = await new Promise<string>(resolve => { answerSave = resolve })
         return route.fulfill({status:500,json:{ok:false,error:code}})
       }
-      return route.fulfill({json:{ok:true,workspaceId:null,registry:{entries:[],imports:{},claudeMcpAuthority:false},catalog:[]}})
+      return route.fulfill({json:{ok:true,workspaceId:null,platform:"win32",registry:{entries:[],imports:{claudeCode:null,codex:null},claudeMcpAuthority:false},catalog:[]}})
     })
     await page.goto("http://settings.test/")
     await page.addScriptTag({content:bundle})

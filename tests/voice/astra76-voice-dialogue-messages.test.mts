@@ -1,5 +1,6 @@
 import "../_helpers/repair-r09/L2/_loader/register.mts"
 import "../helpers/codevalancheLocalizationTestBundles.mts"
+import { readVoiceSettings } from "../../lib/generated/contracts/workspace-routes/settings-reads.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 
@@ -36,7 +37,8 @@ test("speech engine failures never interpolate arbitrary service text into Setti
 
 function engineFixture() {
   return new HookFixture().load("app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx",
-    ["CodevalancheDesktopSettingsVoiceSection", "findSecretProvider", "buildCodevalancheVoiceAction", "hasVoiceEngineStatus"], {
+    ["CodevalancheDesktopSettingsVoiceSection", "findSecretProvider", "buildCodevalancheVoiceAction"], {
+      readVoiceSettings,
       normalizeCodevalancheDesktopVoiceSettings, shouldPollCodevalancheVoiceEngine, createCodevalancheVoiceEngineFailureMessage,
       // 5 Dec 2026 (P18): the section asks through the route client with a limit.
       requestCodevalancheRoute,
@@ -63,7 +65,7 @@ for (const [reason, suffix] of [
     ;(globalThis as { window?: unknown }).window = { setInterval: () => 0, clearInterval() {}, dispatchEvent() {} }
     await withFetch((async (_url, init) => init?.method === "POST"
       ? Response.json({ ok: false, reason, error: raw }, { status: statusForCodevalancheVoiceInstallRefusal(reason) })
-      : Response.json({ ok: true, variants: [], installed: [], jobs: [], cloudKeys: {} })) as typeof fetch, async () => {
+      : Response.json({ ok: true, variants: [], installed: [], jobs: [], available: false, engineLabel: null, engineKind: null, unavailableReason: null, activeModelId: null, providerRouteAvailable: false, cloudKeys: { groq: false, openai: false } })) as typeof fetch, async () => {
       const h = engineFixture()
       try {
         h.render({ voiceSettings: { route: "local" }, canSaveVoiceSettings: true }); await settle(); h.render()

@@ -91,6 +91,41 @@ fn usage_context_and_plan_match_typescript_on_legacy_current_and_malformed_shape
     assert_eq!(json!(actual), reference(&cases));
 }
 #[test]
+fn shared_context_occupancy_generated_inputs_match_typescript() {
+    // Fixed seed for repeatability. Send exactly the same rows to both readers.
+    let mut seed = 0x4a2d_153b_u32;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed
+    };
+    let mut cases = Vec::new();
+    let mut actual = Vec::new();
+    for i in 0..96 {
+        let a = next() % 100_000;
+        let b = next() % 50_000;
+        let last = match next() % 6 {
+            0 => json!({"totalTokens":a,"total_tokens":b}),
+            1 => json!({"totalTokens":null,"total_tokens":a}),
+            2 => json!({"inputTokens":a,"output_tokens":b,"cachedInputTokens":a}),
+            3 => json!({"totalTokens":"bad","total_tokens":b,"input_tokens":a,"outputTokens":b}),
+            4 => json!({"inputTokens":9_007_199_254_740_991_u64,"outputTokens":b}),
+            _ => json!({"input_tokens":a,"outputTokens":false,"output_tokens":b}),
+        };
+        let mut usage = if i % 2 == 0 { json!({"last":last}) } else { last };
+        let spelling = ["modelContextWindow", "modelContextWindowTokens", "model_context_window_tokens"];
+        usage[spelling[i % 3]] = if i % 5 == 0 { json!(0) } else { json!(next()) };
+        let value = json!({"threadId":"t","turnId":"u","selectedModelId":"codex:test",
+            "connectionId":"c","tokenUsage":usage});
+        actual.push(codevalanche_codex_adapter::read_context_window(&value));
+        cases.push(json!({"op":"context","value":value}));
+    }
+    let expected = reference(&json!(cases));
+    assert_eq!(json!(actual).to_string(), expected.to_string());
+}
+
+#[test]
 fn every_existing_codex_rollout_record_projects_identically_in_order() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../../../tests/_fixtures/codex-rollout-01561");

@@ -58,7 +58,7 @@ test("file titles have an independent native limit and the path keeps its existi
   const field = input(component, "input.newFileTitle")
   assert.ok(field.includes("input.onChangeNewFileTitle(limitTypedWorkspaceFileTitle(event.target))"))
   assert.equal(wire.WORKSPACE_FILE_TITLE_SCALARS, 120)
-  assert.match(native("files"), /s\.chars\(\)\.count\(\) > validation::WORKSPACE_FILE_TITLE_SCALARS/u)
+  assert.match(native("files"), /s\.chars\(\)\.count\(\) > WORKSPACE_FILE_TITLE_SCALARS/u)
   assert.match(native("files_validation"), /body\.get\("title"\)[\s\S]*?Some\(WORKSPACE_FILE_TITLE_SCALARS\),\s*false,/u)
   assert.match(read("lib/codevalanche/workspace/workspaceTextLimits.ts"), /limitTypedScalars\(field, WORKSPACE_FILE_TITLE_SCALARS\)/u)
   const { limitTypedWorkspaceFileTitle } = await import("../../lib/codevalanche/workspace/workspaceTextLimits.ts")

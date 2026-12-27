@@ -27,7 +27,7 @@ async function namesFor(folder: string) {
   }
   await registerCodevalancheOnboardingWorkspace(folder, async (_url, init) => { sent.onboarding = JSON.parse(String(init.body)).name; return answer() })
   const [realFetch, desktop] = [globalThis.fetch, globalThis as { codevalancheDesktop?: unknown }]
-  desktop.codevalancheDesktop = { pickWorkspaceFolder: async () => ({ ok: true, path: folder }) }
+  desktop.codevalancheDesktop = { pickWorkspaceFolder: async () => ({ ok: true, canceled: false, path: folder }) }
   globalThis.fetch = (async (_url: unknown, init?: RequestInit) => { sent.menu = JSON.parse(String(init?.body)).name; return answer() }) as typeof fetch
   try {
     await createCodevalancheStudioShellActions({

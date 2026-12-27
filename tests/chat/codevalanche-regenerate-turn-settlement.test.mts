@@ -13,7 +13,7 @@ function startReplacement(t: TestContext, options: {
   replacement?: Partial<Pick<StudioChatRunLocalEntry, "id" | "body" | "status">>
   regenerate?: boolean
 } = {}) {
-  const { saveStatus = 200, replacement, regenerate = true } = options
+  const { saveStatus = 201, replacement, regenerate = true } = options
   const oldEntry = { id: "old-answer", role: "assistant", body: "Previous answer", runId: "run-old" } as StudioChatRunLocalEntry
   const newEntry = { ...oldEntry, id: "new-answer", runId: "run-new", body: "Regenerated answer", createdAt: "2026-11-30T00:55:00.000Z", ...replacement }
   const runContext = { workspaceId: "workspace-a", conversationId: "conversation-a", conversationKey: "a", selectedPath: null, projectContext: null }
@@ -36,7 +36,9 @@ function startReplacement(t: TestContext, options: {
   t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       savePaths.push(url)
-      return Response.json({ ok: saveStatus === 200 }, { status: saveStatus })
+      if (saveStatus !== 201) return Response.json({ ok: false }, { status: saveStatus })
+      const { messages } = JSON.parse(String(init.body)) as { messages: object[] }
+      return Response.json({ ok: true, messages: messages.map(message => ({ ...message, conversationId: "conversation-a" })) }, { status: 201 })
     }
     assert.equal(init?.method, "DELETE")
     deletePaths.push(url)
@@ -76,7 +78,7 @@ test("regeneration removes the old answer in its owning project only after confi
   })
   assert.deepEqual(fixture.savePaths, ["/api/codevalanche/workspaces/workspace-a/conversations/conversation-a/messages"])
   assert.deepEqual(fixture.actions, [])
-  fixture.reply.resolve(Response.json({ ok: true }))
+  fixture.reply.resolve(Response.json({ ok: true, removedCount: 1 }))
   assert.equal(await fixture.settled, true)
   assert.deepEqual(fixture.actions, [{ type: "chat/removeLocalEntries", entryIds: ["old-answer"] }])
   assert.deepEqual(fixture.errors, [])
@@ -96,7 +98,7 @@ test("a silent deletion leaves the original answer visible and reports the uncon
 for (const saveStatus of [400, 413]) {
   test(`a permanently refused regenerated answer (${saveStatus}) keeps the original answer`, async (t) => {
     const fixture = startReplacement(t, { saveStatus })
-    fixture.reply.resolve(Response.json({ ok: true }))
+    fixture.reply.resolve(Response.json({ ok: true, removedCount: 1 }))
     const settled = await fixture.settled
     assert.deepEqual(fixture.deletePaths, [])
     assert.equal(settled, false)
@@ -119,14 +121,14 @@ test("a runtime-owned replacement can remove the old answer without reposting th
   const fixture = startReplacement(t, { replacement: { id: "desktop-run-assistant:run-new" } })
   await fixture.started
   assert.deepEqual(fixture.savePaths, [])
-  fixture.reply.resolve(Response.json({ ok: true }))
+  fixture.reply.resolve(Response.json({ ok: true, removedCount: 1 }))
   assert.equal(await fixture.settled, true)
   assert.deepEqual(fixture.actions, [{ type: "chat/removeLocalEntries", entryIds: ["old-answer"] }])
 })
 
 test("an empty placeholder settles without becoming a replacement answer", async (t) => {
   const fixture = startReplacement(t, { replacement: { body: " ", status: "thinking" } })
-  fixture.reply.resolve(Response.json({ ok: true }))
+  fixture.reply.resolve(Response.json({ ok: true, removedCount: 1 }))
   assert.equal(await fixture.settled, false)
   assert.deepEqual(fixture.savePaths, [])
   assert.deepEqual(fixture.deletePaths, [])

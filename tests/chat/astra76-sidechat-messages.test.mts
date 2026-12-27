@@ -4,6 +4,8 @@ import fs from "node:fs"
 import test from "node:test"
 import vm from "node:vm"
 import ts from "typescript"
+import { readCreatedConversation } from "../../lib/generated/contracts/workspace-routes/chat-replies.ts"
+import { readConversationHistoryResponse } from "../../lib/generated/contracts/workspace-routes/conversation-report.ts"
 import { codevalancheCreateWorkspaceConversationRequest, codevalancheRoutePath } from "../../lib/generated/contracts/workspace-routes/index.ts"
 import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 
@@ -42,7 +44,7 @@ async function runCallback(name: string, options: { status?: number; error?: unk
     studioT: (key: string) => (CODEVALANCHE_STUDIO_MESSAGES_EN as Record<string, unknown>)[key],
     fetch: renderResponse,
     requestCodevalancheRoute: renderResponse,
-    codevalancheRoutePath, codevalancheCreateWorkspaceConversationRequest,
+    readCreatedConversation, readConversationHistoryResponse, codevalancheRoutePath, codevalancheCreateWorkspaceConversationRequest,
     setError: (text: string | null) => { if (text) notices.push(text) }, setLoaded: () => {},
     resolveGenerationRef: { current: 0 }, ownerRef: { current: "owner" }, projectTabsRef: { current: {} }, failedAddRef: { current: null },
     peekCodevalancheStudioSideChatSpare: () => null,

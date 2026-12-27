@@ -95,7 +95,8 @@ test("archive puts conversations first and keeps keyboard selection across the s
       if (url.pathname === "/") return route.fulfill({ contentType: "text/html", body: '<!doctype html><html lang="ro"><body><main style="padding:16px"></main></body></html>' })
       if (request.method() !== "GET") writes.push(request.method())
       if (url.pathname.endsWith("/storage/space")) return route.fulfill({ json: {
-        ok: true, rows: [{ id: "undo", bytes: 8136000, reclaimableBytes: 123000 }],
+        ok: true, rows: [{ id: "undo", bytes: 8136000, reclaimableBytes: 123000 },
+          { id: "journals", bytes: 0, reclaimableBytes: 0 }, { id: "worktrees", bytes: 0, reclaimableBytes: 0 }],
       } })
       return route.fulfill({ json: { ok: true, entries, failedWorkspaceIds: [], nextCursor: null, removed: [], enabled: false } })
     })

@@ -19,7 +19,7 @@ async function openRecovered(t: TestContext) {
         if (store.mode === "cut") throw new TypeError("cut")
         if (store.mode === "hold") await new Promise(done => { store.release = done })
         store.draft = body.source
-        return new Response('{"ok":true}', { headers: { "content-type": "application/json" } })
+        return new Response('{"ok":true,"workspaceId":"ws1","pageId":"p1","version":1}', { headers: { "content-type": "application/json" } })
       }
       const doc = { pageId: "p1", title: "Report", source, version: 1, latestVersion: 1, versions: [{ version: 1 }], recovered: { requestId: "draft-001" } }
       window.shown = []

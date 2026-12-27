@@ -64,7 +64,11 @@ test("from the answer: two captures with one name, each its author's; a note, an
         const address=new URL(String(url?.url??url),location.origin),query=address.searchParams;
         if(init?.method==='POST'){const body=JSON.parse(init.body);window.posts.push(body);if(window.holdPost)await new Promise(done=>{window.answerPost=done});
           if(body.action==='restore'){const file=window.files[body.artifactConversationId+'|'+body.path];if(file.current!==body.seen)return json({ok:false,code:'artifact_changed'},409);file.current=body.version;file.modifiedAtMs=at+7200000;return json({ok:true,current:body.version})}
-          return json({ok:true,data:{started:true}})}
+          const lead='thread_coordinator',id=body.assignmentId;
+          return json({ok:true,state:{revision:7,controllerTerm:0,operations:{},assignments:{},attentionItems:{},targetSnapshots:{},
+            project:{mode:'coordinator',lifecycle:'active',coordinatorThreadId:lead,workspaceIds:['w1']},threads:{
+              [lead]:{role:'coordinator',threadId:lead,conversationId:'coord',status:'idle',title:'Coordinator'},
+              [id]:{role:'worker',threadId:id,conversationId:'chat-'+id.slice(5),parentThreadId:lead,status:'working',title:id}}}})}
         if(address.pathname.endsWith('/artifact-versions')){
           const from=query.get('artifactFromCopy')?query.get('artifactConversationId'):'project',file=window.files[from+'|'+query.get('path')];
           if(query.get('view')){const digest=query.get('version')??file.current;return new Response(words[digest]??'',{status:200})}
@@ -75,7 +79,7 @@ test("from the answer: two captures with one name, each its author's; a note, an
           :json({ok:true,workspaceId:'w1',documents:${JSON.stringify(documents)},pages:[],boards:[],canOpenExternally:true});
         return json({ok:false,error:'settings_unavailable'},503)};
       const source=(id,title)=>({agentId:id,conversationId:id,title,event:'finished',atMs:at});
-      const task=(id,title)=>({assignmentId:'task-'+id,assignmentRevision:3,conversationId:'chat-'+id,title});
+      const task=(id,title)=>({assignmentId:'task-'+id,threadId:'task-'+id,assignmentRevision:3,conversationId:'chat-'+id,title});
       const surface={workspaceId:'w1',conversationId:'coord',refresh(){},openThread:(id,anchor)=>window.opened.push([id,anchor]),
         overview:{tasks:[task('a','Ecran luminos'),task('b','Ecran întunecat')],answerSources:[{runId:'both',sources:[source('chat-a','Ecran luminos'),source('chat-b','Ecran întunecat')]},{runId:'one',sources:[source('chat-a','Ecran luminos')]}]}};
       const noop=()=>{};

@@ -211,3 +211,28 @@ test("a failed restore without conflicts refreshes files and reports the failure
   assert.deepEqual(restored, [])
   assert.match(errors[0], /a\.txt/)
 })
+
+test("an unreadable file check cannot confirm a restore or hide the other paths", async t => {
+  const { render, requests, restored, errors, incomplete } = fixture(t)
+  const pending = render("A").restoreLatestSnapshot("snapshot-1")
+  requests[0].reply.resolve(Response.json({ ok: true, result: {
+    recoveryReport: full,
+    fileChecks: [{ path: "visible.txt", verified: true }, { path: 3, verified: true }],
+  } }))
+  await pending
+  assert.deepEqual(restored, [])
+  assert.deepEqual(incomplete, ["A"])
+  assert.match(errors[0], /visible\.txt/)
+})
+
+test("an invalid confirmation preserves the paths of an incomplete restore", async t => {
+  const { render, requests, restored, errors, incomplete } = fixture(t)
+  const pending = render("A").restoreLatestSnapshot("snapshot-1")
+  requests[0].reply.resolve(Response.json({ ok: "false", result: {
+    recoveryReport: full, fileChecks: [{ path: "visible.txt", verified: false }],
+  } }))
+  await pending
+  assert.deepEqual(restored, [])
+  assert.deepEqual(incomplete, ["A"])
+  assert.match(errors[0], /visible\.txt/)
+})

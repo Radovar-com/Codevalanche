@@ -58,7 +58,8 @@ function useTranscriptFixture(t: TestContext) {
     }
     const { messages } = JSON.parse(init.body) as { messages: MessageWrite[] }
     rows.push(...messages)
-    return new Response(null, { status: 200 })
+    // The route echoes each newly kept row with the conversation it belongs to.
+    return Response.json({ ok: true, messages: messages.map(row => ({ ...row, conversationId: CONVERSATION_ID })) }, { status: 201 })
   })
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window")
   Object.defineProperty(globalThis, "window", { configurable: true, value: Object.assign(new EventTarget(), { localStorage: {

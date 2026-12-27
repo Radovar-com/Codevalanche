@@ -18,6 +18,7 @@ function projection(input: {
 }): CodevalancheAgentStudioProjection {
   return {
     runId: RUN_ID,
+    runtimeTruth: {},
     status: input.status,
     summary: input.status,
     assistantMessage: input.assistantMessage ?? null,
@@ -69,7 +70,7 @@ function buildFinishedRunEventsResponse() {
       claimWaivers: [],
       permissionSnapshot: [],
       effectivePermissions: [],
-      degradations: [],
+      degradedEvents: [],
       cancelRequested: false,
       failedReason: null,
       finishedAt: "2026-09-05T10:03:00.000Z",
@@ -327,14 +328,16 @@ test("resumed durable deltas reach the background owning row once, then terminal
   globalThis.fetch=(async()=>{
     polls++
     const response=buildFinishedRunEventsResponse()
-    response.state.status=polls===1?"running":"finished"
-    response.state.toolCalls[0]!.output.assistantMessage=polls===1?"":"Before.\n\nAfter."
-    response.events=[response.events[0]!,before,resumed,deltaEvent(99,"foreign","foreign","other-run")] as any
+    response.state.status=polls<=2?"running":"finished"
+    response.state.toolCalls[0]!.output.assistantMessage=polls<=2?"":"Before.\n\nAfter."
+    // An answer that carries another run's event is refused whole, and the next poll is read as usual.
+    response.events=[response.events[0]!,before,resumed,...(polls===1?[deltaEvent(99,"foreign","foreign","other-run")]:[])] as any
     return {ok:true,status:200,json:async()=>response} as Response
   }) as typeof fetch
   try {
     await runAgentChatDesktopProtocolLifecycle(input)
     assert.equal(liveBody,"Before.\n\nAfter.","real handler/reducer must show resumed text while running")
+    assert.equal(polls,3,"the refused answer is read again")
     assert.deepEqual(seen,[2,3],"previous stream events, repeated poll events, and foreign runs must not replay")
     assert.equal(recorder.completions,1)
     assert.equal(recorder.refreshes,1)

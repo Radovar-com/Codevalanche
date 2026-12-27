@@ -180,14 +180,14 @@
       "id": "CF04",
       "name": "Chat admission, Stop and recovery",
       "owner": "app/studio/_components/containers/agentChatStopRunActions.ts",
-      "contractVersion": 1,
+      "contractVersion": 2,
       "reviewRequired": true,
-      "changeReason": "Initial mandate contract",
+      "changeReason": "The Node process stopper was retired; the Rust run owner stops a run and proves that its processes ended",
       "sourcePaths": [
         "app/studio/_components/containers/agentChatStopRunActions.ts",
         "app/studio/_components/containers/agentChatSubmitAdmissionActions.ts",
         "app/studio/_components/containers/agentChatRunReceipts.ts",
-        "lib/codevalanche/recovery/runStopVerification.ts"
+        "desktop/native/rust/codevalanche-agent-runtime/src/runtime/lifecycle.rs"
       ],
       "states": [
         "draft",
@@ -630,7 +630,6 @@
       "reviewRequired": true,
       "changeReason": "The owner file was retired; the native automation runtime now ticks, claims through the Authority, starts the run and settles it. Scenarios, levels and invariants unchanged. Version 2 retargeted CF13-slot from the uncalled TS planner to the source-built Rust calendar/Authority and the public native JSON door.",
       "sourcePaths": [
-        "lib/desktop/codevalancheDesktopAutomationStore.ts",
         "desktop/native/rust/codevalanche-automation-delivery/src/authority.rs",
         "desktop/native/rust/codevalanche-automation-delivery/src/schedule.rs",
         "desktop/domains/automations/src/runtime.rs"

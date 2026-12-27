@@ -46,7 +46,7 @@ test("a choice on work already decided elsewhere says how it was decided", async
   const { page } = await mountU1a(t, { tasks: [waiting(review)] })
   await page.getByTestId("decision-send-back").waitFor()
   await page.evaluate(task => {
-    (window as any).__view = { tasks: [task] }
+    (window as any).__view = { coordinatorConversationId: "coord", threads: [], tasks: [task] }
     ;(window as any).__fail = { status: 409, body: { ok: false, error: "projects_task_revision_stale" } }
   }, u1aTask("a", "Plata", null, null, { state: "done_not_verified", check: review, closedBy: "owner", activeAssignment: false }))
   await page.getByTestId("decision-send-back").click()
@@ -60,7 +60,7 @@ test("a refused choice on work that still waits is a failure to try again", asyn
   const { page } = await mountU1a(t, { tasks: [waiting(review)] })
   await page.getByTestId("decision-accept").waitFor()
   await page.evaluate(task => {
-    (window as any).__view = { tasks: [task] }
+    (window as any).__view = { coordinatorConversationId: "coord", threads: [], tasks: [task] }
     ;(window as any).__fail = { status: 409, body: { ok: false, error: "projects_task_revision_stale" } }
   }, waiting(command, { assignmentRevision: 4 }))
   await page.getByTestId("decision-accept").click()

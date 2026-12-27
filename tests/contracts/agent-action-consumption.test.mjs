@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm"
 import ts from "typescript"
 import { z } from "zod"
 import * as actual from "../../lib/generated/contracts/agent-actions/index.ts"
-import { agentMessageRoutes } from "../../lib/generated/contracts/agent-message/index.ts"
+import { agentMessageRoutes, agentMessageRunStatuses, agentMessageRunEventLabels } from "../../lib/generated/contracts/agent-message/index.ts"
 import { createCodevalancheHeldAsks } from "../../lib/client-runtime/codevalancheHeldAsks.ts"
 import { editProjection } from "../../scripts/contracts/agent-action-mutations.mjs"
 import { mutateDeclaration, planMutations } from "../../scripts/contracts/agent-action-mutation-plan.mjs"
@@ -62,7 +62,7 @@ function evaluate(source, bindings) {
 function client(source) {
   return evaluate(source, { require(path) {
     if (path === "zod") return { z }
-    if (path === "../agent-message/index.ts") return { agentMessageRoutes }
+    if (path === "../agent-message/index.ts") return { agentMessageRoutes, agentMessageRunStatuses, agentMessageRunEventLabels }
     assert.fail("Unexpected client import " + path)
   } })
 }
@@ -188,7 +188,7 @@ async function observe(api, item, changed) {
   }
 }
 
-for (const [id, count] of [["runs.approve", 17], ["runs.question", 21], ["runs.cancel", 15]]) {
+for (const [id, count] of [["runs.approve", 25], ["runs.question", 21], ["runs.cancel", 19]]) {
   test(id + " consumes each error, scope, terminal prefix, run bound and Stop target independently", async () => {
     const { errors, values } = contract.operations[id].policy
     const paths = [...errors.map((_, i) => "errors/" + i), "limits/runId/value", "values/terminalErrorPrefix/0"]

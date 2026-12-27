@@ -190,7 +190,7 @@ async function fakeFetch(input: string) {
   server.reads.push(`${conversationId}:${start}-${end}`)
   server.inFlight += 1
   const body = { ok: true, revision: server.revision.get(conversationId) ?? "", slice: { selectedConversationId: conversationId, selectedConversationArchived: false,
-    conversationReport: { entries: all.slice(start, end), entryTotal: all.length, entriesTruncated: false }, agentLoopHistory: [], sourceDecisionDiagnostics: [], startProvenance: null } }
+    conversationReport: { workspaceId: "ws", entries: all.slice(start, end), entryTotal: all.length, entriesTruncated: false }, agentLoopHistory: [], sourceDecisionDiagnostics: [], startProvenance: null } }
   return { ok: true, status: 200, json: async () => { server.inFlight -= 1; return body } }
 }
 
@@ -206,6 +206,7 @@ async function loadHooks(resource: typeof productResource) {
   }
   const history = evaluate(compile(await readFile(new URL("app/studio/_components/containers/useStudioConversationHistory.ts", WT), "utf8")), {
     react: ReactShim, "./studioConversationResource.ts": resource,
+    "../../../../lib/generated/contracts/workspace-routes/conversation-report.ts": await import("../../lib/generated/contracts/workspace-routes/conversation-report.ts"),
     "../boot/codevalancheStudioReadRecovery.ts": await import("../../app/studio/_components/boot/codevalancheStudioReadRecovery.ts"),
     "./studioContainerErrors.ts": await import(`${WT}app/studio/_components/containers/studioContainerErrors.ts`),
     "../../../../lib/localization/codevalancheStudioLocalization.ts": studioLocalization,
@@ -227,6 +228,7 @@ async function loadHooks(resource: typeof productResource) {
     "./codevalancheStudioConversationData": { buildStudioConversationHref: (w: string, c: string) => `/studio?workspaceId=${w}&conversationId=${c}` },
     "./containers/studioConversationResource": resource,
     "./containers/useStudioConversationHistory": history,
+    "../../../lib/generated/contracts/workspace-routes/conversation-report.ts": await import("../../lib/generated/contracts/workspace-routes/conversation-report.ts"),
     "./transcript/useStudioTranscriptSearchTarget.ts": searchTarget,
     "../../../lib/localization/codevalancheStudioLocalization.ts": studioLocalization,
     // 28 Nov 2026 (Ș3): the screen asks through the door with a time limit; here it passes straight to this test's fetch.

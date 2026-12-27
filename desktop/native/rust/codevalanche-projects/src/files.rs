@@ -3,10 +3,12 @@ use crate::{compare, fs, git, snapshots, ProjectsContext, ProjectsError, Project
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::Path,
 };
 #[path = "files_agent_authority.rs"]
 pub mod agent_authority;
+#[path = "files_change.rs"]
+mod change;
+pub use change::{change, mutation_transaction_id};
 #[path = "files_case_rename.rs"]
 mod case_rename;
 #[path = "files_conformance.rs"]
@@ -15,6 +17,9 @@ mod conformance;
 pub mod lease;
 #[path = "files_owners.rs"]
 pub(crate) mod owners;
+#[path = "files_reply.rs"]
+pub(crate) mod reply;
+use reply::{Writer, Yes};
 #[path = "files_templates.rs"]
 mod templates;
 #[path = "files_bytes.rs"]
@@ -22,6 +27,7 @@ mod bytes;
 use bytes::{decode, not_text, required_bytes};
 #[path = "files_tree.rs"]
 pub mod tree;
+const WORKSPACE_FILE_TITLE_SCALARS: usize = 120;
 #[path = "files_validation.rs"]
 pub mod validation;
 pub use agent_authority::{
@@ -149,13 +155,16 @@ pub fn handle(
             let normalized = tree::readable(path)?;
             let root = ctx.root(manifest)?;
             let probe = tree::read_at(&fs::checked_path(&root, &normalized, false)?, true)?;
-            Ok(json!({"ok":true,"path":path,"probe":probe}))
+            Ok(Writer::<reply::FileStatus>::send(reply::Status {
+                ok: Yes, path: path.clone(), probe: reply::Probe(probe),
+            }))
         }
         ("GET", "files") => {
             let Some(path) = query.get("path").filter(|s| !s.is_empty()) else {
-                return Ok(
-                    json!({"ok":true,"workspaceId":manifest["id"],"templates":templates::list()}),
-                );
+                return Ok(Writer::<reply::ReadFile>::send(reply::Templates {
+                    ok: Yes, workspace_id: manifest["id"].clone().into(),
+                    templates: templates::list(),
+                }));
             };
             let normalized = tree::readable(path)?;
             let root = ctx.root(manifest)?;
@@ -177,9 +186,9 @@ pub fn handle(
                 e.details = Some(json!({"kind":read["kind"],"sizeBytes":read["sizeBytes"]}));
                 return Err(e);
             }
-            let mut response = json!({"ok":true,"path":path});
-            response["content"] = read["content"].take();
-            Ok(response)
+            Ok(Writer::<reply::ReadFile>::send(reply::Text {
+                ok: Yes, path: path.clone(), content: read["content"].take().into(),
+            }))
         }
         ("POST", "files") => {
             let path = tree::readable(text(body, "path")?)?;
@@ -190,7 +199,7 @@ pub fn handle(
             if !["route_page", "component", "contract"].contains(&kind)
                 || body
                     .get("title")
-                    .is_some_and(|v| v.as_str().is_none_or(|s| s.chars().count() > validation::WORKSPACE_FILE_TITLE_SCALARS))
+                    .is_some_and(|v| v.as_str().is_none_or(|s| s.chars().count() > WORKSPACE_FILE_TITLE_SCALARS))
             {
                 return Err(ProjectsError::new(
                     400,
@@ -218,9 +227,11 @@ pub fn handle(
                 None,
                 &format!("workspace template create for {path}"),
             )?;
-            Ok(
-                json!({"ok":true,"workspace":result["workspace"],"path":path,"content":content,"fileChanges":result["fileChanges"],"createdAt":result["createdAt"]}),
-            )
+            Ok(Writer::<reply::CreateFile>::send(reply::Created {
+                ok: Yes, workspace: reply::Workspace(result["workspace"].clone()),
+                path, content, changes: result["fileChanges"].clone().into(),
+                created_at: result["createdAt"].clone().into(),
+            }))
         }
         ("PUT", "files") => {
             let raw = text(body, "path")?;
@@ -281,8 +292,8 @@ pub fn handle(
                 MutationOptions { preserve_mixed_utf8: true, exact: verified.is_some(), ..Default::default() },
             )?;
             let mut out = tree::saved_text::answer(&ctx.root(manifest)?, &result, raw);
-            completion(ctx, manifest, verified, &result, &mut out)?;
-            Ok(out)
+            completion(ctx, manifest, verified, &result, &mut out.completion, &mut out.refusal)?;
+            Ok(Writer::<reply::SaveFile>::send(out))
         }
         ("POST", "files/operation") => operation(ctx, manifest, body),
         _ => Err(ProjectsError::new(
@@ -297,13 +308,13 @@ fn completion(
     m: &Value,
     verified: Option<Value>,
     result: &Value,
-    out: &mut Value,
+    artifact: &mut Option<Option<reply::Artifact>>,
+    refusal: &mut Option<reply::Existing<Option<String>>>,
 ) -> ProjectsResult<()> {
     if let Some(receipt) = verified {
         let verdict = compare::record_completion(ctx, m, &receipt, &result["mutationReceipt"])?;
-        out["selectiveApplyCompletion"] = verdict.get("artifact").cloned().unwrap_or(Value::Null);
-        out["selectiveApplyCompletionRefusal"] =
-            verdict.get("reason").cloned().unwrap_or(Value::Null);
+        *artifact = Some(verdict.get("artifact").cloned().map(reply::Artifact));
+        *refusal = Some(verdict["reason"].clone().into());
     }
     Ok(())
 }
@@ -355,7 +366,7 @@ fn operation(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
                         .unwrap_or_else(|| tree::hash(&bytes)),
                 ),
             )],
-            Value::Null,
+            None,
             path.clone(),
             format!("Deleted {path}."),
             format!("workspace file delete for {path}"),
@@ -393,7 +404,7 @@ fn operation(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
         edits.push((target.clone(), Some(content.clone()), Some("absent".into())));
         (
             edits,
-            json!(content),
+            Some(content),
             target.clone(),
             format!(
                 "{} {path} to {target}.",
@@ -423,43 +434,15 @@ fn operation(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
         .map_err(|e| if e.code == "workspace_file_conflict" && op == "delete" { conflict(&path, true) } else { e })?
     };
     fs::keep_permissions(&root, &target, permissions)?;
-    let content = if raw.is_some() { Value::Null } else { content };
-    let mut out = json!({"ok":true,"operation":op,"workspace":result["workspace"],"path":target,"content":content,"fileChanges":result["fileChanges"],"createdAt":result["createdAt"]});
-    completion(ctx, m, verified, &result, &mut out)?;
-    Ok(out)
-}
-pub fn change(path: &str, previous: Option<&str>, next: Option<&str>) -> Value {
-    fn count(s: Option<&str>) -> usize {
-        s.filter(|s| !s.is_empty())
-            .map(|s| s.split('\n').count() - usize::from(s.ends_with('\n')))
-            .unwrap_or(0)
-    }
-    let before = count(previous);
-    let after = count(next);
-    json!({"path":path,"changeType":if previous==next{"noop"}else if next.is_none(){"deleted"}else if previous.is_none(){"created"}else{"updated"},"previousLineCount":before,"nextLineCount":after,"lineDelta":after as i64-before as i64})
-}
-/// Matches workspaceMutationEngine.toCodevalancheWorkspaceRustBatchId.
-pub fn mutation_transaction_id(raw: &str) -> String {
-    let folded = raw
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || "._-".contains(c) {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect::<String>();
-    let bounded = folded
-        .trim_start_matches('.')
-        .chars()
-        .take(64)
-        .collect::<String>();
-    if bounded.is_empty() {
-        "codevalanche-mutation".into()
-    } else {
-        bounded
-    }
+    let mut out = reply::Operated {
+        ok: Yes, operation: op.into(), workspace: reply::Workspace(result["workspace"].clone()),
+        path: target, content: if raw.is_some() { None } else { content },
+        changes: result["fileChanges"].clone().into(),
+        created_at: result["createdAt"].clone().into(),
+        completion: None, refusal: None,
+    };
+    completion(ctx, m, verified, &result, &mut out.completion, &mut out.refusal)?;
+    Ok(Writer::<reply::FileOperation>::send(out))
 }
 pub fn apply_mutation(
     ctx: &ProjectsContext,
@@ -1027,20 +1010,8 @@ fn apply_locked_authorized(
             .unwrap()
             .timestamp_millis(),
     )
-    .map_err(|e| {
-        err(
-            500,
-            "mutation_engine_failed",
-            format!("the Rust mutation engine refused the transaction: {e}"),
-        )
-    })?;
-    if !receipt.is_success() {
-        return Err(ProjectsError::new(
-            500,
-            "mutation_engine_failed",
-            "the Rust mutation engine refused the transaction",
-        ));
-    }
+    .map_err(|e| change::refused(&e))?;
+    change::settled(&receipt)?;
     let mut receipt_files = Vec::new();
     let mut preimage_files = Vec::new();
     let binary_previous = previous

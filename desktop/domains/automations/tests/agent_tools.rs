@@ -1,5 +1,5 @@
-//! Replays Node's automation tools (`scripts/fn7/automation-tools-oracle.mts`,
-//! run on `workspaceAgentToolAutomationTools.ts` over a real workspace): the
+//! Replays the answers the retired Node automation tools gave over a real
+//! workspace (`tests/fixtures/fn7-automations/automation-tools-node.json`): the
 //! list, the read, the run history and the one gated mutation, over the two
 //! ledgers Node wrote.
 use codevalanche_automations_domain::*;

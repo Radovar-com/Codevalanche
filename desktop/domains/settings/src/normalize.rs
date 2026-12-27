@@ -724,7 +724,7 @@ fn extension_redact(v: &Value, depth: usize) -> Option<Value> {
 fn provider_order(v: &Value) -> Value {
     ordered_strings(v, |s| canonical(s).map(str::to_string))
 }
-fn roles(v: &Value) -> Value {
+pub(crate) fn roles(v: &Value) -> Value {
     let mut m = Map::new();
     for k in ["coder", "architect", "quick", "product"] {
         let s = trimmed(&v[k]);

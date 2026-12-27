@@ -92,34 +92,27 @@ pub fn stringify(body: &Value) -> String {
             )],
         )
     } else if body.get("profile").is_some() {
+        use crate::usage_profile::display as view;
         let profile = &body["profile"];
         let snapshot = &profile["snapshot"];
         let insights = &profile["insights"];
         let stats = object(
             &snapshot["stats"],
-            &[
-                "totalRuns",
-                "totalTokens",
-                "activeDays",
-                "currentStreakDays",
-                "longestStreakDays",
-                "firstActivityDate",
-                "lastActivityDate",
-            ],
+            view::Stats::FIELDS,
             vec![],
         );
         let snapshot = object(
             snapshot,
-            &["kind", "stage", "stats", "heatmap", "providers"],
+            view::Snapshot::FIELDS,
             vec![
                 ("stats", stats),
                 (
                     "heatmap",
-                    array(&snapshot["heatmap"], &["date", "tokens", "runs", "unreportedRuns"]),
+                    array(&snapshot["heatmap"], view::Day::FIELDS),
                 ),
                 (
                     "providers",
-                    array(&snapshot["providers"], &["driverId", "tokens", "runs", "unreportedRuns"]),
+                    array(&snapshot["providers"], view::Driver::FIELDS),
                 ),
             ],
         );
@@ -132,65 +125,57 @@ pub fn stringify(body: &Value) -> String {
         };
         let insights = object(
             insights,
-            &[
-                "topProvider",
-                "peakDay",
-                "mostActiveHour",
-                "mostWorkedProject",
-                "topReasoning",
-                "totalThreads",
-                "totalPrompts",
-            ],
+            view::Insights::FIELDS,
             vec![
                 (
                     "topProvider",
                     nullable(
                         &insights["topProvider"],
-                        &["driverId", "tokens", "runs", "percentOfTokens"],
+                        view::TopDriver::FIELDS,
                     ),
                 ),
                 (
                     "peakDay",
-                    nullable(&insights["peakDay"], &["date", "tokens", "runs"]),
+                    nullable(&insights["peakDay"], view::Peak::FIELDS),
                 ),
                 (
                     "mostWorkedProject",
-                    nullable(&insights["mostWorkedProject"], &["title", "promptCount"]),
+                    nullable(&insights["mostWorkedProject"], view::MostWorked::FIELDS),
                 ),
                 (
                     "topReasoning",
-                    nullable(&insights["topReasoning"], &["effort", "percent"]),
+                    nullable(&insights["topReasoning"], view::Reasoning::FIELDS),
                 ),
             ],
         );
         let profile = object(
             profile,
-            &["subject", "snapshot", "coverage", "models", "insights"],
+            view::Profile::FIELDS,
             vec![
                 (
                     "coverage",
                     object(
                         &profile["coverage"],
-                        &["countingSince", "earlierUntil", "unreportedRuns", "unreportedBy"],
-                        vec![("unreportedBy", array(&profile["coverage"]["unreportedBy"], &["driverId", "runs"]))],
+                        view::Coverage::FIELDS,
+                        vec![("unreportedBy", array(&profile["coverage"]["unreportedBy"], view::Unreported::FIELDS))],
                     ),
                 ),
                 (
                     "subject",
-                    object(&profile["subject"], &["tenantId", "userId"], vec![]),
+                    object(&profile["subject"], view::Subject::FIELDS, vec![]),
                 ),
                 ("snapshot", snapshot),
                 (
                     "models",
                     array(
                         &profile["models"],
-                        &["driverId", "modelId", "tokens", "runs", "unreportedRuns", "percentOfTokens"],
+                        view::ModelTotals::FIELDS,
                     ),
                 ),
                 ("insights", insights),
             ],
         );
-        object(body, &["ok", "profile"], vec![("profile", profile)])
+        object(body, view::Reply::FIELDS, vec![("profile", profile)])
     } else {
         js_values::to_js(body)
     };

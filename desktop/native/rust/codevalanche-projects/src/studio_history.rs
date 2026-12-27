@@ -5,6 +5,11 @@ use serde_json::{json, Map, Value};
 use std::sync::OnceLock;
 #[path = "studio_history_schema.rs"]
 mod compiled;
+
+pub const ISSUE_INVALID_TYPE: &str = "invalid_type";
+pub const ISSUE_TOO_SMALL: &str = "too_small";
+pub const ISSUE_TOO_BIG: &str = "too_big";
+
 fn schemas() -> &'static Value {
     static S: OnceLock<Value> = OnceLock::new();
     S.get_or_init(|| serde_json::from_str(compiled::SCHEMAS).expect("captured reader schema"))
@@ -81,7 +86,7 @@ fn child(path: &[Value], key: Value) -> Vec<Value> {
 }
 fn invalid_type(expected: &str, value: Option<&Value>, path: &[Value]) -> Value {
     let received = crate::files::validation::type_name(value);
-    json!({"expected":expected,"code":"invalid_type","path":path,"message":format!("Invalid input: expected {expected}, received {received}")})
+    json!({"expected":expected,"code":ISSUE_INVALID_TYPE,"path":path,"message":format!("Invalid input: expected {expected}, received {received}")})
 }
 fn options_issue(options: &[Value], path: &[Value]) -> Value {
     let message = if options.len() == 1 {
@@ -132,7 +137,7 @@ fn bound_issue(
             if minimum { "small" } else { "big" }
         )
     };
-    let mut issue = json!({"origin":origin,"code":if minimum{"too_small"}else{"too_big"}});
+    let mut issue = json!({"origin":origin,"code":if minimum{ISSUE_TOO_SMALL}else{ISSUE_TOO_BIG}});
     issue[if minimum { "minimum" } else { "maximum" }] = bound.clone();
     issue["inclusive"] = json!(inclusive);
     issue["path"] = json!(path);
@@ -261,7 +266,7 @@ fn validate(
             .iter()
             .filter(|e| {
                 e.iter().any(|i| {
-                    !["invalid_type", "invalid_value", "invalid_union"]
+                    ![ISSUE_INVALID_TYPE, "invalid_value", "invalid_union"]
                         .contains(&i["code"].as_str().unwrap_or(""))
                 })
             })
@@ -430,7 +435,7 @@ fn validate(
         "integer" | "number" => {
             let n = value.as_f64().unwrap();
             if kind == "integer" && n.fract() != 0.0 {
-                issues.push(json!({"expected":"int","format":"safeint","code":"invalid_type","path":path,"message":"Invalid input: expected int, received number"}));
+                issues.push(json!({"expected":"int","format":"safeint","code":ISSUE_INVALID_TYPE,"path":path,"message":"Invalid input: expected int, received number"}));
                 return None;
             }
             let unsafe_integer = kind == "integer" && n.abs() > 9007199254740991.0;
@@ -441,7 +446,7 @@ fn validate(
                 } else {
                     9007199254740991_i64
                 };
-                let mut issue = json!({"code":if minimum{"too_small"}else{"too_big"}});
+                let mut issue = json!({"code":if minimum{ISSUE_TOO_SMALL}else{ISSUE_TOO_BIG}});
                 issue[if minimum { "minimum" } else { "maximum" }] = json!(bound);
                 issue["note"] = json!("Integers must be within the safe integer range.");
                 issue["origin"] = json!("int");

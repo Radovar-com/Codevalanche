@@ -3,9 +3,9 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body><script>
 (function () {
-  var MAX = 2097152;
+  var MAX = __PAGE_SOURCE_BYTES__;
   function connect(event) {
-    if (window.parent === window || event.source !== window.parent || event.data !== "cv-page-connect" || event.ports.length !== 1) return;
+    if (window.parent === window || event.source !== window.parent || event.data !== "__PAGE_CONNECT__" || event.ports.length !== 1) return;
     window.removeEventListener("message", connect);
     var port = event.ports[0];
     port.onmessage = function (message) {
@@ -407,7 +407,7 @@
       }, {passive:true});
       port.postMessage("cv-page-drawn");
     };
-    port.postMessage("cv-page-ready");
+    port.postMessage("__PAGE_READY__");
   }
   window.addEventListener("message", connect);
 })();

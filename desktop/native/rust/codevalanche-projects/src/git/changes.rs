@@ -111,7 +111,20 @@ pub(super) fn commit_selected(
     if before != index_without(root, &pathspec)? {
         return Err(error("commit_verification_failed",format!("Commit {sha} changed staged files that were not selected. Review the repository before continuing.")));
     }
-    Ok(json!({"ok":true,"commit":{"sha":sha,"message":message,"committedPaths":paths},"changes":self::status(root)?}))
+    commit_reply(root, sha, message, paths)
+}
+
+pub(super) fn commit_reply(
+    root: &Path,
+    sha: String,
+    message: &str,
+    paths: Vec<String>,
+) -> ProjectsResult<Value> {
+    Ok(json!(super::wire::CommitReply {
+        ok: true,
+        commit: super::wire::SavedCommit { sha, message, committed_paths: paths },
+        changes: super::status_read::snapshot(root)?,
+    }))
 }
 
 pub(super) fn reviewed_status(root: &Path, body: &Value, action: &str) -> ProjectsResult<Value> {
@@ -252,7 +265,7 @@ pub(super) fn apply_hunk(root: &Path, action: &str, body: &Value) -> ProjectsRes
         vec!["apply", "--reverse", "--whitespace=nowarn"]
     };
     execute(root, &args, Some(&patch), false)?;
-    Ok(json!({"ok":true,"changes":self::status(root)?}))
+    Ok(json!(super::wire::Changes { ok: true, changes: super::status_read::snapshot(root)? }))
 }
 
 pub(super) fn selected_paths(body: &Value) -> ProjectsResult<Vec<String>> {
@@ -323,7 +336,7 @@ pub(super) fn apply_paths(
             if status["headSha"].is_null() {
                 // Before the first commit, not staged means not in the index.
                 execute(root, &hunks::UNTRACK, Some(&data), false)?;
-                return Ok(json!({"ok":true,"changes":self::status(root)?}));
+                return Ok(json!(super::wire::Changes { ok: true, changes: super::status_read::snapshot(root)? }));
             }
             execute(
                 root,
@@ -386,5 +399,5 @@ pub(super) fn apply_paths(
             ))
         }
     }
-    Ok(json!({"ok":true,"changes":self::status(root)?}))
+    Ok(json!(super::wire::Changes { ok: true, changes: super::status_read::snapshot(root)? }))
 }

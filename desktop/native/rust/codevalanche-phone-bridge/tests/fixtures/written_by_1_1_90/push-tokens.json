@@ -1,0 +1,10 @@
+{
+  "schema": "codevalanche-mobile-bridge-push-tokens-v1",
+  "tokens": {
+    "dev_0101010101010101": {
+      "token": "ExponentPushToken[fixture-one]",
+      "platform": "ios",
+      "updatedAt": 1760000000000
+    }
+  }
+}

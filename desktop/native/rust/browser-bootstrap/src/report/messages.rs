@@ -377,3 +377,22 @@ pub(super) fn projection_messages(messages: Vec<Value>, accepted: &[Value]) -> V
     });
     output
 }
+
+/// The window words its own copies by the same cases
+/// (`tests/contracts/technical-assistant-bodies.test.mts`).
+#[cfg(test)]
+#[test]
+fn a_technical_report_reads_as_the_window_words_it() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../../../../tests/fixtures/contracts/technical-assistant-bodies.json"
+    ))
+    .unwrap();
+    for case in cases {
+        let expected = case.get("readable").unwrap_or(&case["body"]);
+        assert_eq!(assistant_body(s(&case["body"])), s(expected), "{}", case["name"]);
+    }
+}
+
+#[cfg(test)]
+#[path = "messages_shared_tests.rs"]
+mod shared_tests;

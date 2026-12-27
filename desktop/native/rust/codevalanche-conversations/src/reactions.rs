@@ -25,6 +25,9 @@ pub const EMOJI: [(&str, &str); 8] = [
 const FOLDER: &str = ".creator/message-reactions";
 /// The oldest reactions of a conversation leave first past this many.
 const MAX: usize = 1000;
+const TARGET_KINDS: &[&str] = &["answer", "prompt", "message"];
+const TARGET_LIMIT: usize = 200;
+pub(crate) mod wire;
 const EXCERPT_CHARS: usize = 80;
 /// One process owns the store. Held only for a read and a write of one small file.
 static WRITES: Mutex<()> = Mutex::new(());
@@ -99,7 +102,7 @@ pub fn read(ctx: &Context, wid: &str, cid: &str) -> Result<Vec<Reaction>> {
 
 fn valid_target(target: &str) -> bool {
     target.split_once(':').is_some_and(|(kind, id)| {
-        matches!(kind, "answer" | "prompt" | "message") && !id.trim().is_empty() && id.chars().count() <= 200 && !id.chars().any(char::is_control)
+        TARGET_KINDS.contains(&kind) && !id.trim().is_empty() && id.chars().count() <= TARGET_LIMIT && !id.chars().any(char::is_control)
     })
 }
 /// One quiet line of the message: no line breaks, no quote or bracket that
@@ -112,6 +115,7 @@ fn excerpt(words: &str) -> String {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(Serialize))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Change {
     target: String,

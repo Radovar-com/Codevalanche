@@ -11,11 +11,18 @@ use std::sync::{Mutex, OnceLock};
 mod identity;
 mod schema;
 mod storage;
+mod wire;
+pub use wire::archive_catalog_contract;
+use wire::entry_json;
 #[cfg(test)]
 use self::schema::date;
 use self::schema::{conversation, manifest, set, summary};
 use self::storage::{exists, is_deleted, read_bounded, read_deleted};
 
+const INVALID_QUERY: &str = "Invalid archive catalog query.";
+
+const CATALOG_PAGE: usize = 200;
+const CATALOG_RESTART: &str = "archive_catalog_restart_required";
 const MAX_ENTRIES: usize = 25_000;
 const MAX_BYTES: usize = 32 * 1024 * 1024;
 const TTL: u64 = 60_000;
@@ -91,7 +98,7 @@ fn error(error: Error) -> Value {
     let (status, code, message) = match error {
         Error::Restart => (
             409,
-            "archive_catalog_restart_required",
+            CATALOG_RESTART,
             "Archive catalog changed. Reloading from the beginning is required.",
         ),
         Error::Capacity => (
@@ -105,14 +112,7 @@ fn error(error: Error) -> Value {
             "Archived conversations could not be loaded.",
         ),
     };
-    response(
-        status,
-        object(vec![
-            ("ok", J::Bool(false)),
-            ("errorCode", s(code)),
-            ("error", s(message)),
-        ]),
-    )
+    wire::reject(status, code, message)
 }
 fn now(input: &Value) -> u64 {
     input["nowMs"].as_u64().unwrap_or(0)
@@ -147,47 +147,25 @@ fn query(input: &Value) -> std::result::Result<(usize, Option<(String, usize)>, 
     let mut issues = Vec::new();
     if let Some(value) = raw.get("limit") {
         if let Some(value) = text(value) {
-            if value.is_empty() || value.len() > 6 || !value.bytes().all(|b| b.is_ascii_digit()) {
-                issues.push(object(vec![
-                    ("code", s("invalid_format")),
-                    ("path", J::Array(vec![s("limit")])),
-                    (
-                        "message",
-                        s("Invalid string: must match pattern /^\\d{1,6}$/u"),
-                    ),
-                ]));
+            if value.is_empty() || value.len() > wire::LIMIT_DIGITS || !value.bytes().all(|b| b.is_ascii_digit()) {
+                issues.push(wire::issue("invalid_format", "limit", "Invalid string: must match pattern /^\\d{1,6}$/u"));
             }
         }
     }
     if let Some(J::String(value)) = raw.get("cursor") {
-        if value.len() > 8192 {
-            issues.push(object(vec![
-                ("code", s("too_big")),
-                ("path", J::Array(vec![s("cursor")])),
-                (
-                    "message",
-                    s("Too big: expected string to have <=8192 characters"),
-                ),
-            ]));
+        if value.len() > wire::CURSOR_UTF16 {
+            issues.push(wire::issue("too_big", "cursor", "Too big: expected string to have <=8192 characters"));
         }
     }
     if !issues.is_empty() {
-        return Err(response(
-            400,
-            object(vec![
-                ("ok", J::Bool(false)),
-                ("error", s("Invalid archive catalog query.")),
-                ("errorCode", s("archive_catalog_query_invalid")),
-                ("issues", J::Array(issues)),
-            ]),
-        ));
+        return Err(wire::invalid(issues));
     }
     let limit = raw
         .get("limit")
         .and_then(text)
         .and_then(|v| v.parse::<usize>().ok())
-        .unwrap_or(200);
-    let limit = if limit == 0 { 100 } else { limit.min(200) };
+        .unwrap_or(CATALOG_PAGE);
+    let limit = if limit == 0 { 100 } else { limit.min(CATALOG_PAGE) };
     let cursor = raw
         .get("cursor")
         .and_then(text)
@@ -307,7 +285,7 @@ fn scan(state: &mut State, input: &Value, token: &str) -> Result<Value> {
             deleted.insert(id.clone(), read_deleted(path)?);
         }
         let page = page(snapshot, *offset, plan.limit, Some(&deleted));
-        return Ok(response(200, page));
+        return Ok(page);
     }
     let real_root = if plan.ids.is_empty() {
         None
@@ -523,7 +501,7 @@ fn publish(state: &mut State, input: &Value, token: &str) -> Result<Value> {
         expires: now + TTL,
         bytes,
     };
-    let result = response(200, page(&snapshot, 0, plan.limit, None));
+    let result = page(&snapshot, 0, plan.limit, None);
     state.snapshots.push(snapshot);
     Ok(result)
 }
@@ -543,22 +521,12 @@ fn snapshot_bytes(entries: &[Entry], failed: &[String]) -> Result<usize> {
     }
     Ok(bytes)
 }
-fn entry_json(entry: &Entry) -> J {
-    let mut fields = vec![
-        ("workspace", entry.workspace.clone()),
-        ("conversation", entry.conversation.clone()),
-    ];
-    if !entry.file_names.is_empty() {
-        fields.push(("fileNames", J::Array(entry.file_names.clone())));
-    }
-    object(fields)
-}
 fn page(
     snapshot: &Snapshot,
     offset: usize,
     limit: usize,
     deleted: Option<&HashMap<String, HashSet<Vec<u16>>>>,
-) -> J {
+) -> Value {
     let end = (offset + limit).min(snapshot.entries.len());
     let mut entries = Vec::new();
     for entry in &snapshot.entries[offset..end] {
@@ -568,22 +536,10 @@ fn page(
         }) {
             continue;
         }
-        entries.push(entry_json(entry));
+        entries.push(entry);
     }
-    let next = if end < snapshot.entries.len() {
-        s(&encode_cursor(&snapshot.id, end))
-    } else {
-        J::Null
-    };
-    object(vec![
-        ("ok", J::Bool(true)),
-        ("entries", J::Array(entries)),
-        (
-            "failedWorkspaceIds",
-            J::Array(snapshot.failed.iter().map(|id| s(id)).collect()),
-        ),
-        ("nextCursor", next),
-    ])
+    let next = (end < snapshot.entries.len()).then(|| encode_cursor(&snapshot.id, end));
+    wire::send(entries, &snapshot.failed, next)
 }
 fn encode_cursor(id: &str, offset: usize) -> String {
     base64_encode(

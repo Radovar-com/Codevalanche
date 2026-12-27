@@ -1,6 +1,7 @@
 //! Native Pages and Vercel publishing. All authority comes from the admitted host.
 mod files;
 mod pages;
+mod publish_results;
 pub mod static_site;
 pub mod vercel;
 mod vercel_api;
@@ -101,7 +102,7 @@ impl PublishingService {
             .query("expectedWorkspaceId")
             .is_some_and(|v| !js_trim(v).is_empty() && js_trim(v) != id)
         {
-            return Response::json(409, json!({"ok":false}));
+            return publish_results::mismatch();
         }
         let manifest = match ctx.workspace(
             id,
@@ -115,20 +116,19 @@ impl PublishingService {
             Err(e) => return codevalanche_workspace_web_core::error_response(e),
         };
         if req.method == "POST" && !same_origin(req) {
-            return Response::json(403, json!({"ok":false}));
+            return publish_results::forbidden();
         }
         let body = if req.method == "POST" {
             let value = match req.json() {
                 Ok(v) => v,
                 Err(_) => {
-                    return Response::json(
-                        400,
+                    return publish_results::invalid(
                         json!({"ok":false,"error":"Invalid publish request","issues":[{"code":"invalid_json","path":[],"message":"Request body is not valid JSON."}]}),
                     )
                 }
             };
             if !valid_publish_body(&value) {
-                return Response::json(400, json!({"ok":false,"code":"confirmation"}));
+                return publish_results::confirmation();
             }
             value
         } else {
@@ -167,13 +167,14 @@ impl PublishingService {
             Ok(Value::Object(mut v)) => {
                 v.insert("ok".into(), json!(true));
                 v.insert("workspaceId".into(), json!(id));
-                Response::json(200, Value::Object(v))
+                if req.method == "GET" {
+                    publish_results::status(Value::Object(v))
+                } else {
+                    publish_results::accepted(body["action"] == "prepare", Value::Object(v))
+                }
             }
-            Ok(_) => Response::json(
-                400,
-                json!({"ok":false,"code":"publishFailed","findings":[]}),
-            ),
-            Err(e) => Response::json(400, json!({"ok":false,"code":e.code,"findings":e.findings})),
+            Ok(_) => publish_results::failed(err("publishFailed")),
+            Err(e) => publish_results::failed(e),
         };
         response
             .headers
@@ -241,5 +242,6 @@ mod zod_lengths {
             }
         }
         assert_eq!(seen, 24);
+        println!("\nCV_PROJECT_PUBLISH {}", super::publish_results::export());
     }
 }

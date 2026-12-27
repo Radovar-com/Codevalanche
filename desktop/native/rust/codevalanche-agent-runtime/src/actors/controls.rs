@@ -6,6 +6,11 @@ use std::sync::{
     mpsc, Arc, Mutex,
 };
 
+pub(crate) const ACTOR_HANDED_OVER: &str = "actor_handed_over";
+pub(crate) const ACTOR_STOPPING: &str = "actor_stopping";
+pub(crate) const ACTOR_CLOSED: &str = "actor_closed";
+pub(crate) const ACTOR_MAILBOX_FULL: &str = "actor_mailbox_full";
+
 pub enum ControlCommand {
     CodexHandoff(Box<super::codex::CodexHandoff>),
     ClaudeHandoff(Box<super::claude::ClaudeHandoff>),
@@ -332,17 +337,17 @@ impl ActorHandle {
         // under it takes `snapshot` in the other order (`steer_open`, `identity`).
         let _boundary = self.bound.map(|_| self.urgent.snapshot.lock().unwrap_or_else(|p| p.into_inner()));
         if _boundary.is_some() && self.handed_over() {
-            return Err("actor_handed_over");
+            return Err(ACTOR_HANDED_OVER);
         }
         if self.urgent.retire.load(Ordering::Acquire)
             || self.urgent.stop.load(Ordering::Acquire) && !self.is_retained()
         {
-            return Err("actor_stopping");
+            return Err(ACTOR_STOPPING);
         }
         // A closed actor no longer reads its mailbox; a queued command would
         // only race the inbox drop and never be answered.
         if !self.is_alive() {
-            return Err("actor_closed");
+            return Err(ACTOR_CLOSED);
         }
         let (command, context) = command()?;
         let steering = matches!(&command, ControlCommand::Steer { .. });
@@ -358,8 +363,8 @@ impl ActorHandle {
         self.commands
             .try_send(ControlEnvelope { command, reply })
             .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "actor_mailbox_full",
-                _ => "actor_closed",
+                mpsc::TrySendError::Full(_) => ACTOR_MAILBOX_FULL,
+                _ => ACTOR_CLOSED,
             })?;
         Ok((receive, context))
     }
@@ -678,7 +683,7 @@ impl ActorInbox {
         while let Ok(message) = self.commands.try_recv() {
             let _ = message
                 .reply
-                .try_send(ControlReply::Refused("actor_closed".into()));
+                .try_send(ControlReply::Refused(ACTOR_CLOSED.into()));
         }
     }
 }

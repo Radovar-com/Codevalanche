@@ -36,6 +36,7 @@ fn companion_projection_excludes_attachment_paths() {
 
 #[test]
 fn pinned_commands_preserve_delivery_limits() {
+    println!("CV_HARNESS_COMMANDS {}", codevalanche_agent_runtime::http::metadata::commands::command_reply_contracts());
     use codevalanche_agent_runtime::http::metadata::commands::codex_pinned_commands;
     let rows = codex_pinned_commands();
     assert!(!rows.iter().any(|v| v["name"] == "goal"));

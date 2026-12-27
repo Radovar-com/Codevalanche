@@ -8,7 +8,7 @@ impl AccountProvider for Provider {
     fn request(&self, _: &AccountContext, body: Value) -> Result<Value, AccountError> {
         self.0.lock().unwrap().push(body.clone());
         Ok(if body["action"] == "account.overview" {
-            json!({"user":{"id":USER},"policy":{"status":"active"},"sessions":[{"id":SESSION,"userAgent":"Test PC","createdAt":"2026-10-28","lastSeenAt":null,"current":true}]})
+            overview()
         } else {
             json!({"ok":true})
         })
@@ -29,6 +29,33 @@ impl AccountProvider for Provider {
             .push(json!({"category":category,"message":message}));
         Ok(())
     }
+}
+fn overview() -> Value {
+    json!({
+        "user": {"id": USER, "email": null, "displayName": "Test", "bio": "", "emailVerified": true, "later": 1},
+        "principal": {"userId": USER, "sessionId": SESSION, "clientId": null, "aal": "aal1", "mfaVerifiedAt": null, "emailVerified": true},
+        "policy": {"status": "active", "suspendedUntil": null, "policyVersion": 1, "limits": {"enabled": true, "maxHosts": 1, "maxControllers": 1, "maxConcurrentRuns": 1}},
+        "signInMethods": [{"id": "m1", "provider": "google", "createdAt": null}],
+        "sessions": [{"id": SESSION, "userAgent": "Test PC", "createdAt": "2026-10-28", "lastSeenAt": null, "current": true}],
+        "deletion": null, "analyticsConsent": false, "consentGeneration": null, "later": {"kept": false}
+    })
+}
+struct Fixed(Value);
+impl AccountProvider for Fixed {
+    fn request(&self, _: &AccountContext, _: Value) -> Result<Value, AccountError> {
+        Ok(self.0.clone())
+    }
+    fn end_revoked_session(&self, _: &AccountContext, _: &str) -> Result<(), AccountError> {
+        unreachable!()
+    }
+    fn feedback(&self, _: &AccountContext, _: &str, _: &str) -> Result<(), AccountError> {
+        unreachable!()
+    }
+}
+fn shown(data: Value) -> (u16, Value) {
+    let provider = Fixed(data);
+    let reply = AccountsDomain::new(&provider, true).handle(AccountRoute::Account, "GET", None, Some(&context()), 1_000, None);
+    (reply.status, reply.body)
 }
 fn context() -> AccountContext {
     AccountContext {
@@ -60,6 +87,39 @@ fn account_overview_retains_device_projection_and_public_json() {
         reply.body["devices"][0],
         json!({"id":SESSION,"displayName":"Test PC","startedAt":"2026-10-28","lastSeenAt":null,"current":true})
     );
+}
+/// Every overview the older Node server was recorded answering, byte for byte.
+#[test]
+fn the_overview_is_written_exactly_as_it_was_recorded() {
+    let recorded: Value = serde_json::from_str(include_str!("../../../../tests/fixtures/fn7-l7b/accounts-node.json")).unwrap();
+    let steps = recorded["cases"].as_array().unwrap().iter().filter_map(|case| case["steps"].as_array()).flatten();
+    let mut compared = 0;
+    for body in steps.filter_map(|step| step["expected"]["body"].as_str()).filter(|body| body.contains("\"principal\"")) {
+        let mut sent: Value = serde_json::from_str(body).unwrap();
+        for added in ["ok", "backend", "devices", "connectedApplications", "manageUrl"] {
+            sent.as_object_mut().unwrap().remove(added);
+        }
+        for added in ["status", "createdAt"] {
+            sent["user"].as_object_mut().unwrap().remove(added);
+        }
+        let (status, reply) = shown(sent);
+        assert_eq!((status, reply.to_string().as_str()), (200, body));
+        compared += 1;
+    }
+    assert!(compared >= 20, "{compared}");
+}
+#[test]
+fn an_overview_is_refused_whole_when_a_field_is_missing_and_leaves_newer_fields_out() {
+    let (status, reply) = shown(overview());
+    assert_eq!(status, 200);
+    assert_eq!((reply.get("later"), reply["user"].get("later")), (None, None));
+    for path in ["/user/id", "/user/displayName", "/principal/sessionId", "/policy/status", "/policy/limits/maxHosts", "/signInMethods", "/sessions/0/current", "/analyticsConsent"] {
+        let (parent, key) = path.rsplit_once('/').unwrap();
+        let mut data = overview();
+        data.pointer_mut(parent).unwrap().as_object_mut().unwrap().remove(key).unwrap();
+        let (status, reply) = shown(data);
+        assert_eq!((status, &reply["ok"]), (503, &json!(false)), "{path}");
+    }
 }
 #[test]
 fn profile_mutation_checks_expected_identity_before_the_provider() {

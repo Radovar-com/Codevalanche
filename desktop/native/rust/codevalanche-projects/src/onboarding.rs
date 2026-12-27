@@ -1,11 +1,14 @@
 //! Native first-project bootstrap and disk-space report.
+use crate::files::reply::{self, OnboardingNo, Writer, Yes};
 use crate::ProjectsError;
 use serde_json::{json, Value};
 use std::path::Path;
 
 pub fn create_sample(parent: &Path) -> Value {
     if !parent.is_absolute() {
-        return json!({"ok":false,"reason":"parent_not_absolute"});
+        return Writer::<reply::CreateSample>::send(reply::SampleRefused {
+            ok: OnboardingNo, reason: "parent_not_absolute".into(), path: None, detail: None,
+        });
     }
     let sample: Value = serde_json::from_str(include_str!("onboarding_sample.json"))
         .expect("packaged sample files");
@@ -19,10 +22,15 @@ pub fn create_sample(parent: &Path) -> Value {
         };
         if let Some(metadata) = &existing {
             if !metadata.is_dir() {
-                return Ok(json!({"ok":false,"reason":"path_not_a_folder","path":root}));
+                return Ok(Writer::<reply::CreateSample>::send(reply::SampleRefused {
+                    ok: OnboardingNo, reason: "path_not_a_folder".into(),
+                    path: Some(json!(root).into()), detail: None,
+                }));
             }
             if std::fs::read_dir(&root)?.next().is_some() {
-                return Ok(json!({"ok":true,"path":root,"created":false,"writtenFiles":[]}));
+                return Ok(Writer::<reply::CreateSample>::send(reply::SampleProject {
+                    ok: Yes, path: json!(root).into(), created: false, written: Vec::new(),
+                }));
             }
         }
         // Fill a sibling before exposing the first document. If an empty
@@ -47,9 +55,15 @@ pub fn create_sample(parent: &Path) -> Value {
             }
             sync_dir(&root).map_err(std::io::Error::other)?;
         }
-        Ok(json!({"ok":true,"path":root,"created":true,"writtenFiles":written}))
+        Ok(Writer::<reply::CreateSample>::send(reply::SampleProject {
+            ok: Yes, path: json!(root).into(), created: true,
+            written: written.into_iter().map(str::to_owned).collect(),
+        }))
     })();
-    result.unwrap_or_else(|error|json!({"ok":false,"reason":"write_failed","path":root,"detail":error.to_string().trim()}))
+    result.unwrap_or_else(|error| Writer::<reply::CreateSample>::send(reply::SampleRefused {
+        ok: OnboardingNo, reason: "write_failed".into(), path: Some(json!(root).into()),
+        detail: Some(error.to_string().trim().into()),
+    }))
 }
 
 /// Model facts are supplied by the native Local AI owner. Projects never guesses
@@ -57,17 +71,23 @@ pub fn create_sample(parent: &Path) -> Value {
 pub fn space_report(model_facts: &Value, available: Result<i128, ProjectsError>) -> Value {
     let (free, error) = match available {
         Ok(n) if n < 0 => (
-            Value::Null,
-            json!("The filesystem reported an implausible free-space figure."),
+            None,
+            Some("The filesystem reported an implausible free-space figure.".into()),
         ),
         Ok(n) if n > 9_007_199_254_740_991 => (
-            Value::Null,
-            json!("The filesystem reported a free-space figure too large to represent exactly."),
+            None,
+            Some("The filesystem reported a free-space figure too large to represent exactly.".into()),
         ),
-        Ok(n) => (json!(n as u64), Value::Null),
-        Err(e) => (Value::Null, json!(e.message)),
+        Ok(n) => (Some(n as u64), None),
+        Err(e) => (None, Some(e.message)),
     };
-    json!({"ok":true,"freeDiskBytes":free,"starterModelLabel":model_facts["starterModelLabel"],"starterModelSizeBytes":model_facts["starterModelSizeBytes"],"starterModelMemoryBytes":model_facts["starterModelMemoryBytes"],"starterModelMemoryKind":model_facts["starterModelMemoryKind"],"error":error})
+    Writer::<reply::ReadOnboarding>::send(reply::OnboardingSpace {
+        ok: Yes, free, error,
+        label: model_facts["starterModelLabel"].clone().into(),
+        size: model_facts["starterModelSizeBytes"].clone().into(),
+        memory: model_facts["starterModelMemoryBytes"].clone().into(),
+        kind: model_facts["starterModelMemoryKind"].clone().into(),
+    })
 }
 
 #[cfg(windows)]

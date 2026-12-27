@@ -4,6 +4,8 @@ pub mod metadata;
 pub mod prediction;
 pub mod prediction_service;
 pub mod response;
+pub(crate) mod review_reply;
+pub(crate) mod workspace_reads;
 pub mod runs;
 pub mod routes;
 use crate::workspace::{BodyState, WorkspaceRequest, WorkspaceRuntime};

@@ -1,4 +1,5 @@
 //! Per-provider catalog observations. A reader's budget never cancels a probe.
+use super::picker_display::{PickerCatalogReading, PickerCatalogHealth};
 use super::evidence;
 use crate::Context;
 use serde_json::{json, Value};
@@ -147,20 +148,27 @@ impl Resource {
         let cell = cells.get(&key).filter(|cell| cell.generation == scoped)?;
         let state = if cell.known.is_none() {
             if cell.error.is_some() {
-                "error"
+                PickerCatalogHealth::Error
             } else {
-                "loading"
+                PickerCatalogHealth::Loading
             }
         } else if cell.error.is_some() || cell.observed.is_some_and(|at| at + 60_000 <= ctx.now_ms)
         {
-            "stale"
+            PickerCatalogHealth::Stale
         } else {
-            "fresh"
+            PickerCatalogHealth::Fresh
         };
         let models = cell.known.clone().unwrap_or_default();
         Some(Answer {
             settled: !cell.flight && cell.observed.is_some_and(|at| at <= ctx.now_ms),
-            metadata: json!({"providerId":id,"state":state,"error":cell.error,"modelCount":models.len(),"probeOutcome":if state=="loading"{"pending"}else{cell.outcome},"probeDurationMs":cell.duration}),
+            metadata: json!(PickerCatalogReading {
+                provider_id: id,
+                state,
+                error: cell.error.as_deref(),
+                model_count: models.len(),
+                probe_outcome: Some(if state == PickerCatalogHealth::Loading { "pending" } else { cell.outcome }),
+                probe_duration_ms: Some(cell.duration),
+            }),
             models,
         })
     }

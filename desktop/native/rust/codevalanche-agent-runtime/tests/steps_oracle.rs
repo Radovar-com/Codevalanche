@@ -1,5 +1,5 @@
-//! GET /agent/runs/[runId]/steps against the Node owners' own folds
-//! (`scripts/fn3/steps-oracle.mts`): byte-exact bodies and statuses.
+//! GET /agent/runs/[runId]/steps: byte-exact bodies and statuses. The screen answers the same cases in
+//! `tests/contracts/run-steps-shared-cases.test.mts`.
 use codevalanche_agent_runtime::steps::route::answer;
 use serde_json::Value;
 
@@ -122,6 +122,32 @@ fn question_history_keeps_late_choices_and_one_free_text() {
     assert_eq!(row.get("answer"), Some(&Value::Null));
 }
 
+/// The same journals and the same agreed answers as the window's own fold
+/// (`tests/contracts/run-steps-shared-cases.test.mts`): every harness, the
+/// bounds, forty mixed journals and the ones neither side can fold.
+#[test]
+fn every_shared_journal_gives_the_rows_the_window_shows() {
+    let shared: Value =
+        serde_json::from_str(include_str!("../../../../../tests/fixtures/fn3-agent-runtime/steps-node.json")).unwrap();
+    let mut compared = 0;
+    for scenario in shared["scenarios"].as_array().unwrap() {
+        let events = scenario["events"].as_array().unwrap();
+        for case in scenario["cases"].as_array().unwrap() {
+            let query: Vec<(String, String)> = serde_json::from_value(case["query"].clone()).unwrap();
+            let (status, body) = answer(events, scenario["runId"].as_str().unwrap(), &query);
+            let expected = case["raw"].as_str().unwrap();
+            assert!(
+                status == case["status"] && body == expected,
+                "{} {query:?}: {status}{}",
+                scenario["name"],
+                first_difference(&body, expected)
+            );
+            compared += 1;
+        }
+    }
+    assert!(compared > 500, "{compared}");
+}
+
 fn first_difference(left: &str, right: &str) -> String {
     let at = left
         .char_indices()
@@ -132,7 +158,7 @@ fn first_difference(left: &str, right: &str) -> String {
     let from = left[..at].char_indices().rev().nth(200).map_or(0, |(i, _)| i);
     let rfrom = right[..at.min(right.len())].char_indices().rev().nth(200).map_or(0, |(i, _)| i);
     format!(
-        "\n native: …{}\n   node: …{}",
+        "\n native: …{}\n shared: …{}",
         left[from..].chars().take(500).collect::<String>(),
         right[rfrom..].chars().take(500).collect::<String>()
     )

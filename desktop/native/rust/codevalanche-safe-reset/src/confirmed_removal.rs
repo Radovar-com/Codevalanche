@@ -1,3 +1,4 @@
+use super::answer::REMOVED;
 use super::{
     normalize_comparable, path_report, pending, removal, sort_reports, ResetError, ResetPlan,
     ResetReport, ResetRequest, REMOVED_AT_NEXT_START,
@@ -39,7 +40,7 @@ pub(super) fn apply(
             Ok(()) => report.removed.push(path_report(
                 target.path.clone(),
                 Some(target.category),
-                "removed",
+                REMOVED,
             )),
             Err(_) if past_return => {
                 report.removed.push(path_report(

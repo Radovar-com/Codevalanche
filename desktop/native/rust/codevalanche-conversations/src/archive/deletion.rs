@@ -1,3 +1,4 @@
+use crate::imports::wire;
 use super::{census, ArchiveEvidence, PROJECTLESS_SCOPE};
 use crate::{imports::raw::Json, Context, Error, Result};
 use serde::{Deserialize, Serialize};
@@ -25,17 +26,17 @@ fn refusal(reason: &str) -> Error {
 pub fn validate(request: &Request) -> bool {
     let id = |s: &str| {
         !s.is_empty()
-            && s.len() <= 128
+            && s.len() <= wire::ARCHIVE_ID
             && s.bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
     };
     (request.project_id == PROJECTLESS_SCOPE || id(&request.project_id))
         && !request.conversation_ids.is_empty()
-        && request.conversation_ids.len() <= 25_000
+        && request.conversation_ids.len() <= wire::CHAT_BATCH
         && request.conversation_ids.iter().all(|r| {
             id(&r.workspace_id)
                 && !r.conversation_id.is_empty()
-                && r.conversation_id.encode_utf16().count() <= 96
+                && r.conversation_id.encode_utf16().count() <= wire::CHAT_UTF16
         })
 }
 pub(super) fn tombstones(creator: &Path) -> Result<Vec<Tombstone>> {

@@ -1,6 +1,6 @@
 //! The audit chain, as every part reaches it.
 //!
-//! Part d owns the real chain (`audit.mjs`: hash-linked JSONL beside the
+//! Part d owns the real chain (the Node bridge's log: hash-linked JSONL beside the
 //! registry). Four parts append or read it, each through its own trait:
 //! the listener reads it (`AuditReader`), the registry appends pair/revoke
 //! (`DeviceAudit`), the routes append write outcomes (`policy::dispatch::
@@ -24,24 +24,7 @@ use crate::listener::{AuditReader, BoxFuture as ListenerFuture};
 use crate::policy::dispatch::{AuditEntry, AuditSink as RouteAuditSink, BoxFuture as RouteFuture};
 use crate::registry::{AuditFields, DeviceAudit};
 
-/// `BRIDGE_AUDIT_SCHEMA`.
-pub const BRIDGE_AUDIT_SCHEMA: &str = "codevalanche-mobile-bridge-audit-v1";
-/// `BRIDGE_AUDIT_READ_LIMIT`.
-pub const BRIDGE_AUDIT_READ_LIMIT: usize = 200;
-/// `BRIDGE_AUDIT_OUTCOMES`: anything else is refused at append.
-pub const BRIDGE_AUDIT_OUTCOMES: [&str; 10] = [
-    "device_paired",
-    "device_revoked",
-    "scopes_changed",
-    "write_relayed",
-    "write_detached",
-    "write_refused",
-    "write_unknown",
-    "replay_refused",
-    "writes_gate_changed",
-    // A PC the owner allowed on this PC (phase 2, 18 Dec 2026).
-    "device_approved",
-];
+pub use crate::audit::{BRIDGE_AUDIT_OUTCOMES, BRIDGE_AUDIT_READ_LIMIT, BRIDGE_AUDIT_SCHEMA};
 
 /// The fields of one append (`auditAppend(fields)` in server.mjs).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -66,7 +49,7 @@ pub trait AuditChain: Send + Sync + 'static {
     fn last_append_at(&self) -> Option<u64>;
 }
 
-/// The unsigned entry, in audit.mjs's key order (the hash covers this text).
+/// The unsigned entry, in the Node bridge's key order (the hash covers this text).
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Unsigned<'a> {
@@ -187,7 +170,7 @@ impl AuditChain for MemoryAuditChain {
     }
 }
 
-/// `Number(limit) || BRIDGE_AUDIT_READ_LIMIT`, as audit.mjs reads the limit.
+/// `Number(limit) || BRIDGE_AUDIT_READ_LIMIT`, as the Node bridge reads the limit.
 fn read_limit(limit: Option<&Value>) -> usize {
     let number = match limit {
         Some(Value::Number(number)) => number.as_f64().unwrap_or(0.0),
@@ -317,7 +300,7 @@ mod tests {
         let entries = chain.entries();
         assert_eq!(entries[0]["previousHash"], Value::Null);
         assert_eq!(entries[1]["previousHash"], entries[0]["sha256"]);
-        // The hash covers JSON.stringify(unsigned) in audit.mjs's order.
+        // The hash covers JSON.stringify(unsigned) in the Node bridge's order.
         let unsigned = r#"{"schema":"codevalanche-mobile-bridge-audit-v1","at":1700000000000,"deviceId":"dev_1","routeId":"pair","outcome":"device_paired","previousHash":null}"#;
         assert_eq!(entries[0]["sha256"], json!(lower_hex(&Sha256::digest(unsigned.as_bytes()))));
         assert!(chain.append(AuditRecord { outcome: "made_up".into(), ..Default::default() }).is_err());

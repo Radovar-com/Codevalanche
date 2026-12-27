@@ -203,7 +203,6 @@ pub mod quota;
 pub mod quota_flow;
 pub mod quota_cli;
 pub mod quota_owner;
-pub mod checkpoint_receipts;
 pub(crate) mod text_only;
 mod invocation_stop;
 /// P11 (execution 36): the installed-app probe's late-event hook.

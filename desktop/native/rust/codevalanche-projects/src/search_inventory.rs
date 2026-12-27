@@ -1,6 +1,7 @@
 //! What of a project a text answer can read: every file with its text or why it
 //! was left out.
 use super::readable;
+use crate::compare::replies::{Field, Skipped};
 use crate::read_scope::{assert_listable, unless_unreadable};
 use crate::ProjectsResult;
 use serde_json::{json, Value};
@@ -44,8 +45,8 @@ pub(crate) fn left_out_count(files: &[ProjectTextFile]) -> usize {
 /// What one answer left out: every entry counted, only the first ones named.
 #[derive(Default)]
 pub struct AnswerGaps {
-    unread: Vec<Value>,
-    limited: Vec<Value>,
+    unread: Vec<Skipped>,
+    limited: Vec<Skipped>,
     count: usize,
 }
 impl AnswerGaps {
@@ -59,7 +60,7 @@ impl AnswerGaps {
             skipped.count += 1;
             let rows = if reason == UNREADABLE { &mut skipped.unread } else { &mut skipped.limited };
             if rows.len() < Self::MAX_ROWS {
-                rows.push(json!({"path":file.path,"reason":reason}));
+                rows.push(Skipped { path: file.path.clone(), reason: reason.into() });
             }
         }
         skipped
@@ -73,20 +74,25 @@ impl AnswerGaps {
         }
     }
     /// Unread entries come first. An answer that left nothing out stays as is.
-    pub fn write_to(mut self, answer: &mut Value) {
+    pub fn write_to(self, answer: &mut Value) {
+        if let Some((rows, count)) = self.into_rows() {
+            answer["skippedFiles"] = rows.encode();
+            answer["skippedFileCount"] = json!(count);
+        }
+    }
+    pub(crate) fn into_rows(mut self) -> Option<(Vec<Skipped>, usize)> {
         if self.count == 0 {
-            return;
+            return None;
         }
         self.unread.append(&mut self.limited);
         self.unread.truncate(Self::MAX_ROWS);
-        answer["skippedFiles"] = Value::Array(self.unread);
-        answer["skippedFileCount"] = json!(self.count);
+        Some((self.unread, self.count))
     }
 }
 /// The row of an entry whose read failed, unless it was deleted since.
-pub(super) fn unread_row(root: &Path, path: &str) -> Option<Value> {
+pub(super) fn unread_row(root: &Path, path: &str) -> Option<Skipped> {
     (nameable(path, Some(UNREADABLE)) && !gone(root, path))
-        .then(|| json!({"path":path,"reason":UNREADABLE}))
+        .then(|| Skipped { path: path.into(), reason: UNREADABLE.into() })
 }
 /// Deleted since it was listed. A name that a path may not carry, or carries
 /// with a replacement character, cannot be asked about and is not gone.
@@ -418,6 +424,7 @@ mod inventory_read_tests {
         let rows = gaps
             .iter()
             .filter_map(|gap| unread_row(dir.path(), gap))
+            .map(Field::encode)
             .collect::<Vec<_>>();
         assert_eq!(rows, [json!({"path":"reopened/","reason":"unreadable"})]);
     }

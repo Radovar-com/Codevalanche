@@ -1,7 +1,8 @@
 //! Workspace conversation HTTP composition. Stores and runtime evidence keep
 //! their existing owners; request JSON cannot install either authority.
-mod reply;
-use reply::merge_ok;
+mod wire;
+pub use wire::conversation_reply_contracts;
+use crate::transfer::archive_reply;
 use crate::{
     activity_context, attachments, conversations, goals,
     http::{Request, Response},
@@ -14,7 +15,6 @@ use crate::{
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use codevalanche_conversation_import::JsString;
-use serde::Serialize;
 use serde_json::{json, Value};
 mod prompt_title;
 use prompt_title::prompt_title;
@@ -76,7 +76,7 @@ pub fn handle(
                 }
                 let raw = create_input(input)?;
                 let row = conversations::create_raw(ctx, wid, &raw)?;
-                envelope(201, "conversation", &row)
+                wire::created(&row)
             }
             (RouteId::ConversationById, "PATCH") => {
                 if body.is_none() {
@@ -112,12 +112,7 @@ pub fn handle(
                         .conversation_mutation()
                         .retire_retained_and_cancel_wakes(ctx, wid, &cid)?;
                 }
-                let mut response = envelope(200, "conversation", &row)?;
-                if let Some(confirmation) = confirmation {
-                    response.headers.insert(CONVERSATION_LIST_REVISION.into(), confirmation.revision);
-                    response.headers.insert(CONVERSATION_LIST_STORAGE_STAMP.into(), confirmation.storage_stamp);
-                }
-                Ok(response)
+                wire::updated(&row, confirmation.map(|item| (item.revision, item.storage_stamp)))
             }
             (RouteId::ConversationById, "DELETE") => {
                 let guard = services.conversation_mutation().reserve(
@@ -136,24 +131,13 @@ pub fn handle(
                     .retire_retained_and_cancel_wakes(ctx, wid, &cid)?;
                 let erased = crate::archive::erase::erase(ctx, wid, &cid)?;
                 services.conversation_mutation().conversation_erased(ctx, wid, &cid);
-                Response::json(200, &json!({"ok":true,"erased":erased}))
+                wire::erased(&erased)
             }
             (RouteId::Messages, "POST") => {
                 let rows = parse_messages(input, &cid)?;
                 let result =
                     messages::append_client(ctx, wid, &cid, &rows, services.message_evidence())?;
-                #[derive(Serialize)]
-                struct Envelope<'a> {
-                    ok: bool,
-                    messages: &'a [messages::Message],
-                }
-                Response::json(
-                    if result.is_empty() { 200 } else { 201 },
-                    &Envelope {
-                        ok: true,
-                        messages: &result,
-                    },
-                )
+                wire::appended(&result)
             }
             (RouteId::Messages, "DELETE") => {
                 let run = text(input, "runId")
@@ -163,11 +147,11 @@ pub fn handle(
                     })?;
                 services.message_evidence().ensure_send_prompts(ctx, wid, &cid)?;
                 let removed = messages::remove_runs(ctx, wid, &cid, &[run])?;
-                Response::json(200, &json!({"ok":true,"removedCount":removed.len()}))
+                wire::removed(removed.len())
             }
             (RouteId::ActivityContext, "GET") => {
                 let snapshot = activity_context::read(ctx, wid, &cid)?;
-                typed_envelope(200, "context", &snapshot)
+                wire::loaded(&snapshot)
             }
             (RouteId::ActivityContext, "PATCH") => {
                 if body.is_none() {
@@ -175,12 +159,12 @@ pub fn handle(
                 }
                 let snapshot =
                     activity_context::mutate_raw(ctx, wid, &cid, &context_input(input)?)?;
-                typed_envelope(200, "context", &snapshot)
+                wire::saved(&snapshot)
             }
-            (RouteId::Reactions, "GET") => typed_envelope(200, "reactions", &reactions::read(ctx, wid, &cid)?).map(Response::no_store),
+            (RouteId::Reactions, "GET") => reactions::wire::Method::Get.reply(&reactions::read(ctx, wid, &cid)?),
             (RouteId::Reactions, "PATCH") => {
                 let change: Value = serde_json::from_str(input.raw.get())?;
-                typed_envelope(200, "reactions", &reactions::change(ctx, wid, &cid, &change)?)
+                reactions::wire::Method::Patch.reply(&reactions::change(ctx, wid, &cid, &change)?)
             }
             (RouteId::Fork, "POST") => {
                 ctx.workspace(wid, "workspace.edit")?;
@@ -192,23 +176,16 @@ pub fn handle(
                     &select(input, &["title", "sourceMessageId", "sideChat"]),
                     services.projection(),
                 )?;
-                envelope(201, "conversation", &row)
+                wire::forked(&row)
             }
             (RouteId::Goals, "GET") => {
                 let result = goals::list(ctx, wid, &cid, true)?;
-                merge_ok(200, result)
+                wire::goals::list(&result)
             }
             (RouteId::Goals, "POST") => {
                 let value: Value = serde_json::from_str(input.raw.get())?;
                 let result = goals::action(ctx, wid, &cid, &value, services.goal_evidence())?;
-                merge_ok(
-                    if text(input, "action").as_deref() == Some("set_goal") {
-                        201
-                    } else {
-                        200
-                    },
-                    result,
-                )
+                wire::goals::write(&result, text(input, "action").as_deref() == Some("set_goal"))
             }
             (RouteId::Conversation, "GET") => {
                 let cid = request
@@ -243,26 +220,14 @@ pub fn handle(
                         .and_then(|token| projection::slice_witness::Scope::read(ctx, wid, cid).map(|scope| (token, scope)))
                     {
                         if let Some(probes) = projection::slice_witness::current(&scope, token) {
-                            let mut response = Response::json(200, &json!({"ok":true,"unchanged":true}))?.no_store();
-                            response.headers.insert(projection::slice_witness::PROBES_HEADER.into(), probes.to_string());
-                            return Ok(response);
+                            return wire::unchanged(probes);
                         }
                         projection::slice_witness::capture(scope, || projection::slice(ctx, wid, cid, &page, owner))?
                     } else {
                         (projection::slice_with_send_prompts(ctx, wid, cid, &page, owner, &send_prompts)?, None)
                     };
-                    let mut response = Response::raw_json(
-                        200,
-                        format!(
-                            "{{\"ok\":true,\"slice\":{},\"revision\":{},\"page\":{}}}",
-                            serde_json::to_string(&answer.slice)?,
-                            serde_json::to_string(&answer.revision)?,
-                            serde_json::to_string(&answer.page)?
-                        ),
-                    )
-                    ?.no_store();
-                    if let Some(revision) = revision { response.headers.insert(projection::slice_witness::HEADER.into(), revision); }
-                    Ok(response)
+                    let slice = serde_json::value::to_raw_value(&answer.slice)?;
+                    wire::slice(&slice, &answer.revision, &answer.page, revision)
                 } else {
                     let report = projection::report_with_send_prompts(
                         ctx,
@@ -275,13 +240,13 @@ pub fn handle(
                         services.projection(),
                         &send_prompts,
                     )?;
-                    typed_envelope(200, "report", &report)
+                    wire::report(&report)
                 }
             }
             (RouteId::Report, "GET") => {
                 // `entries=all`: every entry, for a file of the whole conversation.
-                let options = match request.query.get("entries").map(String::as_str) {
-                    Some("all") => projection::ReportOptions { entry_limit: None, ..Default::default() },
+                let options = match request.query.get(archive_reply::ENTRY_QUERY).map(String::as_str) {
+                    Some(archive_reply::ALL) => projection::ReportOptions { entry_limit: None, ..Default::default() },
                     _ => projection::ReportOptions::default(),
                 };
                 let send_prompts = services.message_evidence().read_send_prompts(ctx, wid, &cid)?;
@@ -304,18 +269,11 @@ pub fn handle(
                     })
                     .rev()
                     .collect::<Vec<_>>();
-                Response::raw_json(
-                    200,
-                    format!(
-                        "{{\"ok\":true,\"report\":{},\"agentLoopHistory\":{}}}",
-                        serde_json::to_string(&report)?,
-                        serde_json::to_string(&history)?
-                    ),
-                )
+                archive_reply::report(report, history)
             }
             (RouteId::Handoff, "GET") => {
                 let source = projection::handoff(ctx, wid, &cid, services.projection())?;
-                typed_envelope(200, "source", &source).map(Response::no_store)
+                archive_reply::handoff(source)
             }
             (RouteId::Search, "GET") => {
                 let query = request
@@ -332,17 +290,14 @@ pub fn handle(
                     Some("conversation") => search::search_by_conversation,
                     _ => search::search_with_steps,
                 };
-                merge_ok(
-                    200,
-                    find(
-                        ctx,
-                        wid,
-                        query,
-                        limit,
-                        request.query.get("cursor").map(String::as_str),
-                        Some(services.message_evidence()),
-                    )?,
-                )
+                wire::search(&find(
+                    ctx,
+                    wid,
+                    query,
+                    limit,
+                    request.query.get("cursor").map(String::as_str),
+                    Some(services.message_evidence()),
+                )?)
             }
             (RouteId::ChatAttachments, "POST") => {
                 if body.is_none() {
@@ -358,8 +313,13 @@ pub fn handle(
                         "removedAttachmentIds",
                     ],
                 ))?;
-                let attachment = attachments::upload(ctx, wid, &data)?;
-                Response::json(201, &json!({"ok":true,"attachment":attachment}))
+                #[derive(serde::Serialize)]
+                struct Uploaded {
+                    ok: bool,
+                    attachment: attachments::UploadSummary,
+                }
+                let attachment = attachments::upload_summary(ctx, wid, &data)?;
+                Response::json(201, &Uploaded { ok: true, attachment })
             }
             (RouteId::ChatAttachments, "GET") => {
                 let id = request
@@ -376,9 +336,10 @@ pub fn handle(
                 )?)
             }
             (RouteId::GeneratedAttachments, "GET") => {
+                const GENERATED_IMAGE_QUERY: &str = "id";
                 let id = request
                     .query
-                    .get("id")
+                    .get(GENERATED_IMAGE_QUERY)
                     .map(|s| s.trim())
                     .filter(|s| s.chars().count() <= 256)
                     .unwrap_or("");
@@ -393,16 +354,17 @@ pub fn handle(
             (RouteId::GeneratedAttachments, "POST") => attachments::pick(ctx, wid, request),
             (RouteId::ProducedAttachments, "GET") => {
                 // COR-media (1.1.78.6): video and audio answer the player's byte ranges.
+                const PRODUCED_PATH_QUERY: &str = "path";
                 let (status, produced) = attachments::read_produced_range(
                     ctx,
                     wid,
-                    request.query.get("path").map(|s| s.trim()).unwrap_or(""),
+                    request.query.get(PRODUCED_PATH_QUERY).map(|s| s.trim()).unwrap_or(""),
                     request.query.get(codevalanche_projects::git::AGENT_COPY_QUERY).map(|s| s.as_str()),
                     request.header("sec-fetch-dest"),
                     request.header("range"),
                 )?;
                 let mut response = asset(produced)?;
-                response.status = status;
+                response.status = status as u16;
                 Ok(response)
             }
             _ => Response::json(405, &json!({"ok":false,"error":"Method not allowed"})),
@@ -415,19 +377,10 @@ pub fn handle(
 }
 fn asset(asset: attachments::Asset) -> Result<Response> {
     Ok(Response {
-        status: 200,
+        status: attachments::AssetStatus::Complete as u16,
         headers: asset.headers,
         body: asset.bytes,
     })
-}
-fn typed_envelope<T: Serialize>(status: u16, key: &str, value: &T) -> Result<Response> {
-    envelope(status, key, &serde_json::to_string(value)?)
-}
-fn envelope(status: u16, key: &str, raw: &str) -> Result<Response> {
-    Response::raw_json(
-        status,
-        format!("{{\"ok\":true,{}:{raw}}}", serde_json::to_string(key)?),
-    )
 }
 fn malformed(error: &str) -> Result<Response> {
     Response::json(
@@ -660,13 +613,6 @@ fn parse_messages(body: &Body, cid: &str) -> Result<Vec<messages::Message>> {
     }
     Ok(rows)
 }
-fn with_list_revision(mut response: Response, revision: Option<String>) -> Result<Response> {
-    if let Some(revision) = revision {
-        response.headers.insert(CONVERSATION_LIST_REVISION.into(), revision);
-    }
-    Ok(response)
-}
-
 fn list(
     ctx: &Context,
     wid: &str,
@@ -685,7 +631,7 @@ fn list(
     let snapshot = conversations::listing::load(ctx, wid, archived, page.is_some())?;
     let Some((limit, cursor)) = page else {
         let (raw, revision) = snapshot.full()?;
-        return with_list_revision(envelope(200, "conversations", &raw)?, revision);
+        return wire::listed(&raw, revision);
     };
     let enabled = services.conversation_history_paging_enabled(ctx)?;
     let (raw, next) = if enabled {
@@ -693,11 +639,13 @@ fn list(
     } else {
         (snapshot.full()?.0, None)
     };
-    Response::raw_json(200, format!(
-        "{{\"ok\":true,\"conversations\":{raw},\"nextCursor\":{},\"totalCount\":{},\"paged\":{enabled}}}",
-        serde_json::to_string(&next)?, snapshot.len(),
-    ))
+    wire::paged(&raw, next.as_deref(), snapshot.len(), enabled)
 }
+#[test]
+fn studio_archive_emissions() {
+    archive_reply::tests::verify(failure);
+}
+
 fn failure(route: RouteId, method: &str, error: Error) -> Result<Response> {
     let asset_route = matches!(
         route,
@@ -706,15 +654,16 @@ fn failure(route: RouteId, method: &str, error: Error) -> Result<Response> {
     // A project that no longer exists keeps its own status and code, so the
     // Studio can say so (never a bare 500 from the wording rules below).
     if error.code == "workspace_not_found" && route != RouteId::Handoff {
+        if route == RouteId::Report {
+            return archive_reply::native_error(route, error);
+        }
         return Ok(Response::from_error(error));
     }
     if matches!(error.status, 401 | 503) || (error.status == 403 && !asset_route) {
-        let response = Response::from_error(error);
-        return Ok(if route == RouteId::Handoff {
-            response.no_store()
-        } else {
-            response
-        });
+        if matches!(route, RouteId::Report | RouteId::Handoff) {
+            return archive_reply::native_error(route, error);
+        }
+        return Ok(Response::from_error(error));
     }
     let lower = error.message.to_lowercase();
     let mut status = if lower.contains("not found") || lower.contains("enoent") {
@@ -723,11 +672,7 @@ fn failure(route: RouteId, method: &str, error: Error) -> Result<Response> {
         500
     };
     if route == RouteId::Handoff {
-        return Response::json(
-            409,
-            &json!({"ok":false,"error":projection::handoff_route_code(&error)}),
-        )
-        .map(Response::no_store);
+        return archive_reply::handoff_conflict(&error);
     }
     if route == RouteId::ConversationById && method == "PATCH" && lower.contains("changed since") {
         status = 409;
@@ -740,9 +685,13 @@ fn failure(route: RouteId, method: &str, error: Error) -> Result<Response> {
     }
     if route == RouteId::ActivityContext {
         if error.status == 409 {
+            let current = error.details.as_ref().and_then(|d| d.get("currentRevision"));
+            if method == "PATCH" && current.is_none_or(|v| v.is_u64() || v.is_null()) {
+                return wire::conflict(current.and_then(Value::as_u64));
+            }
             return Response::json(
                 409,
-                &json!({"ok":false,"error":"Activity context changed in another request.","currentRevision":error.details.as_ref().and_then(|d|d.get("currentRevision")).cloned().unwrap_or(Value::Null)}),
+                &json!({"ok":false,"error":activity_context::CHANGED_ELSEWHERE,"currentRevision":error.details.as_ref().and_then(|d|d.get("currentRevision")).cloned().unwrap_or(Value::Null)}),
             );
         }
         if status == 404 {
@@ -771,32 +720,36 @@ fn failure(route: RouteId, method: &str, error: Error) -> Result<Response> {
         }
     }
     if route == RouteId::Goals {
-        if error.code.starts_with("goal_control_") || error.code == "goal_capacity_reached" {
-            return Response::json(
-                if error.code == "goal_control_invalid" {
-                    400
-                } else {
-                    409
-                },
-                &json!({"ok":false,"error":error.code}),
-            );
+        if error.code.starts_with("goal_control_") || error.code == goals::GOAL_CAPACITY_REACHED {
+            let status = if error.code == "goal_control_invalid" { 400 } else { 409 };
+            return wire::goals::refused(status, &error.code);
         }
         if lower.contains("completion conflict") {
             status = 409;
         }
-        if method == "GET" {
-            return Response::json(
-                status,
-                &json!({"ok":false,"error":error.message,"goals":[],"activeGoal":null}),
-            );
+        if error.code == goals::GOAL_LEDGER_INVALID {
+            return if method == "GET" {
+                wire::goals::read_failure(500, goals::GOAL_LEDGER_INVALID)
+            } else {
+                wire::goals::refused(500, goals::GOAL_LEDGER_INVALID)
+            };
         }
+        if method == "GET" {
+            return wire::goals::read_failure(status, &error.message);
+        }
+        return wire::goals::refused(if error.status == 400 { 400 } else { status }, &error.message);
     }
     let deleted_read = method == "GET"
         && matches!(route, RouteId::Conversation | RouteId::Report)
         && error.status == 410
         && error.code == "conversation_permanently_deleted";
+    if deleted_read && route == RouteId::Conversation {
+        return wire::gone(&error.code, &error.message);
+    }
+    if route == RouteId::Report && deleted_read {
+        return archive_reply::deleted(error);
+    }
     if asset_route
-        || deleted_read
         || (route == RouteId::Conversations && error.code == "workspace_is_not_reserved_task_storage")
     {
         let mut value = json!({"ok":false});
@@ -809,6 +762,9 @@ fn failure(route: RouteId, method: &str, error: Error) -> Result<Response> {
     }
     if error.status == 400 {
         status = 400;
+    }
+    if route == RouteId::Report {
+        return archive_reply::refused(route, status, error.message);
     }
     Response::json(status, &json!({"ok":false,"error":error.message}))
 }
@@ -1182,6 +1138,8 @@ fn validate_request(
     }
     if issues.is_empty() {
         Ok(None)
+    } else if route == RouteId::Goals {
+        wire::goals::invalid(error, &issues).map(Some)
     } else {
         Ok(Some(invalid(error, issues, bound, activity)?))
     }

@@ -1,7 +1,7 @@
 use crate::{ProjectsError, ProjectsResult};
 use serde_json::{json, Value};
 
-pub(super) const WORKSPACE_FILE_TITLE_SCALARS: usize = 120;
+use super::WORKSPACE_FILE_TITLE_SCALARS;
 
 pub fn type_name(v: Option<&Value>) -> &'static str {
     match v {

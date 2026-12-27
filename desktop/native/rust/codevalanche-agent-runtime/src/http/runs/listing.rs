@@ -22,6 +22,10 @@ mod attachment_delivery;
 mod observation;
 pub use observation::{RunningWorkFrame, RunningWorkObservation};
 
+pub(super) mod history_contract;
+pub(super) mod live_contract;
+pub(super) mod running_contract;
+
 pub const RUNS_PATH: &str = "/api/codevalanche-desktop/agent/runs";
 pub const RUNNING_PATH: &str = "/api/codevalanche-desktop/agent/running";
 const NO_STORE: &str = "no-store, max-age=0";
@@ -357,10 +361,14 @@ impl RunsService {
             .map(|(k, v)| (k.clone(), Value::String(v.clone())))
             .collect();
         let query = Value::Object(query);
-        let parsed = edge::schema("RunHistoryQuerySchema", &query, "run_history_query_invalid", None, &[]);
+        let parsed = edge::schema(history_contract::QUERY, &query, history_contract::INVALID_QUERY, None, &[]);
         if parsed["ok"] != true {
-            return Ok(reply(400, parsed["body"].clone(), true));
+            return Ok(history_contract::invalid_query(&parsed["body"]));
         }
+        Ok(self.history_list_page(ctx, &query).unwrap_or_else(history_contract::failure))
+    }
+
+    fn history_list_page(&self, ctx: &AgentContext, query: &Value) -> AgentResult<AgentResponse> {
         let workspace_root = query["workspaceRoot"].as_str();
         let capability = query["capabilityId"].as_str();
         let filter = history::normalize_root(workspace_root);
@@ -516,11 +524,7 @@ impl RunsService {
             }
         }
         rows.sort_by(history::compare);
-        let body = json!({"ok":true,"runs":rows});
-        let raw = match shadows {
-            Some(shadows) => crate::projection_legacy_strings::encode(&body, &shadows),
-            None => codevalanche_projects::fs::json_stringify(&body, false),
-        };
+        let response = history_contract::page(&rows, shadows.as_deref());
         mark("rows", &mut at);
         // How many runs this answer read from the journal: 0 or a few after a start that found
         // its kept rows, every run of the project after one that did not.
@@ -529,7 +533,7 @@ impl RunsService {
         if let Some(details) = slow_list_trace(began.elapsed(), phases, admitted.len()) {
             crate::runtime::run_trace::trace("runtime-store", "history_list.slow", details);
         }
-        Ok(raw_json(200, raw, &[("cache-control", NO_STORE)]))
+        Ok(response)
     }
 
     /// For the restart test: how many runs this journal's history read from the journal so far.
@@ -559,21 +563,22 @@ impl RunsService {
     /// run ledger (`readAutomationOriginsForRoots`), read natively from the
     /// project's metadata storage root (see `automation_origins`).
     fn running_list(&self, ctx: &AgentContext, request: &AgentRequest) -> AgentResult<Option<AgentResponse>> {
-        let running = self.read_running_work(ctx, false)?;
+        let running = match self.read_running_work(ctx, false) {
+            Ok(running) => running,
+            Err(error) => return Ok(Some(running_contract::respond_running_failure(&error.message))),
+        };
         let etag = running.etag();
-        let presented = request
+        let if_none_match = request
             .headers
             .iter()
             .find(|(k, _)| k.eq_ignore_ascii_case("if-none-match"))
-            .map(|(_, v)| js_trim(v))
-            .unwrap_or("");
-        let headers = [("cache-control", "no-store, max-age=0"), ("etag", etag.as_str())];
-        if !presented.is_empty() && presented == etag {
-            let mut response = raw_json(304, String::new(), &headers);
-            response.headers.remove("content-type");
-            return Ok(Some(response));
-        }
-        Ok(Some(raw_json(200, running.stringify(&running.payload), &headers)))
+            .map(|(_, v)| v.as_str());
+        Ok(Some(running_contract::respond_running(
+            &running.payload,
+            &etag,
+            if_none_match,
+            |value| running.stringify(value),
+        )))
     }
 
     fn read_running_work(&self, ctx: &AgentContext, observation: bool) -> AgentResult<RunningWorkRead> {
@@ -707,14 +712,15 @@ impl RunsService {
         }
         let live = items.iter().filter(|i| i["liveness"] == "live").count();
         let stale = items.iter().filter(|i| i["liveness"] == "stale").count();
-        let payload = json!({
-            "ok": true,
-            "serverNowMs": snapshot["serverNowMs"],
-            "staleAfterMs": snapshot["staleAfterMs"],
-            "runs": items,
-            "counts": {"live": live, "stale": stale},
-            "scanned": snapshot["scanned"],
-        });
+        let payload = running_contract::running_payload(
+            snapshot["serverNowMs"].as_i64().unwrap_or(now_ms),
+            snapshot["staleAfterMs"].as_i64().unwrap_or(history::STALE_AFTER_MS),
+            &items,
+            live,
+            stale,
+            snapshot["scanned"]["runs"].as_u64().unwrap_or(ids.len() as u64),
+            snapshot["scanned"]["replayed"].as_u64().unwrap_or(0),
+        );
         Ok(RunningWorkRead { payload, shadows })
     }
 }

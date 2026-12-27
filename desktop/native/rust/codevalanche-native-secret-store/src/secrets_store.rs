@@ -273,18 +273,20 @@ pub fn list_metadata(stored: &[StoredSecret]) -> Value {
         .iter()
         .filter_map(|secret| {
             let env_var = env_var_for(&secret.provider_id)?;
-            Some(json!({
-                "providerId": secret.provider_id,
-                "envVar": env_var,
-                "ref": {
-                    "uri": format!("codevalanche-secret://{}", secret.provider_id),
-                    "backend": "encrypted_local",
-                },
-                "createdAt": secret.created_at.clone().map_or(Value::Null, Value::String),
-            }))
+            use crate::inventory_display::{InventoryReference, InventoryRow};
+            let reference = InventoryReference {
+                uri: format!("codevalanche-secret://{}", secret.provider_id),
+                backend: "encrypted_local".into(),
+            };
+            Some(InventoryRow {
+                provider_id: secret.provider_id.clone(),
+                env_var: env_var.into(),
+                reference: reference.into_json(),
+                created_at: secret.created_at.clone(),
+            }.into_json())
         })
         .collect();
-    json!({ "ok": true, "secrets": secrets })
+    crate::inventory_display::InventoryDisplay { ok: true, secrets }.into_json()
 }
 
 /// Validates a `secrets.set` request the way the main process does — bounds in

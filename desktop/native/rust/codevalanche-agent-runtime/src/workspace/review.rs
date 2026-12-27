@@ -2,6 +2,7 @@
 use codevalanche_projects::{files, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json,Value};
 use super::ledger;
+pub(crate) const INVALID: &str = "Invalid AI review decisions document.";
 const PATH:&str=".creator/ai-review-decisions.json";
 fn invalid(message:&str)->ProjectsError{ProjectsError::new(400,"",message).with_details(json!({"issues":[{"code":"custom","path":[],"message":message}]}))}
 fn refined(entry:Value)->ProjectsResult<Value>{
@@ -14,8 +15,8 @@ fn refined(entry:Value)->ProjectsResult<Value>{
 }
 fn entries(raw:Option<Value>)->ProjectsResult<Vec<Value>>{
     let Some(raw)=raw else{return Ok(vec![])};
-    if raw["version"]!=1||!raw["workspaceId"].is_string()||!raw["updatedAt"].is_string(){return Err(ProjectsError::new(500,"","Invalid AI review decisions document."));}
-    raw["decisions"].as_array().ok_or_else(||ProjectsError::new(500,"","Invalid AI review decisions document."))?.iter().cloned().map(refined).collect()
+    if raw["version"]!=1||!raw["workspaceId"].is_string()||!raw["updatedAt"].is_string(){return Err(ProjectsError::new(500,"",INVALID));}
+    raw["decisions"].as_array().ok_or_else(||ProjectsError::new(500,"",INVALID))?.iter().cloned().map(refined).collect()
 }
 pub fn read(ctx:&ProjectsContext,m:&Value)->ProjectsResult<Value>{Ok(json!(entries(ledger::read(ctx,m,PATH)?)?))}
 fn latest<'a>(entries:&'a[Value],id:&str)->Option<&'a Value>{entries.iter().filter(|e|e["kind"]=="comment" && e["commentId"].as_str().or_else(||e["id"].as_str())==Some(id)).max_by_key(|e|e["revision"].as_u64().unwrap_or(1))}

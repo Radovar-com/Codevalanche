@@ -1,6 +1,28 @@
 use crate::source::{matches, valid_repository};
 use regex::Regex;
 use serde_json::{json, Value};
+use serde::Serialize;
+
+type TaskTarget = Value;
+
+#[derive(Serialize)]
+pub struct TaskSource {
+    pub repository: String,
+    pub kind: String,
+    pub number: u64,
+    pub url: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportedTask {
+    pub target: TaskTarget,
+    pub title: String,
+    pub context: String,
+    pub truncated: bool,
+    pub unavailable_files: Vec<String>,
+}
+
 pub const TASK_FIELDS: &str = "number,title,body,url,labels,comments";
 pub const TASK_PR_FIELDS: &str = "number,title,body,url,labels,comments,files,headRefOid";
 pub fn target(text: &str, repository: Option<&str>) -> Value {
@@ -28,7 +50,13 @@ pub fn target(text: &str, repository: Option<&str>) -> Value {
     Value::Null
 }
 fn make_target(repository: &str, kind: &str, number: u64) -> Value {
-    json!({"repository":repository,"kind":kind,"number":number,"url":format!("https://github.com/{repository}/{}/{number}",if kind=="pr"{"pull"}else{"issues"})})
+    let page = if kind == "pr" { "pull" } else { "issues" };
+    json!(TaskSource {
+        repository: repository.into(),
+        kind: kind.into(),
+        number,
+        url: format!("https://github.com/{repository}/{page}/{number}"),
+    })
 }
 pub fn valid_file(value: &str) -> bool {
     value.len() <= 240
@@ -308,9 +336,13 @@ pub fn read<T: crate::client::GhTransport>(
         &parts.join("\n\n"),
         envelope_id,
     )?;
-    Ok(
-        json!({"target":target,"title":title,"context":context,"truncated":truncated,"unavailableFiles":unavailable}),
-    )
+    Ok(json!(ImportedTask {
+        target: target.clone(),
+        title,
+        context,
+        truncated,
+        unavailable_files: unavailable,
+    }))
 }
 pub fn encode_component(s: &str) -> String {
     s.bytes()

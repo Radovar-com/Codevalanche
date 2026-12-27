@@ -3,7 +3,7 @@
 //! the retained route (`admissions/receipt/route.ts` + `admissions/_receipt.ts`).
 use super::{
     authorized_root,
-    service::{reply, RunsService},
+    service::RunsService,
 };
 use crate::{
     http::{response::AgentResponse, AgentRequest, RequestLease},
@@ -14,6 +14,11 @@ use crate::{
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+
+pub(super) mod contract;
+mod wire;
+#[cfg(test)]
+mod tests;
 
 pub const RECEIPT_PATH: &str = "/api/codevalanche-desktop/agent/admissions/receipt";
 
@@ -52,19 +57,19 @@ pub fn parse_body(body: &Value) -> Result<(String, String, Option<String>), Vec<
     };
     let mut issues = vec![];
     match object.get("admissionKey") {
-        Some(Value::String(s)) if pattern(s, "^[A-Za-z0-9_-]{1,128}$") => {}
+        Some(Value::String(s)) if pattern(s, contract::KEY_PATTERN) => {}
         Some(Value::String(_)) => issues.push(json!({"code":"invalid_format","path":["admissionKey"],"message":"Invalid string: must match pattern /^[A-Za-z0-9_-]{1,128}$/"})),
         other => issues.push(type_issue(json!(["admissionKey"]), "string", other)),
     }
     match object.get("workspaceRoot") {
-        Some(Value::String(s)) if s.chars().count() > 1024 => issues.push(json!({"code":"too_big","path":["workspaceRoot"],"message":"Too big: expected string to have <=1024 characters"})),
+        Some(Value::String(s)) if s.chars().count() > contract::ROOT_SCALARS => issues.push(json!({"code":"too_big","path":["workspaceRoot"],"message":"Too big: expected string to have <=1024 characters"})),
         Some(Value::String(s)) if crate::projection::js_trim(s).is_empty() => issues.push(json!({"code":"custom","path":["workspaceRoot"],"message":"Invalid input"})),
         Some(Value::String(_)) => {}
         other => issues.push(type_issue(json!(["workspaceRoot"]), "string", other)),
     }
     match object.get("conversationId") {
         Some(Value::Null) => {}
-        Some(Value::String(s)) if pattern(s, "^[A-Za-z0-9:_./-]{1,256}$") => {}
+        Some(Value::String(s)) if pattern(s, contract::CONVERSATION_PATTERN) => {}
         Some(Value::String(_)) => issues.push(json!({"code":"invalid_format","path":["conversationId"],"message":"Invalid string: must match pattern /^[A-Za-z0-9:_./-]{1,256}$/"})),
         other => issues.push(type_issue(json!(["conversationId"]), "string", other)),
     }
@@ -150,7 +155,7 @@ impl RunsService {
         }
         Some(match self.receipt(ctx, request, lease) {
             Ok(response) => response,
-            Err(error) => reply(500, json!({"ok":false,"error":error.message}), true),
+            Err(error) => wire::failure(500, &error.message),
         })
     }
 
@@ -163,29 +168,26 @@ impl RunsService {
         };
         let (admission_key, workspace_root, conversation_id) = match parse_body(&body) {
             Ok(parsed) => parsed,
-            Err(issues) => {
-                let issues: Vec<Value> = issues.into_iter().take(20).collect();
-                return Ok(reply(400, json!({"ok":false,"error":"admission_scope_invalid","issues":issues}), true));
-            }
+            Err(issues) => return Ok(wire::invalid(issues)),
         };
         // The project the start was made in, when the caller names it: on a
         // folder several projects share, the receipt is looked up in THAT
         // project only (ui-1141). Absent keeps the root-only answer.
         let workspace_id = match body.get("workspaceId") {
             None | Some(Value::Null) => None,
-            Some(Value::String(id)) if pattern(id, "^[A-Za-z0-9_.-]{1,128}$") => Some(id.as_str()),
+            Some(Value::String(id)) if pattern(id, contract::WORKSPACE_PATTERN) => Some(id.as_str()),
             Some(_) => {
                 let issue = json!({"code":"invalid_format","path":["workspaceId"],"message":"Invalid string: must match pattern /^[A-Za-z0-9_.-]{1,128}$/"});
-                return Ok(reply(400, json!({"ok":false,"error":"admission_scope_invalid","issues":[issue]}), true));
+                return Ok(wire::invalid(vec![issue]));
             }
         };
         let registered = match authorized_root::resolve(ctx, &workspace_root, workspace_id, lease) {
             Ok(registered) => registered,
-            Err(error) => return Ok(reply(403, json!({"ok":false,"error":error}), true)),
+            Err(error) => return Ok(wire::failure(403, error)),
         };
         let actor = ctx.projects.owner_id.as_str();
         if actor.is_empty() {
-            return Ok(reply(403, json!({"ok":false,"error":"codevalanche_agent_run_caller_required"}), true));
+            return Ok(wire::failure(403, "codevalanche_agent_run_caller_required"));
         }
         let store = &self.runtime.store;
         let mut starts = vec![];
@@ -213,26 +215,18 @@ impl RunsService {
             actor,
         );
         lease.assert_current()?;
-        let mut response = json!({
-            "ok": true,
-            "admissionKey": admission_key,
-            "workspaceRoot": workspace_root,
-            "conversationId": conversation_id,
-            "status": if run_id.is_some() { "accepted" } else { "not_found" },
-            "runId": run_id,
-        });
-        if let Some(incident_id) = starts.iter()
+        let incident_id = starts.iter()
             .find(|(id, _)| Some(id.as_str()) == run_id.as_deref())
-            .and_then(|(_, event)| crate::runtime::turn_start_trace::incident_id(&event["payload"]["incidentId"]))
-        {
-            response["incidentId"] = json!(incident_id);
-        }
-        if let Some((id,_)) = starts.iter().find(|(id,e)|Some(id.as_str()) == run_id.as_deref() && e["payload"].get("sendAdmissionKey").is_some()) {
-            if let Some(receipt) = self.runtime.send_receipt(ctx,id)? {
-                response["status"] = json!(if receipt["received"] == true {"accepted"} else {"pending"});
-                response.as_object_mut().unwrap().extend(receipt.as_object().unwrap().clone());
-            }
-        }
-        Ok(reply(200, response, true))
+            .and_then(|(_, event)| crate::runtime::turn_start_trace::incident_id(&event["payload"]["incidentId"]));
+        let send = match starts.iter().find(|(id, event)| {
+            Some(id.as_str()) == run_id.as_deref() && event["payload"].get("sendAdmissionKey").is_some()
+        }) {
+            Some((id, _)) => self.runtime.send_receipt(ctx, id)?,
+            None => None,
+        };
+        Ok(wire::lookup(
+            &admission_key, &workspace_root, conversation_id.as_deref(),
+            run_id.as_deref(), incident_id, send.as_ref(),
+        ))
     }
 }

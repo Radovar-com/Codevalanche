@@ -3,6 +3,8 @@ mod entries;
 mod forks;
 mod handoff;
 #[cfg(test)]
+mod accepted_turn_tests;
+#[cfg(test)]
 mod internal_row_tests;
 mod reports;
 pub(crate) mod slice_witness;
@@ -10,6 +12,7 @@ use crate::imports::raw::Json;
 use crate::{Context, Result};
 pub use entries::{assemble, Entry, Origin};
 pub use forks::{fork, fork_raw};
+pub(crate) use handoff::HandoffEntry;
 pub use handoff::{handoff, route_code as handoff_route_code, HandoffSource};
 pub use reports::{report, slice, window, PageRequest, Report, ReportOptions, SliceAnswer, Window};
 pub(crate) use reports::{report_with_send_prompts, slice_with_send_prompts};

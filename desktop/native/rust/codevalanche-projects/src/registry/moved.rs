@@ -2,16 +2,16 @@
 //! connected. What works in a project's folder never gets them ([`list`] leaves them out); the person
 //! still sees them, and shows where the folder is now.
 use super::*;
+use crate::files::reply::Field;
 
 /// The answer with the projects, and with these beside them; with every folder in place, only the projects.
 pub(super) fn list_answer(ctx: &ProjectsContext, workspaces: Vec<Value>) -> ProjectsResult<Value> {
-    let mut answer = json!({"ok":true});
-    answer["workspaces"] = Value::Array(workspaces);
     let rows = unavailable(ctx)?;
-    if !rows.is_empty() {
-        answer["unavailableWorkspaces"] = Value::Array(rows);
-    }
-    Ok(answer)
+    Ok(registry_wire::Directory {
+        ok: registry_wire::Yes,
+        workspaces: workspaces.into_iter().map(registry_wire::ProjectRow).collect(),
+        unavailable: (!rows.is_empty()).then(|| rows.into_iter().map(registry_wire::ProjectRow).collect()),
+    }.emit())
 }
 
 /// The summaries of those projects, each with `folderProblem`, the engine's own refusal of its folder.

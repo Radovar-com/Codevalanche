@@ -59,6 +59,7 @@ fn route_shape(value: &Value) -> Value {
 
 #[test]
 fn screen_reads_keep_their_response_shape() {
+    println!("\nCV_PLUGIN_DISPLAY {}", codevalanche_ai_connections::services::plugin_snapshot_contract());
     let parent = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let root = tempfile::tempdir_in(parent).unwrap();

@@ -233,7 +233,7 @@ fn normalize_assistant(body: &JsString) -> JsString {
             .map(|s| trim_periods(s.trim()))
     };
     let mut result = JsString::from("Codevalanche worked on your request in this project.");
-    if let Some(files) = field("Changed files") {
+    if let Some(files) = field("Changed files").filter(|files| !files.is_empty()) {
         result.push_str("\nFiles touched: ");
         result.push(&files);
         result.push_str(".");

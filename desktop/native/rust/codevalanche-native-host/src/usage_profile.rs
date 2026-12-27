@@ -5,6 +5,9 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+#[path = "usage_profile/display.rs"]
+pub(crate) mod display;
+
 fn days(year: i64, month: i64, day: i64) -> i64 {
     let year = year - if month <= 2 { 1 } else { 0 };
     let era = year.div_euclid(400);
@@ -262,47 +265,55 @@ fn finalize(continuation: &Value, calendar: &Value, ranks: &Value) -> Value {
         (today - 273..=today)
             .map(|day| {
                 let (tokens, runs) = by_day.get(&day).copied().unwrap_or_default();
-                json!({"date":date(day),"tokens":tokens,"runs":runs,"unreportedRuns":unreported_days.get(&day).copied().unwrap_or(0)})
+                display::Day {
+                    date: date(day), tokens, runs,
+                    unreported_runs: unreported_days.get(&day).copied().unwrap_or(0),
+                }
             })
             .collect::<Vec<_>>()
     } else {
         vec![]
     };
+    // Preserve the old ranking at numeric overflow (JSON null ranked as zero).
+    let ranked = |tokens: f64| if tokens.is_finite() { tokens } else { 0.0 };
     let mut providers: Vec<_> = by_provider
         .iter()
-        .map(|(driver, (tokens, runs))| json!({"driverId":driver,"tokens":tokens,"runs":runs,"unreportedRuns":unreported.get(driver).copied().unwrap_or(0)}))
+        .map(|(driver, &(tokens, runs))| display::Driver {
+            driver_id: driver.clone(), tokens, runs,
+            unreported_runs: unreported.get(driver).copied().unwrap_or(0),
+        })
         .collect();
     providers.sort_by(|a, b| {
-        number(b, "tokens")
-            .total_cmp(&number(a, "tokens"))
-            .then_with(|| {
-                rank(a["driverId"].as_str().unwrap()).cmp(&rank(b["driverId"].as_str().unwrap()))
-            })
+        ranked(b.tokens).total_cmp(&ranked(a.tokens))
+            .then_with(|| rank(&a.driver_id).cmp(&rank(&b.driver_id)))
     });
     let provider_total = by_provider.values().map(|(tokens, _)| tokens).sum::<f64>();
-    let mut models:Vec<_>=model_order.iter().map(|key|{let(tokens,runs)=&by_model[key];(key,(tokens,runs))}).map(|((driver,model),(tokens,runs))|json!({"driverId":driver,"modelId":model,"tokens":tokens,"runs":runs,"unreportedRuns":unreported_models.get(&(driver.clone(),model.clone())).copied().unwrap_or(0),"percentOfTokens":percentage(*tokens,provider_total)})).collect();
+    let mut models: Vec<_> = model_order.iter().map(|key| {
+        let (tokens, runs) = by_model[key];
+        display::ModelTotals {
+            driver_id: key.0.clone(), model_id: key.1.clone(), tokens, runs,
+            unreported_runs: unreported_models.get(key).copied().unwrap_or(0),
+            percent_of_tokens: percentage(tokens, provider_total),
+        }
+    }).collect();
     models.sort_by(|a, b| {
-        number(b, "tokens")
-            .total_cmp(&number(a, "tokens"))
-            .then_with(|| {
-                rank(a["driverId"].as_str().unwrap()).cmp(&rank(b["driverId"].as_str().unwrap()))
-            })
-            .then_with(|| {
-                rank(a["modelId"].as_str().unwrap()).cmp(&rank(b["modelId"].as_str().unwrap()))
-            })
+        ranked(b.tokens).total_cmp(&ranked(a.tokens))
+            .then_with(|| rank(&a.driver_id).cmp(&rank(&b.driver_id)))
+            .then_with(|| rank(&a.model_id).cmp(&rank(&b.model_id)))
     });
-    let top_provider=providers.first().filter(|p|number(p,"tokens")>0.0).map(|p|json!({"driverId":p["driverId"],"tokens":p["tokens"],"runs":p["runs"],"percentOfTokens":percentage(number(p,"tokens"),provider_total)})).unwrap_or(Value::Null);
+    let top_provider = providers.first().filter(|p| ranked(p.tokens) > 0.0).map(|p| display::TopDriver {
+        driver_id: p.driver_id.clone(), tokens: p.tokens, runs: p.runs,
+        percent_of_tokens: percentage(p.tokens, provider_total),
+    });
     let peak = by_day
         .iter()
         .filter(|(_, v)| v.0 > 0.0)
         .max_by(|(ad, a), (bd, b)| a.0.total_cmp(&b.0).then_with(|| bd.cmp(ad)))
-        .map(|(day, (tokens, runs))| json!({"date":date(*day),"tokens":tokens,"runs":runs}))
-        .unwrap_or(Value::Null);
+        .map(|(day, &(tokens, runs))| display::Peak { date: date(*day), tokens, runs });
     let hour = hours
         .iter()
         .max_by(|(ah, a), (bh, b)| a.cmp(b).then_with(|| bh.cmp(ah)))
-        .map(|(hour, _)| json!(hour))
-        .unwrap_or(Value::Null);
+        .map(|(hour, _)| *hour);
     let project = projects
         .values()
         .filter(|project| !project.title.is_empty())
@@ -312,25 +323,52 @@ fn finalize(continuation: &Value, calendar: &Value, ranks: &Value) -> Value {
                 .cmp(&a.prompts.len())
                 .then_with(|| rank(&a.title).cmp(&rank(&b.title)))
         })
-        .map(|project| json!({"title":project.title,"promptCount":project.prompts.len()}))
-        .unwrap_or(Value::Null);
+        .map(|project| display::MostWorked {
+            title: project.title.clone(), prompt_count: project.prompts.len(),
+        });
     let effort_total = efforts.values().sum::<u64>() as f64;
-    let top_effort=efforts.iter().max_by(|(ak,a),(bk,b)|a.cmp(b).then_with(||rank(bk).cmp(&rank(ak)))).map(|(effort,count)|json!({"effort":effort,"percent":((*count as f64/effort_total)*100.0).round()})).unwrap_or(Value::Null);
+    let top_effort = efforts.iter()
+        .max_by(|(ak, a), (bk, b)| a.cmp(b).then_with(|| rank(bk).cmp(&rank(ak))))
+        .map(|(effort, count)| display::Reasoning {
+            effort: effort.clone(), percent: ((*count as f64 / effort_total) * 100.0).round(),
+        });
     // Nothing counted is not "0": a figure nobody measured has no value.
-    let known = |value: Value| if rows.is_empty() { Value::Null } else { value };
-    let total_tokens = if rows.iter().any(ai_usage::reported) { json!(total_tokens) } else { Value::Null };
-    let stats = json!({"totalRuns":known(json!(total_runs)),"totalTokens":total_tokens,"activeDays":known(json!(by_day.len())),"currentStreakDays":known(json!(current)),"longestStreakDays":known(json!(longest)),"firstActivityDate":by_day.first_key_value().map(|(day,_)|date(*day)),"lastActivityDate":by_day.last_key_value().map(|(day,_)|date(*day))});
+    let known = !rows.is_empty();
+    let stats = display::Stats {
+        total_runs: known.then_some(total_runs),
+        total_tokens: rows.iter().any(ai_usage::reported).then_some(total_tokens),
+        active_days: known.then_some(by_day.len()),
+        current_streak_days: known.then_some(current),
+        longest_streak_days: known.then_some(longest),
+        first_activity_date: by_day.first_key_value().map(|(day, _)| date(*day)),
+        last_activity_date: by_day.last_key_value().map(|(day, _)| date(*day)),
+    };
     let mut unreported: Vec<_> = unreported.into_iter().collect();
     unreported.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-    let coverage = json!({
-        "countingSince": counting_since.map(date),
-        "earlierUntil": earlier_until.map(date),
-        "unreportedRuns": unreported.iter().map(|(_, runs)| runs).sum::<u64>(),
-        "unreportedBy": unreported.iter().map(|(driver, runs)| json!({"driverId":driver,"runs":runs})).collect::<Vec<_>>(),
-    });
-    ai_usage::success(
-        json!({"ok":true,"profile":{"subject":continuation["subject"],"snapshot":{"kind":"ready","stage":"full","stats":stats,"heatmap":heatmap,"providers":providers},"coverage":coverage,"models":models,"insights":{"topProvider":top_provider,"peakDay":peak,"mostActiveHour":hour,"mostWorkedProject":project,"topReasoning":top_effort,"totalThreads":known(json!(threads.len())),"totalPrompts":known(json!(prompts.len() as u64+unbound))}}}),
-    )
+    let coverage = display::Coverage {
+        counting_since: counting_since.map(date),
+        earlier_until: earlier_until.map(date),
+        unreported_runs: unreported.iter().map(|(_, runs)| runs).sum(),
+        unreported_by: unreported.into_iter().map(|(driver_id, runs)| display::Unreported { driver_id, runs }).collect(),
+    };
+    let subject = &continuation["subject"];
+    let profile = display::Profile {
+        subject: display::Subject {
+            tenant_id: subject["tenantId"].as_str().map(str::to_owned),
+            user_id: subject["userId"].as_str().map(str::to_owned),
+        },
+        snapshot: display::Snapshot {
+            kind: display::KIND.into(), stage: display::STAGE.into(), stats, heatmap, providers,
+        },
+        coverage,
+        models,
+        insights: display::Insights {
+            top_provider, peak_day: peak, most_active_hour: hour, most_worked_project: project,
+            top_reasoning: top_effort, total_threads: known.then_some(threads.len()),
+            total_prompts: known.then_some(prompts.len() as u64 + unbound),
+        },
+    };
+    ai_usage::success(json!(display::Reply { ok: true, profile }))
 }
 pub fn handle(input: &Value) -> Value {
     if input.get("continuation").is_some() {

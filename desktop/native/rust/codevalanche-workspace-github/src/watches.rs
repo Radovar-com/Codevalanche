@@ -584,10 +584,7 @@ pub(crate) fn handle(
         && body["action"] == "start"
         && settings["effective"]["watchAndFixPullRequests"] != true
     {
-        return Ok(Response::json(
-            409,
-            json!({"ok":false,"code":"watch_disabled","error":"Turn on \"Watch and fix pull requests\" in Settings (Source Control) before watching a pull request."}),
-        ));
+        return Ok(pr_reply::problem(409, "watch_disabled", "Turn on \"Watch and fix pull requests\" in Settings (Source Control) before watching a pull request."));
     }
     let mut target = json!({"workspaceId":m["id"],"repositoryPath":m["rootDir"],"number":number,"tenantId":m["tenantId"]});
     // The registry itself is created on its owner thread because FN6a deliberately
@@ -626,25 +623,16 @@ pub(crate) fn handle(
         return Ok(proposal::stale());
     }
     if action == "acknowledge_fix" && !persisted {
-        return Ok(Response::json(500, json!({"ok":false,"code":"watch_not_saved"})));
+        return Ok(pr_reply::code(500, "watch_not_saved"));
     }
     if action == "status" {
-        return Ok(Response::json(
-            200,
-            json!({"ok":true,"watch":watch,"settings":{"watchAndFixPullRequests":settings["effective"]["watchAndFixPullRequests"],"autoMergeWhenReady":settings["effective"]["autoMergeWhenReady"],"pullRequestMergeMethod":settings["effective"]["pullRequestMergeMethod"]}}),
-        ));
+        return pr_reply::status(&watch, &settings["effective"]);
     }
     if action == "stop" && !persisted {
-        return Ok(Response::json(
-            500,
-            json!({"ok":false,"code":"watch_stop_not_saved","error":"Watching stopped for now, but the stop could not be saved, so it may resume after a restart. Try Stop again.","watch":watch}),
-        ));
+        return Ok(pr_reply::stop_not_saved(&watch));
     }
     if !["start", "stop"].contains(&action) && watch.is_null() {
-        return Ok(Response::json(
-            404,
-            json!({"ok":false,"code":"watch_not_found","error":"Nothing is watching that pull request."}),
-        ));
+        return Ok(pr_reply::problem(404, "watch_not_found", "Nothing is watching that pull request."));
     }
-    Ok(Response::json(200, json!({"ok":true,"watch":watch})))
+    Ok(pr_reply::watched(&watch))
 }

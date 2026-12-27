@@ -39,13 +39,16 @@ fn precise(schemas: &Value) -> bool {
 
 fn complete(route: &RunAction, op: &Value) -> bool {
     let policy = &op["policy"];
-    op["method"] == route.method
+    route.tag == route.owner.to_ascii_uppercase()
+        && route.id == format!("runs.{}", route.owner)
+        && op["method"] == route.method
         && op["path"] == route.path
         && op["action"] == route.action
         && ["request", "response"].iter().all(|&key| {
             op[key]["type"] == "object" && fields(&op[key]["properties"], Value::is_object)
         })
         && strings(&op["studio"]["required"])
+        && policy["successStatus"] == super::super::action_contract::ACTION_SUCCESS_STATUS
         && precise(&policy["schemas"])
         && strings(&policy["errors"])
         && [RUN_ID_INVALID, WORKSPACE_NOT_AUTHORIZED].iter().all(|&code| {
@@ -74,13 +77,47 @@ fn complete(route: &RunAction, op: &Value) -> bool {
 
 #[test]
 fn export_agent_action_contracts() {
+    assert_eq!(super::super::action_reply::mutations::verify(false), [73, 78, 77, 71]);
+    super::super::recover::read::verify_read();
+    super::super::queued_steer::contract::verify_queued_steer();
+    super::super::listing::history_contract::verify_history();
+    super::super::admission_receipt::contract::verify_receipt();
+    super::super::reads::contract::verify_events();
+    super::super::service::request_contract::verify_request();
+    super::super::prompt_queue_tick::contract::verify_tick();
+    crate::http::metadata::attachments::read_contract::verify_read();
+    crate::http::metadata::attachments::upload_contract::verify_upload();
+    super::super::service::state_contract::verify_state();
+    super::super::listing::running_contract::verify_running();
+    super::super::controls::steer_contract::verify_steer();
+    super::super::service::input_contract::verify_input();
+    super::super::execution::run_contract::verify_run();
+    super::super::recover::choice_contract::verify_choice();
+    super::super::observation::contract::verify_observe();
+    super::super::execution::stream_contract::verify_execution_stream();
+    crate::workspace::http::prompt_queue::verify_prompt_queue();
     let mut operations = Map::new();
+    let mut action_owners = Vec::with_capacity(ACTIONS.len());
     for route in ACTIONS {
         let op = attention_projection::declared(route);
         assert!(complete(route, &op), "{}: incomplete declaration", route.id);
         assert!(operations.insert(route.id.to_owned(), op).is_none());
+        action_owners.push(json!({
+            "id": route.id,
+            "tag": route.tag,
+            "owner": route.owner,
+            "method": route.method,
+            "path": route.path,
+            "native": route.native,
+            "action": route.action,
+        }));
     }
-    let wire = json!({ "operations": operations });
+    let messages = super::message_owners::declarations();
+    let wire = json!({
+        "operations": operations,
+        "messages": messages,
+        "actionOwners": action_owners,
+    });
     println!("\nCV_AGENT_ACTIONS_WIRE {wire}");
 }
 
@@ -94,7 +131,7 @@ fn declarations_cannot_omit_a_wire_or_policy_section() {
             changed.as_object_mut().unwrap().remove(key).unwrap();
             assert!(!complete(route, &changed), "{} {key}", route.id);
         }
-        for key in ["errors", "limits", "deadlines", "values", "schemas"] {
+        for key in ["successStatus", "errors", "limits", "deadlines", "values", "schemas"] {
             let mut changed = op.clone();
             changed["policy"].as_object_mut().unwrap().remove(key).unwrap();
             assert!(!complete(route, &changed), "{} {key}", route.id);

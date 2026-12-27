@@ -1,6 +1,7 @@
 //! `codevalancheAgentSubagentTranscripts.ts` (with the subagent-thread line
 //! reader of `codevalancheAgentCodexSubagentThreadEvents.ts`): what each
 //! subagent did, as its own transcript, and every agent's summary.
+use super::wire;
 use super::codex_subagents::{self, Fold as CodexFold, Subagent};
 use super::js::{self, read_string, timestamp_ms, LT, WS};
 use super::native_subagents::{self, Reader as NativeReader, Signal};
@@ -707,67 +708,51 @@ impl TranscriptFold {
         Ok(())
     }
 
-    fn summarize(child: &Child) -> Result<Value, String> {
+    fn summarize(child: &Child) -> Result<wire::Summary, String> {
         let measured = match (child.started_at_ms, child.ended_at_ms) {
             (Some(s), Some(e)) if e >= s => Some(e - s),
             _ => None,
         };
         let tokens = child.reported_tokens.or(child.estimated_tokens);
-        Ok(json!({
-            "childId": child.child_id,
-            "parentChildId": child.parent_child_id,
-            "source": child.source,
-            "label": present_text(Some(&child.label), LABEL_CHARS, false).unwrap_or_default(),
-            "role": present_text(child.role.as_deref(), LABEL_CHARS, false),
-            "status": child.status,
-            "startedAt": child.started_at_ms.map(js::iso).transpose()?,
-            "endedAt": child.ended_at_ms.map(js::iso).transpose()?,
-            "durationMs": child.reported_duration_ms.or(measured).map(js::num),
-            "tokens": tokens.map(js::num),
-            "tokensEstimated": child.reported_tokens.is_none() && tokens.is_some(),
-            "toolUses": child.tool_uses.map(js::num),
-            "model": present_text(child.model.as_deref(), MODEL_CHARS, false),
-        }))
+        Ok(wire::Summary {
+            child_id: child.child_id.clone(),
+            parent_child_id: child.parent_child_id.clone(),
+            source: child.source,
+            label: present_text(Some(&child.label), LABEL_CHARS, false).unwrap_or_default(),
+            role: present_text(child.role.as_deref(), LABEL_CHARS, false),
+            status: child.status,
+            started_at: child.started_at_ms.map(js::iso).transpose()?,
+            ended_at: child.ended_at_ms.map(js::iso).transpose()?,
+            duration_ms: child.reported_duration_ms.or(measured),
+            tokens, estimated: child.reported_tokens.is_none() && tokens.is_some(),
+            tool_uses: child.tool_uses, model: present_text(child.model.as_deref(), MODEL_CHARS, false),
+        })
     }
 
-    /// `get(childId)`.
-    pub(crate) fn get(&self, id: &str) -> Result<Option<Value>, String> {
+    pub(crate) fn get(&self, id: &str) -> Result<Option<wire::Transcript>, String> {
         let Some(child) = self.children.get(id) else {
             return Ok(None);
         };
         let snapshot = child.fold.as_ref().map(StepFold::snapshot).transpose()?;
         let ended = child.status != "working";
-        let last_words: Option<Value> = if ended {
-            snapshot.as_ref().and_then(|s| {
-                s["narration"].as_array().and_then(|n| {
-                    n.iter()
-                        .rev()
-                        .find(|i| i["kind"] == "message" && !i["id"].as_str().is_some_and(|id| child.codex_words.past.contains(id)))
-                        .cloned()
-                })
-            })
-        } else {
-            None
-        };
-        let raw_report = child
-            .handback
-            .clone()
-            .or_else(|| child.tool_result.clone())
-            .or_else(|| last_words.as_ref().and_then(|w| w["text"].as_str().map(String::from)));
-        let report = present_text(raw_report.as_deref(), REPORT_CHARS, true);
-        let steps = snapshot.map(|s| without_handback(s, last_words.as_ref(), raw_report.as_deref(), report.as_deref()));
-        let mut value = json!({"format": FORMAT});
-        for (k, v) in Self::summarize(child)?.as_object().unwrap() {
-            value[k] = v.clone();
-        }
-        value["prompt"] = json!(present_text(child.prompt.as_deref(), PROMPT_CHARS, true));
-        value["report"] = json!(report);
-        value["progress"] = json!(if child.status == "working" { present_text(child.progress.as_deref(), PROGRESS_CHARS, false) } else { None });
-        value["steps"] = steps.unwrap_or(Value::Null);
-        Ok(Some(value))
+        let last_words = snapshot.as_ref().filter(|_| ended).and_then(|s| {
+            s.narration.iter().rev()
+                .find(|item| item.kind == "message" && !child.codex_words.past.contains(&item.id))
+        });
+        let raw_report = child.handback.as_deref().or(child.tool_result.as_deref())
+            .or_else(|| last_words.map(|item| item.text.as_str()));
+        let report = present_text(raw_report, REPORT_CHARS, true);
+        let last_id = last_words.filter(|item| raw_report == Some(item.text.as_str())).map(|item| item.id.clone());
+        let steps = snapshot.map(|s| without_handback(s, last_id.as_deref(), report.as_deref()));
+        Ok(Some(wire::Transcript {
+            format: FORMAT, summary: Self::summarize(child)?,
+            prompt: present_text(child.prompt.as_deref(), PROMPT_CHARS, true), report,
+            progress: if child.status == "working" { present_text(child.progress.as_deref(), PROGRESS_CHARS, false) } else { None },
+            steps,
+        }))
     }
-    /// `summaries()`.
-    pub(crate) fn summaries(&self) -> Result<Vec<Value>, String> {
+
+    pub(crate) fn summaries(&self) -> Result<Vec<wire::Summary>, String> {
         self.order.iter().map(|id| Self::summarize(&self.children[id])).collect()
     }
 }
@@ -796,48 +781,27 @@ fn apply_codex(child: &mut Child, sub: &Subagent, run_ended: bool) {
 }
 
 /// `withoutHandback`.
-fn without_handback(mut snapshot: Value, last_words: Option<&Value>, raw_report: Option<&str>, report: Option<&str>) -> Value {
-    let steps = snapshot["steps"].as_array().cloned().unwrap_or_default();
-    let mut next_kept: HashMap<String, Value> = HashMap::new();
-    let mut following = Value::Null;
-    for step in steps.iter().rev() {
-        let id = step["id"].as_str().unwrap_or("").to_string();
-        if step["toolName"].as_str().unwrap_or("").to_lowercase() == "subagenthandback" {
-            next_kept.insert(id, following.clone());
+fn without_handback(mut snapshot: wire::Snapshot, last_id: Option<&str>, report: Option<&str>) -> wire::Snapshot {
+    let mut next_kept = HashMap::new();
+    let mut following = None;
+    for step in snapshot.steps.iter().rev() {
+        if step.tool_name.as_deref().is_some_and(|name| name.to_lowercase() == "subagenthandback") {
+            next_kept.insert(step.id.clone(), following.clone());
         } else {
-            following = json!(id);
+            following = Some(step.id.clone());
         }
     }
-    let kept_steps: Vec<Value> = steps
-        .into_iter()
-        .filter(|s| !next_kept.contains_key(s["id"].as_str().unwrap_or("")))
-        .collect();
-    // The last words are one item of this snapshot: the newest message (narration ids are unique).
-    let last_words_id = last_words.map(|w| w["id"].clone());
-    let narration: Vec<Value> = snapshot["narration"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|item| {
-            let is_last = last_words_id.as_ref().is_some_and(|id| &item["id"] == id);
-            !is_last || raw_report != last_words.and_then(|w| w["text"].as_str())
-        })
-        .filter(|item| {
-            let Some(report) = report.filter(|r| !r.is_empty()) else { return true };
-            item["kind"] != "message" || js::trim(item["text"].as_str().unwrap_or("")) != js::trim(report)
-        })
-        .map(|mut item| {
-            if let Some(before) = item["beforeStepId"].as_str() {
-                if let Some(next) = next_kept.get(before) {
-                    item["beforeStepId"] = next.clone();
-                }
-            }
-            item
-        })
-        .collect();
-    snapshot["steps"] = Value::Array(kept_steps);
-    snapshot["narration"] = Value::Array(narration);
+    snapshot.steps.retain(|step| !next_kept.contains_key(&step.id));
+    let report = report.filter(|text| !text.is_empty()).map(js::trim);
+    snapshot.narration.retain_mut(|item| {
+        if Some(item.id.as_str()) == last_id || (item.kind == "message" && Some(js::trim(&item.text)) == report) {
+            return false;
+        }
+        if let Some(next) = item.before_step_id.as_ref().and_then(|id| next_kept.get(id)) {
+            item.before_step_id = next.clone();
+        }
+        true
+    });
     snapshot
 }
 

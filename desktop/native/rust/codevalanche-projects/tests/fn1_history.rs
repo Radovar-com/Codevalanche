@@ -169,45 +169,6 @@ fn fn1_git_freshness_and_containment() {
     );
 }
 #[test]
-fn fn1_checkpoint_capture_and_restore_rescue() {
-    let (_dir, ctx, m) = sandbox();
-    let root = ctx.root(&m).unwrap();
-    std::fs::write(root.join("hello.txt"), "hello\n").unwrap();
-    let bundle = snapshots::capture_checkpoint(&ctx, &m).unwrap();
-    assert_eq!(bundle["version"], 2);
-    std::fs::write(root.join("hello.txt"), "changed\n").unwrap();
-    std::fs::write(root.join("new.txt"), "new\n").unwrap();
-    let plan = snapshots::plan_checkpoint(&ctx, &m, bundle["id"].as_str().unwrap()).unwrap();
-    assert_eq!(plan["summary"]["restoreReplace"], 1);
-    assert_eq!(plan["summary"]["restoreDelete"], 1);
-    let bad = snapshots::apply_checkpoint(
-        &ctx,
-        &m,
-        bundle["id"].as_str().unwrap(),
-        Some(&"0".repeat(64)),
-    )
-    .unwrap_err();
-    assert_eq!(bad.code, "checkpoint_restore_plan_stale");
-    let result = snapshots::apply_checkpoint(
-        &ctx,
-        &m,
-        bundle["id"].as_str().unwrap(),
-        plan["planSha256"].as_str(),
-    )
-    .unwrap();
-    assert_eq!(result["status"], "restored");
-    assert_eq!(
-        std::fs::read_to_string(root.join("hello.txt")).unwrap(),
-        "hello\n"
-    );
-    assert!(!root.join("new.txt").exists());
-    let rescued =
-        snapshots::plan_checkpoint(&ctx, &m, result["rescue"]["bundleId"].as_str().unwrap())
-            .unwrap();
-    assert_eq!(rescued["summary"]["restoreAdd"], 1);
-}
-
-#[test]
 fn fn1_running_review_returns_bounded_summary_with_the_legacy_preview_totals() {
     use codevalanche_projects::{compare, fs::json_stringify};
     use serde_json::json;
@@ -378,42 +339,6 @@ fn fn1_replace_apply_undo_and_mixed_newline_verification() {
             content
         );
     }
-}
-#[test]
-fn fn1_checkpoint_route_requires_owner_projection() {
-    let (_dir, ctx, m) = sandbox();
-    let body = serde_json::json!({"action":"capture-checkpoint-bundle"});
-    assert_eq!(
-        snapshots::handle(&ctx, &m, "POST", "snapshots", &BTreeMap::new(), &body)
-            .unwrap_err()
-            .code,
-        "checkpoint_runtime_sources_unavailable"
-    );
-    let projection = serde_json::json!({"state":"not-collected","note":"No validated events were observed.","artifacts":[]});
-    let sources = snapshots::CheckpointRuntimeSources {
-        tool_approval: projection.clone(),
-        usage_budget: projection.clone(),
-        runtime_generation: projection.clone(),
-        mcp_operations: projection,
-    };
-    let captured = snapshots::handle_with_sources(
-        &ctx,
-        &m,
-        "POST",
-        "snapshots",
-        &BTreeMap::new(),
-        &body,
-        Some(&sources),
-    )
-    .unwrap();
-    assert_eq!(
-        captured["bundle"]["surfaces"][6]["note"],
-        "No Agent tool/approval receipts were observed for this workspace."
-    );
-    assert_eq!(
-        captured["bundle"]["surfaces"][6]["artifacts"],
-        serde_json::json!([])
-    );
 }
 #[test]
 fn fn1_git_worktrees_refuse_unreviewed_work() {

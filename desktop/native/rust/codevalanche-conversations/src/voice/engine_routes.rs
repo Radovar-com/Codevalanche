@@ -1,4 +1,5 @@
 use super::*;
+use super::super::replies::{ActionFailure, EngineGet, EnginePost, Failure, Flag};
 pub(super) fn selection(v: &Value) -> (String, bool) {
     if let Some(route) = v["route"].as_str().filter(|s| !s.trim().is_empty()) {
         let route = match route.trim() {
@@ -81,26 +82,23 @@ pub(super) fn handle(
     owners: &VoiceOwners<'_>,
     operation: &Operation,
 ) -> Result<Response> {
-    let cache = "no-store, max-age=0";
     if request.method == "GET" {
         let mut raw = json!({});
         for (k, v) in request.query {
             raw[k] = json!(v);
         }
-        return super::super::response(
-            &host.effective_status_with_start(
+        return EngineGet::Status(serde_json::from_value(
+            host.effective_status_with_start(
                 ctx,
                 &input_selection(&raw),
                 false,
                 signal,
                 owners,
             )?,
-            200,
-            cache,
-        );
+        )?).send(200);
     }
     if request.method != "POST" {
-        return super::super::failure("Method not allowed.", 405, cache);
+        return EnginePost::Method(Failure::new("Method not allowed.")).send(405);
     }
     let body: Value = serde_json::from_slice(request.body).unwrap_or(Value::Null);
     let applied = action(&body).and_then(|(action, id)| match action.as_str() {
@@ -152,17 +150,14 @@ pub(super) fn handle(
                 "native_host_stopped",
             ]
             .contains(&error.code.as_str());
-        return super::super::response(
-            &json!({"ok":false,"error":error.message,"reason":if known{&error.code}else{"action-failed"}}),
-            if known { error.status } else { 500 },
-            cache,
-        );
+        return EnginePost::Failed(ActionFailure {
+            ok: Flag, error: error.message,
+            reason: if known { error.code } else { "action-failed".into() },
+        }).send(if known { error.status } else { 500 });
     }
-    super::super::response(
-        &host.effective_status_with_start(ctx, &input_selection(&body), true, signal, owners)?,
-        200,
-        cache,
-    )
+    EnginePost::Status(serde_json::from_value(
+        host.effective_status_with_start(ctx, &input_selection(&body), true, signal, owners)?,
+    )?).send(200)
 }
 
 #[cfg(test)]

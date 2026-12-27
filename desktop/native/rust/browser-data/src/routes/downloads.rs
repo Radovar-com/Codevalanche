@@ -1,7 +1,6 @@
-use super::{WorkspaceFilter, query_input, query_issues, refusal};
+use super::{DataStatus, WorkspaceFilter, query_issues, refusal};
 use crate::{BrowserAnswer, DOWNLOADS_FILE, DownloadEntry, clear_downloads, data, list_downloads};
 use serde::Serialize;
-use serde_json::json;
 use std::path::Path;
 
 #[derive(Serialize)]
@@ -41,14 +40,14 @@ fn downloads_answer(
             if !issues.is_empty() {
                 return refusal("browser_downloads_query_invalid", issues);
             }
-            let input = query_input(query, true);
+            let input = serde_json::json!(super::queries::BrowserListQuery::read(query));
             let entries = match scope {
                 Some(visible) => data::list_downloads_in_scope(data_dir, &input, visible),
                 None => list_downloads(data_dir, &input),
             };
             match entries {
                 Some(entries) => BrowserAnswer::serialized(200, &DownloadsList { ok: true, entries }),
-                None => BrowserAnswer::json(500, &json!({"ok":false})),
+                None => BrowserAnswer::serialized(500, &DataStatus { ok: false }),
             }
         }
         "DELETE" => {
@@ -56,12 +55,12 @@ fn downloads_answer(
             if !issues.is_empty() {
                 return refusal("browser_downloads_query_invalid", issues);
             }
-            let input = query_input(query, false);
+            let input = serde_json::json!(super::queries::DownloadRemoval::read(query));
             let ok = match scope {
                 Some(visible) => data::clear_in_scope(data_dir, DOWNLOADS_FILE, &input, visible),
                 None => clear_downloads(data_dir, &input),
             };
-            BrowserAnswer::json(if ok { 200 } else { 500 }, &json!({"ok":ok}))
+            BrowserAnswer::serialized(if ok { 200 } else { 500 }, &DataStatus { ok })
         }
         _ => BrowserAnswer::method_not_allowed(),
     }

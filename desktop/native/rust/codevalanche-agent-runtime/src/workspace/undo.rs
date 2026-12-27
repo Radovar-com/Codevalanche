@@ -206,7 +206,68 @@ fn plan_from_history(raw: &Value, m: &Value, run: Option<&str>) -> Value {
     }
     out
 }
-pub fn inspect(ctx:&ProjectsContext,m:&Value,run:Option<&str>)->ProjectsResult<NativeResponse>{if run.is_some_and(|r|r.is_empty()||codevalanche_ai_connections::zod_len(r)>200){return Ok(NativeResponse::json(400,json!({"ok":false,"error":"Invalid Undo run identity."})));}Ok(NativeResponse::json(200,json!({"ok":true,"plan":plan(ctx,m,run)?})))}
+// The operation also uses the internal plan. Keep its representation and
+// selection rules private to the engine and type just the HTTP projection.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(tag = "mode", rename_all = "snake_case")]
+enum UndoPlan {
+    Operation(OperationPlan),
+    Refused(RefusedPlan),
+    None(NoPlan),
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct OperationPlan {
+    operation_run_id: String,
+    operation_revision: String,
+    affected_paths: Vec<String>,
+    inverse_operation_count: usize,
+    operation_kinds: Vec<String>,
+    created_at: String,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RefusedPlan {
+    code: String,
+    reason: String,
+    operation_run_id: String,
+    operation_revision: String,
+    affected_paths: Vec<String>,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct NoPlan {
+    reason: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    snapshot_fallback_allowed: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    snapshot_fallback_reason: Option<String>,
+}
+
+#[derive(serde::Serialize)]
+struct UndoInspection {
+    ok: bool,
+    plan: UndoPlan,
+}
+
+#[derive(serde::Serialize)]
+struct UndoRefusal {
+    ok: bool,
+    error: &'static str,
+}
+
+pub fn inspect(ctx: &ProjectsContext, m: &Value, run: Option<&str>) -> ProjectsResult<NativeResponse> {
+    if run.is_some_and(|r| r.is_empty() || codevalanche_ai_connections::zod_len(r) > 200) {
+        return Ok(NativeResponse::json(400, json!(UndoRefusal {
+            ok: false, error: "Invalid Undo run identity.",
+        })));
+    }
+    let plan = serde_json::from_value(plan(ctx, m, run)?)?;
+    Ok(NativeResponse::json(200, json!(UndoInspection { ok: true, plan })))
+}
 fn selected<'a>(raw: &'a Value, m: &Value, selection: &Value, reviewed: bool) -> ProjectsResult<(Vec<&'a Value>, Value)> {
     let scope = if reviewed { selection["operationRunId"].as_str() } else { None };
     let mut all = groups(raw, m, scope);
@@ -239,13 +300,65 @@ fn selected<'a>(raw: &'a Value, m: &Value, selection: &Value, reviewed: bool) ->
     }
     if p["mode"]=="refused"{return Err(ProjectsError::new(409,p["code"].as_str().unwrap_or(""),p["reason"].as_str().unwrap_or("")).with_details(json!({"plan":p})));}Ok((all.swap_remove(index), p))
 }
-fn report(mutation:&Value,kept:&BTreeSet<String>)->Value{
+const UNDO_REPORT_VERSION: u8 = 1;
+const UNDO_OPERATION: &str = "operation-undo";
+const UNDO_SURFACES: [&str; 9] = [
+    "filesystem", "git", "run-events", "conversation-projection", "sandbox",
+    "browser", "database", "external-services", "memory",
+];
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum UndoState { Verified, Unverified, NotCovered }
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+enum UndoOutcome { Full, Partial, Failed }
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UndoSurface {
+    surface: &'static str,
+    state: UndoState,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    evidence_ref: Option<String>,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UndoReport {
+    version: u8,
+    operation: &'static str,
+    result: UndoOutcome,
+    completed_intended_scope: bool,
+    surfaces: Vec<UndoSurface>,
+}
+
+fn report(mutation: &Value, kept: &BTreeSet<String>) -> UndoReport {
     let receipt=&mutation["mutationReceipt"];
     // No receipt and no changed file: every file already held its earlier content.
     let verified=receipt["verified"]==true||receipt.is_null()&&mutation["fileChanges"].as_array().is_some_and(Vec::is_empty);
     let commit=mutation["workspace"]["latestCommitSha"].as_str();
-    let surfaces:Vec<Value>=["filesystem","git","run-events","conversation-projection","sandbox","browser","database","external-services","memory"].into_iter().map(|s|if s=="filesystem"{json!({"surface":s,"state":if verified{"verified"}else{"unverified"},"evidenceRef":if receipt.is_null(){"receipt:missing".into()}else{format!("receipt:{}:{}",receipt["createdAt"].as_str().unwrap_or(""),receipt["runId"].as_str().unwrap_or("no-run"))}})}else if s=="git"&&commit.is_some(){json!({"surface":s,"state":"verified","evidenceRef":format!("git:{}",commit.unwrap())})}else{json!({"surface":s,"state":"not-covered"})}).collect();
-    json!({"version":1,"operation":"operation-undo","result":if verified&&kept.is_empty(){"full"}else if verified||receipt.is_null(){"partial"}else{"failed"},"completedIntendedScope":verified&&kept.is_empty(),"surfaces":surfaces})
+    let surfaces = UNDO_SURFACES.into_iter().map(|surface| {
+        let (state, evidence_ref) = match (surface, commit) {
+            ("filesystem", _) => (
+                if verified { UndoState::Verified } else { UndoState::Unverified },
+                Some(if receipt.is_null() { "receipt:missing".into() } else {
+                    format!("receipt:{}:{}", receipt["createdAt"].as_str().unwrap_or(""), receipt["runId"].as_str().unwrap_or("no-run"))
+                }),
+            ),
+            ("git", Some(sha)) => (UndoState::Verified, Some(format!("git:{sha}"))),
+            _ => (UndoState::NotCovered, None),
+        };
+        UndoSurface { surface, state, evidence_ref }
+    }).collect();
+    UndoReport {
+        version: UNDO_REPORT_VERSION,
+        operation: UNDO_OPERATION,
+        result: if verified && kept.is_empty() { UndoOutcome::Full } else if verified || receipt.is_null() { UndoOutcome::Partial } else { UndoOutcome::Failed },
+        completed_intended_scope: verified && kept.is_empty(),
+        surfaces,
+    }
 }
 fn redo_snapshot(ctx:&ProjectsContext,m:&Value,preimage:&Value,summary:&str,turn:Option<&str>)->ProjectsResult<Value>{let files=preimage["files"].as_array().cloned().unwrap_or_default();if files.is_empty(){return Ok(Value::Null);}Ok(snapshots::record(ctx,m,"snapshot_restore","user",summary,files,turn)?["id"].clone())}
 pub fn handle(ctx:&ProjectsContext,m:&Value,body:&Value)->ProjectsResult<NativeResponse>{

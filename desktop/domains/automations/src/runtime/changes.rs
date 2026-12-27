@@ -36,7 +36,7 @@ impl AutomationDomain {
         lease: &DeliveryLeaseV1,
         mut run: Value,
         now: i64,
-    ) -> Result<Value> {
+    ) -> Result<reply::CheckedAttempt> {
         let mut definitions = g.definitions()?;
         let current = definitions.iter_mut().find(|a| {
             a.workspace_id == w.id && a.workspace_root == w.root && run["automationId"] == a.id
@@ -78,9 +78,10 @@ impl AutomationDomain {
         run["changeCheck"] = json!(check);
         g.upsert_run(run)?;
         self.finish_verified(w, g, lease, &terminal, now, None)?;
-        Ok(
-            json!({"ok":true,"runId":lease.run_id,"changeCheck":check,"attempt":lease.identity.attempt()}),
-        )
+        Ok(reply::CheckedAttempt {
+            ok: reply::Flag, run_id: lease.run_id.clone(),
+            check: check.into(), attempt: lease.identity.attempt(),
+        })
     }
 
     /// The decision must still name this project, saved instruction and file
@@ -93,7 +94,7 @@ impl AutomationDomain {
         id: &str,
         decision: &Value,
         now: i64,
-    ) -> Result<Value> {
+    ) -> Result<reply::Started> {
         let token = decision["id"]
             .as_str()
             .filter(|s| !s.is_empty())
@@ -127,7 +128,9 @@ impl AutomationDomain {
             watch.result = None;
             watch.declined = true;
             g.write_definitions(&definitions)?;
-            return Ok(json!({"ok":true,"runId":token}));
+            return Ok(reply::Started::Refused(reply::Declined {
+                ok: reply::Flag, run_id: token.into(),
+            }));
         }
         if let Err(error) = watch.verify(&w.root) {
             watch.dismiss(false);
@@ -165,6 +168,6 @@ impl AutomationDomain {
         watch.pending_id = None;
         g.upsert_run(run.clone())?;
         g.write_definitions(&definitions)?;
-        self.dispatch_agent(c, w, &g, &lease, run)
+        self.dispatch_agent(c, w, &g, &lease, run).map(reply::Started::Approved)
     }
 }

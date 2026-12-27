@@ -2,14 +2,15 @@
 use super::{deletion, ArchiveEvidence, ArchivePolicy};
 use crate::{
     http::{Request, Response},
-    imports::http::{bounded_size_issue, invalid, Body},
+    imports::{http::{bounded_size_issue, Body}, wire::{self, Failed, Writer}},
     Context, Result,
 };
 use codevalanche_conversation_import::JsString;
 use codevalanche_projects::registry::{ProjectAutomationService, ProjectLifecycleService};
-use serde::Serialize;
 use serde_json::json;
 use std::collections::BTreeSet;
+
+pub(crate) const REMOVED_BATCH: usize = 500;
 
 pub struct ArchiveServices<'a> {
     pub evidence: &'a dyn ArchiveEvidence,
@@ -22,17 +23,15 @@ pub fn handle(
     request: &Request<'_>,
     services: &ArchiveServices<'_>,
 ) -> Result<Response> {
-    if request.body.len() > 1024 * 1024 {
-        return Response::json(
-            413,
-            &json!({"ok":false,"error":"Request body is too large."}),
-        );
+    if request.body.len() > wire::MAX_BODY {
+        return wire::reject(413, "Request body is too large.");
     }
     match (request.method, request.path) {
-        ("GET", "/api/codevalanche-desktop/archive/workspaces") => {
-            Response::json(200, &super::workspaces(ctx)?)
+        (wire::ArchiveProjects::METHOD, wire::ArchiveProjects::PATH) => {
+            let receipt = super::project_rows(ctx)?;
+            Writer::<wire::ArchiveProjects>::send(wire::ArchiveProjects::encode(receipt)?)
         }
-        ("DELETE", "/api/codevalanche-desktop/archive/workspaces") => {
+        (wire::ArchiveRemove::METHOD, wire::ArchiveRemove::PATH) => {
             let Some(body) = Body::parse(request.body) else {
                 return malformed("Invalid removed-project deletion.");
             };
@@ -47,11 +46,11 @@ pub fn handle(
                 .flatten()
                 .filter(|ids| {
                     !ids.is_empty()
-                        && ids.len() <= 500
+                        && ids.len() <= REMOVED_BATCH
                         && ids.iter().all(|s| {
                             let bytes = s.as_bytes();
                             !bytes.is_empty()
-                                && bytes.len() <= 128
+                                && bytes.len() <= wire::ARCHIVE_ID
                                 && bytes[0].is_ascii_alphanumeric()
                                 && bytes
                                     .iter()
@@ -59,26 +58,18 @@ pub fn handle(
                         })
                 });
             let Some(parsed) = parsed else {
-                return Response::json(
-                    400,
-                    &json!({"ok":false,"errorCode":"removed_projects_delete_invalid"}),
-                );
+                return wire::invalid_code("removed_projects_delete_invalid");
             };
-            Response::json(
-                200,
-                &super::delete_removed(ctx, &parsed, services.automation, services.lifecycle)?,
-            )
+            let receipt = super::remove_rows(ctx, &parsed, services.automation, services.lifecycle)?;
+            Writer::<wire::ArchiveRemove>::send(wire::ArchiveRemove::encode(receipt)?)
         }
-        ("DELETE", "/api/codevalanche-desktop/archive/conversations/delete") => {
+        (wire::ArchiveDelete::METHOD, wire::ArchiveDelete::PATH) => {
             let Some(body) = Body::parse(request.body) else {
                 return malformed("Invalid archive deletion.");
             };
             let parsed = parse_archive(&body);
             let Some((project_id, references)) = parsed else {
-                return Response::json(
-                    400,
-                    &json!({"ok":false,"errorCode":"archive_delete_invalid"}),
-                );
+                return wire::invalid_code("archive_delete_invalid");
             };
             let mut native = Vec::new();
             let mut failed = Vec::<Failed>::new();
@@ -143,39 +134,28 @@ pub fn handle(
                     .cmp(&b.workspace_id)
                     .then(a.conversation_id.cmp(&b.conversation_id))
             });
-            #[derive(Serialize)]
-            struct Envelope {
-                ok: bool,
-                deleted: Vec<deletion::Reference>,
-                failed: Vec<Failed>,
-            }
-            Response::json(
-                200,
-                &Envelope {
-                    ok: true,
-                    deleted,
-                    failed,
-                },
-            )
+            Writer::<wire::ArchiveDelete>::send(wire::ArchiveDelete::encode(wire::DeletedChats {
+                ok: wire::Success, deleted, failed,
+            })?)
         }
-        ("GET", "/api/codevalanche-desktop/archive/sweep-plan") => {
+        (wire::ArchiveSweep::METHOD, wire::ArchiveSweep::PATH) => {
             let mut issues = Vec::new();
             if request
                 .query
                 .get("preview")
-                .is_some_and(|s| s.chars().count() > 8)
+                .is_some_and(|s| s.chars().count() > wire::FLAG_QUERY)
             {
-                issues.push(bounded_size_issue("preview", 8));
+                issues.push(bounded_size_issue("preview", wire::FLAG_QUERY));
             }
             if let Some(days) = request.query.get("previewDays") {
-                if days.is_empty() || days.len() > 6 || !days.bytes().all(|b| b.is_ascii_digit()) {
+                if days.is_empty() || days.len() > wire::DAYS_DIGITS || !days.bytes().all(|b| b.is_ascii_digit()) {
                     issues.push(json!({"code":"invalid_format","path":["previewDays"],"message":"Invalid string: must match pattern /^\\d{1,6}$/u"}));
                 }
             }
             if !issues.is_empty() {
-                return invalid("archive_sweep_plan_query_invalid", issues);
+                return wire::invalid("archive_sweep_plan_query_invalid", issues);
             }
-            let result = super::sweep::response(
+            let result = super::sweep::response_wire(
                 ctx,
                 request.query.get("preview").is_some_and(|s| s == "1"),
                 request
@@ -186,19 +166,12 @@ pub fn handle(
                 services.policy,
             );
             match result {
-                Ok(json) => Response::raw_json(200, json),
-                Err(error) => Response::json(500, &json!({"ok":false,"error":error.message})),
+                Ok(json) => Writer::<wire::ArchiveSweep>::send(json),
+                Err(error) => wire::reject(500, error.message),
             }
         }
-        _ => Response::json(405, &json!({"ok":false,"error":"Method not allowed"})),
+        _ => wire::reject(405, "Method not allowed"),
     }
-}
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Failed {
-    workspace_id: String,
-    conversation_id: JsString,
-    reason: String,
 }
 fn strict(body: &Body, fields: &[&str]) -> bool {
     body.keys().is_some_and(|keys| {
@@ -212,7 +185,7 @@ fn parse_archive(body: &Body) -> Option<(String, BTreeSet<(String, JsString)>)> 
     }
     let project_id = String::from_utf16(body.field("projectId")?.string()?.units()).ok()?;
     let refs = body.field("conversationIds")?.array()?;
-    if refs.is_empty() || refs.len() > 25_000 {
+    if refs.is_empty() || refs.len() > wire::CHAT_BATCH {
         return None;
     }
     let mut result = BTreeSet::new();
@@ -222,7 +195,7 @@ fn parse_archive(body: &Body) -> Option<(String, BTreeSet<(String, JsString)>)> 
         }
         let wid = String::from_utf16(reference.field("workspaceId")?.string()?.units()).ok()?;
         let cid = reference.field("conversationId")?.string()?;
-        if cid.is_empty() || cid.len() > 96 {
+        if cid.is_empty() || cid.len() > wire::CHAT_UTF16 {
             return None;
         }
         let validation = deletion::Request {
@@ -240,8 +213,5 @@ fn parse_archive(body: &Body) -> Option<(String, BTreeSet<(String, JsString)>)> 
     Some((project_id, result))
 }
 fn malformed(error: &str) -> Result<Response> {
-    Response::json(
-        400,
-        &json!({"ok":false,"error":error,"issues":[{"code":"invalid_json","path":[],"message":"Request body is not valid JSON."}]}),
-    )
+    wire::invalid(error, vec![json!({"code":"invalid_json","path":[],"message":"Request body is not valid JSON."})])
 }

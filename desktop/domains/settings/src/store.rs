@@ -4,6 +4,10 @@ mod browser_consent;
 #[path = "store_compatible_reads.rs"]
 mod compatible_reads;
 
+#[path = "settings_reply.rs"]
+mod reply;
+use reply::Field;
+
 #[path = "store_recovery.rs"]
 mod recovery;
 
@@ -349,38 +353,41 @@ impl SettingsStore {
         authority: Value,
         evidence: &dyn SettingsProjection,
         statuses: &[crate::RuntimeProviderStatus],
-    ) -> Value {
+    ) -> reply::Settings {
         let writable = writable && !matches!(l.state, "invalid_file" | "read_failed");
         let settings = redact_settings(&l.settings);
-        let mut r = json!({"ok":ok,"revision":revision(&l.settings),"statusCode":status,"settings":settings,"providerReadiness":crate::readiness::project(&settings,evidence,authority["state"]=="unavailable",statuses),"source":l.source,"loadState":l.state,"settingsAuthority":authority,"settingsPath":self.environment.settings_path().map(|p|p.to_string_lossy().into_owned()),"writable":writable,"error":error});
         let load_error = match l.error.as_deref() {
             Some("settings_schema_unsupported") if !ok => Some("settings_schema_unsupported"),
             // Named whatever `error` says: a half-written file is read again by this code.
             Some(INVALID_JSON) => Some(SETTINGS_JSON_INVALID),
             _ => None,
         };
-        if let Some(code) = load_error {
-            r["loadError"] = json!(code);
+        let readiness = crate::readiness::project(&settings, evidence, authority["state"] == "unavailable", statuses);
+        reply::Settings {
+            ok, revision: revision(&l.settings), status,
+            settings: reply::Document(settings), readiness: reply::Rows(readiness),
+            source: l.source, state: l.state, authority: reply::Document(authority),
+            path: self.environment.settings_path().map(|p| p.to_string_lossy().into_owned()),
+            writable, error: error.map(str::to_owned),
+            load_error,
+            warnings: (!l.warnings.is_empty()).then(|| reply::Rows(Value::Array(l.warnings.clone()))),
+            held: None, inventory: None, pending: None, backup: None,
         }
-        if !l.warnings.is_empty() {
-            r["warnings"] = json!(l.warnings)
-        }
-        r
     }
     /// Unicode scalar compatibility projection. HTTP uses `get_raw`.
     pub fn get(&self, evidence: &dyn SettingsProjection) -> io::Result<serde_json::Value> {
-        self.read_result(evidence, true).map(|v| v.to_serde_lossy())
+        self.read_result(evidence, true).map(|v| v.write().to_serde_lossy())
     }
     /// Settings API value without the route's optional inventory attachment.
     pub fn get_api(&self, evidence: &dyn SettingsProjection) -> io::Result<serde_json::Value> {
         self.read_result(evidence, false)
-            .map(|v| v.to_serde_lossy())
+            .map(|v| v.write().to_serde_lossy())
     }
     pub fn get_raw(&self, evidence: &dyn SettingsProjection) -> io::Result<String> {
-        self.read_result(evidence, true).map(|v| v.to_string())
+        self.read_result(evidence, true).map(|v| v.write().to_string())
     }
     pub fn get_api_raw(&self, evidence: &dyn SettingsProjection) -> io::Result<String> {
-        self.read_result(evidence, false).map(|v| v.to_string())
+        self.read_result(evidence, false).map(|v| v.write().to_string())
     }
 
     /// Older power preferences may be stored in a partial, unversioned document.
@@ -457,7 +464,7 @@ impl SettingsStore {
                     .is_some_and(|saved| saved.eq_ignore_ascii_case(held))
             })
     }
-    fn read_result(&self, evidence: &dyn SettingsProjection, compose: bool) -> io::Result<Value> {
+    fn read_result(&self, evidence: &dyn SettingsProjection, compose: bool) -> io::Result<reply::Settings> {
         let l = self.load();
         let a = self.authority(&l);
         let observed = if compose {
@@ -489,26 +496,26 @@ impl SettingsStore {
             &statuses,
         );
         if self.quick_ask_shortcut_held(&l.settings) {
-            r["quickAskShortcutHeld"] = json!(true)
+            r.held = Some(reply::Flag);
         }
         if !compose {
             return Ok(r);
         }
         if let Some(inventory) = observed {
-            r["runtimeInventory"] = crate::readiness::reproject_inventory(
+            r.inventory = Some(Some(reply::Document(crate::readiness::reproject_inventory(
                 inventory,
-                &r["settings"],
+                &r.settings.0,
                 l.source,
                 l.state,
                 &a,
                 evidence,
                 &statuses,
-            );
-            r["runtimeInventoryPending"] = json!(false)
+            ))));
+            r.pending = Some(false);
         } else {
             evidence.warm_runtime_inventory();
-            r["runtimeInventory"] = Value::Null;
-            r["runtimeInventoryPending"] = json!(true)
+            r.inventory = Some(None);
+            r.pending = Some(true);
         }
         Ok(r)
     }
@@ -519,7 +526,7 @@ impl SettingsStore {
         evidence: &dyn SettingsProjection,
     ) -> io::Result<serde_json::Value> {
         self.perform_mutation(expected_revision, evidence, MutationKind::Put, |_| body.clone().into())
-            .map(|v| v.to_serde_lossy())
+            .map(|v| v.write().to_serde_lossy())
     }
     pub fn put_raw(
         &self,
@@ -529,7 +536,7 @@ impl SettingsStore {
     ) -> io::Result<String> {
         let body = Value::parse(body_json).unwrap_or_else(|_| json!({}));
         self.perform_mutation(expected_revision, evidence, MutationKind::Put, |_| body)
-            .map(|v| v.to_string())
+            .map(|v| v.write().to_string())
     }
     pub fn mutate(
         &self,
@@ -540,7 +547,7 @@ impl SettingsStore {
         self.perform_mutation(expected_revision, evidence, MutationKind::Scoped, |current| {
             update(&current.to_serde_lossy()).into()
         })
-        .map(|v| v.to_serde_lossy())
+        .map(|v| v.write().to_serde_lossy())
     }
     /// Validate and write changed fields under the normal Settings lock.
     /// An unreadable or damaged document stays intact, including on a stale revision.
@@ -550,7 +557,7 @@ impl SettingsStore {
         evidence: &dyn SettingsProjection,
         update: impl FnOnce(&Value) -> Value,
     ) -> io::Result<Value> {
-        self.perform_mutation(expected_revision, evidence, MutationKind::Lossless, update)
+        self.perform_mutation(expected_revision, evidence, MutationKind::Lossless, update).map(Field::write)
     }
     fn perform_mutation(
         &self,
@@ -558,7 +565,7 @@ impl SettingsStore {
         evidence: &dyn SettingsProjection,
         kind: MutationKind,
         update: impl FnOnce(&Value) -> Value,
-    ) -> io::Result<Value> {
+    ) -> io::Result<reply::Settings> {
         let path = self.writable_path();
         let strict = kind == MutationKind::Lossless;
         if strict && let Some(parent) = path.as_deref().and_then(Path::parent) {

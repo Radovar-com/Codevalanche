@@ -13,9 +13,9 @@ fn test_build_headings_with_four_numbers_are_their_own_versions() {
     let changelog = "## v1.1.71.3 — 2026-11-19\n### Bug Fixes\n- three\n\n## v1.1.71.10 — 2026-11-20\n- ten\n\n## v1.1.71 — 2026-11-18\n- release\n";
     let entries = parse_history(changelog, &json!({}));
     let versions: Vec<String> = entries
-        .iter()
+        .into_iter()
         .map(|entry| {
-            let text = js_json::stringify(entry, false);
+            let text = js_json::stringify(&entry.write(), false);
             let start = text.find("\"version\":\"").unwrap() + 11;
             text[start..start + text[start..].find('"').unwrap()].to_owned()
         })
@@ -62,4 +62,57 @@ fn release_history_reports_test_build_display_versions() {
         assert_eq!(body["currentVersion"], release, "{raw}");
         assert_eq!(body.get("displayVersion").and_then(Value::as_str), display, "{raw}");
     }
+}
+
+#[test]
+fn information_history_body() {
+    let shape = History::schema();
+    let sample = |status| {
+        let entries = if status == 200 {
+            parse_history("## v1.1.90.4\n### Fixes\n> Important", &json!({}))
+        } else { vec![] };
+        let audit = match status {
+            200 => Some((VerifiedRows(vec![]), AuditState::Ready, Some(Retention {
+                first: None, last: None, pruned: false, omitted: 0, limit: AUDIT_WINDOW,
+            }))),
+            422 => Some((VerifiedRows(vec![]), AuditState::Invalid, None)),
+            _ => None,
+        };
+        let checks = audit.as_ref().map(|_| (VerifiedRows(vec![]), AuditState::Unavailable));
+        let (http, body) = history_body("1.1.90", (status == 200).then_some("4"),
+            entries, status != 503, audit, checks);
+        (http, serde_json::from_str::<Value>(&body).unwrap())
+    };
+    let mut total = 0;
+    let mut variants = serde_json::Map::new();
+    for (status, members, error) in [
+        (200, 26, Value::Null), (422, 9, json!("release_history_invalid")),
+        (503, 5, json!("release_history_unavailable")),
+    ] {
+        let body = sample(status).1;
+        assert_eq!(body["ok"], status == 200);
+        assert_eq!(body["statusCode"], status);
+        assert_eq!(body["error"], error);
+        // Specialize the same writer by its observed result, without
+        // duplicating the object layout or the status / error mapping.
+        let mut branch = shape.clone();
+        for key in ["ok", "statusCode", "error"] {
+            branch["properties"][key] = json!({"const":body[key]});
+        }
+        total += wire::verify_message("history", status, branch.clone(), members, || sample(status));
+        variants.insert(status.to_string(), branch);
+        assert_eq!(body.get("displayVersion").is_some(), status == 200);
+        assert_eq!(body.get("updateAuditRetention").is_some(), status == 200);
+        assert_eq!(body.get("updateChecks").is_some(), status != 503);
+    }
+    assert_eq!(total, 123);
+    let ok = sample(200).1;
+    assert_eq!(ok["entries"][0]["sections"][0]["items"][0]["tone"], "warning");
+    assert_eq!(ok["displayVersion"], "1.1.90.4");
+    let cut = units_string(&[0xd83e]);
+    assert!(history_body(&cut, None, vec![], false, None, None).1.contains(r"\ud83e"));
+    println!("\nCV_INFO_BODY {}", json!({"id":"history","responses":variants,"mutations":total,"limits":{
+        "entries":MAX_HISTORY,"sections":MAX_SECTIONS,"items":MAX_ITEMS,"itemUtf16":MAX_ITEM_UNITS,
+        "changelogUtf16":MAX_CHANGELOG_UNITS,"generatedUtf16":MAX_GENERATED_UNITS,"auditRows":AUDIT_WINDOW
+    }}));
 }

@@ -1,4 +1,5 @@
 //! Registry, manifest and external-folder resolution. All locations come from the host context.
+use crate::files::reply::{self as registry_wire, Field as _};
 use crate::manifest_validation::JsTrim;
 use crate::{fs as disk, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json, Map, Value};
@@ -461,6 +462,7 @@ fn normalize(
     }
     Ok(m)
 }
+
 pub(crate) fn valid_name(v: &Value) -> ProjectsResult<String> {
     let s = v.as_str().unwrap_or("").js_trim();
     if s.is_empty() || s.chars().count() > WORKSPACE_NAME_SCALARS {
@@ -801,15 +803,12 @@ pub fn handle_with_root_guard_and_creation_status(
             let m = get(ctx, id)?;
             let mut tree = crate::files::list_tree(ctx, &m)?;
             let pref = crate::preferences::read_model(ctx, &m)?;
-            let mut answer = json!({"ok":true});
-            let stamp = confirmed_conversation_list_stamp(ctx, id, &m, query);
-            answer["workspace"] = m;
-            answer["tree"] = tree["entries"].take();
-            answer["treeTruncated"] = tree["truncated"].take();
-            answer["studioModelPreference"] = pref;
-            if let Some(stamp) = stamp {
-                answer["conversationListStorageStamp"] = json!(stamp);
-            }
+            let stamp = confirmed_conversation_list_stamp(ctx, id, &m, query).map(str::to_owned);
+            let answer = registry_wire::WorkspaceDetail {
+                ok: registry_wire::Yes, workspace: registry_wire::ProjectRow(m),
+                tree: tree["entries"].take().into(), truncated: tree["truncated"].take().into(),
+                preference: pref.into(), stamp,
+            }.emit();
             return Ok(answer);
         }
         if let Some(start) = query
@@ -822,11 +821,15 @@ pub fn handle_with_root_guard_and_creation_status(
                     check(Path::new(text(&m, "rootDir")), Some(text(&m, "id")))?;
                 }
                 return Ok(
-                    json!({"ok":true,"startRequestId":start,"status":if published(&m){"ready"}else{"pending"},"workspace":if published(&m){m}else{Value::Null}}),
+                    registry_wire::StartStatus {
+                        ok: registry_wire::Yes, request: start.to_owned(),
+                        status: if published(&m) { "ready" } else { "pending" }.into(),
+                        workspace: published(&m).then_some(registry_wire::ProjectRow(m)),
+                    }.emit(),
                 );
             }
             return Ok(
-                json!({"ok":true,"startRequestId":start,"status":"unknown","workspace":null}),
+                registry_wire::StartStatus { ok: registry_wire::Yes, request: start.to_owned(), status: "unknown".into(), workspace: None }.emit(),
             );
         }
         let requested = query.get("studioWorkspaceId").filter(|id| !id.is_empty() && id.len() <= 96);
@@ -852,13 +855,9 @@ pub fn handle_with_root_guard_and_creation_status(
                 let manifest = get_read(ctx, id, manifest)?;
                 let preference = crate::preferences::read_model(ctx, &manifest)?;
                 let stamp = confirmed_conversation_list_stamp(ctx, id, &manifest, query);
-                let mut selection = json!({});
-                selection["workspace"] = manifest;
-                selection["studioModelPreference"] = preference;
-                if let Some(stamp) = stamp {
-                    selection["conversationListStorageStamp"] = json!(stamp);
-                }
-                Ok(selection)
+                Ok(registry_wire::SelectedProject {
+                    workspace: registry_wire::ProjectRow(manifest), preference: preference.into(), stamp: stamp.map(str::to_owned),
+                }.emit())
             })();
             if let Ok(selection) = studio_selection {
                 answer["studioSelection"] = selection;
@@ -940,7 +939,7 @@ pub fn handle_with_root_guard_and_creation_status(
                 crate::preferences::read_model(ctx, &m)?
             };
             Ok(
-                json!({"ok":true,"workspace":m,"studioModelPreference":pref,"result":{"workspace":m,"studioModelPreference":pref}}),
+                registry_wire::updated_project(m, pref),
             )
         }
         _ => Err(error(405, "method_not_allowed", "Method not allowed")),

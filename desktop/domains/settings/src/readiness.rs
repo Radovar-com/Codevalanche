@@ -205,6 +205,10 @@ fn word(c: &Value) -> &str {
     }
 }
 
+#[cfg(test)]
+#[path = "readiness_shared_tests.rs"]
+mod shared_tests;
+
 /// Labels and kinds read the one registry. The 1.1.36 labels stay here as
 /// evidence; the local kind is now the catalog's own word (`local_http`)
 /// where 1.1.36 wrote `local_runtime`, and only its `local_` prefix is read.

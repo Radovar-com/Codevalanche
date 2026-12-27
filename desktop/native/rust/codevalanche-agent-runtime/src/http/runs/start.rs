@@ -11,11 +11,16 @@
 //! The client selects work, never the identity performing it: the actor is the
 //! caller, the workspace is the one the root resolves to, and the run binds
 //! the conversation the server attests.
+pub(super) mod contract;
+mod reply;
+#[cfg(test)]
+mod reply_tests;
+
 use super::{
     authorized_root, edge,
     completion::generated_request_id,
     recovery_attempts as attempts,
-    service::{encoded, reply, RunsService},
+    service::RunsService,
 };
 use crate::{
     http::{response::AgentResponse, AgentRequest, RequestLease},
@@ -117,16 +122,12 @@ fn root_from_ref(root_ref: &Value) -> Option<String> {
     (!root.is_empty()).then(|| root.to_owned())
 }
 
-fn no_store(status: u16, body: Value) -> AgentResponse {
-    reply(status, body, true)
-}
-
 /// A start that failed after it began: a failure past the durable receipt
 /// answers with the receipt it carries, any other one as a plain 500.
 pub fn start_failure(error: crate::AgentError) -> AgentResponse {
     match error.details {
-        Some(details) if details["receipt"]["received"] == true => no_store(error.status, details),
-        _ => no_store(500, json!({"ok":false,"error":error.message})),
+        Some(details) if details["receipt"]["received"] == true => reply::received_failure(error.status, details),
+        _ => reply::error(500, &error.message),
     }
 }
 
@@ -163,26 +164,26 @@ impl RunsService {
         // `readCodevalancheRouteJsonObjectBody`: its refusals carry no cache header.
         let read = edge::object(&request.body, false);
         if read["ok"] != true {
-            return Ok(Some(reply(read["status"].as_u64().unwrap_or(400) as u16, read["body"].clone(), false)));
+            return Ok(Some(reply::invalid(&read, false)));
         }
         let body = read["body"].clone();
-        let parsed = edge::schema("StartRunBodySchema", &body, "Invalid request body", None, &[]);
+        let parsed = edge::schema(contract::SCHEMA, &body, edge::INVALID_REQUEST_BODY, None, &[]);
         if parsed["ok"] != true {
-            return Ok(Some(no_store(400, parsed["body"].clone())));
+            return Ok(Some(reply::invalid(&parsed, true)));
         }
         let Some(requested_root) = root_from_ref(&body["workspace"]["rootRef"]) else {
-            return Ok(Some(no_store(403, json!({"ok":false,"error":"codevalanche_agent_run_workspace_root_required"}))));
+            return Ok(Some(reply::error(403, "codevalanche_agent_run_workspace_root_required")));
         };
         let hint = body["workspace"]["id"].as_str();
         let registered = match authorized_root::resolve(ctx, &requested_root, hint, lease) {
             Ok(registered) => registered,
-            Err(error) => return Ok(Some(no_store(403, json!({"ok":false,"error":error})))),
+            Err(error) => return Ok(Some(reply::error(403, error))),
         };
         let mut workspace: Map<String, Value> = body["workspace"].as_object().cloned().unwrap_or_default();
         workspace.insert("id".into(), json!(registered.workspace_id));
         workspace.insert("rootRef".into(), json!(format!("local:{}", registered.workspace_root)));
         if body.get("send").is_some() && !valid_send(&body, &requested_root) {
-            return Ok(Some(no_store(400,json!({"ok":false,"error":"send_command_invalid"}))));
+            return Ok(Some(reply::error(400, "send_command_invalid")));
         }
         let admission_key = body["admissionKey"].as_str();
         if workspace.contains_key("queueClaim") {
@@ -205,17 +206,17 @@ impl RunsService {
         let workspace = Value::Object(workspace);
         let lineage = match retry_lineage(&self.runtime.store, body.get("retryOfRunId"), &workspace)? {
             Ok(lineage) => lineage,
-            Err(error) => return Ok(Some(no_store(409, json!({"ok":false,"error":error})))),
+            Err(error) => return Ok(Some(reply::error(409, error))),
         };
         let mut context = ctx.clone();
         context.request_id = if truthy(&body["id"]) { js_string(&body["id"]) } else { generated_request_id("req_start") };
         let ctx = &context;
         if ctx.projects.owner_id.is_empty() {
-            return Ok(Some(no_store(403, json!({"ok":false,"error":"codevalanche_agent_run_caller_required"}))));
+            return Ok(Some(reply::error(403, "codevalanche_agent_run_caller_required")));
         }
         let payload = start_payload(&body, &workspace, &ctx.projects.owner_id, lineage.as_deref());
         if self.recovery_blocked(ctx, &payload, &registered.workspace_id, &requested_root)? {
-            return Ok(Some(no_store(409, json!({"requestId":ctx.request_id,"ok":false,"runId":null,"error":"recovery_attempt_cancelled"}))));
+            return Ok(Some(reply::refused(409, &ctx.request_id, None, "recovery_attempt_cancelled")));
         }
         crate::runtime::turn_start_trace::step("request_checked");
         let send = body.get("send");
@@ -230,7 +231,7 @@ impl RunsService {
         crate::runtime::turn_start_trace::run_step(&run_id, "replaced_runs_stopped");
         let (state, state_sequence) = self.runtime.state_with_sequence(ctx, &run_id)?;
         let run = text(&state.logic_view()["runId"]).to_owned();
-        let mut response = json!({"requestId":ctx.request_id,"ok":true,"runId":run});
+        let mut response = Value::Object(Map::new());
         if let Some(send) = send {
             // The durable receipt precedes execution. Replays already have
             // delivery facts and must never start a second worker.
@@ -247,7 +248,7 @@ impl RunsService {
         } else if let Some(incident_id) = self.runtime.run_incident_id(&run) {
             response["incidentId"] = json!(incident_id);
         }
-        encoded(200, response, Some(&state), &[], true).map(Some)
+        reply::accepted(&ctx.request_id, &run, &response, &state).map(Some)
     }
 
     /// The shared direct admission; the run id, or the refusal to answer.
@@ -299,8 +300,8 @@ impl RunsService {
     /// the next step of the start.
     fn refusal_answer(&self, ctx: &AgentContext, refusal: StartRefusal, send: Option<&Value>) -> AgentResponse {
         match refusal {
-            StartRefusal::Send(status, error) => no_store(status,json!({"ok":false,"error":error,"requestId":ctx.request_id})),
-            StartRefusal::PromptNotPersisted(run) if send.is_some() => no_store(500,json!({"ok":false,"error":PROMPT_NOT_PERSISTED,"runId":run})),
+            StartRefusal::Send(status, error) => reply::send_error(status, &error, &ctx.request_id),
+            StartRefusal::PromptNotPersisted(run) if send.is_some() => reply::not_persisted(&run),
             StartRefusal::PromptNotPersisted(run_id) => {
                 // The run was minted and `run.started` appended: close it with a
                 // typed terminal transition before refusing; a failure to close
@@ -308,10 +309,10 @@ impl RunsService {
                 let mut reap = ctx.clone();
                 reap.request_id = format!("{}:reap", ctx.request_id);
                 let _ = self.runtime.api_action(&reap, &run_id, &json!({"action":"finish_run","reason":PROMPT_NOT_PERSISTED,"failed":true}));
-                no_store(500, json!({"ok":false,"runId":run_id,"error":PROMPT_NOT_PERSISTED}))
+                reply::not_persisted_after_reap(&run_id)
             }
             StartRefusal::Error(error) if error == QUEUE_CLAIM_ACTIVE || error == BINDING_MISMATCH => {
-                no_store(409, json!({"requestId":ctx.request_id,"ok":false,"error":error}))
+                reply::blocked(&ctx.request_id, &error)
             }
             // Maintainer, 14 Nov 2026 (1.1.69.2): the owner's message while the
             // coordinator was busy with an announcement turn ended as a
@@ -319,23 +320,17 @@ impl RunsService {
             // start is answered as a busy queue; the composer (a0276e2f6)
             // puts the message in the conversation's queue behind that turn.
             StartRefusal::Error(error) if error == BUSY => {
-                no_store(409, json!({"requestId":ctx.request_id,"ok":false,"error":QUEUE_CLAIM_ACTIVE,"reason":BUSY}))
+                reply::busy(&ctx.request_id, None)
             }
             // n10-NATIV T6: the same busy queue, naming the run that holds the conversation.
             // Not `runId`: every client reads that as the run THIS start made, and none was made.
-            StartRefusal::Busy(run) => {
-                let mut body = json!({"requestId":ctx.request_id,"ok":false,"error":QUEUE_CLAIM_ACTIVE,"reason":BUSY});
-                if let Some(run) = run {
-                    body["holdingRunId"] = json!(run);
-                }
-                no_store(409, body)
-            }
+            StartRefusal::Busy(run) => reply::busy(&ctx.request_id, run.as_deref()),
             StartRefusal::Error(error) => {
-                no_store(200, json!({"requestId":ctx.request_id,"ok":false,"runId":null,"error":error}))
+                reply::refused(200, &ctx.request_id, None, &error)
             }
             StartRefusal::Conflict(existing) => {
                 let status = if send.is_some() { 409 } else { 200 };
-                no_store(status, json!({"requestId":ctx.request_id,"ok":false,"runId":existing,"error":"start_request_conflict"}))
+                reply::refused(status, &ctx.request_id, existing.as_deref(), "start_request_conflict")
             }
         }
     }

@@ -5,6 +5,9 @@ use crate::{attachments::disk, Context, Error, Result};
 pub use evidence::{GoalEvidence, Observation, RunEvidenceRequest};
 use serde_json::{json, Value};
 use std::path::Path;
+pub(crate) const GOAL_CAPACITY_REACHED: &str = "goal_capacity_reached";
+/// The saved goals cannot be read. The screen says it in the person's language.
+pub(crate) const GOAL_LEDGER_INVALID: &str = "goal_ledger_invalid";
 const FILE: &str = "conversation-goals.json";
 const MAX_SAFE: u64 = 9_007_199_254_740_991;
 fn text<'a>(v: &'a Value, k: &str) -> &'a str {
@@ -58,14 +61,11 @@ fn next_revision(goal: &Value) -> Result<u64> {
         .map(|v| v + 1)
         .ok_or_else(|| control_error("goal_control_conflict"))
 }
+pub(crate) fn invalid_document() -> Error {
+    Error::new(500, GOAL_LEDGER_INVALID, "Invalid conversation goals document.")
+}
 fn validate_goal(goal: &mut Value) -> Result<()> {
-    let bad = || {
-        Error::new(
-            500,
-            "goal_ledger_invalid",
-            "Invalid conversation goals document.",
-        )
-    };
+    let bad = invalid_document;
     for (k, max) in [("id", 120), ("actorId", 120)] {
         let s = text(goal, k);
         if s.is_empty() || s.chars().count() > max {
@@ -153,13 +153,7 @@ fn load(root: &Path, wid: &str) -> Result<Vec<Value>> {
     }
     let mut goals = doc["goals"]
         .as_array()
-        .ok_or_else(|| {
-            Error::new(
-                500,
-                "goal_ledger_invalid",
-                "Invalid conversation goals document.",
-            )
-        })?
+        .ok_or_else(invalid_document)?
         .clone();
     for goal in &mut goals {
         validate_goal(goal)?
@@ -299,7 +293,7 @@ pub fn action(
                 let active = goals.iter().position(|g| matches(g) && g["status"] == "active");
                 verify_set_target(body, active.map(|index| &goals[index]))?;
                 if active.is_none() && !keep::has_room(&goals) {
-                    return Err(control_error("goal_capacity_reached"));
+                    return Err(control_error(GOAL_CAPACITY_REACHED));
                 }
                 let mut g=active.map(|i|goals[i].clone()).unwrap_or_else(||json!({"id":format!("goal_{}",ctx.next_id()),"objective":objective,"status":"active","controlState":"running","controlRevision":0,"controlReceipts":[],"createdAt":now,"updatedAt":now,"completedAt":null,"blockedAt":null,"blockedReason":null,"pausedAt":null,"stoppedAt":null,"actorId":actor,"workspaceId":wid,"conversationId":cid,"workspaceRootRef":format!("local:{}",ctx.workspace(wid,"workspace.read").ok().and_then(|m|m["rootDir"].as_str().map(String::from)).unwrap_or_default()),"completionRule":{"status":"complete","requiresObjectiveAchieved":true,"requiresNoRequiredWorkRemaining":true,"requiresEvidenceAudit":true},"blockedRule":{"status":"blocked","consecutiveBlockedTurnsRequired":3,"requiresSameBlockingCondition":true,"requiresNoMeaningfulProgressAvailable":true},"evidenceRefs":[],"relatedRunIds":[],"latestProgressSummary":"Goal created.","consecutiveBlockedTurnCount":0,"blockingCondition":null}));
                 g["objective"] = json!(objective);

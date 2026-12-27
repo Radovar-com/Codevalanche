@@ -1,6 +1,17 @@
 
     use super::*;
 
+    /// The names on the wire. Prediction (another crate) reads `readyOnlyPrediction` by name.
+    #[test]
+    fn runtime_replies_keep_the_names_their_readers_use() {
+        let runtime = json!({"status":"ready"});
+        assert_eq!(json!(RuntimeStarted { ok: true, replan_deferred: true, runtime: runtime.clone() }),
+            json!({"ok":true,"replanDeferred":true,"runtime":runtime}));
+        let engine = EngineObservation { alive: true, pid: 7, port: 8 };
+        assert_eq!(json!(RuntimeReport { ok: true, ready_only_prediction: true, engine, runtime: runtime.clone() }),
+            json!({"ok":true,"readyOnlyPrediction":true,"engine":{"alive":true,"pid":7,"port":8},"runtime":runtime}));
+    }
+
     /// Each real settings-reader probe gets an explicit process environment.
     /// Other parallel tests may change their own process's settings locator.
     pub(crate) fn settings_probe(test_name:&str,file:&Path,mode:&str)->std::process::Output {

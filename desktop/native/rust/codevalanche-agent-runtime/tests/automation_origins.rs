@@ -1,5 +1,5 @@
-// The automation run ledger GET /agent/running joins, against the retained Node
-// reader (scripts/fn3/automation-origins-oracle.mts).
+// The automation run ledger GET /agent/running joins, against the answers recorded
+// from the retired Node reader.
 use codevalanche_agent_runtime::http::runs::automation_origins::{self as ao, AutomationRun, LedgerUnreadable};
 use serde_json::Value;
 

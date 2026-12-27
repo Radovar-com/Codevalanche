@@ -122,8 +122,8 @@ impl Fixture {
 fn a_dotted_file_the_snapshot_may_not_know_is_shown_but_never_removed() {
     let mut f = fixture();
     f.save("base.txt", "base\n", "absent");
-    let index = f.ok("GET", "snapshots", &[], Value::Null);
-    let base = index["snapshotIndex"]["snapshots"]
+    let index = snapshots::read_index(&f.ctx, &f.manifest).unwrap();
+    let base = index["snapshots"]
         .as_array()
         .unwrap()
         .last()

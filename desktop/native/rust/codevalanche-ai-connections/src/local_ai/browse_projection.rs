@@ -297,6 +297,10 @@ fn estimate_speed(
 }
 
 #[cfg(test)]
+#[path = "browse_fit_shared_tests.rs"]
+mod fit_shared_tests;
+
+#[cfg(test)]
 mod fit_hardware_tests {
     use super::*;
     use serde_json::json;

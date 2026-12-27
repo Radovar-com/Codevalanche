@@ -84,7 +84,15 @@ pub fn status(ctx: &Context) -> Value {
 }
 fn status_in(ctx: &Context, cwd: Option<&std::path::Path>) -> Value {
     let Some(path) = process::executable(ctx, Provider::Codex) else {
-        return json!({"providerId":"codex","status":"unavailable","authenticated":false,"authMode":null,"cliAvailable":false,"message":STATUS_UNAVAILABLE,"detail":STATUS_UNAVAILABLE});
+        return json!(super::display::CodexDisplay {
+                provider_id: "codex".into(),
+                status: "unavailable".into(),
+                authenticated: false,
+                auth_mode: None,
+                cli_available: false,
+                message: STATUS_UNAVAILABLE.into(),
+                detail: STATUS_UNAVAILABLE.into(),
+            });
     };
     match process::run_in(
         ctx,
@@ -97,7 +105,15 @@ fn status_in(ctx: &Context, cwd: Option<&std::path::Path>) -> Value {
     ) {
         Ok((ok, text)) => parse(ok, &text),
         Err(_) => {
-            json!({"providerId":"codex","status":"error","authenticated":false,"authMode":null,"cliAvailable":false,"message":"Could not check Codex login status.","detail":"codex_auth_probe_failed"})
+            json!(super::display::CodexDisplay {
+                provider_id: "codex".into(),
+                status: "error".into(),
+                authenticated: false,
+                auth_mode: None,
+                cli_available: false,
+                message: "Could not check Codex login status.".into(),
+                detail: "codex_auth_probe_failed".into(),
+            })
         }
     }
 }
@@ -115,7 +131,7 @@ pub fn parse(success: bool, text: &str) -> Value {
             .starts_with("logged in")
     });
     let mut authenticated = false;
-    let mut mode = Value::Null;
+    let mut mode = None;
     let (state, message, detail) = if negative {
         (
             "not_signed_in",
@@ -131,7 +147,7 @@ pub fn parse(success: bool, text: &str) -> Value {
         } else {
             ("unknown", "Codex is connected.")
         };
-        mode = json!(m);
+        mode = Some(m.to_owned());
         ("connected", msg, msg.into())
     } else if lower.contains("workspace")
         && ["restricted", "not allowed", "denied", "policy"]
@@ -161,7 +177,15 @@ pub fn parse(success: bool, text: &str) -> Value {
             super::redact(text),
         )
     };
-    json!({"providerId":"codex","status":state,"authenticated":authenticated,"authMode":mode,"cliAvailable":true,"message":message,"detail":detail})
+    json!(super::display::CodexDisplay {
+        provider_id: "codex".into(),
+        status: state.into(),
+        authenticated,
+        auth_mode: mode,
+        cli_available: true,
+        message: message.into(),
+        detail,
+    })
 }
 pub fn handle(ctx: &Context, request: &Request, logins: &process::LoginManager) -> Response {
     if request.method == "GET" {
@@ -316,7 +340,16 @@ pub fn handle(ctx: &Context, request: &Request, logins: &process::LoginManager) 
         }
         Err((code, message)) => Response::json(
             code,
-            json!({"ok":false,"launched":false,"statusCode":code,"message":message,"command":null,"args":[],"authUrl":null,"error":"codex_bundled_runtime_unavailable"}),
+            json!(super::display::CodexLaunchDisplay {
+                ok: false,
+                launched: false,
+                status_code: code,
+                message,
+                command: None,
+                args: Vec::new(),
+                auth_url: None,
+                error: Some("codex_bundled_runtime_unavailable".into()),
+            }),
         ),
     }
 }
@@ -338,12 +371,25 @@ pub fn launch(
     let (auth_url, user_code) = logins
         .launch_details(ctx, &executable, Provider::Codex, &home, &args)
         .map_err(|_| (500, "Could not open Codex sign-in.".into()))?;
-    let mut response =
-        json!({"ok":true,"launched":true,"statusCode":202,"message":if device{"Codex device-code sign-in was opened."}else{"Codex sign-in was opened."},"command":executable,"args":args,"authUrl":auth_url,"error":null});
-    if let Some(code) = user_code {
-        response["userCode"] = json!(code);
-    }
-    Ok(response)
+    let launch = super::display::CodexLaunchDisplay {
+        ok: true,
+        launched: true,
+        status_code: 202,
+        message: if device {
+            "Codex device-code sign-in was opened."
+        } else {
+            "Codex sign-in was opened."
+        }
+        .into(),
+        command: Some(executable),
+        args: args.into_iter().map(Into::into).collect(),
+        auth_url,
+        error: None,
+    };
+    Ok(match user_code {
+        Some(user_code) => json!(super::display::CodexDeviceLaunchDisplay { launch, user_code }),
+        None => json!(launch),
+    })
 }
 /// `executeCodevalancheDesktopCodexLogout` as native setup reads it: the CLI signed out and the account is no longer authenticated.
 pub fn signed_out(ctx: &Context, cwd: &std::path::Path) -> bool {
@@ -394,7 +440,13 @@ fn command_result(
 ) -> Response {
     Response::json(
         code,
-        json!({"ok":ok,"statusCode":code,"message":message,"auth":auth,"error":error}),
+        json!(super::display::CodexCommandDisplay {
+            ok,
+            status_code: code,
+            message: message.to_owned(),
+            auth,
+            error: error.map(str::to_owned),
+        }),
     )
 }
 

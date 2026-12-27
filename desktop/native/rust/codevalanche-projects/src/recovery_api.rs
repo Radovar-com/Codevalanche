@@ -2,6 +2,7 @@ use super::{
     build_plan, build_report, normalize_snapshot, resume_once, resume_plan, RecoveryStore,
 };
 use crate::{ProjectsContext, ProjectsError, ProjectsResult};
+use crate::files::reply::{self as wire, Field as _};
 use serde::Serialize;
 use serde_json::{json, Value};
 
@@ -86,9 +87,12 @@ impl RecoveryStopReceipt {
             }
             outcome => outcome,
         };
-        let mut response = json!({"ok":true,"outcome":outcome});
-        self.inventory.attach(&mut response);
-        Ok(response)
+        Ok(wire::RecoveryEnded {
+            ok: wire::Yes,
+            outcome,
+            scope: self.inventory.coverage(),
+            unavailable: self.inventory.unavailable_reason,
+        }.emit())
     }
 }
 
@@ -120,23 +124,29 @@ fn configured(ctx: &ProjectsContext) -> bool {
     ctx.profile_dir.is_absolute() && !ctx.profile_dir.as_os_str().is_empty()
 }
 pub fn save_snapshot(ctx: &ProjectsContext, body: &Value) -> Value {
+    let failed = |error: String| wire::SnapshotError { ok: wire::No, error }.emit();
     if !configured(ctx) {
-        return json!({"ok":false,"error":"user_data_root_not_configured"});
+        return failed("user_data_root_not_configured".into());
     }
     let decoded = normalize_snapshot(body);
     if decoded["ok"] != true {
-        return json!({"ok":false,"error":format!("invalid_snapshot:{}",decoded["reason"].as_str().unwrap_or("not_an_object"))});
+        return failed(format!("invalid_snapshot:{}", decoded["reason"].as_str().unwrap_or("not_an_object")));
     }
-    let result = RecoveryStore::new(ctx).save_claiming(&decoded["snapshot"], &body["takeOver"]);
-    let mut output = json!({"ok":result["state"]!="failed"});
-    if result["state"] == "failed" {
-        output["error"] = result["reason"].clone()
-    } else {
-        for (key, value) in result.as_object().unwrap() {
-            output[key] = value.clone();
-        }
+    let mut result = RecoveryStore::new(ctx).save_claiming(&decoded["snapshot"], &body["takeOver"]);
+    let state = result["state"].as_str().unwrap_or_default().to_owned();
+    match state.as_str() {
+        "saved" => wire::SnapshotSaved {
+            ok: wire::Yes, state,
+            revision: result["revision"].take().into(),
+            saved_at: result["savedAt"].take().into(),
+        }.emit(),
+        "conflict" | "stale" => wire::SnapshotHeld {
+            ok: wire::Yes, state,
+            stored: wire::Object(result["stored"].take()),
+            earlier_run: result["earlierRun"].as_bool(),
+        }.emit(),
+        _ => failed(result["reason"].as_str().unwrap_or("save_failed").into()),
     }
-    output
 }
 
 pub fn read_plan(ctx: &ProjectsContext, host: &dyn RecoveryHost) -> Value {
@@ -202,9 +212,14 @@ pub fn read_plan(ctx: &ProjectsContext, host: &dyn RecoveryHost) -> Value {
                 report["availableActions"] = json!([]);
             }
         }
-        Ok(
-            json!({"ok":true,"configured":true,"load":load,"plan":build_plan(snapshot,&report),"resume":resume_plan(run_state.as_ref())}),
-        )
+        let plan = build_plan(snapshot, &report);
+        Ok(wire::RecoveryRead {
+            ok: wire::Yes,
+            configured: wire::Yes,
+            load: wire::RecoveryLoad(load),
+            plan: wire::RecoveryPlan(plan),
+            resume: wire::RecoverySteps(resume_plan(run_state.as_ref())),
+        }.emit())
     })();
     read.unwrap_or_else(|error| json!({"ok":false,"error":error.message}))
 }
@@ -288,7 +303,7 @@ pub fn continue_session(
     if run_id != shown_run_id {
         return Err(ProjectsError::new(409, "", "recovery_run_changed"));
     }
-    let result = resume_once(ctx, run_id, token, || {
+    let mut result = resume_once(ctx, run_id, token, || {
         let result = host.continue_run(ctx, run_id)?;
         if result["ok"] == false {
             return Err(ProjectsError::new(
@@ -300,11 +315,16 @@ pub fn continue_session(
         Ok(result)
     })
     .map_err(|error| ProjectsError::new(409, "", error.message))?;
-    let mut response = json!({"ok":true});
-    for (key, value) in result.as_object().unwrap() {
-        response[key] = value.clone();
+    let state = result["state"].as_str().unwrap_or_default().to_owned();
+    match state.as_str() {
+        "performed" | "already_performed" => Ok(wire::ResumeDone {
+            ok: wire::Yes, state, result: result["result"].take().into(),
+        }.emit()),
+        "uncertain" => Ok(wire::ResumeUncertain {
+            ok: wire::Yes, state, claimed_at: result["claimedAt"].take().into(),
+        }.emit()),
+        _ => Err(ProjectsError::new(409, "", "resume_failed")),
     }
-    Ok(response)
 }
 pub fn end_session(ctx: &ProjectsContext, host: &dyn RecoveryHost) -> ProjectsResult<Value> {
     let read = read_plan(ctx, host);

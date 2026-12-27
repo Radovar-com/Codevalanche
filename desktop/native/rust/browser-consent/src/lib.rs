@@ -665,7 +665,7 @@ impl ConsentStore {
                 if !remembered && decision == "allow_always" {
                     return BrowserAnswer::json(
                         409,
-                        json!({"ok":false,"error":"browser_consent_not_remembered"}),
+                        json!(views::Refused { ok: false, error: "browser_consent_not_remembered".into(), reason: None }),
                     );
                 }
                 match self.decide_utf16(
@@ -673,7 +673,7 @@ impl ConsentStore {
                     &decision,
                     field_utf(&fields, "saveDirectory").as_ref(),
                 ) {
-                    Ok(_) => BrowserAnswer::json(200, json!({"ok":true,"remembered":remembered})),
+                    Ok(_) => BrowserAnswer::json(200, json!(views::Recorded { ok: true, remembered })),
                     Err(error) => error_answer(error),
                 }
             }
@@ -691,11 +691,11 @@ pub struct DecisionError {
     pub reason: Option<String>,
 }
 fn error_answer(error: DecisionError) -> BrowserAnswer {
-    let mut value = json!({"ok":false,"error":error.error});
-    if let Some(reason) = error.reason {
-        value["reason"] = json!(reason);
-    }
-    BrowserAnswer::json(404, value)
+    BrowserAnswer::json(404, json!(views::Refused {
+        ok: false,
+        error: error.error,
+        reason: error.reason,
+    }))
 }
 #[derive(Clone, Debug)]
 pub struct BrowserAnswer {
@@ -703,12 +703,9 @@ pub struct BrowserAnswer {
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
 }
-#[derive(Serialize)]
-struct ConsentListing {
-    ok: bool,
-    requests: Vec<ConsentRequest>,
-    cursor: String,
-}
+mod views;
+use views::ConsentListing;
+
 impl BrowserAnswer {
     pub fn serialized<T: Serialize>(status: u16, body: &T) -> Self {
         Self {
@@ -725,11 +722,10 @@ impl BrowserAnswer {
         }
     }
 }
+const CONSENT_DECISIONS: &[&str] = &["allow_once", "allow_always", "block_once", "block_always"];
+
 pub fn is_decision(value: &str) -> bool {
-    matches!(
-        value,
-        "allow_once" | "allow_always" | "block_once" | "block_always"
-    )
+    CONSENT_DECISIONS.contains(&value)
 }
 fn digits(value: &str) -> bool {
     !value.is_empty() && value.len() <= 9 && value.bytes().all(|b| b.is_ascii_digit())

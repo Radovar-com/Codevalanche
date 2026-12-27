@@ -2,6 +2,23 @@
 use super::attachments_expiry::{expire_unreferenced, remove_quiet_empty_batches};
 pub use super::attachments_expiry::collect_expired;
 use std::collections::BTreeMap;
+
+pub(in crate::http) mod read_contract;
+pub(in crate::http) mod upload_contract;
+
+pub(super) const ATTACHMENT_BYTES: usize = 10 * 1024 * 1024;
+pub(super) const BATCH_COUNT: usize = 12;
+pub(super) const BATCH_BYTES: usize = 96;
+pub(super) const FILE_NAME_UTF16: usize = 240;
+pub(super) const IDENTIFIER_MAX: usize = 512;
+pub(super) const ROOT_MAX: usize = 4096;
+pub(super) const FILE_NAME_MAX: usize = 1024;
+pub(super) const MIME_MAX: usize = 256;
+pub(super) const MISSING_FIELDS: &str = "missing_attachment_fields";
+pub(super) const READ_FAILED: &str = "attachment_read_failed";
+const SUMMARY: [&str; 6] = ["id", "batchId", "fileName", "mimeType", "sizeBytes", "kind"];
+
+
 pub fn asset_headers(
     name: &str,
     mime: &str,
@@ -190,7 +207,7 @@ pub fn read_asset(
         .check()
         .map_err(|_| AttachmentError::new(500, "parse_error", "Attachment lock was lost."))?;
     let mut summary = serde_json::Map::new();
-    for key in ["id", "batchId", "fileName", "mimeType", "sizeBytes", "kind"] {
+    for key in SUMMARY {
         summary.insert(key.into(), row[key].clone());
     }
     Ok((serde_json::Value::Object(summary), bytes))
@@ -279,7 +296,7 @@ pub fn capture_snapshot(
         } else {
             "document"
         };
-        if row["kind"] != kind || bytes.len() > 10 * 1024 * 1024 {
+        if row["kind"] != kind || bytes.len() > ATTACHMENT_BYTES {
             return Err(AttachmentError::new(
                 400,
                 "attachment_reference_mismatch",
@@ -322,7 +339,7 @@ impl AttachmentIntegrity for NativeAttachmentIntegrity {
         let mut end = 0;
         for (i, c) in name.char_indices() {
             let next = units + c.len_utf16();
-            if next > 240 {
+            if next > FILE_NAME_UTF16 {
                 break;
             }
             units = next;
@@ -361,7 +378,7 @@ impl AttachmentIntegrity for NativeAttachmentIntegrity {
                 "Attachment content cannot be empty.",
             ));
         }
-        if bytes.len() > 10 * 1024 * 1024 {
+        if bytes.len() > ATTACHMENT_BYTES {
             return Err(AttachmentError::new(
                 400,
                 "invalid_attachment",
@@ -405,7 +422,7 @@ pub fn upload(
     use serde_json::json;
     let batch = batch_id.trim();
     if batch.is_empty()
-        || batch.len() > 96
+        || batch.len() > BATCH_BYTES
         || !batch
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
@@ -482,7 +499,7 @@ pub fn upload(
         .iter()
         .filter(|row| row["batchId"] == batch && row["consumedAt"].is_null())
         .count()
-        >= 12
+        >= BATCH_COUNT
     {
         return Err(AttachmentError::new(
             400,
@@ -544,7 +561,7 @@ pub fn upload(
     // completed upload into a pre-commit refusal and invite a duplicate.
     let _ = lease.finish_classified();
     let mut summary = serde_json::Map::new();
-    for key in ["id", "batchId", "fileName", "mimeType", "sizeBytes", "kind"] {
+    for key in SUMMARY {
         summary.insert(key.into(), row[key].clone());
     }
     Ok(serde_json::Value::Object(summary))
@@ -762,7 +779,7 @@ pub fn resolve_material(
         })?;
         let bytes = codevalanche_projects::registry::decode_attachment_content(&data)
             .map_err(map_integrity_error)?;
-        if bytes.len() > 10 * 1024 * 1024 {
+        if bytes.len() > ATTACHMENT_BYTES {
             return Err(invalid());
         }
         integrity.verify(
@@ -963,7 +980,7 @@ pub fn read_material_summaries(
         .into_iter()
         .map(|row| {
             let mut value = serde_json::Map::new();
-            for key in ["id", "batchId", "fileName", "mimeType", "sizeBytes", "kind"] {
+            for key in SUMMARY {
                 value.insert(key.into(), row[key].clone());
             }
             serde_json::Value::Object(value)

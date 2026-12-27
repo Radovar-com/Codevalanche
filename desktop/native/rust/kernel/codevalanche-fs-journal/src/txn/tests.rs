@@ -4,6 +4,7 @@ use crate::journal;
 use crate::meta::hash_bytes;
 
 mod edited_between_starts;
+mod edited_while_preparing;
 mod lifecycle_and_limits;
 mod rollback_crashes;
 mod unchanged_files;

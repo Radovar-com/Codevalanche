@@ -2,10 +2,16 @@
 //! stays with the existing feed observer; the caller supplies its live decision.
 
 use crate::studio_app_ui_state::js_json::{self, JsValue as J, JsValueGuard};
-use serde_json::{json, Value};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 use std::fs;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
+
+#[path = "feature_flags_reply.rs"]
+mod reply;
+use reply::{Failure, Source};
 
 const SCHEMA: &str = "codevalanche.feature-flags@1";
 const PHONE: &str = "phoneCompanion";
@@ -27,27 +33,27 @@ pub fn handle(
         return snapshot(flags_path, environment_override, remotely_disabled);
     }
     let Ok(raw) = js_json::parse(body) else {
-        return error(400, "feature_flags_request_invalid");
+        return Failure::Invalid.frame();
     };
     let raw = JsValueGuard::new(raw);
     let Some(entries) = raw.as_object() else {
-        return error(400, "feature_flags_request_invalid");
+        return Failure::Invalid.frame();
     };
     let Some(J::Bool(choice)) = raw.get(PHONE) else {
-        return error(400, "feature_flags_request_invalid");
+        return Failure::Invalid.frame();
     };
     if entries.len() != 1 {
-        return error(400, "feature_flags_request_invalid");
+        return Failure::Invalid.frame();
     }
     let Some(path) = flags_path else {
-        return error(409, "feature_flags_unavailable");
+        return Failure::Unavailable.frame();
     };
     let _guard = MUTATION_LOCK
         .get_or_init(|| Mutex::new(()))
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     if publish(path, *choice).is_err() {
-        return error(500, "feature_flags_persist_failed");
+        return Failure::Persist.frame();
     }
     // The retained writer rereads its committed file for the success snapshot.
     snapshot(flags_path, environment_override, remotely_disabled)
@@ -84,34 +90,24 @@ fn snapshot(path: Option<&Path>, environment: Option<&str>, remote: bool) -> Val
     };
     let enabled_body = body(choice, environment, false);
     let disabled_body = body(choice, environment, true);
-    json!({
-        "status":200,
-        "noStore":true,
-        "bodyJson": if remote { &disabled_body } else { &enabled_body },
-        "remoteEnabledBodyJson":enabled_body,
-        "remoteDisabledBodyJson":disabled_body,
-    })
+    reply::snapshot(enabled_body, disabled_body, remote)
 }
 
-fn body(choice: Option<bool>, environment: Option<&str>, remote: bool) -> String {
+fn body(choice: Option<bool>, environment: Option<&str>, remote: bool) -> reply::Snapshot {
     let default_enabled = serde_json::from_str::<Value>(DEFAULTS)
         .ok()
         .and_then(|defaults| defaults.get(PHONE).and_then(Value::as_bool))
         == Some(true);
     let (enabled, source) = if remote {
-        (false, "remote")
+        (false, Source::Remote)
     } else if let Some(environment) = parse_override(environment) {
-        (environment, "environment")
+        (environment, Source::Environment)
     } else if choice == Some(false) && default_enabled {
-        (false, "local")
+        (false, Source::Local)
     } else {
-        (default_enabled, "default")
+        (default_enabled, Source::Default)
     };
-    // Build the public key order explicitly, matching the retained route.
-    let choice = choice.map_or("null", |choice| if choice { "true" } else { "false" });
-    format!(
-        "{{\"ok\":true,\"flags\":{{\"phoneCompanion\":{{\"enabled\":{enabled},\"localChoice\":{choice},\"defaultEnabled\":{default_enabled},\"remotelyDisabled\":{remote},\"source\":\"{source}\"}}}}}}"
-    )
+    reply::body(enabled, choice, default_enabled, remote, source)
 }
 
 fn parse_override(value: Option<&str>) -> Option<bool> {
@@ -172,10 +168,6 @@ fn publish(path: &Path, choice: bool) -> std::io::Result<()> {
     js_json::discard(document);
     // P12: the canonical writer stages, syncs and publishes in one rename.
     codevalanche_fs_atomic::atomic::replace_file(path, serialized.as_bytes()).map_err(std::io::Error::other)
-}
-
-fn error(status: u16, message: &str) -> Value {
-    json!({"status":status,"noStore":true,"bodyJson":format!("{{\"ok\":false,\"error\":\"{message}\"}}")})
 }
 
 #[cfg(test)]

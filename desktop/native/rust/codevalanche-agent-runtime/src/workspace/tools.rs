@@ -193,6 +193,17 @@ pub fn invoke(ctx:&ProjectsContext,m:&Value,name:&str,input:&Value)->ProjectsRes
 mod tests {
     use super::*;
 
+    /// The same cases are run on the screen's own reading of a file name.
+    #[test]
+    fn the_kind_of_a_file_is_the_one_the_screen_shows() {
+        let cases: Value =
+            serde_json::from_str(include_str!("../../../../../../tests/fixtures/both-sides/projects.json")).unwrap();
+        for case in cases["fileKinds"].as_array().unwrap() {
+            let (kind, label) = file_kind(case[0].as_str().unwrap());
+            assert_eq!(json!([case[0], kind, label]), *case);
+        }
+    }
+
     /// One file of a project, listed but not read yet, as a large one is.
     fn listed(root: &std::path::Path) -> Vec<search::ProjectTextFile> {
         std::fs::create_dir(root).unwrap();

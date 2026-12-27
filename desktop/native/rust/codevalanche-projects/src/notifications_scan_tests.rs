@@ -48,7 +48,7 @@ fn scan_before(c: &ProjectsContext) -> Value {
     for workspace in registry::list(c).unwrap() {
         let m = registry::get(c, registry::text(&workspace, "id")).unwrap();
         let w: Workspace = serde_json::from_value(workspace).unwrap();
-        items.extend(unread(&w, &PersistedSources.conversations(c, &m).unwrap()));
+        items.extend(unread(&w, &PersistedSources.conversations(c, &m).unwrap()).into_iter().map(|row| json!(row)));
     }
     items.sort_by(|a, b| registry::text(b, "updatedAt").cmp(registry::text(a, "updatedAt")));
     json!({"ok": true, "unreadCount": items.len(), "items": items})
@@ -66,6 +66,10 @@ fn native_unread_projection_matches_the_preserved_node_fixture() -> ProjectsResu
     let projected = project_unread(&input["workspace"], &conversations)?;
     assert_eq!(projected, oracle["unread"]);
     assert_eq!(projected.as_array().map(Vec::len), Some(5));
+    // A draft (nothing happened in it yet) is not an unread answer.
+    let mut draft = conversations[0].clone();
+    draft["lastActivityId"] = Value::Null;
+    assert_eq!(project_unread(&input["workspace"], &[draft])?, json!([]));
     Ok(())
 }
 

@@ -1,3 +1,4 @@
+use crate::compare::replies::{self as wire, Success};
 use crate::{files, fs, snapshots, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json, Value};
 use std::{
@@ -116,30 +117,20 @@ pub fn read(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
     ctx.root(m)?;
     let preview = preview(ctx, m)?;
     let index = snapshots::read_index(ctx, m)?;
-    let latest = index["snapshots"]
-        .as_array()
-        .and_then(|s| s.last())
-        .map(|s| s["id"].clone())
-        .unwrap_or(Value::Null);
+    let latest = index["snapshots"].as_array().and_then(|s| s.last());
     let status = durability(ctx, m)?;
-    let journal = &status["journal"];
-    let journal_status = if native_unavailable(&status["rustRecovery"]) {
-        json!("unavailable")
-    } else {
-        journal["status"].clone()
-    };
-    let files = journal["journal"]["files"]
-        .as_array()
-        .map(|files| {
-            files
-                .iter()
-                .map(|f| json!({"relativePath":f["relativePath"],"action":f["action"]}))
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    Ok(
-        json!({"ok":true,"panels":{"previewSession":preview,"latestWorkspaceSnapshotId":latest,"workspaceDurability":{"interruptedMutation":status["interruptedMutation"],"journalStatus":journal_status,"runId":journal["journal"].get("runId").cloned().unwrap_or(Value::Null),"fileCount":files.len(),"files":files},"activityLedgerReport":ledger(ctx,m)?}}),
-    )
+    let unavailable = native_unavailable(&status["rustRecovery"]);
+    let durability = wire::Durability::read(&status, unavailable)
+        .ok_or_else(|| ProjectsError::new(500, "workspace_durability_invalid", "workspace_durability_invalid"))?;
+    Ok(wire::Panels::write(wire::PanelReply {
+        ok: Success,
+        panels: wire::PanelStatus {
+            preview: wire::object(preview)?,
+            snapshot: latest.and_then(|s| s["id"].as_str()).map(str::to_owned),
+            durability,
+            ledger: wire::object(ledger(ctx, m)?)?,
+        },
+    }))
 }
 /// The caller owns the project's mutation lock. A miss still needs the
 /// recovery pass before a manifest can be returned.
@@ -648,8 +639,8 @@ fn coordination(e: &Value, out: &mut Value) {
             .split(" Draft:")
             .next()
             .unwrap_or("")
-            .trim()
-            .trim_end_matches('.');
+            .trim();
+        let raw = raw.strip_suffix('.').unwrap_or(raw);
         let more = regex::Regex::new(r"(?i)\s+and\s+\d+\s+more$").unwrap();
         let raw = more.replace(raw, "");
         paths = readable_paths(raw.split(',').map(str::trim).map(|s| json!(s)));
@@ -661,10 +652,32 @@ fn coordination(e: &Value, out: &mut Value) {
         details.push(json!({"label":"Path","value":path,"status":"neutral"}));
     }
     if let Some((_, draft)) = summary.split_once(" Draft:") {
-        let draft = draft.trim().trim_end_matches('.').trim();
+        let draft = draft.trim();
+        let draft = draft.strip_suffix('.').unwrap_or(draft).trim();
         if !draft.is_empty() {
             details.push(json!({"label":"Draft","value":draft,"status":"neutral"}));
         }
     }
     out["details"] = json!(details);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The sentences are the ones the agent runtime writes; the screen reads
+    /// the same cases.
+    #[test]
+    fn the_ledger_finds_the_choice_the_paths_and_the_draft_in_the_sentence() {
+        let cases: Value =
+            serde_json::from_str(include_str!("../../../../../tests/fixtures/both-sides/projects.json")).unwrap();
+        for case in cases["coordinationSummaries"].as_array().unwrap() {
+            let mut row = json!({"details":[],"changedPaths":[]});
+            coordination(&json!({"summary":case["summary"],"actor":"user"}), &mut row);
+            assert_eq!(row["title"], json!(format!("Recovery: {}", case["label"].as_str().unwrap())));
+            assert_eq!(row["changedPaths"], case["relevantPaths"]);
+            let draft = row["details"].as_array().unwrap().iter().find(|d| d["label"] == "Draft");
+            assert_eq!(draft.map_or(&Value::Null, |d| &d["value"]), &case["promptPreview"]);
+        }
+    }
 }

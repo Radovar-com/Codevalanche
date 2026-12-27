@@ -1,8 +1,7 @@
 //! Strict, manual T3 v2 timeline. See IMPORT-APPS.md for the pinned public schema.
-use super::{encode, sources::label, ImportService};
+use super::{sources::label, wire, ImportService};
 use codevalanche_conversation_import::{ExternalConversation, ExternalMessage};
 use rusqlite::{Connection, Error, Result};
-use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 
@@ -28,18 +27,19 @@ impl ImportService {
         self.manual_snapshot(&self.t3_db()?, read)
     }
 
-    pub(super) fn t3_preview(&self) -> crate::Result<String> {
+    pub(super) fn t3_preview(&self) -> crate::Result<wire::Encoded<wire::ImportSources>> {
         let preview = self.t3_read();
         let count = preview.as_ref().map_or(0, |p| p.rows.len());
-        encode(&json!({
-            "ok": true, "manualT3": true,
-            "t3Preview": preview.as_ref().filter(|_| count > 0).map(|p| &p.fingerprint),
-            "sources": [{
-                "sourceId": ID, "label": label(ID), "installed": false,
-                "available": preview.is_some(), "conversationCount": count,
-                "unavailableReason": preview.is_none().then_some("unavailable"), "storagePath": null
-            }]
-        }))
+        wire::ImportSources::preview(wire::Preview {
+            ok: wire::Success,
+            manual_t3: true,
+            t3_preview: preview.as_ref().filter(|_| count > 0).map(|p| p.fingerprint.clone()),
+            sources: vec![wire::PreviewSource {
+                source_id: ID.into(), label: label(ID).into(), installed: false,
+                available: preview.is_some(), conversation_count: count,
+                unavailable_reason: preview.is_none().then(|| "unavailable".into()), storage_path: None,
+            }],
+        })
     }
 
     pub(super) fn t3_verified(&self, fingerprint: &str) -> Option<Vec<ExternalConversation>> {

@@ -1,4 +1,8 @@
 //! Durable prompt queue: one ledger, generation/sequence CAS and bounded receipts.
+// A legacy import fills an empty queue. It has exactly the same capacity
+// as a queue built one row at a time.
+use super::http::prompt_queue::LEGACY_ROWS as PENDING_ROWS;
+use crate::http::runs::prompt_queue::intent::applied as applied_reply;
 use codevalanche_projects::{ProjectsContext,ProjectsError,ProjectsResult,fs};
 use serde_json::{json,Value,Map};
 use sha2::{Digest,Sha256};
@@ -313,7 +317,7 @@ fn reduce_held(doc:&Value,i:&Value,now:&str,status:Status,evidence:Evidence,auto
             if let Some(wanted)=i["onlyIfPausedFor"].as_str(){if doc["dispatchPaused"]==true&&doc["dispatchPauseReason"].as_str()!=Some(wanted){return Err(refusal("pause_reason_changed"));}}
             next["dispatchPaused"]=json!(false);clear_pause_reason(&mut next);},
         "enqueue"=>{
-            if rows.iter().filter(pending).count()>=20{return Err(refusal("queue_full"));}
+            if rows.iter().filter(pending).count()>=PENDING_ROWS{return Err(refusal("queue_full"));}
             let p=payload(&i["payload"],payload_scope(doc,&i["payload"]))?;
             let mut row=json!({"rowId":ids("pqr"),"revision":1,"snapshotSha256":payload_hash(&p),"actor":i["actor"],"createdAt":now,"updatedAt":now,"idempotencyKey":i["idempotencyKey"],"delivery":{"state":"pending"},"payload":p});
             if !doc["materializationOrigin"].is_null(){row["materializedConversationId"]=doc["conversationId"].clone();}
@@ -468,7 +472,7 @@ fn reduce_held(doc:&Value,i:&Value,now:&str,status:Status,evidence:Evidence,auto
         "clear"=>{rows.retain(|r|state(r)=="steering"||(state(r)=="claimed"&&["startedAt","serverRunId","serverRunKind"].iter().any(|k|!r["delivery"][*k].is_null())));next["queueGeneration"]=json!(ids("pqg"));},
         "cancel_conversation"=>{if ![Status::CancelRequested,Status::Cancelled].contains(&status){return Err(refusal(if [Status::Running,Status::Unknown].contains(&status){"run_not_terminal"}else{"terminal_status_mismatch"}));}rows.clear();next["queueGeneration"]=json!(ids("pqg"));},
         "import_legacy"=>{
-            if !rows.is_empty(){return Err(refusal("server_not_empty"));}let source=i["rows"].as_array().ok_or_else(||refusal("invalid_payload"))?;if source.is_empty(){return Err(refusal("invalid_payload"));}if source.len()>20{return Err(refusal("queue_full"));}
+            if !rows.is_empty(){return Err(refusal("server_not_empty"));}let source=i["rows"].as_array().ok_or_else(||refusal("invalid_payload"))?;if source.is_empty(){return Err(refusal("invalid_payload"));}if source.len()>PENDING_ROWS{return Err(refusal("queue_full"));}
             for p in source{let p=payload(p,name(&doc["conversationId"])?)?;rows.push(json!({"rowId":ids("pqr"),"revision":1,"snapshotSha256":payload_hash(&p),"actor":i["actor"],"createdAt":now,"updatedAt":now,"idempotencyKey":i["idempotencyKey"],"delivery":{"state":"pending"},"payload":p}));}
             let fingerprint=hash(&json!(rows.iter().map(|r|r["snapshotSha256"].clone()).collect::<Vec<_>>()));let receipt=hash(&json!({"kind":"prompt_queue.legacy_import","workspaceId":doc["workspaceId"],"conversationId":doc["conversationId"],"sourceFingerprintSha256":fingerprint,"importedRowCount":rows.len(),"importedAt":now}));next["migration"]=json!({"importedAt":now,"importedRowCount":rows.len(),"sourceFingerprintSha256":fingerprint,"receiptSha256":receipt});
         },
@@ -551,7 +555,7 @@ pub fn apply_as(ctx:&ProjectsContext,m:&Value,conversation:&str,raw:&Value,owner
         let request_hash=intent_hash(&i);
         if let Some(applied)=list(&doc["appliedRequests"]).iter().find(|a|a["idempotencyKey"]==i["idempotencyKey"]){
             let retired=applied["intentKind"]=="claim"&&list(&doc["rows"]).iter().find(|r|r["rowId"]==applied["rowId"]).is_none_or(|r|matches!(state(r),"pending"|"failed"));
-            if !retired{if applied["requestSha256"]!=request_hash{return Err(refusal("idempotency_conflict"));}let mut out=json!({"ok":true,"snapshot":snapshot(&doc)});if let Some(d)=applied.get("disposition"){out["disposition"]=d.clone();}return Ok((doc,out));}
+            if !retired{if applied["requestSha256"]!=request_hash{return Err(refusal("idempotency_conflict"));}let out=applied_reply(&snapshot(&doc),applied.get("disposition")).1;return Ok((doc,out));}
         }
         if doc["queueGeneration"]!=i["expectedGeneration"]{return Err(refusal("stale_generation"));}if doc["sequence"]!=i["expectedSequence"]{return Err(refusal("stale_sequence"));}
         let kind=i["kind"].as_str().unwrap_or("");let row=list(&doc["rows"]).iter().find(|r|r["rowId"]==i["rowId"]);
@@ -580,7 +584,7 @@ pub fn apply_as(ctx:&ProjectsContext,m:&Value,conversation:&str,raw:&Value,owner
         let outcome_hash=hash(&json!([next["queueGeneration"],next["sequence"],list(&next["rows"]).iter().map(|r|r["rowId"].clone()).collect::<Vec<_>>() ]));
         let mut receipt=json!({"idempotencyKey":i["idempotencyKey"],"requestSha256":request_hash,"intentKind":kind,"sequence":next["sequence"],"outcomeSha256":outcome_hash,"appliedAt":now});if let Some(row)=i.get("rowId"){receipt["rowId"]=row.clone();}if let Some(d)=&disposition{receipt["disposition"]=d.clone();}
         let mut applied:Vec<Value>=list(&doc["appliedRequests"]).iter().filter(|a|a["idempotencyKey"]!=i["idempotencyKey"]).cloned().collect();applied.push(receipt);if applied.len()>64{applied.drain(..applied.len()-64);}next["appliedRequests"]=json!(applied);
-        let mut out=json!({"ok":true,"snapshot":snapshot(&next)});if let Some(d)=disposition{out["disposition"]=d;}Ok((next,out))
+        let out=applied_reply(&snapshot(&next),disposition.as_ref()).1;Ok((next,out))
     });
     let outcome=match outcome{Ok(outcome)=>outcome,Err(error) if error.code=="draft_queue_route"=>{drop(_admission);if let Some(target)=error.details.as_ref().and_then(|d|d["target"].as_str()){return apply_as(ctx,m,target,raw,owner,actor);}finish_transfer(ctx,m)?;return apply_as(ctx,m,conversation,raw,owner,actor);},Err(error)=>return Err(error)};
     if ["complete_claim","release_claim","retry","resume","promote","enqueue","save_edit","cancel_edit","remove"].contains(&raw["kind"].as_str().unwrap_or("")) && outcome["snapshot"]["claims"].as_array().is_some_and(|v|v.is_empty()) && outcome["snapshot"]["rows"].as_array().is_some_and(|v|!v.is_empty()) && outcome["snapshot"]["dispatchPaused"]==false {owner.wake(&scope);}

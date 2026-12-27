@@ -1,6 +1,18 @@
 use super::*;
 use crate::{transport::FiniteReads, HttpTransport};
 
+const SEARCH_LIMIT: i64 = 50;
+const SORT_DEFAULT: &str = "best";
+const SORT_POPULAR: &str = "downloads";
+const SORT_UPDATED: &str = "updated";
+const QUERY_TEXT: &str = "q";
+const QUERY_SORT: &str = "sort";
+const QUERY_LIMIT: &str = "limit";
+const QUERY_OP: &str = "op";
+const QUERY_REPO: &str = "repo";
+const QUERY_FRESH: &str = "fresh";
+const QUERY_README: &str = "readme";
+
 struct Browse<'a> {
     profile: &'a Context,
     transport: FiniteReads,
@@ -91,16 +103,16 @@ fn parse_integer(s: &str) -> Option<i64> {
 fn search(ctx: &Browse<'_>, req: &Request) -> Result<Value, LocalError> {
     let query = req
         .query
-        .get("q")
+        .get(QUERY_TEXT)
         .map(|s| crate::trim_ecma(s))
         .unwrap_or("");
-    let sort = req.query.get("sort").map(String::as_str).unwrap_or("best");
+    let sort = req.query.get(QUERY_SORT).map(String::as_str).unwrap_or(SORT_DEFAULT);
     let limit = req
         .query
-        .get("limit")
+        .get(QUERY_LIMIT)
         .and_then(|s| parse_integer(s))
         .unwrap_or(25)
-        .clamp(1, 50);
+        .clamp(1, SEARCH_LIMIT);
     let mut url = url::Url::parse("https://huggingface.co/api/models").unwrap();
     {
         let mut q = url.query_pairs_mut();
@@ -111,9 +123,9 @@ fn search(ctx: &Browse<'_>, req: &Request) -> Result<Value, LocalError> {
         }
         q.append_pair(
             "sort",
-            if sort == "updated" {
+            if sort == SORT_UPDATED {
                 "lastModified"
-            } else if sort != "downloads" && !query.is_empty() {
+            } else if sort != SORT_POPULAR && !query.is_empty() {
                 "trendingScore"
             } else {
                 "downloads"
@@ -251,7 +263,7 @@ pub fn handle(
     };
     let op = req
         .query
-        .get("op")
+        .get(QUERY_OP)
         .map(String::as_str)
         .unwrap_or("staff-picks");
     if !["staff-picks", "search", "detail"].contains(&op) {
@@ -271,10 +283,10 @@ pub fn handle(
         }
         if op == "staff-picks" {
             return Ok(
-                json!({"ok":true,"op":op,"rows":staff(ctx,req.query.get("fresh").is_some_and(|s|s=="1"))?}),
+                json!({"ok":true,"op":op,"rows":staff(ctx,req.query.get(QUERY_FRESH).is_some_and(|s|s=="1"))?}),
             );
         }
-        let repo = req.query.get("repo").map(String::as_str).unwrap_or("");
+        let repo = req.query.get(QUERY_REPO).map(String::as_str).unwrap_or("");
         if !projection::repo_valid(repo) {
             return Err(LocalError::new(
                 404,
@@ -294,7 +306,7 @@ pub fn handle(
                 "The model repository was not found.",
             ));
         }
-        if !req.query.get("readme").is_some_and(|s| s == "0") {
+        if !req.query.get(QUERY_README).is_some_and(|s| s == "0") {
             let revision = detail["revision"].as_str().unwrap_or("main");
             detail["readmeMarkdown"] = cached(
                 ctx,

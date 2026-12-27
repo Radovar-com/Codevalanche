@@ -8,14 +8,14 @@ fn receipt(response: AgentResponse, expected: u16) -> Value {
 #[test]
 fn the_wire_projection_matches_the_existing_message_contract() {
     let source: Value = serde_json::from_str(include_str!("../../message_contract.json")).unwrap();
-    let mut exported = operation_contract();
+    let mut exported = Value::from(operation_contract());
     exported.as_object_mut().unwrap().remove("policy");
     assert_eq!(exported, source["operations"]["runs.question"]);
 }
 
 #[test]
 fn policy_separates_counts_bytes_scalars_and_waits() {
-    let operation = operation_contract();
+    let operation = Value::from(operation_contract());
     let policy = &operation["policy"];
     let limits = &policy["limits"];
     assert_eq!(limits["questionOptions"], json!({"value":20,"unit":"items"}));
@@ -49,7 +49,7 @@ fn policy_separates_counts_bytes_scalars_and_waits() {
 
 #[test]
 fn question_error_groups_match_the_receipts_and_exclude_delivery_failures() {
-    let contract = operation_contract();
+    let contract = Value::from(operation_contract());
     let policy = &contract["policy"];
     let all = policy["errors"].as_array().unwrap();
     let values = &policy["values"];
@@ -88,7 +88,7 @@ fn question_error_groups_match_the_receipts_and_exclude_delivery_failures() {
 
 #[test]
 fn generated_alternatives_describe_the_two_requests_and_three_receipts() {
-    let contract = operation_contract();
+    let contract = Value::from(operation_contract());
     let schemas = &contract["policy"]["schemas"];
     let request = &schemas["request"];
     assert_eq!(request["required"], json!(["id","requestId"]));
@@ -171,6 +171,46 @@ fn the_owner_checks_the_form_instead_of_trusting_the_submitted_fields() {
 }
 
 #[test]
+fn typed_question_replies_match_emitted_bodies_and_export() {
+    use codevalanche_projects::studio::history::parse_schema;
+
+    let contract = Value::from(operation_contract());
+    let schema = &contract["policy"]["schemas"]["response"];
+    let branches = schema["oneOf"].as_array().expect("question alternatives");
+    let samples = emission_samples();
+    assert_eq!(samples.len(), 5);
+    assert_eq!(branches.len(), 3);
+    let mut state = WireProjection::empty();
+    std::sync::Arc::make_mut(&mut state.state)["runId"] = json!("run_1");
+    // A matching run with a tool list receives both public verdict fields.
+    let mut expected_state = state.logic_view().clone();
+    expected_state["turnModel"] = Value::Null;
+    expected_state["stopBoundary"] = json!({"phase":"none"});
+    let expected = [
+        (200, 0, json!({"requestId":"req_1","ok":true,"runId":"run_1","state":expected_state})),
+        (200, 1, json!({"ok":true,"runId":"run_1","delivered":false,"resumed":true,"nextRunId":"run_2"})),
+        (200, 2, json!({"requestId":"req_1","ok":false,"runId":"run_1","error":"ask_user_question_already_settled"})),
+        (409, 2, json!({"requestId":"req_1","ok":false,"runId":"run_1","error":"elicitation_closed","details":null})),
+        (400, 2, json!({"requestId":"req_1","ok":false,"runId":"run_1","error":"elicitation_content_invalid",
+            "details":{"field":"n","rule":"required"}})),
+    ];
+    for (response, (status, branch, expected)) in samples.into_iter().zip(expected) {
+        let body = receipt(response, status);
+        assert_eq!(body, expected);
+        // parse_schema follows oneOf first. Check the common fields too,
+        // including the details that are optional on the legacy error branch.
+        for (key, value) in body.as_object().unwrap() {
+            let field = schema["properties"].get(key).expect("exported response field");
+            parse_schema(field, value).unwrap();
+        }
+        let matches: Vec<_> = branches.iter().enumerate()
+            .filter_map(|(i, alternative)| parse_schema(alternative, &body).is_ok().then_some(i))
+            .collect();
+        assert_eq!(matches, vec![branch], "{body}");
+    }
+}
+
+#[test]
 fn ordinary_carried_and_refused_receipts_keep_their_distinct_fields() {
     let state = WireProjection::empty();
     let answer = receipt(answered("request", "run", &state).unwrap(), 200);
@@ -203,8 +243,65 @@ fn closed_and_invalid_forms_keep_status_and_explicit_details() {
 }
 
 #[test]
+fn question_form_details_require_both_emitted_strings_but_keep_the_legacy_reader() {
+    use crate::http::runs::action_reply::Field;
+    use codevalanche_projects::studio::history::parse_schema;
+
+    let producer = wire::Refused::schema();
+    let reader = wire::response_schema();
+    let details = &reader["properties"]["details"];
+    assert_eq!(details, &json!({"anyOf":[
+        {"type":"object","properties":{"field":{"type":"string"},"rule":{"type":"string"}}},
+        {"type":"null"}
+    ]}));
+    let mut invalid = crate::AgentError::new(400, forms::CONTENT_INVALID, "invalid field");
+    for field in ["n", ""] {
+        invalid.details = Some(json!({"field":field,"rule":"required"}));
+        let body = receipt(form_refusal("request", "run", &invalid), 400);
+        assert_eq!(body["error"], forms::CONTENT_INVALID);
+        assert_eq!(body["details"], json!({"field":field,"rule":"required"}));
+        assert_eq!(parse_schema(&producer, &body).unwrap(), body);
+        for key in ["field", "rule"] {
+            let mut partial = body.clone();
+            partial["details"].as_object_mut().unwrap().remove(key).unwrap();
+            assert!(parse_schema(&producer, &partial).is_err());
+            assert!(parse_schema(details, &partial["details"]).is_ok());
+        }
+    }
+}
+
+#[test]
+fn question_form_refusal_preserves_unknown_details_without_promoting_them_to_known_issues() {
+    use crate::http::runs::action_reply::Field;
+    use codevalanche_projects::studio::history::parse_schema;
+
+    let producer = wire::Refused::schema();
+    let mut error = crate::AgentError::new(400, forms::CONTENT_INVALID, "invalid field");
+    for extension in [
+        json!({"field":"n","rule":"required","extra":1}),
+        json!({"field":"n"}), json!({"rule":"required"}),
+        json!({"field":7,"rule":"required"}), json!({"field":"n","rule":null}),
+        json!(["other"]), json!("other"),
+    ] {
+        error.details = Some(extension.clone());
+        let body = receipt(form_refusal("request", "run", &error), 400);
+        assert_eq!(body["details"], extension);
+        assert_eq!(body["error"], forms::CONTENT_INVALID);
+        assert!(parse_schema(&producer, &body).is_err());
+    }
+    for value in [None, Some(Value::Null)] {
+        error.details = value;
+        let body = receipt(form_refusal("request", "run", &error), 400);
+        assert_eq!(body.get("details"), Some(&Value::Null));
+        assert_eq!(parse_schema(&producer, &body).unwrap(), body);
+    }
+    let body = receipt(refused("request", "run", questions::ALREADY_SETTLED), 200);
+    assert!(body.get("details").is_none());
+}
+
+#[test]
 fn the_exported_option_boundary_matches_each_adapter_before_admission() {
-    let exported = operation_contract();
+    let exported = Value::from(operation_contract());
     let max = exported["policy"]["limits"]["questionOptions"]["value"].as_u64().unwrap() as usize;
     for count in [max, max + 1] {
         let labels: Vec<_> = (0..count).map(|i| format!("Choice {i}")).collect();
@@ -261,7 +358,7 @@ fn form_options_and_text_have_their_own_boundaries() {
 
 #[test]
 fn the_client_bounds_only_form_strings_by_the_native_input_limit() {
-    let contract = operation_contract();
+    let contract = Value::from(operation_contract());
     let policy = &contract["policy"];
     let limit = &policy["limits"]["elicitationInput"];
     let fields = &policy["schemas"]["request"]["properties"];
@@ -312,4 +409,21 @@ fn form_defaults_follow_the_same_scalar_bound_as_submitted_values() {
     let over = fields.iter().find(|f| f["name"] == "over").unwrap();
     assert_eq!(at["default"], default);
     assert!(over.get("default").is_none());
+}
+
+#[test]
+fn question_reader_failures_are_declared_before_dispatch() {
+    let contract = Value::from(operation_contract());
+    let errors = contract["policy"]["errors"].as_array().unwrap();
+    for (input, expected) in [
+        (json!({}), "missing_user_question_request_id,missing_user_question_answers"),
+        (json!({"answers":{}}), "missing_user_question_request_id"),
+        (json!({"requestId":"q"}), "missing_user_question_answers"),
+        (json!({"requestId":"q","answers":{},"elicitation":{"action":"accept"}}),
+            "ask_user_question_answer_invalid"),
+    ] {
+        let actual = QuestionRequest::read(&input).err().expect("refusal");
+        assert_eq!(actual, expected);
+        assert_eq!(errors.iter().filter(|v| v.as_str() == Some(actual.as_str())).count(), 1);
+    }
 }

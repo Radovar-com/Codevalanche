@@ -1,6 +1,6 @@
 //! The automation half of the agent's tool surface.
 //!
-//! Node's `workspaceAgentToolAutomationTools.ts`: an agent may list and read
+//! An agent may list and read
 //! automations and their run history freely, and may perform exactly one
 //! mutation, enabling or disabling one, which is refused without a replayable
 //! authority grant. Creating an automation, rewriting its instructions or

@@ -25,7 +25,7 @@ use super::{
     queue_work_index::{self as index, Found, Outcome, Plan, Target},
 };
 use codevalanche_projects::{fs::json_stringify, ProjectsContext, ProjectsError, ProjectsResult};
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
     panic::{catch_unwind, AssertUnwindSafe},
@@ -83,16 +83,6 @@ pub enum Status {
     Idle,
     Refused,
     Unknown,
-}
-impl Status {
-    fn key(self) -> &'static str {
-        match self {
-            Status::Dispatched => "dispatched",
-            Status::Idle => "idle",
-            Status::Refused => "refused",
-            Status::Unknown => "unknown",
-        }
-    }
 }
 
 // ---------------------------------------------------------------- settle wake
@@ -345,12 +335,12 @@ fn group(targets: &[Target]) -> Vec<Visit> {
 }
 
 #[derive(Default, Clone, Copy)]
-struct Totals {
-    inspected: u64,
-    dispatched: u64,
-    idle: u64,
-    refused: u64,
-    unknown: u64,
+pub(crate) struct Totals {
+    pub(crate) inspected: u64,
+    pub(crate) dispatched: u64,
+    pub(crate) idle: u64,
+    pub(crate) refused: u64,
+    pub(crate) unknown: u64,
 }
 
 type Job = Box<QueueJob>;
@@ -591,23 +581,18 @@ fn run_tick(ctx: &ProjectsContext, ports: Arc<dyn QueueTickPorts>, wake_id: &str
     let wake_id = wake_id.to_owned();
     let reply_totals = totals.clone();
     let reply = move |outcomes: Vec<Option<Result<Status, String>>>| -> Value {
-        let t = *reply_totals.lock().unwrap_or_else(|e| e.into_inner());
-        let mut counts: Vec<(&str, u64)> = vec![("inspected", t.inspected), ("dispatched", t.dispatched), ("idle", t.idle), ("refused", t.refused), ("unknown", t.unknown), ("executing", 0)];
+        let mut counts = *reply_totals.lock().unwrap_or_else(|e| e.into_inner());
+        let mut executing = 0;
         for outcome in outcomes {
-            let key = match outcome {
-                None => "executing",
-                Some(Err(_)) => "refused",
-                Some(Ok(status)) => status.key(),
-            };
-            counts.iter_mut().find(|(k, _)| *k == key).unwrap().1 += 1;
+            match outcome {
+                None => executing += 1,
+                Some(Err(_) | Ok(Status::Refused)) => counts.refused += 1,
+                Some(Ok(Status::Dispatched)) => counts.dispatched += 1,
+                Some(Ok(Status::Idle)) => counts.idle += 1,
+                Some(Ok(Status::Unknown)) => counts.unknown += 1,
+            }
         }
-        let mut body = Map::new();
-        body.insert("ok".into(), json!(true));
-        body.insert("wakeId".into(), json!(wake_id));
-        for (key, count) in counts {
-            body.insert(key.into(), json!(count));
-        }
-        Value::Object(body)
+        crate::http::runs::prompt_queue_tick::summary(&wake_id, counts, executing).1
     };
     let after = cursors().lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(k, _)| *k == cursor_key).map(|(_, v)| v.clone());
     run_batch(jobs, after, |last| {

@@ -1,9 +1,22 @@
-use serde_json::{json, Value};
-pub fn list() -> Value {
-    json!([
- {"id":"route_page","label":"Route page","description":"Minimal Next.js App Router page with no project-library assumptions.","defaultPath":"app/new-flow/page.tsx"},
- {"id":"component","label":"Reusable component","description":"Named TSX component designed for developer handoff and reuse.","defaultPath":"components/generated/FeatureCard.tsx"},
- {"id":"contract","label":"Contract module","description":"Extractable TypeScript contract for state, validation, or webview handoff.","defaultPath":"lib/contracts/generatedFlow.ts"}])
+use super::reply::Template;
+pub(super) fn list() -> Vec<Template> {
+    vec![
+        Template {
+            id: "route_page".into(), label: "Route page".into(),
+            description: "Minimal Next.js App Router page with no project-library assumptions.".into(),
+            default_path: "app/new-flow/page.tsx".into(),
+        },
+        Template {
+            id: "component".into(), label: "Reusable component".into(),
+            description: "Named TSX component designed for developer handoff and reuse.".into(),
+            default_path: "components/generated/FeatureCard.tsx".into(),
+        },
+        Template {
+            id: "contract".into(), label: "Contract module".into(),
+            description: "Extractable TypeScript contract for state, validation, or webview handoff.".into(),
+            default_path: "lib/contracts/generatedFlow.ts".into(),
+        },
+    ]
 }
 fn title_case(raw: &str) -> String {
     let spaces = raw.replace(['-', '_'], " ");

@@ -11,6 +11,9 @@ pub mod sink;
 pub mod sources;
 pub mod state;
 mod zcode;
+pub(crate) mod wire;
+pub use wire::archive_import_contracts;
+use wire::{Encoded, Success};
 
 use crate::{Context, Error, Result};
 use codevalanche_conversation_import::{
@@ -201,23 +204,16 @@ impl ImportService {
         )
     }
     pub fn detections(&self) -> Result<String> {
-        self.settings_detections(None)
+        self.settings_detections(None).map(Encoded::text)
     }
-    fn settings_detections(&self, view: Option<&str>) -> Result<String> {
+    fn settings_detections(&self, view: Option<&str>) -> Result<Encoded<wire::ImportSources>> {
         self.check_live()?;
-        #[derive(Serialize)]
-        struct Response {
-            ok: bool,
-            sources: Vec<sources::Detection>,
-            #[serde(rename = "manualT3", skip_serializing_if = "Option::is_none")]
-            manual_t3: Option<bool>,
-        }
         if view == Some("t3-code") {
             return self.t3_preview();
         }
         if view == Some("zcode") {
-            return encode(&Response {
-                ok: true,
+            return wire::ImportSources::encode(wire::SourceList {
+                ok: Success,
                 sources: vec![self.zcode_preview()],
                 manual_t3: None,
             });
@@ -231,28 +227,20 @@ impl ImportService {
             self.discover_apps(&mut sources);
         }
         let manual_t3 = (view == Some("settings") && self.t3_db().is_some()).then_some(true);
-        encode(&Response { ok: true, sources, manual_t3 })
+        wire::ImportSources::encode(wire::SourceList { ok: Success, sources, manual_t3 })
     }
     pub fn status(&self) -> Result<String> {
+        self.status_wire().map(Encoded::text)
+    }
+    fn status_wire(&self) -> Result<Encoded<wire::ImportStatus>> {
         self.check_live()?;
         self.ensure_started(false);
         let state = self.store.load();
-        #[derive(Serialize)]
-        #[serde(rename_all = "camelCase")]
-        struct Response<'a> {
-            ok: bool,
-            autosync: &'a engine::AutosyncState,
-            sync: autosync::Health,
-            sources: &'a indexmap::IndexMap<String, engine::SourceState>,
-            mapped_conversation_count: usize,
-            released_conversation_count: usize,
-            history: &'a [ImportRun],
-        }
-        encode(&Response {
-            ok: true,
-            autosync: &state.autosync,
+        wire::ImportStatus::encode(wire::Status {
+            ok: Success,
+            autosync: state.autosync,
             sync: self.runtime().health(),
-            sources: &state.sources,
+            sources: state.sources,
             mapped_conversation_count: state.conversations.values().flat_map(ImportRecord::copies).count(),
             released_conversation_count: state
                 .conversations
@@ -260,10 +248,13 @@ impl ImportService {
                 .flat_map(ImportRecord::copies)
                 .map(|r| r.released_conversation_ids.as_ref().map_or(0, Vec::len))
                 .sum(),
-            history: &state.history,
+            history: state.history,
         })
     }
     pub fn set_autosync(&self, enabled: bool) -> Result<String> {
+        self.set_autosync_wire(enabled).map(Encoded::text)
+    }
+    fn set_autosync_wire(&self, enabled: bool) -> Result<Encoded<wire::ImportAutosync>> {
         self.check_live()?;
         let runtime = self.runtime();
         let autosync = self.store.transaction_then(
@@ -300,12 +291,7 @@ impl ImportService {
                 Ok(())
             },
         )?;
-        #[derive(Serialize)]
-        struct Response {
-            ok: bool,
-            autosync: engine::AutosyncState,
-        }
-        encode(&Response { ok: true, autosync })
+        wire::ImportAutosync::encode(wire::Autosync { ok: Success, autosync })
     }
     pub fn run(&self, source: Option<&str>, mode: &str) -> Result<Vec<ImportRun>> {
         self.run_at_epoch(source, mode, None)
@@ -421,21 +407,16 @@ impl ImportService {
         })
     }
     pub fn run_response(&self, source: Option<&str>) -> Result<String> {
-        self.manual_response(source, false, None)
+        self.manual_response(source, false, None).map(Encoded::text)
     }
     fn manual_response(
         &self,
         source: Option<&str>,
         include_zcode: bool,
         t3: Option<Vec<codevalanche_conversation_import::ExternalConversation>>,
-    ) -> Result<String> {
+    ) -> Result<Encoded<wire::ImportRunPost>> {
         self.check_live()?;
         self.ensure_started(false);
-        #[derive(Serialize)]
-        struct Response {
-            ok: bool,
-            runs: Vec<ImportRun>,
-        }
         let mut runs = if matches!(source, Some("zcode" | "t3-code")) {
             Vec::new()
         } else {
@@ -462,7 +443,7 @@ impl ImportService {
                 Ok(run)
             })?);
         }
-        encode(&Response { ok: true, runs })
+        wire::ImportRunPost::encode(wire::Runs { ok: Success, runs })
     }
     pub fn import_file(&self, path: &Path) -> Result<ImportRun> {
         self.check_live()?;
@@ -490,13 +471,11 @@ impl ImportService {
         })
     }
     pub fn file_response(&self, path: &Path) -> Result<String> {
-        #[derive(Serialize)]
-        struct Response {
-            ok: bool,
-            run: ImportRun,
-        }
-        encode(&Response {
-            ok: true,
+        self.file_response_wire(path).map(Encoded::text)
+    }
+    fn file_response_wire(&self, path: &Path) -> Result<Encoded<wire::ImportFile>> {
+        wire::ImportFile::encode(wire::FileRun {
+            ok: Success,
             run: self.import_file(path)?,
         })
     }
@@ -528,13 +507,11 @@ impl ImportService {
             .map_err(|e| failure(&e))
     }
     pub fn provenance_response(&self, wid: &str, cid: &str, check: bool) -> Result<String> {
-        #[derive(Serialize)]
-        struct Response {
-            ok: bool,
-            provenance: Option<ImportProvenance>,
-        }
-        encode(&Response {
-            ok: true,
+        self.provenance_response_wire(wid, cid, check).map(Encoded::text)
+    }
+    fn provenance_response_wire(&self, wid: &str, cid: &str, check: bool) -> Result<Encoded<wire::ImportConversation>> {
+        wire::ImportConversation::encode(wire::Provenance {
+            ok: Success,
             provenance: self.provenance(wid, cid, check)?,
         })
     }

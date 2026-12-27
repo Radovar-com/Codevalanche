@@ -1006,7 +1006,6 @@ fn screen_reads_keep_their_response_shape() {
         ("/api/codevalanche/workspaces/:param", workspace(""), vec![]),
         ("/api/codevalanche/workspaces/:param/files", workspace("/files"), vec![]),
         ("/api/codevalanche/workspaces/:param/files/status", workspace("/files/status"), vec![("path", "README.md")]),
-        ("/api/codevalanche/workspaces/:param/snapshots", workspace("/snapshots"), vec![]),
         ("/api/codevalanche/workspaces/:param/studio-files", workspace("/studio-files"), vec![]),
         ("/api/codevalanche/workspaces/:param/studio-panels", workspace("/studio-panels"), vec![]),
         ("/api/codevalanche/workspaces/:param/studio-ui-state", workspace("/studio-ui-state"), vec![]),

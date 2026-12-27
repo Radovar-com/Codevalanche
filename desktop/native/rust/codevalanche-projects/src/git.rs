@@ -21,6 +21,7 @@ mod ssh_command;
 mod writes;
 #[path = "git_summary.rs"]
 mod summary;
+mod wire;
 use summary::numstat;
 #[path = "git_switching.rs"]
 mod switching;
@@ -111,7 +112,7 @@ use std::{
 mod invocation;
 mod command;
 mod capture;
-pub use command::{changed_files, checkpoint_run, filter_of, run, run_with_timeout};
+pub use command::{changed_files, filter_of, run, run_with_timeout};
 use command::{
     Place, effective_scalars, execute, execute_index, execute_index_request, only_reads, verb,
     writes,
@@ -142,6 +143,7 @@ mod routes;
 pub use routes::{handle, requires_external_owner};
 pub(crate) use routes::handle_with_settings;
 mod overrides;
+#[cfg(test)]
 pub(crate) use overrides::valid_overrides;
 use overrides::{
     default_settings, prefixed, recover_workspace_overrides,
@@ -149,7 +151,7 @@ use overrides::{
 mod activity;
 use activity::{mutate_activity, named};
 mod transfer;
-use transfer::{Refusal, failed, remote_activity};
+use transfer::{Refusal, failed, remote_activity, step};
 mod checkouts;
 pub use checkouts::{
     AGENT_COPY_CONVERSATION, AGENT_COPY_QUERY, AGENT_COPY_ROOT, AGENT_COPY_SHOWN_QUERY,
@@ -368,21 +370,11 @@ fn inspect_config(executable: &Path, root: &Path, pattern: &str, timeout: Durati
 
 fn activity_state(root: &Path) -> ProjectsResult<Value> {
     let Some(repository) = optional_repository_root(root)? else {
-        return Ok(
-            json!({"initialized":false,"repositoryRoot":null,"headSha":null,"currentBranch":null,"detached":false,"upstream":null,"ahead":0,"behind":0,"staged":0,"unstaged":0,"untracked":0,"conflicted":0,"dirty":false,"defaultBranch":null,"remotes":[],"branches":[]}),
-        );
+        return Ok(json!(wire::RepositoryOverview::default()));
     };
     let (s, models, remotes, default) = activity::read(root)?;
-    let mut branch_list = vec![];
-    for b in models["branches"].as_array().unwrap() {
-        branch_list.push(json!({"name":b["shortName"],"kind":"local","current":b["isHead"],"upstream":b["upstream"],"worktreePath":b["checkedOutInWorktree"].as_str().map(|p|if cfg!(windows){p.replace('/',"\\")}else{p.to_string()})}));
-    }
-    for b in models["remoteBranches"].as_array().unwrap() {
-        if !b["shortName"].as_str().unwrap_or("").ends_with("/HEAD") {
-            branch_list.push(json!({"name":b["shortName"],"kind":"remote","current":false,"upstream":null,"worktreePath":null}));
-        }
-    }
-    activity::project(repository, s, remotes, default, branch_list)
+    let branches = activity::branch_list(&models)?;
+    activity::project(repository, s, remotes, default, branches)
 }
 
 /// `resolveRemoteName`: the requested remote, else the upstream's, else
@@ -432,9 +424,7 @@ fn mutate_changes(root: &Path, body: &Value) -> ProjectsResult<Value> {
         if committed != reviewed {
             return Err(error("commit_verification_failed",format!("Commit {sha} does not match the reviewed staged set. Review the repository before continuing.")));
         }
-        return Ok(
-            json!({"ok":true,"commit":{"sha":sha,"message":message,"committedPaths":paths},"changes":self::status(root)?}),
-        );
+        return changes::commit_reply(root, sha, message, paths);
     }
     // Back to the last commit needs no file, so no filter.
     if action != "unstage" && executable_filters(root) {

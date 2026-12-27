@@ -8,23 +8,34 @@ use std::path::{Path, PathBuf};
 type Units = Vec<u16>;
 type Environment = [(String, Units)];
 
+const WINDOWS_SHELLS: &[&str] = &["powershell", "cmd", "git-bash"];
+const MACOS_SHELLS: &[&str] = &["zsh", "bash"];
+const LINUX_SHELLS: &[&str] = &["bash", "zsh"];
+
+const LINUX_ZSH_FIRST: &[&str] = &[LINUX_SHELLS[1], LINUX_SHELLS[0]];
+
+fn shell_order(platform: &str, environment: &Environment) -> &'static [&'static str] {
+    match platform {
+        "win32" => WINDOWS_SHELLS,
+        "darwin" => MACOS_SHELLS,
+        // The login shell first: "Auto" opens the first one listed.
+        "linux" if exact_env(environment, "SHELL").ends_with(&[47, 122, 115, 104]) => LINUX_ZSH_FIRST,
+        "linux" => LINUX_SHELLS,
+        _ => &[],
+    }
+}
+
 pub fn read(platform: &str, cwd: &Path, environment: &Environment) -> Value {
     let mut shells = Vec::new();
-    let order: &[(&str, &str)] = match platform {
-        "win32" => &[
-            ("powershell", "PowerShell"),
-            ("cmd", "Command Prompt"),
-            ("git-bash", "Git Bash"),
-        ],
-        "darwin" => &[("zsh", "Zsh"), ("bash", "Bash")],
-        // The login shell first: "Auto" opens the first one listed.
-        "linux" if exact_env(environment, "SHELL").ends_with(&[47, 122, 115, 104]) => {
-            &[("zsh", "Zsh"), ("bash", "Bash")]
-        }
-        "linux" => &[("bash", "Bash"), ("zsh", "Zsh")],
-        _ => &[],
-    };
-    for &(shell, label) in order {
+    for &shell in shell_order(platform, environment) {
+        let label = match shell {
+            "powershell" => "PowerShell",
+            "cmd" => "Command Prompt",
+            "git-bash" => "Git Bash",
+            "zsh" => "Zsh",
+            "bash" => "Bash",
+            _ => continue,
+        };
         let executable = if matches!(platform, "darwin" | "linux") {
             posix_candidates(shell, environment)
                 .into_iter()
@@ -33,32 +44,61 @@ pub fn read(platform: &str, cwd: &Path, environment: &Environment) -> Value {
             windows_shell(shell, environment, cwd)
         };
         if let Some(executable) = executable {
-            shells.push(object(vec![
-                ("shell", string(shell)),
-                ("label", string(label)),
-                ("executablePath", J::String(executable)),
-            ]));
+            shells.push(Detected { shell: Shell(shell), label: label.to_owned(), executable: Executable(executable) });
         }
     }
-    let body = object(vec![
-        ("ok", J::Bool(true)),
-        ("platform", string(platform)),
-        ("shells", J::Array(shells)),
-    ]);
-    json!({"status": 200, "noStore": true, "bodyJson": js_json::stringify(&body, false)})
+    inventory(platform, shells)
 }
 
-fn string(value: &str) -> J {
-    J::String(value.encode_utf16().collect())
+#[path = "desktop_information.rs"]
+mod wire;
+use wire::{Field, Flag};
+type InfoNode = J;
+
+fn info_string(value: String) -> J { J::String(value.encode_utf16().collect()) }
+fn info_object(fields: Vec<(String, J)>) -> J {
+    J::Object(fields.into_iter().map(|(key, value)| (js_json::utf16(&key), value)).collect())
 }
-fn object(entries: Vec<(&str, J)>) -> J {
-    J::Object(
-        entries
-            .into_iter()
-            .map(|(key, value)| (key.encode_utf16().collect(), value))
-            .collect(),
-    )
+
+// Paths may contain a lone UTF-16 unit. Never round-trip them through Rust String.
+struct Executable(Units);
+impl Field for Executable {
+    fn write(self) -> J { J::String(self.0) }
+    #[cfg(test)]
+    fn schema() -> Value { String::schema() }
 }
+
+struct Shell(&'static str);
+impl Field for Shell {
+    fn write(self) -> J { self.0.to_owned().write() }
+    #[cfg(test)]
+    fn schema() -> Value {
+        let mut names = Vec::new();
+        for shell in WINDOWS_SHELLS.iter().chain(MACOS_SHELLS).chain(LINUX_SHELLS) {
+            if !names.contains(shell) { names.push(*shell); }
+        }
+        json!({"enum":names})
+    }
+}
+
+wire::record! { Detected {
+    required shell: Shell => "shell",
+    required label: String => "label",
+    required executable: Executable => "executablePath",
+} }
+wire::record! { Inventory {
+    required ok: Flag<true> => "ok",
+    required platform: String => "platform",
+    required shells: Vec<Detected> => "shells",
+} }
+
+pub const STATUS: u16 = 200;
+
+fn inventory(platform: &str, shells: Vec<Detected>) -> Value {
+    let body = Inventory { ok: Flag, platform: platform.to_owned(), shells }.write();
+    json!({"status":wire::status(STATUS),"noStore":true,"bodyJson":js_json::stringify(&body, false)})
+}
+
 fn whitespace(value: u16) -> bool {
     matches!(value, 0x9..=0xd | 0x20 | 0xa0 | 0x1680 | 0x2000..=0x200a | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000 | 0xfeff)
 }
@@ -451,6 +491,27 @@ fn join_units(pieces: &[&[u16]], windows: bool) -> Units {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn detection_preserves_platform_and_login_order() {
+        let login = [("SHELL".to_string(), "/bin/zsh".encode_utf16().collect::<Vec<_>>())];
+        assert_eq!(shell_order("win32", &[]), &["powershell", "cmd", "git-bash"]);
+        assert_eq!(shell_order("darwin", &[]), &["zsh", "bash"]);
+        assert_eq!(shell_order("linux", &[]), &["bash", "zsh"]);
+        assert_eq!(shell_order("linux", &login), &["zsh", "bash"]);
+        assert!(shell_order("unsupported", &[]).is_empty());
+        let mutations = wire::verify_message("terminalShells", STATUS, Inventory::schema(), 6, || {
+            let frame = inventory("linux", vec![Detected {
+                shell: Shell(LINUX_SHELLS[0]), label: "Bash".into(),
+                executable: Executable("/mock/bash".encode_utf16().collect()),
+            }]);
+            (frame["status"].as_u64().unwrap() as u16, serde_json::from_str(frame["bodyJson"].as_str().unwrap()).unwrap())
+        });
+        println!("\nCV_INFO_BODY {}", json!({
+            "id":"terminalShells","response":Inventory::schema(),"mutations":mutations,
+            "limits":{"maxShells":([WINDOWS_SHELLS.len(), MACOS_SHELLS.len(), LINUX_SHELLS.len()].into_iter().max().unwrap())}
+        }));
+    }
 
     #[test]
     fn windows_path_corpus_matches_node() {

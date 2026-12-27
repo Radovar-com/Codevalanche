@@ -1,7 +1,12 @@
 //! Conversation approval decisions over the admitted run service.
+#[cfg(test)]
+use super::action_reply::mutations::{choose, Source};
 use super::{
+    action_contract::{ActionContract, ActionPolicy, ACTION_SUCCESS_STATUS},
+    action_reply::{receipt, state_schema, writers, Approval, Field, Flag, Writer},
     action_routes::APPROVE,
-    service::{api_error, encoded, reply, RunsService},
+    service::RunsService,
+    shape,
 };
 use crate::{
     http::response::AgentResponse,
@@ -54,6 +59,10 @@ macro_rules! vocabulary {
             fn wire(self) -> &'static str {
                 match self { $(Self::$variant => $wire),+ }
             }
+
+            fn wires() -> Vec<&'static str> {
+                Self::ALL.iter().map(|entry| entry.wire()).collect()
+            }
         }
     };
 }
@@ -78,15 +87,6 @@ impl ApprovalGrant {
     }
 }
 
-const ID: &str = "approvalId";
-const SCOPE: &str = "scope";
-const GRANT: &str = "grant";
-const BATCHED: &str = "batched";
-const REASON: &str = "reason";
-const PROMPT: &str = "resumePrompt";
-const REFERENCE: &str = "expectedRequestEventRef";
-const REVISION: &str = "expectedRequestRevision";
-const REQUIRED: [&str; 3] = [ID, SCOPE, GRANT];
 const OK: &str = "ok";
 const REQUEST_ID: &str = "requestId";
 const RUN_ID: &str = "runId";
@@ -98,6 +98,7 @@ const NEXT_RUN_ID: &str = "nextRunId";
 
 /// Retain invalid legacy fields verbatim. In particular, a supplied null
 /// reference is never equivalent to omitting the occurrence check.
+#[derive(Debug, PartialEq)]
 enum Supplied<'a, T> {
     Absent,
     Typed(T),
@@ -121,37 +122,148 @@ impl<'a, T: serde::Serialize> Supplied<'a, T> {
     }
 }
 
-struct ApproveRequest<'a> {
-    approval_id: &'a str,
-    scope: ApprovalScope,
-    grant: ApprovalGrant,
-    reason: Option<&'a str>,
-    resume_prompt: Supplied<'a, &'a str>,
-    event_ref: Supplied<'a, &'a str>,
-    revision: Supplied<'a, u64>,
+// A field is only usable when its reader and both projections exist.
+trait RequestField<'a>: Sized {
+    const REQUIRED: bool;
+    fn read_entry(raw: Option<&'a Value>) -> Option<Self>;
+    fn wire_schema() -> Value;
+    fn policy_schema() -> Value { Self::wire_schema() }
+}
+
+struct ApprovalId<'a>(&'a str);
+impl ApprovalId<'_> {
+    const UNIT: &'static str = "utf16";
+    fn limit() -> Value { json!({"value":ID_MAX_UNITS,"unit":Self::UNIT}) }
+}
+impl<'a> RequestField<'a> for ApprovalId<'a> {
+    const REQUIRED: bool = true;
+    fn read_entry(raw: Option<&'a Value>) -> Option<Self> {
+        let id = raw?.as_str()?;
+        (id.encode_utf16().count() <= ID_MAX_UNITS && APPROVAL_ID.as_ref().ok()?.is_match(id)).then_some(Self(id))
+    }
+    fn wire_schema() -> Value { <&str as Field>::schema() }
+    fn policy_schema() -> Value {
+        json!({"type":"string","minLength":1,"maxLength":ID_MAX_UNITS,"unit":Self::UNIT,
+            "pattern":APPROVAL_PATTERN.as_str()})
+    }
+}
+
+impl<'a> RequestField<'a> for ApprovalScope {
+    const REQUIRED: bool = true;
+    fn read_entry(raw: Option<&'a Value>) -> Option<Self> { Self::read(raw?) }
+    fn wire_schema() -> Value { <&str as Field>::schema() }
+    fn policy_schema() -> Value { json!({"enum":Self::wires()}) }
+}
+impl<'a> RequestField<'a> for ApprovalGrant {
+    const REQUIRED: bool = true;
+    fn read_entry(raw: Option<&'a Value>) -> Option<Self> { Self::read(raw?) }
+    fn wire_schema() -> Value { json!({"enum":Self::wires()}) }
+}
+
+struct DenyReason<'a>(Option<&'a str>);
+impl DenyReason<'_> {
+    fn limit() -> Value { json!({"value":REASON_MAX_SCALARS,"unit":"unicodeScalars"}) }
+    fn truncated(&self) -> Option<String> {
+        self.0.map(|reason| reason.chars().take(REASON_MAX_SCALARS).collect())
+    }
+}
+impl<'a> RequestField<'a> for DenyReason<'a> {
+    const REQUIRED: bool = false;
+    fn read_entry(raw: Option<&'a Value>) -> Option<Self> { Some(Self(raw.and_then(Value::as_str))) }
+    fn wire_schema() -> Value { <&str as Field>::schema() }
+}
+
+impl<'a> RequestField<'a> for Supplied<'a, &'a str> {
+    const REQUIRED: bool = false;
+    fn read_entry(raw: Option<&'a Value>) -> Option<Self> { Some(Self::read(raw, Value::as_str)) }
+    fn wire_schema() -> Value { <&str as Field>::schema() }
+}
+
+#[derive(Debug, PartialEq, serde::Serialize)]
+#[serde(transparent)]
+struct RequestRevision(u64);
+impl RequestRevision { const MIN: u64 = 1; }
+impl<'a> RequestField<'a> for Supplied<'a, RequestRevision> {
+    const REQUIRED: bool = false;
+    fn read_entry(raw: Option<&'a Value>) -> Option<Self> {
+        Some(Self::read(raw, |v| v.as_u64().filter(|n| *n >= RequestRevision::MIN).map(RequestRevision)))
+    }
+    fn wire_schema() -> Value { json!({"type":"integer"}) }
+    fn policy_schema() -> Value { json!({"type":"integer","minimum":RequestRevision::MIN}) }
+}
+
+const fn check_names(names: &[&str]) {
+    let mut i = 0;
+    while i < names.len() {
+        let a = names[i].as_bytes();
+        assert!(!a.is_empty(), "Empty approval field");
+        let mut j = 0;
+        while j < i {
+            let b = names[j].as_bytes();
+            if a.len() == b.len() {
+                let mut k = 0;
+                while k < a.len() && a[k] == b[k] { k += 1; }
+                assert!(k < a.len(), "Duplicate approval field");
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+}
+
+macro_rules! approve_request {
+    ($name:ident<$lt:lifetime> {
+        $($field:ident: $ty:ty => $key:ident = $wire:literal
+            $([ignored $alias:ident: $historical:ty = $old:literal])?,)+
+    }) => {
+        $(const $key: &str = $wire; $(const $alias: &str = $old;)?)+
+        const REQUEST_FIELDS: &[&str] = &[$($key, $($alias,)?)+];
+        const _: () = check_names(REQUEST_FIELDS);
+        struct $name<$lt> { $($field: $ty,)+ }
+
+        impl<$lt> $name<$lt> {
+            fn read(body: &$lt Value) -> Option<Self> {
+                let object = body.as_object()?;
+                Some(Self { $($field: <$ty as RequestField<$lt>>::read_entry(object.get($key))?,)+ })
+            }
+            fn required() -> Vec<&'static str> {
+                let mut keys = Vec::new();
+                $(if <$ty as RequestField<$lt>>::REQUIRED { keys.push($key); })+
+                keys
+            }
+            fn wire_schema() -> Value {
+                json!({"type":"object","properties":{
+                    $(($key): <$ty as RequestField<$lt>>::wire_schema(),
+                      $(($alias): <$historical as Field>::schema(),)?)+
+                },"additionalProperties":{}})
+            }
+            fn policy_schema() -> Value {
+                json!({"type":"object","properties":{
+                    $(($key): <$ty as RequestField<$lt>>::policy_schema(),
+                      $(($alias): <$historical as Field>::schema(),)?)+
+                },"additionalProperties":false,"required":Self::required()})
+            }
+        }
+    };
+}
+
+approve_request! {
+    ApproveRequest<'a> {
+        approval_id: ApprovalId<'a> => ID = "approvalId",
+        scope: ApprovalScope => SCOPE = "scope",
+        // The legacy flag is advertised, but the client cannot choose this effect.
+        grant: ApprovalGrant => GRANT = "grant" [ignored BATCHED: bool = "batched"],
+        reason: DenyReason<'a> => REASON = "reason",
+        resume_prompt: Supplied<'a, &'a str> => PROMPT = "resumePrompt",
+        event_ref: Supplied<'a, &'a str> => REFERENCE = "expectedRequestEventRef",
+        revision: Supplied<'a, RequestRevision> => REVISION = "expectedRequestRevision",
+    }
 }
 
 impl<'a> ApproveRequest<'a> {
-    fn read(body: &'a Value) -> Option<Self> {
-        let object = body.as_object()?;
-        let approval_id = object.get(ID)?.as_str()?;
-        if approval_id.encode_utf16().count() > ID_MAX_UNITS || !APPROVAL_ID.as_ref().ok()?.is_match(approval_id) {
-            return None;
-        }
-        Some(Self {
-            approval_id,
-            scope: ApprovalScope::read(object.get(SCOPE)?)?,
-            grant: ApprovalGrant::read(object.get(GRANT)?)?,
-            reason: object.get(REASON).and_then(Value::as_str),
-            resume_prompt: Supplied::read(object.get(PROMPT), Value::as_str),
-            event_ref: Supplied::read(object.get(REFERENCE), Value::as_str),
-            revision: Supplied::read(object.get(REVISION), Value::as_u64),
-        })
-    }
-
     fn decision(&self) -> Value {
         let mut action = json!({
-            "ok": true, (ID): self.approval_id, (SCOPE): self.scope.wire(),
+            "ok": true, (ID): self.approval_id.0, (SCOPE): self.scope.wire(),
             (GRANT): self.grant.wire(), "decision": self.grant.decision()
         });
         self.event_ref.put(&mut action, REFERENCE);
@@ -165,8 +277,8 @@ impl<'a> ApproveRequest<'a> {
         let mut action = self.decision();
         action["action"] = json!("grant_approval");
         action[BATCHED] = json!(self.grant == ApprovalGrant::Batch);
-        if let Some(reason) = self.reason {
-            action[REASON] = json!(reason.chars().take(REASON_MAX_SCALARS).collect::<String>());
+        if let Some(reason) = self.reason.truncated() {
+            action[REASON] = json!(reason);
         }
         action[PROMPT] = Value::Null;
         self.resume_prompt.put(&mut action, PROMPT);
@@ -178,8 +290,112 @@ pub(super) fn decision(body: &Value) -> Value {
     ApproveRequest::read(body).map_or_else(invalid_input, |request| request.decision())
 }
 
+#[derive(serde::Serialize)]
+#[serde(transparent)]
+pub(in crate::http::runs) struct Id<'a>(&'a str);
+
+impl Field for Id<'_> {
+    fn schema() -> Value {
+        let mut schema = <&str as Field>::schema();
+        schema["minLength"] = json!(1);
+        schema
+    }
+}
+
+macro_rules! approval_code {
+    ($name:ident, $code:expr) => {
+        pub(in crate::http::runs) struct $name;
+        impl serde::Serialize for $name {
+            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                serializer.serialize_str($code)
+            }
+        }
+        impl Field for $name {
+            fn schema() -> Value {
+                json!({"const":$code})
+            }
+        }
+    };
+}
+
+approval_code!(ExpiredCode, NATIVE_APPROVAL_EXPIRED);
+approval_code!(LostCode, NATIVE_APPROVAL_NOT_DELIVERED);
+
+receipt! { Recorded<'a> {
+    request_id: &'a str => "requestId",
+    ok: Flag<true> => "ok",
+    run_id: Id<'a> => "runId",
+} }
+receipt! { Resumed<'a> {
+    ok: Flag<true> => "ok",
+    run_id: Id<'a> => "runId",
+    delivered: Flag<false> => "delivered",
+    resumed: Flag<true> => "resumed",
+    next_run_id: Id<'a> => "nextRunId",
+} }
+receipt! { Rejected<'a> {
+    ok: Flag<false> => "ok",
+    error: &'a str => "error",
+} }
+receipt! { OwnerRejected<'a> {
+    request_id: &'a str => "requestId",
+    ok: Flag<false> => "ok",
+    run_id: Id<'a> => "runId",
+    error: &'a str => "error",
+} }
+receipt! { Expired<'a> {
+    ok: Flag<false> => "ok",
+    code: ExpiredCode => "code",
+    error: &'a str => "error",
+} }
+receipt! { Lost<'a> {
+    ok: Flag<false> => "ok",
+    code: LostCode => "code",
+    error: &'a str => "error",
+    decided: Flag<true> => "decided",
+    delivered: Flag<false> => "delivered",
+} }
+receipt! { NativeFailure<'a> {
+    ok: Flag<false> => "ok",
+    code: &'a str => "code",
+    error: &'a str => "error",
+} }
+
+// Preserve the native owner's additional fields without advertising an
+// unrecognized refusal as a known receipt to the Studio client.
+#[derive(serde::Serialize)]
+struct NativeExtension<'a> {
+    #[serde(flatten)]
+    base: NativeFailure<'a>,
+    #[serde(flatten)]
+    details: Option<&'a serde_json::Map<String, Value>>,
+}
+
+type Reply = Writer<Approval>;
+writers! { Approval {
+    Recorded: Projected,
+    Resumed: Plain,
+    Rejected: Plain,
+    OwnerRejected: Plain,
+    Expired: Plain,
+    Lost: Plain,
+    NativeExtension: Plain,
+} }
+
+impl Field for NativeExtension<'_> {
+    fn schema() -> Value {
+        let mut schema = NativeFailure::schema();
+        schema["additionalProperties"] = json!({});
+        schema
+    }
+}
+
+fn rejected() -> Rejected<'static> {
+    Rejected { ok: Flag::<false>, error: INVALID }
+}
+
 fn invalid_input() -> Value {
-    json!({(OK):false, (ERROR):INVALID})
+    json!(rejected())
 }
 
 enum ApprovalFailure {
@@ -214,16 +430,30 @@ impl ApprovalFailure {
 
     fn respond(self, ctx: &AgentContext, id: &str) -> AgentResponse {
         match self {
-            Self::InvalidInput => reply(400, invalid_input(), false),
-            Self::Owner { status, error } => api_error(status, ctx, id, error, false),
+            Self::InvalidInput => Reply::send(400, rejected()),
+            Self::Owner { status, error } => Reply::send(status, OwnerRejected {
+                request_id: &ctx.request_id, ok: Flag::<false>, run_id: Id(id), error: &error.message,
+            }),
             Self::Native { status, error } => {
-                let mut value = json!({(OK):false, (CODE):error.code, (ERROR):error.message});
-                if let Some(Value::Object(details)) = error.details {
-                    for (key, field) in details {
-                        value[&key] = field;
+                let details = error.details.as_ref().and_then(Value::as_object);
+                match (error.code.as_str(), details) {
+                    (NATIVE_APPROVAL_EXPIRED, None) => Reply::send(status, Expired {
+                        ok: Flag::<false>, code: ExpiredCode, error: &error.message,
+                    }),
+                    (NATIVE_APPROVAL_NOT_DELIVERED, Some(fields))
+                        if fields.len() == 2 && fields.get("decided").and_then(Value::as_bool) == Some(true)
+                            && fields.get(DELIVERED).and_then(Value::as_bool) == Some(false) =>
+                    {
+                        Reply::send(status, Lost {
+                            ok: Flag::<false>, code: LostCode, error: &error.message,
+                            decided: Flag::<true>, delivered: Flag::<false>,
+                        })
                     }
+                    _ => Reply::send(status, NativeExtension {
+                        base: NativeFailure { ok: Flag::<false>, code: &error.code, error: &error.message },
+                        details,
+                    }),
                 }
-                reply(status, value, false)
             }
         }
     }
@@ -238,13 +468,18 @@ enum ApproveResponse<'a> {
 impl ApproveResponse<'_> {
     fn respond(self, ctx: &AgentContext, id: &str) -> AgentResult<AgentResponse> {
         match self {
-            Self::Recorded(state) => encoded(
-                200, json!({(REQUEST_ID):ctx.request_id, (OK):true, (RUN_ID):id}),
-                Some(state), &[], false,
-            ),
-            Self::Resumed(next) => Ok(reply(200, json!({
-                (OK):true, (RUN_ID):id, (DELIVERED):false, (RESUMED):true, (NEXT_RUN_ID):next
-            }), false)),
+            Self::Recorded(state) => Reply::send_state(ACTION_SUCCESS_STATUS, Recorded {
+                request_id: &ctx.request_id, ok: Flag::<true>, run_id: Id(id),
+            }, Some(state)),
+            Self::Resumed(next) => {
+                let target = next.as_str();
+                #[cfg(test)]
+                let target = choose(Source::CurrentAsNext, target, id);
+                Ok(Reply::send(ACTION_SUCCESS_STATUS, Resumed {
+                    ok: Flag::<true>, run_id: Id(id), delivered: Flag::<false>,
+                    resumed: Flag::<true>, next_run_id: Id(target),
+                }))
+            }
             Self::Refused(failure) => Ok(failure.respond(ctx, id)),
         }
     }
@@ -263,7 +498,7 @@ impl RunsService {
         match self.runtime.api_action(ctx, id, &request.action()) {
             Ok(state) => ApproveResponse::Recorded(&state).respond(ctx, id).map(Some),
             Err(mut error) => {
-                if error.code.starts_with(TERMINAL_PREFIX) && self.asked_natively(id, request.approval_id) {
+                if error.code.starts_with(TERMINAL_PREFIX) && self.asked_natively(id, request.approval_id.0) {
                     error = AgentError::new(409, NATIVE_APPROVAL_EXPIRED, NATIVE_APPROVAL_EXPIRED_MESSAGE);
                 }
                 if matches!(error.code.as_str(), NATIVE_APPROVAL_EXPIRED | NATIVE_APPROVAL_NOT_DELIVERED) {
@@ -279,78 +514,86 @@ impl RunsService {
     }
 }
 
-fn response_schema() -> Value {
-    let fields = json!({
-        (OK):{"type":"boolean"}, (REQUEST_ID):{"type":"string"},
-        (RUN_ID):{"type":"string","minLength":1},
-        "state":{"type":"object","properties":{
-            (RUN_ID):{"type":"string"}, "status":{"type":"string","minLength":1}
-        },"required":["status"],"additionalProperties":{}},
-        (ERROR):{"type":"string"}, (CODE):{"type":"string"},
-        "decided":{"type":"boolean"}, (DELIVERED):{"type":"boolean"},
-        (RESUMED):{"type":"boolean"}, (NEXT_RUN_ID):{"type":"string","minLength":1}
-    });
-    let branch = |ok: bool, required: &[&str], optional: &[&str]| {
-        let mut properties = json!({(OK):{"const":ok}});
-        for &name in required.iter().chain(optional) {
-            properties[name] = fields[name].clone();
+// Older responses omit requestId and, except on resume, runId. Keep the
+// accepted envelope separate from the mandatory fields of today's writer.
+fn compatible_branch(mut shape: Value, ids: &Value, optional_run: bool) -> Value {
+    let mut names = shape::required(&shape);
+    names.retain(|key| key != REQUEST_ID && !(optional_run && key == RUN_ID));
+    // The existing schema lists error before code, while the HTTP body puts code first.
+    if let (Some(error), Some(code)) = (
+        names.iter().position(|key| key == ERROR),
+        names.iter().position(|key| key == CODE),
+    ) {
+        if error > code {
+            names.swap(error, code);
         }
-        let mut names = vec![OK];
-        names.extend_from_slice(required);
-        json!({"type":"object","properties":properties,"required":names,"additionalProperties":false})
-    };
-    let recorded = branch(true, &["state"], &[REQUEST_ID, RUN_ID]);
-    let mut resumed = branch(true, &[RUN_ID, DELIVERED, RESUMED, NEXT_RUN_ID], &[REQUEST_ID]);
-    resumed["properties"][DELIVERED] = json!({"const":false});
-    resumed["properties"][RESUMED] = json!({"const":true});
-    let refused = branch(false, &[ERROR], &[REQUEST_ID, RUN_ID]);
-    let mut expired = branch(false, &[ERROR, CODE], &[REQUEST_ID, RUN_ID]);
-    expired["properties"][CODE] = json!({"const":NATIVE_APPROVAL_EXPIRED});
-    let mut lost = branch(false, &[ERROR, CODE, "decided", DELIVERED], &[REQUEST_ID, RUN_ID]);
-    lost["properties"][CODE] = json!({"const":NATIVE_APPROVAL_NOT_DELIVERED});
-    lost["properties"]["decided"] = json!({"const":true});
-    lost["properties"][DELIVERED] = json!({"const":false});
+    }
+    let mut properties = serde_json::Map::new();
+    shape["required"] = Value::Array(names);
+    for name in shape::names(&shape) {
+        properties.insert(name.to_owned(), shape["properties"][name].clone());
+    }
+    properties.insert(REQUEST_ID.into(), ids["properties"][REQUEST_ID].clone());
+    if optional_run {
+        properties.insert(RUN_ID.into(), ids["properties"][RUN_ID].clone());
+    }
+    shape["properties"] = Value::Object(properties);
+    shape
+}
+
+fn response_schema() -> Value {
+    let ids = Recorded::schema();
+    let mut recorded = ids.clone();
+    let state = state_schema();
+    recorded["properties"]["state"] = json!({
+        "type":state["type"], "properties":state["properties"],
+        "required":state["required"], "additionalProperties":{}
+    });
+    shape::require(&mut recorded, "state");
+    let recorded = compatible_branch(recorded, &ids, true);
+    let resumed = compatible_branch(Resumed::schema(), &ids, false);
+    let refused = compatible_branch(Rejected::schema(), &OwnerRejected::schema(), true);
+    let expired = compatible_branch(Expired::schema(), &ids, true);
+    let lost = compatible_branch(Lost::schema(), &ids, true);
+
+    // Keep literal discriminants on each variant, generalize only their union.
+    let mut fields = serde_json::Map::new();
+    fields.insert(OK.into(), bool::schema());
+    for shape in [&ids, &recorded, &refused, &expired, &lost, &resumed] {
+        for (name, field) in shape::fields(shape) {
+            fields.entry(name.clone()).or_insert_with(|| match field.get("const") {
+                Some(Value::Bool(_)) => bool::schema(),
+                Some(Value::String(_)) => <&str as Field>::schema(),
+                _ => field.clone(),
+            });
+        }
+    }
     json!({
         "type":"object","properties":fields,"required":[OK],
         "oneOf":[recorded, resumed, refused, expired, lost]
     })
 }
 
-pub(super) fn operation_contract() -> Value {
+pub(super) fn operation_contract() -> ActionContract {
     use super::{command_receipts, query, recover, recovery_attempts, service, unwaited_approval};
-    let scopes: Vec<_> = ApprovalScope::ALL.iter().map(|scope| scope.wire()).collect();
-    let grants: Vec<_> = ApprovalGrant::ALL.iter().map(|grant| grant.wire()).collect();
+    use crate::{actors::controls as mailbox, runtime};
+    let scopes = ApprovalScope::wires();
+    let grants = ApprovalGrant::wires();
     let decisions: Vec<_> = ApprovalGrant::ALL.iter().map(|grant| grant.decision()).collect();
-    let wire_request = json!({
-        "type":"object",
-        "properties":{
-            (ID):{"type":"string"}, (SCOPE):{"type":"string"}, (GRANT):{"enum":grants},
-            (BATCHED):{"type":"boolean"}, (REASON):{"type":"string"},
-            (PROMPT):{"type":"string"}, (REFERENCE):{"type":"string"},
-            (REVISION):{"type":"integer"}
-        },
-        "additionalProperties":{}
-    });
-    let mut request = wire_request.clone();
-    request["required"] = json!(REQUIRED);
-    request["additionalProperties"] = json!(false);
-    request["properties"][ID] = json!({
-        "type":"string","minLength":1,"maxLength":ID_MAX_UNITS,"unit":"utf16",
-        "pattern":APPROVAL_PATTERN.as_str()
-    });
-    request["properties"][SCOPE] = json!({"enum":scopes});
-    request["properties"][REVISION]["minimum"] = json!(1);
+    let wire_request = ApproveRequest::wire_schema();
+    let request = ApproveRequest::policy_schema();
+    let required = json!(ApproveRequest::required());
     let response = response_schema();
     let wire_response = json!({
         "type":"object","properties":{
             (DELIVERED):response["properties"][DELIVERED],
             (RESUMED):response["properties"][RESUMED],
-            (NEXT_RUN_ID):{"type":"string"}
+            (NEXT_RUN_ID):<&str as Field>::schema()
         },"base":{"$type":"CodevalancheAgentApiResponse"}
     });
     let limits = json!({
-        (ID):{"value":ID_MAX_UNITS,"unit":"utf16"},
-        "denyReason":{"value":REASON_MAX_SCALARS,"unit":"unicodeScalars"},
+        (ID):ApprovalId::limit(),
+        "denyReason":DenyReason::limit(),
         (PROMPT):{"value":unwaited_approval::PROMPT_MAX_UNITS,"unit":"utf16"},
         "resumeAction":{"value":unwaited_approval::ACTION_MAX_UNITS,"unit":"utf16"},
         (RUN_ID):{"value":query::READ_ID_MAX_SCALARS,"unit":"unicodeScalars"},
@@ -367,25 +610,58 @@ pub(super) fn operation_contract() -> Value {
         "commandWait":{"value":IN_FLIGHT_WAIT.as_millis(),"unit":"ms"},
         "receiptRetention":{"value":RECEIPT_TTL.as_millis(),"unit":"ms"}
     });
-    json!({
-        "method":APPROVE.method, "path":APPROVE.path, "action":APPROVE.action,
-        "request":wire_request, "studio":{"required":REQUIRED}, "response":wire_response,
-        "policy":{
-            "schemas":{"request":request,"response":response},
-            "errors":[INVALID, APPROVAL_NOT_PENDING, APPROVAL_SCOPE_MISMATCH,
+    ActionContract {
+        route: APPROVE,
+        native_schema: None,
+        wire_request,
+        required,
+        wire_response,
+        browser: None,
+        policy: ActionPolicy {
+            request,
+            response,
+            errors: [
+                INVALID, APPROVAL_NOT_PENDING, APPROVAL_SCOPE_MISMATCH,
                 NATIVE_APPROVAL_EXPIRED, NATIVE_APPROVAL_NOT_DELIVERED,
                 service::RUN_ID_INVALID, service::WORKSPACE_NOT_AUTHORIZED,
                 command_receipts::COMMAND_ID_INVALID, command_receipts::COMMAND_ID_CONFLICT,
-                command_receipts::COMMAND_IN_PROGRESS],
-            "limits":limits, "deadlines":deadlines,
-            "values":{"approvalScopes":scopes, "approvalGrants":grants,
+                command_receipts::COMMAND_IN_PROGRESS,
+                runtime::RUN_TERMINAL, runtime::RUN_NOT_FOUND, runtime::RUN_OWNER_POISONED,
+                runtime::controls::RUN_NOT_LIVE, mailbox::ACTOR_HANDED_OVER,
+                mailbox::ACTOR_STOPPING, mailbox::ACTOR_CLOSED, mailbox::ACTOR_MAILBOX_FULL,
+            ].into_iter().map(str::to_owned).collect(),
+            limits,
+            deadlines,
+            values: json!({"approvalScopes":scopes, "approvalGrants":grants,
                 "invalidInputErrors":[INVALID],
                 "closedRequestErrors":CLOSED_REQUEST_ERRORS,
-                "approvalDecisions":decisions, "terminalErrorPrefix":[TERMINAL_PREFIX]}
-        }
-    })
+                "approvalDecisions":decisions, "terminalErrorPrefix":[TERMINAL_PREFIX]}),
+        },
+    }
+}
+
+#[cfg(test)]
+pub(in crate::http::runs) fn emission_samples() -> Vec<AgentResponse> {
+    let ctx = tests::context();
+    let mut state = WireProjection::empty();
+    std::sync::Arc::make_mut(&mut state.state)["runId"] = json!("run_1");
+    let refusal = |error| ApproveResponse::Refused(ApprovalFailure::from_owner(error));
+    let mut lost = AgentError::new(409, NATIVE_APPROVAL_NOT_DELIVERED, "lost");
+    lost.details = Some(json!({"decided":true,"delivered":false}));
+    [
+        ApproveResponse::Recorded(&state),
+        ApproveResponse::Resumed("run_2".into()),
+        ApproveResponse::Refused(ApprovalFailure::InvalidInput),
+        refusal(AgentError::new(409, "approval_not_pending", "closed")),
+        refusal(AgentError::new(409, NATIVE_APPROVAL_EXPIRED, "expired")),
+        refusal(lost),
+    ].into_iter().map(|response| response.respond(&ctx, "run_1").unwrap()).collect()
 }
 
 #[cfg(test)]
 #[path = "approve_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "approve_request_tests.rs"]
+mod request_tests;

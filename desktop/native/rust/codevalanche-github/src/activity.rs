@@ -1,11 +1,13 @@
 //! Activity's REST read model. Repository state and HTTP authority come from FN-6.
 mod gitlab;
+pub mod wire;
 
 use crate::source::matches;
 use crate::task::encode_component;
 use crate::{GithubError, Result};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
+use wire::{CommentKind, ConflictState, ForgeAnswer, ForgeCheck, ForgeComment, ForgeRepository, ForgeRequest};
 
 /// The shared remote_api authority enforces these budgets, including queue/DNS
 /// deadlines and pinned public addresses. No redirects or automatic retries.
@@ -52,7 +54,10 @@ pub trait HttpTransport {
     fn get_many(&mut self, requests: &[HttpRequest]) -> Vec<Result<HttpResponse>>;
 }
 pub fn repository(remote: &str) -> Value {
-    let line = regex::Regex::new(r"^([^\s]+)\s+(.+?)\s+\(fetch\)$").unwrap();
+    json!(github_repository(remote))
+}
+fn github_repository(remote: &str) -> Option<ForgeRepository> {
+    let line = regex::Regex::new(r"^([^\s]+)\s+(.+?)\s+\(fetch\)$").ok()?;
     for text in remote.lines() {
         let Some(c) = line.captures(text.trim_end_matches('\r')) else {
             continue;
@@ -64,7 +69,7 @@ pub fn repository(remote: &str) -> Value {
         }
         let parts = if let Some(c) =
             regex::Regex::new(r"(?i)^git@github\.com:([^/\s]+)/([^/\s]+?)(?:\.git)?$")
-                .unwrap()
+                .ok()?
                 .captures(raw)
         {
             Some((c[1].to_owned(), c[2].to_owned()))
@@ -96,27 +101,29 @@ pub fn repository(remote: &str) -> Value {
                 .iter()
                 .all(|s| matches(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$", s))
             {
-                return json!({"owner":owner,"repository":repo,"remote":name});
+                return Some(ForgeRepository {
+                    owner,
+                    repository: repo,
+                    remote: name.to_owned(),
+                    provider: None,
+                    forge_origin: None,
+                });
             }
         }
     }
-    Value::Null
+    None
 }
 fn s(v: &Value) -> &str {
     v.as_str().unwrap_or("")
 }
-fn optional(v: &Value) -> Value {
-    if v.is_string() {
-        v.clone()
-    } else {
-        Value::Null
-    }
+fn optional(v: &Value) -> Option<String> {
+    v.as_str().map(str::to_owned)
 }
 fn present(v: &Value) -> Option<&str> {
     v.as_str().map(str::trim).filter(|s| !s.is_empty())
 }
 
-fn requested_reviewers(detail: &Value) -> Option<Vec<&str>> {
+fn requested_reviewers(detail: &Value) -> Option<Vec<String>> {
     let users = detail["requested_reviewers"].as_array();
     let teams = detail["requested_teams"].as_array();
     if users.is_none() && teams.is_none() {
@@ -133,11 +140,12 @@ fn requested_reviewers(detail: &Value) -> Option<Vec<&str>> {
                     .flatten()
                     .filter_map(|team| present(&team["slug"])),
             )
+            .map(str::to_owned)
             .collect(),
     )
 }
 
-fn check_runs(value: &Value) -> Result<Vec<Value>> {
+fn check_runs(value: &Value) -> Result<Vec<ForgeCheck>> {
     let rows = value["check_runs"]
         .as_array()
         .ok_or_else(|| GithubError::payload("github_pull_request_shape_invalid"))?;
@@ -145,18 +153,16 @@ fn check_runs(value: &Value) -> Result<Vec<Value>> {
         .iter()
         .filter_map(|check| {
             let name = present(&check["name"])?;
-            let mut row = json!({
-                "name": name,
-                "status": present(&check["status"]).unwrap_or("unknown"),
-                "conclusion": optional(&check["conclusion"]),
-                "url": safe_url(&check["html_url"]),
-            });
-            if let Some(app) =
-                present(&check["app"]["name"]).or_else(|| present(&check["app"]["slug"]))
-            {
-                row["appName"] = json!(app);
-            }
-            Some(row)
+            Some(ForgeCheck {
+                name: name.to_owned(),
+                status: present(&check["status"]).unwrap_or("unknown").to_owned(),
+                conclusion: optional(&check["conclusion"]),
+                url: safe_url(&check["html_url"]),
+                source: None,
+                app_name: present(&check["app"]["name"])
+                    .or_else(|| present(&check["app"]["slug"]))
+                    .map(str::to_owned),
+            })
         })
         .collect())
 }
@@ -170,15 +176,9 @@ fn count(v: &Value) -> Value {
         json!(0)
     }
 }
-fn safe_url(v: &Value) -> Value {
-    if let Some(raw) = v.as_str() {
-        if let Ok(url) = url::Url::parse(raw) {
-            if url.scheme() == "https" && url.host_str() == Some("github.com") {
-                return json!(url.to_string());
-            }
-        }
-    }
-    Value::Null
+fn safe_url(v: &Value) -> Option<String> {
+    let url = url::Url::parse(v.as_str()?).ok()?;
+    (url.scheme() == "https" && url.host_str() == Some("github.com")).then(|| url.to_string())
 }
 /// The most GitHub gives on one page.
 const PER_PAGE: usize = 100;
@@ -205,7 +205,22 @@ fn all_pages(first: &mut Value, key: Option<&str>, mut read: impl FnMut(usize) -
 }
 /// One GitHub comments list as Activity and the PR panel show it (f30).
 pub fn comments(value: &Value, kind: &str) -> Vec<Value> {
-    value.as_array().into_iter().flatten().filter(|v|v.is_object()&&positive(&v["id"])).map(|v|json!({"id":v["id"],"kind":kind,"author":if s(&v["user"]["login"]).is_empty(){"unknown"}else{s(&v["user"]["login"])},"body":crate::error::utf16_prefix(s(&v["body"]),2000),"url":safe_url(&v["html_url"]),"createdAt":optional(&v["created_at"]),"path":if kind=="review"{optional(&v["path"])}else{Value::Null},"line":if kind=="review"&&positive(&v["line"]){v["line"].clone()}else{Value::Null}})).collect()
+    forge_comments(value, kind == "review").into_iter().map(|row| json!(row)).collect()
+}
+fn forge_comments(value: &Value, review: bool) -> Vec<ForgeComment> {
+    let rows = value.as_array().into_iter().flatten();
+    rows.filter(|row| row.is_object() && positive(&row["id"]))
+        .map(|row| ForgeComment {
+            id: row["id"].clone(),
+            kind: if review { CommentKind::Review } else { CommentKind::Issue },
+            author: Some(s(&row["user"]["login"])).filter(|login| !login.is_empty()).unwrap_or("unknown").to_owned(),
+            body: crate::error::utf16_prefix(s(&row["body"]), 2000),
+            url: safe_url(&row["html_url"]),
+            created_at: optional(&row["created_at"]),
+            path: if review { optional(&row["path"]) } else { None },
+            line: (review && positive(&row["line"])).then(|| row["line"].clone()),
+        })
+        .collect()
 }
 fn parse(response: Result<HttpResponse>) -> Result<Value> {
     let r = response?;
@@ -230,18 +245,28 @@ pub fn read(
     remote: &str,
     token: Option<&str>,
 ) -> Value {
-    let unavailable = |reason: &str, repo: Value| json!({"available":false,"reason":reason,"repository":repo,"pullRequest":null});
+    json!(answer(transport, state, remote, token))
+}
+fn unavailable(reason: &str, repository: Option<ForgeRepository>) -> ForgeAnswer {
+    ForgeAnswer { available: false, reason: Some(reason.to_owned()), repository, pull_request: None }
+}
+fn answer(
+    transport: &mut impl HttpTransport,
+    state: &Value,
+    remote: &str,
+    token: Option<&str>,
+) -> ForgeAnswer {
     if state["initialized"] != true {
-        return unavailable("repository_not_initialized", Value::Null);
+        return unavailable("repository_not_initialized", None);
     }
     let branch = s(&state["currentBranch"]);
     if branch.is_empty() {
-        return unavailable("detached_head", Value::Null);
+        return unavailable("detached_head", None);
     }
-    let repo = repository(remote);
+    let repo = github_repository(remote);
     let upstream_remote = s(&state["upstream"]).split_once('/').map(|(name, _)| name);
     let mut gitlab = gitlab::remotes(remote);
-    let selected = if repo.is_null() {
+    let selected = if repo.is_none() {
         let preferred = upstream_remote.unwrap_or("origin");
         gitlab.min_by_key(|candidate| candidate.name != preferred)
     } else {
@@ -250,9 +275,9 @@ pub fn read(
     if let Some(selected) = selected {
         return gitlab::read(transport, selected, branch);
     }
-    if repo.is_null() {
-        return unavailable("github_remote_not_found", repo);
-    }
+    let Some(repo) = repo else {
+        return unavailable("github_remote_not_found", None);
+    };
     let mut headers = BTreeMap::from([
         ("accept".into(), "application/vnd.github+json".into()),
         ("user-agent".into(), "Codevalanche-Studio-Activity".into()),
@@ -264,23 +289,23 @@ pub fn read(
     let request = |suffix: &str| HttpRequest {
         url: format!(
             "https://api.github.com/repos/{}/{}/{suffix}",
-            encode_component(s(&repo["owner"])),
-            encode_component(s(&repo["repository"]))
+            encode_component(&repo.owner),
+            encode_component(&repo.repository)
         ),
         headers: headers.clone(),
         cache: "no-store",
         policy: REMOTE_API_POLICY,
     };
-    let outcome = (|| -> Result<Value> {
+    let outcome = (|| -> Result<Option<ForgeRequest>> {
         let candidates = parse(transport.get(&request(&format!(
             "pulls?state=open&head={}&per_page=1",
-            encode_component(&format!("{}:{branch}", s(&repo["owner"])))
+            encode_component(&format!("{}:{branch}", &repo.owner))
         ))))?;
         let candidates = candidates
             .as_array()
             .ok_or_else(|| GithubError::payload("github_pull_request_shape_invalid"))?;
         let Some(candidate) = candidates.first() else {
-            return Ok(Value::Null);
+            return Ok(None);
         };
         let number = &candidate["number"];
         if !positive(number) {
@@ -321,47 +346,40 @@ pub fn read(
         rest(0, &mut checks, Some("check_runs"))?;
         let checks = check_runs(&checks)?;
         let incomplete = [rest(1, &mut issue, None), rest(2, &mut review, None)].iter().any(|read| read.is_err());
-        let mut all = comments(&issue, "issue");
-        all.extend(comments(&review, "review"));
-        all.sort_by(|a, b| s(&a["createdAt"]).cmp(s(&b["createdAt"])));
+        let mut all = forge_comments(&issue, false);
+        all.extend(forge_comments(&review, true));
+        all.sort_by(|a, b| a.created_at.as_deref().unwrap_or("").cmp(b.created_at.as_deref().unwrap_or("")));
         let conflict_state = if detail["mergeable"] == false
             || s(&detail["mergeable_state"]).eq_ignore_ascii_case("dirty")
         {
-            "conflicting"
+            ConflictState::Conflicting
         } else if detail["mergeable"] == true {
-            "mergeable"
+            ConflictState::Mergeable
         } else {
-            "unknown"
+            ConflictState::Unknown
         };
-        let mut pull_request = json!({
-            "number": number,
-            "title": present(&detail["title"]).map(str::to_owned).unwrap_or_else(|| format!("Pull request #{number}")),
-            "url": safe_url(&detail["html_url"]).as_str().unwrap_or(""),
-            "state": present(&detail["state"]).unwrap_or("open"),
-            "draft": detail["draft"] == true,
-            "author": present(&detail["user"]["login"]).unwrap_or("unknown"),
-            "baseBranch": s(&detail["base"]["ref"]),
-            "headBranch": present(&detail["head"]["ref"]).unwrap_or(branch),
-            "headSha": sha,
-            "conflictState": conflict_state,
-            "checks": checks,
-            "comments": all,
-            "commentCount": count(&detail["comments"]),
-            "reviewCommentCount": count(&detail["review_comments"]),
-        });
-        if let Some(reviewers) = requested_reviewers(&detail) {
-            pull_request["requestedReviewers"] = json!(reviewers);
-        }
-        if incomplete {
-            pull_request["reviewCommentsIncomplete"] = json!(true);
-        }
-        if s(&detail["mergeable_state"]).eq_ignore_ascii_case("blocked") {
-            pull_request["mergeBlocked"] = json!(true);
-        }
-        Ok(pull_request)
+        Ok(Some(ForgeRequest {
+            number: number.clone(),
+            title: present(&detail["title"]).map(str::to_owned).unwrap_or_else(|| format!("Pull request #{number}")),
+            url: safe_url(&detail["html_url"]).unwrap_or_default(),
+            state: present(&detail["state"]).unwrap_or("open").to_owned(),
+            draft: detail["draft"] == true,
+            author: present(&detail["user"]["login"]).unwrap_or("unknown").to_owned(),
+            base_branch: s(&detail["base"]["ref"]).to_owned(),
+            head_branch: present(&detail["head"]["ref"]).unwrap_or(branch).to_owned(),
+            head_sha: sha.to_owned(),
+            conflict_state,
+            checks,
+            comments: all,
+            comment_count: count(&detail["comments"]),
+            review_comment_count: count(&detail["review_comments"]),
+            requested_reviewers: requested_reviewers(&detail),
+            review_comments_incomplete: incomplete.then_some(true),
+            merge_blocked: s(&detail["mergeable_state"]).eq_ignore_ascii_case("blocked").then_some(true),
+        }))
     })();
     match outcome {
-        Ok(pr) => json!({"available":true,"reason":null,"repository":repo,"pullRequest":pr}),
+        Ok(pull_request) => ForgeAnswer { available: true, reason: None, repository: Some(repo), pull_request },
         Err(e) => {
             let reason = e
                 .detail
@@ -375,7 +393,7 @@ pub fn read(
                 })
                 .take(160)
                 .collect::<String>();
-            unavailable(&reason, repo)
+            unavailable(&reason, Some(repo))
         }
     }
 }

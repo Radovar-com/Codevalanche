@@ -1,5 +1,7 @@
 //! Bind admitted native operations to their owners before the service is built.
 use crate::http::routes::{RouteDefinition, ROUTES};
+use super::action_contract::ActionContract;
+#[cfg(test)]
 use serde_json::Value;
 
 pub(super) const DECISION_CLIENT_ATTEMPT_MS: u64 = 300_000;
@@ -14,7 +16,11 @@ pub(super) struct RunAction {
     #[cfg(test)]
     id: &'static str,
     #[cfg(test)]
-    declare: fn() -> Value,
+    tag: &'static str,
+    #[cfg(test)]
+    owner: &'static str,
+    #[cfg(test)]
+    declare: fn() -> ActionContract,
 }
 
 impl RunAction {
@@ -27,7 +33,7 @@ macro_rules! run_actions {
     ($($name:ident => $owner:ident),+ $(,)?) => {
         $(
             // A missing owner or declaration also fails a non-test build.
-            const _: fn() -> Value = super::$owner::operation_contract;
+            const _: fn() -> ActionContract = super::$owner::operation_contract;
             pub(super) const $name: RunAction = RunAction {
                 method: "POST",
                 path: concat!("/api/codevalanche-desktop/agent/runs/{runId}/", stringify!($owner)),
@@ -35,6 +41,10 @@ macro_rules! run_actions {
                 native: concat!("/api/codevalanche-desktop/agent/runs/[runId]/", stringify!($owner)),
                 #[cfg(test)]
                 id: concat!("runs.", stringify!($owner)),
+                #[cfg(test)]
+                tag: stringify!($name),
+                #[cfg(test)]
+                owner: stringify!($owner),
                 #[cfg(test)]
                 declare: super::$owner::operation_contract,
             };
@@ -80,7 +90,7 @@ const fn field(mut state: u64, text: &str) -> u64 {
 
 const fn registered(routes: &[RouteDefinition]) -> bool {
     // A split of two methods into separate entries would change first-match routing.
-    if routes.len() != 37 + ACTIONS.len() {
+    if routes.len() != 35 + ACTIONS.len() {
         return false;
     }
     let mut found = [false; ACTIONS.len()];
@@ -124,13 +134,16 @@ const fn registered(routes: &[RouteDefinition]) -> bool {
         }
         j += 1;
     }
-    remaining == 52 && surface == 0xd1b1_ce05_660b_0800
+    remaining == 50 && surface == 0xef58_efd0_af9d_d11b
 }
 
 const _: () = {
     let valid = registered(ROUTES);
     assert!(valid, "Agent route declaration missing or native method, path or action changed");
 };
+
+#[path = "message_owners.rs"]
+mod message_owners;
 
 #[cfg(test)]
 #[path = "action_routes_tests.rs"]

@@ -5,10 +5,11 @@ import test from 'node:test'
 import { CODEVALANCHE_UI_LOCALE_TAGS } from '../../lib/localization/codevalancheLocaleCatalog.ts'
 
 const root = new URL('../../', import.meta.url)
-// The Windows installer builder ships no Tamil language file, so setup itself speaks English to a Tamil user; the app is
-// fully Tamil. Every other interface language must stay in the installer.
-const INSTALLER_LOCALES = CODEVALANCHE_UI_LOCALE_TAGS.filter(tag => tag !== 'ta')
+// Setup speaks these languages and English to everybody else; the app itself speaks all of its own. None of these may
+// leave the installer, and each must still be a language of the app.
+const INSTALLER_LOCALES = ['ar', 'de', 'en', 'es', 'fr', 'hi', 'id', 'it', 'ja', 'ko', 'pt-BR', 'ro', 'ru', 'tr', 'vi', 'zh-Hans', 'zh-Hant'] as const
 test('installer offers all 17 languages the installer builder supports, without a selector', () => {
+  for (const tag of INSTALLER_LOCALES) assert.ok(CODEVALANCHE_UI_LOCALE_TAGS.includes(tag), tag)
   const config = JSON.parse(fs.readFileSync(new URL('desktop/src-tauri/tauri.conf.json', root), 'utf8'))
   assert.equal(config.bundle.windows.nsis.languages.length, INSTALLER_LOCALES.length)
   assert.equal(config.bundle.windows.nsis.displayLanguageSelector, false)

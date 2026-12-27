@@ -390,6 +390,27 @@ fn imported_message(row: &Value) -> Option<Value> {
         "nativeAccepted":true,"changedPaths":[]}))
 }
 
+/// The conversation's order is the one its messages were saved in. A run keeps the times of the
+/// clock it ran under; when that clock was set back, the saved message is dated later.
+fn date_as_saved(rows: &[Value], messages: &mut [Value]) {
+    let mut saved = BTreeMap::<(&str, &str), &str>::new();
+    for row in rows {
+        let (role, at) = (text(&row["role"]), text(&row["createdAt"]));
+        for name in [text(&row["runId"]), text(&row["id"])].into_iter().filter(|name| !name.is_empty()) {
+            let latest = saved.entry((role, name)).or_insert(at);
+            *latest = at.max(*latest);
+        }
+    }
+    for message in messages {
+        let role = text(&message["role"]);
+        let at = if message["source"] == "steer" { saved.get(&(role, text(&message["id"]))) }
+            else { saved.get(&(role, text(&message["runId"]))) };
+        if let Some(at) = at.filter(|at| **at > text(&message["createdAt"])) {
+            message["createdAt"] = json!(at);
+        }
+    }
+}
+
 /// `hasFullContinuationSourceCoverage`.
 pub fn full_coverage(rows: &[Value], metadata: &BTreeMap<String, RunMeta>, projected: &[Value], current_run_id: Option<&str>) -> bool {
     let steers = projected
@@ -647,6 +668,7 @@ pub fn read(input: &HistoryInputs<'_>, sources: &dyn HandoffSources) -> AgentRes
                 "modelId":meta.local_body_limit, "nativeSessionKey":meta.native_session_key});
         }
     }
+    date_as_saved(&rows, &mut messages);
     history["messages"] = Value::Array(messages);
     history["nativeWindows"] = Value::Array(native_windows);
     history["acceptedMaterials"] = materials;
@@ -726,7 +748,8 @@ fn with_material_messages(history: &mut Value) {
         let pick = |field: &str| session.map(|m| m[field].clone()).filter(|v| !v.is_null()).unwrap_or(Value::Null);
         added.push(json!({
             "id": id, "runId": run, "role": "user", "source": "material", "body": body,
-            "createdAt": record["acceptedAt"],
+            "createdAt": run_rows.iter().filter(|m| m["role"] == "user").map(|m| text(&m["createdAt"]))
+                .fold(text(&record["acceptedAt"]), |last, at| last.max(at)),
             "destination": {"harnessId":scope["harnessId"],"connectionId":scope["connectionId"],"driverId":scope["driverId"]},
             "nativeAccepted": true, "nativeSessionKey": pick("nativeSessionKey"), "nativeSessionId": pick("nativeSessionId"),
             "acceptedMaterial": {"toolCallId":record["toolCallId"],"snapshotDigest":record["snapshot"]["digest"],"source":scope,"attachments":record["snapshot"]["attachments"]}

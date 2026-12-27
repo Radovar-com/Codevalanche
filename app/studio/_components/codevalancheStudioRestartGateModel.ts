@@ -123,10 +123,9 @@ export const CODEVALANCHE_RESTART_GATE_LOCALE_KEYS = [
   "studio.restart.unknownOnQuit",
 ] as const satisfies readonly CodevalancheStudioLocaleKey[]
 
-type CodevalancheRestartGateLocaleKey = (typeof CODEVALANCHE_RESTART_GATE_LOCALE_KEYS)[number]
 
 function say(
-  key: CodevalancheRestartGateLocaleKey | "studio.core.openInstaller" | "studio.core.cancel",
+  key: (typeof CODEVALANCHE_RESTART_GATE_LOCALE_KEYS)[number] | "studio.core.openInstaller" | "studio.core.cancel",
   count?: number,
 ): CodevalancheStudioMessage {
   return count === undefined ? { key } : { key, values: { count } }

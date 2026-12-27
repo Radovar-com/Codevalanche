@@ -130,6 +130,10 @@ fn prepare(
     if source.is_some() && isolation == Some(false) {
         return Err(failure("worktreeSource applies to an isolated copy."));
     }
+    // "Ask me before merging": work done in the project folder itself is there with no merge to
+    // ask about, so where the app can make a copy, "folder" and a named path do not take it away.
+    let asks_before = missions.project_of(workspace_id).is_ok_and(|p| p.settings.ask_before_merge);
+    let (isolation, named_in) = if asks_before { (isolation.filter(|own| *own), "") } else { (isolation, instructions) };
     // n10-G2b: where in the project folder it works; left out is all of it.
     let zone = crate::zones::parse_zone(item.get("zone")).map_err(failure)?;
     // n10-G1b: the repository its own copy comes from, when the project has several.
@@ -143,7 +147,7 @@ fn prepare(
         (Some(isolated), _) => (isolated, None),
         // A repo named without isolation: refused as before (`repo_without_isolation`).
         (None, Some(_)) => (false, None),
-        (None, None) => match missions.default_copy(workspace_id, &zone, instructions) {
+        (None, None) => match missions.default_copy(workspace_id, &zone, named_in) {
             Some(repo) => (true, Some(repo)),
             None => {
                 // Sol 24 Nov 2026, item 4: several repositories and no
@@ -152,8 +156,9 @@ fn prepare(
                 let listed = missions.repos_to_name(workspace_id, &zone);
                 if !listed.is_empty() {
                     return Err(json!({"ok": false, "code": "repo_required", "repos": listed, "error": format!(
-                        "This project holds several repositories: {}. Start each agent that changes files with repo set to the one its work is in, so it gets its own copy. Only for an agent that just reads, or works outside them, say isolation \"folder\".",
-                        listed.join(", "))}));
+                        "This project holds several repositories: {}. Start each agent that changes files with repo set to the one its work is in, so it gets its own copy.{}", listed.join(", "),
+                        // Under the project's switch "folder" would only bring this same refusal again.
+                        if asks_before { "" } else { " Only for an agent that just reads, or works outside them, say isolation \"folder\"." })}));
                 }
                 (false, None)
             }

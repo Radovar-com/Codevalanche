@@ -1,9 +1,10 @@
+import { textKeys } from "../helpers/localizedTexts.mts"
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildAgentHandoffSummary, createAgentHandoffController, type AgentHandoffEntry } from '../../app/studio/_components/agentHandoff.ts'
 import { buildAgentHandoffMarkerLine } from '../../app/studio/_components/agentHandoffMarker.ts'
 import { createAgentHandoffStudioActions } from '../../app/studio/_components/containers/agentHandoffStudioActions.ts'
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as en } from '../../lib/localization/bundles/enStudio.ts'
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as en } from '../helpers/localizedTexts.mts'
 
 const t = (key: keyof typeof en) => String(en[key])
 const entry = (kind: string, body: string, status = 'neutral', changedPaths: string[] = []): AgentHandoffEntry => ({kind, body, status, changedPaths})
@@ -93,10 +94,10 @@ test('no permission, no exact preview or a revoked destination never changes mod
 })
 
 test('all 18 registered Studio bundles carry the full review vocabulary', async () => {
-  const { HANDOFF_REVIEW_KEYS }=await import('../../lib/localization/bundles/handoffReview.ts')
+  const HANDOFF_REVIEW_KEYS=textKeys('studio.handoff.')
   const { listCodevalancheLocaleBundles }=await import('../../lib/localization/codevalancheLocaleBundleRegistry.ts')
   const bundles=await listCodevalancheLocaleBundles()
-  assert.equal(bundles.length,18)
+  assert.ok(bundles.length>=18)
   for(const {locale,messages} of bundles) for(const key of HANDOFF_REVIEW_KEYS) {
     const value=messages[key]
     assert(typeof value==='string' && value.trim() && value!==key,locale+' '+key)

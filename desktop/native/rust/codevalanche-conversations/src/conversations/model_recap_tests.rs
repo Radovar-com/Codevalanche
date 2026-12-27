@@ -84,3 +84,24 @@ fn a_persons_message_never_gets_a_recap_and_keeps_the_agents_line() {
     assert!(!apply_reply_recap(&ctx, &wid, &cid, "r1", "Something else").unwrap());
     assert_eq!(recap(&ctx, &wid), json!("Release notes ready for review"));
 }
+
+#[test]
+fn a_reply_after_the_clock_went_back_takes_the_card() {
+    let (_dir, ctx, wid) = fixture();
+    let (_, created) = http(&ctx, &wid, "POST", "{}");
+    let cid = created["conversation"]["id"].as_str().unwrap().to_owned();
+    let run = |now: &str, run: &str, status: &str| {
+        let mut row = message(&cid, &format!("desktop-run-assistant:{run}"), "assistant", Some(run), "A reply.", now);
+        row.run_status = Some(status.into());
+        touch(&at(&ctx, now), &wid, &cid, &row).unwrap();
+        let (_, listed) = http(&ctx, &wid, "GET", "");
+        (listed["conversations"][0]["lastRunId"].clone(), listed["conversations"][0]["lastRunFailed"].clone())
+    };
+    // Two replies whose times are past: the older one never takes the card back.
+    assert_eq!(run("2026-11-07T00:00:05.000Z", "r1", "completed"), (json!("r1"), json!(false)));
+    assert_eq!(run("2026-11-07T00:00:04.000Z", "late", "completed"), (json!("r1"), json!(false)));
+    // Saved while the computer's date was wrong, then a failed reply with the date put right.
+    assert_eq!(run("2099-01-01T00:00:00.000Z", "r2", "completed"), (json!("r2"), json!(false)));
+    assert_eq!(run("2026-11-07T00:00:09.000Z", "r3", "failed"), (json!("r3"), json!(true)));
+    assert_eq!(run("2026-11-07T00:00:10.000Z", "r4", "completed"), (json!("r4"), json!(false)));
+}

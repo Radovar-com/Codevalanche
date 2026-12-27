@@ -330,7 +330,7 @@ fn n10_g3b_private_environment_overrides_only_the_named_keys() {
 #[test]
 fn n10_g3b_messages_cover_all_product_locales() {
     let all: Value = serde_json::from_str(include_str!("missions_worktree_messages.json")).unwrap();
-    assert_eq!(all.as_object().unwrap().len(), 18);
+    assert_eq!(all.as_object().unwrap().len(), crate::desktop_integration::languages::Language::all().count());
     for (_, rows) in all.as_object().unwrap() {
         assert_eq!(rows.as_array().unwrap().len(), 10);
         assert!(rows

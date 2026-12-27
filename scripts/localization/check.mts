@@ -7,8 +7,8 @@ import { CODEVALANCHE_UI_LOCALE_TAGS as tags } from "../../lib/localization/code
 import { TERMINAL_ENTRY, inspectResources, inspectUsage, inspectRustCopy, compareExceptions, type Finding } from "./audit.mts"
 import { scanUiCopy } from "./ui-copy.mts"
 import type { CodevalancheLocaleBundle } from "../../lib/localization/codevalancheLocaleBundleContract.ts"
+import { AREAS, areaOf, readTexts } from "../texts/store.mjs"
 
-const stems: Record<string,string> = {"pt-BR":"ptBR","zh-Hans":"zhHans","zh-Hant":"zhHant"}
 export function listAuditFiles(root: string) {
   return execFileSync("git",["ls-files","-z","--cached","--others","--exclude-standard"],{cwd:root,encoding:"utf8",maxBuffer:256*1024*1024}).split("\0").filter(file=>file && fs.existsSync(path.join(root,file)))
 }
@@ -37,24 +37,23 @@ export function collectUiFindings(root: string, files = listAuditFiles(root), so
 }
 
 export async function collectAudit(root: string) {
-  const { CODEVALANCHE_LOCALE_KEY_DEFINITIONS: definitions } = await import(pathToFileURL(path.join(root,"lib/localization/codevalancheLocaleKeys.ts")).href) as typeof import("../../lib/localization/codevalancheLocaleKeys.ts")
+  const { CODEVALANCHE_LOCALE_KEY_DEFINITIONS: definitions } = await import(pathToFileURL(path.join(root,"scripts/localization/localeKeys.ts")).href) as typeof import("./localeKeys.ts")
   const files = listAuditFiles(root)
-  const sources = Object.fromEntries(files.filter(file=>/^(?:app|components|lib|desktop)\//.test(file)&&/\.[cm]?[jt]sx?$/.test(file)&&!file.includes("/__tests__/")&&!/^lib\/localization\/(?:bundles\/|.*(?:Keys|Metadata)\.ts)/.test(file)).map(file=>[file,fs.readFileSync(path.join(root,file),"utf8")]))
-  const localeSources = Object.fromEntries(files.filter(file=>file.startsWith("lib/localization/")&&file.endsWith(".ts")).map(file=>[file,fs.readFileSync(path.join(root,file),"utf8")]))
-  function location(key: string, locale?: string) {
-    const candidates = Object.entries(localeSources).filter(([file])=>locale?file.startsWith(`lib/localization/bundles/${stems[locale]??locale}`):!file.includes("/bundles/"))
-    for (const [file,text] of candidates) { const index=text.indexOf(JSON.stringify(key)); if(index>=0)return {file,line:text.slice(0,index).split("\n").length} }
-    return {file:"lib/localization/codevalancheLocaleKeys.ts",line:1}
+  const sources = Object.fromEntries(files.filter(file=>/^(?:app|components|lib|desktop)\//.test(file)&&/\.[cm]?[jt]sx?$/.test(file)&&!file.includes("/__tests__/")&&!/^lib\/localization\/.*Keys\.ts/.test(file)).map(file=>[file,fs.readFileSync(path.join(root,file),"utf8")]))
+  const textSources = new Map<string,string>()
+  function location(key: string, locale = "en") {
+    const file = `lib/localization/texts/${locale}/${areaOf(key)}.json`
+    if (!textSources.has(file)) textSources.set(file, fs.readFileSync(path.join(root,file),"utf8"))
+    const index = textSources.get(file)!.indexOf(`${JSON.stringify(key)}:`)
+    return {file,line:index<0?1:textSources.get(file)!.slice(0,index).split("\n").length}
   }
   const bundles: CodevalancheLocaleBundle[] = []
   const sizes: Record<string,{sourceBytes:number;jsonBytes:number;gzipJsonBytes:number}> = {}
   for (const tag of tags) {
-    const stem=stems[tag]??tag
-    const module=await import(pathToFileURL(path.join(root,`lib/localization/bundles/${stem}.ts`)).href)
-    const bundle=Object.values(module).find((value): value is CodevalancheLocaleBundle=>!!value&&typeof value==="object"&&"locale" in value&&value.locale===tag)!
+    const bundle={locale:tag,version:"",provenance:"",messages:readTexts(tag) as CodevalancheLocaleBundle["messages"]}
     bundles.push(bundle)
     const json=JSON.stringify(bundle.messages)
-    sizes[tag]={sourceBytes:["","Settings","Studio"].reduce((sum,suffix)=>sum+fs.statSync(path.join(root,`lib/localization/bundles/${stem}${suffix}.ts`)).size,0),jsonBytes:Buffer.byteLength(json),gzipJsonBytes:gzipSync(json,{level:9}).length}
+    sizes[tag]={sourceBytes:AREAS.reduce((sum,area)=>sum+fs.statSync(path.join(root,`lib/localization/texts/${tag}/${area}.json`)).size,0),jsonBytes:Buffer.byteLength(json),gzipJsonBytes:gzipSync(json,{level:9}).length}
   }
   const terminalKeys = sources[TERMINAL_ENTRY]
     ? Object.keys(JSON.parse(fs.readFileSync(path.join(root, "lib/desktop/terminal/messages.json"), "utf8")).en)

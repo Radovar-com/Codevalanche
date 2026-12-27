@@ -482,3 +482,16 @@ fn the_tokens_of_a_turn_are_those_pi_counted_for_each_of_its_model_requests() {
     let zeros = json!({"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0});
     assert_eq!(of(vec![json!({"emit": text("done")}), counted(end("stop"), zeros), json!({"emit": settled(false)})]), None);
 }
+
+#[test]
+fn a_failed_pi_turn_keeps_the_reason_it_gave() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let world = world();
+    let admitted = world.admit(&Key).unwrap();
+    let mut failed = end("error");
+    failed["message"]["errorMessage"] = json!("the model refused");
+    let ran = run(&world, admitted, vec![json!({"emit": failed}), json!({"emit": settled(false)})], json!({}), vec![]);
+    assert_eq!(ran.done.failure.as_deref(), Some("pi_turn_failed"), "{:?}", ran.events());
+    assert_eq!(ran.failure_message().as_deref(), Some("the model refused"));
+    ran.assert_clean();
+}

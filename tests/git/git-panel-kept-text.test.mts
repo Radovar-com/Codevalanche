@@ -162,7 +162,7 @@ async function openComment(page: Page) {
 test("The Changes pane keeps typed text and leaves the person's place alone", async t => {
   const bundle = await build({
     stdin: { contents: entry, resolveDir: process.cwd(), loader: "tsx" },
-    bundle: true, define: { "process.env": "{}" }, jsx: "automatic", write: false,
+    bundle: true, charset: "utf8", define: { "process.env": "{}" }, jsx: "automatic", write: false,
     plugins: [{ name: "outside-the-pane", setup(builder) {
       builder.onResolve({ filter: /\/CodevalancheStudioCodeEditor$/ }, args => ({ path: args.path, namespace: "editor" }))
       builder.onLoad({ filter: /.*/, namespace: "editor" }, () => ({

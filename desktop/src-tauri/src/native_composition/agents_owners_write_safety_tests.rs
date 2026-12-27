@@ -1,4 +1,5 @@
 use super::*;
+use super::fill::{fill_if_still_empty, observe, put_back};
 use std::process::Command;
 
 fn sh_git(dir: &Path, args: &[&str]) {
@@ -474,4 +475,191 @@ fn an_old_git_that_cannot_ask_about_a_commit_leaves_only_what_a_named_filter_put
     assert_eq!(asks("a.txt", None), None);
     assert_eq!(asks("a.dat", None), Some(true));
     assert_eq!(asks("a.txt", baseline.head_before.as_deref()), Some(false));
+}
+
+#[test]
+fn an_edit_before_index_recovery_is_not_replaced() {
+    let (_dir, root) = repo();
+    write(&root, "note.txt", "original");
+    sh_git(&root, &["add", "."]);
+    sh_git(&root, &["commit", "-qm", "base"]);
+    let baseline = begin(&root).unwrap();
+    write(&root, "note.txt", "");
+    assert_eq!(file_stamp(&root.join("note.txt")).unwrap().unwrap().size, 0);
+    let (observed, meta) = observe(&root.join("note.txt")).unwrap();
+    write(&root, "note.txt", "human");
+    let result = restore_from_index(&baseline.anchor, "note.txt", baseline.head_before.as_deref(),
+        &observed, meta.modified().unwrap());
+    assert_eq!(std::fs::read(root.join("note.txt")).unwrap(), b"human");
+    assert_eq!(result, None);
+}
+
+#[test]
+fn an_edit_or_replacement_while_git_works_is_preserved() {
+    for replace in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "stage", "original");
+        write(root, "note", "");
+        let path = root.join("note");
+        let observed = std::fs::File::open(&path).unwrap();
+        let modified = observed.metadata().unwrap().modified().unwrap();
+        if replace {
+            std::fs::rename(&path, root.join("prior")).unwrap();
+            write(root, "note", "");
+            std::fs::File::options().write(true).open(&path).unwrap().set_modified(modified).unwrap();
+        } else {
+            write(root, "note", "human");
+        }
+        let mut staged = std::fs::File::open(root.join("stage")).unwrap();
+        assert_eq!(fill_if_still_empty(&path, &observed, modified, &mut staged, 8), None);
+        let expected = if replace { "" } else { "human" };
+        assert_eq!(std::fs::read_to_string(path).unwrap(), expected);
+    }
+}
+
+#[test]
+fn recovery_keeps_the_worktree_form_and_binary_bytes() {
+    let (_dir, root) = repo();
+    write(&root, ".gitattributes", "*.txt text eol=crlf\n*.bin -text\n");
+    write(&root, "nested/a b.txt", "first\r\nsecond\r\n");
+    let bytes = [0_u8, 255, 13, 10, 128, 0];
+    std::fs::write(root.join("note.bin"), bytes).unwrap();
+    sh_git(&root, &["add", "."]);
+    sh_git(&root, &["commit", "-qm", "base"]);
+    let baseline = begin(&root).unwrap();
+    write(&root, "nested/a b.txt", "");
+    write(&root, "note.bin", "");
+    let report = finish(&baseline);
+    assert_eq!(report["restoredEmptiedPaths"].as_array().unwrap().len(), 2);
+    assert_eq!(std::fs::read(root.join("note.bin")).unwrap(), bytes);
+    assert_eq!(std::fs::read(root.join("nested/a b.txt")).unwrap(), b"first\r\nsecond\r\n");
+}
+
+#[test]
+fn source_read_failure_leaves_the_original_empty_file_in_place() {
+    struct Fault(bool);
+    impl std::io::Read for Fault {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            if self.0 {
+                return Err(std::io::Error::other("simulated source failure"));
+            }
+            self.0 = true;
+            buf[..4].copy_from_slice(b"part");
+            Ok(4)
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().canonicalize().unwrap().join("note");
+    std::fs::write(&path, "").unwrap();
+    let observed = std::fs::File::open(&path).unwrap();
+    let id = codevalanche_contained_fs::hard_link::file_identity(&observed).unwrap();
+    let modified = observed.metadata().unwrap().modified().unwrap();
+    let mut broken = Fault(false);
+    assert_eq!(fill_if_still_empty(&path, &observed, modified, &mut broken, 8), None);
+    assert!(broken.0);
+    assert_eq!(std::fs::read(&path).unwrap(), Vec::<u8>::new());
+    let reopened = std::fs::File::open(&path).unwrap();
+    assert_eq!(codevalanche_contained_fs::hard_link::file_identity(&reopened).unwrap(), id);
+    let mut full = &b"complete"[..];
+    assert_eq!(fill_if_still_empty(&path, &reopened, modified, &mut full, 8), Some(8));
+    assert_eq!(std::fs::read(&path).unwrap(), b"complete");
+}
+
+#[test]
+fn a_save_while_staging_wins_over_the_index_copy() {
+    struct Save(PathBuf, bool);
+    impl std::io::Read for Save {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            if self.1 {
+                return Ok(0);
+            }
+            self.1 = true;
+            std::fs::write(&self.0, "human")?;
+            buf[..4].copy_from_slice(b"from");
+            Ok(4)
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().canonicalize().unwrap().join("note");
+    std::fs::write(&path, "").unwrap();
+    let observed = std::fs::File::open(&path).unwrap();
+    let modified = observed.metadata().unwrap().modified().unwrap();
+    let mut source = Save(path.clone(), false);
+    assert_eq!(fill_if_still_empty(&path, &observed, modified, &mut source, 4), None);
+    assert_eq!(std::fs::read(&path).unwrap(), b"human");
+}
+
+#[test]
+fn a_short_write_is_not_repeated_or_reported_as_put_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("note");
+    std::fs::write(&path, "").unwrap();
+    // As the app opens it: Windows lets no file opened only for appending be emptied again.
+    let mut file = std::fs::File::options().append(cfg!(not(windows))).write(true).read(true).open(&path).unwrap();
+    let result = put_back(&path, &mut file, b"complete", |out, bytes| std::io::Write::write(out, &bytes[..4]));
+    assert_eq!(result, None);
+    assert!(std::fs::read(&path).unwrap().is_empty());
+}
+
+#[test]
+fn oversized_and_incomplete_index_copies_are_refused_before_writing() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("note");
+    std::fs::write(&path, "").unwrap();
+    let (observed, meta) = observe(&path).unwrap();
+    for len in [0, 3, 5, codevalanche_fs_atomic::FsLimits::DEFAULT.max_file_bytes + 1] {
+        let mut bytes = &b"data"[..];
+        let result = fill_if_still_empty(&path, &observed, meta.modified().unwrap(), &mut bytes, len);
+        assert_eq!(result, None);
+        assert!(std::fs::read(&path).unwrap().is_empty());
+    }
+}
+/// One link or one unreadable file must not cost the report of the whole turn.
+#[cfg(unix)]
+#[test]
+fn a_tracked_name_that_became_a_link_leaves_the_rest_of_the_report() {
+    let (_d, root) = repo();
+    write(&root, "a.txt", "one");
+    write(&root, "b.txt", "two");
+    write(&root, "empty.txt", "");
+    sh_git(&root, &["add", "."]);
+    sh_git(&root, &["commit", "-qm", "init"]);
+    let baseline = begin(&root).unwrap();
+    std::fs::remove_file(root.join("a.txt")).unwrap();
+    std::os::unix::fs::symlink("empty.txt", root.join("a.txt")).unwrap();
+    write(&root, "b.txt", "");
+    write(&root, "new.txt", "new");
+    let report = finish(&baseline);
+    assert_eq!(report["baselineCaptured"], true);
+    assert_eq!(report["createdPaths"], json!(["new.txt"]));
+    assert_eq!(report["restoredEmptiedPaths"], json!([{"path": "b.txt", "restoredBytes": 3}]));
+    assert_eq!(report["unrestoredEmptiedPaths"], json!([{"path": "a.txt", "reason": "left_to_git"}]));
+    assert_eq!(std::fs::read_link(root.join("a.txt")).unwrap(), Path::new("empty.txt"));
+    assert!(std::fs::read(root.join("empty.txt")).unwrap().is_empty());
+}
+
+thread_local! {
+    pub(super) static AFTER_FILTER_CHECK: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The whole way through `finish`: the person saves after Git answered about the filter.
+#[test]
+fn a_save_after_the_filter_check_stays_and_is_not_called_emptied() {
+    for saves in [false, true] {
+        let (_d, root) = repo();
+        write(&root, "note.txt", "original");
+        sh_git(&root, &["add", "."]);
+        sh_git(&root, &["commit", "-qm", "base"]);
+        let baseline = begin(&root).unwrap();
+        write(&root, "note.txt", "");
+        let note = root.join("note.txt");
+        AFTER_FILTER_CHECK.set(saves.then(|| Box::new(move || std::fs::write(&note, "human").unwrap()) as Box<dyn Fn()>));
+        let report = finish(&baseline);
+        AFTER_FILTER_CHECK.set(None);
+        let expected = if saves { "human" } else { "original" };
+        assert_eq!(std::fs::read_to_string(root.join("note.txt")).unwrap(), expected);
+        assert_eq!(report["restoredEmptiedPaths"].as_array().unwrap().len(), usize::from(!saves));
+        assert_eq!(report["unrestoredEmptiedPaths"], json!([]));
+    }
 }

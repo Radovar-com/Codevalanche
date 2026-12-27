@@ -13,8 +13,9 @@ export function CodevalancheConversationOptionsOverlays(input: {
   workspace: CodevalancheWorkspaceSummary
   conversationId: string
   importSyncMessage: string | null
-  visualOpen: boolean
-  setVisualOpen: Dispatch<SetStateAction<boolean>>
+  /** Only beside the open conversation's title: a row's menu has no background picker. */
+  visualOpen?: boolean
+  setVisualOpen?: Dispatch<SetStateAction<boolean>>
   onRenameCloseAutoFocus?: (event: Event) => void
   editingConversation: CodevalancheWorkspaceConversationSummary | null
   setEditingConversation: Dispatch<SetStateAction<CodevalancheWorkspaceConversationSummary | null>>
@@ -42,7 +43,7 @@ export function CodevalancheConversationOptionsOverlays(input: {
           {input.importSyncMessage}
         </Banner>
       ) : null}
-      {input.visualOpen ? (
+      {input.visualOpen && input.setVisualOpen ? (
         <VisualPicker
           open
           onOpenChange={input.setVisualOpen}

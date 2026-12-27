@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation"
 import { StatusPending, ChevronRight, ErrorNotice } from "@/components/ui/icons"
 import type { CodevalancheActivityInboxItem, CodevalancheActivityInboxReport } from "@/lib/codevalanche/workspace/workspaceActivityInbox.ts"
 import { startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
-import { mutateConversation } from "./codevalancheStudioConversationData"
 import { useCodevalancheStudioUiStateOverride } from "./containers/codevalancheStudioUiStateOverride"
 import { CodevalancheStudioActivityRow } from "./CodevalancheStudioActivityRow"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
@@ -71,15 +70,9 @@ export function CodevalancheStudioActivityInbox(input: {
     return () => { cancelled = true; controller?.abort(); cancelPoll() }
   }, [input.currentConversationId, input.currentWorkspaceId, input.open, context, inboxOverride])
 
-  const openTask = async (item: CodevalancheActivityInboxItem) => {
-    if (item.unread) {
-      setReport((current) => current ? markConversationRead(current, item) : current)
-      try {
-        await mutateConversation({ workspaceId: item.workspaceId, conversationId: item.conversationId, body: { read: true } })
-      } catch {
-        // Read marking is best effort; opening the waiting conversation still works.
-      }
-    }
+  // The conversation on screen marks itself as read, with the activity it shows. Waiting for that
+  // here let a slow answer reopen this row over the one chosen after it.
+  const openTask = (item: CodevalancheActivityInboxItem) => {
     router.push(item.href)
     input.onClose()
   }
@@ -219,9 +212,4 @@ class InboxRows extends Component<{
         </section>
       : null
   }
-}
-
-function markConversationRead(report: CodevalancheActivityInboxReport, selected: CodevalancheActivityInboxItem): CodevalancheActivityInboxReport {
-  const items = report.items.map((item) => item.workspaceId === selected.workspaceId && item.conversationId === selected.conversationId ? { ...item, unread: false } : item)
-  return { ...report, items, unreadCount: items.filter((item) => item.unread).length }
 }

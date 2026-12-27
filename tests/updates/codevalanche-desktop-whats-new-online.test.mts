@@ -106,9 +106,11 @@ test("the gate asks only while What's new is open and renders the text through t
   assert.doesNotMatch(card, /dangerouslySetInnerHTML|href=\{[^}]*copy/u)
 })
 
-test("the shell route knows the same 17 languages and the one site address", () => {
+test("the shell route knows the same languages and the one site address", () => {
   const route = readFileSync(path.join(ROOT, "desktop/src-tauri/src/native_route_whats_new_online.rs"), "utf8")
-  const list = route.match(/pub const LOCALES: &\[&str\] = &\[([\s\S]*?)\];/u)?.[1] ?? ""
+  // The shell reads the list written from the texts' one home, so it cannot fall behind.
+  assert.match(route, /pub const LOCALES: &\[&str\] = include!\("\.\.\/\.\.\/\.\.\/lib\/localization\/generated\/ui_locales\.rs"\);/u)
+  const list = readFileSync(path.join(ROOT, "lib/localization/generated/ui_locales.rs"), "utf8")
   assert.deepEqual([...list.matchAll(/"([^"]+)"/gu)].map((m) => m[1]).sort(), [...CODEVALANCHE_UI_LOCALE_TAGS].sort())
   assert.match(route, /pub const SOURCE_URL: &str = "https:\/\/codevalanche\.com\/desktop\/whats-new\.json";/u)
   assert.match(route, /bearer: "",\s*\n\s*apikey: "",/u)

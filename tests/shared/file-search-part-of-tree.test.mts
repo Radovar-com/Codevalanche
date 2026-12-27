@@ -38,3 +38,11 @@ test("a search over the whole list does not, and a list without a search marks t
   assert.match(page, /"code-tree-truncated"/)
   assert.doesNotMatch(page, /code-tree-root-truncated/)
 })
+
+test("retained_bytes_19 a partial tree makes no empty claim or exact count", () => {
+  const page = shown(450, "part-449")
+  assert.match(page, /≥\s*400/)
+  assert.match(page, /code-tree-root-truncated/)
+  assert.doesNotMatch(page, /No files match|part-449.*not found/i)
+  assert.doesNotMatch(shown(400, "part-449"), /≥|code-tree-root-truncated/)
+})

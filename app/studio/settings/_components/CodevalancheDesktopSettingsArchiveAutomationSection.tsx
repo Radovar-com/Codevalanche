@@ -350,7 +350,7 @@ export function CodevalancheDesktopSettingsArchiveAutomationSection(input: {
           >
             <SelectTrigger presentation="caption" size="default"
               aria-label={translator.t("settings.archive.after.label")}
-              className="w-[calc(var(--cv-u)*190)] shrink-0"
+              className="min-w-48 max-w-md shrink-0"
             >
               <SelectValue />
             </SelectTrigger>

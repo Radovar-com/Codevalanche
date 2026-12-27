@@ -80,11 +80,20 @@ fn any_failure_answers_not_ok_so_the_page_keeps_its_bundled_text() {
     }
 }
 
+/// The site is written for the newest version, so it may know a language this
+/// one does not offer: that copy is left out and the rest is read.
+#[test]
+fn a_language_this_version_does_not_offer_is_left_out() {
+    let body = file(json!([{"version": "1.1.76", "copy": {"en": copy("x"), "xx": copy("Unknown language")}}]));
+    let notes = checked_notes(&serde_json::to_vec(&body).unwrap()).expect("the known languages are read");
+    assert_eq!(notes[0]["copy"]["en"]["headline"], "x");
+    assert!(notes[0]["copy"].get("xx").is_none());
+}
+
 #[test]
 fn one_bad_field_refuses_the_whole_file() {
     let bad_notes = [
         json!([{"version": "1.1.76", "copy": {"ro": copy("No English")}}]),
-        json!([{"version": "1.1.76", "copy": {"en": copy("x"), "xx": copy("Unknown language")}}]),
         json!([{"version": "latest", "copy": {"en": copy("x")}}]),
         json!([{"version": "1.1.76", "copy": {"en": copy("<b>markup</b>")}}]),
         json!([{"version": "1.1.76", "copy": {"en": copy("line\nbreak")}}]),
@@ -108,9 +117,9 @@ fn every_ui_language_is_accepted() {
     for tag in LOCALES {
         copies.insert((*tag).to_owned(), copy("Hello"));
     }
-    assert_eq!(LOCALES.len(), 18);
+    assert!(LOCALES.len() >= 18, "a language was lost");
     let notes = checked_notes(&serde_json::to_vec(&file(json!([{"version": "1.1.75.3", "copy": copies}]))).unwrap()).unwrap();
-    assert_eq!(notes[0]["copy"].as_object().unwrap().len(), 18);
+    assert_eq!(notes[0]["copy"].as_object().unwrap().len(), LOCALES.len());
 }
 
 #[test]

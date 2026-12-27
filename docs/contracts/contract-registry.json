@@ -2554,9 +2554,9 @@
       "validationDepth": "none",
       "consumers": ["app/studio/_components/containers/AgentChatContainer.tsx", "desktop/bridge/policy.mjs"],
       "copies": ["app/studio/_components/containers/AgentChatContainer.tsx", "desktop/bridge/policy.mjs:buildCompanionExternalAgentInputBody"],
-      "driftGuards": [],
+      "driftGuards": ["scripts/contracts/generate-wire-constants.mjs"],
       "sideTests": [],
-      "notes": "Body shape (message, messageId with a character class) is checked inline in the route, built inline in the composer and rebuilt in the bridge; the response codes (steer_*) are strings the composer matches by hand. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
+      "notes": "Body shape (message, messageId with a character class) is checked inline in the route, built inline in the composer and rebuilt in the bridge; the definite actor refusals are projected from steer.rs, with separate client refusals. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "agent-api.queued-steer",

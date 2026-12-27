@@ -1,3 +1,4 @@
+import { LANGUAGE_NAMES, localizedTexts } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
@@ -33,9 +34,9 @@ test("running composer follows live Queue/Steer capability changes without losin
 })
 
 test("the Queue placeholder exists in every shipped locale, without falling back to English", async () => {
-  const locales = ["en", "ro", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ru", "ta", "tr", "vi", "zhHans", "zhHant", "ar"]
+  const locales = LANGUAGE_NAMES
   for (const locale of locales) {
-    const module = await import(`../../lib/localization/bundles/${locale}Studio.ts`)
+    const module = { messages: localizedTexts(`${locale}Studio`) }
     const bundle = Object.values(module).find(value => value && typeof value === "object" && "studio.composer.placeholderWhileQueued" in value) as Record<string, string> | undefined
     assert.ok(bundle, locale)
     assert.ok(bundle["studio.composer.placeholderWhileQueued"]!.length > 5, locale)

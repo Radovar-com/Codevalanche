@@ -501,10 +501,10 @@ test("scop: an agent that starts helpers of its own, or a second agent in the pr
   assert.equal(verdictScop({ agentiInProiect: 0, subagenti: 0, stareAgent: "finished" }).fel, "nedovedit")
 })
 
-test("drum-27: the Delete chat dialog names Claude Code and Codex and promises no more than the app does", async () => {
+test("drum-27: the Delete chat dialog says there is no way back, what stays, and promises no more than the app does", async () => {
   const { verdictTextStergere } = await import("./adevar-verdict.ts")
-  const en = "The chat, its messages and attachments are removed from Codevalanche's own history. This cannot be undone. Claude Code and Codex keep their own record of the chats they ran. Files already saved in your project stay on disk."
-  const ro = "Conversația, mesajele și atașamentele ei sunt scoase din istoricul propriu al Codevalanche. Nu se poate anula. Claude Code și Codex își păstrează propria copie a conversațiilor pe care le-au rulat. Fișierele salvate în proiect rămân pe disc."
+  const en = "This cannot be undone. Files already saved in your project stay on disk."
+  const ro = "Nu se poate anula. Fișierele salvate în proiect rămân pe disc."
   assert.deepEqual(verdictTextStergere(en), { fel: "spune-adevarul", ok: true, promisiuni: [] })
   assert.equal(verdictTextStergere(ro).ok, true)
   // The wording before 0010, and its Romanian button.
@@ -512,7 +512,8 @@ test("drum-27: the Delete chat dialog names Claude Code and Codex and promises n
   assert.deepEqual(verdictTextStergere(old), { fel: "promite-prea-mult", ok: false, promisiuni: ["erased"] })
   assert.equal(verdictTextStergere(ro + " Șterge definitiv").fel, "promite-prea-mult")
   assert.equal(verdictTextStergere("Deleted for good.").fel, "promite-prea-mult")
-  assert.equal(verdictTextStergere("The chat is removed from Codevalanche's own history. Claude Code keeps its own record.").fel, "nu-numeste-agentii")
+  assert.equal(verdictTextStergere("Files already saved in your project stay on disk.").fel, "nu-spune-ca-e-fara-intoarcere")
+  assert.equal(verdictTextStergere("This cannot be undone.").fel, "nu-spune-ce-ramane")
 })
 
 test("drum-28: after Delete nothing of the chat stays on screen, seen or only readable, before or after a scroll", async () => {

@@ -1,5 +1,5 @@
 import ts from "typescript"
-import { CODEVALANCHE_LOCALE_KEY_DEFINITIONS, getCodevalancheLocaleKeyDefinition } from "../../lib/localization/codevalancheLocaleKeys.ts"
+import { CODEVALANCHE_LOCALE_KEY_DEFINITIONS, getCodevalancheLocaleKeyDefinition } from "./localeKeys.ts"
 
 const attributes = /^(?:aria-label|aria-description|retryLabel|actionLabel|primaryLabel|secondaryLabel|notice|error|errorMessage|buttonLabel|emptyMessage|title|placeholder|alt|label|ariaLabel|triggerLabel|clearLabel|description|detail|hint|tooltip|confirmLabel|cancelLabel|pendingLabel|closeLabel|heading|subtitle|caption|emptyLabel|helperText|text|trailing|message|content)$/
 const setters = /(?:^|\.)(?:setError|setNotice|setMessage|setFeedback|setStudioFeedbackToast|setWarning|showToast|reportActionError|onComposerValidationError)$|^toast(?:\.|$)/

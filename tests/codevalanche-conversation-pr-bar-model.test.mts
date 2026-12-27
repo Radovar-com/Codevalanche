@@ -1,9 +1,11 @@
+import { localizedFiles, localizedTexts, textKeys } from "./helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { find, HookFixture, settle } from "./_helpers/codevalancheSettingsOwnershipHarness.mts"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "../app/studio/_components/codevalancheStudioErrors.ts"
 import test from "node:test"
 import fs from "node:fs"
 import path from "node:path"
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../lib/generated/contracts/wire-constants/wire-constants.ts"
 import {
   COMMIT_AND_PR_REFUSAL_LOCALE_KEYS,
   COMMIT_AND_PR_STEP_LOCALE_KEYS,
@@ -15,7 +17,6 @@ import {
   type ConversationGitSnapshot,
   type ConversationPrSnapshot,
 } from "../app/studio/_components/codevalancheStudioConversationPullRequestBarModel.ts"
-import { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../lib/localization/codevalancheStudioActivityPullRequestLocaleKeys.ts"
 
 const BASE_GIT: ConversationGitSnapshot = {
   initialized: true,
@@ -165,17 +166,18 @@ test("runCommitAndPrPipeline reports exact failing step and resumes cleanly with
   }
 })
 
-test("all 17 ActivityPullRequest locale bundles define every new PR bar and diff comment key", () => {
-  const bundlesDir = path.resolve(import.meta.dirname, "../lib/localization/bundles")
-  const files = fs.readdirSync(bundlesDir).filter((name) => name.endsWith("ActivityPullRequest.ts"))
-  assert.equal(files.length, 18)
+const CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS = textKeys("studio.git.")
+
+test("all ActivityPullRequest locale bundles define every new PR bar and diff comment key", () => {
+  const files = localizedFiles("Studio")
+  assert.ok(files.length >= 18)
   for (const stepKey of Object.values(COMMIT_AND_PR_STEP_LOCALE_KEYS)) {
     assert.ok((CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS as readonly string[]).includes(stepKey))
   }
   for (const file of files) {
-    const content = fs.readFileSync(path.join(bundlesDir, file), "utf8")
+    const content = localizedTexts(file)
     for (const key of CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS) {
-      assert.ok(content.includes(`"${key}"`), `${file} is missing key ${key}`)
+      assert.ok(content[key], `${file} is missing key ${key}`)
     }
   }
 })
@@ -387,6 +389,7 @@ test("activity PR form uses the local template, shows the retained commit and re
       CODEVALANCHE_STUDIO_ERROR_CODE,CodevalancheStudioError,
       studioT:(key:string, args?:unknown) => key+JSON.stringify(args || {}),
       useOptionalCodevalancheStudioActivitySnapshot:() => shared,
+      PR_TITLE_UTF16,PR_BODY_UTF16,
       COMMIT_AND_PR_REFUSAL_LOCALE_KEYS,COMMIT_AND_PR_STEP_LOCALE_KEYS,projectConversationPullRequestBar,
       runCommitAndPrPipeline,requestCodevalancheStudioChangedFileCountRead() {},showToast() {},
       async requestCodevalancheWorkspace(project:string,url:string,init?:RequestInit) {

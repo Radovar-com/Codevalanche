@@ -61,7 +61,7 @@ test("journal rows share Studio's visibility listener without missing a fast hid
         read:()=>({listeners:handlers.size,windowListeners:windowHandlers.size,calls:[...calls],active:pending.size,aborted,peak,wakes}),
       }
     ` },
-    bundle: true, write: false, metafile: true, format: "iife", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },
+    bundle: true, charset: "utf8", write: false, metafile: true, format: "iife", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },
     plugins: [{ name: "fixture-localization", setup(builder) {
       builder.onResolve({ filter: /codevalancheStudioLocalization/ }, () => ({ path: "strings", namespace: "fixture" }))
       builder.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: `

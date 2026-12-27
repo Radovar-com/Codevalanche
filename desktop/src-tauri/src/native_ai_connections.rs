@@ -200,7 +200,7 @@ pub fn prepare(values: &HashMap<&str, &str>) -> Option<Arc<NativeAiConnections>>
     let activity = Arc::new(activity::ActivityPort::default());
     let mut connections = AiConnections::new(&context)
         .with_activity(activity.clone())
-        .with_acp_source(Arc::new(codevalanche_agent_runtime::acp_connections::inventory::ConfiguredAcpSource));
+        .with_acp_source(Arc::new(crate::native_route_extensions::acp_connections::live_source()));
     // Without Node the shell holds the one runtime authority, and the verify route reads it.
     if values.get(super::connections_runtime::FLAG).copied() == Some("1")
         && values

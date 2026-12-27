@@ -118,3 +118,242 @@ fn undo(s: &TurnStore) { s.undo("turn", 3).unwrap(); }
     assert_eq!((f.text("a").unwrap(), f.text("b").unwrap(), f.text("c").unwrap()), ("om".into(), "vechi".into(), "vechi".into()));
     f.store().begin("next", 4).unwrap();
 }
+
+#[test]
+fn a_new_save_between_removal_and_publication_survives_undo_and_redo() {
+    for redo in [false, true] {
+        let f = F::new(if redo { "save-redo" } else { "save-undo" });
+        let path = f.at("note");
+        fs::write(&path, "before").unwrap();
+        let mut s = f.store();
+        s.begin("turn", 1).unwrap();
+        fs::write(&path, "agent").unwrap();
+        s.finish("turn", 2).unwrap();
+        if redo { s.undo("turn", 3).unwrap(); }
+        s.set_observer(Some(TurnObserver::new(move |point| {
+            if point == "restore:remove:note" { fs::write(&path, "human").unwrap(); }
+        })));
+        if redo {
+            assert_eq!(s.redo("turn", 4).unwrap().changed_meanwhile, [PathBuf::from("note")]);
+        } else {
+            assert!(s.undo("turn", 4).is_err(), "nothing went back");
+        }
+        assert_eq!(f.text("note").as_deref(), Some("human"));
+        drop(s);
+        f.store().settle_interrupted_restore(5).unwrap();
+        assert_eq!(f.text("note").as_deref(), Some("human"));
+    }
+}
+
+#[test]
+fn a_save_while_the_replacement_is_being_staged_wins() {
+    use codevalanche_fs_journal::io_scope::{Observer, Scope};
+    struct Editor;
+    impl Observer for Editor {
+        fn transfer(&self, _: &str, _: &Path, _: u64, _: bool, n: usize,
+            op: &mut dyn FnMut(usize) -> std::io::Result<usize>) -> std::io::Result<usize> { op(n) }
+        fn operation(&self, _: &str, _: &'static str) {}
+        fn replaced(&self, _: &Path) {}
+        fn stage(&self, _: &Path, target: &Path) {
+            if target.ends_with("note") { fs::write(target, "human").unwrap(); }
+        }
+    }
+    let f = F::new("save-staging");
+    fs::write(f.at("note"), "before").unwrap();
+    let s = f.store();
+    s.begin("turn", 1).unwrap();
+    fs::write(f.at("note"), "agent").unwrap();
+    s.finish("turn", 2).unwrap();
+    let scope = Scope::new(std::sync::Arc::new(Editor), "turn");
+    assert!(Scope::run(Some(scope), || s.undo("turn", 3)).is_err());
+    assert_eq!(f.text("note").as_deref(), Some("human"));
+    s.settle_interrupted_restore(4).unwrap();
+    assert_eq!(f.text("note").as_deref(), Some("human"));
+}
+
+#[test]
+fn a_save_to_another_file_during_the_removal_pass_is_not_discarded() {
+    let f = F::new("remove-race");
+    for name in ["a", "z"] { fs::write(f.at(name), "before").unwrap(); }
+    let mut store = f.store();
+    store.begin("turn", 1).unwrap();
+    for name in ["a", "z"] { fs::write(f.at(name), "agent").unwrap(); }
+    store.finish("turn", 2).unwrap();
+    let path = f.at("a");
+    store.set_observer(Some(TurnObserver::new(move |point| {
+        if point == "restore:remove:z" { fs::write(&path, "human").unwrap(); }
+    })));
+    assert_eq!(store.undo("turn", 3).unwrap().changed_meanwhile, [PathBuf::from("a")]);
+    assert_eq!(f.text("a").as_deref(), Some("human"));
+    drop(store);
+    f.store().settle_interrupted_restore(4).unwrap();
+    assert_eq!(f.text("a").as_deref(), Some("human"));
+    assert_eq!(f.text("z").as_deref(), Some("before"));
+}
+
+#[cfg(windows)]
+#[test]
+fn the_handle_being_disposed_is_the_one_whose_bytes_were_verified() {
+    let f = F::new("remove-handle");
+    let file = f.at("note");
+    fs::write(&file, "before").unwrap();
+    let mut store = f.store();
+    store.begin("turn", 1).unwrap();
+    fs::write(&file, "agent").unwrap();
+    store.finish("turn", 2).unwrap();
+    store.set_observer(Some(TurnObserver::new(move |point| {
+        if point == "restore:claim:note" {
+            fs::write(&file, "human").unwrap();
+        }
+    })));
+    assert!(store.undo("turn", 3).is_err());
+    assert_eq!(f.text("note").as_deref(), Some("human"));
+    drop(store);
+    f.store().settle_interrupted_restore(4).unwrap();
+    assert_eq!(f.text("note").as_deref(), Some("human"));
+}
+
+#[cfg(windows)]
+#[test]
+fn an_open_editor_can_finish_its_save_without_undo_removing_the_file() {
+    let f = F::new("open-writer");
+    let file = f.at("note");
+    fs::write(&file, "before").unwrap();
+    let store = f.store();
+    store.begin("turn", 1).unwrap();
+    fs::write(&file, "agent").unwrap();
+    store.finish("turn", 2).unwrap();
+    let mut editor = fs::OpenOptions::new().write(true).open(&file).unwrap();
+    assert!(store.undo("turn", 3).is_err());
+    std::io::Write::write_all(&mut editor, b"human").unwrap();
+    drop(editor);
+    store.settle_interrupted_restore(4).unwrap();
+    assert_eq!(f.text("note").as_deref(), Some("human"));
+}
+
+#[cfg(windows)]
+#[test]
+fn an_open_reader_cannot_leave_a_committed_undo_with_a_name_still_pending_deletion() {
+    for existing in [false, true] {
+        let f = F::new("reader");
+        let p = f.at("note");
+        let s = f.store();
+        if existing { fs::write(&p, "original").unwrap(); }
+        s.begin("turn", 1).unwrap();
+        fs::write(&p, "created").unwrap();
+        s.finish("turn", 2).unwrap();
+        let reader = fs::File::open(&p).unwrap();
+        if s.undo("turn", 3).is_ok() {
+            if existing {
+                assert_eq!(fs::read(&p).unwrap(), b"original");
+            } else {
+                assert_eq!(fs::symlink_metadata(&p).unwrap_err().kind(), std::io::ErrorKind::NotFound);
+            }
+        } else {
+            assert!(s.restore_pending("turn").unwrap());
+        }
+        drop(reader);
+        s.settle_interrupted_restore(4).unwrap();
+        assert_eq!(s.record("turn").unwrap().unwrap().status, TurnStatus::Undone);
+        assert_eq!(f.text("note").as_deref(), existing.then_some("original"));
+    }
+}
+
+/// The other files of the turn are not left missing until the next request.
+#[test]
+fn a_save_during_undo_leaves_no_other_file_missing() {
+    for save_at in ["restore:remove:m", "restore:remove:a"] {
+        let f = F::new("rest-finished");
+        for name in ["a", "m", "z"] { fs::write(f.at(name), "before").unwrap(); }
+        let mut store = f.store();
+        store.begin("turn", 1).unwrap();
+        for name in ["a", "m", "z"] { fs::write(f.at(name), "agent").unwrap(); }
+        store.finish("turn", 2).unwrap();
+        let path = f.at("m");
+        store.set_observer(Some(TurnObserver::new(move |point| {
+            if point == save_at { fs::write(&path, "human").unwrap(); }
+        })));
+        assert_eq!(store.undo("turn", 3).unwrap().changed_meanwhile, [PathBuf::from("m")], "{save_at}");
+        let now = ["a", "m", "z"].map(|name| f.text(name).unwrap_or_else(|| "missing".into()));
+        assert_eq!(now, ["before", "human", "before"], "{save_at}");
+        assert!(!store.restore_pending("turn").unwrap(), "{save_at}");
+        let record = store.record("turn").unwrap().unwrap();
+        assert_eq!(record.status, TurnStatus::Undone, "{save_at}");
+        assert_eq!(record.undone_selection.into_iter().collect::<Vec<_>>(), [PathBuf::from("a"), PathBuf::from("z")], "{save_at}");
+        // Redo takes back only those, and never the person's file.
+        store.set_observer(None);
+        assert!(store.redo("turn", 4).unwrap().changed_meanwhile.is_empty(), "{save_at}");
+        assert_eq!(["a", "m", "z"].map(|name| f.text(name).unwrap()), ["agent", "human", "agent"], "{save_at}");
+    }
+}
+
+/// Both names are the same file where case does not count: it must not vanish.
+#[test]
+fn a_name_changed_only_in_case_is_kept_by_the_recovery() {
+    let f = F::new("case");
+    fs::write(f.at("Note.txt"), "text").unwrap();
+    f.store().begin_with_owner("turn", 1, 999_999_9).unwrap();
+    fs::rename(f.at("Note.txt"), f.at("note.txt")).unwrap();
+    f.store().recover(2).unwrap();
+    assert_eq!(f.text("Note.txt").as_deref(), Some("text"));
+}
+
+/// A new file of the person's in a folder the turn made: the folder stays, and the rest goes back now.
+#[test]
+fn a_new_file_in_a_folder_of_the_turn_during_undo_leaves_no_other_file_missing() {
+    let f = F::new("new-in-folder");
+    fs::write(f.at("z"), "before").unwrap();
+    let mut store = f.store();
+    store.begin("turn", 1).unwrap();
+    fs::write(f.at("z"), "agent").unwrap();
+    fs::create_dir(f.at("made")).unwrap();
+    fs::write(f.at("made/agent"), "agent").unwrap();
+    store.finish("turn", 2).unwrap();
+    let mine = f.at("made/mine");
+    store.set_observer(Some(TurnObserver::new(move |point| {
+        if point.starts_with("restore:remove:made") && point.ends_with("agent") { fs::write(&mine, "human").unwrap(); }
+    })));
+    let answer = store.undo("turn", 3).map(|turn| turn.changed_meanwhile);
+    assert_eq!((f.text("z").as_deref(), f.text("made/mine").as_deref(), f.text("made/agent")), (Some("before"), Some("human"), None), "{answer:?}");
+    assert_eq!(answer.unwrap(), Vec::<PathBuf>::new());
+    assert!(!store.restore_pending("turn").unwrap());
+}
+/// Every file of the project, by the names its folders give, with its text.
+fn held(f: &F) -> Vec<(String, String)> {
+    fn walk(dir: &Path, name: &str, out: &mut Vec<(String, String)>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let entry = entry.unwrap();
+            let name = format!("{name}{}", entry.file_name().to_string_lossy());
+            if entry.path().is_dir() { walk(&entry.path(), &format!("{name}/"), out) } else { out.push((name, fs::read_to_string(entry.path()).unwrap())) }
+        }
+    }
+    let mut out = Vec::new(); walk(&f.0.join("p"), "", &mut out); out.sort(); out
+}
+fn texts(f: &F) -> Vec<String> { let mut t: Vec<_> = held(f).into_iter().map(|(_, text)| text).collect(); t.sort(); t }
+#[test] fn a_name_changed_only_in_case_is_kept_by_undo_and_redo() {
+    let f = F::new("case-undo"); fs::write(f.at("Note.txt"), "text").unwrap(); fs::write(f.at("other.txt"), "old").unwrap();
+    let s = f.store(); s.begin("turn", 1).unwrap();
+    fs::rename(f.at("Note.txt"), f.at("note.txt")).unwrap(); fs::write(f.at("other.txt"), "new").unwrap();
+    s.finish("turn", 2).unwrap();
+    s.undo("turn", 3).unwrap(); assert_eq!(texts(&f), ["old", "text"]);
+    s.redo("turn", 4).unwrap(); assert_eq!(texts(&f), ["new", "text"]);
+    s.undo("turn", 5).unwrap(); assert_eq!(texts(&f), ["old", "text"]);
+}
+#[test] fn a_folder_changed_only_in_case_keeps_its_files() {
+    let f = F::new("case-folder"); fs::create_dir_all(f.at("Src/In")).unwrap();
+    fs::write(f.at("Src/a.txt"), "a").unwrap(); fs::write(f.at("Src/In/b.txt"), "b").unwrap();
+    let s = f.store(); s.begin("turn", 1).unwrap();
+    fs::rename(f.at("Src"), f.at("src")).unwrap();
+    fs::write(f.at("src/In/b.txt"), "agent").unwrap(); fs::write(f.at("src/new.txt"), "made").unwrap();
+    s.finish("turn", 2).unwrap();
+    s.undo("turn", 3).unwrap(); assert_eq!(texts(&f), ["a", "b"]);
+    s.redo("turn", 4).unwrap(); assert_eq!(texts(&f), ["a", "agent", "made"]);
+}
+#[test] fn a_name_changed_in_case_and_text_goes_back_and_forth() {
+    let f = F::new("case-text"); fs::write(f.at("Note.txt"), "text").unwrap();
+    let s = f.store(); s.begin("turn", 1).unwrap();
+    fs::rename(f.at("Note.txt"), f.at("note.txt")).unwrap(); fs::write(f.at("note.txt"), "agent").unwrap();
+    s.finish("turn", 2).unwrap();
+    s.undo("turn", 3).unwrap(); assert_eq!(texts(&f), ["text"]);
+    s.redo("turn", 4).unwrap(); assert_eq!(texts(&f), ["agent"]);
+}

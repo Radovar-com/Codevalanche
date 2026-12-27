@@ -423,9 +423,7 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
   // The effort control is driven by the selected model's OWN policy,, so the
   // steps it offers are the steps that model actually accepts — never a fixed
   // six-level scale with most of it inapplicable.
-  const selectedChatModelPolicyOption = input.selectedChatModel
-    ? toCodevalancheChatModelPolicyOption(input.selectedChatModel)
-    : null
+  const selectedChatModelPolicyOption = toCodevalancheChatModelPolicyOption(input.selectedEffortModel)
   const selectedChatModelBaseEffortLevels = getChatModelAvailableIntelligence(selectedChatModelPolicyOption)
   // Fast mode is resolved from the WHOLE binding (provider, account, model,
   // harness), so switching any one of them re-asks the question rather than
@@ -622,7 +620,7 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     isSubmittingPrompt: input.isSubmittingPrompt,
     composerFormRef, readComposerSubmitBlock, explainComposerSubmitBlock,
     shownChoice: { modelId: input.selectedChatModel?.id ?? input.selectedChatModelId, choice: input.selectedChatRunModelChoice ?? input.selectedChatModel?.modelChoice,
-      effort: input.selectedChatModel ? input.selectedChatModelIntelligence : null, permission: input.nativePermission, noModelOfItsOwn: input.hasNoModelOfItsOwn || isDraftWorkspaceConversationId(input.conversationId) },
+      effort: input.selectedEffortModel ? input.selectedChatModelIntelligence : null, permission: input.nativePermission, noModelOfItsOwn: input.hasNoModelOfItsOwn || isDraftWorkspaceConversationId(input.conversationId) },
     onComposerValidationError: input.onComposerValidationError,
   })
   // Send stays pressable while it can say why it cannot go (no dead control).

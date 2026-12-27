@@ -1,5 +1,6 @@
 import { hasCodevalancheLocaleBundle } from "./codevalancheLocaleBundleRegistry.ts"
 import {
+  CODEVALANCHE_DEFAULT_UI_LOCALE,
   CODEVALANCHE_UI_LOCALE_SYSTEM,
   CODEVALANCHE_UI_LOCALE_TAGS,
   getCodevalancheLocaleDefinition,
@@ -22,7 +23,7 @@ import {
  *
  * ORDER IS PART OF THE CONTRACT. "System language" is always first, because it
  * is the only entry that is a policy rather than a language and a user
- * scanning for it should never have to hunt through eighteen names. Everything
+ * scanning for it should never have to hunt through the names. Everything
  * after it is sorted by the name AS DISPLAYED IN THE CURRENT INTERFACE
  * LANGUAGE, with that language's own collation — which means the order changes
  * when the interface language changes. Korean sits eleventh in English and
@@ -34,6 +35,8 @@ import {
 export type CodevalancheUiLocaleOption = {
   readonly value: CodevalancheUiLocaleSelection
   readonly label: string
+  /** The language's own name, when it is written differently from the label. */
+  readonly ownName: string | null
   /** False for a language that is offered but still reads in English. */
   readonly translated: boolean
   readonly direction: CodevalancheLocaleDirection | null
@@ -42,23 +45,85 @@ export type CodevalancheUiLocaleOption = {
 export function listCodevalancheUiLocaleOptions(
   translator: CodevalancheTranslator,
 ): readonly CodevalancheUiLocaleOption[] {
-  const languages = CODEVALANCHE_UI_LOCALE_TAGS.map((tag) => ({
-    value: tag as CodevalancheUiLocaleSelection,
-    label: translator.t(`language.name.${tag}`),
-    translated: hasCodevalancheLocaleBundle(tag),
-    direction: getCodevalancheLocaleDefinition(tag).direction,
-  }))
+  const languages = CODEVALANCHE_UI_LOCALE_TAGS.map((tag) => {
+    const label = nameCodevalancheUiLocale(tag, translator)
+    const { endonym, direction } = getCodevalancheLocaleDefinition(tag)
+    return {
+      value: tag as CodevalancheUiLocaleSelection,
+      label,
+      ownName: foldLanguageName(endonym) === foldLanguageName(label) ? null : endonym,
+      translated: hasCodevalancheLocaleBundle(tag),
+      direction,
+    }
+  })
   const collator = buildCollator(resolveCodevalancheFormattingLocale(translator.locale))
   languages.sort((left, right) => collator(left.label, right.label))
   return [
     {
       value: CODEVALANCHE_UI_LOCALE_SYSTEM,
       label: translator.t("settings.language.option.system"),
+      ownName: null,
       translated: true,
       direction: null,
     },
     ...languages,
   ]
+}
+
+/** Letters that Unicode does not take apart, so removing accents misses them. */
+const PLAIN_LETTERS: Readonly<Record<string, string>> = { ı: "i", ł: "l", đ: "d", ø: "o", ə: "e", ɓ: "b", ɗ: "d", ƙ: "k" }
+
+/** A language name as people type it: small letters, no accents, no apostrophes. */
+function foldLanguageName(name: string): string {
+  return name.toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "")
+    .replace(/[ıłđøəɓɗƙ]/gu, (letter) => PLAIN_LETTERS[letter]!)
+    .replace(/['‘’ʻʼ]/gu, "")
+    .replace(/[\s()\-–,/]+/gu, " ")
+    .trim()
+}
+
+/**
+ * The rows of the open list for what the person typed.
+ *
+ * A language is found by its name in the interface language, by its own name
+ * and by its English name: someone facing an interface they cannot read still
+ * finds theirs. Names that START with the typed words come first ("Rom" is
+ * Romanian before Oromo), because Enter takes the first row. With nothing
+ * typed, the chosen language follows "System language" and the rest keep their
+ * alphabetical order.
+ */
+export function searchCodevalancheUiLocaleOptions(
+  options: readonly CodevalancheUiLocaleOption[],
+  query: string,
+  selected: CodevalancheUiLocaleSelection,
+): readonly CodevalancheUiLocaleOption[] {
+  const needle = foldLanguageName(query)
+  if (!needle) {
+    const rank = ({ value }: CodevalancheUiLocaleOption) => value === CODEVALANCHE_UI_LOCALE_SYSTEM ? 0 : value === selected ? 1 : 2
+    return [...options].sort((left, right) => rank(left) - rank(right))
+  }
+  const ranked = options.map((option) => {
+    const names = [option.label, option.ownName ?? "", option.value === CODEVALANCHE_UI_LOCALE_SYSTEM
+      ? "" : getCodevalancheLocaleDefinition(option.value).englishName].map(foldLanguageName)
+    return { option, rank: names.some((name) => name.startsWith(needle)) ? 0 : names.some((name) => name.includes(needle)) ? 1 : 2 }
+  })
+  return ranked.filter(({ rank }) => rank < 2).sort((left, right) => left.rank - right.rank).map(({ option }) => option)
+}
+
+/**
+ * A language's name in the current interface language.
+ *
+ * An authored `language.name.<tag>` wins. A language added later needs none:
+ * the platform's own CLDR data names it in every interface language, and its
+ * English name from the catalog is the floor.
+ */
+function nameCodevalancheUiLocale(tag: CodevalancheUiLocaleTag, translator: CodevalancheTranslator): string {
+  const key = `language.name.${tag}`
+  if (translator.has(key)) return translator.t(key)
+  const named = describeCodevalancheForeignLanguage(tag, translator.formattingLocale)
+  if (named === tag) return getCodevalancheLocaleDefinition(tag).englishName
+  return named.charAt(0).toLocaleUpperCase(translator.formattingLocale) + named.slice(1)
 }
 
 function buildCollator(formattingLocale: string): (left: string, right: string) => number {
@@ -105,8 +170,19 @@ export function describeCodevalancheUiLocaleResolution(
   translator: CodevalancheTranslator,
   nameForeignLanguage: CodevalancheLanguageNamer = describeCodevalancheForeignLanguage,
 ): string {
+  const sentence = describeResolvedLanguage(resolution, translator, nameForeignLanguage)
+  // Every language but English comes from machine translation (docs/LANGUAGES.md), and the reader is told so.
+  if (resolution.resolvedLocale === CODEVALANCHE_DEFAULT_UI_LOCALE) return sentence
+  return `${sentence} ${translator.t("settings.language.machineTranslated")}`
+}
+
+function describeResolvedLanguage(
+  resolution: CodevalancheUiLocaleResolution,
+  translator: CodevalancheTranslator,
+  nameForeignLanguage: CodevalancheLanguageNamer,
+): string {
   const formattingLocale = resolveCodevalancheFormattingLocale(translator.locale)
-  const named = (tag: CodevalancheUiLocaleTag) => translator.t(`language.name.${tag}`)
+  const named = (tag: CodevalancheUiLocaleTag) => nameCodevalancheUiLocale(tag, translator)
 
   switch (resolution.source) {
     case "explicit_translated":

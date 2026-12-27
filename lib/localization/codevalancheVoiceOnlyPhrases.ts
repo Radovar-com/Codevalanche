@@ -15,7 +15,7 @@ type VoiceLanguagePhrases = {
   }
 }
 
-// UI languages already own these lines in their Studio bundles.
+// UI languages own these lines in their texts. A voice language that becomes a UI language may stay here too.
 const VOICE_ONLY_PHRASES = {
   bg: {
     spoken: { detailsOnScreen: "Подробностите са на екрана.", doneDetailsOnScreen: "Готово. Подробностите са на екрана." },
@@ -257,13 +257,13 @@ const VOICE_ONLY_PHRASES = {
       },
     },
   },
-} as const satisfies Record<VoiceOnlyLanguage, VoiceLanguagePhrases>
+} as const satisfies Record<VoiceOnlyLanguage, VoiceLanguagePhrases> & Partial<Record<CodevalancheNaturalVoiceLanguage, VoiceLanguagePhrases>>
 
 export function getCodevalancheVoiceOnlyPhrases(languageTag: string | null | undefined): VoiceLanguagePhrases | null {
   if (!languageTag) return null
   try {
     const primary = new Intl.Locale(languageTag.trim().replaceAll("_", "-")).language
-    return Object.hasOwn(VOICE_ONLY_PHRASES, primary) ? VOICE_ONLY_PHRASES[primary as VoiceOnlyLanguage] : null
+    return Object.hasOwn(VOICE_ONLY_PHRASES, primary) ? VOICE_ONLY_PHRASES[primary as keyof typeof VOICE_ONLY_PHRASES] : null
   } catch {
     return null
   }

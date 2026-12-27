@@ -274,6 +274,7 @@ fn start_scripted(
                         installation_version: "1.19.3".into(),
                         server_password: "0".repeat(64),
                         model_id: None,
+                        effort: None,
                         secrets: vec![],
                         session: scope(root),
                         stored_session: None,

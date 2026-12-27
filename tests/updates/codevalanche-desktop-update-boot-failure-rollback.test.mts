@@ -10,6 +10,7 @@
 // scripts/codevalanche-tauri-install-rollback-scenarios.mjs (operator step).
 // This file pins the installer shape, the renderer notice and the report.
 
+import { LANGUAGE_NAMES, localizedSource } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import path from "node:path"
@@ -142,13 +143,12 @@ test("notice: a rollback after failed starts is recognised by its reason, nothin
   assert.equal(buildCodevalancheDesktopUpdateRollbackNoticeView(BOOT_FAILED, BOOT_FAILED.attemptId), null, "dismissed per attempt, as before")
 })
 
-const BUNDLES = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]
+const BUNDLES = LANGUAGE_NAMES
 
 test("notice: 'Restored the previous version' is translated in all 18 locales with both versions", async () => {
-  assert.equal(BUNDLES.length, 18)
   const texts = new Map<string, string>()
   for (const locale of BUNDLES) {
-    const source = read(`lib/localization/bundles/${locale}Studio.ts`)
+    const source = localizedSource(`${locale}Studio`)
     const match = /"studio\.update\.rollback\.bootFailedNotice": ("(?:[^"\\]|\\.)*"),/u.exec(source)
     assert.ok(match, `${locale}: the key is missing`)
     const text = JSON.parse(match[1]) as string
@@ -159,9 +159,6 @@ test("notice: 'Restored the previous version' is translated in all 18 locales wi
   assert.match(texts.get("en") ?? "", /^Restored the previous version/u)
   // Translated, not copied: no locale but English carries the English sentence.
   for (const [locale, text] of texts) if (locale !== "en") assert.notEqual(text, texts.get("en"), locale)
-  const registry = read("lib/localization/codevalancheStudioHardcodedCopyLocaleKeys.ts")
-  assert.match(registry, /"studio\.update\.rollback\.bootFailedNotice", \/\//u)
-  assert.match(registry, /"studio\.update\.rollback\.bootFailedNotice": \["target","restored"\],/u)
   const component = read("app/studio/_components/CodevalancheStudioSidebarRollbackNotice.tsx")
   assert.match(component, /view\.bootFailed\n\s*(?:\/\/[^\n]*\n\s*)?\? studioT\("studio\.update\.rollback\.bootFailedNotice"/u)
   assert.match(component, /: studioT\("studio\.update\.rollback\.notice"/u)

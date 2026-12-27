@@ -1,9 +1,9 @@
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
-import type { CodevalancheStudioArtifactsLocaleKey } from "../../../lib/localization/codevalancheStudioArtifactsLocaleKeys.ts"
+import type { CodevalancheStudioLocaleKey } from "../../../lib/localization/codevalancheStudioLocaleKeys.ts"
 
 // The error field is a legacy diagnostic, sometimes intended for an agent.
 // Only an explicit (code, pageIssue) pair can select localized copy.
-function issueKey(code: unknown, issue: unknown): CodevalancheStudioArtifactsLocaleKey | undefined {
+function issueKey(code: unknown, issue: unknown): Extract<CodevalancheStudioLocaleKey, `studio.artifacts.${string}`> | undefined {
   switch (code) {
     case "artifact_missing": return "studio.artifacts.fileGone"
     case "artifact_open_failed": return "studio.artifacts.openFailed"
@@ -40,14 +40,14 @@ function issueKey(code: unknown, issue: unknown): CodevalancheStudioArtifactsLoc
 }
 
 class PageFailure extends CodevalancheStudioError {
-  readonly key: CodevalancheStudioArtifactsLocaleKey
-  constructor(code: string, key: CodevalancheStudioArtifactsLocaleKey) {
+  readonly key: Extract<CodevalancheStudioLocaleKey, `studio.artifacts.${string}`>
+  constructor(code: string, key: Extract<CodevalancheStudioLocaleKey, `studio.artifacts.${string}`>) {
     super(code, key)
     this.key = key
   }
 }
 
-export function pageFailureKey(cause: unknown, fallback: CodevalancheStudioArtifactsLocaleKey) {
+export function pageFailureKey(cause: unknown, fallback: Extract<CodevalancheStudioLocaleKey, `studio.artifacts.${string}`>) {
   return cause instanceof PageFailure ? cause.key : fallback
 }
 

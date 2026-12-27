@@ -11,7 +11,7 @@
 use super::kimi_login::OpenAuthenticationUrl;
 use super::probe::redact;
 use crate::{
-    acp_connections::environment,
+    acp_connections::{environment, levels},
     muse::client as msp,
     opencode::{
         client::{self as oc, Call, Config, Out as HttpOut},
@@ -370,6 +370,7 @@ fn probe_opencode(launch: &Value, provider: &str, input: &Input, mut env: Env) -
         let selected: Vec<&Value> = providers["all"].as_array().into_iter().flatten().filter(|row| row["id"] == provider).collect();
         let dictionary = if selected.len() == 1 { selected[0]["models"].as_object() } else { None };
         let mut native_models = Vec::new();
+        let mut thought_levels = Map::new();
         for (id, descriptor) in dictionary.into_iter().flatten().take(4096) {
             let row = descriptor.as_object();
             if !model_id(&Value::from(id.as_str()))
@@ -382,6 +383,9 @@ fn probe_opencode(launch: &Value, provider: &str, input: &Input, mut env: Env) -
             let label = text(name, 256).map(str::to_owned).or_else(|| text(&Value::from(id.as_str()), 256).map(str::to_owned));
             if let Some(label) = label {
                 native_models.push(json!({"id": id, "label": label}));
+                if let Some(levels) = levels::from_variants(&descriptor["variants"]).filter(|_| thought_levels.len() < 512) {
+                    thought_levels.insert(id.clone(), levels);
+                }
             }
         }
         let session = pump.call(Call::Create { title: None })?;
@@ -407,6 +411,7 @@ fn probe_opencode(launch: &Value, provider: &str, input: &Input, mut env: Env) -
         observed.insert("nativeProviderId".into(), json!(provider));
         observed.insert("nativeModels".into(), Value::Array(native_models));
         observed.insert("effectiveModelId".into(), actual);
+        observed.insert(levels::KEY.into(), Value::Object(thought_levels));
         if let (Some((_, method)), true) = (input.authentication, connected) {
             observed.insert("authenticatedMethodId".into(), json!(method));
         }

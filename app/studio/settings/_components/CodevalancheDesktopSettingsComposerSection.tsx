@@ -169,7 +169,7 @@ export function CodevalancheDesktopSettingsComposerSection(input: {
               }}
             >
               <SelectTrigger size="default"
-                className="w-[calc(var(--cv-u)*160)] shrink-0"
+                className="min-w-36 max-w-md shrink-0"
                 aria-label={settingsT("settings.surface.defaultFollowUpBehavior")}
                 data-testid="codevalanche-composer-follow-up-behavior"
               >
@@ -228,7 +228,7 @@ export function CodevalancheDesktopSettingsComposerSection(input: {
               >
                 <SelectTrigger presentation="caption" size="default"
                   aria-label={settingsT("settings.common.waitBeforeContinuing")}
-                  className="w-[calc(var(--cv-u)*190)] shrink-0"
+                  className="min-w-48 max-w-md shrink-0"
                 >
                   <SelectValue />
                 </SelectTrigger>

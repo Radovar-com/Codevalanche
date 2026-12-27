@@ -21,6 +21,18 @@ fn allowed_github_remote(raw: &str) -> bool {
     })
 }
 
+/// A fetch of branches and of nothing else: no tag, no repository inside, and
+/// none of the places the project's own settings would write to.
+pub(super) const BRANCHES: [&str; 6] = ["fetch", "--refmap=", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", "--"];
+
+/// The remote's branches into `refs/remotes`, for a caller nobody clicked for.
+/// The rules are those of the Fetch button: no program the project names.
+pub fn fetch_branches(root: &Path, remote: &str, timeout: Duration) -> crate::ProjectsResult<()> {
+    let into = format!("+refs/heads/*:refs/remotes/{remote}/*");
+    let args = BRANCHES.into_iter().chain([remote, into.as_str()]).collect::<Vec<_>>();
+    run_with_timeout(root, &args, timeout).map(drop)
+}
+
 pub(super) fn github_manager_for_remote(
     root: &Path,
     args: &[&str],
@@ -29,6 +41,7 @@ pub(super) fn github_manager_for_remote(
 ) -> Option<(&'static str, String)> {
     let (remote, push) = match args {
         ["fetch", remote] | ["fetch", "--", remote, _] => (*remote, false),
+        [before @ .., remote, _] if before == BRANCHES => (*remote, false),
         ["push", "--porcelain", .., remote, _] => (*remote, true),
         _ => return None,
     };
@@ -139,6 +152,7 @@ fn only_live_remote_operations_need_a_manager_lookup() {
         (&["fetch", "origin"], Duration::ZERO, false),
         (&["fetch", "origin"], active, true),
         (&["fetch", "--", "origin", "main"], active, true),
+        (&["fetch", "--refmap=", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", "--", "origin", "+refs/heads/*:refs/remotes/origin/*"], active, true),
         (
             &["push", "--porcelain", "--", "origin", "main"],
             active,

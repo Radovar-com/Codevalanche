@@ -127,8 +127,7 @@ export function codevalancheStudioSearchReplaceReducer(
         deselectedMatchIds: [],
         deselectedPaths: [],
         plan: null,
-        applied: null,
-        undoDivergedPaths: [], undoReviewedState: null,
+        // A search reads files: the last replacement can still be undone.
         error: null,
         notice: null,
       }
@@ -171,11 +170,15 @@ export function codevalancheStudioSearchReplaceReducer(
         notice: describeApplied(action.applied),
       }
     case "undoStarted":
-      return { ...state, status: "undoing", error: null }
+      return { ...state, status: "undoing", error: null, plan: null }
     case "undoSucceeded":
       return {
         ...state,
         status: "idle",
+        // The restored files no longer match what a later search found.
+        report: null,
+        deselectedMatchIds: [],
+        deselectedPaths: [],
         applied: null,
         undoDivergedPaths: [], undoReviewedState: null,
         error: null,

@@ -80,7 +80,7 @@ export type CodevalancheStudioSidebarCardBodyProps = {
   unread?: boolean
   time?: { label: string; title?: string; dateTime?: string } | null
   branch?: string | null
-  model?: { provider: CodevalancheProviderDriverId | null; label: string } | null
+  model?: { provider: CodevalancheProviderDriverId | null; agentId?: string | null; label: string } | null
   /** Shown only while working: the reasoning level the run uses is Ultra. */
   ultra?: boolean
   cooling?: boolean
@@ -171,7 +171,7 @@ export function CodevalancheStudioSidebarCardBody(input: CodevalancheStudioSideb
         {input.branch ? <><GitBranch aria-hidden="true" /><bdi dir="ltr">{input.branch}</bdi></> : null}
       </span>
       {input.model?.label ? <span className="cv-sbc-mdl" data-testid="sidebar-card-model">
-        {input.model.provider ? <ProviderIcon provider={input.model.provider} className="size-[var(--cv-icon)] shrink-0" data-testid="codevalanche-conversation-agent-icon" /> : null}
+        {input.model.provider ? <ProviderIcon provider={input.model.provider} agentId={input.model.agentId} className="size-[var(--cv-icon)] shrink-0" data-testid="codevalanche-conversation-agent-icon" /> : null}
         <span className="cv-sbc-mdl-label">{input.model.label}</span>
       </span> : null}
     </span>}

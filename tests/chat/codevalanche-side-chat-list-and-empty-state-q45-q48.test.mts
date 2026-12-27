@@ -7,6 +7,7 @@
  * project's list. The owner's rule: the conversation appears with its first
  * message.
  */
+import { localizedSource } from "../helpers/localizedTexts.mts"
 import "../_helpers/declareTestRuntime.mts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
@@ -125,6 +126,6 @@ test("the hook, the sidebar and the organizer lists share one storage key and on
 test("with a project selected, the empty chat no longer asks to create or select one", () => {
   const panel = readCodevalancheStudioChatPanelSource()
   assert.match(panel, /input\.selectedWorkspace\s*\? studioT\("studio\.core\.askTheAgentAnythingAboutThisProject"\)\s*: studioT\("studio\.core\.createAWorkspaceOrSelectOneThenChatWithTheAgentHere"\)/)
-  const english = read("lib/localization/bundles/enStudio.ts")
+  const english = localizedSource("enStudio")
   assert.match(english, /"studio\.core\.askTheAgentAnythingAboutThisProject": "Ask the agent anything about this project\."/)
 })

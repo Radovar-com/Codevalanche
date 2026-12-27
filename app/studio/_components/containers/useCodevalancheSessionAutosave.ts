@@ -14,6 +14,7 @@ import {
 import type { CodevalancheSessionSnapshotSave, CodevalancheSessionSnapshotStore, CodevalancheSessionTakeOver } from "@/lib/codevalanche/recovery/sessionSnapshotStore.ts"
 import { decideCodevalancheSessionOwnership, observeSessionWriter, type SessionWriterLease } from "@/lib/codevalanche/recovery/sessionWriterIdentity.ts"
 import type { CodevalancheSessionSnapshot } from "@/lib/codevalanche/recovery/sessionSnapshotContract.ts"
+import { readSessionSaveReply } from "./studioSessionSaveReply.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends
@@ -99,12 +100,10 @@ export function useCodevalancheSessionAutosave(input: {
         body: JSON.stringify({ ...snapshot, takeOver }),
         keepalive,
       })
-      const body = await response.json()
-      if (body?.ok && body.state === "saved") writer?.saved()
-      return {
-        outcome: body?.ok ? body as CodevalancheSessionSnapshotSave : { state: "failed", reason: String(body?.error ?? "save_failed") },
-        requestRevision: snapshot.revision,
-      }
+      const body: unknown = await response.json()
+      const outcome = readSessionSaveReply(response, body, snapshot)
+      if (outcome.state === "saved") writer?.saved()
+      return { outcome, requestRevision: snapshot.revision }
     } catch (error) {
       return { outcome: { state: "failed", reason: error instanceof Error ? error.message : String(error) }, requestRevision: snapshot.revision }
     }

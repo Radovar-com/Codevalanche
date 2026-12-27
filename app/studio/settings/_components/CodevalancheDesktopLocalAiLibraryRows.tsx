@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronLeft, ChevronRight } from "@/components/ui/icons"
+import { ChevronLeft, ChevronRight, MessageSquarePlus, Star, Download, FolderOpen, CircleStop } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import { CodevalancheDesktopLocalAiCancelDownloadButton } from "./CodevalancheDesktopLocalAiCancelDownloadButton"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
@@ -372,30 +372,35 @@ function CodevalancheDesktopLocalAiCatalogRow(input: {
       menu={[
         ...(row.menu.useForNewConversations ? [{
           id: "default",
+          icon: MessageSquarePlus,
           label: settingsT("settings.localModels.useForNewConversations"),
           testId: `local-ai-use-for-new-conversations-${model.modelId}`,
           onSelect: () => input.onChooseDefaultModel(model),
         }] : []),
         ...(model.installed && input.favoriteShortcut?.canAdd(model.modelId) ? [{
           id: "favorite",
+          icon: Star,
           label: settingsT("settings.localModels.library.addToFavorites"),
           testId: `local-ai-add-favorite-${model.modelId}`,
           onSelect: () => void input.favoriteShortcut?.add(model.modelId, formatCodevalancheLocalModelDisplayName(model.label)),
         }] : []),
         ...(row.menu.update ? [{
           id: "update",
+          icon: Download,
           label: settingsT("settings.localModels.library.update", { size: sizeLabel }),
           testId: `local-ai-update-${model.modelId}`,
           onSelect: () => void input.onRunRowAction("update", model),
         }] : []),
         ...(row.menu.showInFolder ? [{
           id: "folder",
+          icon: FolderOpen,
           label: settingsT("settings.localModels.library.showInFolder"),
           testId: `local-ai-reveal-${model.modelId}`,
           onSelect: () => input.onRevealInstalledModel(model.modelId),
         }] : []),
         ...(row.menu.cancelDownload ? [{
           id: "cancel",
+          icon: CircleStop,
           label: settingsT("settings.localModels.library.cancelDownload"),
           testId: `local-ai-cancel-${model.modelId}`,
           onSelect: () => void input.onRunRowAction("cancel", model),
@@ -471,11 +476,13 @@ function CodevalancheDesktopLocalAiRegistryRow(input: {
       } : null}
       menu={[...(input.favoriteShortcut?.canAdd(installation.modelId) ? [{
         id: "favorite",
+        icon: Star,
         label: settingsT("settings.localModels.library.addToFavorites"),
         testId: `local-ai-add-favorite-${installation.modelId}`,
         onSelect: () => void input.favoriteShortcut?.add(installation.modelId, formatCodevalancheLocalModelDisplayName(installation.label)),
       }] : []), {
         id: "folder",
+        icon: FolderOpen,
         label: settingsT("settings.localModels.library.showInFolder"),
         testId: `local-ai-reveal-${installation.modelId}`,
         onSelect: () => input.onRevealInstalledModel(installation.modelId),

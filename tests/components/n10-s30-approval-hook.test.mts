@@ -4,6 +4,7 @@
 // that it will NOT run for this push, with its whole path. The hash binds the yes and is not shown
 // (owner rule: no raw ids on screen; B-1's CHEI-A1.md).
 // No hook: nothing extra. A hook the card cannot read is said, never left out. Chromium, Romanian.
+import { LANGUAGE_NAMES, localizedTexts, textKeys } from "../helpers/localizedTexts.mts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { mountU1a } from "../_helpers/n10U1aMount.mts"
@@ -50,12 +51,12 @@ test("n10_s30_ui_0003 no hook: nothing extra; an unreadable hook is said", async
 
 test("n10_s30_ui_0003 the hook words are in 18 locales", async () => {
   const keys = ["studio.coordinator.approvalCard.prePushHook", "studio.coordinator.approvalCard.prePushHookUnreadable"]
-  const inventory = await import("../../lib/localization/codevalancheStudioCoordinatorLocaleKeys.ts")
-  for (const key of keys) assert.ok((inventory.CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS as readonly string[]).includes(key), key)
-  const { CODEVALANCHE_STUDIO_COORDINATOR_PLACEHOLDERS } = await import("../../lib/localization/codevalancheStudioCoordinatorPlaceholders.ts")
-  assert.deepEqual((CODEVALANCHE_STUDIO_COORDINATOR_PLACEHOLDERS as Record<string, readonly string[]>)[keys[0]!], ["path"])
-  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
-    const messages = Object.values(await import(`../../lib/localization/bundles/${locale}Coordinator.ts`)).find(v => v && typeof v === "object" && keys[0]! in (v as object)) as Record<string, string> | undefined
+  const inventory: readonly string[] = textKeys("studio.coordinator.")
+  for (const key of keys) assert.ok(inventory.includes(key), key)
+  const { getCodevalancheLocaleKeyDefinition } = await import("../../scripts/localization/localeKeys.ts")
+  assert.deepEqual(getCodevalancheLocaleKeyDefinition(keys[0]!)?.placeholders, ["path"])
+  for (const locale of LANGUAGE_NAMES) {
+    const messages = Object.values({ messages: localizedTexts(`${locale}Coordinator`) }).find(v => v && typeof v === "object" && keys[0]! in (v as object)) as Record<string, string> | undefined
     assert.ok(messages, locale)
     assert.match(messages[keys[0]!]!, /\{path\}/, locale)
     for (const key of keys) assert.doesNotMatch(messages[key]!, /hook|pre-push/i, `${locale} ${key}: plain words (RV1 T1)`)

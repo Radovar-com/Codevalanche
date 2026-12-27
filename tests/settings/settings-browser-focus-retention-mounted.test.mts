@@ -18,7 +18,7 @@ test("browser policy retains the same General control, selection and focus on a 
         />)
       window.show("general", false)
     ` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })

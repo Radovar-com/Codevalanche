@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { clearCodevalancheDiskSpaceRow } from "../../lib/desktop/storage/codevalancheDiskSpaceClient.ts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_RO } from "../../lib/localization/bundles/roSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 import { find, HookFixture, nodes, settle } from "../_helpers/codevalancheSettingsOwnershipHarness.mts"
 
 const revision = "a".repeat(64)

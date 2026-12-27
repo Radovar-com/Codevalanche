@@ -1,3 +1,4 @@
+import { localizedFiles, localizedSource } from "../helpers/localizedTexts.mts"
 import { STUDIO_WORKSPACE_RESOURCE_READS } from "../helpers/readCodevalancheStudioResourceEffects.mts"
 import {recoverStudioRead,readStudioJson,StudioReadFailure} from '../../app/studio/_components/boot/codevalancheStudioReadRecovery.ts'
 import assert from "node:assert/strict"
@@ -649,10 +650,10 @@ test("the transcript offers a retry for history that is missing, localized in ev
   assert.match(transcript, /studio\.core\.loadingEarlierMessages/)
   assert.match(shell, /historyLoading=\{conversationHistoryLoad\.status === "loading"\}/)
   assert.match(shell, /onRequestOlderHistory=\{conversationHistoryLoad\.requestOlder\}/)
-  const bundles = (await readdir("lib/localization/bundles")).filter((name) => name.endsWith("Studio.ts"))
+  const bundles = localizedFiles("Studio")
   assert.ok(bundles.length >= 17, `expected every studio bundle, saw ${bundles.length}`)
   for (const bundle of bundles) {
-    const source = await readFile(`lib/localization/bundles/${bundle}`, "utf8")
+    const source = localizedSource(`${bundle}`)
     assert.match(source, /"studio\.core\.olderMessagesNotLoaded":\s*"[^"]+"/, bundle)
     assert.match(source, /"studio\.core\.loadingEarlierMessages":\s*"[^"]+"/, bundle)
   }

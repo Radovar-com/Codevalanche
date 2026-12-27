@@ -269,3 +269,20 @@ fn a_verifier_gets_its_copy_from_its_agents_repository() {
     let made = w.host.made.lock().unwrap().clone();
     assert_eq!((made.len(), &made[1].0), (2, &b), "{made:?}");
 }
+
+/// Under "Ask me before merging", "folder" is no way out of naming a repository,
+/// so the refusal does not offer it: the Coordinator would get it again and again.
+#[test]
+fn under_the_projects_switch_the_refusal_does_not_offer_the_project_folder() {
+    let project = tempfile::tempdir().unwrap();
+    repo(&project.path().join("a"));
+    repo(&project.path().join("b"));
+    let w = world(project.path());
+    let revision = w.missions.store.project(WS).unwrap().unwrap().settings_revision;
+    w.missions.set_settings(WS, revision, &json!({"askBeforeMerge": true})).unwrap();
+    let answer = start(&w, "call_1", json!([{"title": "One", "instructions": "Change it.", "isolation": "folder"}]));
+    assert_eq!((&answer["ok"], &answer["code"]), (&json!(false), &json!("repo_required")), "{answer}");
+    assert!(!answer["error"].as_str().unwrap().contains("isolation \"folder\""), "{answer}");
+    let answer = start(&w, "call_2", json!([{"title": "One", "instructions": "Change it.", "isolation": "worktree", "repo": "a"}]));
+    assert_eq!(answer["ok"], true, "{answer}");
+}

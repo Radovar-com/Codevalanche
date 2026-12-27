@@ -112,9 +112,6 @@ fn run(containment: &HostProcessContainment) -> Result<UpdateResponse, HostFailu
             Ok(run_codex_release(&request, deadline, containment)?)
         }
         UpdateOperation::ClaudeNativeInstall => {
-            if !cfg!(windows) {
-                return Err("cli_update_unsupported_platform".to_string().into());
-            }
             let home_dir = resolve_home_dir()?;
             Ok(claude_native_install::run_claude_native_install(
                 &request,

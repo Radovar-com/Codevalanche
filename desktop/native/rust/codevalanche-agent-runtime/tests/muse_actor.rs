@@ -275,6 +275,7 @@ fn a_tool_approval_is_a_card_and_the_answer_is_the_choice_muse_offered() {
         assert_eq!(ran.cards[0]["card"]["scope"], "terminal.exec");
         assert_eq!(ran.cards[0]["card"]["nativeRequest"]["harnessId"], "muse");
         assert_eq!(ran.cards[0]["card"]["nativeRequest"]["title"], "shell");
+        assert_eq!(ran.cards[0]["card"]["nativeRequest"]["allowAlways"], json!({"scope": "session"}), "Muse offered it");
         // The tool call is evidence for the person.
         assert!(ran.events().iter().any(|e| e["kind"] == "evidence"), "{decision}");
         ran.assert_clean();
@@ -351,6 +352,19 @@ fn the_ways_a_muse_run_ends_carry_nodes_codes() {
         assert!(matches!(ran.result().0, ActorOutcome::Failed(_)), "{name}");
         ran.assert_clean();
     }
+}
+
+#[test]
+fn a_failed_muse_turn_keeps_the_reason_it_gave() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let world = world();
+    let admitted = world.admit(&Key).unwrap();
+    let mut failed = done("failed");
+    failed["params"]["error"] = json!({"message": "the model refused"});
+    let ran = run(&world, admitted, vec![json!({"emit": failed})], json!({}), vec![]);
+    assert_eq!(ran.done.failure.as_deref(), Some("muse_turn_failed"));
+    assert!(ran.events().contains(&json!({"kind":"failure_message","message":"the model refused"})), "{:?}", ran.events());
+    ran.assert_clean();
 }
 
 #[test]

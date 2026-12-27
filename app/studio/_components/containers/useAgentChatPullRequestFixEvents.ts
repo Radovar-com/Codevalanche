@@ -1,11 +1,11 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef } from "react"
 import { flushStudioPullRequestProposal } from "./studioDurableUiStateClient.ts"
 import type { StudioAction } from "@/app/studio/_state/studioReducer"
 import { CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT,
   type CodevalancheStudioWatcherFixPullRequestDetail } from "@/app/studio/_components/codevalancheStudioActivityGitModel"
-import { consumePendingPullRequestFix, readPullRequestFixStops } from "@/app/studio/_components/codevalancheStudioPullRequestFixDelivery"
+import { consumePendingPullRequestFix, peekPendingPullRequestFix, readPullRequestFixStops } from "@/app/studio/_components/codevalancheStudioPullRequestFixDelivery"
 
 type ComposerDraftPorts = ReturnType<typeof import("./useStudioComposerDraft").useStudioComposerDraft>
 type PullRequestFixPorts = {
@@ -15,9 +15,10 @@ type PullRequestFixPorts = {
   patchActiveComposerDraft: ComposerDraftPorts["patchActiveComposerDraft"]
   chatInputRef: { current: HTMLTextAreaElement | null }
   isCurrent: boolean
+  isDraftCurrent: boolean
   modelAuthorityEpoch: string
   waitForPermission: () => Promise<"admitted" | "unavailable" | "still_checking">
-  submitFix: (prompt: string) => Promise<void>
+  submitFix: (prompt: string) => Promise<boolean>
   reportFailure: () => void
 }
 
@@ -33,7 +34,9 @@ export function useAgentChatPullRequestFixEvents(ports: PullRequestFixPorts) {
     }
   }, [input.conversationId, input.selectedWorkspace.id])
 
-  useEffect(() => {
+  const { isDraftCurrent } = ports
+  useLayoutEffect(() => {
+    if (!isDraftCurrent) return
     function handleActivityPullRequestFix(event: Event) {
       const detail = (event as CustomEvent<{
         workspaceId?: unknown
@@ -51,13 +54,16 @@ export function useAgentChatPullRequestFixEvents(ports: PullRequestFixPorts) {
       const prompt = detail.prompt.trim()
       if (!prompt) return
       if (detail.outcome) return
+      // An input event may already have changed the editor before the next
+      // controlled render. Never paste the older snapshot over that edit.
+      const editor = chatInputRef.current
+      const current = chat.agentPrompt
+      if (!editor || editor.value !== current.replace(/\r\n?/g, "\n")) return
       // A watch proposal belongs to this visible composer only. Repeating the
       // request after a failed receipt must not append a second copy.
       if (detail.proposalOnly) {
-        const textarea = chatInputRef.current
-        if (!textarea) return
-        if (chat.agentPrompt || textarea.value) {
-          detail.outcome = chat.agentPrompt === prompt && textarea.value === prompt ? "accepted" : "draft_not_empty"
+        if (current) {
+          detail.outcome = current === prompt ? "accepted" : "draft_not_empty"
           if (detail.outcome === "accepted") {
             detail.saved = flushStudioPullRequestProposal(input.selectedWorkspace.id, input.conversationId, prompt)
           }
@@ -65,8 +71,8 @@ export function useAgentChatPullRequestFixEvents(ports: PullRequestFixPorts) {
         }
       }
       detail.outcome = "accepted"
-      const current = chat.agentPrompt.trimEnd()
-      const next = current ? `${current}\n\n${prompt}` : prompt
+      const separator = !current || /\n\r?\n$/.test(current) ? "" : current.endsWith("\n") ? "\n" : "\n\n"
+      const next = current + separator + prompt
       dispatch({ type: "chat/setPrompt", prompt: next })
       patchActiveComposerDraft({ body: next })
       if (detail.proposalOnly) {
@@ -75,17 +81,18 @@ export function useAgentChatPullRequestFixEvents(ports: PullRequestFixPorts) {
       const frame = window.requestAnimationFrame(() => {
         pendingFramesRef.current.delete(frame)
         const textarea = chatInputRef.current
-        if (!textarea || (detail.proposalOnly && textarea.value && textarea.value !== next)) return
-        textarea.value = next
+        // The controlled editor already received the paste through dispatch.
+        // A later edit (including clearing the box) owns the next frame.
+        if (!textarea || textarea !== editor || textarea.value !== next.replace(/\r\n?/g, "\n")) return
         textarea.focus()
-        textarea.setSelectionRange(next.length, next.length)
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length)
       })
       pendingFramesRef.current.add(frame)
     }
 
     window.addEventListener(CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, handleActivityPullRequestFix)
     return () => window.removeEventListener(CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, handleActivityPullRequestFix)
-  }, [chat.agentPrompt, chatInputRef, dispatch, input.conversationId, input.selectedWorkspace.id, patchActiveComposerDraft])
+  }, [chat.agentPrompt, chatInputRef, dispatch, input.conversationId, input.selectedWorkspace.id, isDraftCurrent, patchActiveComposerDraft])
   const latest = useRef(ports)
   useLayoutEffect(() => { latest.current = ports })
   const { isCurrent, modelAuthorityEpoch } = ports
@@ -95,16 +102,33 @@ export function useAgentChatPullRequestFixEvents(ports: PullRequestFixPorts) {
     let active = true
     // A fix is a separate turn. The composer and its saved copy stay editable throughout.
     const stops = () => readPullRequestFixStops(workspaceId, conversationId)
-    async function submit(prompt: string, preserveDraft: boolean, atRequest: number) {
+    async function submit(prompt: string, preserveDraft: boolean, atRequest: number, take?: () => boolean) {
       if (!active || stops() !== atRequest) return
+      let permission: Awaited<ReturnType<PullRequestFixPorts["waitForPermission"]>>
       try {
-        const permission = await latest.current.waitForPermission()
-        if (!active || stops() !== atRequest || (!preserveDraft && latest.current.chat.agentPrompt.trim())) return
-        const form = chatInputRef.current?.form
-        if (permission !== "admitted" || !form?.isConnected || form.dataset.pullRequestFixReady !== "true") return latest.current.reportFailure()
-        await latest.current.submitFix(prompt)
+        permission = await latest.current.waitForPermission()
       } catch {
-        if (active) latest.current.reportFailure()
+        permission = "unavailable"
+      }
+      if (stops() !== atRequest) return
+      if (!active) {
+        // A navigation request still has an owner. An immediate request
+        // cannot be replayed under the next model selection.
+        const current = latest.current
+        if (!take && current.input.conversationId === conversationId
+          && current.input.selectedWorkspace.id === workspaceId && chatInputRef.current?.form?.isConnected) {
+          current.reportFailure()
+        }
+        return
+      }
+      if (take && !take()) return
+      if (!preserveDraft && latest.current.chat.agentPrompt.trim()) return
+      const form = chatInputRef.current?.form
+      if (permission !== "admitted" || !form?.isConnected || form.dataset.pullRequestFixReady !== "true") return latest.current.reportFailure()
+      try {
+        return await latest.current.submitFix(prompt)
+      } catch {
+        if (active && stops() === atRequest) latest.current.reportFailure()
       }
     }
 
@@ -112,11 +136,20 @@ export function useAgentChatPullRequestFixEvents(ports: PullRequestFixPorts) {
     let frame: number | undefined
     queueMicrotask(() => {
       if (!active || !chatInputRef.current?.form) return
-      const queued = consumePendingPullRequestFix(workspaceId, conversationId)
+      const queued = peekPendingPullRequestFix(workspaceId, conversationId)
       if (!queued) return
       const atRequest = stops()
       frame = window.requestAnimationFrame(() => {
-        void submit(queued.prompt, queued.preserveDraft, atRequest)
+        // A loading render can cancel the frame or replace a permission wait.
+        // Only the surviving listener can take this particular request.
+        void submit(queued.prompt, queued.preserveDraft, atRequest, () => {
+          if (peekPendingPullRequestFix(workspaceId, conversationId) !== queued) return false
+          return consumePendingPullRequestFix(workspaceId, conversationId) === queued
+        }).finally(() => {
+          // A cancelled permission wait can end without taking the envelope.
+          // Observe expiry without consuming a replacement or retrying the send.
+          peekPendingPullRequestFix(workspaceId, conversationId)
+        })
       })
     })
 
@@ -134,7 +167,9 @@ export function useAgentChatPullRequestFixEvents(ports: PullRequestFixPorts) {
       }
       if (!chatInputRef.current?.form) return
       detail.outcome = "accepted"
-      void submit(prompt, preserveDraft, stops())
+      const atRequest = stops()
+      detail.submission = submit(prompt, preserveDraft, atRequest).then(accepted =>
+        stops() !== atRequest ? "stopped" : accepted === true ? "accepted" : "failed")
     }
 
     window.addEventListener(CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT, handleWatcherPullRequestFix)

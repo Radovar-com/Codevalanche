@@ -25,22 +25,23 @@ pub(crate) fn job(write: &TranscriptWrite) -> Option<Job> {
     })
 }
 
-/// Starts the recap of a just-saved reply on its own thread; returns at once.
-pub(crate) fn schedule(ctx: &AgentContext, write: &TranscriptWrite) {
-    let Some(job) = job(write) else { return };
+/// Writes the recap of a just-saved reply before the run reports its end. The
+/// list is read again right then: written later, on a thread of its own, the
+/// line could miss that read and the card stayed without it. The recap is cut
+/// from the reply locally; a failure only leaves the card as it was.
+pub(crate) fn save(ctx: &AgentContext, saved: &TranscriptWrite) {
+    let Some(job) = job(saved) else { return };
     let mut projects = ctx.projects.clone();
     if projects.now.is_empty() {
         projects.now = ctx.now.clone();
     }
-    let _ = std::thread::Builder::new().name("codevalanche-reply-recap".into()).spawn(move || {
-        let _ = codevalanche_conversations::conversations::apply_reply_recap(
-            &codevalanche_conversations::Context::new(projects),
-            &job.workspace_id,
-            &job.conversation_id,
-            &job.run_id,
-            &job.reply,
-        );
-    });
+    let _ = codevalanche_conversations::conversations::apply_reply_recap(
+        &codevalanche_conversations::Context::new(projects),
+        &job.workspace_id,
+        &job.conversation_id,
+        &job.run_id,
+        &job.reply,
+    );
 }
 
 #[cfg(test)]
@@ -73,11 +74,9 @@ mod tests {
         assert_eq!(job(&write("assistant", "status-line:r1", "finished", "Agent restarted")), None);
     }
 
-    #[cfg(windows)]
     #[test]
     fn windows_recap_persists_long_markdown_and_pure_code() {
         use codevalanche_conversations::{conversations, messages, Context};
-        use std::time::{Duration, Instant};
 
         let fixture = crate::native_composition::agents::tests::Fixture::new();
         let mut projects = fixture.base();
@@ -88,7 +87,8 @@ mod tests {
         let view = Context::new(projects);
         let text = format!("# Build is ready\n\n{}", "The build is ready for review.\n".repeat(150));
         let code = format!("\x60\x60\x60rust\nfn write_build_log() {{\n{}}}\n\x60\x60\x60", "    write_line();\n".repeat(150));
-        for (case, reply, expected) in [("markdown", text, "Build is ready"), ("code_only", code, "fn write_build_log()")] {
+        for (case, reply, expected) in [("markdown", text, "Build is ready"), ("code_only", code, "fn write_build_log()"),
+            ("with_a_path", format!("Done. I read `D:\\Work\\App`.{}", "\n\nMore below.".repeat(200)), "Done. I read D:\\Work\\App")] {
             assert!(reply.len() > 2_000);
             let cid = conversations::create(&view, &fixture.workspace, &json!({})).unwrap()["id"].as_str().unwrap().to_owned();
             let mut row = write("assistant", "desktop-run-assistant:r1", "finished", &reply);
@@ -99,14 +99,10 @@ mod tests {
                 "body":row.text,"createdAt":row.created_at,"runId":"r1"
             })).unwrap();
             conversations::touch(&view, &fixture.workspace, &cid, &message).unwrap();
-            schedule(&ctx, &row);
-            let deadline = Instant::now() + Duration::from_secs(3);
-            loop {
-                let conversation = conversations::get(&view, &fixture.workspace, &cid).unwrap().unwrap();
-                if conversation["lastReplyRecap"] == expected { break; }
-                assert!(Instant::now() < deadline, "recap not persisted for {case}: {}", conversation["lastReplyRecap"]);
-                std::thread::sleep(Duration::from_millis(5));
-            }
+            save(&ctx, &row);
+            // Read once, as the list is when the run ends: the line is already there.
+            let conversation = conversations::get(&view, &fixture.workspace, &cid).unwrap().unwrap();
+            assert_eq!(conversation["lastReplyRecap"], expected, "{case}");
             println!("case={case} bytes={} recap={expected}", reply.len());
         }
     }

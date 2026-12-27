@@ -18,6 +18,7 @@ import type {
 } from "../codevalancheDesktopSettingsLoader.ts"
 import { studioRequestSignal } from "../../client-runtime/studioRequest.ts"
 import { hasUnsupportedSettingsSchema, UNSUPPORTED_SETTINGS_SCHEMA } from "../codevalancheDesktopSettingsFileState.ts"
+import { SETTINGS_JSON_INVALID } from "../../generated/contracts/wire-constants/wire-constants.ts"
 import { mayRetrySettingsFileRead, publishSettingsReadIssue, waitForSettingsFile } from "./codevalancheDesktopSettingsReadIssue.ts"
 import { rebaseSettingsValue } from "./codevalancheDesktopSettingsRebase.ts"
 export {
@@ -491,10 +492,11 @@ async function parseCodevalancheDesktopSettingsClientResponse(
   const unsupported = hasUnsupportedSettingsSchema(payload?.settings)
     || payload?.error === UNSUPPORTED_SETTINGS_SCHEMA
     || payload?.loadError === UNSUPPORTED_SETTINGS_SCHEMA
-    || (typeof payload?.error === "string" && payload.error.split(", ").includes("Unsupported settings schemaVersion"))
   const document = unsupported ? null : normalizeSettings(payload?.settings)
   const settings = document ?? FALLBACK_SETTINGS
-  const payloadError = firstNonEmptyText(payload?.error, payload?.message)
+  // On a read the engine names an unreadable document by code; its English text is only for the log.
+  const payloadError = operation === "read" && payload?.loadError === SETTINGS_JSON_INVALID
+    ? SETTINGS_JSON_INVALID : firstNonEmptyText(payload?.error, payload?.message)
   // A GET can return HTTP 200 with `ok: true` while the declared Desktop
   // Settings authority is unreadable. The server carries that state in
   // `error`; treating it as a writable success would let an auth callback

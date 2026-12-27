@@ -17,6 +17,8 @@ export type AgentTurnJournal = {
   undoneSelection?: string[]
   /** The turn stopped before it finished (its owner is gone): its files are restored only on request. */
   needsRestore?: boolean
+  /** The app stopped during the turn, and nothing shows that these files were still as the turn left them. */
+  kept?: string[]
 }
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -26,7 +28,8 @@ function readTurn(value: unknown): AgentTurnJournal {
   if (typeof turn.id !== "string" || !["active", "complete", "undone", "interrupted", "unavailable"].includes(turn.status)
     || !Number.isSafeInteger(turn.createdAtMs) || !Number.isSafeInteger(turn.updatedAtMs) || !isTurnChangeList(turn.changes)
     || (turn.undoneSelection !== undefined && (turn.status !== "undone" || !Array.isArray(turn.undoneSelection)
-      || !turn.undoneSelection.length || !turn.undoneSelection.every(isTurnPath)))) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
+      || !turn.undoneSelection.length || !turn.undoneSelection.every(isTurnPath)))
+    || (turn.kept !== undefined && (!Array.isArray(turn.kept) || !turn.kept.every(isTurnPath)))) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
   return turn
 }
 
@@ -38,8 +41,12 @@ function endpoint(workspaceId: string) {
 type UndoUnavailable = "copy_late" | "copy_none" | "lost"
 const isUndoUnavailable = (value: unknown): value is UndoUnavailable => value === "copy_late" || value === "copy_none" || value === "lost"
 
+/** Files an Undo left as they are: the first ones by name, and how many there are. */
+type KeptFiles = { files: string[]; total: number }
+const KEPT_SHOWN = 20
+
 type Counts = Record<AgentTurnChange["kind"], number>
-export type TurnSummary = Pick<AgentTurnJournal, "status" | "needsRestore"> & { counts: Counts; total: number; canSelect?: boolean; partial?: boolean; undoBlockedByOverlap?: boolean; commandsWithoutUndo?: boolean; undoUnavailable?: UndoUnavailable; tests?: boolean }
+export type TurnSummary = Pick<AgentTurnJournal, "status" | "needsRestore"> & { counts: Counts; total: number; canSelect?: boolean; partial?: boolean; undoBlockedByOverlap?: boolean; commandsWithoutUndo?: boolean; undoUnavailable?: UndoUnavailable; tests?: boolean; kept?: KeptFiles }
 
 function emptyCounts(): Counts {
   return { created: 0, modified: 0, deleted: 0, renamed: 0 }
@@ -56,7 +63,17 @@ export function summarizeTurn(turn: AgentTurnJournal | TurnSummary): TurnSummary
     total++
   }
   if (chosen && (total !== chosen.size || !total)) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
-  return { status: turn.status, needsRestore: turn.needsRestore, counts, total, ...(chosen ? { partial: true } : {}) }
+  return { status: turn.status, needsRestore: turn.needsRestore, counts, total, ...(chosen ? { partial: true } : {}),
+    ...(turn.kept?.length ? { kept: { files: turn.kept.slice(0, KEPT_SHOWN), total: turn.kept.length } } : {}) }
+}
+
+function readKept(value: unknown): { kept?: KeptFiles } {
+  const kept = value as Partial<KeptFiles> | null | undefined
+  if (!kept?.total) return {}
+  if (!Array.isArray(kept.files) || !kept.files.every(isTurnPath) || !Number.isSafeInteger(kept.total) || kept.total < kept.files.length) {
+    throw new CodevalancheStudioError("studio.turnJournal.unavailable")
+  }
+  return { kept: { files: kept.files, total: kept.total } }
 }
 
 function readSummary(value: unknown, needsRestore: boolean): TurnSummary {
@@ -75,10 +92,12 @@ function readSummary(value: unknown, needsRestore: boolean): TurnSummary {
   return { status: summary.status, counts, total, needsRestore,
     ...(summary.canSelect === true ? { canSelect: true } : {}),
     ...(summary.tests === true ? { tests: true } : {}),
-    ...(summary.partial === true && summary.status === "undone" ? { partial: true } : {}) }
+    ...(summary.partial === true && summary.status === "undone" ? { partial: true } : {}),
+    ...readKept(summary.kept) }
 }
 
-/** Only four counters per settled row. Keep file lists out of both React state and the cache. */
+/** Only four counters per settled row. Keep file lists out of both React state and the cache;
+ * a turn the app stopped in names at most the first files it left as they are. */
 const settledTurns = new Map<string, TurnSummary>()
 const SETTLED_TURNS_HELD = 400
 type Flight = { controller: AbortController; result: Promise<TurnSummary | null>; readers: number }
@@ -253,7 +272,7 @@ export function requestAgentTurnPreparation(workspaceId: string) {
 }
 
 export async function changeAgentTurnJournal(workspaceId: string, runId: string, action: "undo" | "redo" | "restore" | UndoSelection, fetcher: Fetch = requestRouteWithin): Promise<
-  { ok: true; turn: AgentTurnJournal } | { ok: false; conflicts: string[]; agentWorking?: boolean }
+  { ok: true; turn: AgentTurnJournal; conflicts?: string[] } | { ok: false; conflicts: string[]; agentWorking?: boolean }
 > {
   const key = keyFor(workspaceId, runId)
   invalidate(key)
@@ -266,8 +285,10 @@ export async function changeAgentTurnJournal(workspaceId: string, runId: string,
     }
     const response = await fetcher(endpoint(workspaceId), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
     const value = await response.json()
-    if (response.ok && value?.ok === true) return { ok: true, turn: readTurn(value.turn) }
-    return { ok: false, conflicts: response.status === 409 && Array.isArray(value?.conflicts) ? value.conflicts.filter(isTurnPath) : [],
+    const conflicts: string[] = Array.isArray(value?.conflicts) ? value.conflicts.filter(isTurnPath) : []
+    // A finished Undo names what the person saved while it ran, and it left alone.
+    if (response.ok && value?.ok === true) return { ok: true, turn: readTurn(value.turn), ...(conflicts.length ? { conflicts } : {}) }
+    return { ok: false, conflicts: response.status === 409 ? conflicts : [],
       ...(response.status === 409 && value?.agentWorking === true ? { agentWorking: true } : {}) }
   } finally {
     invalidate(key)

@@ -616,9 +616,15 @@ fn contains_protected(v: &Value, key: &str) -> bool {
         _ => false,
     }
 }
+/// What a coordination row of the activity ledger is: the project changed under
+/// the agent, or the person's choice after that. The screen filters by this code
+/// and never by the row's English title.
+pub const LEDGER_COORDINATION_CODES: [&str; 2] = ["advisory", "recovery"];
 fn coordination(e: &Value, out: &mut Value) {
     let summary = e["summary"].as_str().unwrap_or("");
     let user = e["actor"] == "user";
+    let [advisory, recovery] = LEDGER_COORDINATION_CODES;
+    out["coordination"] = json!(if user { recovery } else { advisory });
     let actions=[("User refreshed context after a stale workspace pause.","Context refreshed"),("User chose to continue the paused draft on the latest project state.","Continue on latest"),("User chose to retry the paused draft on the latest project state.","Retry paused draft"),("User chose to run the paused draft rebased on the latest project state.","Retry paused draft"),("User chose to revise the paused draft before another write run.","Answer in draft"),("Workspace revision changed before execution; the agent continued with the latest context.","Revision advisory")];
     let label = if user {
         actions

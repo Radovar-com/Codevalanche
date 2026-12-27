@@ -173,7 +173,8 @@ fn catalog73_native_session_adds_exactly_one_confirmed_choice_to_the_public_mode
 #[test]
 fn catalog_exposes_only_the_rechecked_session_descriptor() {
     with_plan("catalog-valid", |ctx, bundle, config| {
-        let (runtime, extra) = observe_catalog(ctx);
+        let (runtime, extra, listed) = observe_catalog(ctx);
+            assert!(!listed);
         assert_eq!(runtime["connection"]["kind"], "runnable");
         assert_eq!(runtime, observe(ctx), "the inventory has no transient fields");
         assert!(!runtime.to_string().contains("Fixture-Next"));
@@ -215,7 +216,8 @@ fn catalog_exposes_only_the_rechecked_session_descriptor() {
 fn catalog_requires_independent_selection_and_complete_plan_metadata() {
     for case in ["foreign", "tools", "output", "effort", "alias", "echo", "switch", "session", "drift", "level"] {
         with_plan(&format!("catalog-{case}"), |ctx, _, _| {
-            let (runtime, extra) = observe_catalog(ctx);
+            let (runtime, extra, listed) = observe_catalog(ctx);
+            assert!(!listed);
             assert_eq!(runtime["connection"]["kind"], "runnable", "{case}");
             assert!(extra.is_empty(), "{case}");
         });

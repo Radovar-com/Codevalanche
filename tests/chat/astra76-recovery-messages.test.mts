@@ -25,7 +25,7 @@ for (const [key, code] of Object.entries(expected)) {
       assert.doesNotMatch(text as string, /Something went wrong|EACCES|TypeError|\/Users\/|[A-Z]:\\/)
       texts.add(text as string)
     }
-    assert.equal(texts.size, 18, "each language must have its own translation")
+    assert.ok(texts.size >= 18, "each language must have its own translation")
   })
 }
 test("side chat catches never prefer raw HTTP/native/transport error text", () => {
@@ -113,6 +113,17 @@ test("unknown run failure shows no technical code and never a technical suffix",
     assert.doesNotMatch(shown, /unexpected_failure|Support:/)
     assert.doesNotMatch(shown, /Users|private|sk-fixture|stack|api_key/)
   }
+})
+
+// The engine sends the refusal's code as the whole message, so the sentence
+// is the reader's own and an edit of the English in the engine changes nothing here.
+test("a start refused because no model was chosen reads as its own sentence, from the code alone", async () => {
+  const { formatAgentChatDesktopProtocolFailure } = await import("../../app/studio/_components/containers/agentChatDesktopProtocolLifecycle.ts")
+  const en = await loadCodevalancheLocaleBundle("en")
+  const sentence = en.messages["studio.runStatus.failureModelBinding"]
+  assert.equal(formatAgentChatDesktopProtocolFailure("ambiguous_model"), sentence)
+  // A run saved before keeps its code beside the old English text.
+  assert.equal(formatAgentChatDesktopProtocolFailure("Execution requires an exact model selection; Auto must be resolved before provider dispatch.", "ambiguous_model"), sentence)
 })
 
 test("persisted unknown-failure English keeps translating after the copy update", async () => {

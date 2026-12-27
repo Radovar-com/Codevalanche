@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button"
 import { translateCodevalancheStudio as t, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import type { PagePick } from "@/lib/desktop/codevalanchePageFrameMessages.ts"
 import { relocatePageAnchor, type PageAnchor, type PageSnapshotElement } from "@/lib/desktop/codevalanchePageAnchors.ts"
-import { buildCodevalanchePageCommentDraft, buildCodevalanchePageCommentTurns, PAGE_COMMENT_MAX_LENGTH } from "@/lib/desktop/codevalanchePageCommentTurn.ts"
+import { buildCodevalanchePageCommentDraft, buildCodevalanchePageCommentTurns, latestPageCommentText } from "@/lib/desktop/codevalanchePageCommentTurn.ts"
 import { placePageThreads, readPageThreads, unsentOpenPageThreads, type PageThread } from "@/lib/desktop/codevalanchePageThreads.ts"
 import { CodevalancheStudioPageFrame, type PageFrameCommentEvent, type PageFrameControl } from "./CodevalancheStudioPageFrame.tsx"
 import { useStudioThreadTitle } from "./CodevalancheStudioArtifactsContext.tsx"
@@ -227,7 +227,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
       } catch { refuse(); return }
     }
     const chips = chosen.map(thread => ({ threadId: thread.id, pageId: doc.pageId, version, tag: thread.tag, anchor: thread.anchor,
-      comment: thread.comments.filter(c => c.author === "person").map(c => c.text).join("\n").slice(-PAGE_COMMENT_MAX_LENGTH) }))
+      comment: latestPageCommentText(thread.comments.filter(c => c.author === "person").map(c => c.text).join("\n")) }))
     // Nothing is sent and nothing is marked: the person reads the text in the message box and presses Send.
     if (compose) { compose(buildCodevalanchePageCommentDraft(chips)); return }
     for (const turn of buildCodevalanchePageCommentTurns(chips)) {

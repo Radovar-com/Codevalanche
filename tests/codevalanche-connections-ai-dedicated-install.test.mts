@@ -9,6 +9,7 @@ const module = await import(new URL("../lib/desktop/codevalancheDedicatedAgentIn
   if (error.code === "ERR_MODULE_NOT_FOUND") return null
   throw error
 })
+await mkdir(".dev-profile", { recursive: true })
 const bytes = Buffer.from("official-synthetic-test-artifact")
 const artifact = { agentId: "grok-build", version: "1.0.62", source: "https://registry.npmjs.org/official-test-artifact.tgz",
   publisherManifest: "https://registry.npmjs.org/official-test-artifact/1.0.62", format: "file" as const, command: "bin/agent.exe", args: ["agent", "stdio"],

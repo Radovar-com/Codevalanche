@@ -12,6 +12,7 @@ const entry = `
 import React from "react"
 import {createRoot} from "react-dom/client"
 import {buildCodevalancheStudioShellChrome} from "@/app/studio/_components/CodevalancheStudioShellChrome"
+import {createCodevalancheStudioSessionAutosaveView} from "@/app/studio/_components/CodevalancheStudioSessionAutosave"
 import {CodevalancheStudioShellWorkspaceView as Workspace} from "@/app/studio/_components/CodevalancheStudioShellWorkspaceView"
 import {CodevalancheStudioPanelBoundary as Boundary} from "@/app/studio/_components/CodevalancheStudioPanelBoundary"
 const owner={tenantId:"t",userId:"u"}
@@ -26,7 +27,7 @@ const common={
   conversationRevisions:new Map(),conversationSubject:owner,composerDraftStorageSubject:owner,
   selectedConversationTitle:"Synthetic",isDraftConversation:false,sidebarWidth:260,sidebarMinWidth:220,
   isResizingSidebar:false,getSidebarMaxWidth:()=>400,sideChatAttention:{unread:new Set(),running:false},
-  changedFileCount:0,sessionRecovery:{notice:{visible:false}},sessionAutosave:{status:"saved"},
+  changedFileCount:0,sessionRecovery:{notice:{visible:false}},sessionAutosaveView:createCodevalancheStudioSessionAutosaveView(),
   previewController:{state:{session:null}},fileEditorController:{},sideChat:{},durabilitySnapshotRestore:{},panes,
   isActivityAutomationsOpen:false,isCommandPaletteOpen:false,isSettingsOpen:true,composerHostRef:{current:null},
   handleCodevalancheDesktopMenuAction:noop,openSettings:noop,setError:noop,setIsSettingsOpen:noop,

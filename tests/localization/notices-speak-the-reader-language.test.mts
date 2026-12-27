@@ -1,3 +1,4 @@
+import { textKeys } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
@@ -7,7 +8,7 @@ import { CODEVALANCHE_VOICE_MODEL_VARIANTS } from "../../lib/codevalanche/voice/
 import { localizeCodevalancheVoiceVariant } from "../../lib/localization/codevalancheVoiceVariantCopy.ts"
 import { STUDIO_COVER_PRESETS, STUDIO_PRO_ASCII_VARIANTS } from "../../app/studio/_components/codevalancheStudioVisualAppearance.ts"
 import { resolveCodevalanchePreviewAnnotationEligibility } from "../../lib/codevalanche/workspace/workspacePreviewInspectorProtocol.ts"
-import { CODEVALANCHE_STUDIO_NOTICE_LOCALE_KEYS } from "../../lib/localization/codevalancheStudioNoticeLocaleKeys.ts"
+const CODEVALANCHE_STUDIO_NOTICE_LOCALE_KEYS = textKeys("studio.notice.")
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
 const SETTER = /^(?:set\w*(?:Notice|Error|ErrorMessage|Feedback)|onToast|showToast)$/u

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import type { TestContext } from "node:test"
 import type { Browser } from "@playwright/test"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as copy } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as copy } from "../helpers/localizedTexts.mts"
 import { prepareStaleWindow } from "./agentMessageWindowTransition.mts"
 
 // Only the transport changes. The queue's wake subscription, the SSE reader,

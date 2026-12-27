@@ -14,7 +14,7 @@ import {
   pruneCodevalancheAppArchiveSelection,
   toggleCodevalancheAppArchiveSelection,
 } from "../../app/studio/settings/_components/codevalancheAppArchiveGroupingModel.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../../lib/localization/bundles/en.ts"
+import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../helpers/localizedTexts.mts"
 import { deferred, find, HookFixture, nodes, settle } from "../_helpers/codevalancheSettingsOwnershipHarness.mts"
 
 function archiveReadFixture(mutations: Record<string, unknown> = {}) {
@@ -30,7 +30,7 @@ function archiveReadFixture(mutations: Record<string, unknown> = {}) {
   }
   const controls = Object.fromEntries([
     "DropdownMenu", "DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuItem", "Ellipsis", "FolderOpen",
-    "Settings", "ChevronLeft", "Trash2", "X",
+    "Settings", "ListChecks", "ChevronLeft", "Trash2", "X",
     "SearchField", "Select", "SelectTrigger", "SelectValue", "SelectContent", "SelectItem",
     "AlertDialog", "AlertDialogContent", "AlertDialogHeader", "AlertDialogTitle", "AlertDialogDescription", "AlertDialogFooter",
     "CodevalancheDesktopSettingsArchiveAutomationSection", "CodevalancheDiskCleanupSection",

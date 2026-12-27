@@ -142,6 +142,37 @@ fn plan_for(entries:&[&Value])->Value{
     if poststate(entries).is_none(){return refused(entries,"operation_post_state_unknown","Undo refused because this operation history does not contain a trusted post-operation file state.");}
     json!({"mode":"operation","operationRunId":entries[0]["operationRunId"],"operationRevision":revision(entries.iter().copied()),"affectedPaths":affected(entries),"inverseOperationCount":inverse(entries).len(),"operationKinds":entries.iter().filter_map(|e|e["operationKind"].as_str()).collect::<BTreeSet<_>>(),"createdAt":created(entries)})
 }
+/// Older versions recorded a file whose name changed only in case as created, and where a folder
+/// answers to a name in any case, taking the new name away takes the only copy. Nothing in such a
+/// record tells the two apart, so these files stay on the disk.
+fn unproven_creations(root: &std::path::Path, entries: &[&Value]) -> BTreeSet<String> {
+    let mut seen = BTreeMap::new();
+    let mut unproven = BTreeSet::new();
+    for entry in entries.iter().filter(|e| e["reason"] != super::undo_record::CREATED) {
+        for operation in entry["inverseOperations"].as_array().into_iter().flatten().filter(|o| o["content"].is_null()) {
+            let path = operation["path"].as_str().unwrap_or("");
+            let mut parts = std::path::Path::new(path).ancestors().filter(|part| part.file_name().is_some());
+            if parts.any(|part| *seen.entry(part).or_insert_with(|| answers_in_any_case(&root.join(part)))) {
+                unproven.insert(path.to_owned());
+            }
+        }
+    }
+    unproven
+}
+/// Whether the last part of the name, written in the other case, is the same file or folder.
+fn answers_in_any_case(path: &std::path::Path) -> bool {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else { return false };
+    // Plain letters decide where there are any: folders disagree about the case of some others.
+    let plain = name.bytes().any(|b| b.is_ascii_alphabetic());
+    let other: String = name.chars().map(|c| {
+        if plain {
+            return if c.is_ascii_lowercase() { c.to_ascii_uppercase() } else { c.to_ascii_lowercase() };
+        }
+        let mut swapped: Vec<char> = if c.is_lowercase() { c.to_uppercase().collect() } else { c.to_lowercase().collect() };
+        if swapped.len() == 1 { swapped.remove(0) } else { c }
+    }).collect();
+    other != name && matches!((path.canonicalize(), path.with_file_name(other).canonicalize()), (Ok(a), Ok(b)) if a == b)
+}
 fn latest<'a, 'g>(all: &'g [Vec<&'a Value>]) -> Option<&'g Vec<&'a Value>> {
     all.iter().find(|g| g.iter().all(|e| e.get("undoConsumedAt").is_none())).or_else(|| all.first())
 }
@@ -208,13 +239,13 @@ fn selected<'a>(raw: &'a Value, m: &Value, selection: &Value, reviewed: bool) ->
     }
     if p["mode"]=="refused"{return Err(ProjectsError::new(409,p["code"].as_str().unwrap_or(""),p["reason"].as_str().unwrap_or("")).with_details(json!({"plan":p})));}Ok((all.swap_remove(index), p))
 }
-fn report(mutation:&Value)->Value{
+fn report(mutation:&Value,kept:&BTreeSet<String>)->Value{
     let receipt=&mutation["mutationReceipt"];
     // No receipt and no changed file: every file already held its earlier content.
     let verified=receipt["verified"]==true||receipt.is_null()&&mutation["fileChanges"].as_array().is_some_and(Vec::is_empty);
     let commit=mutation["workspace"]["latestCommitSha"].as_str();
     let surfaces:Vec<Value>=["filesystem","git","run-events","conversation-projection","sandbox","browser","database","external-services","memory"].into_iter().map(|s|if s=="filesystem"{json!({"surface":s,"state":if verified{"verified"}else{"unverified"},"evidenceRef":if receipt.is_null(){"receipt:missing".into()}else{format!("receipt:{}:{}",receipt["createdAt"].as_str().unwrap_or(""),receipt["runId"].as_str().unwrap_or("no-run"))}})}else if s=="git"&&commit.is_some(){json!({"surface":s,"state":"verified","evidenceRef":format!("git:{}",commit.unwrap())})}else{json!({"surface":s,"state":"not-covered"})}).collect();
-    json!({"version":1,"operation":"operation-undo","result":if verified{"full"}else if receipt.is_null(){"partial"}else{"failed"},"completedIntendedScope":verified,"surfaces":surfaces})
+    json!({"version":1,"operation":"operation-undo","result":if verified&&kept.is_empty(){"full"}else if verified||receipt.is_null(){"partial"}else{"failed"},"completedIntendedScope":verified&&kept.is_empty(),"surfaces":surfaces})
 }
 fn redo_snapshot(ctx:&ProjectsContext,m:&Value,preimage:&Value,summary:&str,turn:Option<&str>)->ProjectsResult<Value>{let files=preimage["files"].as_array().cloned().unwrap_or_default();if files.is_empty(){return Ok(Value::Null);}Ok(snapshots::record(ctx,m,"snapshot_restore","user",summary,files,turn)?["id"].clone())}
 pub fn handle(ctx:&ProjectsContext,m:&Value,body:&Value)->ProjectsResult<NativeResponse>{
@@ -241,6 +272,8 @@ pub fn handle(ctx:&ProjectsContext,m:&Value,body:&Value)->ProjectsResult<NativeR
         if let Some(id)=body["fallbackSnapshotId"].as_str(){let outcome=snapshots::restore_with_preimage(ctx,m,id,body.get("reviewedConflictAuthority"))?;let redo=if body.get("reviewedConflictAuthority").is_some(){redo_snapshot(ctx,m,&outcome["preimageReceipt"],&format!("Captured state before restoring snapshot {id}."),outcome["result"]["snapshot"]["turnId"].as_str())?}else{Value::Null};let mut out=json!({"ok":true,"mode":"snapshot","result":outcome["result"],"redoSnapshotId":redo});if body.get("reviewedConflictAuthority").is_none(){out["operationUndoPlan"]=p;}return Ok(NativeResponse::json(200,out));}
         return Ok(NativeResponse::json(404,json!({"ok":false,"error":p["reason"],"plan":p})));
     }if body.get("fallbackSnapshotId").is_some(){let reason="The Undo plan changed. Review the changed files again before undoing them.";let mut p=p;p["mode"]=json!("refused");p["code"]=json!("stale_selection");p["reason"]=json!(reason);return Ok(NativeResponse::json(409,json!({"ok":false,"error":reason,"plan":p})));}p};
+    // What an older record cannot prove the turn created stays, and the report says it is not all.
+    let mut kept = BTreeSet::new();
     let result=(||{
         // For an implicit Undo, plan and prepare from the same document.
         // The serialized mutation still reads and validates it again under lock.
@@ -250,10 +283,24 @@ pub fn handle(ctx:&ProjectsContext,m:&Value,body:&Value)->ProjectsResult<NativeR
         };
         let (g, p) = selected(&raw, m, &selection, reviewed.is_some())?;
         let states=poststate(&g).unwrap();let operations=inverse(&g);if operations.len()>2000{return Err(ProjectsError::new(500,"","Workspace mutation exceeds its path bound."));}
-        let edits=operations.iter().map(|v|(v["path"].as_str().unwrap().to_owned(),v["content"].as_str().map(str::to_owned),states.get(v["path"].as_str().unwrap()).cloned())).collect();
+        let root = ctx.root(m)?;
+        kept = unproven_creations(&root, &g);
+        if operations.iter().all(|v| kept.contains(v["path"].as_str().unwrap_or(""))) {
+            let reason = format!("Undo refused because {} may be an earlier file whose name only changed between capital and small letters. If this turn did create it, delete it yourself.", kept.first().map_or("", String::as_str));
+            return Err(ProjectsError::new(409, "operation_creation_unproven", &reason)
+                .with_details(json!({"plan":refused(&g, "operation_creation_unproven", &reason)})));
+        }
+        let edits=operations.iter().filter(|v|!kept.contains(v["path"].as_str().unwrap_or(""))).map(|v|(v["path"].as_str().unwrap().to_owned(),v["content"].as_str().map(str::to_owned),states.get(v["path"].as_str().unwrap()).cloned())).collect();
         drop(raw);
         let operation=selection["operationRunId"].as_str().unwrap();
-        let mutation=files::apply_mutation_serialized(ctx,m,"file_operation",&format!("Undid AI operation run {operation}."),edits,Some(operation),&format!("operation undo {operation}"),||{selected(&history(ctx,m)?,m,&selection,reviewed.is_some())?;Ok(())},|mutation|{
+        let mutation=files::apply_mutation_serialized(ctx,m,"file_operation",&format!("Undid AI operation run {operation}."),edits,Some(operation),&format!("operation undo {operation}"),||{
+            let raw = history(ctx, m)?;
+            let (g, _) = selected(&raw, m, &selection, reviewed.is_some())?;
+            if unproven_creations(&root, &g) != kept {
+                return Err(ProjectsError::new(409, "operation_post_state_conflict", "workspace_undo_files_changed"));
+            }
+            Ok(())
+        },|mutation|{
             let current = codevalanche_projects::registry::read_manifest_raw(ctx, m["id"].as_str().unwrap_or(""))?;
             ctx.authorize_workspace(&current, "workspace.edit")?;
             let root = ctx.metadata_root(&current)?;
@@ -278,7 +325,7 @@ pub fn handle(ctx:&ProjectsContext,m:&Value,body:&Value)->ProjectsResult<NativeR
         })?;
         // The files are changed: losing the way back is no reason to call this Undo failed.
         let redo=redo_after_undo(ctx,&mutation,operation).unwrap_or_default();
-        Ok(json!({"ok":true,"mode":"operation","result":{"ok":true,"plan":p,"fileChanges":mutation["fileChanges"],"createdAt":mutation["createdAt"],"workspace":mutation["workspace"],"recoveryReport":report(&mutation)},"redoSnapshotId":redo}))
+        Ok(json!({"ok":true,"mode":"operation","result":{"ok":true,"plan":p,"fileChanges":mutation["fileChanges"],"createdAt":mutation["createdAt"],"workspace":mutation["workspace"],"recoveryReport":report(&mutation,&kept)},"redoSnapshotId":redo}))
     })();
     match result {
         Ok(mut value) => {
@@ -300,7 +347,7 @@ pub fn handle(ctx:&ProjectsContext,m:&Value,body:&Value)->ProjectsResult<NativeR
             }
             if let Some(done) = durable {
                 let operation = selection["operationRunId"].as_str().unwrap();
-                out["result"] = json!({"ok":false,"fileChanges":done["fileChanges"],"createdAt":done["createdAt"],"recoveryReport":report(&done)});
+                out["result"] = json!({"ok":false,"fileChanges":done["fileChanges"],"createdAt":done["createdAt"],"recoveryReport":report(&done,&kept)});
                 out["redoSnapshotId"] = redo_after_undo(ctx, &done, operation).unwrap_or_default();
             }
             if let Some(s) = reviewed { out["selection"] = echo(m, s); }

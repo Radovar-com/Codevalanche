@@ -310,7 +310,7 @@ export function CodevalancheDesktopUpdateDownloadCard(input: { readonly inline?:
   )
 }
 
-const NOTIFICATION_SELECT_CLASS = "w-[calc(var(--cv-u)*190)] shrink-0"
+const NOTIFICATION_SELECT_CLASS = "min-w-48 max-w-md shrink-0"
 
 const CODEVALANCHE_NOTIFICATION_FREQUENCY_OPTIONS: Array<{
   value: CodevalancheNotificationFrequency

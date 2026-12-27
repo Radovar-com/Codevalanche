@@ -86,7 +86,7 @@
   "scripts/disciplina/garduri/contracte.json": "Lista avertismentelor de contract deja prezente, folosită de poartă pentru a refuza încălcările noi.",
   "scripts/disciplina/garduri/fs-sync-ui.json": "Lista apelurilor sincrone moștenite la care se măsoară regresiile de interfață și pornire.",
   "scripts/i18n/fara-text-netradus.lista.json": "Ș6: lista înghețată a textelor scrise direct în ecran (28 nov 2026); citită de scripts/i18n/fara-text-netradus.mjs, poate doar să scadă.",
-  "scripts/i18n/fara-text-netradus.mjs": "Ș6 (28 nov 2026): oprește textul netradus în cele 17 limbi (cheie lipsă, loc de completat stricat, text direct nou în ecran); rulat de oameni și de teste, --scrie doar scade lista.",
+  "scripts/i18n/fara-text-netradus.mjs": "Ș6 (28 nov 2026): oprește textul netradus în limbile aplicației (cheie lipsă, loc de completat stricat, text direct nou în ecran); rulat de oameni și de teste, --scrie doar scade lista.",
   "scripts/installer-bench/guest-performance.ps1": "În Windows Sandbox, leagă semnalul că Studio este interactiv și memoria privată în repaus după redeschiderea proiectului de instalator, executabil și procesul observat.",
   "scripts/installer-bench/guest-webview2-rollback.ps1": "Probă QA de revenire în Windows Sandbox. Provoacă controlat un eșec WebView2 și verifică restaurarea directorului înainte de a treia pornire.",
   "scripts/release/installer-file-identity.mjs": "Calculează SHA-256, SHA-512 și mărimea aceluiași installer și verifică dacă fișierul a rămas stabil pe durata citirii.",

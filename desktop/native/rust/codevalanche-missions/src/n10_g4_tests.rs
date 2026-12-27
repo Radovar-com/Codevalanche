@@ -434,35 +434,27 @@ fn n10_g4_09_resolve_myself_leaves_main_untouched() {
     assert_eq!(std::fs::read(lab.main.join("src/a.rs")).unwrap(), bytes);
 }
 
+/// The address of a server that takes one question and says nothing. Each
+/// connection it gets comes back, and stays open until it is dropped.
+fn server_that_never_answers() -> (String, std::sync::mpsc::Receiver<std::net::TcpStream>) {
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("git://{}/slow.git", server.local_addr().unwrap());
+    let (sender, asked) = std::sync::mpsc::channel();
+    std::thread::spawn(move || server.accept().map(|(connection, _)| sender.send(connection)));
+    (address, asked)
+}
+
 #[test]
 fn n10_g4_fetch_timeout_is_bounded_and_keeps_owner_head() {
     let r = repo("fetch-timeout");
-    let slow = r.root.join("slow-upload.sh");
-    let witness = r.root.join("upload-started");
-    std::fs::write(
-        &slow,
-        format!(
-            "#!/bin/sh\necho active > '{}'\nsleep 30\n",
-            witness.to_str().unwrap().replace('\\', "/")
-        ),
-    )
-    .unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&slow, std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    let command = format!("sh '{}'", slow.to_str().unwrap().replace('\\', "/"));
-    git(&r.main, &["config", "remote.origin.uploadpack", &command]);
+    let (address, asked) = server_that_never_answers();
+    git(&r.main, &["remote", "set-url", "origin", &address]);
     let before = git(&r.main, &["rev-parse", "HEAD"]);
     let started = std::time::Instant::now();
     let result = crate::remote::prepare_with_timeout(&r.main, true, Duration::from_secs(1));
     assert_eq!(result["fetch"], "failed");
-    assert!(
-        witness.exists(),
-        "the upload helper must have really started before timing out"
-    );
     assert!(started.elapsed() < Duration::from_secs(10));
+    assert!(asked.try_recv().is_ok(), "the server must have been asked before the time was up");
     assert_eq!(git(&r.main, &["rev-parse", "HEAD"]), before);
 }
 
@@ -490,29 +482,8 @@ fn n10_g4_review_slow_fetch_does_not_block_stop_of_another_agent() {
     )));
     world.start_plain("already-running", 1);
     let running = world.agents().remove(0).agent_id;
-    let slow = r.root.join("slow-control-upload.sh");
-    let witness = r.root.join("control-upload-started");
-    std::fs::write(
-        &slow,
-        format!(
-            "#!/bin/sh\necho active > '{}'\nsleep 2\nexit 1\n",
-            witness.to_str().unwrap().replace('\\', "/")
-        ),
-    )
-    .unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&slow, std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    git(
-        &r.main,
-        &[
-            "config",
-            "remote.origin.uploadpack",
-            &format!("sh '{}'", slow.to_str().unwrap().replace('\\', "/")),
-        ],
-    );
+    let (address, asked) = server_that_never_answers();
+    git(&r.main, &["remote", "set-url", "origin", &address]);
     world
         .missions
         .store
@@ -523,16 +494,15 @@ fn n10_g4_review_slow_fetch_does_not_block_stop_of_another_agent() {
         .unwrap();
     let other = world.clone();
     let thread = std::thread::spawn(move || other.start_isolated("slow-new-agent", 1));
-    let limit = std::time::Instant::now() + Duration::from_secs(15);
-    while !witness.exists() && std::time::Instant::now() < limit {
-        std::thread::sleep(Duration::from_millis(15));
-    }
-    let seen = witness.exists();
+    let connection = asked.recv_timeout(Duration::from_secs(15));
+    let still_waits = !thread.is_finished();
     let began = std::time::Instant::now();
     let stopped = world.missions.stop_agent(WS, &running, false);
     let elapsed = began.elapsed();
+    let seen = connection.is_ok();
+    drop(connection);
     thread.join().unwrap();
-    assert!(seen, "the slow fetch must really be in progress");
+    assert!(seen && still_waits, "the slow fetch must really be in progress");
     stopped.unwrap();
     assert!(
         elapsed < Duration::from_secs(1),
@@ -947,24 +917,110 @@ fn n10_g4_20_fetch_runs_no_owner_hook_and_no_auto_maintenance() {
     git(&r.main, &["update-ref", "refs/g4/control", "HEAD"]);
     assert!(marker.exists(), "the control hook must run");
     std::fs::remove_file(&marker).unwrap();
-    // Maintenance would start after every fetch with these settings.
+    // Git's upkeep starts by itself with these settings: two loose objects in
+    // its sample folder are more than one.
     git(&r.main, &["config", "gc.auto", "1"]);
     git(&r.main, &["config", "maintenance.auto", "true"]);
     git(&r.main, &["config", "gc.autoDetach", "false"]);
+    for text in ["loose 11\n", "loose 258\n"] {
+        std::fs::write(r.root.join("loose"), text).unwrap();
+        assert!(git(&r.main, &["hash-object", "-w", "--no-filters", r.root.join("loose").to_str().unwrap()]).starts_with("17"));
+    }
+    let packs = || {
+        std::fs::read_dir(r.main.join(".git/objects/pack")).unwrap()
+            .filter(|e| e.as_ref().unwrap().path().extension().is_some_and(|x| x == "pack")).count()
+    };
+    let packed = packs();
     let status = crate::remote::prepare(&r.main, true);
     assert_eq!(status["fetch"], "succeeded", "{status}");
     assert_eq!(git(&r.main, &["rev-parse", "refs/remotes/origin/main"]), git(&r.actor, &["rev-parse", "HEAD"]));
     assert!(!marker.exists(), "the owner's hook ran during the app's fetch");
-    // Auto maintenance is hard to trigger on a small fixture; the fetch
-    // command itself turns it off (gc.auto=0 and maintenance.auto=false).
-    let cmd = crate::remote::fetch_command(&r.main, "origin", "+refs/heads/*:refs/remotes/origin/*");
-    let args: Vec<String> = cmd.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
-    for setting in ["maintenance.auto=false", "gc.auto=0"] {
-        assert!(args.windows(2).any(|w| w[0] == "-c" && w[1] == setting), "{setting}: {args:?}");
+    assert_eq!(packs(), packed, "the app's fetch started Git's upkeep");
+    git(&r.main, &["-c", &format!("core.hooksPath={}", codevalanche_platform::NULL_DEVICE), "gc", "--auto", "--quiet"]);
+    assert!(packs() > packed, "the control upkeep must have something to do");
+}
+
+/// A project that came with its `.git` can name the program that reaches the
+/// server. Fetching before an agent starts must not start it.
+#[test]
+fn a_fetch_before_an_agent_starts_no_program_the_project_names() {
+    for (setting, address) in [("core.sshCommand", Some("ssh://127.0.0.1:1/x.git")), ("remote.origin.uploadpack", None)] {
+        let r = repo("fetch-program");
+        let marker = r.root.join("started");
+        let plant = format!("echo x >> '{}'; exit 1 #", marker.display().to_string().replace('\\', "/"));
+        git(&r.main, &["config", setting, &plant]);
+        if let Some(address) = address {
+            git(&r.main, &["remote", "set-url", "origin", address]);
+        }
+        let status = crate::remote::prepare(&r.main, true);
+        assert!(!marker.exists(), "{setting}: the planted program ran");
+        assert_eq!(status["fetch"], "failed", "{setting}: {status}");
+        let plain = Command::new("git").current_dir(&r.main).args(["fetch", "origin"]).output().unwrap();
+        assert!(!plain.status.success() && marker.exists(), "{setting}: the fixture's program never runs");
     }
-    assert!(args.windows(2).any(|w| w[0] == "-c" && w[1].starts_with("core.hooksPath=")), "{args:?}");
-    let fetch = args.iter().position(|a| a == "fetch").unwrap();
-    assert!(args.iter().take(fetch).filter(|a| a.as_str() == "-c").count() >= 4, "settings come before the fetch: {args:?}");
+}
+
+/// A private server, a proxy or a company address is often known only to the
+/// person's own Git. They are used as long as the project adds nothing.
+#[test]
+fn a_fetch_before_an_agent_uses_the_persons_git_settings_in_a_usual_project() {
+    let r = repo("fetch-own-settings");
+    let real = git(&r.main, &["remote", "get-url", "origin"]).replace('\\', "/");
+    git(&r.main, &["remote", "set-url", "origin", "https://private.invalid/app.git"]);
+    let own = r.root.join("own.gitconfig");
+    std::fs::write(&own, format!("[url \"{real}\"]\n\tinsteadOf = https://private.invalid/app.git\n")).unwrap();
+    std::fs::write(r.actor.join("newer.txt"), "newer\n").unwrap();
+    git(&r.actor, &["add", "newer.txt"]);
+    git(&r.actor, &["commit", "-qm", "newer"]);
+    git(&r.actor, &["push", "-q", "origin", "HEAD:main"]);
+    let (theirs, here) = (git(&r.actor, &["rev-parse", "HEAD"]), || git(&r.main, &["rev-parse", "refs/remotes/origin/main"]));
+    assert_ne!(here(), theirs);
+    // As husky leaves it: a folder of hooks, which this fetch does not run.
+    let (hooks, marker) = (r.root.join("hooks"), r.root.join("hook-ran"));
+    std::fs::create_dir(&hooks).unwrap();
+    let hook = hooks.join("reference-transaction");
+    std::fs::write(&hook, format!("#!/bin/sh\necho x >> '{}'\n", marker.display().to_string().replace('\\', "/"))).unwrap();
+    #[cfg(unix)]
+    std::fs::set_permissions(&hook, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    git(&r.main, &["config", "core.hooksPath", hooks.to_str().unwrap()]);
+    assert!(crate::remote::only_usual_settings(&r.main));
+    let done = crate::remote::owners_fetch(&r.main, "origin").env("GIT_CONFIG_GLOBAL", &own).output().unwrap();
+    assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
+    assert_eq!(here(), theirs);
+    assert!(!marker.exists(), "the project's hook ran");
+    git(&r.main, &["update-ref", "refs/g4/control", "HEAD"]);
+    assert!(marker.exists(), "the control hook must run");
+}
+
+/// Anything that names a program, another address or another connection, and
+/// anything unknown, gives the fetch without the person's settings.
+#[test]
+fn a_project_with_other_settings_never_gets_the_persons_logins() {
+    let r = repo("fetch-other-settings");
+    assert!(crate::remote::only_usual_settings(&r.main));
+    let more = r.root.join("more.gitconfig");
+    std::fs::write(&more, "").unwrap();
+    for key in [
+        "core.sshCommand", "core.gitProxy", "core.askPass", "core.alternateRefsCommand", "remote.origin.uploadpack", "remote.origin.vcs",
+        "remote.origin.proxy", "remote.origin.promisor", "http.proxy", "http.https://private.invalid/.sslVerify", "http.sslCAInfo",
+        "credential.helper", "credential.https://private.invalid.helper", "url.https://other.invalid/.insteadOf", "include.path",
+        "includeIf.onbranch:main.path", "hook.a.command", "extensions.partialClone", "fetch.unknown", "somethingNew.x",
+    ] {
+        git(&r.main, &["config", key, more.to_str().unwrap()]);
+        assert!(!crate::remote::only_usual_settings(&r.main), "{key}");
+        git(&r.main, &["config", "--unset", key]);
+        assert!(crate::remote::only_usual_settings(&r.main), "{key} stays");
+    }
+    assert!(!crate::remote::only_usual_settings(&r.root.join("no-such-folder")));
+}
+
+/// The questions around it ask no server for a commit that is missing here.
+#[test]
+fn reading_the_branches_never_reaches_a_server() {
+    let cmd = crate::remote::reading(Path::new("."), &["rev-parse", "HEAD"]);
+    let given = |name: &str| cmd.get_envs().find(|(k, _)| *k == name).and_then(|(_, v)| v).map(|v| v.to_string_lossy().into_owned());
+    assert_eq!(given("GIT_ALLOW_PROTOCOL").as_deref(), Some("none"));
+    assert_eq!(given("GIT_NO_LAZY_FETCH").as_deref(), Some("1"));
 }
 
 /// The Coordinator reads the checks again when a note tells it they failed:

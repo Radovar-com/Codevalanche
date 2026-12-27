@@ -4,6 +4,15 @@
 /** Owner: `desktop/native/rust/codevalanche-automation-delivery/src/contract.rs:PROTOCOL_VERSION` (u32). Family: automation-delivery.host-protocol. */
 export const AUTOMATION_DELIVERY_PROTOCOL_VERSION = 1
 
+/** Owner: `desktop/domains/automations/src/model.rs:AUTOMATION_DESCRIPTION_SCALARS` (usize). Family: desktop-api.other-routes. */
+export const AUTOMATION_DESCRIPTION_SCALARS = 500
+
+/** Owner: `desktop/domains/automations/src/model.rs:AUTOMATION_NAME_SCALARS` (usize). Family: desktop-api.other-routes. */
+export const AUTOMATION_NAME_SCALARS = 120
+
+/** Owner: `desktop/domains/automations/src/model.rs:AUTOMATION_STOP_CONDITION_SCALARS` (usize). Family: desktop-api.other-routes. */
+export const AUTOMATION_STOP_CONDITION_SCALARS = 2000
+
 /** Owner: `desktop/native/rust/codevalanche-cli-update/src/operation_guard.rs:CLI_UPDATE_LEASE_SCHEMA` (&str). Family: cli-update.operation-lease-file. */
 export const CLI_UPDATE_LEASE_SCHEMA = "codevalanche.cli-update.lease@1"
 
@@ -52,11 +61,38 @@ export const NATIVE_MAX_FRAME_BYTES = 1048576
 /** Owner: `desktop/native/rust/codevalanche-native-protocol/src/lib.rs:PROTOCOL_VERSION` (u32). Family: native-host.session-handshake. */
 export const NATIVE_PROTOCOL_VERSION = 1
 
+/** Owner: `desktop/native/rust/codevalanche-projects/src/pages_threads.rs:MAX_TEXT` (usize). Family: workspace-routes.route-table. */
+export const PAGE_COMMENT_SCALARS = 4000
+
+/** Owner: `desktop/native/rust/codevalanche-workspace-github/src/boundary.rs:PR_BODY_UTF16` (usize). Family: workspace-routes.route-table. */
+export const PR_BODY_UTF16 = 20000
+
+/** Owner: `desktop/native/rust/codevalanche-workspace-github/src/boundary.rs:PR_TITLE_UTF16` (usize). Family: workspace-routes.route-table. */
+export const PR_TITLE_UTF16 = 256
+
 /** Owner: `desktop/native/rust/process-supervisor/src/main.rs:PROCESS_START_SCHEMA` (&str). Family: process-supervisor.process-start-probe. */
 export const PROCESS_START_SCHEMA = "codevalanche.process-start@1"
+
+/** Owner: `desktop/native/rust/codevalanche-projects/src/http.rs:FILE_WRITE_REFUSAL_CODES` ([&str; 3]). Family: desktop-api.other-routes. */
+export const PROJECT_FILE_WRITE_REFUSAL_CODES = ["workspace_file_exists", "unsafe_workspace_path", "protected_workspace_path"] as const
+
+/** Owner: `desktop/native/rust/codevalanche-projects/src/studio_panels.rs:LEDGER_COORDINATION_CODES` ([&str; 2]). Family: desktop-api.other-routes. */
+export const PROJECT_LEDGER_COORDINATION_CODES = ["advisory", "recovery"] as const
+
+/** Owner: `desktop/domains/settings/src/lib.rs:SETTINGS_JSON_INVALID` (&str). Family: desktop-api.other-routes. */
+export const SETTINGS_JSON_INVALID = "settings_json_invalid"
+
+/** Owner: `desktop/native/rust/codevalanche-agent-control/src/steer.rs:STEER_DEFINITE_REFUSALS` (&[&str]). Family: agent-api.run-steer. */
+export const STEER_DEFINITE_REFUSALS = ["run_not_live", "run_not_live_or_identity_missing", "message_empty", "message_identity_required", "message_identity_conflict", "stdin_closed", "turn_rejected", "gemini_cli_follow_up_unsupported", "pi_steer_refused", "retained_cli_check_failed", "actor_stopping", "actor_closed", "actor_handed_over", "actor_mailbox_full"] as const
 
 /** Owner: `desktop/native/rust/codevalanche-windows-power/src/lib.rs:POWER_PROTOCOL_VERSION` (u32). Family: windows-power.host-protocol. */
 export const WINDOWS_POWER_PROTOCOL_VERSION = 1
 
 /** Owner: `desktop/native/rust/codevalanche-windows-power/src/lib.rs:POWER_REQUEST_SCOPE` (&str). Family: windows-power.host-protocol. */
 export const WINDOWS_POWER_REQUEST_SCOPE = "system_required_only"
+
+/** Owner: `desktop/native/rust/codevalanche-projects/src/files_validation.rs:WORKSPACE_FILE_TITLE_SCALARS` (usize). Family: workspace-routes.route-table. */
+export const WORKSPACE_FILE_TITLE_SCALARS = 120
+
+/** Owner: `desktop/native/rust/codevalanche-projects/src/registry_validation.rs:WORKSPACE_NAME_SCALARS` (usize). Family: workspace-routes.route-table. */
+export const WORKSPACE_NAME_SCALARS = 120

@@ -16,7 +16,7 @@ import { foldCodevalancheAgentRunSteps } from "../../lib/agent/codevalancheAgent
 import { buildCodevalancheHarnessSteerDeliveredEnvelope } from "../../lib/agent/codevalancheAgentHarnessTelemetry.ts"
 import { projectCodevalancheHarnessSemanticEvent } from "../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts"
 import { operationContracts } from "../../lib/generated/contracts/agent-actions/index.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { ROUTE_CATALOG_SPECIFIERS, routeCatalogCommonJs } from "../helpers/routeCatalogModule.mts"
 
 /**

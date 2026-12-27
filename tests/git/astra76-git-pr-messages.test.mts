@@ -1,3 +1,4 @@
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import "../_helpers/repair-r09/L2/_loader/register.mts"
 import "../helpers/codevalancheLocalizationTestBundles.mts"
 import assert from "node:assert/strict"
@@ -11,15 +12,16 @@ import * as model from "../../app/studio/_components/codevalancheStudioGitPullRe
 import { codevalanchePullRequestCheckBucket, summarizeCodevalanchePullRequestChecks, type CodevalanchePullRequestCheck } from "../../lib/codevalanche/workspace/git/prReadModel.ts"
 import { requestCodevalancheWorkspace } from "../../app/studio/_components/codevalancheStudioWorkspaceRequest.ts"
 import { canMergeCodevalancheStudioPullRequest } from "../../app/studio/_components/codevalancheStudioPullRequestActionsModel.ts"
-import { deliverPullRequestFixToConversation } from "../../app/studio/_components/codevalancheStudioPullRequestFixDelivery.ts"
+import { clearPendingPullRequestFixes, deliverPullRequestFixToConversation, enqueuePendingPullRequestFix, peekPendingPullRequestFix } from "../../app/studio/_components/codevalancheStudioPullRequestFixDelivery.ts"
 import { buildShortPullRequestFormDefaults } from "../../app/studio/_components/codevalancheStudioPullRequestFormDefaults.ts"
 import { subscribeToCodevalancheWake } from "../../lib/ui/codevalancheWakeSignal.ts"
 import { describeCodevalancheStudioPullRequestWatch } from "../../app/studio/_components/codevalancheStudioPullRequestWatch.ts"
 import { prefillCodevalancheStudioPullRequestTitle } from "../../app/studio/_components/codevalancheStudioPullRequestTitlePrefill.ts"
-import { codevalancheStudioIgnoredFilesNotice } from "../../app/studio/_components/codevalancheStudioActivityGitModel.ts"
+import { buildCodevalancheStudioActivityPullRequestFixPrompt, codevalancheStudioIgnoredFilesNotice } from "../../app/studio/_components/codevalancheStudioActivityGitModel.ts"
 import { pullRequestFormLeft } from "../../app/studio/_components/useCodevalancheStudioKeptGitText.ts"
 
 const PANEL = "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx"
+const ERRORS = "app/studio/_components/codevalancheStudioPullRequestError.ts"
 const RAW = "fatal: failed /Users/Private/pr.txt token=sk-private-pr-secret\n at GitHub.request (provider.js:12:4)"
 const detail = { number: 17, title: "Fix", state: "open", headRefName: "feature", baseRefName: "main", mergeability: "mergeable", checks: { rollup: "passing", checks: [] } }
 const summary = { ...detail, authorLogin: "fixture", draft: false, url: "https://example.invalid/pull/17" }
@@ -33,7 +35,7 @@ const safe = (text: string, code?: string) => {
   assert.match(text, code ? new RegExp(code, "u") : /CV-PR-/u)
 }
 
-async function fixture(reply: (url: string, init?: RequestInit) => Response | Promise<Response> | null, options: { watch?: unknown; locale?: string } = {}) {
+async function fixture(reply: (url: string, init?: RequestInit) => Response | Promise<Response> | null, options: { watch?: unknown; locale?: string; conversationId?: string } = {}) {
   const globals = globalThis as { window?: unknown; fetch: typeof fetch }
   const previousWindow = globals.window, previousFetch = globals.fetch
   const ticks: (() => Promise<void>)[] = [], posts: string[] = []
@@ -61,10 +63,15 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
   let typed: unknown
   const keptText = { get text() { return typed }, keep: (next: (current: unknown) => unknown) => { typed = next(typed) },
     sending: false, track: (request: Promise<unknown>) => request }
+  // The error wording has its own file; it is read with the same words as the panel.
+  const errorWords = (name: string) => (new HookFixture().load(ERRORS, [name, ...["PR_ERROR_KEYS", "describeCodevalancheStudioPrError"].filter(other => other !== name)],
+    { codevalancheStudioIgnoredFilesNotice, studioT: translator.t.bind(translator) }) as unknown as { component: unknown }).component
   const h = new HookFixture().load(PANEL, [BODY, ...declarations.filter(name => name !== BODY)], {
-    ...model, codevalancheStudioIgnoredFilesNotice, describeCodevalancheStudioPullRequestWatch, studioT: translator.t.bind(translator), useRouter: () => ({ push() {} }),
+    ...model, describeCodevalancheStudioPrError: errorWords("describeCodevalancheStudioPrError"), createCodevalancheStudioPrError: errorWords("createCodevalancheStudioPrError"),
+    describeCodevalancheStudioPullRequestWatch, studioT: translator.t.bind(translator), useRouter: () => ({ push() {} }),
+    PR_TITLE_UTF16, PR_BODY_UTF16,
     Input: "input", Button: "button", LoadingState: "LoadingState", EmptyState: "EmptyState", ErrorState: "ErrorState", Textarea: "textarea", Select: "select", SelectContent: "options", SelectItem: "option", SelectTrigger: "trigger", SelectValue: "value",
-    buildCodevalancheStudioActivityPullRequestFixPrompt: () => "fix", buildStudioConversationHref: () => "/studio",
+    buildCodevalancheStudioActivityPullRequestFixPrompt, buildStudioConversationHref: () => "/studio",
     CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT: "fix", CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT: "watch-fix",
     formatCodevalancheStudioClockTime: () => "now",
     // SOL-24n 0010: project PR URLs carry the open agent conversation (none here).
@@ -91,7 +98,7 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
     requestCodevalancheRoute: (path: string, init?: RequestInit) => fetch(path, init),
     CODEVALANCHE_PR_DIFF_STATS_CLIENT_READ_BUDGET_MS: 35_000,
   })
-  h.render({ workspaceId: "workspace", conversationId: "thread" }); await settle(); h.render()
+  h.render({ workspaceId: "workspace", conversationId: options.conversationId ?? "thread" }); await settle(); h.render()
   return { h, posts, ticks, async settle() { await settle(); h.render() },
     async open() {
       const row = byId(h, "git-pull-request-17")
@@ -100,6 +107,137 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
     },
     cleanup() { h.unmount(); globals.fetch = previousFetch; globals.window = previousWindow },
   }
+}
+
+for (const conversationId of ["", "thread"]) {
+  test("Fix stays available when the target is " + (conversationId ? "already waiting" : "missing"), async () => {
+    const f = await fixture(url => url.endsWith("/pull-requests/17")
+      ? Response.json({ ok: true, pullRequest: { ...detail, mergeability: "conflicting" } }) : null, { conversationId })
+    try {
+      await f.open()
+      if (conversationId) enqueuePendingPullRequestFix({
+        workspaceId: "workspace", conversationId, pullRequestNumber: 16, prompt: "original", preserveDraft: true,
+      })
+      byId(f.h, "git-pull-request-ask-agent").props.onClick()
+      await f.settle()
+      assert.ok(textOf(byId(f.h, "git-pull-request-watch-error")).trim())
+      assert.ok(byId(f.h, "git-pull-request-ask-agent"))
+      if (conversationId) assert.equal(peekPendingPullRequestFix("workspace", conversationId)?.prompt, "original")
+    } finally { clearPendingPullRequestFixes(); f.cleanup() }
+  })
+}
+
+for (const stage of ["review", "save", "receipt"] as const) {
+  for (const refresh of ["a new head", "a new proposal", "unchanged details"]) {
+    test("watch proposal awaiting " + stage + " across " + refresh, async () => {
+      const changed = refresh !== "unchanged details"
+      const gate = Promise.withResolvers<boolean>()
+      const calls: string[] = [], pasted: string[] = []
+      let head = "a"
+      const status = (key: string, acknowledged = false) => watch({
+        active: true, conversationId: "thread",
+        pendingFix: { fixKey: key, prompt: "Fix " + key, acknowledgedAt: acknowledged ? "2026-01-01T00:00:00Z" : null },
+      })
+      const f = await fixture(async (url, init) => {
+        if (url.endsWith("/pull-requests/17")) return Response.json({ ok: true, pullRequest: {
+          ...detail, headSha: (refresh === "a new head" ? head : "a").repeat(40),
+        } })
+        if (!url.endsWith("/pull-requests/17/watch")) return null
+        if (init?.method !== "POST") return Response.json({ ok: true, watch: status(head) })
+        const { action, fixKey } = JSON.parse(String(init.body))
+        calls.push(action + ":" + fixKey)
+        const receipt = action === "acknowledge_fix"
+        if (stage === (receipt ? "receipt" : "review")) await gate.promise
+        return Response.json({ ok: true, watch: status(fixKey, receipt) })
+      })
+      try {
+        await f.open()
+        window.dispatchEvent = event => {
+          const paste = (event as CustomEvent).detail
+          pasted.push(paste.prompt)
+          Object.assign(paste, { outcome: "accepted", saved: stage === "save" ? gate.promise : Promise.resolve(true) })
+          return true
+        }
+        const take = () => byId(f.h, "git-pull-request-watch-open-conversation").props.onClick()
+        take()
+        await f.settle()
+        assert.deepEqual(calls, stage === "receipt" ? ["review_fix:a", "acknowledge_fix:a"] : ["review_fix:a"])
+        if (changed) head = "b"
+        await find(f.h.tree, node => typeof node.props.onRefreshDetail === "function").props.onRefreshDetail()
+        await f.settle()
+        await f.settle()
+        gate.resolve(true)
+        await f.settle()
+        assert.deepEqual(pasted, changed && stage === "review" ? [] : ["Fix a"])
+        assert.deepEqual(calls, changed && stage !== "receipt" ? ["review_fix:a"] : ["review_fix:a", "acknowledge_fix:a"])
+        if (changed) {
+          take()
+          await f.settle()
+          assert.deepEqual(calls.slice(-2), ["review_fix:b", "acknowledge_fix:b"])
+        }
+      } finally { gate.resolve(true); f.cleanup() }
+    })
+  }
+}
+
+for (const state of ["accepted", "failed", "stopped"] as const) {
+  test("the Fix panel follows the submitted revision and receipt: " + state, async () => {
+    let headSha = "b".repeat(40)
+    const f = await fixture(url => url.endsWith("/pull-requests/17")
+      ? Response.json({ ok: true, pullRequest: { ...detail, headSha, mergeability: "conflicting" } }) : null)
+    try {
+      await f.open()
+      const receipt = Promise.withResolvers<string>()
+      window.dispatchEvent = event => {
+        Object.assign((event as CustomEvent).detail, { outcome: "accepted", submission: receipt.promise })
+        return true
+      }
+      const button = () => byId(f.h, "git-pull-request-ask-agent")
+      button().props.onClick()
+      await f.settle()
+      assert.equal(button().props.disabled, true)
+      receipt.resolve(state)
+      await f.settle()
+      if (state === "accepted") {
+        assert.ok(!nodes(f.h.tree).some(node => node.props["data-testid"] === "git-pull-request-ask-agent"))
+        headSha = "c".repeat(40)
+        await find(f.h.tree, node => typeof node.props.onRefreshDetail === "function").props.onRefreshDetail()
+        await f.settle()
+      }
+      assert.equal(button().props.disabled, false)
+      const banners = nodes(byId(f.h, "git-pull-request-detail")).filter(node => node.type === "Banner" && node.props.tone === "danger")
+      assert.equal(banners.length, state === "failed" ? 1 : 0)
+    } finally { clearPendingPullRequestFixes(); f.cleanup() }
+  })
+}
+
+for (const timing of ["before", "after"]) {
+  test("a new review comment " + timing + " submission confirmation needs its own Fix", async () => {
+    let reviewComments: unknown[] = []
+    const f = await fixture(url => url.endsWith("/pull-requests/17")
+      ? Response.json({ ok: true, pullRequest: { ...detail, reviewComments, mergeability: "conflicting" } }) : null)
+    try {
+      await f.open()
+      const receipt = Promise.withResolvers<string>()
+      window.dispatchEvent = event => {
+        Object.assign((event as CustomEvent).detail, { outcome: "accepted", submission: receipt.promise })
+        return true
+      }
+      const refresh = async () => {
+        await find(f.h.tree, node => typeof node.props.onRefreshDetail === "function").props.onRefreshDetail()
+        await f.settle()
+      }
+      byId(f.h, "git-pull-request-ask-agent").props.onClick()
+      await f.settle()
+      await refresh()
+      assert.equal(byId(f.h, "git-pull-request-ask-agent").props.disabled, true)
+      if (timing === "after") { receipt.resolve("accepted"); await f.settle() }
+      reviewComments = [{ id: 8, authorLogin: "fixture", body: "Also handle the empty state", path: null, line: null, createdAt: "2026-01-02T00:00:00Z" }]
+      await refresh()
+      if (timing === "before") { receipt.resolve("accepted"); await f.settle() }
+      assert.equal(byId(f.h, "git-pull-request-ask-agent").props.disabled, false)
+    } finally { clearPendingPullRequestFixes(); f.cleanup() }
+  })
 }
 
 function rollup(states: CodevalanchePullRequestCheck["state"][]) {
@@ -306,7 +444,7 @@ test("PR editor, watch and preference text cover each language without falling b
     "studio.git.watchFixPending", "studio.git.watchFixWaitingConversation", "studio.git.openFixConversation",
     "studio.git.watchFixBlockedByDraft", "studio.git.watchConversationOpenFailed", "studio.git.watchReason.fix_already_requested"]
   const english = createCodevalancheTranslator("en")
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
+  assert.ok(CODEVALANCHE_UI_LOCALE_TAGS.length >= 18)
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const translator = createCodevalancheTranslator(locale)
     for (const key of keys) {

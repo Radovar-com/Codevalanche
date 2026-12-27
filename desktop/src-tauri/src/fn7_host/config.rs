@@ -19,6 +19,7 @@ pub struct Configuration {
     pub feed_authorization: Option<String>,
     pub cohort: String,
     pub release_manifest_path: Option<PathBuf>,
+    pub small_updates: bool,
     pub releases_url: String,
     pub phone_companion_override: Option<String>,
     pub cleanup_override: Option<String>,
@@ -152,6 +153,9 @@ impl Configuration {
                 "general".into()
             },
             release_manifest_path,
+            // Prototype, off unless the shell says so. It can only shrink the
+            // transfer: the signed feed still decides which bytes are accepted.
+            small_updates: get("CODEVALANCHE_DESKTOP_SMALL_UPDATES") == Some("1"),
             releases_url: get("CODEVALANCHE_DESKTOP_RELEASES_URL")
                 .unwrap_or("not-configured")
                 .into(),

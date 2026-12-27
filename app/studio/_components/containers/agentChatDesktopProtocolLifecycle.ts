@@ -284,17 +284,12 @@ export function formatAgentChatDesktopProtocolFailure(
   const continuationRefusal = readAlternateModelFailureCopy(raw, failedReason)
     ?? (codeHead ? readAlternateModelFailureCopy(received, failedReason) : null)
   if (continuationRefusal) return continuationRefusal
-  // Some launch refusals arrive as a message-only SSE frame. Never infer a provider or a model.
-  const requiresModel = !failedReason && (
-    received === "Execution requires an exact model selection; Auto must be resolved before provider dispatch." ||
-    received === "Claude CLI execution requires an exact model selection; Auto must be resolved before provider dispatch."
-  )
   // #140: a failure with a plain sentence of its own reads as that sentence, in
   // the reader's language -- the one the transcript writes under the turn.
   // RETIRED HERE: "Run failed. Your prompt was restored..." for a turn Claude
   // refused before it started, and "The selected harness could not
   // authenticate" for a `*_prompt_required` code (it matched "required").
-  const classKey = readCodevalancheAgentFailureClassKey(requiresModel ? "ambiguous_model" : failedReason ?? null)
+  const classKey = readCodevalancheAgentFailureClassKey(failedReason ?? null)
     ?? (/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/u.test(raw) ? readCodevalancheAgentFailureClassKey(raw) : null)
   if (classKey) return studioT(classKey)
   if (raw === "claude_model_id_invalid") return studioT("studio.runStatus.failureClaudeModelId")

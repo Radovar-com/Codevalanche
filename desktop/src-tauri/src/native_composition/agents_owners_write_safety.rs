@@ -9,7 +9,7 @@
 //! created, rewrote, emptied or deleted, whether HEAD moved, and the ignored
 //! directories git would not enumerate. A tracked file that was clean before
 //! the turn and is 0 bytes after it is put back from the index
-//! (`git checkout -- <path>`), exactly as the incumbent does.
+//! while it is still that empty file; what was saved meanwhile stays.
 //!
 //! The guard is total, like the incumbent's: every failure, and a workspace
 //! that is not inside a git repository (or is ignored by it), degrades to the
@@ -321,15 +321,15 @@ fn uses_filter_since(anchor: &Anchor, path: &str, commit: Option<&str>) -> Optio
 }
 
 /// `restoreFromIndex`: bytes put back, None when it was not.
-fn restore_from_index(anchor: &Anchor, path: &str, head_before: Option<&str>) -> Option<u64> {
+fn restore_from_index(
+    anchor: &Anchor, path: &str, head_before: Option<&str>, observed: &std::fs::File, modified: std::time::SystemTime,
+) -> Option<u64> {
     if uses_filter(anchor, path, head_before)? {
         return None;
     }
-    git(Path::new(&anchor.repository_root), &["checkout", "--", path])?;
-    match file_stamp(&anchor.join(path)) {
-        Ok(Some(stamp)) if stamp.size > 0 => Some(stamp.size),
-        _ => None,
-    }
+    #[cfg(test)]
+    tests::AFTER_FILTER_CHECK.with_borrow(|act| act.iter().for_each(|act| act()));
+    fill::from_index(anchor, path, observed, modified)
 }
 
 /// The baseline `begin` captured; `finish` consumes it.
@@ -435,8 +435,18 @@ fn try_finish(b: &WriteSafetyBaseline) -> Option<Value> {
         if size_after != 0 {
             continue;
         }
+        // Opened before Git is asked anything, and empty here too: what changes from now on is not
+        // the turn's.
+        let seen = fill::observe(&anchor.join(candidate)).filter(|(_, meta)| meta.len() == 0);
         let held = git_holds(candidate);
-        match held.then(|| restore_from_index(anchor, candidate, head_before)).flatten() {
+        let put_back = seen.filter(|_| held).and_then(|(file, meta)| {
+            restore_from_index(anchor, candidate, head_before, &file, meta.modified().ok()?)
+        });
+        // The person saved it meanwhile: it is not empty, and not the turn's.
+        if put_back.is_none() && file_stamp(&anchor.join(candidate)).ok()?.is_some_and(|now| now.size > 0) {
+            continue;
+        }
+        match put_back {
             Some(bytes) => restored.push(json!({"path": rel(candidate), "restoredBytes": bytes})),
             None if held => unrestored.push(json!({"path": rel(candidate), "reason": LEFT_TO_GIT})),
             None => unrestored.push(json!({
@@ -613,6 +623,8 @@ pub(crate) fn hold_for_test_for(run_id: &str, until: std::sync::mpsc::Receiver<(
     }));
 }
 
+#[path = "agents_owners_write_safety_fill.rs"]
+mod fill;
 #[cfg(test)]
 #[path = "agents_owners_write_safety_tests.rs"]
 mod tests;

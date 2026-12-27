@@ -32,6 +32,15 @@ const HOST_UPDATE_SCHEMAS = "lib/desktop/host-contract/codevalancheDesktopHostUp
 
 export const WIRE_CONSTANTS = Object.freeze([
   // Rust owners projected to TypeScript (and, where a crate cannot depend on the owner, to Rust).
+  { family: "agent-api.run-steer", owner: "desktop/native/rust/codevalanche-agent-control/src/steer.rs:STEER_DEFINITE_REFUSALS", ts: "STEER_DEFINITE_REFUSALS" },
+  { family: "workspace-routes.route-table", owner: "desktop/native/rust/codevalanche-projects/src/pages_threads.rs:MAX_TEXT", ts: "PAGE_COMMENT_SCALARS" },
+  { family: "desktop-api.other-routes", owner: "desktop/domains/automations/src/model.rs:AUTOMATION_NAME_SCALARS", ts: "AUTOMATION_NAME_SCALARS" },
+  { family: "desktop-api.other-routes", owner: "desktop/domains/automations/src/model.rs:AUTOMATION_DESCRIPTION_SCALARS", ts: "AUTOMATION_DESCRIPTION_SCALARS" },
+  { family: "desktop-api.other-routes", owner: "desktop/domains/automations/src/model.rs:AUTOMATION_STOP_CONDITION_SCALARS", ts: "AUTOMATION_STOP_CONDITION_SCALARS" },
+  { family: "workspace-routes.route-table", owner: "desktop/native/rust/codevalanche-projects/src/registry_validation.rs:WORKSPACE_NAME_SCALARS", ts: "WORKSPACE_NAME_SCALARS" },
+  { family: "workspace-routes.route-table", owner: "desktop/native/rust/codevalanche-projects/src/files_validation.rs:WORKSPACE_FILE_TITLE_SCALARS", ts: "WORKSPACE_FILE_TITLE_SCALARS" },
+  { family: "workspace-routes.route-table", owner: "desktop/native/rust/codevalanche-workspace-github/src/boundary.rs:PR_TITLE_UTF16", ts: "PR_TITLE_UTF16" },
+  { family: "workspace-routes.route-table", owner: "desktop/native/rust/codevalanche-workspace-github/src/boundary.rs:PR_BODY_UTF16", ts: "PR_BODY_UTF16" },
   { family: "native-host.session-handshake", owner: "desktop/native/rust/codevalanche-native-protocol/src/lib.rs:PROTOCOL_VERSION", ts: "NATIVE_PROTOCOL_VERSION" },
   { family: "native-host.session-handshake", owner: "desktop/native/rust/codevalanche-native-protocol/src/lib.rs:MAX_FRAME_BYTES", ts: "NATIVE_MAX_FRAME_BYTES" },
   { family: "native-host.bulk-transfer", owner: "desktop/native/rust/codevalanche-native-protocol/src/bulk.rs:BULK_PROTOCOL_VERSION", ts: "NATIVE_BULK_PROTOCOL_VERSION" },
@@ -64,6 +73,10 @@ export const WIRE_CONSTANTS = Object.freeze([
   { family: "shell-sidecar.proxy-auth", owner: "desktop/src-tauri/src/proxy/policy.rs:LAUNCH_TOKEN_HEADER", ts: "DESKTOP_LAUNCH_TOKEN_HEADER", bridge: "DESKTOP_LAUNCH_TOKEN_HEADER" },
   { family: "shell-sidecar.proxy-auth", owner: "desktop/src-tauri/src/proxy/policy.rs:ADMISSION_HEADER", ts: "DESKTOP_ADMISSION_HEADER" },
   { family: "shell-sidecar.proxy-auth", owner: "desktop/src-tauri/src/proxy/policy.rs:SESSION_COOKIE_NAME", ts: "DESKTOP_SESSION_COOKIE_NAME", bridge: "DESKTOP_SESSION_COOKIE_NAME" },
+  // Codes a screen picks its sentence, or its rows, by; the English text beside them is for the log.
+  { family: "desktop-api.other-routes", owner: "desktop/native/rust/codevalanche-projects/src/http.rs:FILE_WRITE_REFUSAL_CODES", ts: "PROJECT_FILE_WRITE_REFUSAL_CODES" },
+  { family: "desktop-api.other-routes", owner: "desktop/native/rust/codevalanche-projects/src/studio_panels.rs:LEDGER_COORDINATION_CODES", ts: "PROJECT_LEDGER_COORDINATION_CODES" },
+  { family: "desktop-api.other-routes", owner: "desktop/domains/settings/src/lib.rs:SETTINGS_JSON_INVALID", ts: "SETTINGS_JSON_INVALID" },
 
   // TypeScript owners projected to the Rust readers that cannot import them.
   { family: "desktop-host.update", owner: `${HOST_UPDATE_SCHEMAS}:CODEVALANCHE_DESKTOP_UPDATE_RESTART_ACTIVITY_SCHEMA`, rust: [{ ...TAURI_UPDATE, name: "RESTART_ACTIVITY_SCHEMA", type: "&str", visibility: "pub(crate)" }] },

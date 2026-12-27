@@ -555,6 +555,19 @@ fn native_provider_of(provider: &str) -> Option<String> {
     )
 }
 
+/// A check that opened a session without asking for a sign-in keeps the method
+/// the person signed in with, while the agent still offers it.
+pub(super) fn keep_sign_in_method(agent_id: &str, before: &Value, probe: &mut Value) {
+    if probe["sessionCreated"] != true {
+        return;
+    }
+    let Some(previous) = before["authenticatedMethodId"].as_str() else { return };
+    let now = policy::auth_methods(probe["authMethods"].as_array().map(Vec::as_slice).unwrap_or(&[]));
+    if policy::allowed_authentication_methods(agent_id, Some(&now)).iter().any(|m| m == previous) {
+        probe["authenticatedMethodId"] = previous.into();
+    }
+}
+
 /// PATCH: `manageCodevalancheDesktopAcp` (configure, detach, probe, authenticate).
 pub fn manage(root: &Path, input: &Value, deps: &dyn Dependencies) -> Result<Value, Fail> {
     let map = input.as_object().ok_or_else(invalid)?;
@@ -675,22 +688,8 @@ pub fn manage(root: &Path, input: &Value, deps: &dyn Dependencies) -> Result<Val
                 .as_str()
                 .map_or_else(|| code("acp_authentication_required"), str::to_owned));
         }
-        let previous = row["probe"]["authenticatedMethodId"].as_str();
-        if action == "probe" && probe["sessionCreated"] == true {
-            if let Some(previous) = previous {
-                let now = policy::auth_methods(
-                    probe["authMethods"]
-                        .as_array()
-                        .map(Vec::as_slice)
-                        .unwrap_or(&[]),
-                );
-                if policy::allowed_authentication_methods(&agent_id, Some(&now))
-                    .iter()
-                    .any(|m| m == previous)
-                {
-                    probe["authenticatedMethodId"] = previous.into();
-                }
-            }
+        if action == "probe" {
+            keep_sign_in_method(&agent_id, &row["probe"], &mut probe);
         }
         writer::update(
             root,

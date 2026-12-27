@@ -34,6 +34,8 @@ const PREVIEW_ANNOTATION_DISPLAY_PATHS = {
   "./codevalanchePageLink.ts": "lib/codevalanche/workspace/codevalanchePageLink.ts",
   "../../agent/codevalancheUntrustedDataEnvelope.ts": "lib/agent/codevalancheUntrustedDataEnvelope.ts",
   "../../desktop/codevalanchePageCommentTurn.ts": "lib/desktop/codevalanchePageCommentTurn.ts",
+  "../limitUnicodeScalars.ts": "lib/limitUnicodeScalars.ts",
+  "../generated/contracts/wire-constants/wire-constants.ts": "lib/generated/contracts/wire-constants/wire-constants.ts",
   "./visual/sourceBinding.ts": "lib/codevalanche/workspace/visual/sourceBinding.ts",
   // The formatter strips a Figma context block before it formats the turn.
   "../../../lib/codevalanche/browser/codevalancheFigmaContextPrompt.ts":

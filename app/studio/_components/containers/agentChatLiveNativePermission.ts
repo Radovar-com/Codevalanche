@@ -20,7 +20,8 @@ import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } fr
  */
 type AgentChatLiveSetting = "permission" | "effort" | "model"
 export type AgentChatLiveSettingOutcome = { readonly setting: AgentChatLiveSetting; readonly applied: "live" | "next_turn" }
-export type AgentChatLiveSettingReport = (outcome: AgentChatLiveSettingOutcome) => void
+type ShowSetting = (outcome: AgentChatLiveSettingOutcome) => void
+export type AgentChatLiveSettingReport = ShowSetting & { readonly reserve?: () => ShowSetting }
 type ModelBinding = {
   readonly connectionId?: string | null
   readonly modelId?: string | null
@@ -77,7 +78,8 @@ export function sendAgentChatLiveEffort(input: {
 }
 
 function reportWhenAnswered(sent: Promise<unknown> | null, setting: AgentChatLiveSetting, report: AgentChatLiveSettingReport | undefined): void {
-  if (sent && report) void sent.then((answer) => report({ setting, applied: readAgentChatLiveSettingApplied(answer) }))
+  const show = report?.reserve?.() ?? report
+  if (sent && show) void sent.then((answer) => show({ setting, applied: readAgentChatLiveSettingApplied(answer) }))
 }
 
 
@@ -106,6 +108,8 @@ export function withAgentChatLiveNativePermission(
   return (permission) => {
     select(permission)
     const workingRunId = readRunningRunId()?.trim()
+    // A pick without a live run has no note, but still supersedes any pending one.
+    if (!workingRunId) report?.reserve?.()
     const runId = workingRunId || (permission.contractId === "claude-code" ? readLastRunId?.()?.trim() : null)
     if (!runId) return
     const previous = permissionChains.get(runId) ?? Promise.resolve()

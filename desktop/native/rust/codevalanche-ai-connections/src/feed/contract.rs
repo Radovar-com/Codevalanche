@@ -175,7 +175,13 @@ fn preference(v: &J) -> bool {
         }
 }
 fn model_reference(v: &J) -> bool {
-    strict(v, &["modelId", "source", "scope"], &["label", "choice"])
+    let effort = |id: Option<&J>| string_between(id, 1, 64).is_some_and(|t| t == crate::trim_ecma(t));
+    let efforts = v.get("reasoningEfforts").is_none_or(|e| matches!(e, J::Arr(items) if (1..=16).contains(&items.len()) && items.iter().all(|o| {
+        strict(o, &["id", "label"], &[]) && effort(o.get("id")) && string_between(o.get("label"), 1, 256).is_some()
+    })));
+    strict(v, &["modelId", "source", "scope"], &["label", "choice", "reasoningEfforts", "defaultReasoningEffort"])
+        && efforts
+        && v.get("defaultReasoningEffort").is_none_or(|e| effort(Some(e)))
         && string_between(v.get("modelId"), 1, 512).is_some()
         && v.get("label").is_none_or(|l| string_between(Some(l), 1, 256).is_some())
         && one_of(v.get("source"), &DESCRIPTOR_SOURCES).is_some()

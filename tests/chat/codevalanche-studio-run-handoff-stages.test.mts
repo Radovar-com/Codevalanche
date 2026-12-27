@@ -5,7 +5,7 @@ import { buildCodevalancheResponseTimelineParts } from "../../app/studio/_compon
 import { createCodevalancheChatPresentationState } from "../../lib/agent/codevalancheChatPresentationState.ts"
 import { readCodevalancheAgentHandoff } from "../../lib/agent/codevalancheChatStudioPresentation.ts"
 import { CODEVALANCHE_HARNESS_PERMISSION_MODE_FORMAT } from "../../lib/agent/codevalancheHarnessPermissionModeReport.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 
 /**
  * Tipar 3: "received" is not "started". Until the agent's first

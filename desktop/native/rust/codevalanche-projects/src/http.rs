@@ -248,6 +248,9 @@ fn append_project_error_fields(body: &mut Value, details: ProjectsErrorDetails) 
         }
     }
 }
+/// Why the project refused to create, save, rename, duplicate or delete a file.
+/// The Files panel picks its sentence by these codes, never by the English text.
+pub const FILE_WRITE_REFUSAL_CODES: [&str; 3] = ["workspace_file_exists", "unsafe_workspace_path", "protected_workspace_path"];
 /// Domain errors retain useful private classifications. Only codes explicitly
 /// published by each retained route cross the HTTP adapter boundary.
 pub fn route_error_response(
@@ -284,7 +287,7 @@ pub fn route_error_response(
             "selective_apply_receipt_rejected",
         ]
         .contains(&code)
-            || method == "PUT" && code == "protected_workspace_path"
+            || method != "GET" && FILE_WRITE_REFUSAL_CODES.contains(&code)
     } else if path.ends_with("/search-replace") {
         ![
             "io_error",

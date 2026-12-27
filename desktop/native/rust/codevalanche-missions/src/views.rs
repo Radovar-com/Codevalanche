@@ -57,6 +57,7 @@ pub fn settings_json(project: &Project) -> Value {
         "restartAfterSeconds": s.restart_after_seconds,
         "giveUpAfterSeconds": s.give_up_after_seconds,
         "resumeAfterLimit": s.resume_after_limit,
+        "askBeforeMerge": s.ask_before_merge,
         // F3-V3: the saved settings cannot be read; a save needs the owner's
         // confirmed reset (`resetUnreadableSettings`).
         "unreadable": s.unreadable,

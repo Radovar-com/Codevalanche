@@ -33,6 +33,40 @@ pub fn url_scheme_registered(scheme: &str) -> bool {
     true
 }
 
+/// The command line registered for `scheme`'s links (the key's default value).
+#[cfg(windows)]
+pub(crate) fn url_scheme_command(scheme: &str) -> Option<String> {
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CLASSES_ROOT, RRF_RT_REG_SZ};
+    if scheme.is_empty() || !scheme.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return None;
+    }
+    let subkey: Vec<u16> = format!("{scheme}\\shell\\open\\command")
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut text = [0u16; 2048];
+    let mut bytes = std::mem::size_of_val(&text) as u32;
+    // SAFETY: HKEY_CLASSES_ROOT is predefined. The NUL-terminated subkey, the
+    // exclusive UTF-16 array and its byte count live through the call. A null
+    // name reads the default value and the type output is optional.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CLASSES_ROOT,
+            subkey.as_ptr(),
+            std::ptr::null(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            text.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    if status != 0 {
+        return None;
+    }
+    let end = text.iter().position(|unit| *unit == 0)?;
+    String::from_utf16(&text[..end]).ok()
+}
+
 #[cfg(not(windows))]
 pub fn url_scheme_registered(_scheme: &str) -> bool {
     true
@@ -63,7 +97,7 @@ fn uri_command(platform: DesktopPlatform, target: &std::ffi::OsStr) -> Result<Co
 /// Dropping its `Child` never waits for it, which left a zombie behind until
 /// the app exited (Linux 1.1.85.2): a small thread now reaps it.
 #[cfg(not(windows))]
-fn start_detached(command: &mut Command) -> Result<(), ()> {
+pub(crate) fn start_detached(command: &mut Command) -> Result<(), ()> {
     start_reaped(command).map(|_| ())
 }
 
@@ -89,7 +123,7 @@ pub fn open_uri(uri: &str) -> Result<(), ()> {
 #[cfg(windows)]
 pub fn reveal_item(path: &Path) -> Result<(), ()> {
     let mut command = explorer_item(path)?;
-    reveal_in_explorer(&mut command)
+    start_detached(&mut command)
 }
 
 #[cfg(windows)]
@@ -109,7 +143,7 @@ fn explorer_item(path: &Path) -> Result<Command, ()> {
 }
 
 #[cfg(windows)]
-fn reveal_in_explorer(command: &mut Command) -> Result<(), ()> {
+pub(crate) fn start_detached(command: &mut Command) -> Result<(), ()> {
     start_handler(command).map(|_| ()).map_err(|_| ())
 }
 
@@ -199,7 +233,7 @@ pub fn reveal_model(path: &Path, system_root: Option<&str>) -> Result<(), ()> {
     #[cfg(windows)]
     {
         let mut command = reveal_model_command(path, system_root)?;
-        reveal_in_explorer(&mut command)
+        start_detached(&mut command)
     }
     #[cfg(not(windows))]
     {

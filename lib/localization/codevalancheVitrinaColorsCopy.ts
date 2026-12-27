@@ -1,3 +1,4 @@
+import { vitrinaCopy } from "./codevalancheVitrinaCopy.ts"
 import type { CodevalancheUiLocaleTag } from "./codevalancheLocaleCatalog.ts"
 
 const labels = {
@@ -19,8 +20,8 @@ const labels = {
   vi: ["Màu sắc", "Các mẫu hiển thị màu của giao diện đang dùng. Đổi chế độ hoặc bảng màu ở thanh trên.", "Trạng thái", "Nguồn màu lỗi", "Bề mặt", "Văn bản và đường viền", "Màu nhấn"],
   "zh-Hans": ["颜色", "色样显示当前主题的颜色。可在顶部栏切换模式或调色板。", "状态", "错误色来源", "表面", "文本与边框", "强调色"],
   "zh-Hant": ["色彩", "色票顯示目前主題的色彩。可在頂端工具列切換模式或調色盤。", "狀態", "錯誤色來源", "表面", "文字與框線", "強調色"],
-} satisfies Record<CodevalancheUiLocaleTag, readonly [title: string, description: string, states: string, errors: string, surfaces: string, foreground: string, accent: string]>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, readonly [title: string, description: string, states: string, errors: string, surfaces: string, foreground: string, accent: string]>>
 
 export function vitrinaColorsCopy(locale: CodevalancheUiLocaleTag) {
-  return labels[locale]
+  return vitrinaCopy(labels, locale)
 }

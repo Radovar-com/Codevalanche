@@ -418,6 +418,7 @@ fn update_service(
     config.release_manifest_path = configuration.release_manifest_path.clone();
     config.releases_url = configuration.releases_url.clone();
     config.idle = idle;
+    config.small_updates = configuration.small_updates;
     if let Some(url) = &configuration.feed_url {
         let pins = crate::update_publisher::embedded_publisher_pins()?.map(|pins| serde_json::json!({"subjectSha256":pins.subject_sha256,"thumbprintSha256":pins.thumbprint_sha256}));
         let mut authority = updates::FeedAuthority::new(url, &configuration.channel, pins);

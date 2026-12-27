@@ -36,7 +36,7 @@ mod services;
 #[path = "registry_validation.rs"]
 mod validation;
 pub use services::{NoScheduledProjectAuthorities, ProjectAutomationService};
-pub(crate) use validation::slug;
+pub(crate) use validation::{slug, WORKSPACE_NAME_SCALARS};
 #[path = "registry_lifecycle.rs"]
 mod lifecycle;
 pub use lifecycle::{
@@ -463,7 +463,7 @@ fn normalize(
 }
 pub(crate) fn valid_name(v: &Value) -> ProjectsResult<String> {
     let s = v.as_str().unwrap_or("").js_trim();
-    if s.is_empty() || s.chars().count() > 120 {
+    if s.is_empty() || s.chars().count() > WORKSPACE_NAME_SCALARS {
         return Err(error(
             400,
             "invalid_workspace_request",

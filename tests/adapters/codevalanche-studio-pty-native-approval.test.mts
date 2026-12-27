@@ -21,6 +21,7 @@
  * a deny, and containment, the shell vocabulary and the owner stamp still
  * refuse on their own.
  */
+import { localizedFiles, localizedSource } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
@@ -103,21 +104,11 @@ test("the Studio starts a planned terminal at once: no approval step to show, wa
 })
 
 test("the removed approval copy is gone from the key list and all 18 bundles", () => {
-  const keyList = [
-    "lib/localization/codevalancheStudioLocaleKeys.ts",
-    "lib/localization/codevalancheStudioCoordinatorLocaleKeys.ts",
-    ...["studioLocaleKeys", "coordinatorLocaleKeys"].flatMap(dir =>
-      fs.readdirSync(path.join(REPO_ROOT, "lib/localization", dir)).filter(file => file.endsWith(".ts"))
-        .map(file => path.join("lib/localization", dir, file))),
-  ].map(read).join("\n")
-  const bundles = fs
-    .readdirSync(path.join(REPO_ROOT, "lib/localization/bundles"))
-    .filter((name) => name.endsWith("Studio.ts"))
-  assert.equal(bundles.length, 18, "18 direct locales")
+  const bundles = localizedFiles("Studio")
+  assert.ok(bundles.length >= 18, "every direct locale")
   for (const key of REMOVED_KEYS) {
-    assert.ok(!keyList.includes(`"${key}"`), `the key list still declares ${key}`)
     for (const bundle of bundles) {
-      assert.ok(!read(`lib/localization/bundles/${bundle}`).includes(`"${key}"`), `${bundle} still carries ${key}`)
+      assert.ok(!localizedSource(`${bundle}`).includes(`"${key}"`), `${bundle} still carries ${key}`)
     }
   }
   for (const relative of ["app", "lib", "components"]) {

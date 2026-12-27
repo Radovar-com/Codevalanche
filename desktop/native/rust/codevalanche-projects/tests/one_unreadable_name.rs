@@ -106,3 +106,19 @@ fn a_folder_of_another_user_does_not_hide_the_project() {
     assert!(tree.to_string().contains("\"truncated\":true"));
     assert_eq!(skipped, ["pgdata", "root-only.txt"]);
 }
+
+#[test]
+fn retained_bytes_13_two_unreadable_branches_leave_their_neighbor_visible() {
+    let (_t, ctx, m, root) = project();
+    let prefix = format!("{}/{}", "x".repeat(100), "y".repeat(100));
+    let mut paths = Vec::new();
+    for branch in ["a", "z"] {
+        let path = format!("{prefix}/{}", branch.repeat(48));
+        put(&root, &format!("{path}/file.txt"));
+        paths.push(path);
+    }
+    let (tree, mut missing) = still_works(&ctx, &m);
+    missing.sort();
+    assert_eq!(missing, paths);
+    assert!(tree.to_string().contains("\"truncated\":true"));
+}

@@ -884,9 +884,9 @@ pub fn touch(ctx: &Context, wid: &str, cid: &str, message: &Message) -> Result<(
         let phase_is = |order: &JsString, value: u16| {
             order.units().split(|u| *u == 124).nth(1) == Some(std::slice::from_ref(&value))
         };
-        let new_order = JsString::from(order.as_str());
+        let newer = old_order.is_none_or(|s| order > s.to_utf8_lossy() || (*activity_at == now && listing::ahead_of_the_clock(s)));
         let late = same && old_order.is_some_and(|s| phase_is(s, 49)) && phase == "0";
-        let accept = !late && (same || old_order.is_none_or(|s| new_order > *s));
+        let accept = !late && (same || newer);
         if accept {
             let changed = !same || (old_order.is_some_and(|s| phase_is(s, 48)) && phase == "1");
             if message.run_id.is_some() {
@@ -901,7 +901,7 @@ pub fn touch(ctx: &Context, wid: &str, cid: &str, message: &Message) -> Result<(
             }
             r.raw_metadata.shift_remove("lastActivityId");
             r.rest.insert("lastActivityId".into(), json!(id));
-            if old_order.is_none_or(|s| new_order > *s) {
+            if newer {
                 r.raw_metadata.shift_remove("lastActivityOrder");
                 r.rest.insert("lastActivityOrder".into(), json!(order));
             }

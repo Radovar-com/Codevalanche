@@ -259,6 +259,8 @@ export function useCodevalancheDesktopAgentRunActions(input: {
    */
   async function handleCancelDesktopAgentRun(target?: {
     projection: CodevalancheAgentStudioProjection
+    /** The page lists this run but has not read it yet, so it shows another one or none. */
+    unread?: boolean
     conversationKey: string
     isAuthorityCurrent: () => boolean
     fetchImpl: typeof fetch
@@ -268,7 +270,8 @@ export function useCodevalancheDesktopAgentRunActions(input: {
     const conversationKey = target?.conversationKey ?? input.getActiveConversationKey()
     const projection = target?.projection ?? desktopAgentProjection
     const hasAuthority = target?.isAuthorityCurrent ?? (() => isCurrent(identity))
-    const isAuthorityCurrent = () => hasAuthority() && readDesktopAgentProjection(conversationKey)?.runId === projection?.runId
+    const isAuthorityCurrent = () => hasAuthority()
+      && (target?.unread || readDesktopAgentProjection(conversationKey)?.runId === projection?.runId)
     if (!projection || !isAuthorityCurrent()) return { status: "not_required" }
     return cancelCodevalancheDesktopAgentRun({
       projection,
@@ -277,7 +280,8 @@ export function useCodevalancheDesktopAgentRunActions(input: {
       readRunningElapsedMs: () => input.getConversationChatState(conversationKey).runningElapsedMs,
       cancelRun: (projection) => cancelCodevalancheAgentStudioRun({ projection, fetchImpl: target?.fetchImpl }),
       setDesktopAgentProjection: target
-        ? next => setDesktopAgentProjectionForConversation(conversationKey, next)
+        // A refusal hands back the run as it was given: for an unread run that is not something to show.
+        ? next => { if (!target.unread || next !== projection) setDesktopAgentProjectionForConversation(conversationKey, next) }
         : setDesktopAgentProjection,
       refreshRunHistory: () => { void refreshDesktopAgentRunHistory() },
       setError: target?.setError ?? input.setError,

@@ -14,7 +14,7 @@ fn main() {
     if args.iter().any(|a| a == "--http-child") {
         // n10 NATIV / B2-stop3: a dev server the turn starts.
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        scratch_write(std::env::var_os("FN3_FIXTURE_HTTP_ADDRESS").unwrap(), listener.local_addr().unwrap().to_string()).unwrap();
+        codevalanche_fs_journal::atomic::replace_file(std::env::var_os("FN3_FIXTURE_HTTP_ADDRESS").unwrap().as_ref(), listener.local_addr().unwrap().to_string().as_bytes()).unwrap(); // whole: a test reads it at once
         for stream in listener.incoming() {
             let mut stream = stream.unwrap();
             let mut request = [0u8; 1024];
@@ -68,6 +68,11 @@ fn main() {
             emit(json!({"type":"result","status":"error","error":{"type":"TerminalQuotaError","message":"No capacity available for model future-model on the server (MODEL_CAPACITY_EXHAUSTED)"},"stats":{"total_tokens":0,"input_tokens":0,"output_tokens":0}}));
             std::process::exit(1);
         }
+    }
+
+    if mode == "quota-spent" {
+        emit(json!({"type":"result","status":"error","error":{"type":"TerminalQuotaError","message":"You have exhausted your capacity on this model. Your quota will reset after 17h35m2s."},"stats":{"total_tokens":0,"input_tokens":0,"output_tokens":0}}));
+        std::process::exit(1);
     }
 
     if mode == "known-diagnostics" {

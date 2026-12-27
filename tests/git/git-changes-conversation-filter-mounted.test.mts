@@ -24,7 +24,7 @@ const entry = `
 test("the Changes list of one conversation", async t => {
   const bundle = await build({
     stdin: { contents: entry, resolveDir: process.cwd(), loader: "tsx" },
-    bundle: true, define: { "process.env": "{}" }, jsx: "automatic", write: false,
+    bundle: true, charset: "utf8", define: { "process.env": "{}" }, jsx: "automatic", write: false,
     plugins: [{ name: "plain-code-editor", setup(builder) {
       builder.onResolve({ filter: /\/CodevalancheStudioCodeEditor$/ }, args => ({ path: args.path, namespace: "editor" }))
       builder.onLoad({ filter: /.*/, namespace: "editor" }, () => ({ contents: "export default () => null", loader: "tsx" }))

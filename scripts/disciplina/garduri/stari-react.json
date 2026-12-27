@@ -1,6 +1,6 @@
 {
-  "lines": 448,
-  "hooks": 463,
+  "lines": 445,
+  "hooks": 460,
   "files": {
     "app/_components/LoginModal.tsx": {
       "lines": 2,
@@ -51,8 +51,8 @@
       "hooks": 1
     },
     "app/studio/_components/CodevalancheConversationOptionsMenu.tsx": {
-      "lines": 4,
-      "hooks": 4
+      "lines": 3,
+      "hooks": 3
     },
     "app/studio/_components/CodevalancheDamagedSettingsNotice.tsx": {
       "lines": 1,
@@ -71,8 +71,8 @@
       "hooks": 4
     },
     "app/studio/_components/CodevalancheStudioActivityGitSection.tsx": {
-      "lines": 2,
-      "hooks": 2
+      "lines": 1,
+      "hooks": 1
     },
     "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx": {
       "lines": 1,
@@ -215,8 +215,8 @@
       "hooks": 2
     },
     "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx": {
-      "lines": 8,
-      "hooks": 8
+      "lines": 7,
+      "hooks": 7
     },
     "app/studio/_components/CodevalancheStudioGoalCard.tsx": {
       "lines": 2,

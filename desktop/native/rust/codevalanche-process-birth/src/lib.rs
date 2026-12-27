@@ -176,3 +176,5 @@ mod liveness;
 pub use liveness::{birth, process_alive};
 mod write_through;
 pub use write_through::{move_no_replace_write_through, replace_write_through};
+#[cfg(windows)]
+pub use write_through::delete_open_entry;

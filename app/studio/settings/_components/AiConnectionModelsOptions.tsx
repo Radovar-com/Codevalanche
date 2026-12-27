@@ -136,7 +136,7 @@ export function AiConnectionModelsOptions(input: AiConnectionModelsOptionsProps)
         }}>
           <SelectTrigger id={controlId + "effort"} ref={write.ref("effort")} className={AI_CONNECTION_CONTROL_CLASS}><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="native">{t("settings.aiConnections.automatic")}</SelectItem>{selected.reasoningEfforts.map(effort =>
-            <SelectItem key={effort} value={JSON.stringify(["value", effort])}>{getChatModelIntelligenceLabel({ id: selected.id, modelChoice: selected.choice }, effort)}</SelectItem>)}</SelectContent>
+            <SelectItem key={effort} value={JSON.stringify(["value", effort])}>{getChatModelIntelligenceLabel({ id: selected.id, modelChoice: selected.choice, reasoningEffortLabels: selected.reasoningEffortLabels }, effort)}</SelectItem>)}</SelectContent>
         </Select>
       </div> : null}
     </>

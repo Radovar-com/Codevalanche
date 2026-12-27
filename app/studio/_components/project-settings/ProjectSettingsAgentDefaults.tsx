@@ -12,6 +12,7 @@ import { listCodevalancheStudioSelectableModels } from "../codevalancheStudioMod
 import { getCodevalancheStudioModelBrandDriverId, getCodevalancheStudioModelSourceLabel } from "../codevalancheStudioModelPickerGroups"
 import { getChatModelAvailableIntelligence, getChatModelIntelligenceLabel, toCodevalancheChatModelPolicyOption } from "../codevalancheChatModelPolicy"
 import { formatCodevalancheStudioModelIdAsName } from "../codevalancheStudioResolvedModelSelection.ts"
+import { CodevalancheStudioModelSelect } from "../CodevalancheStudioModelSelect"
 import { ProviderOptionLabel } from "../ProviderIcon"
 import type { CodevalancheProjectsConfiguration, CodevalancheProjectsConfigurationPatch } from "../codevalancheStudioProjectsSettingsModel.ts"
 import { PROJECT_SETTINGS_ROW } from "./ProjectSettingsGeneralTab"
@@ -24,8 +25,9 @@ const SAME_AS_COORDINATOR = "__coordinator__"
 const MODEL_DEFAULT_EFFORT = "__default__"
 
 /**
- * The coordinator's agents (LISTA C3–C5): their model and effort, and whether
- * they continue on their own after a plan limit resets. The engine resolves
+ * The coordinator's agents (LISTA C3–C5): their model and effort, whether they
+ * continue on their own after a plan limit resets, and whether their work waits
+ * for the owner's "Merge" (the engine holds it, `merge/hold.rs`). The engine resolves
  * the model and refuses one it cannot run; the effort shows only for a model
  * that has one. With the coordinator off, the same rows read as text.
  */
@@ -37,7 +39,7 @@ export function ProjectSettingsAgentDefaults(input: {
 }) {
   const id = useId()
   const [models, setModels] = useState<readonly CodevalancheChatModelOption[]>([])
-  const [failed, setFailed] = useState<"model" | "resume" | "fetch" | null>(null)
+  const [failed, setFailed] = useState<"model" | "resume" | "merge" | "fetch" | null>(null)
   useEffect(() => {
     if (!input.editable) return
     let cancelled = false
@@ -65,7 +67,7 @@ export function ProjectSettingsAgentDefaults(input: {
   const chosenName = chosen ? chosenOption ? getChatModelTriggerShortLabel(chosenOption.label) : formatCodevalancheStudioModelIdAsName(chosen.modelId) : t("studio.projectSettings.window.agentModelSame")
   const resume = input.configuration.resumeAfterLimit !== false
 
-  async function change(kind: "model" | "resume" | "fetch", patch: CodevalancheProjectsConfigurationPatch) {
+  async function change(kind: "model" | "resume" | "merge" | "fetch", patch: CodevalancheProjectsConfigurationPatch) {
     if (input.pending) return
     setFailed(null)
     if (await input.changeConfiguration(patch) === false) setFailed(kind)
@@ -88,20 +90,21 @@ export function ProjectSettingsAgentDefaults(input: {
         {failed === "model" ? <p role="alert" className="mt-1 text-platform-caption text-[var(--cv-danger)]">{t("studio.projectSettings.window.agentSaveFailed")}</p> : null}
       </div>
       {input.editable && models.length > 0 ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-        <Select value={chosen && chosenOption ? chosen.modelId : chosen ? chosen.modelId : SAME_AS_COORDINATOR} onValueChange={pickModel}>
-          <SelectTrigger aria-labelledby={`${id}-model`} data-testid="project-settings-agent-model-select" className="w-[calc(var(--cv-u)*224)] max-w-full">
-            <SelectValue>{chosenOption
-              ? <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(chosenOption)} label={chosenName} />
-              : <bdi>{chosenName}</bdi>}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={SAME_AS_COORDINATOR}>{t("studio.projectSettings.window.agentModelSame")}</SelectItem>
-            {chosen && !chosenOption ? <SelectItem value={chosen.modelId}><bdi>{chosenName}</bdi></SelectItem> : null}
-            {models.map(model => <SelectItem key={model.id} value={model.id}>
-              <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(model)} label={getChatModelTriggerShortLabel(model.label)}
-                detail={getCodevalancheStudioModelSourceLabel(model) || null} /></SelectItem>)}
-          </SelectContent>
-        </Select>
+        <CodevalancheStudioModelSelect value={chosen?.modelId ?? SAME_AS_COORDINATOR} onValueChange={pickModel} align="end"
+          aria-labelledby={`${id}-model`} testId="project-settings-agent-model-select" className="w-[calc(var(--cv-u)*224)] max-w-full"
+          first={[
+            { value: SAME_AS_COORDINATOR, label: t("studio.projectSettings.window.agentModelSame"), texts: [t("studio.projectSettings.window.agentModelSame")] },
+            ...(chosen && !chosenOption ? [{ value: chosen.modelId, label: <bdi>{chosenName}</bdi>, texts: [chosenName, chosen.modelId] }] : []),
+          ]}
+          models={models.map(model => {
+            const label = getChatModelTriggerShortLabel(model.label), source = getCodevalancheStudioModelSourceLabel(model) || null
+            return { value: model.id, texts: [model.label, source, model.id],
+              label: <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(model)} label={label} detail={source} /> }
+          })}>
+          {chosenOption
+            ? <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(chosenOption)} label={chosenName} />
+            : <bdi>{chosenName}</bdi>}
+        </CodevalancheStudioModelSelect>
         {chosen && efforts.length > 0 ? <Select value={chosen.effort ?? MODEL_DEFAULT_EFFORT} onValueChange={pickEffort}>
           <SelectTrigger aria-label={t("studio.remaining.reasoning")} data-testid="project-settings-agent-effort-select" className="w-[calc(var(--cv-u)*144)]">
             <SelectValue />
@@ -124,6 +127,16 @@ export function ProjectSettingsAgentDefaults(input: {
       {input.editable ? <Switch id={`${id}-resume`} data-testid="project-settings-resume-after-limit-switch" checked={resume}
         onCheckedChange={checked => void change("resume", { resumeAfterLimit: checked === true })} />
         : <span className="text-platform-caption text-[var(--cv-fg-secondary)]">{t(resume ? "studio.projects.configuration.on" : "studio.projects.configuration.off")}</span>}
+    </div>
+    <div className={PROJECT_SETTINGS_ROW} data-testid="project-settings-ask-before-merge">
+      <div className="min-w-0 max-w-xl">
+        <label htmlFor={`${id}-merge`} className={SETTINGS_ROW_LABEL_CLASS}>{t("studio.projectSettings.window.askBeforeMerge")}</label>
+        <div className={SETTINGS_ROW_DESCRIPTION_CLASS}>{t("studio.projectSettings.window.askBeforeMergeHint")}</div>
+        {failed === "merge" ? <p role="alert" className="mt-1 text-platform-caption text-[var(--cv-danger)]">{t("studio.projectSettings.window.agentSaveFailed")}</p> : null}
+      </div>
+      {input.editable ? <Switch id={`${id}-merge`} data-testid="project-settings-ask-before-merge-switch" checked={input.configuration.askBeforeMerge === true}
+        onCheckedChange={checked => void change("merge", { askBeforeMerge: checked === true })} />
+        : <span className="text-platform-caption text-[var(--cv-fg-secondary)]">{t(input.configuration.askBeforeMerge ? "studio.projects.configuration.on" : "studio.projects.configuration.off")}</span>}
     </div>
     <div className={PROJECT_SETTINGS_ROW} data-testid="project-settings-fetch-before-start">
       <div className="min-w-0 max-w-xl">

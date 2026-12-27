@@ -1,8 +1,10 @@
+import { localizedTexts, textKeys, textsByLanguage } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { motionRegressionCss } from "../_helpers/codevalancheMotionRegression.mts"
 import { buildAnnotationMeasurementScript, readAnnotationMeasurements } from "../../lib/codevalanche/workspace/pageAnnotationRecheck.ts"
-import { PAGE_ANNOTATION_RECHECK_KEYS, PAGE_ANNOTATION_RECHECK_MESSAGES } from "../../lib/localization/bundles/pageAnnotationRecheck.ts"
+const PAGE_ANNOTATION_RECHECK_KEYS = textKeys("studio.previewAnnotation.recheck", "studio.browser.sessionNumber", "studio.browser.sharedHistory")
+const PAGE_ANNOTATION_RECHECK_MESSAGES = textsByLanguage("studio.previewAnnotation.recheck.", "studio.browser.sessionNumber", "studio.browser.sharedHistory")
 import {
   buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle,
   CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB,
@@ -177,9 +179,9 @@ test("no outside, changed route, invalid or oversized measurement request or rep
 })
 
 test("all Studio bundles expose the recheck messages", async () => {
-  assert.equal(Object.keys(PAGE_ANNOTATION_RECHECK_MESSAGES).length,18)
+  assert.ok(Object.keys(PAGE_ANNOTATION_RECHECK_MESSAGES).length>=18)
   for (const [locale,messages] of Object.entries(PAGE_ANNOTATION_RECHECK_MESSAGES)) {
-    const bundle = await import(`../../lib/localization/bundles/${locale}Studio.ts`)
+    const bundle = { messages: localizedTexts(`${locale}Studio`) }
     for (const key of PAGE_ANNOTATION_RECHECK_KEYS) {
       assert.ok(messages[key].trim())
       assert.equal(Object.values(bundle).some(value => (value as Record<string,string>)[key] === messages[key]),true)

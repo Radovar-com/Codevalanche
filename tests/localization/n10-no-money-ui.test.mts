@@ -4,7 +4,7 @@
 import "../helpers/codevalancheLocalizationTestBundles.mts"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { CODEVALANCHE_LOCALE_KEYS } from "../../lib/localization/codevalancheLocaleKeys.ts"
+import { CODEVALANCHE_LOCALE_KEYS } from "../../scripts/localization/localeKeys.ts"
 import { getCodevalancheLocaleBundle } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 
 const TAGS = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"] as const

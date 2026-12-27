@@ -29,7 +29,7 @@ import {
   type CodevalancheVoiceModelVariant,
 } from "../../../lib/codevalanche/voice/codevalancheVoiceModelCatalog.ts"
 import type { CodevalancheComposerVoiceAffordance } from "./codevalancheComposerVoiceModel.ts"
-import { localizeCodevalancheVoiceVariant } from "../../../lib/localization/codevalancheVoiceVariantCopy.ts"
+import { localizeCodevalancheVoiceGate, localizeCodevalancheVoiceVariant } from "../../../lib/localization/codevalancheVoiceVariantCopy.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 
 // ---------------------------------------------------------------------------
@@ -268,9 +268,7 @@ export function buildCodevalancheVoiceInstallDialogCopy(
     blockedReason:
       variant === null
         ? studioT("studio.remaining.voice.noEngine")
-        : gate?.installable === false
-          ? gate.reason
-          : null,
+        : localizeCodevalancheVoiceGate(gate?.code ?? null),
     accuracyNote: studioT("studio.remaining.voice.accuracyNote"),
     primaryActionLabel: studioT("studio.remaining.voice.openSettings"),
     secondaryActionLabel: studioT("studio.remaining.voice.notNow"),

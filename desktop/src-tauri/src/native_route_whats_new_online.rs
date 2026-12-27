@@ -25,11 +25,8 @@ const TIMEOUT_MS: u64 = 5_000;
 const MAX_RESPONSE_BYTES: usize = 256 * 1024;
 const MAX_NOTES: usize = 20;
 const MAX_SECTIONS: usize = 8;
-/// The UI languages (`lib/localization/codevalancheLocaleCatalog.ts`).
-pub const LOCALES: &[&str] = &[
-    "ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans",
-    "zh-Hant",
-];
+/// The UI languages (`lib/localization/texts/languages.json`).
+pub const LOCALES: &[&str] = include!("../../../lib/localization/generated/ui_locales.rs");
 
 /// Plain text: no control characters, no markup brackets, bounded length.
 fn plain(value: Option<&Value>, max_chars: usize) -> Option<String> {
@@ -85,11 +82,13 @@ fn note(value: &Value) -> Option<Value> {
     }
     let version = version(record.get("version"))?;
     let copies = record.get("copy")?.as_object()?;
-    if !copies.contains_key("en") || !copies.keys().all(|tag| LOCALES.contains(&tag.as_str())) {
+    if !copies.contains_key("en") {
         return None;
     }
     let mut out = Map::new();
-    for (tag, value) in copies {
+    // A language this version does not offer yet is left out, never a reason to
+    // refuse the notes: the site is written for the newest version.
+    for (tag, value) in copies.iter().filter(|(tag, _)| LOCALES.contains(&tag.as_str())) {
         out.insert(tag.clone(), copy(value)?);
     }
     Some(json!({"version": version, "copy": out}))

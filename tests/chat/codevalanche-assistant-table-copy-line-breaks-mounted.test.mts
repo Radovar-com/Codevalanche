@@ -7,7 +7,7 @@ import {
 
 // The real answer renderer and its table. Only the clipboard is replaced.
 test("copying a table keeps the lines of a cell apart", async t => {
-  const body = "| Item | Price |\n| --- | --- |\n| Tea<br>Milk | 10<br>20 |\n| Bread | 30 |"
+  const body = "| Item | Price |\n| --- | --- |\n| Tea<br>Milk | 10<br>20 |\n| Bread | 30 |\n| a\\\\\\|b | C:\\tea |"
   const { page } = await openCodevalancheChromiumBundle(t, await buildCodevalancheChromiumBundle({
     stubsBySpec: {
       "lucide-react": CODEVALANCHE_ICON_STUB,
@@ -35,7 +35,7 @@ test("copying a table keeps the lines of a cell apart", async t => {
   await page.getByRole("button", { name: "Copy table" }).click({ force: true })
   await page.waitForFunction(() => (window as any).copied.length === 1)
   const { plain, html } = await page.evaluate(() => (window as any).copied[0])
-  assert.equal(plain, "| Item | Price |\n| --- | --- |\n| Tea Milk | 10 20 |\n| Bread | 30 |")
+  assert.equal(plain, "| Item | Price |\n| --- | --- |\n| Tea Milk | 10 20 |\n| Bread | 30 |\n| a\\\\\\|b | C:\\tea |", "a backslash before | does not free it")
   assert.match(html, /<td>Tea Milk<\/td><td>10 20<\/td>/u)
   assert.equal(await page.locator("td br").count(), 2, "the table on screen keeps its line breaks")
 })

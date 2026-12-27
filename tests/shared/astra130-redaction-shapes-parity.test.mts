@@ -39,6 +39,12 @@ test("desktop log scans the generated fixed and grouped provider descriptors", (
   assert.doesNotMatch(logger, /const (?:PROVIDER_TOKEN_PREFIXES|SLACK_TOKEN_KINDS)\b/u)
 })
 
+test("the live terminal keeps no list of its own", () => {
+  const terminal = readFileSync(new URL("../../desktop/src-tauri/src/commands/authorities/pty_redaction.rs", import.meta.url), "utf8")
+  assert.match(terminal, /codevalanche_redaction::TERMINAL_SHAPES\b/u)
+  assert.doesNotMatch(terminal, /"(?:sk-|ghp_|github_pat_|AIza|xox|xai-)/u, "vendor prefixes come from the catalog")
+})
+
 test("offline generation checks the native table alongside the diagnostic table", () => {
   assert.ok(existsSync(nativeTable), "generated native table is missing")
   const result = spawnSync(process.execPath, [generator, "--check"], { encoding: "utf8", windowsHide: true })

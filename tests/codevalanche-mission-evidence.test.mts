@@ -1,7 +1,8 @@
+import { localizedTexts, textKeys } from "./helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { codevalancheStudioEvidence } from "../app/studio/_components/codevalancheStudioEvidenceModel.ts"
-import { CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS as keys } from "../lib/localization/codevalancheStudioCoordinatorLocaleKeys.ts"
+const keys = textKeys("studio.coordinator.")
 
 const t = (key: string) => key
 const candidateCommit = "29cd".repeat(10)
@@ -44,7 +45,7 @@ test("a folder check identifies the observed file version without assuming a Git
 
 test("the coordinator has the test warnings and Git version labels in all 17 languages", async () => {
   for (const locale of "ar de en es fr hi id it ja ko ptBR ro ru tr vi zhHans zhHant".split(" ")) {
-    const [messages] = Object.values<Record<string, string>>(await import(`../lib/localization/bundles/${locale}Coordinator.ts`))
+    const [messages] = Object.values<Record<string, string>>({ messages: localizedTexts(`${locale}Coordinator`) })
     for (const name of ["row.revision", "row.base", "row.removed", "row.disabled", "testWarning"]) {
       const key = "studio.coordinator.evidence." + name
       assert.ok(keys.some(item => item === key) && messages[key]?.trim(), locale + " " + key)

@@ -170,6 +170,9 @@ test("PR editor respects templates and draft changes, failed Stop survives polli
       const ref=React.useRef(null);
       const [text,set]=React.useState(initial);
       useAgentChatPullRequestFixEvents({input:{selectedWorkspace:{id:workspaceId},conversationId},chat:{agentPrompt:text},
+        isDraftCurrent:true,isCurrent:true,modelAuthorityEpoch:'fixture',
+        waitForPermission:async()=>'admitted',submitFix:async()=>{submits++;return false},
+        reportFailure:()=>{throw new Error('Reviewing a proposal must not start a turn')},
         dispatch:action=>set(action.prompt),patchActiveComposerDraft:d=>writes.push([workspaceId,conversationId,d.body]),chatInputRef:ref});
       return React.createElement('form',{onSubmit:e=>{e.preventDefault();submits++}},React.createElement('textarea',{ref,value:text,readOnly:true}));
     }

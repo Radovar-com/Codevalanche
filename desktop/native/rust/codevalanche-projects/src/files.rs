@@ -190,7 +190,7 @@ pub fn handle(
             if !["route_page", "component", "contract"].contains(&kind)
                 || body
                     .get("title")
-                    .is_some_and(|v| v.as_str().is_none_or(|s| s.chars().count() > 120))
+                    .is_some_and(|v| v.as_str().is_none_or(|s| s.chars().count() > validation::WORKSPACE_FILE_TITLE_SCALARS))
             {
                 return Err(ProjectsError::new(
                     400,

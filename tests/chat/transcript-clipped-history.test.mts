@@ -14,7 +14,7 @@ test("large collapsed history remains searchable and selectable without paying l
         createRoot(document.querySelector("main")).render(<History turns={turns} onShowEarlier={() => {}} onShowAll={() => {}} />)
       `,
     },
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env.NODE_ENV": '"production"' },
     plugins: [{
       name: "history-fixture",

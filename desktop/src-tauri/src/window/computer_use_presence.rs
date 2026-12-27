@@ -128,9 +128,32 @@ pub fn is_presence_label(label: &str) -> bool {
     label == BAR_LABEL || label.starts_with(GLOW_LABEL_PREFIX)
 }
 
+/// Every Computer Use window opens through here: it shows one of the Studio's own pages.
+///
+/// The proxy admits a page only with the client cookie the Studio's bootstrap
+/// set in the Studio's browser store, so a window with a store of its own shows
+/// the words `proxy_client_unauthorized` instead of its page. Same store, same
+/// environment options as the Studio, like Quick Ask. The window holds that
+/// cookie, so it never leaves its page.
+pub(crate) fn with_studio_browser_store<'a, R: tauri::Runtime, M: Manager<R>>(
+    builder: WebviewWindowBuilder<'a, R, M>,
+    user_data_path: &std::path::Path,
+    page: tauri::Url,
+) -> WebviewWindowBuilder<'a, R, M> {
+    super::with_browser_data_directory(builder, user_data_path, crate::MAIN_STUDIO_LABEL)
+        .browser_extensions_enabled(super::STUDIO_CHROME.browser_extensions)
+        .on_navigation(move |to| stays_on(&page, to))
+}
+
+fn stays_on(page: &tauri::Url, to: &tauri::Url) -> bool {
+    to.origin() == page.origin() && to.path() == page.path()
+}
+
 fn presence_window(app: &AppHandle, label: &str, origin: &str, route: &str) -> Option<WebviewWindow> {
     let url = tauri::Url::parse(&format!("{origin}{route}")).ok()?;
-    WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
+    let state = app.try_state::<crate::commands::ShellState>()?;
+    let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url.clone()));
+    with_studio_browser_store(builder, &state.user_data_path, url)
         .initialization_script(crate::default_theme::initialization_script())
         .title("Codevalanche Computer Use")
         .decorations(false)
@@ -211,6 +234,21 @@ mod tests {
         let (position, size) = bar_placement(PhysicalPosition::new(-800, 0), PhysicalSize::new(400, 600), 1.0);
         assert_eq!(size.width, 400);
         assert_eq!(position.x, -800);
+    }
+
+    #[test]
+    fn a_window_that_holds_the_studio_cookie_never_leaves_its_page() {
+        let url = |text: &str| tauri::Url::parse(text).expect(text);
+        let page = url("http://127.1.2.3:20001/studio/computer-use-bar");
+        assert!(stays_on(&page, &page));
+        for elsewhere in [
+            "http://127.1.2.3:20001/studio",
+            "http://127.1.2.3:20002/studio/computer-use-bar",
+            "http://127.0.0.1:20001/studio/computer-use-bar",
+            "https://example.com/studio/computer-use-bar",
+        ] {
+            assert!(!stays_on(&page, &url(elsewhere)), "{elsewhere}");
+        }
     }
 
     #[test]

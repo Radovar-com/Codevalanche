@@ -27,6 +27,8 @@ export type CodevalancheProjectsConfiguration = { revision: number; goal: string
   agentModel?: { modelId: string; effort: string | null } | null
   /** Off: an agent that reaches its plan's limit is stopped instead of continuing after the reset. */
   resumeAfterLimit?: boolean
+  /** On: no agent's work is merged before the owner's "Merge"; the engine holds it. */
+  askBeforeMerge?: boolean
   fetchBeforeStart?: boolean
   /** n10 F3-V3: the saved settings cannot be read; the values shown are the locked ones the engine runs with,
    * not the owner's choices, and a save replaces them only once the owner confirms. */
@@ -40,19 +42,14 @@ export type CodevalancheProjectsCheckCommand = { id: string; command: string; cw
 /** What a change sends: the engine resolves `agentModel.model` to a model it can run, or refuses. */
 export type CodevalancheProjectsConfigurationPatch = Partial<Omit<CodevalancheProjectsConfiguration, "revision" | "agentModel" | "checks" | "agentEnvNames">>
   & { agentModel?: { model: string; effort?: string } | null; agentEnv?: Record<string, string | null> }
-export type CodevalancheProjectsAutonomyMode = "controlled" | "automatic" | "autonomous"
-type CodevalancheProjectsAutonomyPresentation = {
-  supportedModes: CodevalancheProjectsAutonomyMode[]; requestedRevision: number; effectiveRevision: number; pending: boolean
-}
 export type CodevalancheProjectsSettingsView = {
   configured: boolean
+  /** Empty before the Coordinator's first turn. */
   effectiveModelId: string
   effectiveModelLabel?: string
   lifecycle?: "active" | "stopped" | "archived"
   coordinatorConversationId?: string
   configure?: { sourceRunId: string; conversationId: string }
-  autonomy?: { mode: CodevalancheProjectsAutonomyMode; revision: number }
-  autonomyPresentation?: CodevalancheProjectsAutonomyPresentation
   configuration?: CodevalancheProjectsConfiguration
   dataPolicy?: { boundary: "inherit" | "device_only"; revision: number }
   offeredActions?: CodevalancheProjectsSettingsAction[]
@@ -61,8 +58,7 @@ export type CodevalancheProjectsSettingsView = {
 }
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value)
 const text = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0
-const modes: readonly CodevalancheProjectsAutonomyMode[] = ["controlled", "automatic", "autonomous"]
-const isMode = (value: unknown): value is CodevalancheProjectsAutonomyMode => typeof value === "string" && modes.includes(value as CodevalancheProjectsAutonomyMode)
+const isMode = (value: unknown) => ["controlled", "automatic", "autonomous"].includes(value as string)
 const revision = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0
 
 /** Read only server-qualified state. Historical model labels and client selections are not availability evidence. */
@@ -76,17 +72,11 @@ export function readCodevalancheStudioProjectsSettings(payload: unknown, configu
     const capabilities = record(offeredSettings?.capabilities) ? offeredSettings.capabilities : presentation
     // A closed (archived) mission is read too, so its settings window opens and shows what it had (bug, 10 Nov 2026).
     if (project.mode !== "coordinator" || !["active", "stopped", "archived"].includes(String(project.lifecycle))
-      || !record(project.target) || !text(project.target.selectedModelId) || !text(project.coordinatorThreadId)
+      // No model before the owner's first message to the Coordinator: its settings are already theirs to change.
+      || !record(project.target) || typeof project.target.selectedModelId !== "string" || !text(project.coordinatorThreadId)
       || !record(payload.state.threads)) return null
     if (project.autonomy !== undefined && (!record(project.autonomy) || !isMode(project.autonomy.mode)
       || !revision(project.autonomy.revision) || project.autonomy.revision < 1)) return null
-    const autonomy = record(project.autonomy) ? { mode: project.autonomy.mode as CodevalancheProjectsAutonomyMode, revision: project.autonomy.revision as number } : undefined
-    const offered = record(payload.presentation) && record(payload.presentation.autonomy) ? payload.presentation.autonomy : undefined
-    const autonomyPresentation = offered && Array.isArray(offered.supportedModes) && revision(offered.requestedRevision)
-      && revision(offered.effectiveRevision) && typeof offered.pending === "boolean"
-      && offered.requestedRevision === (autonomy?.revision ?? 0)
-      ? { supportedModes: [...new Set(offered.supportedModes.filter(isMode))], requestedRevision: offered.requestedRevision,
-          effectiveRevision: offered.effectiveRevision, pending: offered.pending } : undefined
     const coordinator = payload.state.threads[project.coordinatorThreadId]
     const settingsValue = record(project.settings) ? project.settings : offeredSettings
     const configuration = record(settingsValue) && revision(settingsValue.revision) && typeof settingsValue.goal === "string"
@@ -95,7 +85,7 @@ export function readCodevalancheStudioProjectsSettings(payload: unknown, configu
     return record(coordinator) && coordinator.role === "coordinator" && text(coordinator.conversationId)
       ? { configured: true, effectiveModelId: project.target.selectedModelId, ...(label && label !== project.target.selectedModelId ? { effectiveModelLabel: label } : {}),
           lifecycle: project.lifecycle as CodevalancheProjectsSettingsView["lifecycle"], coordinatorConversationId: coordinator.conversationId,
-          ...(autonomy ? { autonomy } : {}), ...(autonomyPresentation ? { autonomyPresentation } : {}), ...(configuration ? { configuration } : {}),
+          ...(configuration ? { configuration } : {}),
           ...(record(project.dataPolicy) && ["inherit", "device_only"].includes(String(project.dataPolicy.boundary)) && revision(project.dataPolicy.revision)
             ? { dataPolicy: project.dataPolicy as CodevalancheProjectsSettingsView["dataPolicy"] } : {}),
           ...(Array.isArray(capabilities?.actions) ? { offeredActions: capabilities.actions.filter((value): value is CodevalancheProjectsSettingsAction =>
@@ -156,13 +146,6 @@ export async function changeCodevalancheStudioProjectsSettings(input: {
   await requestCodevalancheStudioProjectsAction(input.workspaceId, body)
   // Lifecycle replies can be receipts. Re-read authoritative state after every successful command.
   return fetchCodevalancheStudioProjectsSettings(input.workspaceId)
-}
-
-export async function changeCodevalancheStudioProjectsAutonomy(input: {
-  workspaceId: string; view: CodevalancheProjectsSettingsView; mode: CodevalancheProjectsAutonomyMode
-}) {
-  if (!input.view.configured || !input.view.autonomyPresentation?.supportedModes.includes(input.mode)) throw new CodevalancheStudioError("projects_settings_action_unavailable")
-  return changeProject(input.workspaceId, { action: "autonomy", expectedAutonomyRevision: input.view.autonomy?.revision ?? 0, mode: input.mode })
 }
 
 export async function changeCodevalancheStudioProjectsConfiguration(input: {

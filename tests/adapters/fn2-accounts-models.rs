@@ -951,7 +951,7 @@ fn fn2_accounts_models_zcode_missing_builtin_never_launches_or_offers_models() {
     let trace = root.path().join("zcode-trace");
     assert_eq!(super::zcode::installation(&ctx)["ready"], true);
     assert!(!builtin.try_exists().unwrap());
-    let (runtime, extra) = super::zcode::observe_catalog(&ctx);
+    let (runtime, extra, _) = super::zcode::observe_catalog(&ctx);
     assert_eq!(runtime["status"], "unavailable");
     assert_eq!(runtime["connection"]["kind"], "unavailable");
     assert_eq!(runtime["connection"]["error"]["code"], "protocol_probe_failed");

@@ -18,7 +18,7 @@ import { deriveSidebarConversationSignal, deriveSidebarGoalSignal, isCodevalanch
   SIDEBAR_TABS, type SidebarCardFacts, type SidebarConversationAttention, type SidebarTab } from "./codevalancheStudioSidebarCardModel.ts"
 import type { Dispatch, MouseEvent, PointerEvent as ReactPointerEvent, ReactElement, SetStateAction } from "react"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ChevronDown, Plus, Search, X } from "@/components/ui/icons"
+import { ChevronDown, Plus, Search, X, SquarePen } from "@/components/ui/icons"
 import { CodevalancheConversationListSkeleton } from "@/app/_components/CodevalancheLoadingSkeletons"
 import { Spinner } from "@/app/_components/Spinner"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
@@ -234,6 +234,7 @@ function SidebarProjectCreateMenu({ trigger, href, label, onLinkClick, onLinkPoi
       <DropdownMenuItem asChild>
         <a href={href} data-testid="sidebar-project-new-conversation" onClick={(event) => { onLinkClick(event); setOpen(false) }}
           onPointerDown={onLinkPointerDown}>
+          <SquarePen className="size-[var(--cv-icon)]" />
           {label}
         </a>
       </DropdownMenuItem>

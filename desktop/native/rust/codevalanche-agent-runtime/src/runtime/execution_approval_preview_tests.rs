@@ -121,6 +121,26 @@ fn acp_approval_preview_identifies_the_tool_and_its_arguments() {
 }
 
 #[test]
+fn acp_offers_dont_ask_again_only_when_the_agent_does() {
+    use crate::actors::acp_connection::{always_offer, permission_response};
+    let mut sink = sink();
+    sink.protocol = "acp".into();
+    sink.harness = "acp".into();
+    let ask = |options: Value| json!({"toolCall":{"kind":"execute","title":"git status"},"options":options});
+    let card = |params: &Value| sink.approval_card(&json!({"method":"session/request_permission","params":params})).1;
+    let offered = ask(json!([{"optionId":"o1","name":"Allow","kind":"allow_once"},
+        {"optionId":"o2","name":"Always allow git status","kind":"allow_always"},{"optionId":"o3","name":"Always allow git","kind":"allow_always"}]));
+    assert_eq!(card(&offered)["allowAlways"], json!({"scope":"persistent","rules":["Always allow git status"]}));
+    // The name on the card is the name of the option the agent is answered with.
+    assert_eq!(permission_response(&json!(1), &offered, Some("allow_always"))["result"]["outcome"]["optionId"], "o2");
+    for options in [json!([{"optionId":"o1","kind":"allow_once"}]), json!([{"optionId":"","kind":"allow_always"}]), json!(null)] {
+        let params = ask(options);
+        assert_eq!(always_offer(&params), None);
+        assert!(card(&params).get("allowAlways").is_none());
+    }
+}
+
+#[test]
 fn zcode_approval_preview_uses_the_actors_public_input() {
     let mut sink = sink();
     sink.protocol = "zcode".into();

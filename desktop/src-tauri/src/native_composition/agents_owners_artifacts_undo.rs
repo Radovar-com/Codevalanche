@@ -8,7 +8,7 @@
 //!   (no NUL, exact UTF-8) within the retention bound;
 //! - the path did not exist: `previousContent: null` ("should not exist");
 //! - anything else (binary, past the bound, a symlink or directory side, a
-//!   current file that cannot be read) is named in `unrecoverablePaths`, so the
+//!   kept copy that is damaged) is named in `unrecoverablePaths`, so the
 //!   plan refuses rather than undoing part of the turn.
 //! `contentSha256` is the path's bytes when the turn was sealed (`absent` when
 //! gone): the post-state the Undo route checks before it restores anything. An
@@ -17,7 +17,6 @@ use codevalanche_fs_journal::turn::contents::{
     TurnChangeContents, TurnContents, TurnEntryKind, TurnEntrySide,
 };
 use serde_json::{json, Value};
-use sha2::{Digest, Sha256};
 use std::path::Path;
 
 /// `MAX_RETAINED_PREIMAGE_BYTES`: pre-turn content one run may keep for Undo.
@@ -71,7 +70,6 @@ fn utf16_order(a: &String, b: &String) -> std::cmp::Ordering {
 /// Undo may cover (the incumbent records no operation for either).
 pub fn undo_preimage(
     changes: &[TurnChangeContents],
-    workspace_root: &Path,
     reader: &TurnContents<'_>,
 ) -> Option<Value> {
     let mut sides = before_sides(changes);
@@ -112,18 +110,8 @@ pub fn undo_preimage(
                 continue;
             }
         };
-        let sealed = match after {
-            None => None,
-            Some(index) => reader.after(index).ok()?,
-        };
-        let hash = match sealed {
-            None => Ok("absent".to_owned()),
-            Some(TurnEntrySide { bytes: Some(bytes), .. }) => Ok(format!("{:x}", Sha256::digest(&bytes))),
-            // Past the read bound, or a link: only the disk can say it.
-            Some(_) => current_hash(&workspace_root.join(&path)),
-        };
-        let hash = match hash {
-            Ok(hash) => hash,
+        let hash = match after.map_or(Ok(None), |index| reader.after_digest(index)) {
+            Ok(hash) => hash.unwrap_or("absent"),
             Err(_) => {
                 unrecoverable.push(path);
                 continue;
@@ -139,24 +127,4 @@ pub fn undo_preimage(
         "unrecoverablePaths": unrecoverable,
         "files": files,
     }))
-}
-
-fn current_hash(path: &Path) -> std::io::Result<String> {
-    use std::io::Read;
-    let mut file = match std::fs::File::open(path) {
-        Ok(file) => file,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok("absent".into()),
-        Err(error) => return Err(error),
-    };
-    let mut hash = Sha256::new();
-    let mut buffer = [0; 32 * 1024];
-    loop {
-        match file.read(&mut buffer) {
-            Ok(0) => break,
-            Ok(n) => hash.update(&buffer[..n]),
-            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(error) => return Err(error),
-        }
-    }
-    Ok(format!("{:x}", hash.finalize()))
 }

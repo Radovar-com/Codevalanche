@@ -6,7 +6,7 @@ import { chromium, expect } from "@playwright/test"
 import tailwind from "@tailwindcss/postcss"
 import postcss from "postcss"
 import { buildCodevalancheChromiumBundle, CODEVALANCHE_TEST_REPO_ROOT } from "../_helpers/codevalancheChromiumComponentBundle.mts"
-import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../../lib/localization/bundles/ro.ts"
+import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../helpers/localizedTexts.mts"
 import { projectCodevalancheAppArchiveSources, readCodevalancheArchiveExcerpt } from "../../app/studio/settings/_components/codevalancheAppArchiveModel.ts"
 import { buildCodevalancheAppArchiveRows, buildCodevalancheAppArchiveView } from "../../app/studio/settings/_components/codevalancheAppArchiveGroupingModel.ts"
 

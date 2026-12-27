@@ -7,7 +7,7 @@ import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from 
 import { buildWebRemote } from '../web-remote/build.mjs'
 import postcss from 'postcss'
 import tailwind from '@tailwindcss/postcss'
-import { CODEVALANCHE_SETTINGS_MESSAGES_AR } from '../lib/localization/bundles/arSettings.ts'
+import { CODEVALANCHE_SETTINGS_MESSAGES_AR } from './helpers/localizedTexts.mts'
 let sharedCss: Promise<string> | undefined
 function actualSharedCss() {
   return sharedCss ??= (async()=>{

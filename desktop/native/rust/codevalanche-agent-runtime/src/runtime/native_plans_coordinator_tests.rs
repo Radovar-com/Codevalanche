@@ -95,7 +95,7 @@ fn acp(agent_id: &str) -> TransportFacts {
             connection_id: "c".into(), agent_id: agent_id.into(), revision: 1, user_data: "u".into(),
             command: "agy".into(), args: vec![], held: vec![], environment: Default::default(), cwd: "w".into(),
             grok_own_key: false, credential_provider_id: None, authenticated_method_id: None, probe_auth_methods: vec![], probe_accepts_images: false,
-            model_id: None, mode_id: None, cursor: false, session: None,
+            model_id: None, effort: None, mode_id: None, cursor: false, session: None,
         },
         client_version: "1".into(),
         plugin_servers: json!({}),

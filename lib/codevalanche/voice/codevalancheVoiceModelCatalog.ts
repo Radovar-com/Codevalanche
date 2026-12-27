@@ -136,6 +136,9 @@ export function findCodevalancheVoiceModelVariant(id: string): CodevalancheVoice
   return CODEVALANCHE_VOICE_MODEL_VARIANTS.find((variant) => variant.id === id) ?? null
 }
 
+/** Why an entry may not be downloaded: the code the engine refuses with (`voice/model_store.rs`), never a sentence. */
+type CodevalancheVoiceModelGateCode = "digest-uncaptured"
+
 /**
  * Whether this entry may be downloaded at all.
  *
@@ -145,15 +148,11 @@ export function findCodevalancheVoiceModelVariant(id: string): CodevalancheVoice
  */
 export function isCodevalancheVoiceModelInstallable(
   variant: CodevalancheVoiceModelVariant,
-): { readonly installable: boolean; readonly reason: string | null } {
+): { readonly installable: boolean; readonly code: CodevalancheVoiceModelGateCode | null } {
   if (variant.digestStatus !== "captured" || !variant.sha256) {
-    return {
-      installable: false,
-      reason:
-        "This engine has no verified checksum yet, so Codevalanche will not download it. Run scripts/capture-codevalanche-voice-model-digests.mjs.",
-    }
+    return { installable: false, code: "digest-uncaptured" }
   }
-  return { installable: true, reason: null }
+  return { installable: true, code: null }
 }
 
 // ---------------------------------------------------------------------------

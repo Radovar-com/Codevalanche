@@ -1,7 +1,7 @@
 import { getCodevalancheTimePresentation } from "./codevalancheLocalePresentationRef.ts"
 import { formatCodevalancheDateTime } from "./codevalancheTimeFormat.ts"
 import type { CodevalancheTranslator } from "./codevalancheLocaleMessages.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "./bundles/enStudio.ts"
+import { CODEVALANCHE_ENGLISH_TEXTS } from "./codevalancheEnglishTexts.ts"
 
 /**
  * The sentences a finished turn writes into, or reads back out of, a transcript.
@@ -188,6 +188,7 @@ const CODEVALANCHE_RUN_FAILURE_CODE_SENTENCE_KEYS = [
   "studio.runStatus.failureBudgetExhausted",
   "studio.runStatus.failureWorkspaceBudgetExhausted",
   "studio.runStatus.failureHarnessStopped",
+  "studio.runStatus.failureAgentGaveNoReason",
   "studio.runStatus.failureSessionUnconfirmed",
   "studio.runStatus.failureSessionGone",
   "studio.runStatus.failureCodexSettingsLinked",
@@ -307,8 +308,8 @@ export const CODEVALANCHE_RUN_STATUS_KEYS: readonly CodevalancheRunStatusKey[] =
  * being recognised as readable. New bodies are written from the bundle.
  */
 export const CODEVALANCHE_READABLE_ASSISTANT_BODY_PREFIXES: readonly string[] = [
-  CODEVALANCHE_STUDIO_MESSAGES_EN["studio.runStatus.workedOnRequest"],
-  CODEVALANCHE_STUDIO_MESSAGES_EN["studio.runStatus.preparedChanges"],
+  CODEVALANCHE_ENGLISH_TEXTS["studio.runStatus.workedOnRequest"],
+  CODEVALANCHE_ENGLISH_TEXTS["studio.runStatus.preparedChanges"],
   "Am lucrat pe cererea ta in proiect.",
   "Am pregatit modificarile pentru proiect.",
 ]
@@ -331,7 +332,7 @@ export function formatCodevalancheRunStatusCopy(
   translator?: CodevalancheTranslator | null,
 ): string {
   if (translator && translator.has(key)) return translator.t(key, values)
-  const english: string = CODEVALANCHE_STUDIO_MESSAGES_EN[key]
+  const english: string = CODEVALANCHE_ENGLISH_TEXTS[key]
   return interpolate(english, values)
 }
 
@@ -406,6 +407,9 @@ const LOCALIZABLE_BODY_KEYS: readonly CodevalancheRunStatusKey[] = [
   // 22 Dec 2026: the rest of `transcript.rs` `unanswered_failure`'s sentences,
   // written alone in English; read in the reader's language (a paired PC too).
   "studio.runStatus.failureUnanswered",
+  "studio.runStatus.failureAgentGaveNoReason",
+  "studio.runStatus.failureContentDeclined",
+  "studio.runStatus.failureStepLimit",
   "studio.runStatus.failureProviderUnavailable",
   "studio.runStatus.failureLocalEngineNotStarted",
   "studio.runStatus.failureLocalEngineRefused",
@@ -527,7 +531,7 @@ export function isCodevalancheRunSignInFailureBody(
   const text = String(body || "")
   if (!text.trim()) return false
   for (const key of CODEVALANCHE_RUN_SIGN_IN_FAILURE_KEYS) {
-    if (text.includes(CODEVALANCHE_STUDIO_MESSAGES_EN[key])) return true
+    if (text.includes(CODEVALANCHE_ENGLISH_TEXTS[key])) return true
     if (translator && translator.has(key) && text.includes(translator.t(key))) return true
   }
   for (const retired of RETIRED_FAILURE_REASON_SENTENCES.keys()) {
@@ -559,7 +563,7 @@ function escapeRegExp(value: string): string {
  * rewriting a line that merely contains the sentence.
  */
 function compileBodySentenceMatcher(key: CodevalancheRunStatusKey): BodySentenceMatcher {
-  const template: string = CODEVALANCHE_STUDIO_MESSAGES_EN[key]
+  const template: string = CODEVALANCHE_ENGLISH_TEXTS[key]
   const placeholders: string[] = []
   let pattern = ""
   let cursor = 0
@@ -606,7 +610,7 @@ const PATHS_AND_MORE = /^(.+) and (\d+) more$/u
 function localizeFragment(name: string, value: string, translator: CodevalancheTranslator): string {
   if (name === "limit") {
     for (const key of ["studio.conversationAdvisory.limit", "studio.conversationAdvisory.weekly", "studio.conversationAdvisory.session"] as const) {
-      if (value === CODEVALANCHE_STUDIO_MESSAGES_EN[key]) return translator.t(key)
+      if (value === CODEVALANCHE_ENGLISH_TEXTS[key]) return translator.t(key)
     }
   }
   if (name === "time" && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value))) {
@@ -616,7 +620,7 @@ function localizeFragment(name: string, value: string, translator: CodevalancheT
     ? LOCALIZABLE_FILE_FRAGMENT_KEYS
     : name === "reason" ? CODEVALANCHE_RUN_FAILURE_CLASS_KEYS : []
   for (const key of fragmentKeys) {
-    if (value === CODEVALANCHE_STUDIO_MESSAGES_EN[key]) return formatCodevalancheRunStatusCopy(key, {}, translator)
+    if (value === CODEVALANCHE_ENGLISH_TEXTS[key]) return formatCodevalancheRunStatusCopy(key, {}, translator)
   }
   // The native and Node runners both write "unknown error" when a failed automation run recorded no reason.
   if (name === "reason" && value === "unknown error") return formatCodevalancheRunStatusCopy("studio.runStatus.automationUnknownReason", {}, translator)

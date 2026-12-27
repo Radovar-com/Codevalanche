@@ -75,7 +75,7 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
   )
   const {
     hasCurrentModelAuthority, captureCurrentModelAuthorityTicket, isModelAuthorityTicketCurrent,
-    accountAdjustedChatModelOptions, terminalDefaultChatModelId, selectedChatModel, selectedRunModelChoice,
+    accountAdjustedChatModelOptions, terminalDefaultChatModelId, selectedChatModel, selectedEffortModel, selectedRunModelChoice,
     nativeDiscovery, permissionDiscovery, nativePermissionCatalog, nativePermissionDiscoveryStatus,
     chatModelHarnessAvailability, selectedHarnessLabel, nativePermissionEntryPoint, nativePermission,
     nativePermissionPreferredProfileId, nativePermissionAdmission, nativePermissionHasPendingSelection,
@@ -331,6 +331,7 @@ export function AgentChatContainer(input: AgentChatContainerProps) {
             nativeChatModelOptions={chat.chatModelOptions}
             chatModelAccountSelections={chatModelAccountSelections}
             selectedChatModel={uiStateOverride?.selectedChatModel ?? selectedChatModel}
+            selectedEffortModel={uiStateOverride?.selectedChatModel ?? selectedEffortModel}
             nativePermissionCatalog={nativePermissionCatalog}
             nativePermissionDiscoveryStatus={nativePermissionDiscoveryStatus}
             nativePermissionPolicyReady={permissionDiscovery.policyReady}

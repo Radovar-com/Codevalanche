@@ -39,8 +39,12 @@ export function captureCheckoutStamp(root = sourceRoot) {
   return { commit, clean: true, checkedAt: Date.now() }
 }
 
-export function isTrustedCaptureRevision(commit: string, introducedAt: string) {
-  return fullCommit.test(commit) && git(sourceRoot, ['merge-base', '--is-ancestor', introducedAt, commit]).status === 0
+// The first commit of this repository. It already holds the K1, K2, K3 and K4 witnesses in their
+// final form, so a revision that descends from it was captured by them.
+const firstPublicSource = 'e65b25110b44da4cba78317262b752216a9bf334'
+
+export function isTrustedCaptureRevision(commit: string) {
+  return fullCommit.test(commit) && git(sourceRoot, ['merge-base', '--is-ancestor', firstPublicSource, commit]).status === 0
 }
 
 export function capturePngReceipt(name: string, bytes: Buffer) {

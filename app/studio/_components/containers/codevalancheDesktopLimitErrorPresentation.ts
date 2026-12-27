@@ -4,7 +4,7 @@ import {
   getCodevalancheLocalizationServerSnapshot,
 } from "../../../../lib/localization/codevalancheLocalizationRuntime.ts"
 import type { CodevalancheMessageValues } from "../../../../lib/localization/codevalancheLocaleMessages.ts"
-import type { CodevalancheLimitErrorLocaleKey } from "../../../../lib/localization/codevalancheLimitErrorLocaleKeys.ts"
+import type { CodevalancheStudioLocaleKey } from "../../../../lib/localization/codevalancheStudioLocaleKeys.ts"
 import {
   describeCodevalancheDesktopRateLimitReset,
   formatCodevalancheDesktopRateLimitWindow,
@@ -19,7 +19,7 @@ export function readCodevalancheLimitErrorTranslator() {
 /** Context is translated only after the common model has selected the safe error key. */
 export function presentCodevalancheLimitError(
   info: ApplicationErrorInfo,
-  context?: { key: CodevalancheLimitErrorLocaleKey; values?: CodevalancheMessageValues },
+  context?: { key: Extract<CodevalancheStudioLocaleKey, `studio.limits.${string}`>; values?: CodevalancheMessageValues },
 ): string {
   const translator = readCodevalancheLimitErrorTranslator()
   return presentApplicationError(info, (key) => key === "errors.limits.exceeded" && context

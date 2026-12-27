@@ -1,10 +1,10 @@
+import { LANGUAGE_NAMES, localizedTexts } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import ts from "typescript"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
-import { studioBundleRequire } from "../_helpers/studioBundleRequire.mts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { codevalancheRoutePath } from "../../lib/generated/contracts/workspace-routes/index.ts"
 
 const root = path.resolve(import.meta.dirname, "../..")
@@ -23,7 +23,6 @@ function loadModule(relative: string, translate = english): Record<string, any> 
   new Function("require", "module", "exports", compiled)((specifier: string) => {
     if (specifier.includes("codevalancheStudioLocalization")) return { translateCodevalancheStudio: translate }
     if (specifier === "./codevalancheStudioErrors.ts") return loadModule("app/studio/_components/codevalancheStudioErrors.ts", translate)
-    if (relative.startsWith("lib/localization/bundles/")) return studioBundleRequire(specifier)
     // P07: the panel builds its addresses from the generated route catalog.
     if (specifier.endsWith("generated/contracts/workspace-routes/index.ts")) return loadModule("lib/generated/contracts/workspace-routes/index.ts")
     throw new Error(`Unexpected runtime dependency: ${specifier}`)
@@ -224,8 +223,8 @@ test("the browser failure boundary localizes every branch in all 17 shipped lang
     ["settingsSave", { code: "settings_revision_conflict" }, "CV-PREVIEW-010"],
   ] as const
   const englishFormat = loadModule(helperPath).formatCodevalancheStudioBrowserFailure
-  for (const locale of ["en", "ro", "de", "es", "fr", "ptBR", "it", "ru", "ta", "tr", "id", "vi", "hi", "ar", "ja", "ko", "zhHans", "zhHant"]) {
-    const bundle = Object.values(await import(`../../lib/localization/bundles/${locale}Studio.ts`))[0] as Record<string, string>
+  for (const locale of LANGUAGE_NAMES) {
+    const bundle = Object.values({ messages: localizedTexts(`${locale}Studio`) })[0] as Record<string, string>
     const format = loadModule(helperPath, (key) => {
       assert.equal(typeof bundle[key], "string", `${locale} must define ${key} without an English fallback`)
       assert.ok(bundle[key].trim().length > 0)

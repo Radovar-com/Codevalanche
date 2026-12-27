@@ -1,4 +1,5 @@
 import { UNSUPPORTED_SETTINGS_SCHEMA } from "../codevalancheDesktopSettingsFileState.ts"
+import { SETTINGS_JSON_INVALID } from "../../generated/contracts/wire-constants/wire-constants.ts"
 import type { CodevalancheDesktopSettingsLoadState } from "../codevalancheDesktopSettingsLoader.ts"
 
 type SettingsRead = { readonly loadState?: CodevalancheDesktopSettingsLoadState | null; readonly error: string | null }
@@ -35,7 +36,7 @@ export function readSettingsReadFailure() {
 // afterwards. Do not retry an unsupported schema or a validation error.
 export function mayRetrySettingsFileRead(result: SettingsRead): boolean {
   return (result.loadState === "read_failed" && result.error === "settings_file_read_failed")
-    || (result.loadState === "invalid_file" && result.error === "Failed to parse JSON")
+    || (result.loadState === "invalid_file" && result.error === SETTINGS_JSON_INVALID)
 }
 
 export function waitForSettingsFile(signal: AbortSignal): Promise<void> {

@@ -9,12 +9,10 @@ use super::*;
 pub(super) enum Run {
     /// Can run no hook and no configured program (L7h): the hooks path is an
     /// empty folder of the app, fsmonitor is off, the index is never
-    /// refreshed on its own.
+    /// refreshed on its own. An object missing from a partial clone comes over
+    /// the web or not at all, so no program the project names fetches it, and
+    /// no login is asked. What cannot be read is never "nothing found".
     Read,
-    /// `Read` that nobody asked for, such as whether Undo is offered: an
-    /// object missing from a partial clone is not fetched by a program the
-    /// project names, and no login is asked.
-    Look,
     /// `Read`, with paths read literally (`*` is a file named `*`).
     Literal,
     /// `Literal`, of what is already on this computer: a partial clone fetches
@@ -87,14 +85,14 @@ pub(super) fn git_run(dir: &Path, args: &[&str], input: Option<Vec<u8>>, run: Ru
     use std::io::{Read, Write};
     let mut full: Vec<String> = Vec::new();
     match run {
-        Run::Read | Run::Look | Run::Literal | Run::Offline => {
+        Run::Read | Run::Literal | Run::Offline => {
             full.extend(["--no-optional-locks", "-c", "core.fsmonitor=false", "-c"].map(str::to_owned));
             full.push(format!("core.hooksPath={}", no_hooks_dir()));
         }
         Run::Plain => full.push("--no-optional-locks".into()),
         Run::Hooks => full.extend(["-c", "core.fsmonitor=false"].map(str::to_owned)),
     }
-    if run == Run::Look {
+    if matches!(run, Run::Read | Run::Literal) {
         full.extend(["-c", "credential.helper=", "-c", "core.askPass=false"].map(str::to_owned));
     }
     full.extend(args.iter().map(|a| (*a).to_owned()));
@@ -102,7 +100,7 @@ pub(super) fn git_run(dir: &Path, args: &[&str], input: Option<Vec<u8>>, run: Ru
     git_log().lock().unwrap_or_else(|p| p.into_inner()).push((dir.to_path_buf(), full.clone()));
     let mut command = Command::new("git");
     command.current_dir(dir).args(&full).env("GIT_TERMINAL_PROMPT", "0").env("GCM_INTERACTIVE", "Never").env("GIT_EDITOR", "true");
-    if run == Run::Look {
+    if matches!(run, Run::Read | Run::Literal) {
         command.env("GIT_ALLOW_PROTOCOL", "http:https").env("GIT_ASKPASS", "false");
     }
     if matches!(run, Run::Literal | Run::Offline) {

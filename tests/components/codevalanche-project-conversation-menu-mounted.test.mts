@@ -20,12 +20,12 @@ entry: `import React from 'react';import{createRoot}from'react-dom/client';
   window.fetch=async()=>({ok:true,status:200,json:async()=>({ok:true})});window.__actions=[];
   const workspace={id:'w',name:'Shop',rootDir:'C:/Shop'};
   const conversation={id:'c',title:'Payment page',pinned:false,archived:false,createdAt:'2026-11-11T08:00:00Z',updatedAt:'2026-11-11T08:00:00Z',readAt:'2026-11-11T08:00:00Z'};
-  window.__render=(kind,at,dir)=>{document.documentElement.dir=dir||'ltr';const project=kind==='none'?undefined:{onSelectCard:()=>window.__actions.push('select'),viewChanges:kind==='agent'||kind==='closed'?()=>window.__actions.push('changes'):undefined};
-    const closed={closed:kind==='closed',onToggle(){window.__actions.push('toggle')}};
-    root.render(<div dir={dir||'ltr'} style={{padding:40}}><Menu workspaceId="w" workspace={workspace} conversations={[conversation]} conversation={conversation} triggerLabel="Options" project={project}
-      closedToggle={closed} open={at?true:undefined} openAt={at??null}/>
+  window.__render=(kind,at,dir,row=true)=>{document.documentElement.dir=dir||'ltr';const project=kind==='none'?undefined:{onSelectCard:()=>window.__actions.push('select'),viewChanges:kind==='agent'||kind==='closed'?()=>window.__actions.push('changes'):undefined};
+    const closed={closed:kind==='closed',onToggle(){window.__actions.push('toggle')},onSnooze(){window.__actions.push('snooze')}};const labels={active:['idea'],onToggle:label=>window.__actions.push(label)};
+    root.render(<div dir={dir||'ltr'} style={{padding:40}}><Menu rowMenu={row} workspaceId="w" workspace={workspace} conversations={[conversation]} conversation={conversation} triggerLabel="Options" project={project}
+      closedToggle={closed} labels={labels} open={at?true:undefined} openAt={at??null}/>
       <ContextMenu.Root><ContextMenu.Trigger asChild><div data-testid="card" style={{width:200,height:60,marginTop:20}}>card</div></ContextMenu.Trigger>
-        <RightClick workspaceId="w" workspace={workspace} conversations={[conversation]} conversation={conversation} project={project} closedToggle={closed}/></ContextMenu.Root></div>)};
+        <RightClick workspaceId="w" workspace={workspace} conversations={[conversation]} conversation={conversation} project={project} closedToggle={closed} labels={labels}/></ContextMenu.Root></div>)};
   const root=createRoot(document.getElementById('root'));window.__render('agent');window.__ready=true;` })
 
 async function open(t: TestContext, kind: "agent" | "own" | "none" | "closed", at?: { x: number; y: number }, direction: "ltr" | "rtl" = "ltr") {
@@ -35,12 +35,12 @@ async function open(t: TestContext, kind: "agent" | "own" | "none" | "closed", a
 }
 const items = async (page: import("playwright").Page) => (await page.getByRole("menuitem").allInnerTexts()).map(text => text.split("\n")[0]!.trim())
 
-test("an agent's card: Select first, View changes after the background, no second window; the right-click menu says the same", async t => {
+test("an agent's card: Select first, View changes after Rename, no second window; the right-click menu says the same", async t => {
   const { page, errors } = await open(t, "agent")
   await page.getByRole("button", { name: "Options" }).click()
   const dropdown = await items(page)
   assert.equal(dropdown[0], "Select")
-  assert.ok(dropdown.indexOf("View changes") === dropdown.indexOf("Conversation background") + 1, dropdown.join(" | "))
+  assert.ok(dropdown.indexOf("View changes") === dropdown.indexOf("Rename chat") + 1, dropdown.join(" | "))
   assert.equal(dropdown.includes("Open in new window"), false)
   await page.getByTestId("conversation-menu-view-changes").click()
   await page.keyboard.press("Escape")
@@ -68,14 +68,48 @@ test("the person's own conversation has no View changes; outside a project the m
   assert.deepEqual([...own.errors, ...outside.errors], [])
 })
 
-test("right-click has the same items as ⋯, Conversation background included", async t => {
-  const { page, errors } = await open(t, "agent")
+// Owner, 26 Dec 2026: fifteen rows were too many. Nothing is lost: Background and Fork are beside the
+// open conversation's title, and the rest is under Open in, Share and Organize.
+test("a row's ⋯ and its right-click are the same nine rows; the title's ⋯ keeps Background and Fork", async t => {
+  const { page, errors } = await open(t, "none")
+  const short = ["Pin chat", "Rename chat", "Mark as unread", "Open in", "Share", "Organize", "Open in new window", "Mark as done", "Archive chat", "Delete chat"]
   await page.getByRole("button", { name: "Options" }).click()
-  const dropdown = await items(page)
+  assert.deepEqual(await items(page), short)
   await page.keyboard.press("Escape")
   await page.getByTestId("card").click({ button: "right" })
-  assert.deepEqual(await items(page), dropdown)
-  assert.ok(dropdown.includes("Conversation background"))
+  assert.deepEqual(await items(page), short)
+  await page.keyboard.press("Escape")
+  await page.evaluate(() => (window as unknown as { __render(...input: unknown[]): void }).__render("none", undefined, "ltr", false))
+  await page.getByRole("button", { name: "Options" }).click()
+  const title = await items(page)
+  assert.ok(title.includes("Conversation background") && title.includes("Fork chat"), title.join(" | "))
+  assert.deepEqual(errors, [])
+})
+
+for (const [how, id] of [["⋯", "conversation-menu"], ["right-click", "conversation-context"]] as const) test(`every submenu opens and acts from ${how}`, async t => {
+  const { page, errors } = await open(t, "none")
+  const show = async (group: string) => {
+    // One Escape may close only the submenu.
+    for (let open = await page.getByRole("menu").count(); open > 0; open = await page.getByRole("menu").count()) {
+      await page.keyboard.press("Escape")
+      await page.waitForFunction(before => document.querySelectorAll('[role="menu"]').length < before, open)
+    }
+    await page.mouse.move(0, 0)
+    if (how === "⋯") await page.getByRole("button", { name: "Options" }).click()
+    else await page.getByTestId("card").click({ button: "right" })
+    await page.getByTestId(`${id}-${group}`).hover()
+    const submenu = page.getByRole("menu").nth(1)
+    await submenu.waitFor()
+    return (await submenu.locator('[role^="menuitem"]').allInnerTexts()).map(text => text.trim())
+  }
+  assert.deepEqual(await show("open-in"), ["Explorer", "VS Code", "Cursor", "Windsurf"])
+  // The transfer texts come from the localization snapshot, which this harness answers with the key.
+  assert.deepEqual(await show("share"), ["Copy link", "studio.transfer.export", "studio.transfer.exportMarkdown"])
+  assert.deepEqual(await show("organize"), ["Snooze until tomorrow", "Important", "To review", "Waiting", "Idea"])
+  assert.equal(await page.getByTestId(`${id}-label-idea`).getAttribute("aria-checked"), "true")
+  await page.getByTestId(`${id}-label-important`).click()
+  await page.getByTestId(`${id}-snooze`).click()
+  assert.deepEqual(await page.evaluate(() => (window as unknown as { __actions: string[] }).__actions), ["important", "snooze"])
   assert.deepEqual(errors, [])
 })
 

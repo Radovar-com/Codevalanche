@@ -121,7 +121,8 @@
           {
             "label": "string",
             "modelId": "string",
-            "verdict": "string"
+            "verdict": "string",
+            "withinLoadBudget": "boolean"
           }
         ],
         "availableRamBytes": "number",

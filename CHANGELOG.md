@@ -37,6 +37,78 @@ Rules:
 
 ---
 
+## v1.1.92 — 2026-12-27
+
+### New Features
+- 48 more languages, 66 in all. Their texts are machine translated, and Settings says so.
+- The list of interface languages can be searched, by any of a language's names.
+- Project settings, Coordinator: "Ask me before merging". When it is on, an agent's own copy is merged only after you press Merge.
+- Antigravity, Grok and Kimi models show the reasoning levels the agent offers, in the composer and in Settings.
+- Claude Code can be installed from the app on Linux.
+
+### Improvements
+- New models from your connected agents appear without connecting them again.
+- Antigravity lists every model its account has, and OpenCode shows its own current list.
+- The Z.ai Coding Plan works with ZCode 4 and shows the models of your plan.
+- Typing in a long conversation is faster.
+- Undo prepares faster in large projects, looks at each file again right before it puts it back, and says which ones it left alone.
+- Claude's first message no longer waits for the lists of models of the other apps.
+- When an agent stops, the conversation shows the reason the agent gave, and offers another model when its limit is used up.
+- An approval offers "don't ask again" when the agent itself offers it.
+- The card of a Codex helper agent shows what the agent reported.
+- A project's usage also counts the helpers a Claude turn started, and a conversation moved to another model uses that model's own limit.
+- A new Coordinator's settings can be changed before the first message.
+- Long lists of models can be searched in automations, in a project's agents, in the start plan and in the connection check.
+- In the review of changes, Revert is offered for a new file only when the app made it and wrote its text. Other new files are still shown.
+- The right-click menu of a conversation is shorter, and every action in the app's menus has an icon.
+- Delete windows say in one or two sentences what is lost and what stays; long texts in errors and Settings are shorter.
+- An agent's conversation shows the agent's own mark and its model's name in the chat list.
+- Recommended local models respect the memory limit you set.
+- An unclear Claude subscription check says it is unclear instead of asking you to sign in.
+- Arabic day counts and names inside Arabic sentences read correctly.
+
+### Bug Fixes
+- An answer that was complete when the app closed no longer shows as stopped, and its agent no longer stays "working".
+- An agent's result reaches the Coordinator also when the app was closed right after it arrived.
+- After a crash, Restore and Undo leave the files you changed afterwards as they are, and name them.
+- An Undo that had finished before the app closed is not done again at the next start.
+- Restoring a checkpoint, or rejecting a change, keeps files the older version had not recorded, also in folders with unusual names.
+- Undo on Windows follows the names of files and folders more closely.
+- A message refused while you are in another conversation is kept, once, in its own conversation.
+- A sent message no longer comes back in the box when you change conversations right after Send, or after the page closed unexpectedly.
+- Words typed just before the window stopped come back in their box, and a draft is marked as saved once the saved copy is confirmed.
+- Messages keep their order, and words you type are saved, after the computer's clock is set back.
+- Pause, Resume and Stop on a goal show more exactly what the goal does, also when you return to its conversation.
+- A goal set with /goal keeps the conversation linked beside it.
+- The Activity panel opens the last conversation you chose.
+- A short wait asked by a provider is no longer shown as a used-up limit.
+- A command ended by Stop reads as stopped, and the notice about a stopped run goes away once a newer run answers.
+- When a decision cannot be sent, its card comes back by itself.
+- The Coordinator starts also when Claude Code is installed only through npm, and follows Automatic when you pick it after a restart on another model.
+- A Coordinator on Automatic can have a scheduled task; its run ends, and the other automations go on.
+- Before a merge, content that is not on this computer and cannot be read stops the merge instead of counting as empty.
+- Codex answers the first message also in a worktree whose project is reached through a link or a mapped drive.
+- A connected agent keeps its models when it answers without a list.
+- A value you set for a project reaches the commands its agents run.
+- Fetching before an agent starts follows the same rules as the Fetch button, and keeps your own Git sign-ins and proxies in ordinary projects.
+- If the settings file goes missing while the app runs, Block and Ask for websites stay as you chose them.
+- The Computer Use windows show their page and the Stop button.
+- An update download you cancelled or paused stays that way.
+- Vercel connects also when the data folder has permissions of its own.
+- Opening a project in VS Code, Cursor or Windsurf no longer shows a warning first, and "Open in" no longer lists editors that were uninstalled.
+- The file tree and the file search say when they are incomplete, and a skipped file is no longer listed as deleted.
+- Saving a file no longer looks like a change made by someone else.
+- "Take over" no longer appears with a single window after the disk refused a save, and a new conversation opens also while the disk is busy.
+- Back and reload keep you in the conversation you were reading.
+- The app opens also after it was closed by force the very first time it started.
+- On Linux, messages go through again after a power cut or after everything was closed by force.
+- Fix from a pull request goes under the words in your box, and a line comment stays with the pull request of its own branch.
+- Searching again keeps the undo of the last replacement.
+- Prices, folded sections, copied commands, tables with escaped text and links to Figma are read as they are written.
+- The line with the last reply no longer stays empty in the chat list when an agent finishes.
+- More messages appear in the language you chose instead of English, and the window buttons follow a change of language at once.
+- Empty fields follow the direction of the interface, and menus in Settings fit their longest choice.
+
 ## v1.1.91 — 2026-12-26
 
 ### New Features

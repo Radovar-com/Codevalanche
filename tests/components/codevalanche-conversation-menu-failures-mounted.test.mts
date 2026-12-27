@@ -22,7 +22,7 @@ import {
   openCodevalancheChromiumBundle,
 } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { createDefaultCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 const ENTRY = `
   import React from "react";
@@ -200,7 +200,8 @@ test("a link the clipboard refused says so, and a copied one stays quiet", async
   })
   const copy = async () => {
     await openMenu(page)
-    await page.getByRole("menuitem", { name: RO["studio.peerMessage.copyLink"] }).click()
+    await page.getByTestId("conversation-menu-share").click()
+    await page.getByTestId("conversation-menu-copy-link").click()
   }
   await copy()
   await page.waitForFunction(() => (window as any).copied.length === 1)

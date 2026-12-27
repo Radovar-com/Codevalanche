@@ -91,7 +91,11 @@ fn parameter_units_and_effort_rules_are_not_interchangeable() {
             _ => check(&input, "connection_unavailable"),
         }
         input["reasoningEffort"] = json!("high");
-        check(&input, "option_unavailable");
+        match driver {
+            // An ACP agent names its own levels, so its stored connection is read before the level is judged.
+            "acp" => check(&input, "connection_unavailable"),
+            _ => check(&input, "option_unavailable"),
+        }
         input["reasoningEffort"] = Value::Null;
         input["nativePermission"] = json!("unknown");
         if driver == "opencode" {

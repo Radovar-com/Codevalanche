@@ -127,6 +127,36 @@ fn durable_file_operations_cas_and_refusals() {
     .unwrap();
     assert_eq!(activity["entries"].as_array().unwrap().len(), 4);
 }
+/// The Files panel words a refusal from its code, so each refusal the engine
+/// really makes must be one of the published ones.
+#[test]
+fn every_refused_file_write_carries_a_published_code() {
+    use codevalanche_projects::http::FILE_WRITE_REFUSAL_CODES;
+    let (_t, ctx, m) = setup();
+    let q = BTreeMap::new();
+    let save = |path: &str| files::handle(&ctx, &m, "PUT", "files", &q, &json!({"path":path,"content":"x","expectedPreviousContentSha256":"absent"}));
+    let operation = |operation: &str, path: &str, target: &str| {
+        files::handle(&ctx, &m, "POST", "files/operation", &q, &json!({"operation":operation,"path":path,"targetPath":target}))
+    };
+    let root = ctx.root(&m).unwrap();
+    std::fs::write(root.join("one.txt"), "one").unwrap();
+    std::fs::write(root.join("two.txt"), "two").unwrap();
+    let refused = [
+        ("workspace_file_exists", operation("rename", "one.txt", "two.txt")),
+        ("workspace_file_exists", operation("duplicate", "one.txt", "two.txt")),
+        ("unsafe_workspace_path", operation("rename", "one.txt", "one.txt")),
+        ("unsafe_workspace_path", operation("duplicate", "one.txt", "../out.txt")),
+        ("unsafe_workspace_path", save("../out.txt")),
+        ("protected_workspace_path", operation("rename", "one.txt", ".env")),
+        ("protected_workspace_path", save(".env")),
+    ];
+    for (at, (code, answer)) in refused.into_iter().enumerate() {
+        assert_eq!(answer.unwrap_err().code, code, "case {at}");
+        assert!(FILE_WRITE_REFUSAL_CODES.contains(&code));
+    }
+    assert_eq!(std::fs::read_to_string(root.join("two.txt")).unwrap(), "two");
+}
+
 #[test]
 fn protected_and_non_utf8_refuse_without_mutation() {
     let (_t, ctx, m) = setup();
@@ -527,6 +557,33 @@ fn studio_panel_documents_preserve_absent_blank_and_invalid_results() {
     std::fs::write(&loops, " ").unwrap();
     std::fs::write(metadata.join("archive-deletions.json"), " ").unwrap();
     assert_eq!(read().unwrap_err().code, "invalid_json");
+}
+
+/// The ledger is derived from the saved histories at every read, so rows
+/// written by any older version name their kind too.
+#[test]
+fn a_coordination_row_of_the_ledger_names_its_kind_by_code() {
+    let (_t, ctx, m) = setup();
+    let row = |id: &str, source: &str, actor: &str, summary: &str| {
+        json!({"id":id,"workspaceId":"fixture","turnId":"run_1","source":source,"actor":actor,"summary":summary,"fileChanges":[],"createdAt":"2026-10-28T00:00:00.000Z"})
+    };
+    codevalanche_projects::fs::write_json(
+        &ctx.metadata_root(&m).unwrap().join(".creator/activity.json"),
+        &json!({"workspaceId":"fixture","entries":[
+            row("changed", "agent_coordination", "system", "Workspace revision changed before execution; the agent continued with the latest context."),
+            row("choice", "agent_coordination", "user", "User refreshed context after a stale workspace pause."),
+            row("save", "file_save", "user", "Saved one file."),
+        ]}),
+    )
+    .unwrap();
+    let ledger = studio::panels::ledger(&ctx, &m).unwrap();
+    let kind = |id: &str| {
+        let id = format!("workspace-activity:{id}");
+        ledger["entries"].as_array().unwrap().iter().find(|e| e["id"] == json!(id)).unwrap().get("coordination").cloned()
+    };
+    assert_eq!(kind("changed"), Some(json!("advisory")));
+    assert_eq!(kind("choice"), Some(json!("recovery")));
+    assert_eq!(kind("save"), None);
 }
 
 #[test]

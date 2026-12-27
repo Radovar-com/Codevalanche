@@ -195,11 +195,7 @@ pub fn gateway_environment(gateway: &'static Gateway, input: &LaunchInput<'_>) -
     let raw_env = &bound.env;
     let model = gateways::wire_model_id(gateway, &input.choice.model_id);
     if model.is_empty() {
-        return Err(AgentError::new(
-            409,
-            "ambiguous_model",
-            "Execution requires an exact model selection; Auto must be resolved before provider dispatch.",
-        ));
+        return Err(refuse("ambiguous_model"));
     }
     match gateway.dialect {
         Dialect::AnthropicMessages => {
@@ -256,11 +252,7 @@ pub fn local_environment(local: Local, input: &LaunchInput<'_>) -> AgentResult<E
     let claude = local.harness_id == "claude-code";
     if model.is_empty() {
         return Err(if claude {
-            AgentError::new(
-                409,
-                "ambiguous_model",
-                "Execution requires an exact model selection; Auto must be resolved before provider dispatch.",
-            )
+            refuse("ambiguous_model")
         } else {
             refuse("codex_cli_exact_binding_required")
         });

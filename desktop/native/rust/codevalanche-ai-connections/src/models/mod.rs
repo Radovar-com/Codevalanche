@@ -14,6 +14,7 @@ mod inventory;
 mod local_discovery;
 mod local_launch;
 mod local_selection;
+pub mod model_window;
 mod native;
 #[cfg(all(test, feature = "connections"))]
 #[path = "codex_metadata_source_tests.rs"]

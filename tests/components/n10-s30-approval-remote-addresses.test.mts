@@ -3,6 +3,7 @@
 // The owner's card shows each of them on its own line, "remote · key: address" — the yes holds
 // only while they stay the same, so the owner must see them all. Before, only `remote_url` was shown.
 // An empty list adds nothing. Mounted in real Chromium, in Romanian.
+import { LANGUAGE_NAMES, localizedTexts, textKeys } from "../helpers/localizedTexts.mts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { mountU1a } from "../_helpers/n10U1aMount.mts"
@@ -101,10 +102,10 @@ test("n10_s30_ui_0002 an unreadable address is a line of its own, so the card sh
 
 test("n10_s30_ui_0002 the unreadable-address words are in 17 locales", async () => {
   const KEY = "studio.coordinator.approvalCard.addressUnreadable"
-  const { CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS: keys } = await import("../../lib/localization/codevalancheStudioCoordinatorLocaleKeys.ts")
+  const keys = textKeys("studio.coordinator.")
   assert.ok((keys as readonly string[]).includes(KEY))
-  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
-    const messages = Object.values(await import(`../../lib/localization/bundles/${locale}Coordinator.ts`)).find(v => v && typeof v === "object" && KEY in (v as object)) as Record<string, string> | undefined
+  for (const locale of LANGUAGE_NAMES) {
+    const messages = Object.values({ messages: localizedTexts(`${locale}Coordinator`) }).find(v => v && typeof v === "object" && KEY in (v as object)) as Record<string, string> | undefined
     assert.ok(messages && messages[KEY]!.trim() && !/\{/.test(messages[KEY]!), locale)
   }
 })

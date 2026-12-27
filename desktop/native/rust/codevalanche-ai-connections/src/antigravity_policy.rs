@@ -5,8 +5,7 @@
 //! The person types each prompt; `agy` owns its system prompt, tools, history
 //! and identity. Not allowed from a third-party app: injected instructions,
 //! tool definitions, replayed cross-model context, automated loops,
-//! multi-agent relays, driving `agy -p` headless, and Claude/GPT models
-//! through a general ACP client.
+//! multi-agent relays and driving `agy -p` headless.
 //!
 //! Every restriction checks [`ANTIGRAVITY_CONSUMER_TOS_STRICT`]. Setting it
 //! to `false` brings the earlier behaviour back (the TypeScript mirror is
@@ -19,6 +18,12 @@
 //! harness, and forbid only the sign-in token outside Google's runtime. The
 //! limits reading through the person's own `agy -p /quota` therefore has its
 //! own switch, [`ANTIGRAVITY_LIMITS_VIA_OWN_CLI`], apart from the rest.
+//!
+//! 26 Dec 2026: Claude and GPT models are no longer held back. In November
+//! the forum kept them to Google's own windows; the revised terms allow the
+//! unmodified CLI behind another interface over ACP (section 6) and name
+//! third-party models only to add their maker's terms (section 8). The app
+//! lists and runs exactly the models `agy` itself offers the account.
 
 /// The one switch. `true`: Antigravity runs as the person's own `agy`, alone.
 pub const ANTIGRAVITY_CONSUMER_TOS_STRICT: bool = true;
@@ -50,34 +55,15 @@ pub fn antigravity_limits_readable() -> bool {
     ANTIGRAVITY_LIMITS_VIA_OWN_CLI || !ANTIGRAVITY_CONSUMER_TOS_STRICT
 }
 
-/// Under the switch only Gemini models may run through Antigravity here;
-/// the agent's default (`None` or empty) stays allowed.
-pub fn antigravity_model_allowed(model_id: Option<&str>) -> bool {
-    if !ANTIGRAVITY_CONSUMER_TOS_STRICT {
-        return true;
-    }
-    let Some(id) = model_id.map(str::trim).filter(|id| !id.is_empty()) else { return true };
-    let id = id.to_ascii_lowercase();
-    let bare = id.rsplit('/').next().unwrap_or(&id);
-    let bare = bare.strip_prefix("acp:").unwrap_or(bare);
-    bare.starts_with("gemini") || bare.contains("gemini-") || bare.starts_with("orchestrator")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn the_switch_restricts_only_antigravity_and_only_gemini_models_pass() {
+    fn the_switch_restricts_only_antigravity() {
         assert!(ANTIGRAVITY_CONSUMER_TOS_STRICT, "shipped on");
         assert!(antigravity_restricted("dedicated:antigravity"));
         assert!(!antigravity_restricted("dedicated:kimi-code"));
         assert!(antigravity_limits_readable(), "5 Dec 2026: limits through the person's own agy");
-        for allowed in [None, Some(""), Some("gemini-4-neon"), Some("models/gemini-3.8-flash"), Some("Gemini 4 Hydrogen"), Some("acp:gemini-pro-orchestrator-neon")] {
-            assert!(antigravity_model_allowed(allowed), "{allowed:?}");
-        }
-        for refused in [Some("claude-opus-5-5"), Some("gpt-oss-120b"), Some("anthropic/claude-sonnet-5-5"), Some("acp:claude-opus-5-5-medium")] {
-            assert!(!antigravity_model_allowed(refused), "{refused:?}");
-        }
     }
 }

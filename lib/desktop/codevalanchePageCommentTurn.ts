@@ -9,10 +9,16 @@
  */
 import { wrapCodevalancheUntrustedData } from "../agent/codevalancheUntrustedDataEnvelope.ts"
 import { pageAddress } from "../codevalanche/workspace/codevalanchePageLink.ts"
+import { limitUnicodeScalars } from "../limitUnicodeScalars.ts"
+import { PAGE_COMMENT_SCALARS } from "../generated/contracts/wire-constants/wire-constants.ts"
 import type { PageAnchor } from "./codevalanchePageAnchors.ts"
 
 export const PAGE_COMMENT_CHIPS_PER_TURN = 8
-export const PAGE_COMMENT_MAX_LENGTH = 4000
+export const PAGE_COMMENT_MAX_LENGTH = PAGE_COMMENT_SCALARS
+
+export function latestPageCommentText(text: string) {
+  return text.length <= PAGE_COMMENT_MAX_LENGTH ? text : Array.from(text).slice(-PAGE_COMMENT_MAX_LENGTH).join("")
+}
 /** The envelope's source label. The transcript reads a page-comment turn back only with this label. */
 export const PAGE_COMMENT_UNTRUSTED_SOURCE = "the page the agent published"
 
@@ -45,9 +51,9 @@ const safeAnchorId = (id: string | null) => id && /^[A-Za-z0-9_.:-]{1,120}$/u.te
 export function buildCodevalanchePageCommentDraft(chips: readonly PageCommentChip[]): string {
   return chips.map(chip => {
     const area = /^<!--cv-region (\d{1,5}) (\d{1,5}) (\d{1,5}) (\d{1,5}) (\d{1,5}) (\d{1,5}) -?\d{1,5} -?\d{1,5}-->/u.exec(chip.anchor.htmlExcerpt)
-    const context = oneLine(chip.anchor.quote ?? chip.anchor.elementText ?? "").slice(0, 300)
+    const context = limitUnicodeScalars(oneLine(chip.anchor.quote ?? chip.anchor.elementText ?? ""), 300)
     const where = area ? `${pageAddress(chip.pageId, chip.anchor.version)} · (${area[1]}, ${area[2]}) ${area[3]}×${area[4]} / ${area[5]}×${area[6]} · ${context}` : context
-    const words = chip.comment.trim().slice(0, PAGE_COMMENT_MAX_LENGTH)
+    const words = limitUnicodeScalars(chip.comment.trim(), PAGE_COMMENT_MAX_LENGTH)
     return where ? `> ${where}\n${words}` : words
   }).filter(Boolean).join("\n\n")
 }
@@ -63,7 +69,7 @@ export function buildCodevalanchePageCommentTurns(chips: readonly PageCommentChi
 }
 
 function pageCommentPrompt(chips: readonly PageCommentChip[], id: string | undefined) {
-  const words = chips.map(chip => chip.comment.trim().slice(0, PAGE_COMMENT_MAX_LENGTH))
+  const words = chips.map(chip => limitUnicodeScalars(chip.comment.trim(), PAGE_COMMENT_MAX_LENGTH))
   const message = words.length === 1 ? words[0]! : words.map((text, index) => `${index + 1}. ${text}`).join("\n")
   const blocks = chips.map((chip, index) => {
     const lines = [`[${index + 1}] ${safeTag(chip.tag)}`, `- page: ${pageAddress(chip.pageId, chip.version)}`, `- version: ${chip.version}`, `- thread: ${oneLine(chip.threadId)}`]

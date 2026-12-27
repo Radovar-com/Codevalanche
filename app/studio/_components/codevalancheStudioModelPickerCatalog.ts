@@ -92,6 +92,8 @@ export type CodevalancheChatModelOption = {
   /** Reasoning efforts declared by this exact harness/model binding. */
   reasoningEfforts?: readonly import("./codevalancheChatModelPolicy.ts").ChatModelIntelligenceLevel[]
   defaultReasoningEffort?: import("./codevalancheChatModelPolicy.ts").ChatModelIntelligenceLevel | null
+  /** The names a connected agent gave its own levels. */
+  reasoningEffortLabels?: Readonly<Record<string, string>>
   /**
    * Lot D · D2: an installed local model this computer's engine would refuse
    * to start, as the host answered it (the same rule Settings › Local Models

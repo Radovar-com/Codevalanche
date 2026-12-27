@@ -4,6 +4,84 @@
   "profile": "scripts/contracts/wire-constants-profile.mjs",
   "constants": [
     {
+      "family": "agent-api.run-steer",
+      "owner": "desktop/native/rust/codevalanche-agent-control/src/steer.rs:STEER_DEFINITE_REFUSALS",
+      "ownerType": "&[&str]",
+      "value": [
+        "run_not_live",
+        "run_not_live_or_identity_missing",
+        "message_empty",
+        "message_identity_required",
+        "message_identity_conflict",
+        "stdin_closed",
+        "turn_rejected",
+        "gemini_cli_follow_up_unsupported",
+        "pi_steer_refused",
+        "retained_cli_check_failed",
+        "actor_stopping",
+        "actor_closed",
+        "actor_handed_over",
+        "actor_mailbox_full"
+      ],
+      "ts": "STEER_DEFINITE_REFUSALS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/pages_threads.rs:MAX_TEXT",
+      "ownerType": "usize",
+      "value": 4000,
+      "ts": "PAGE_COMMENT_SCALARS"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/domains/automations/src/model.rs:AUTOMATION_NAME_SCALARS",
+      "ownerType": "usize",
+      "value": 120,
+      "ts": "AUTOMATION_NAME_SCALARS"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/domains/automations/src/model.rs:AUTOMATION_DESCRIPTION_SCALARS",
+      "ownerType": "usize",
+      "value": 500,
+      "ts": "AUTOMATION_DESCRIPTION_SCALARS"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/domains/automations/src/model.rs:AUTOMATION_STOP_CONDITION_SCALARS",
+      "ownerType": "usize",
+      "value": 2000,
+      "ts": "AUTOMATION_STOP_CONDITION_SCALARS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/registry_validation.rs:WORKSPACE_NAME_SCALARS",
+      "ownerType": "usize",
+      "value": 120,
+      "ts": "WORKSPACE_NAME_SCALARS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/files_validation.rs:WORKSPACE_FILE_TITLE_SCALARS",
+      "ownerType": "usize",
+      "value": 120,
+      "ts": "WORKSPACE_FILE_TITLE_SCALARS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-workspace-github/src/boundary.rs:PR_TITLE_UTF16",
+      "ownerType": "usize",
+      "value": 256,
+      "ts": "PR_TITLE_UTF16"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-workspace-github/src/boundary.rs:PR_BODY_UTF16",
+      "ownerType": "usize",
+      "value": 20000,
+      "ts": "PR_BODY_UTF16"
+    },
+    {
       "family": "native-host.session-handshake",
       "owner": "desktop/native/rust/codevalanche-native-protocol/src/lib.rs:PROTOCOL_VERSION",
       "ownerType": "u32",
@@ -160,6 +238,34 @@
       "value": "codevalanche_session",
       "ts": "DESKTOP_SESSION_COOKIE_NAME",
       "bridge": "DESKTOP_SESSION_COOKIE_NAME"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/native/rust/codevalanche-projects/src/http.rs:FILE_WRITE_REFUSAL_CODES",
+      "ownerType": "[&str; 3]",
+      "value": [
+        "workspace_file_exists",
+        "unsafe_workspace_path",
+        "protected_workspace_path"
+      ],
+      "ts": "PROJECT_FILE_WRITE_REFUSAL_CODES"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/native/rust/codevalanche-projects/src/studio_panels.rs:LEDGER_COORDINATION_CODES",
+      "ownerType": "[&str; 2]",
+      "value": [
+        "advisory",
+        "recovery"
+      ],
+      "ts": "PROJECT_LEDGER_COORDINATION_CODES"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/domains/settings/src/lib.rs:SETTINGS_JSON_INVALID",
+      "ownerType": "&str",
+      "value": "settings_json_invalid",
+      "ts": "SETTINGS_JSON_INVALID"
     },
     {
       "family": "desktop-host.update",
@@ -357,6 +463,6 @@
     "desktop/src-tauri/src/commands/authorities/update_wire_constants.generated.rs": "9d3239b5c6739954169f6d33aaef9a44815069c38274c5e80d9b5390b4062670",
     "desktop/src-tauri/src/commands/power_wire_constants.generated.rs": "4a3ba812aa6c85b9ab496dab8de7800be91543707dd8257664ab699c1ad0701e",
     "desktop/src-tauri/src/commands/update_wire_constants.generated.rs": "aa22a8ece917e472f204efbc77e828307be85e0c7e39b22380fc20d5ef9c7e1c",
-    "lib/generated/contracts/wire-constants/wire-constants.ts": "7f8f9d5459db54e1d88811100e1137fac0fff3aa912caa92a4a963a11b90bcee"
+    "lib/generated/contracts/wire-constants/wire-constants.ts": "f025a0bf67d61eeb5de251e8fa43100e79605fb2bdc843e03932797ebab8471e"
   }
 }

@@ -93,6 +93,21 @@ test("the nightly run prepares its machine as the pull request jobs whose suites
   assert.match(nightly, /fetch-depth: 0/u)
 })
 
+test("the nightly run builds every Rust program its suites read from CARGO_TARGET_DIR", () => {
+  const nightly = read(".github/workflows/codevalanche-canonical-nightly.yml")
+  const wanted = [
+    ["tests/agents/fn3a-secret-stream.test.mts", "fn3a-secret-stream-probe"],
+    ["tests/agents/fn3a-durable-writer.test.mts", "journal-probe"],
+    ["tests/adapters/fn3b-deepseek-runtime.test.mts", "deepseek_run"],
+  ]
+  for (const [file, program] of wanted) {
+    assert.ok(read(file).includes(program), `${file} no longer reads ${program}`)
+    assert.ok(nightly.includes(`--example ${program}`), `the nightly run does not build ${program}`)
+  }
+  for (const line of ["--bin codevalanche-agent-process-host", '"CARGO_TARGET_DIR=$target" >>', '"FN3B_NODE='])
+    assert.ok(nightly.includes(line), line)
+})
+
 test("the docs index does not repeat the contradicted Actions claim", () => {
   const index = read("docs/README.md")
   const row = index.split(/\r?\n/u).find((line) => line.includes("LOCAL-RELEASE-PUBLISH.md"))

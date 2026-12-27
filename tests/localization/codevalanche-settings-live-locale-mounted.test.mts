@@ -8,9 +8,9 @@ import test, { after, before, type TestContext } from "node:test"
 import { build } from "esbuild"
 import { chromium, type Browser, type Page } from "@playwright/test"
 import { createDefaultCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_AR } from "../../lib/localization/bundles/ar.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../../lib/localization/bundles/en.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../../lib/localization/bundles/ro.ts"
+import { CODEVALANCHE_LOCALE_BUNDLE_AR } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../helpers/localizedTexts.mts"
 
 const EN = CODEVALANCHE_LOCALE_BUNDLE_EN.messages as Record<string, string>
 const RO = CODEVALANCHE_LOCALE_BUNDLE_RO.messages as Record<string, string>
@@ -34,7 +34,7 @@ before(async () => {
       }
       refreshCodevalancheSession().then(() => createRoot(document.querySelector("main")).render(<Studio />))
     ` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   script = result.outputFiles[0]!.text
@@ -84,8 +84,10 @@ async function openSettings(t: TestContext) {
 const shown = (page: Page, tag: string) => page.waitForFunction((tag) => document.documentElement.lang === tag, tag)
 const focused = (page: Page) => page.evaluate(() => {
   const active = document.activeElement as HTMLElement | null
-  return active?.id || active?.dataset.testid || active?.tagName || null
+  // An open-and-closed menu's trigger also has a generated id; its own name says more.
+  return (active?.id.startsWith("radix-") ? null : active?.id) || active?.dataset.testid || active?.tagName || null
 })
+const searchFocused = (page: Page) => page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.type === "search")
 async function openFeedback(page: Page) {
   await page.locator("#codevalanche-settings-tab-about").click()
   await page.getByTestId("settings-subtab-help").click()
@@ -171,11 +173,13 @@ test("the keyboard alone changes the language, and focus stays on the selector",
   await language.focus()
   await page.keyboard.press("Enter")
   await page.getByTestId("playlist-settings-language-option-ro").waitFor()
+  // The list opens on its search: the words go there, and Enter takes the first language found.
+  assert.equal(await searchFocused(page), true)
   await page.keyboard.type("Rom")
-  await page.waitForFunction(() => (document.activeElement as HTMLElement | null)?.dataset.testid === "playlist-settings-language-option-ro")
+  assert.equal(await page.getByRole("menuitemradio").first().getAttribute("data-testid"), "playlist-settings-language-option-ro")
   await page.keyboard.press("Enter")
   // The save outlives the list, so the list closes onto a selector that is still disabled.
-  await page.getByRole("listbox").waitFor({ state: "detached" })
+  await page.getByRole("menu").waitFor({ state: "detached" })
   assert.equal(await language.isDisabled(), true)
   disk.hold = null
   release()
@@ -216,5 +220,51 @@ test("a language that could not be saved is not shown as chosen, and the draft s
   assert.equal(await language.innerText(), chosen)
   await openFeedback(page)
   assert.equal(await description.inputValue(), DRAFT)
+  assert.deepEqual(errors, [])
+})
+
+test("the language list is searched by any of a language's names, and leads with the chosen one", async (t) => {
+  const { page, language, disk, errors } = await openSettings(t)
+  const rows = () => page.getByRole("menuitemradio").evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.testid!.replace("playlist-settings-language-option-", "")))
+  await language.click()
+  assert.equal(await searchFocused(page), true, "the search is ready to type in")
+  const search = page.getByRole("searchbox", { name: EN["settings.language.search"]!, exact: true })
+  assert.equal((await rows()).length, 67, "every language and the system one")
+  assert.equal((await rows())[0], "system")
+  assert.match(await page.getByTestId("playlist-settings-language-option-ja").innerText(), /Japanese\s*日本語/u)
+  for (const [typed, tag] of [["romana", "ro"], ["POLSKI", "pl"], ["日本", "ja"], ["turkce", "tr"], ["tieng viet", "vi"], ["ozbek", "uz"], ["עבר", "he"], ["japanese", "ja"]] as const) {
+    await search.fill(typed)
+    assert.equal((await rows())[0], tag, typed)
+  }
+  await search.fill("zzzz")
+  await page.getByText(EN["settings.language.noMatch"]!, { exact: true }).waitFor()
+  await page.keyboard.press("Enter")
+  assert.equal(disk.writes.length, 0, "Enter with nothing found chooses nothing")
+  await search.fill("")
+  await page.keyboard.press("ArrowDown")
+  assert.equal(await focused(page), "playlist-settings-language-option-system")
+  await page.keyboard.type("d")
+  assert.equal(await searchFocused(page), true, "a letter typed in the list continues the search")
+  assert.equal(await search.inputValue(), "d")
+  await search.fill("")
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ArrowUp")
+  assert.equal(await searchFocused(page), true)
+  await page.keyboard.press("Escape")
+  await page.getByRole("menu").waitFor({ state: "detached" })
+  assert.equal(await language.isVisible(), true, "Escape closes the list, not Settings")
+  // The closed list hands the focus back a moment after it leaves the page.
+  await page.waitForFunction(() => (document.activeElement as HTMLElement | null)?.dataset.testid === "playlist-settings-language-trigger")
+
+  // The fixture has no stylesheet, so the list is narrowed until the row is on screen.
+  await language.click()
+  await page.keyboard.type("hebrew")
+  await page.getByTestId("playlist-settings-language-option-he").click()
+  await shown(page, "he")
+  await language.click()
+  assert.deepEqual((await rows()).slice(0, 2), ["system", "he"])
+  // Someone who cannot read the interface still finds their own language.
+  await page.keyboard.type("romana")
+  assert.equal((await rows())[0], "ro")
   assert.deepEqual(errors, [])
 })

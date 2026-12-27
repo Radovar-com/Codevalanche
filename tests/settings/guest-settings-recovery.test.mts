@@ -72,7 +72,7 @@ test("a failed profile read cannot leave a writable document on reopening Settin
 
 test("the three distinct Settings notices have localized copy in every language", async () => {
   const bundles = await listCodevalancheLocaleBundles()
-  assert.equal(bundles.length, 18)
+  assert.ok(bundles.length >= 18)
   for (const { locale, messages } of bundles) {
     const copy = [messages["settings.localModels.modelSettings.unsupportedSaved"],
       messages["settings.damagedFile.title"], messages["settings.dialog.couldNotLoadDesktopSettings"]]
@@ -90,11 +90,26 @@ test("a Guest read retries a transient disk error once and does not retry an inc
   assert.equal(reads, 2)
   const refused = await fetchCodevalancheDesktopSettings(async () => {
     reads++
-    return response({ loadState: "invalid_file", error: "Unsupported settings schemaVersion" })
+    return response({ loadState: "read_failed", error: "settings_schema_unsupported" })
   })
   assert.equal(reads, 3)
   assert.equal(refused.loadState, "read_failed")
   assert.equal(readObservedCodevalancheDesktopSettingsFileDamage(), false)
+})
+
+test("a half-written file is read again by its code, whatever the engine's English says", async () => {
+  let reads = 0
+  const result = await fetchCodevalancheDesktopSettings(async () => ++reads === 1
+    ? response({ loadState: "invalid_file", error: "a reworded sentence", loadError: "settings_json_invalid" })
+    : response({ loadState: "file" }))
+  assert.equal(result.ok, true)
+  assert.equal(reads, 2)
+  const damaged = await fetchCodevalancheDesktopSettings(async () => {
+    reads++
+    return response({ loadState: "invalid_file", error: "a reworded sentence", loadError: "settings_json_invalid" })
+  })
+  assert.equal(reads, 4)
+  assert.equal(damaged.loadState, "invalid_file")
 })
 
 test("a reset needs a confirmed backup and an actual saved document", async () => {

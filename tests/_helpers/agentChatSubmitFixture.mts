@@ -58,7 +58,7 @@ export function createAgentChatSubmitFixture(options: {
       createdAt: "2026-09-30T00:00:00.000Z", updatedAt: "2026-09-30T00:00:00.000Z", rootDir: "C:/synthetic/ws",
       gitInitialized: false, latestCommitSha: null, projectContextId: null,
     } },
-    router: { push: () => undefined, refresh: () => undefined },
+    router: { push: () => undefined, replace: () => undefined, refresh: () => undefined },
     isSubmittingRef: { current: new Map() },
     admissionCancelLatchRef: { current: createAgentChatAdmissionCancelLatch() },
     setSubmissionPresentation: () => undefined,

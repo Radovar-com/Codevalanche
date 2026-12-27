@@ -1,5 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
+import { readCatalog, readTexts } from "./texts/store.mjs"
 import crypto from "node:crypto"
 import { fileURLToPath } from "node:url"
 import ts from "typescript"
@@ -46,7 +47,7 @@ export function scanSource(file, content) {
   }
   const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true, /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
   function visit(node) {
-    if (!file.includes("/bundles/") && ts.isStringLiteralLike(node)) {
+    if (ts.isStringLiteralLike(node)) {
       if (keyPattern.test(node.text) && failureWords.test(node.text)) add("translation-use", node.getText(source), node.getStart(source))
       else if (failureWords.test(node.text) && /\s/.test(node.text) && !/[\n\r]/.test(node.text)) add("literal-candidate", node.getText(source), node.getStart(source))
     }
@@ -92,8 +93,6 @@ export function inventory(base = root) {
   for (const dir of ["app", "components", "lib", "desktop"]) {
     for (const full of files(path.join(base, dir))) {
       const file = path.relative(base, full).split(path.sep).join("/")
-      // Only English source bundles; the other 16 are checked by the guard.
-      if (file.includes("/bundles/") && !/\/en(?:Studio|Settings)?\.ts$/.test(file)) continue
       rows.push(...scanSource(file, fs.readFileSync(full, "utf8")))
     }
   }
@@ -103,7 +102,6 @@ export function inventory(base = root) {
 export function sourceCoverage(base = root) {
   return ["app", "components", "lib", "desktop"].flatMap(dir => [...files(path.join(base, dir))])
     .map(file => path.relative(base, file).split(path.sep).join("/"))
-    .filter(file => !file.includes("/bundles/") || /\/en(?:Studio|Settings)?\.ts$/.test(file))
 }
 
 export function buildInventoryReport(rows) {
@@ -135,19 +133,10 @@ export function buildInventoryReport(rows) {
   }
 }
 
-export const localeFiles = ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]
+export const localeFiles = readCatalog().languages.filter(({ draft }) => !draft).map(({ tag }) => tag)
+/** Each text the way it is written in its file, quotes included. */
 export function readLocale(locale) {
-  const messages = new Map()
-  for (const suffix of ["", "Studio", "Settings"]) {
-    const file = path.join(root, "lib/localization/bundles", `${locale}${suffix}.ts`)
-    const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true)
-    function visit(node) {
-      if (ts.isPropertyAssignment(node) && ts.isStringLiteralLike(node.name)) messages.set(node.name.text, node.initializer)
-      ts.forEachChild(node, visit)
-    }
-    visit(source)
-  }
-  return messages
+  return new Map(Object.entries(readTexts(locale)).map(([key, text]) => [key, { getText: () => JSON.stringify(text) }]))
 }
 
 export function validateKeys(keys, bundles, contracts = {}) {

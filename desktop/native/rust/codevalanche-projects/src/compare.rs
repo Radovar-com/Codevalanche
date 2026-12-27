@@ -22,8 +22,11 @@ fn hash_parts(parts: &[String]) -> String {
     }
     sha256(bytes)
 }
+#[path = "compare_skipped.rs"]
+mod skipped;
 #[path = "compare_wide.rs"]
 mod wide;
+use skipped::created_after;
 use wide::{content_id, line_key};
 fn hunk_id(path: &str, core: String, n: usize) -> String {
     format!(
@@ -393,20 +396,13 @@ fn build_compare_from_tree(
     since: Option<std::time::SystemTime>,
 ) -> ProjectsResult<Value> {
     let root = ctx.root(m)?;
-    let (target, left_out) =
-        current::files(&root, crate::search::inventory_entries(&root, None)?, &base, since)?;
-    let mut review = running_review.then(|| RunningReviewSummary {
-        skipped_file_count: crate::search::left_out_count(&left_out),
-        ..RunningReviewSummary::default()
-    });
-    let skipped = if running_review {
-        crate::search::AnswerGaps::default()
-    } else {
-        crate::search::AnswerGaps::of(&left_out)
-    };
+    let (target, mut left_out, partial) = current::files(
+        &root, crate::search::inventory_entries(&root, None)?, &base, since, running_review,
+    )?;
+    let mut review = running_review.then(RunningReviewSummary::default);
     // Nothing is known about an unread entry, nor about a snapshot file below
     // an unread folder. Neither side may turn that into a claim.
-    let unread = left_out.into_iter().map(|f| f.path).collect::<BTreeSet<_>>();
+    let unread = left_out.iter().map(|f| f.path.as_str()).collect::<BTreeSet<_>>();
     let known = |p: &str| {
         !unread.contains(p)
             && !p.match_indices('/').any(|(i, _)| {
@@ -417,6 +413,7 @@ fn build_compare_from_tree(
     let mut paths = base
         .keys()
         .chain(target.keys())
+        .chain(&partial)
         .filter(|p| known(p))
         .cloned()
         .collect::<BTreeSet<_>>()
@@ -424,6 +421,7 @@ fn build_compare_from_tree(
         .collect::<Vec<_>>();
     paths.sort_by(|a, b| crate::recovery::locale_compare(a, b));
     let mut files = vec![];
+    let mut created = None;
     let mut summary = json!({"addedFileCount":0,"removedFileCount":0,"modifiedFileCount":0,"unchangedFileCount":0,"changedFileCount":0});
     for p in paths {
         crate::read_scope::check()?;
@@ -432,8 +430,16 @@ fn build_compare_from_tree(
         }
         let before = base.get(&p).map(String::as_str);
         let after = target.get(&p).map(String::as_str);
+        if before.is_some() && after.is_none() && !current::removed(&root, &p)? {
+            left_out.push(crate::search::ProjectTextFile {
+                path: p, content: None, size: 0, skip: Some(crate::search::UNREADABLE),
+            });
+            continue;
+        }
         if let Some(review) = &mut review {
-            if before != after {
+            if partial.contains(&p) {
+                review.record(p, None);
+            } else if before != after {
                 let comparison = compare_file(&p, before, after, ignore);
                 review.record(p, comparison.line_counts);
             }
@@ -446,6 +452,11 @@ fn build_compare_from_tree(
             continue;
         }
         let mut d = file_diff(&p, before, after, ignore);
+        if d["status"] == "added" {
+            let paths = match created.take() { Some(paths) => paths, None => created_after(ctx, m, snapshot_id, &base)? };
+            if paths.get(&p).map(String::as_str) != after { d["baselineUnknown"] = json!(true); }
+            created = Some(paths);
+        }
         let s = d["status"]
             .as_str()
             .filter(|status| matches!(*status, "added" | "removed" | "modified" | "unchanged"))
@@ -458,12 +469,13 @@ fn build_compare_from_tree(
         d["path"] = Value::String(p);
         files.push(d)
     }
-    if let Some(review) = review {
+    if let Some(mut review) = review {
+        review.skipped_file_count = crate::search::left_out_count(&left_out);
         return Ok(json!(review));
     }
     let mut report = json!({"workspaceId":id(m),"base":{"type":"snapshot","snapshotId":snapshot_id,"label":format!("Snapshot {}",snapshot_id.chars().take(12).collect::<String>())},"target":{"type":"current","snapshotId":null,"label":"Current workspace"},"summary":summary,"files":null,"createdAt":ctx.timestamp()?});
     report["files"] = Value::Array(files);
-    skipped.write_to(&mut report);
+    crate::search::AnswerGaps::of(&left_out).write_to(&mut report);
     Ok(report)
 }
 pub fn latest(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
@@ -534,10 +546,9 @@ pub fn proposal(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResul
         Err(_) => return Err(refusal("selective_apply_text_unreadable")),
     };
     let after = after.as_deref();
+    let nothing_to_undo = || refusal("Selective hunk apply requires a file present in the compared snapshot or workspace.");
     if before.is_none() && after.is_none() {
-        return Err(refusal(
-            "Selective hunk apply requires a file present in the compared snapshot or workspace.",
-        ));
+        return Err(nothing_to_undo());
     }
     if before.into_iter().chain(after).any(|s| {
         s.as_bytes().contains(&0)
@@ -609,6 +620,10 @@ pub fn proposal(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResul
     } else if *choices.values().next().unwrap() {
         return Ok(json!({"action":"none","path":p,"diffSha256":d["diffSha256"]}));
     } else if after.is_some() {
+        // This removes the file, so the app must have made it and written the words it holds now.
+        if created_after(ctx, m, sid, &base)?.get(p).map(String::as_str) != after {
+            return Err(nothing_to_undo());
+        }
         ("delete", None, sha256(after.unwrap()))
     } else {
         ("create", before.map(str::to_string), "absent".to_string())

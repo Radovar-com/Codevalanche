@@ -199,6 +199,21 @@ impl TurnContents<'_> {
         self.side(self.snapshot.before.get(change.from_path.as_ref().unwrap_or(&change.path)), true)
     }
 
+    /// The digest of the file as the turn left it, whatever its size, with the kept copy verified.
+    /// The project is never read: what is there now can be the person's.
+    pub fn after_digest(&self, index: usize) -> FsResult<Option<&str>> {
+        let change = self.snapshot.record.changes.get(index).ok_or_else(|| state_error("unknown change"))?;
+        let after = self.snapshot.after.as_ref().ok_or_else(|| state_error(MISSING_AFTER))?;
+        let Some(node) = after.get(&change.path) else { return Ok(None) };
+        let (NodeKind::File, Some(digest)) = (node.kind, node.blob.as_deref()) else {
+            return Err(state_error("turn entry is not a file"));
+        };
+        if !self.store.blobs.verify(digest, &self.store.limits)? {
+            return Err(corrupt("turn snapshot blob failed verification"));
+        }
+        Ok(Some(digest))
+    }
+
     pub fn after(&self, index: usize) -> FsResult<Option<TurnEntrySide>> {
         let change =
             self.snapshot.record.changes.get(index).ok_or_else(|| state_error("unknown change"))?;

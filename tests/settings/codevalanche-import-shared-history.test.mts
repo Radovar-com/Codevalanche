@@ -1,3 +1,4 @@
+import { textsByLanguage } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import path from "node:path"
@@ -6,10 +7,9 @@ import { chromium, expect } from "@playwright/test"
 import tailwind from "@tailwindcss/postcss"
 import postcss from "postcss"
 import { buildCodevalancheChromiumBundle, CODEVALANCHE_TEST_REPO_ROOT, createCodevalancheStudioTranslatorStub } from "../_helpers/codevalancheChromiumComponentBundle.mts"
-import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../../lib/localization/bundles/ro.ts"
+import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../helpers/localizedTexts.mts"
 import { localImportApp } from "../_helpers/codevalancheImportAppFixture.mts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
-import { t3ScopeByLocale } from "../../app/studio/settings/_components/t3ImportScope.ts"
 
 function importScript() {
   return buildCodevalancheChromiumBundle({
@@ -23,7 +23,9 @@ function importScript() {
     entry: `import React from "react"
       import {createRoot} from "react-dom/client"
       import {CodevalancheDesktopImportSection} from "@/app/studio/settings/_components/CodevalancheDesktopImportSection"
-      createRoot(document.querySelector("main")).render(<CodevalancheDesktopImportSection canManage />)`,
+      import {loadCodevalancheLocaleBundle} from "@/lib/localization/codevalancheLocaleBundleRegistry"
+      // As the app does: the chosen language is loaded before the first draw.
+      loadCodevalancheLocaleBundle("ro").then(() => createRoot(document.querySelector("main")).render(<CodevalancheDesktopImportSection canManage />))`,
   })
 }
 
@@ -103,8 +105,8 @@ test("Chromium offers only the original source and rechecks an empty manual hist
 })
 
 test("manual history scope is localized with both excluded source labels", () => {
-  assert.deepEqual(Object.keys(t3ScopeByLocale).sort(), [...CODEVALANCHE_UI_LOCALE_TAGS].sort())
-  for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) assert.match(t3ScopeByLocale[locale], /\{sources\}/u)
+  assert.deepEqual(Object.keys(textsByLanguage("copy.importScope.")).sort(), [...CODEVALANCHE_UI_LOCALE_TAGS].sort())
+  for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) assert.match(textsByLanguage("copy.importScope.")[locale]!["copy.importScope.t3"], /\{sources\}/u)
 })
 
 test("Chromium requires a fresh v2 preview after refusal and includes only the approved snapshot", async () => {

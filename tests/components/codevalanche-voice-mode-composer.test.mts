@@ -18,8 +18,9 @@
  * shipping as `studio.remaining.voiceMode.listening` in the composer.
  */
 
+import { textKeys, LANGUAGE_NAMES, localizedTexts } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readFileSync, statSync } from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
 import test from "node:test"
@@ -29,8 +30,8 @@ import { createElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import ts from "typescript"
 
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import type { CodevalancheVoiceModeSurface } from "../../app/studio/_components/useCodevalancheVoiceMode.ts"
 
 const nodeRequire = createRequire(import.meta.url)
@@ -481,13 +482,7 @@ test("running voice mode keeps the microphone in place and hands it the pause", 
 test("stopping voice mode shows no toast", () => {
   const source = readFileSync(COMPONENT_PATH, "utf8")
   assert.doesNotMatch(source, /voiceMode\.ui\.stopped|showToast/)
-  const locales = path.join(REPO_ROOT, "lib", "localization")
-  const keys = [
-    "codevalancheStudioLocaleKeys.ts",
-    "codevalancheStudioCoordinatorLocaleKeys.ts",
-    ...["studioLocaleKeys", "coordinatorLocaleKeys"].flatMap(dir =>
-      readdirSync(path.join(locales, dir)).filter(file => file.endsWith(".ts")).map(file => path.join(dir, file))),
-  ].map(file => readFileSync(path.join(locales, file), "utf8")).join("\n")
+  const keys = textKeys("studio.").join("\n")
   assert.doesNotMatch(keys, /voiceMode\.ui\.stopped/)
 })
 
@@ -695,14 +690,13 @@ test("Stop names where the voice goes (V-2)", () => {
 // ── brand and keyboard ────────────────────────────────────────────────
 
 test("all studio locales name the three idle voice actions in two to five words", async () => {
-  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]
+  const locales = LANGUAGE_NAMES
   for (const locale of locales) {
-    const bundle = await import("../../lib/localization/bundles/" + locale + "Studio.ts")
-    const key = Object.keys(bundle).find(name => name.startsWith("CODEVALANCHE_STUDIO_MESSAGES_"))!
-    const labels = ["dictateAMessage", "setUpDictation", "voiceMode.start"].map(action => bundle[key]["studio.remaining." + action])
+    const texts = localizedTexts(locale + "Studio") as unknown as Record<string, string>
+    const labels = ["dictateAMessage", "setUpDictation", "voiceMode.start"].map(action => texts["studio.remaining." + action]!)
     assert.equal(new Set(labels).size, 3, locale)
     for (const label of labels) {
-      const count = /^(ja|zh)/.test(locale)
+      const count = /^(ja|km|th|zh)/.test(locale) // written without spaces between words
         ? Array.from(new Intl.Segmenter(locale.slice(0, 2), { granularity: "word" }).segment(label)).filter(word => word.isWordLike).length
         : label.trim().split(/\s+/).length
       assert.ok(count >= 2 && count <= 5, locale + " · " + label)

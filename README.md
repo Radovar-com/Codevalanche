@@ -6,7 +6,7 @@
   <a href="https://github.com/Radovar-com/codevalanche-desktop-releases/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Radovar-com/codevalanche-desktop-releases?label=release&color=6cc0cb&labelColor=1a1a16&style=flat-square"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-6cc0cb?labelColor=1a1a16&style=flat-square"></a>
   <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20Linux-e08a5c?labelColor=1a1a16&style=flat-square">
-  <img alt="18 languages" src="https://img.shields.io/badge/languages-18-7cc79a?labelColor=1a1a16&style=flat-square">
+  <img alt="66 languages" src="https://img.shields.io/badge/languages-66-7cc79a?labelColor=1a1a16&style=flat-square">
   <a href="https://github.com/Radovar-com/Codevalanche/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Radovar-com/Codevalanche?color=f2f1ea&labelColor=1a1a16&style=flat-square"></a>
 </p>
 
@@ -33,10 +33,10 @@ Your projects stay where they are on your PC. Your conversations and code go str
 
 | Platform | Package | |
 |---|---|---|
-| **Windows 11** (x64) | `Codevalanche-Setup-1.1.91.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.91/Codevalanche-Setup-1.1.91.exe) |
-| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.91-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.91/codevalanche_1.1.91-1_amd64.deb) |
+| **Windows 11** (x64) | `Codevalanche-Setup-1.1.92.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.92/Codevalanche-Setup-1.1.92.exe) |
+| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.92-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.92/codevalanche_1.1.92-1_amd64.deb) |
 
-Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.91/SHA256SUMS.txt). On Windows the app updates itself; on Linux you install each new package yourself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
+Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.92/SHA256SUMS.txt). On Windows the app updates itself; on Linux you install each new package yourself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
 
 ## What it does
 
@@ -94,7 +94,7 @@ Sign in to your agents, add your own keys, keep several accounts per provider an
 - 📄 **Pages.** Agents write living documents you can comment on, tweak and accept change by change, then export as Markdown.
 - 🖱️ **Computer use.** Let an agent operate desktop apps for you, and step aside the moment you move the mouse.
 - 🌐 **Built-in browser and terminal**, side by side with the conversation.
-- 🌍 **18 languages** and four themes, light and dark.
+- 🌍 **66 languages** and four themes, light and dark.
 
 <p align="center">
   <img src="docs/media/readme/projects.webp" alt="The projects overview" width="100%">
@@ -131,7 +131,7 @@ test services and credentials. See [network behavior](PRIVACY.md).
 |---|---|
 | `app/`, `components/`, `hooks/` | The Next.js interface (Studio, Settings, account pages) |
 | `compat/motor-node/` | Compatibility modules imported by the application and its regression tests |
-| `lib/` | Shared TypeScript logic: agent runtime, accounts, update channel, localization (18 languages) |
+| `lib/` | Shared TypeScript logic: agent runtime, accounts, update channel, localization (66 languages) |
 | `desktop/src-tauri/` | The Tauri shell |
 | `desktop/native/rust/` | Native Rust hosts: engine host, process control, projects, phone bridge, Computer Use |
 | `desktop/harnesses/`, `desktop/runtime-packs/` | Harness adapters and signed runtime packs |

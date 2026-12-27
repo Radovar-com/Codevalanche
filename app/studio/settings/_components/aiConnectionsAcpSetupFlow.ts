@@ -1,11 +1,12 @@
 import { CodevalancheConnectionInstanceIdSchema } from "../../../../lib/ai/codevalancheConnectionsContracts.ts"
+import type { CodevalancheSettingsTranslationKey } from "../../../../lib/localization/codevalancheSettingsLocaleKeys.ts"
 import { createCodevalancheSettingsMessage as message } from "../../../../lib/localization/codevalancheSettingsLocalization.ts"
 import type { AiConnectionsOwnedCompletion } from "./aiConnectionsOperationOwner.ts"
 import { isCodevalancheStudioError } from "../../_components/codevalancheStudioErrors.ts"
 import { CODEVALANCHE_ROUTE_NO_LIMIT, type CodevalancheRouteRequestInit } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import type { CodevalancheAcpSetupRequest } from "../../../../lib/desktop/codevalancheDesktopAcpSetup.ts"
 
-const ERROR_MESSAGES: Readonly<Record<string, string>> = {
+const ERROR_MESSAGES: Readonly<Record<string, CodevalancheSettingsTranslationKey>> = {
   acp_authentication_required: "settings.aiConnections.acpAuthenticationRequired",
   acp_integrity_mismatch: "settings.aiConnections.acpIntegrityMismatch",
   acp_package_manager_missing: "settings.aiConnections.acpPackageManagerMissing",
@@ -38,7 +39,7 @@ export async function completeAiConnectionsAcpSetup(input: {
 }): Promise<AiConnectionsOwnedCompletion> {
   const wait = input.wait ?? (ms => new Promise<void>(resolve => setTimeout(resolve, ms)))
   const refresh = () => input.refresh().catch(() => undefined)
-  const failed = (connectionId: AiConnectionsOwnedCompletion["connectionId"], key = "settings.aiConnections.operationFailed"): AiConnectionsOwnedCompletion =>
+  const failed = (connectionId: AiConnectionsOwnedCompletion["connectionId"], key: CodevalancheSettingsTranslationKey = "settings.aiConnections.operationFailed"): AiConnectionsOwnedCompletion =>
     ({ state: "failed", connectionId, message: message(key) })
   let response: Response, result: { ok?: unknown; connectionId?: unknown; error?: unknown } | null
   try {

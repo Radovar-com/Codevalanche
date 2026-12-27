@@ -602,7 +602,7 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
         >
           <SelectTrigger presentation="caption" size="default"
             aria-label={settingsT("settings.localModels.discover.sortLabel")}
-            className="w-[calc(var(--cv-u)*148)] shrink-0"
+            className="min-w-36 max-w-md shrink-0"
           >
             <SelectValue />
           </SelectTrigger>

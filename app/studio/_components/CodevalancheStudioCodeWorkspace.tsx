@@ -1,4 +1,5 @@
 "use client"
+import { limitTypedWorkspaceFileTitle } from "../../../lib/codevalanche/workspace/workspaceTextLimits.ts"
 
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 import { Card, CardTitle } from "@/components/ui/card"
@@ -11,7 +12,7 @@ import { formatCodevalancheBytes as formatSharedBytes } from "../../../lib/local
 import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 // Lot G — G1 (UI-05b): the words a person reads here come from the Studio bundles (`studio.controls.*`).
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { ChevronRight, CodeXml as Code2, ExternalLink, Eye, FilePlus2, FileText, FolderOpen, Ellipsis as MoreHorizontal, Save } from "@/components/ui/icons"
+import { ChevronRight, CodeXml as Code2, ExternalLink, Eye, FilePlus2, FileText, FolderOpen, Ellipsis as MoreHorizontal, Save, AppWindow, Pencil, Copy, Trash2 } from "@/components/ui/icons"
 
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { CenterSearchInput } from "@/app/_components/CenterControls"
@@ -133,11 +134,6 @@ export type CodeWorkspaceInput = {
   onChangeNewFileTitle: (title: string) => void
 }
 
-/** The list stopped inside a folder of the project; the folder itself may not be on screen. */
-function hasCutFolder(entries: readonly CodevalancheWorkspaceTreeEntry[]): boolean {
-  return entries.some((entry) => !entry.ignored && (entry.truncated === true || hasCutFolder(entry.children ?? [])))
-}
-
 export function CodeWorkspace(input: CodeWorkspaceInput) {
   const { t: studioT } = useCodevalancheStudioLocalization()
   const artifacts = useStudioArtifacts()
@@ -145,8 +141,9 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
   // Every key typed in the editor renders this component; the list is read again only when it changes.
   const summary = useMemo(() => ({ ...buildCodeFileSummary(flattenCodeTree(input.tree, { skipIgnored: true })), hidesFiles: codeTreeHidesFiles(input.tree) }), [input.tree])
   const filteredTree = useMemo(() => filterCodeTree(input.tree, input.fileSearch), [input.tree, input.fileSearch])
-  // The search looks only through the list it was given.
-  const searchedPart = useMemo(() => input.treeTruncated || (input.fileSearch.trim() !== "" && hasCutFolder(input.tree)), [input.tree, input.treeTruncated, input.fileSearch])
+  // A filter can hide the very branch where the walk stopped.
+  const partialTree = input.treeTruncated || summary.hidesFiles
+  const query = input.fileSearch.trim()
   const onSelectPathRef = useRef(input.onSelectPath)
   onSelectPathRef.current = input.onSelectPath
   // A file just deleted or renamed leaves the list now, not when the next list arrives.
@@ -336,8 +333,7 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
                   </Select>
                   <Input
                     value={input.newFileTitle}
-                    maxLength={120}
-                    onChange={(event) => input.onChangeNewFileTitle(event.target.value)}
+                    onChange={(event) => input.onChangeNewFileTitle(limitTypedWorkspaceFileTitle(event.target))}
                     placeholder={studioT("studio.remaining.optionalDisplayTitle")}
                     className={STUDIO_FORM_FIELD_CLASS}
                   />
@@ -364,25 +360,28 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
               </form>
             </Card> : null}
           </div>
-          <p className="mt-2 px-1 text-platform-caption text-[var(--cv-fg-muted)]">
-            {studioT("studio.count.files", { count: summary.fileCount })}{sizeSeparator}{formatBytes(summary.totalBytes)}
-          </p>
+          {!partialTree || summary.fileCount > 0 ? (
+            <p className="mt-2 px-1 text-platform-caption text-[var(--cv-fg-muted)]">
+              {partialTree ? "≥ " : null}{studioT("studio.count.files", { count: summary.fileCount })}
+              {!partialTree ? <>{sizeSeparator}{formatBytes(summary.totalBytes)}</> : null}
+            </p>
+          ) : null}
         </div>
         <div data-codevalanche-pane-scroll="file-tree" className="min-h-0 flex-1 overflow-auto px-2 pb-2">
           {filteredTree.length > 0 ? (
             <CodeTree entries={filteredTree} tree={input.tree} removedPath={removedPath} selectedPath={input.selectedPath || ""} onSelectPath={selectPath} workspaceId={input.workspaceId} />
-          ) : (
-            // R3-14 (lane B4): with no search typed this said `No files match "".
-            // Clear search…` over an empty folder. An empty search and an empty
-            // project are different answers, and the query is one placeholder in
-            // one sentence rather than three fragments glued around it.
-            input.fileSearch.trim()
-              ? <EmptyState testId="code-tree-empty" message={studioT("studio.remaining.noFilesMatchQuery", { query: input.fileSearch.trim() })}
+          ) : query ? (
+            <div data-testid="code-tree-empty">
+              <EmptyState testId={partialTree ? "code-tree-root-truncated" : undefined}
+                message={partialTree ? studioT("studio.remaining.moreFilesNotShown") : studioT("studio.remaining.noFilesMatchQuery", { query })}
                 actionLabel={studioT("studio.core.clear")} onAction={() => input.onChangeFileSearch("")} />
-              : <EmptyState variant="inline" testId="code-tree-empty" message={studioT("studio.remaining.projectHasNoFiles")}
-                className="px-3 py-3 text-platform-caption text-[var(--cv-fg-muted)]" />
+            </div>
+          ) : (
+            <EmptyState variant="inline" testId={partialTree ? "code-tree-root-truncated" : "code-tree-empty"}
+              message={partialTree ? studioT("studio.remaining.moreFilesNotShown") : studioT("studio.remaining.projectHasNoFiles")}
+              className="px-3 py-3 text-platform-caption text-[var(--cv-fg-muted)]" />
           )}
-          {searchedPart || (summary.hidesFiles && input.fileSearch.trim()) ? (
+          {filteredTree.length > 0 && (input.treeTruncated || (query && summary.hidesFiles)) ? (
             <div className="px-2 py-2 text-platform-caption italic text-[var(--cv-fg-muted)]" data-testid="code-tree-root-truncated">
               {studioT("studio.remaining.moreFilesNotShown")}
             </div>
@@ -484,11 +483,11 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
                   </Button> : null}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  {artifacts && artifactKind(selectedPath) === "html" && safeArtifactPath(selectedPath) ? <DropdownMenuItem onSelect={() => artifacts.open(selectedPath)}>{studioT("studio.artifacts.openPage")}</DropdownMenuItem> : null}
-                  <DropdownMenuItem onSelect={() => openFileAction("rename")}>{studioT("studio.files.rename")}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => openFileAction("duplicate")}>{studioT("studio.files.duplicate")}</DropdownMenuItem>
+                  {artifacts && artifactKind(selectedPath) === "html" && safeArtifactPath(selectedPath) ? <DropdownMenuItem onSelect={() => artifacts.open(selectedPath)}><AppWindow className="size-[var(--cv-icon)]" />{studioT("studio.artifacts.openPage")}</DropdownMenuItem> : null}
+                  <DropdownMenuItem onSelect={() => openFileAction("rename")}><Pencil className="size-[var(--cv-icon)]" />{studioT("studio.files.rename")}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => openFileAction("duplicate")}><Copy className="size-[var(--cv-icon)]" />{studioT("studio.files.duplicate")}</DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={() => openFileAction("delete")}>{studioT("studio.files.delete")}</DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onSelect={() => openFileAction("delete")}><Trash2 className="size-[var(--cv-icon)]" />{studioT("studio.files.delete")}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

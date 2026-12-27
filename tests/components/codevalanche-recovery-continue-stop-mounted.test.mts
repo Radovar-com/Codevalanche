@@ -7,7 +7,7 @@ import { chromium } from "@playwright/test"
 import ts from "typescript"
 
 import { operationContracts } from "../../lib/generated/contracts/agent-actions/index.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 
 const requireFromTest = createRequire(import.meta.url)
 const ROOT = path.join(import.meta.dirname, "..", "..")

@@ -152,8 +152,13 @@ pub(super) fn rules(root: &Path, args: &[&str], until: Instant) -> ProjectsResul
     let index_only = !named.filters.is_empty() && (commits_the_index(args) || unstages(args));
     // Git writes the stored form of a file when it cannot start its filter,
     // also when only the person's settings name it.
-    let one_file = matches!(args, ["checkout", "--", _]);
-    if let ["checkout", "--", path] = args {
+    let one_path = match args {
+        ["checkout", "--", path] => Some(*path),
+        ["checkout-index", prefix, "--", path] if prefix.starts_with("--prefix=") => Some(*path),
+        _ => None,
+    };
+    let one_file = one_path.is_some();
+    if let Some(path) = one_path {
         for from in [None, Some("--cached")] {
             if let Some(name) = filter_of(root, path, from, until)? {
                 return Err(filter_refusal(&[name]));
@@ -433,6 +438,7 @@ fn remote(address: &str, windows: bool) -> Remote {
 fn check_remote(root: &Path, args: &[&str], named: &Named, ssh: bool, until: Instant) -> ProjectsResult<()> {
     let (name, push) = match args {
         ["fetch", name] | ["fetch", "--", name, _] => (*name, false),
+        [before @ .., name, _] if before == super::remote::BRANCHES => (*name, false),
         ["push", "--porcelain", .., name, _] => (*name, true),
         ["push", name, _] if !name.starts_with('-') => (*name, true),
         ["fetch" | "push" | "pull", ..] => return Err(refused()),

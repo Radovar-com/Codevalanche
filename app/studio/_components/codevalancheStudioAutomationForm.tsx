@@ -1,7 +1,10 @@
+import { limitTypedScalars } from "../../../lib/limitUnicodeScalars.ts"
+import { AUTOMATION_NAME_SCALARS, AUTOMATION_DESCRIPTION_SCALARS, AUTOMATION_STOP_CONDITION_SCALARS } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { listCodevalancheScheduleWeekdays } from "@/lib/desktop/codevalancheDesktopAutomationSchedule.ts"
 import { getCodevalancheTimePresentation } from "@/lib/localization/codevalancheLocalePresentationRef.ts"
 import { useEffect, useId, useState, type Dispatch, type SetStateAction } from "react"
+import { CodevalancheStudioModelSelect } from "./CodevalancheStudioModelSelect"
 import { CodevalancheStudioNativePermissionPicker } from "./CodevalancheStudioNativePermissionPicker"
 import { CodevalancheStudioAutomationError } from "./codevalancheStudioAutomationError"
 import { fetchCodevalancheStudioNativePermissionCatalog } from "./codevalancheStudioNativePermissionModel"
@@ -191,11 +194,11 @@ export function CodevalancheStudioAutomationForm(input: {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1">
           <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.name")}</span>
-          <Input value={input.form.name} maxLength={120} onChange={(event) => update({ name: event.target.value })} placeholder={studioT("studio.remaining.dailyCodeReview")} />
+          <Input value={input.form.name} onChange={(event) => update({ name: limitTypedScalars(event.target, AUTOMATION_NAME_SCALARS) })} placeholder={studioT("studio.remaining.dailyCodeReview")} />
         </label>
         <label className="space-y-1">
           <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.descriptionOptional")}</span>
-          <Input value={input.form.description} maxLength={500} onChange={(event) => update({ description: event.target.value })} placeholder={studioT("studio.remaining.shownInTheList")} />
+          <Input value={input.form.description} onChange={(event) => update({ description: limitTypedScalars(event.target, AUTOMATION_DESCRIPTION_SCALARS) })} placeholder={studioT("studio.remaining.shownInTheList")} />
         </label>
       </div>
       <label htmlFor={instructionsId} className="block space-y-1">
@@ -261,7 +264,7 @@ export function CodevalancheStudioAutomationForm(input: {
         {!usesCoordinator && input.form.preset !== "manual" ? (
           <label className="block space-y-1 sm:col-span-3">
             <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.automation.stopCondition")}</span>
-            <Textarea value={input.form.stopCondition} maxLength={2000} rows={2} onChange={(event) => update({ stopCondition: event.target.value })} />
+            <Textarea value={input.form.stopCondition} rows={2} onChange={(event) => update({ stopCondition: limitTypedScalars(event.target, AUTOMATION_STOP_CONDITION_SCALARS) })} />
           </label>
         ) : null}
         {usesCoordinator ? (
@@ -288,8 +291,9 @@ export function CodevalancheStudioAutomationForm(input: {
                 </Button>
               ) : null}
             </span>
-          ) : <Select
+          ) : <CodevalancheStudioModelSelect
             value={input.form.modelId}
+            aria-label={studioT("studio.remaining.model")}
             onValueChange={(value) => {
               const option = input.models.find((model) => model.id === value) ?? null
               // The harness and effort follow from the model, as in the
@@ -301,29 +305,29 @@ export function CodevalancheStudioAutomationForm(input: {
                 reasoningEffort: input.form.reasoningEffort,
               }))
             }}
+            first={storedModelIsUnavailable ? [{
+              value: input.form.modelId,
+              label: `${input.form.modelId} ${studioT("studio.remaining.unavailable")}`,
+              texts: [input.form.modelId],
+            }] : undefined}
+            models={modelOptions.map((option) => ({
+              value: option.model.id,
+              texts: [option.label, option.detail, option.model.id],
+              label: (
+                <ProviderOptionLabel
+                  provider={getCodevalancheStudioModelBrandDriverId(option.model)}
+                  label={option.label}
+                  detail={option.detail}
+                />
+              ),
+            }))}
           >
-            <SelectTrigger aria-label={studioT("studio.remaining.model")}>
-              <SelectValue placeholder={studioT("studio.remaining.selectAModel")}>
-                {chosenModelOption ? (
-                  <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(chosenModelOption.model)} label={chosenModelOption.label} />
-                ) : undefined}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {storedModelIsUnavailable ? (
-                <SelectItem value={input.form.modelId}>{input.form.modelId} {studioT("studio.remaining.unavailable")}</SelectItem>
-              ) : null}
-              {modelOptions.map((option) => (
-                <SelectItem key={option.model.id} value={option.model.id}>
-                  <ProviderOptionLabel
-                    provider={getCodevalancheStudioModelBrandDriverId(option.model)}
-                    label={option.label}
-                    detail={option.detail}
-                  />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>}
+            {chosenModelOption
+              ? <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(chosenModelOption.model)} label={chosenModelOption.label} />
+              : storedModelIsUnavailable
+                ? `${input.form.modelId} ${studioT("studio.remaining.unavailable")}`
+                : <span className="text-[var(--ui-text-placeholder)]">{studioT("studio.remaining.selectAModel")}</span>}
+          </CodevalancheStudioModelSelect>}
         </label>
         {harnesses.length > 0 ? (
           <label className="space-y-1">

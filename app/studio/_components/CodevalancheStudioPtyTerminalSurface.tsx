@@ -1,5 +1,6 @@
 "use client"
 
+import { MessageSquarePlus, X } from "@/components/ui/icons"
 import { Banner } from "@/components/ui/banner"
 import { ErrorState } from "@/components/ui/screen-states"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
@@ -552,11 +553,13 @@ export function CodevalancheStudioPtyTerminalSurface(input: CodevalancheStudioPt
                     setChatSelection(null)
                   }}
                 >
+                  <MessageSquarePlus className="size-[var(--cv-icon)]" />
                   {studioT("studio.remaining.addToChat")}
                 </DropdownMenuItem>
               ) : null}
               {activeSessionId && activeLabel ? (
                 <DropdownMenuItem onSelect={() => { void controller.closeTab(activeSessionId) }}>
+                  <X className="size-[var(--cv-icon)]" />
                   {studioT("studio.terminal.closeSession", { session: activeLabel })}
                 </DropdownMenuItem>
               ) : null}

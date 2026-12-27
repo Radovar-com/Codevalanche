@@ -8,6 +8,7 @@ import { registerRepositoryImportResolution } from "./_helpers/sessionTestHelper
 import { createAgentChatSubmitFixture } from "./_helpers/agentChatSubmitFixture.mts"
 
 registerRepositoryImportResolution()
+const { STEER_DEFINITE_REFUSALS } = await import("../lib/generated/contracts/wire-constants/wire-constants.ts")
 const { classifyCodevalancheComposerSteerDelivery } = await import("../lib/ai/codevalancheComposerFollowUpContract.ts")
 const { planAgentChatFollowUpSubmit, planAgentChatFollowUpAfterSteer } = await import("../app/studio/_components/containers/agentChatFollowUpSubmitPlan.ts")
 const { countAgentChatRunnableQueuedPrompts } = await import("../app/studio/_components/containers/agentChatQueueClientModel.ts")
@@ -42,10 +43,15 @@ test("B5: every definite server refusal is refused (queue fallback); anything el
 
 test("every refusal the host signs as definite is one here too, so its message is queued and not left unconfirmed", () => {
   const source = readFileSync(new URL("../desktop/native/rust/codevalanche-agent-control/src/steer.rs", import.meta.url), "utf8")
-  const list = source.match(/pub fn definite_refusal[^]*?\n\}/u)?.[0].replace(/\/\/.*$/gmu, "") ?? ""
+  const list = source.match(/const STEER_DEFINITE_REFUSALS:[^]*?\];/u)?.[0].replace(/\/\/.*$/gmu, "") ?? ""
   const codes = [...list.matchAll(/"([a-z_]+)"/gu)].map((match) => match[1]!)
   assert.ok(codes.includes("run_not_live") && codes.includes("actor_closed"), "the host's list is read")
-  for (const code of codes) assert.notEqual(classifyCodevalancheComposerSteerDelivery({ responseOk: false, status: 409, error: `steer_${code}` }), "indeterminate", code)
+  assert.deepEqual(codes, STEER_DEFINITE_REFUSALS)
+  for (const code of codes) {
+    const error = "steer_" + code
+    assert.equal(classifyCodevalancheComposerSteerDelivery({ responseOk: false, status: 409, error }), "refused", code)
+    assert.equal(classifyCodevalancheComposerSteerDelivery({ responseOk: false, status: 503, error }), "indeterminate", code)
+  }
 })
 
 test("B5: Projects' queue_required / policy_refused are definite; queue_required queues with its own honest sentence", () => {

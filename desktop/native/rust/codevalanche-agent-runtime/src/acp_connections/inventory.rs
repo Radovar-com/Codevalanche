@@ -1,5 +1,5 @@
 //! Read-only configured connection metadata from the profile's ACP store.
-use super::{policy, store};
+use super::{levels, policy, store};
 use codevalanche_ai_connections::{
     accounts::iso,
     configured::ojson,
@@ -17,6 +17,7 @@ impl AcpSource for ConfiguredAcpSource {
                 let observed_at = iso(chrono::Utc::now().timestamp_millis());
                 AcpAgents {
                     state: "current",
+                    refreshing: false,
                     rows: stored
                         .iter()
                         .map(|row| project(row, &observed_at))
@@ -25,6 +26,7 @@ impl AcpSource for ConfiguredAcpSource {
             }
             Err(_) => AcpAgents {
                 state: "unavailable",
+                refreshing: false,
                 rows: Vec::new(),
             },
         }
@@ -32,10 +34,26 @@ impl AcpSource for ConfiguredAcpSource {
 }
 
 fn project(row: &Value, observed_at: &str) -> AcpRow {
-    let agent_id = row["agentId"].as_str().expect("validated agent id");
-    let connection_id = row["connectionId"]
-        .as_str()
-        .expect("validated connection id");
+    let entry = entry(row, observed_at);
+    AcpRow {
+        agent_id: row["agentId"].as_str().unwrap_or_default().to_owned(),
+        connection_id: row["connectionId"].as_str().unwrap_or_default().to_owned(),
+        entry: ojson::parse(&entry.to_string()).expect("constructed inventory JSON"),
+    }
+}
+
+/// What the picker offers from a stored row: whether it can start a run, and how many models it names.
+pub(crate) fn offered(row: &Value) -> (bool, usize) {
+    let entry = entry(row, "");
+    (
+        entry["modelSelection"]["availability"] == "available",
+        entry["modelReferences"].as_array().map_or(0, Vec::len),
+    )
+}
+
+fn entry(row: &Value, observed_at: &str) -> Value {
+    let agent_id = row["agentId"].as_str().unwrap_or_default();
+    let connection_id = row["connectionId"].as_str().unwrap_or_default();
     let route = policy::external_agent_route(agent_id);
     let (driver, harness) = (route.driver_id, route.harness_id);
     let acp = route.protocol == "acp";
@@ -122,15 +140,7 @@ fn project(row: &Value, observed_at: &str) -> AcpRow {
     }
 
     let (models, effective_id) = if acp {
-        let (models, effective) = policy::observed_models(Some(probe), ready);
-        // 23 Nov 2026 (Google's consumer terms, switch on): Antigravity offers only its Gemini models here.
-        if codevalanche_ai_connections::antigravity_policy::antigravity_restricted(agent_id) {
-            use codevalanche_ai_connections::antigravity_policy::antigravity_model_allowed;
-            let effective = effective.filter(|id| antigravity_model_allowed(Some(id)));
-            (models.into_iter().filter(|(id, _)| antigravity_model_allowed(Some(id))).collect(), effective)
-        } else {
-            (models, effective)
-        }
+        policy::observed_models(Some(probe), ready)
     } else if ready {
         native_models(probe, driver)
     } else {
@@ -143,11 +153,22 @@ fn project(row: &Value, observed_at: &str) -> AcpRow {
     };
     let model_references: Vec<_> = models
         .into_iter()
-        .map(|(id, label)| {
+        .map(|(id, label): (String, _)| {
             let mut reference =
                 json!({"modelId": id, "source": "live-discovery", "scope": "connection"});
             if let Some(label) = label {
                 reference["label"] = json!(label);
+            }
+            let own_id = id.split_once(':').map_or(id.as_str(), |(_, own)| own);
+            if let Some(levels) = levels::observed(probe, own_id) {
+                reference["reasoningEfforts"] = levels
+                    .options
+                    .iter()
+                    .map(|(id, label)| json!({"id": id, "label": label}))
+                    .collect();
+                if let Some(current) = levels.current {
+                    reference["defaultReasoningEffort"] = json!(current);
+                }
             }
             reference
         })
@@ -170,7 +191,7 @@ fn project(row: &Value, observed_at: &str) -> AcpRow {
         _ => "unknown",
     };
     let unknown_credential = axis("unknown", "unknown", "owner_observation");
-    let entry = json!({
+    json!({
         "kind": "external_agent", "connectionId": connection_id, "driverId": driver, "harnessId": harness,
         "label": row["label"], "method": method, "configurationRevision": row["revision"],
         "profileId": null, "legacyConnectionId": null, "externalAgent": external,
@@ -189,12 +210,7 @@ fn project(row: &Value, observed_at: &str) -> AcpRow {
         },
         "modelReferences": model_references, "modelSelection": model_selection,
         "routeReferences": [{"surface": "external_agent", "harnessId": harness, "evidence": "descriptor", "qualification": "unverified"}]
-    });
-    AcpRow {
-        agent_id: agent_id.to_owned(),
-        connection_id: connection_id.to_owned(),
-        entry: ojson::parse(&entry.to_string()).expect("constructed inventory JSON"),
-    }
+    })
 }
 
 fn axis(state: &str, freshness: &str, reason: &str) -> Value {

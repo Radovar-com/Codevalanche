@@ -15,6 +15,16 @@ pub struct RouteSnapshot {
     pub unavailable_reason: Option<String>,
 }
 
+impl RouteSnapshot {
+    /// Claude Code was found on the disk. Off Windows the app installs no updates (Claude Code
+    /// updates itself), so there it is found without an update route.
+    pub(super) fn has_native_claude(&self) -> bool {
+        self.kind == "claude_native_self_update"
+            || (!cfg!(windows)
+                && self.unavailable_reason.as_deref() == Some("unsupported_platform"))
+    }
+}
+
 /// `normalizeCurrentRouteSnapshot`. Anything short of a complete, self-
 /// consistent route is `None`, which the caller turns into a refusal.
 pub fn normalize_route_snapshot(value: &Value, cli_id: &str) -> Option<RouteSnapshot> {
@@ -36,14 +46,18 @@ pub fn normalize_route_snapshot(value: &Value, cli_id: &str) -> Option<RouteSnap
     let selected = route.get("selectedExecutable")?.as_object()?;
 
     // An `unavailable` route is a complete, honest answer: there is nothing to
-    // update. It carries no executable and no version.
+    // update. It can still name the program that was found.
     if kind == "unavailable" {
+        let found = |key: &str| {
+            let text = selected.get(key).and_then(Value::as_str);
+            text.unwrap_or_default().to_owned()
+        };
         return Some(RouteSnapshot {
             cli_id: cli_id.to_owned(),
             kind: kind.to_owned(),
             route_id: route_id.to_owned(),
-            selected_path: String::new(),
-            selected_version: String::new(),
+            selected_path: found("path"),
+            selected_version: found("version"),
             availability_kind: availability
                 .get("kind")
                 .and_then(Value::as_str)

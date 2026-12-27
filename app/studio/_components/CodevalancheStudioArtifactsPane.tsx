@@ -5,7 +5,7 @@ import { comparableResults, resultFileUrl } from "./codevalancheStudioResultVers
 import dynamic from "next/dynamic"
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react"
 import { EmptyState } from "@/components/ui/screen-states"
-import { Check, Copy, Ellipsis as MoreHorizontal, ExternalLink, FolderOpen, ZoomIn, ZoomOut } from "@/components/ui/icons"
+import { Check, Copy, Ellipsis as MoreHorizontal, ExternalLink, FolderOpen, ZoomIn, ZoomOut, AppWindow, Columns2 } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import { Banner } from "@/components/ui/banner"
 import { SegmentedControl } from "@/components/ui/segmented-control"
@@ -148,11 +148,11 @@ export function CodevalancheStudioArtifactsView(input: {
     } catch (cause) { if (placeRef.current === place) setKeepError({ scope: place, key: pageFailureKey(cause, "studio.artifacts.error") }) }
   }
   const menu = (path: string, missing = false, origin?: WorkspaceArtifact) => <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={t("studio.artifacts.more")}><MoreHorizontal aria-hidden className="size-[var(--cv-icon)]" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
-    {(!origin?.fromAgentCopy || origin.conversationId === state.conversationId) ? <DropdownMenuItem onSelect={() => state.onShowInFiles(path)}>{t("studio.artifacts.showFiles")}</DropdownMenuItem> : null}
-    {!missing && state.canOpenExternally ? <DropdownMenuItem onSelect={() => void state.openDefault(path, origin)}>{t("studio.artifacts.openDefault")}</DropdownMenuItem> : null}
-    {origin && others(origin).length ? <DropdownMenuItem onSelect={() => compareWith(origin, others(origin)[0]!)}>{t(others(origin)[0]!.path === origin.path ? "studio.coordinator.compare.variants" : "studio.coordinator.compare.with")}</DropdownMenuItem> : null}
-    <DropdownMenuItem onSelect={() => void copy(origin?.fromAgentCopy || state.selectedOrigin?.agentConversationId ? path : fullPath(path))}>{t("studio.artifacts.copyPath")}</DropdownMenuItem>
-    {!missing && !origin?.fromAgentCopy && /\.html$/iu.test(path) ? <DropdownMenuItem onSelect={() => void keep(path, origin ? undefined : unrecordedCopy)}>{t("studio.artifacts.keepAsPage")}</DropdownMenuItem> : null}
+    {(!origin?.fromAgentCopy || origin.conversationId === state.conversationId) ? <DropdownMenuItem onSelect={() => state.onShowInFiles(path)}><FolderOpen aria-hidden />{t("studio.artifacts.showFiles")}</DropdownMenuItem> : null}
+    {!missing && state.canOpenExternally ? <DropdownMenuItem onSelect={() => void state.openDefault(path, origin)}><ExternalLink aria-hidden />{t("studio.artifacts.openDefault")}</DropdownMenuItem> : null}
+    {origin && others(origin).length ? <DropdownMenuItem onSelect={() => compareWith(origin, others(origin)[0]!)}><Columns2 aria-hidden />{t(others(origin)[0]!.path === origin.path ? "studio.coordinator.compare.variants" : "studio.coordinator.compare.with")}</DropdownMenuItem> : null}
+    <DropdownMenuItem onSelect={() => void copy(origin?.fromAgentCopy || state.selectedOrigin?.agentConversationId ? path : fullPath(path))}><Copy aria-hidden />{t("studio.artifacts.copyPath")}</DropdownMenuItem>
+    {!missing && !origin?.fromAgentCopy && /\.html$/iu.test(path) ? <DropdownMenuItem onSelect={() => void keep(path, origin ? undefined : unrecordedCopy)}><AppWindow aria-hidden />{t("studio.artifacts.keepAsPage")}</DropdownMenuItem> : null}
   </DropdownMenuContent></DropdownMenu>
   const others = (row: WorkspaceArtifact | undefined) => row && state.compare ? comparableResults(state.documents, row) : []
   const compareWith = (row: WorkspaceArtifact, other: WorkspaceArtifact) => state.compare!({ a: { row, version: null }, b: { row: other, version: null }, chosen: "a" })

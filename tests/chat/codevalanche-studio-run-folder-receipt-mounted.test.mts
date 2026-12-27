@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
 
 /** Tipar 8 in the real row components and Studio CSS: the folder line sits above the live line and never widens the page. */

@@ -46,14 +46,14 @@ export function useAgentChatDictationOwner(args: {
   chat: StudioChatState
   selectedRunModelChoice: CodevalancheRunModelChoice | undefined
   selectedChatModelIntelligence: ChatModelIntelligenceLevel | null
-  selectedChatModel: CodevalancheChatModelOption | null
+  selectedEffortModel: CodevalancheChatModelOption | null
   workspaceRevisionRef: { current: string }
   dispatch: unknown
   forgetAnnotationChips: (conversationKey: string) => void
   setAttachmentFeedback: (message: null) => void
 }) {
   const { input, activeConversationKey, activeConversationKeyRef, chatInputRef, getConversationChatState, dispatchChatActionForConversation,
-    patchStoredComposerDraft, readSubmittedPromptGuard, openNextNewTask, readLeftBehindNewTaskDraft, chat, selectedRunModelChoice, selectedChatModelIntelligence, selectedChatModel,
+    patchStoredComposerDraft, readSubmittedPromptGuard, openNextNewTask, readLeftBehindNewTaskDraft, chat, selectedRunModelChoice, selectedChatModelIntelligence, selectedEffortModel,
     workspaceRevisionRef, dispatch, forgetAnnotationChips, setAttachmentFeedback } = args
   const dictationEpochRef = useRef(0)
   const dictationOwnerRef = useRef<AgentChatDictationOwner>({ token: `${input.selectedWorkspace.id}:dictation:0`, workspaceId: input.selectedWorkspace.id, conversationId: input.conversationId, conversationKey: activeConversationKey })
@@ -88,7 +88,7 @@ export function useAgentChatDictationOwner(args: {
     workspaceRevision: workspaceRevisionRef.current || buildCodevalancheWorkspaceRevisionToken(input.selectedWorkspace),
     ...(nextTaskPreference ? buildAgentChatRunChoiceSelection(nextTaskPreference.modelChoice, JSON.stringify(nextTaskPreference.modelChoice) === JSON.stringify(selectedRunModelChoice) ? chat.selectedChatModelId : undefined) : { modelId: chat.selectedChatModelId ?? "" }),
     reasoningEffort: nextTaskPreference ? nextTaskPreference.reasoningEffort as typeof selectedChatModelIntelligence : getChatModelRequestReasoningEffort(
-      adaptCodevalancheChatModelOptionToPolicy(selectedChatModel),
+      adaptCodevalancheChatModelOptionToPolicy(selectedEffortModel),
       selectedChatModelIntelligence,
     ) ?? null,
   }

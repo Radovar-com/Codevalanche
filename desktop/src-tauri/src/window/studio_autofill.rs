@@ -53,9 +53,10 @@ pub fn forget_studio_autofill(controller: &ICoreWebView2Controller) -> bool {
 #[cfg(test)]
 mod tests {
     /// Autofill is a setting of each webview, not of the store: every webview
-    /// opened on the Studio's browser store turns it off.
+    /// opened on the Studio's browser store that has a text field turns it off
+    /// (the Computer Use windows have none).
     #[test]
-    fn every_webview_on_the_studio_store_turns_autofill_off() {
+    fn every_webview_with_a_field_on_the_studio_store_turns_autofill_off() {
         for (name, source) in [("window/mod.rs", include_str!("mod.rs")), ("quick_ask.rs", include_str!("../desktop_integration/quick_ask.rs"))] {
             assert!(source.contains("studio_autofill::forget_studio_autofill(&webview.controller())"), "{name}");
         }

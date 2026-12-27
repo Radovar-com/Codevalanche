@@ -86,7 +86,7 @@ fn is_superscript_port(stem: &str) -> bool {
 /// Stage 1. Turns a caller string into the ordered list of plain components it is
 /// allowed to mean, or a typed refusal. Never touches the filesystem.
 pub fn lexical_components(candidate: &str) -> Result<Vec<String>, Refusal> {
-    if candidate.trim().is_empty() {
+    if candidate.trim_matches(|c: char| c.is_ascii_whitespace()).is_empty() {
         return Err(Refusal::PathEmpty);
     }
     if candidate.contains('\0') {
@@ -214,8 +214,43 @@ fn component_flags(path: &Path) -> std::io::Result<(bool, bool)> {
 /// filesystem, that the candidate cannot leave the root.
 ///
 /// Returns the joined path (which may not exist yet — that is legal for a create).
+///
+/// A name seen on the way can be gone at the next look while another writer
+/// replaces that file. The whole walk is then made again, a few times at most.
 pub fn verify_contained(root: &Path, components: &[String]) -> Result<PathBuf, Refusal> {
+    verify_looking(root, components, |path| std::fs::canonicalize(path))
+}
+
+const LOOKS: usize = 4;
+
+fn verify_looking(root: &Path, components: &[String], mut canonicalize: impl FnMut(&Path) -> std::io::Result<PathBuf>) -> Result<PathBuf, Refusal> {
     assert_plain_components(components)?;
+    for _ in 1..LOOKS {
+        match walk(root, components, &mut canonicalize) {
+            Err(Stopped { gone: true, .. }) => std::thread::yield_now(),
+            verdict => return verdict.map_err(|stopped| stopped.refusal),
+        }
+    }
+    walk(root, components, &mut canonicalize).map_err(|stopped| stopped.refusal)
+}
+
+struct Stopped {
+    refusal: Refusal,
+    /// What the walk had just seen was no longer there.
+    gone: bool,
+}
+impl From<Refusal> for Stopped {
+    fn from(refusal: Refusal) -> Self {
+        Self { refusal, gone: false }
+    }
+}
+impl Stopped {
+    fn after_seen(context: &str, error: &std::io::Error) -> Self {
+        Self { refusal: Refusal::io(context, error), gone: error.kind() == std::io::ErrorKind::NotFound }
+    }
+}
+
+fn walk(root: &Path, components: &[String], canonicalize: &mut impl FnMut(&Path) -> std::io::Result<PathBuf>) -> Result<PathBuf, Stopped> {
     let mut walked = root.to_path_buf();
     let mut deepest_existing = root.to_path_buf();
     let mut still_existing = true;
@@ -230,7 +265,8 @@ pub fn verify_contained(root: &Path, components: &[String]) -> Result<PathBuf, R
                 if is_reparse {
                     return Err(Refusal::PathReparsePoint {
                         component: component.clone(),
-                    });
+                    }
+                    .into());
                 }
                 // A hard link carries no reparse tag and canonicalises to itself, so
                 // neither check above can see it. Link count is the only signal.
@@ -240,10 +276,11 @@ pub fn verify_contained(root: &Path, components: &[String]) -> Result<PathBuf, R
                         Ok(_) => {
                             return Err(Refusal::PathHardLink {
                                 component: component.clone(),
-                            })
+                            }
+                            .into())
                         }
                         // Unknown link count denies, like every other uncertainty here.
-                        Err(error) => return Err(Refusal::io("read link count", &error)),
+                        Err(error) => return Err(Stopped::after_seen("read link count", &error)),
                     }
                 }
                 deepest_existing = walked.clone();
@@ -253,17 +290,17 @@ pub fn verify_contained(root: &Path, components: &[String]) -> Result<PathBuf, R
                 // redirect anything, and the tail is `..`-free by stage 1.
                 still_existing = false;
             }
-            Err(error) => return Err(Refusal::io("stat path component", &error)),
+            Err(error) => return Err(Refusal::io("stat path component", &error).into()),
         }
     }
 
     // Independent confirmation: the deepest thing that actually exists must resolve
     // inside the canonical root. This holds even if the reparse walk above were
     // somehow evaded, so the two checks are not one check written twice.
-    let resolved = std::fs::canonicalize(&deepest_existing)
-        .map_err(|error| Refusal::io("canonicalise resolved ancestor", &error))?;
+    let resolved = canonicalize(&deepest_existing)
+        .map_err(|error| Stopped::after_seen("canonicalise resolved ancestor", &error))?;
     if resolved != root && !resolved.starts_with(root) {
-        return Err(Refusal::PathEscapesRoot { resolved });
+        return Err(Refusal::PathEscapesRoot { resolved }.into());
     }
     Ok(walked)
 }
@@ -296,4 +333,42 @@ pub fn assert_plain_components(components: &[String]) -> Result<(), Refusal> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Error, ErrorKind};
+
+    /// 25 Dec 2026: creating a conversation answered 400, rarely, when another
+    /// writer replaced the file between the look at its name and its resolution.
+    #[test]
+    fn a_file_replaced_while_it_is_checked_is_looked_at_again() {
+        let dir = std::env::temp_dir().join(format!("cv-path-guard-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let root = std::fs::canonicalize(&dir).unwrap();
+        std::fs::write(root.join("rows.json"), "[]").unwrap();
+        let components = ["rows.json".to_owned()];
+        let mut looks = 0;
+        let found = verify_looking(&root, &components, |path| {
+            looks += 1;
+            if looks == 1 { Err(Error::from(ErrorKind::NotFound)) } else { std::fs::canonicalize(path) }
+        });
+        assert_eq!((found.unwrap(), looks), (root.join("rows.json"), 2));
+
+        // Never without end, never for another error, and the second look refuses what the first would.
+        for (kind, expected) in [(ErrorKind::NotFound, LOOKS), (ErrorKind::PermissionDenied, 1)] {
+            let mut looks = 0;
+            let refused = verify_looking(&root, &components, |_| { looks += 1; Err(Error::from(kind)) });
+            assert!(matches!(refused, Err(Refusal::Io { .. })), "{refused:?}");
+            assert_eq!(looks, expected);
+        }
+        let mut looks = 0;
+        let outside = verify_looking(&root, &components, |_| {
+            looks += 1;
+            if looks == 1 { Err(Error::from(ErrorKind::NotFound)) } else { Ok(PathBuf::from("/elsewhere/rows.json")) }
+        });
+        assert!(matches!(outside, Err(Refusal::PathEscapesRoot { .. })), "{outside:?}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

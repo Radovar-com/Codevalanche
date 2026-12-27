@@ -60,7 +60,7 @@ impl TurnStore {
         }
         // n10-G2b: a zone turn hands its zone over with its writer.
         let scope = previous.record.scope.clone();
-        let (mut boundary, volatile, outside) = self.stable_capture_in(&scope, !previous.outside_unwatched)?;
+        let (mut boundary, volatile, outside) = self.stable_capture_in(&self.blobs.remembering(), &scope, !previous.outside_unwatched)?;
         previous.volatile.extend(volatile);
         self.keep_baseline(&previous.before, &mut boundary, &mut previous.volatile)?;
         self.check_quota()?;
@@ -82,6 +82,8 @@ impl TurnStore {
                 scope,
                 outside_changes: Vec::new(),
                 undone_selection: BTreeSet::new(),
+                kept: Vec::new(),
+                changed_meanwhile: Vec::new(),
             },
             owner_start: crate::process_start::fingerprint(owner_pid),
             before: boundary,

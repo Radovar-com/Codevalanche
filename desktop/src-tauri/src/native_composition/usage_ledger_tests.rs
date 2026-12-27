@@ -138,3 +138,26 @@ pub(crate) fn write_answers(root: &Path) {
         }
     }
 }
+
+/// Settings > Usage and a project's own Usage page say the same of one turn,
+/// whatever the agent's spelling and with the helpers Claude Code started.
+/// The project's page left the helpers out.
+#[test]
+fn settings_and_the_projects_page_count_a_turn_the_same() {
+    let mut with_helpers = claude(100);
+    with_helpers["withHelpers"] = json!({"inputTokens":500,"outputTokens":50,"cacheReadInputTokens":10,"cacheCreationInputTokens":2});
+    for usage in [
+        claude(100),
+        with_helpers,
+        json!({"input_tokens":100,"cached_input_tokens":60,"output_tokens":7}),
+        json!({"total":{"inputTokens":900,"outputTokens":9},"last":{"inputTokens":50,"outputTokens":5}}),
+        json!({"totalTokens":30,"inputTokens":20,"outputTokens":10,"cachedTokens":4}),
+        json!({"totalTokens":30}),
+    ] {
+        let settings = of("codex", ActorOutcome::Completed, Some(usage.clone())).unwrap();
+        let project = super::super::missions::usage_record(&scope(), RUN, Some("model-1"), Some(&usage), 0).unwrap();
+        let (input, output) = (project.input.unwrap_or(0), project.output.unwrap_or(0));
+        assert_eq!((&settings["inputTokens"], &settings["outputTokens"], &settings["totalTokens"]), (&json!(input), &json!(output), &json!(project.total)), "{usage}");
+        assert_eq!((&settings["cachedInputTokens"], &settings["cacheCreationInputTokens"]), (&json!(project.cache_read), &json!(project.cache_write)), "{usage}");
+    }
+}

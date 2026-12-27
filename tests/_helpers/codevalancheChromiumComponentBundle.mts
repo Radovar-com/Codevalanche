@@ -26,8 +26,8 @@ import { commonJsModuleRequests, requiresCommonJsTranspile, rewriteCommonJsModul
 import { browserImportMetaTransformer } from "./astra135BrowserImportMeta.mts"
 import { resolveBrowserFixturePackage } from "./astra135BrowserPackageResolution.mts"
 
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 import { parseCodevalancheJsonText } from "../../lib/jsonText.ts"
 
 export const CODEVALANCHE_TEST_REPO_ROOT = path.join(import.meta.dirname, "..", "..")
@@ -155,6 +155,23 @@ function transpile(file: string, source: string): string {
   return output
 }
 
+/**
+ * The texts of every language but English are over 60 MB, and a page reads one language at most. The built
+ * script holds them all, so it works in any page; openCodevalancheChromiumBundle takes the marked ones out
+ * and answers a language's file when the app loads it.
+ */
+const TRANSLATED_TEXT = /^lib\/localization\/texts\/((?!en\/)[^/]+\/[^/]+\.json)$/u
+const MARKED_TEXT = /^\/\* texts (\S+) \*\/\nmodule\.exports = [^\n]*;/gmu
+
+function requestTextsWhenLoaded(script: string): string {
+  return script.replace(MARKED_TEXT, (_, file: string) => `
+    const request = new XMLHttpRequest();
+    request.open("GET", ${JSON.stringify(`/__texts/${file}`)}, false);
+    request.send();
+    if (request.status !== 200) throw new Error(${JSON.stringify(`the page does not serve the texts ${file}`)});
+    module.exports = JSON.parse(request.responseText);`)
+}
+
 async function isFile(file: string): Promise<boolean> {
   try {
     return (await fs.stat(file)).isFile()
@@ -192,8 +209,9 @@ export async function buildCodevalancheChromiumBundle(input: CodevalancheChromiu
     const source = input.sourceRevision
       ? readCommittedSource(input.sourceRevision, path.relative(CODEVALANCHE_TEST_REPO_ROOT, absolute).replace(/\\/gu, "/"))
       : await fs.readFile(absolute, "utf8")
+    const text = input.sourceRevision ? null : TRANSLATED_TEXT.exec(moduleId + path.extname(absolute))
     const code = absolute.endsWith(".json")
-      ? `module.exports = ${JSON.stringify(parseCodevalancheJsonText(source))};`
+      ? `${text ? `/* texts ${text[1]} */\n` : ""}module.exports = ${JSON.stringify(parseCodevalancheJsonText(source))};`
       : requiresCommonJsTranspile(absolute, source) ? transpile(absolute, source) : source
     await add(absolute, code, absolute)
     return absolute
@@ -309,6 +327,19 @@ export async function buildCodevalancheChromiumBundle(input: CodevalancheChromiu
   `
 }
 
+const PAGE_PART_CHARACTERS = 4 * 1024 * 1024
+
+/**
+ * Chromium closes when one answered request passes 100 MB, base64 included. A fixture that reaches the
+ * languages carries the texts of all of them, so a large script travels in parts and the page joins them.
+ * A small one stays inline: no parts.
+ */
+function splitCodevalancheBundleForPage(script: string): string[] {
+  if (script.length <= PAGE_PART_CHARACTERS * 4) return []
+  return Array.from({ length: Math.ceil(script.length / PAGE_PART_CHARACTERS) }, (_, index) =>
+    script.slice(index * PAGE_PART_CHARACTERS, (index + 1) * PAGE_PART_CHARACTERS))
+}
+
 /**
  * Opens the bundle in a real headless Chromium. The page is served from a
  * synthetic origin so `fetch` and relative URLs behave like the product's;
@@ -316,13 +347,17 @@ export async function buildCodevalancheChromiumBundle(input: CodevalancheChromiu
  */
 export async function openCodevalancheChromiumBundle(
   t: TestContext,
-  script: string,
+  builtScript: string,
   options: { origin?: string; viewport?: { width: number; height: number }; fakeClock?: boolean; fixedTime?: string; browser?: Browser; page?: Page; initialCss?: string; language?: string; direction?: "ltr" | "rtl"; theme?: "light" | "dark" } = {},
 ): Promise<{ page: Page; errors: string[] }> {
   const origin = options.origin ?? "http://codevalanche-component.test"
+  const script = requestTextsWhenLoaded(builtScript)
+  const parts = splitCodevalancheBundleForPage(script)
   const attribute = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")
   const attributes = `${options.language === undefined ? "" : ` lang="${attribute(options.language)}"`}${options.direction === undefined ? "" : ` dir="${options.direction}"`}${options.theme === undefined ? "" : ` class="${options.theme === "dark" ? "dark" : ""}"`}`
-  const html = `<!doctype html><html${attributes}><head><meta charset="utf-8">${options.initialCss === undefined ? "" : `<style>${options.initialCss.replaceAll("</style", "<\\/style")}</style>`}</head><body style="margin:0;height:100vh"><div id="root"></div><script>${script.replaceAll("</script", "<\\/script")}</script></body></html>`
+  const html = `<!doctype html><html${attributes}><head><meta charset="utf-8">${options.initialCss === undefined ? "" : `<style>${options.initialCss.replaceAll("</style", "<\\/style")}</style>`}</head><body style="margin:0;height:100vh"><div id="root"></div>${parts.length === 0
+    ? `<script>${script.replaceAll("</script", "<\\/script")}</script>`
+    : `${parts.map((_, index) => `<script src="/__bundle-part-${index}.js"></script>`).join("")}<script>{ const script = document.createElement("script"); script.textContent = globalThis.__bundleParts.join(""); delete globalThis.__bundleParts; document.body.append(script); script.remove() }</script>`}</body></html>`
   const browser = options.browser ?? options.page?.context().browser() ?? await chromium.launch({ headless: true })
   if (!options.browser && !options.page) t.after(() => browser.close())
   // A page of its own context (what browser.newPage makes too), so tools that ask for the context -- axe -- can.
@@ -341,6 +376,18 @@ export async function openCodevalancheChromiumBundle(
     contentType: "image/svg+xml",
     path: path.join(CODEVALANCHE_TEST_REPO_ROOT, "public", "app-icons", path.basename(new URL(route.request().url()).pathname)),
   }))
+  if (parts.length > 0) await page.route(`${origin}/__bundle-part-*.js`, (route) => route.fulfill({
+    contentType: "text/javascript; charset=utf-8",
+    body: `(globalThis.__bundleParts ??= []).push(${JSON.stringify(parts[Number(/part-(\d+)\.js$/u.exec(route.request().url())![1])])})`,
+  }))
+  await page.route(`${origin}/__texts/**`, async (route) => {
+    const file = `lib/localization/texts/${new URL(route.request().url()).pathname.slice("/__texts/".length)}`
+    if (!TRANSLATED_TEXT.test(file)) return route.fulfill({ status: 404 })
+    return route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify(parseCodevalancheJsonText(await fs.readFile(path.join(CODEVALANCHE_TEST_REPO_ROOT, file), "utf8"))),
+    })
+  })
   // The only public asset globals.css names: the boot cover paints the real mark as a CSS mask.
   await page.route(`${origin}/codevalanche-mark.svg`, (route) => route.fulfill({
     contentType: "image/svg+xml",

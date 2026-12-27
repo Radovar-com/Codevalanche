@@ -616,7 +616,9 @@ impl DesktopRunReservation {
             |prior| {
                 self.prove_closed_dead_snapshot(prior)?;
                 reconciled.set(true);
-                Ok(())
+                Ok(crate::native_composition::agents::composed_journal().and_then(|journal| {
+                    codevalanche_agent_runtime::workspace::turns::last_sign_ms(&journal, &prior.id).ok().flatten()
+                }))
             },
         )?;
         if reconciled.get() {

@@ -11,8 +11,8 @@ import { pas } from './pas.ts'
 
 // Drumul 27 (24 nov 2026): „Delete chat” făcut ca omul, din meniul chatului, nu prin rută ca Drumul 25.
 // Click-dreapta pe cardul chatului → Delete chat → citești ce scrie în fereastră → confirmi. Fereastra spune adevărul
-// (DELETE-ERASE-24n 0010): chatul iese din istoricul propriu al Codevalanche, iar Claude Code și Codex își păstrează
-// copia lor; nu mai promite „erased”, „permanently”, „for good” sau „definitiv”. Textul e citit în engleză și în
+// (26 dec 2026): nu se poate anula, iar fișierele din proiect rămân; copiile celorlalte aplicații sunt explicate în
+// docs/deleting-conversations.md. Nu promite „erased”, „permanently”, „for good” sau „definitiv”. Textul e citit în engleză și în
 // română; captura ferestrei în română rămâne pe pagina de rezultate. Apoi aceleași căutări ca în Drumul 25.
 // Două minute, ca în proba făcută de Sol cu mâna pe 1.1.75.
 const WAIT_AFTER_DELETE_MS = Number(process.env.DRUM27_ASTEPTARE_MS || 120_000)

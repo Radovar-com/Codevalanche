@@ -58,6 +58,26 @@ mod tests {
         assert_eq!(kept, 500);
     }
     #[test]
+    fn retained_bytes_41_live_paused_and_blocked_survive_newer_history() {
+        let mut rows = vec![
+            json!({"status":"active","controlState":"paused","updatedAt":"01"}),
+            json!({"status":"active","controlState":"running","updatedAt":"02"}),
+            json!({"status":"blocked","updatedAt":"03"}),
+        ];
+        for i in 0..super::KEPT {
+            rows.push(json!({"status":"complete","updatedAt":format!("10-{i:03}")}));
+        }
+        rows.push(json!({"status":"active","controlState":"stopped","updatedAt":"00"}));
+        super::newest(&mut rows);
+        assert_eq!(rows.len(), super::KEPT);
+        assert!(super::has_room(&rows));
+        let tail = &rows[super::KEPT - 3..];
+        assert_eq!(tail[0]["status"], "blocked");
+        assert_eq!(tail[1]["controlState"], "running");
+        assert_eq!(tail[2]["controlState"], "paused");
+    }
+
+    #[test]
     fn a_short_ledger_loses_nothing() {
         let (goal, kept) = after(3);
         assert_eq!(goal["objective"], "Ship it");

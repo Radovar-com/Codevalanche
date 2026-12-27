@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { buildCodevalanchePageCommentDraft, buildCodevalanchePageCommentTurns, type PageCommentChip } from "../../lib/desktop/codevalanchePageCommentTurn.ts"
+import { latestPageCommentText, buildCodevalanchePageCommentDraft, buildCodevalanchePageCommentTurns, type PageCommentChip } from "../../lib/desktop/codevalanchePageCommentTurn.ts"
 import { readCodevalancheUntrustedDataEnvelope } from "../../lib/agent/codevalancheUntrustedDataEnvelope.ts"
 import { readCodevalanchePreviewAnnotationTurnPromptDisplay, parseCodevalanchePreviewAnnotationTurnDisplay } from "../../lib/codevalanche/workspace/workspacePreviewAnnotationChips.ts"
 
@@ -76,4 +76,16 @@ test("a comment sent after a newer version says which version it was written on"
   assert.ok(readCodevalanchePreviewAnnotationTurnPromptDisplay(buildCodevalanchePageCommentTurns([later], ids())[0]!.prompt))
   later.anchor.htmlExcerpt = "<!--cv-region 10 20 100 80 375 600 -3 8-->"
   assert.ok(buildCodevalanchePageCommentDraft([later]).includes(PAGE + "?v=2"), "the marked area is on the version it was drawn on")
+})
+
+test("a full comment reaches the agent and the draft without cutting a scalar", () => {
+  const full = "a".repeat(3999) + "🌍"
+  const tail = "🌍" + "a".repeat(3999)
+  assert.equal(latestPageCommentText("!" + tail), tail)
+  for (const comment of [full, full + "!"]) {
+    const chips = [chip(1, { comment })]
+    const [turn] = buildCodevalanchePageCommentTurns(chips, ids())
+    assert.equal(turn!.prompt.split("\n\n")[0], full)
+    assert.equal(buildCodevalanchePageCommentDraft(chips).split("\n").at(-1), full)
+  }
 })

@@ -5,7 +5,7 @@ import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
-import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
+import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import {
   readCodevalancheWindowControlsModel,
   type CodevalancheWindowControlsButton,
@@ -162,14 +162,16 @@ export function CodevalancheWindowCoverCaption() {
 /** Both titlebar placements retain the same caption geometry and shell actions. */
 function CodevalancheWindowCaptionButton(input: { button: CodevalancheWindowControlsButton }) {
   const button = input.button
+  // This row draws nothing else that changes, so it follows the language on its own.
+  const { t } = useCodevalancheStudioLocalization()
   return (
     <Button
       variant="unstyled"
       size="unstyled"
       type="button"
       data-testid={PLAYLIST_TEST_IDS.windowButton(button.id)}
-      aria-label={studioT(button.labelKey)}
-      title={studioT(button.labelKey)}
+      aria-label={t(button.labelKey)}
+      title={t(button.labelKey)}
       onClick={() => void button.invoke().catch(() => {})}
       className={[
         "grid w-12 place-items-center rounded-none text-[var(--cv-fg-muted)] focus-visible:ring-inset focus-visible:ring-offset-0",

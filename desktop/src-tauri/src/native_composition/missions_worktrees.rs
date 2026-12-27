@@ -662,6 +662,7 @@ pub(crate) fn for_run(
     Ok(Some(ProjectEnvironment {
         environment: env,
         private_values: project.settings.agent_env.values().cloned().collect(),
+        own: project.settings.agent_env.iter().map(|(name, value)| (name.clone(), value.clone())).collect(),
     }))
 }
 

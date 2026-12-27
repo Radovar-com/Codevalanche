@@ -23,6 +23,7 @@
 //! which page of the Studio is on screen.
 
 pub mod deep_link;
+pub(crate) mod languages;
 pub mod quick_ask;
 pub mod shortcut;
 pub mod studio_inbox;

@@ -14,7 +14,7 @@ on:
       - "desktop/src-tauri/src/lib.rs"
       - "app/studio/_components/codevalancheStudioBootFailureReport.ts"
       - "lib/desktop/updates/**"
-      - "lib/localization/bundles/*Studio.ts"
+      - "lib/localization/texts/*/studio.json"
       - "package-lock.json"
       - "scripts/build-codevalanche-desktop-tauri-windows.mjs"
       - "scripts/codevalanche-desktop-supply-chain-evidence.mjs"

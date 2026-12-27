@@ -1,6 +1,7 @@
 // n10 U1a (K13, U1a.2 h): the card of an action nobody knows the outcome of, mounted in real Chromium,
 // in Romanian. The data is what S3's read-only route `GET …/projects/approvals` gives (`openActions`); a
 // card is built only from the recorded `action` (RV1 M3), never from the agent's words.
+import { LANGUAGE_NAMES, localizedTexts, textKeys } from "../helpers/localizedTexts.mts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { mountU1a } from "../_helpers/n10U1aMount.mts"
@@ -129,11 +130,11 @@ test("n10_u1a_s3_notices_of_app_side_gates_are_not_shown", async t => {
 })
 
 test("n10_u1a_05_approval_keys_exist_in_17_locales", async () => {
-  const { CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS } = await import("../../lib/localization/codevalancheStudioCoordinatorLocaleKeys.ts")
+  const CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS = textKeys("studio.")
   const fresh = CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS.filter((key: string) => /^studio\.coordinator\.(approvalCard|unknownActionCard)\.|undoReason\.(journal_unreadable|maybe_pushed)$|notice\.(profileUndemonstrated|agentNotStartedUndemonstrated|agentPushBlocked|mcpUnguarded|mcpAskOwner|mcpOff)$/.test(key))
   assert.equal(fresh.length, 35) // B1-curat: the 5 read-only mark keys are deleted; + approvalCard.addressUnreadable (S30-UI 0002), prePushHook + prePushHookUnreadable (S30-UI 0003), checkTitle/checkRuns/checkOnce (n10 U1b.2 on "ask"); B2-curat 0003; setupTitle/setupNewCopies (U-2 p9, G3b-F1)
-  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
-    const module = await import(`../../lib/localization/bundles/${locale}Coordinator.ts`)
+  for (const locale of LANGUAGE_NAMES) {
+    const module = { messages: localizedTexts(`${locale}Coordinator`) }
     const messages = Object.values(module).find(value => value && typeof value === "object") as Record<string, unknown>
     assert.deepEqual(fresh.filter((key: string) => typeof messages[key] !== "string" || !(messages[key] as string).trim()), [], locale)
   }
@@ -175,9 +176,9 @@ test("n10_nativ_no_read_only_mark_on_a_harness_mcp_tool_card", async () => {
   const gone = ["studio.coordinator.approvalCard.markReadOnly", "studio.coordinator.approvalCard.markedReadOnly", "studio.coordinator.approvalCard.markConfirmTitle",
     "studio.coordinator.approvalCard.markConfirmText", "studio.coordinator.approvalCard.markConfirmAction", "studio.projectSettings.window.readOnlyToolsTitle",
     "studio.projectSettings.window.readOnlyToolsHint", "studio.projectSettings.window.readOnlyToolsRemove", "studio.projectSettings.window.readOnlyToolsFailed"]
-  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
+  for (const locale of LANGUAGE_NAMES) {
     for (const bundle of ["Coordinator", "ProjectSettingsWindow"]) {
-      const module = await import(`../../lib/localization/bundles/${locale}${bundle}.ts`)
+      const module = { messages: localizedTexts(`${locale}${bundle}`) }
       const words = Object.values(module).find(value => value && typeof value === "object") as Record<string, unknown>
       assert.deepEqual(gone.filter(key => key in words), [], `${locale}${bundle}`)
     }

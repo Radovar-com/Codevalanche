@@ -697,6 +697,7 @@ fn assemble_mode(
     }
     for activity in &activity_rows {
         let source_name = text(activity, "source");
+        // Internal bookkeeping, known by its source: it never leaves the engine as a row.
         if matches!(source_name, "ai_usage" | "agent_tool") {
             continue;
         }
@@ -897,8 +898,6 @@ fn activity_title(v: &Value) -> String {
         "workspace_create" => "Project created",
         "file_save" => "File edited",
         "assistant_turn" => "Assistant wrote files",
-        "ai_usage" => "AI usage recorded",
-        "agent_tool" => "Agent tool wrote files",
         "snapshot_restore" => "Snapshot restored",
         other => other,
     }

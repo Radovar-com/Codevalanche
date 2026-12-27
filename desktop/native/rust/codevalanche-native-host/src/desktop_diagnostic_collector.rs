@@ -175,6 +175,10 @@ fn file(path: &str, kind: &str, contents: Vec<u16>, truncated: bool) -> J {
     ])
 }
 
+/// "system" and the languages of the interface (`lib/localization/texts/languages.json`).
+const UI_LOCALE_CHOICES: &[&str] =
+    include!("../../../../../lib/localization/generated/ui_locale_choices.rs");
+
 fn safe_settings(source: &J) -> J {
     let enums: [(&str, &[&str]); 7] = [
         ("theme", &["light", "dark", "system"]),
@@ -184,10 +188,7 @@ fn safe_settings(source: &J) -> J {
         ),
         (
             "localization.uiLocale",
-            &[
-                "system", "en", "ro", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko",
-                "pt-BR", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant",
-            ],
+            UI_LOCALE_CHOICES,
         ),
         ("localization.timeFormat", &["system", "12-hour", "24-hour"]),
         (

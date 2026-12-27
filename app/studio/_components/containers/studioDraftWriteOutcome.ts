@@ -70,6 +70,7 @@ export async function inspectStudioDraftWrite(
   draft: StudioUiComposerDraft | null,
   key: string,
   requireMove = false,
+  base?: string | null,
 ): Promise<StudioComposerPersistenceResult> {
   let body: { waitingEditMoved?: unknown; draftRevision?: unknown; currentDraft?: unknown; ok?: unknown; code?: unknown; composerDrafts?: Record<string, ({ body?: unknown; updatedAt?: unknown } & Record<string, unknown>) | undefined> } | null = null
   try {
@@ -97,17 +98,27 @@ export async function inspectStudioDraftWrite(
     if (typeof body?.draftRevision === "string" || body?.draftRevision === null) draftBaseRevisions.set(key, body.draftRevision)
     return "confirmed"
   }
+  // The store orders edits by time. Turned down over the very revision this edit was made on,
+  // whose time has not come yet: the clock went back, and the edit is the later one.
+  const revision = typeof body.draftRevision === "string" ? body.draftRevision : null
+  const behindTheClock = (storedAt: number) => {
+    if (revision === null || revision !== base || !(storedAt > Date.now())) return false
+    const theirs = StudioUiComposerDraftSchema.safeParse(stored)
+    if (unconfirmedDraftWrites.get(key)?.draft === draft) draftConflicts.set(key, { key, own: draft, theirs: theirs.success ? theirs.data : null, revision })
+    return true
+  }
   if (!draft || isEmptyStudioUiComposerDraft(draft)) {
     if (stored === undefined) return confirmed()
+    if (behindTheClock(Date.parse(String(stored.updatedAt)))) return "conflict"
     return typeof stored.updatedAt === "string" && Date.parse(stored.updatedAt) > Date.parse(draft?.updatedAt ?? "") ? "superseded" : "failed"
   }
   if (stored && stored.updatedAt === draft.updatedAt && stored.body === draft.body && sameDraftOptions(stored, draft)) return confirmed()
   if (stored && typeof stored.updatedAt === "string" && Date.parse(stored.updatedAt) >= Date.parse(draft.updatedAt)) {
     if (stored.body === draft.body && sameDraftOptions(stored, draft)) return "superseded"
     const theirs = StudioUiComposerDraftSchema.safeParse(stored)
-    const revision = typeof body.draftRevision === "string" ? body.draftRevision : null
     if (unconfirmedDraftWrites.get(key)?.draft === draft) draftConflicts.set(key, { key, own: draft, theirs: theirs.success ? theirs.data : null, revision })
     return "conflict"
   }
+  if (stored === undefined && behindTheClock(Number(revision?.replace(/^clear:/u, "")))) return "conflict"
   return "failed"
 }

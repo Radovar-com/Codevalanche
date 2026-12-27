@@ -41,3 +41,45 @@ test("an ordinary save keeps the buffer and rebases on the text sent", () => {
   assert.equal(state.codeContent, "new\nmore\n")
   assert.equal(state.baselineCodeContent, SENT)
 })
+
+function refreshedDuringSave(sent: string, written: string, observed: string | null, unsure = false) {
+  const baseline = "\uFEFFold\r\n"
+  let state = createInitialStudioState({
+    previewSession: null, selectedWorkspaceId: "w", selectedPath: "a.cs", selectedFileContent: baseline,
+  })
+  const act = (action: StudioAction) => { state = studioReducer(state, action) }
+  const typed = sent.replace(/\r\n/g, "\n")
+  if (unsure) act({ type: "fileEditor/restoreDraft", content: typed, baseline, serverContent: baseline, unsure })
+  else act({ type: "fileEditor/setCodeContent", content: typed })
+  act({ type: "fileEditor/beginSave", pendingContent: sent })
+  act({ type: "fileEditor/setCodeContent", content: typed + "more\n" })
+  act({ type: "fileEditor/reconcileServerFile", seq: 1, workspaceId: "w", path: "a.cs", content: observed })
+  assert.ok(state.fileEditor.conflict)
+  act({ type: "fileEditor/markSaved", content: sent, written })
+  act({ type: "fileEditor/setSaving", isSaving: false })
+  assert.equal(state.fileEditor.codeContent, typed + "more\n")
+  return state.fileEditor
+}
+
+test("a refresh before the save response can already carry the written BOM or line endings", () => {
+  for (const [sent, written] of [[SENT, WRITTEN], ["a\r\n", "a\n"]] as const) {
+    const state = refreshedDuringSave(sent, written, written)
+    assert.equal(state.baselineCodeContent, written)
+    assert.equal(state.conflict, null)
+  }
+})
+
+test("a save response leaves other changes, deletions and uncertain drafts to the person", () => {
+  assert.equal(refreshedDuringSave(SENT, WRITTEN, "outside").conflict?.theirs, "outside")
+  assert.equal(refreshedDuringSave(SENT, WRITTEN, null).conflict?.kind, "external_delete")
+  assert.equal(refreshedDuringSave(SENT, WRITTEN, WRITTEN, true).conflict?.kind, "external_edit")
+  assert.equal(refreshedDuringSave(SENT, "outside", "outside").conflict?.theirs, "outside")
+})
+
+test("retained_bytes_24 a combined BOM and EOL echo keeps new typing and the next baseline", () => {
+  const saved = "\uFEFFnew\r\n"
+  const state = refreshedDuringSave("new\n", saved, saved)
+  assert.equal(state.baselineCodeContent, saved)
+  assert.equal(state.codeContent, "new\nmore\n")
+  assert.equal(state.conflict, null)
+})

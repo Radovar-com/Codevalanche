@@ -3,20 +3,16 @@
 // leaves this machine" in the app while prompts go to the chosen AI provider
 // and voice could fall back to a cloud key. No shipped English text may promise
 // that nothing or never leaves the computer; each sentence names its condition.
+import { localizedSource } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import test from "node:test"
 
 const ABSOLUTE = /\b(?:nothing|never)\s+leaves?\b/iu
-const bundles = new URL("../../lib/localization/bundles/", import.meta.url)
 
 test("no English app text promises that nothing or never leaves the computer", () => {
   const offenders: string[] = []
-  for (const name of readdirSync(bundles).filter(file => /^en[A-Z].*\.ts$/u.test(file))) {
-    for (const [index, line] of readFileSync(new URL(name, bundles), "utf8").split("\n").entries()) {
-      if (/^\s*"[^"]+":\s*"/u.test(line) && ABSOLUTE.test(line)) offenders.push(`${name}:${index + 1}`)
-    }
-  }
+  for (const line of localizedSource("en").split("\n")) if (ABSOLUTE.test(line)) offenders.push(line)
   assert.deepEqual(offenders, [])
 })
 
@@ -34,7 +30,7 @@ test("the installer's three facts hold no such promise, in any language file it 
 })
 
 test("the voice install point and the local-model step name their condition", () => {
-  const text = readFileSync(new URL("enStudio.ts", bundles), "utf8")
+  const text = localizedSource("enStudio")
   const value = (key: string) => JSON.parse(text.match(new RegExp(`"${key.replaceAll(".", "\\.")}":\\s*("(?:[^"\\\\]|\\\\.)*")`, "u"))![1])
   assert.match(value("studio.remaining.voice.privatePoint"), /^With the speech engine on this computer/u)
   assert.match(value("studio.onboarding.models.local.body"), /^No account\. The model runs on your computer\./u)

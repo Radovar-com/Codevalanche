@@ -21,7 +21,7 @@ const entry = `
 test("a refused remote says why in the person's language, not in the engine's words", async t => {
   const bundle = await build({
     stdin: { contents: entry, resolveDir: process.cwd(), loader: "tsx" },
-    bundle: true, define: { "process.env": "{}" }, jsx: "automatic", write: false,
+    bundle: true, charset: "utf8", define: { "process.env": "{}" }, jsx: "automatic", write: false,
   })
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())

@@ -14,7 +14,8 @@ use crate::{SETTINGS_SCHEMA_VERSION, SettingsProjection};
 use crate::document_patch::{parse_document, patch_document};
 use crate::json::JsonValue as Value;
 use crate::lossless_json as json;
-use crate::normalize::{check_mutation_pins, normalize_block, valid_favorites};
+use crate::SETTINGS_JSON_INVALID;
+use crate::normalize::{INVALID_JSON, check_mutation_pins, normalize_block, valid_favorites};
 use crate::normalize::{
     default_settings, export_settings, normalize_document, parse_settings, redact_settings,
     revision, validate_settings,
@@ -194,7 +195,7 @@ impl SettingsStore {
             Err(e) => {
                 let missing = e.kind() == io::ErrorKind::NotFound;
                 let mut settings = if missing {
-                    default_settings()
+                    self.settings_without_a_file()
                 } else {
                     self.settings_without_a_readable_file()
                 };
@@ -234,7 +235,7 @@ impl SettingsStore {
         let raw = if strict {
             std::str::from_utf8(bytes)
                 .map(Cow::Borrowed)
-                .map_err(|_| crate::normalize::INVALID_JSON.into())
+                .map_err(|_| INVALID_JSON.into())
         } else {
             Ok(String::from_utf8_lossy(bytes))
         };
@@ -352,8 +353,14 @@ impl SettingsStore {
         let writable = writable && !matches!(l.state, "invalid_file" | "read_failed");
         let settings = redact_settings(&l.settings);
         let mut r = json!({"ok":ok,"revision":revision(&l.settings),"statusCode":status,"settings":settings,"providerReadiness":crate::readiness::project(&settings,evidence,authority["state"]=="unavailable",statuses),"source":l.source,"loadState":l.state,"settingsAuthority":authority,"settingsPath":self.environment.settings_path().map(|p|p.to_string_lossy().into_owned()),"writable":writable,"error":error});
-        if !ok && l.error.as_deref() == Some("settings_schema_unsupported") {
-            r["loadError"] = json!("settings_schema_unsupported");
+        let load_error = match l.error.as_deref() {
+            Some("settings_schema_unsupported") if !ok => Some("settings_schema_unsupported"),
+            // Named whatever `error` says: a half-written file is read again by this code.
+            Some(INVALID_JSON) => Some(SETTINGS_JSON_INVALID),
+            _ => None,
+        };
+        if let Some(code) = load_error {
+            r["loadError"] = json!(code);
         }
         if !l.warnings.is_empty() {
             r["warnings"] = json!(l.warnings)

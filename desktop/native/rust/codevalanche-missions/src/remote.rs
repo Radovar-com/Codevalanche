@@ -84,8 +84,16 @@ fn run_command(mut cmd: Command, limit: Duration) -> Result<Vec<u8>, String> {
     }
 }
 
+/// What is on this computer already. A partial clone would get a missing
+/// commit with a program that the project may name.
+pub(crate) fn reading(root: &Path, args: &[&str]) -> Command {
+    let mut cmd = command(root, "git", args);
+    cmd.env("GIT_NO_LAZY_FETCH", "1").env("GIT_ALLOW_PROTOCOL", "none");
+    cmd
+}
+
 fn git(root: &Path, args: &[&str]) -> Option<String> {
-    run(root, "git", args, Duration::from_secs(5))
+    run_command(reading(root, args), Duration::from_secs(5))
         .ok()
         .and_then(|b| String::from_utf8(b).ok())
         .map(|s| s.trim().to_owned())
@@ -163,24 +171,67 @@ pub(crate) fn prepare_with_timeout(root: &Path, fetch: bool, timeout: Duration) 
     let destination = format!("refs/remotes/{remote}/placeholder");
     let valid =
         !remote.starts_with('-') && git(root, &["check-ref-format", &destination]).is_some();
-    let refspec = format!("+refs/heads/*:refs/remotes/{remote}/*");
-    let fetched = valid && run_command(fetch_command(root, remote, &refspec), timeout).is_ok();
+    // Either way it runs none of the project's hooks or programs and starts no
+    // automatic gc or maintenance in the owner's repository (RV4 G4-a).
+    let fetched = valid
+        && if only_usual_settings(root) {
+            run_command(owners_fetch(root, remote), timeout).is_ok()
+        } else {
+            codevalanche_projects::git::fetch_branches(root, remote, timeout).is_ok()
+        };
     let mut status = snapshot(root);
     // Raw Git diagnostics may contain credential-bearing remote URLs.
     status["fetch"] = json!(if fetched { "succeeded" } else { "failed" });
     status
 }
 
-/// The app's one fetch: remote-tracking refs only. It runs none of the
-/// owner's hooks (a missing hooks folder) and starts no automatic gc or
-/// maintenance in the owner's repository (RV4 G4-a).
-pub(crate) fn fetch_command(root: &Path, remote: &str, refspec: &str) -> Command {
+/// Whether the project's own settings are only ones that a fetch takes no
+/// program, no other address and no connection from. Any other one, also one
+/// nobody knows yet, or settings that cannot be read, answer no.
+pub(crate) fn only_usual_settings(root: &Path) -> bool {
+    const CORE: [&str; 13] = [
+        "repositoryformatversion", "filemode", "bare", "logallrefupdates", "ignorecase", "precomposeunicode", "symlinks",
+        "autocrlf", "eol", "safecrlf", "longpaths", "hookspath", "fsmonitor",
+    ];
+    let limit = Duration::from_secs(5);
+    let Some(raw) = run_command(reading(root, &["config", "--null", "--show-scope", "--list"]), limit).ok().and_then(|b| String::from_utf8(b).ok()) else {
+        return false;
+    };
+    let mut fields = raw.split_terminator('\0');
+    while let Some(scope) = fields.next() {
+        let Some(entry) = fields.next() else { return false };
+        if matches!(scope, "system" | "global" | "command") {
+            continue; // the person's, and ours
+        }
+        let key = entry.split_once('\n').map_or(entry, |(key, _)| key);
+        let (section, rest) = key.split_once('.').unwrap_or((key, ""));
+        let name = rest.rsplit_once('.').map_or(rest, |(_, name)| name);
+        let usual = match section {
+            "core" => CORE.contains(&rest),
+            "remote" => ["url", "pushurl", "fetch", "tagopt", "prune", "gh-resolved"].contains(&name),
+            // Read by commands that write files or commits, not by a fetch.
+            "branch" | "user" | "pull" | "commit" | "filter" | "lfs" | "submodule" => true,
+            _ => false,
+        };
+        if !usual {
+            return false;
+        }
+    }
+    true
+}
+
+/// The fetch with the person's own Git settings: their logins, proxy and
+/// addresses. Only for a project with nothing but the usual settings.
+pub(crate) fn owners_fetch(root: &Path, remote: &str) -> Command {
     let no_hooks = format!("core.hooksPath={}", codevalanche_platform::NULL_DEVICE);
-    command(
+    let refspec = format!("+refs/heads/*:refs/remotes/{remote}/*");
+    let mut cmd = command(
         root,
         "git",
-        &["-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", &no_hooks, "fetch", "--refmap=", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", "--", remote, refspec],
-    )
+        &["-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", &no_hooks, "fetch", "--refmap=", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", "--", remote, &refspec],
+    );
+    cmd.env("GIT_ALLOW_PROTOCOL", "file:http:https:ssh:git");
+    cmd
 }
 
 /// Read only and called only by missions_pr_status. Never called by tick.

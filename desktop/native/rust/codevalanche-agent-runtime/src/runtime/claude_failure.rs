@@ -280,6 +280,8 @@ pub struct Classified {
     pub message: String,
     /// Q53: the CLI refused the subscription credential this run started with.
     pub sign_in_refused: bool,
+    /// The subscription check failed without confirming that the session expired.
+    pub(super) subscription_unconfirmed: bool,
 }
 
 /// `classifyClaudeCliChildFailure`.
@@ -300,7 +302,7 @@ pub fn classify_child_failure(
         && account_verified
         && cold_start.is_some_and(ColdStart::excuse_refusal)
     {
-        return Classified { code: STILL_STARTING_CODE.into(), message: message.into(), sign_in_refused: false };
+        return Classified { code: STILL_STARTING_CODE.into(), message: message.into(), sign_in_refused: false, subscription_unconfirmed: false };
     }
     Classified {
         code: code.into(),
@@ -314,6 +316,7 @@ pub fn classify_child_failure(
             message.into()
         },
         sign_in_refused: code == "claude_cli_not_signed_in" && route == CredentialRoute::Subscription,
+        subscription_unconfirmed: false,
     }
 }
 
@@ -436,6 +439,12 @@ mod subscription_filing_tests {
         let filed = settled(words, true);
         assert_eq!(filed.code, "claude_cli_not_signed_in");
         assert!(!filed.sign_in_refused);
+        assert!(filed.subscription_unconfirmed);
+        assert!(!settled(words, false).subscription_unconfirmed);
+        let report = ChildReport { exit_code: 1, collector_failure: Some(words.into()), ..Default::default() };
+        for route in [CredentialRoute::AnthropicApiKey, CredentialRoute::VendorApiGateway, CredentialRoute::LocalServer, CredentialRoute::LocalEngine] {
+            assert!(!file_settled_child(&report, route, None, true).subscription_unconfirmed);
+        }
         assert!(settled(words, false).sign_in_refused);
         assert!(!settled("Failed to refresh OAuth token", true).sign_in_refused);
     }
@@ -446,6 +455,7 @@ mod subscription_filing_tests {
             let filed = settled(&format!("Failed to authenticate. API Error: 401 {reason}"), true);
             assert_eq!(filed.code, "claude_cli_not_signed_in");
             assert!(filed.sign_in_refused);
+            assert!(!filed.subscription_unconfirmed);
         }
     }
 }
@@ -548,7 +558,7 @@ pub fn file_settled_child_labelled(
     cold_start: Option<&ColdStart>,
     account_verified: bool,
 ) -> Classified {
-    let plain = |code: String, message: String| Classified { code, message, sign_in_refused: false };
+    let plain = |code: String, message: String| Classified { code, message, sign_in_refused: false, subscription_unconfirmed: false };
     if let Some((code, message)) = report
         .identity_failure
         .as_ref()
@@ -586,19 +596,20 @@ pub fn file_settled_child_labelled(
         .then(|| provider_refusal_ending(provider_label, &classified.code, &message))
         .flatten();
     if let Some((code, message)) = ending {
-        return Classified { code, message, sign_in_refused: classified.sign_in_refused };
+        return Classified { code, message, sign_in_refused: classified.sign_in_refused, subscription_unconfirmed: false };
     }
     let code = file_failure_code(
         &classified.code,
         report.collector_failure.is_some() && report.failure_in_cli_words,
     );
-    let sign_in_refused = classified.sign_in_refused
-        && !(account_verified && ambiguous_authentication_failure(&message));
+    let subscription_unconfirmed = classified.sign_in_refused
+        && account_verified && ambiguous_authentication_failure(&message);
+    let sign_in_refused = classified.sign_in_refused && !subscription_unconfirmed;
     let (code, message) = match &report.collector_failure {
         Some(words) if code == ERROR_RESULT_CODE => {
             (if provider_down(words) { PROVIDER_UNAVAILABLE_CODE.into() } else { code }, words.clone())
         }
         _ => (code, classified.message),
     };
-    Classified { code, message, sign_in_refused }
+    Classified { code, message, sign_in_refused, subscription_unconfirmed }
 }

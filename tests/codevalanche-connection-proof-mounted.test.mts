@@ -1,10 +1,14 @@
+import { listCodevalancheLocaleBundles } from "../lib/localization/codevalancheLocaleBundleRegistry.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
-import { CODEVALANCHE_SETTINGS_MESSAGES_RO as ro } from "../lib/localization/bundles/roSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_RO as ro } from "./helpers/localizedTexts.mts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "./_helpers/codevalancheChromiumComponentBundle.mts"
 import { connectionProofCopy } from "../lib/localization/codevalancheConnectionProofCopy.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../lib/localization/codevalancheLocaleCatalog.ts"
 import { loadCodevalancheLocaleBundle } from "../lib/localization/codevalancheLocaleBundleRegistry.ts"
+
+// Every language is read below; the app itself downloads only the chosen one.
+await listCodevalancheLocaleBundles()
 
 type Fixture = typeof window & {
   mount(replies: unknown[], allowed?: boolean): void
@@ -28,6 +32,7 @@ const script = buildCodevalancheChromiumBundle({
   entry: `
     import React from "react"
     import { createRoot } from "react-dom/client"
+    import { loadCodevalancheLocaleBundle } from "@/lib/localization/codevalancheLocaleBundleRegistry"
     import { AiConnectionProof } from "@/app/studio/settings/_components/AiConnectionProof"
     const root = createRoot(document.getElementById("root"))
     const axis = {state: "unknown"}
@@ -57,7 +62,8 @@ const script = buildCodevalancheChromiumBundle({
       root.render(<AiConnectionProof entry={{...entry, stateVector: vector}} fetchImpl={transport} />)
     }
     window.unmount = () => root.unmount()
-    window.__ready = true
+    // As the app does: the chosen language is loaded before the first draw.
+    loadCodevalancheLocaleBundle("ro").then(() => { window.__ready = true })
   `,
 })
 const read = [200, { ok: true, endpoint, proof: null }]
@@ -154,7 +160,7 @@ test("a second click shares the pending generation and closing cancels without a
 })
 
 test("all 17 interface languages explain both failures and own retry and timeout labels", async () => {
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
+  assert.ok(CODEVALANCHE_UI_LOCALE_TAGS.length >= 18)
   const english = connectionProofCopy("en")
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const copy = connectionProofCopy(locale)

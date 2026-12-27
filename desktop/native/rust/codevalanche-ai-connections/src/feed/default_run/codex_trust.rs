@@ -38,6 +38,7 @@ fn names(folder: &str, project: &Path) -> bool {
 
 /// The folder Codex names: the project's main checkout, also for a folder inside it or a worktree.
 /// A submodule keeps its Git folder elsewhere too, and is a project of its own.
+/// Codex names where the project really is; the worktree may name it through a link or a mapped drive.
 /// Asked once, when the run is admitted: an agent that runs `git init` changes no settings.
 pub(super) fn trusted_folder(workspace: &Path) -> Option<PathBuf> {
     let workspace = std::fs::canonicalize(workspace).ok()?;
@@ -52,5 +53,6 @@ pub(super) fn trusted_folder(workspace: &Path) -> Option<PathBuf> {
     if worktrees.file_name()? != "worktrees" {
         return Some(root.to_path_buf());
     }
-    Some(worktrees.parent()?.parent()?.to_path_buf())
+    let main = worktrees.parent()?.parent()?;
+    Some(std::fs::canonicalize(main).unwrap_or_else(|_| main.to_path_buf()))
 }

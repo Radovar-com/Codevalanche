@@ -1,3 +1,4 @@
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
@@ -30,6 +31,7 @@ function mount(answer: (url: string) => unknown) {
   const screen = new HookFixture().load(
     "app/studio/_components/CodevalancheStudioConversationPullRequestBar.tsx", ["CodevalancheStudioConversationPullRequestBar"],
     {
+      PR_TITLE_UTF16, PR_BODY_UTF16,
       Button: "button", CodevalancheStudioActivityRow: "row", GitPullRequest: "icon", GitMerge: "icon", Warning: "icon", Check: "icon",
       BusyIndicator: "busy", studioT: (key: string, values?: { number?: number }) => `${key}${values?.number ? `:${values.number}` : ""}`,
       useOptionalCodevalancheStudioActivitySnapshot: () => shared,

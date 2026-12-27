@@ -53,7 +53,7 @@ test("four agents waiting in four projects are answered from the list, with no p
         if(run&&init.method==="POST"){
           lab.posts.push([run.row.workspaceId,path.split("/").at(-1),JSON.parse(init.body)])
           run.done=true
-          return Response.json({ok:true,delivered:true,runId:run.row.runId})
+          return Response.json({ok:true,runId:run.row.runId,state:{runId:run.row.runId,status:"running"}})
         }
         if(run)return Response.json({ok:true,runId:run.row.runId,events:run.events,state:replayCodevalancheAgentRunState(run.events)})
         return Response.json({ok:true,settings:{},items:[],requests:[],openActions:[]})

@@ -939,6 +939,18 @@ fn guest_settings_failed_commit_keeps_original_and_recovery_copy() {
 }
 
 #[test]
+fn guest_settings_file_that_is_not_whole_json_names_itself_by_code() {
+    let p = guest_settings_fixture(br#"{"schemaVersion":"1.0.0","providers":["#);
+    let store = p.store();
+    let read = store.get_api(&NoRuntimeEvidence).unwrap();
+    assert_eq!(read["loadState"], "invalid_file");
+    assert_eq!(read["loadError"], "settings_json_invalid");
+    // A readable document whose content is refused is not a half-written one.
+    let other = guest_settings_fixture(br#"{"schemaVersion":"1.0.0","providers":42}"#);
+    assert_ne!(other.store().get_api(&NoRuntimeEvidence).unwrap()["loadError"], "settings_json_invalid");
+}
+
+#[test]
 fn guest_settings_future_schema_is_read_only_even_with_unknown_fields() {
     for version in [json!("2.0.0"), json!(2)] {
         let bytes = json!({"schemaVersion":version,"providers":[],"defaultModelPreference":{"future":true}}).to_string();

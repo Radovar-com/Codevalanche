@@ -140,7 +140,7 @@ export function CodevalancheDesktopSettingsTerminalPreferences(input: TerminalPr
             <SelectTrigger presentation="caption" size="default"
               aria-label={settingsT("settings.terminal.integratedShellLabel")}
               data-testid="terminal-integrated-shell"
-              className="w-[calc(var(--cv-u)*190)] shrink-0"
+              className="min-w-48 max-w-md shrink-0"
             >
               <SelectValue>{unavailableLabel}</SelectValue>
             </SelectTrigger>
@@ -331,7 +331,7 @@ function GitFieldRow(input: {
           disabled={input.disabled}
           onValueChange={(value) => input.onChange(value)}
         >
-          <SelectTrigger aria-label={settingsT(field.label)} data-testid={`${input.testIdPrefix}-${field.key}`} className="w-[calc(var(--cv-u)*208)]">
+          <SelectTrigger aria-label={settingsT(field.label)} data-testid={`${input.testIdPrefix}-${field.key}`} className="min-w-48 max-w-md">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -4,16 +4,14 @@
 //! `scripts/fn3/zcode-oracle.mts`.
 use serde_json::Value;
 pub use codevalanche_ai_connections::models::zcode::shared::{
-    personal_provider_config, personal_provider_config_path, version_supported, NATIVE_PROVIDER_ID,
+    lists_models, listed_provider_config, personal_provider_config, personal_provider_config_path, version_supported, NATIVE_PROVIDER_ID,
 };
-/// The owner's own config row that holds the Coding Plan credential (read only).
-pub const CODING_PLAN_PROVIDER_ID: &str = "builtin:zai-coding-plan";
 /// `CODEVALANCHE_ZCODE_PROTOCOL_VERSION`: the label of an unreadable version.
 pub const ASSUMED_VERSION: &str = "0.15.2";
 /// Native ZCode protocol Mode enum, carried unchanged by `session/create`/`setMode`.
 pub const NATIVE_MODES: [&str; 5] = ["plan", "build", "edit", "yolo", "auto"];
 pub const HARNESS_DEFAULT_PERMISSION: &str = "codevalanche:harness-default";
-const SUPPORTED_RANGE_LABEL: &str = "0.16.x";
+const SUPPORTED_RANGE_LABEL: &str = "0.16.x, or 0.18 and later";
 
 /// The same catalog used by discovery and the personal provider file.
 pub fn context_window(model_id: &str) -> Option<u64> {
@@ -97,21 +95,19 @@ pub(crate) fn confirmed_reasoning(model: &ConfirmedModel, id: &str, requested: &
     model.reasoning_level(effort)
 }
 
-/// A selected-model echo alone is insufficient. Verify the row of this
-/// session, including its effective limits, before subscribing or sending.
-pub(crate) fn confirms_extra(
-    snapshot: &Value, session_id: &str, admitted: &ConfirmedModel, level: &str,
-) -> bool {
-    use codevalanche_ai_connections::{json_compat, models::zcode::shared};
+/// The session runs the admitted model at `level`.
+pub(crate) fn confirms_selection(snapshot: &Value, session_id: &str, admitted: &ConfirmedModel, level: &str) -> bool {
     let session = &snapshot["session"];
     let thought = &snapshot["settings"]["thoughtLevel"];
     let current = if thought["current"].is_null() { &thought["defaultLevel"] } else { &thought["current"] };
-    if current != level || session["sessionId"] != session_id
-        || session["model"]["providerId"] != NATIVE_PROVIDER_ID
-        || session["model"]["modelId"] != admitted.native_id
-    {
-        return false;
-    }
+    current == level && session["sessionId"] == session_id
+        && session["model"]["providerId"] == NATIVE_PROVIDER_ID
+        && session["model"]["modelId"] == admitted.native_id
+}
+
+/// The list in this answer holds the admitted model once, with the same limits and `level`.
+pub(crate) fn confirms_offer(snapshot: &Value, admitted: &ConfirmedModel, level: &str) -> bool {
+    use codevalanche_ai_connections::{json_compat, models::zcode::shared};
     let Some(rows) = snapshot["settings"]["model"]["available"].as_array() else { return false };
     let mut matching = rows.iter().filter(|row| {
         row["ref"]["providerId"] == NATIVE_PROVIDER_ID
@@ -125,12 +121,20 @@ pub(crate) fn confirms_extra(
     &live == admitted && live.reasoning_efforts.iter().any(|effort| live.reasoning_level(effort) == Some(level))
 }
 
+/// A selected-model echo alone is insufficient. Verify the row of this
+/// session, including its effective limits, before subscribing or sending.
+pub(crate) fn confirms_extra(
+    snapshot: &Value, session_id: &str, admitted: &ConfirmedModel, level: &str,
+) -> bool {
+    confirms_selection(snapshot, session_id, admitted, level) && confirms_offer(snapshot, admitted, level)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn versions_follow_the_016_line() {
-        for (version, ok) in [("0.16.0", true), ("0.16.9", true), (" 0.16.12-beta", true), ("0.15.2", false), ("0.17.0", false), ("x", false), ("0.16", false)] {
+    fn versions_are_the_016_line_and_those_with_their_own_list() {
+        for (version, ok) in [("0.18.0", true), ("0.19.2", true), ("1.0.0", false), ("0.16.0", true), ("0.16.9", true), (" 0.16.12-beta", true), ("0.15.2", false), ("0.17.0", false), ("x", false), ("0.16", false)] {
             assert_eq!(version_supported(version), ok, "{version}");
         }
     }

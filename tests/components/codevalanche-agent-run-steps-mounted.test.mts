@@ -17,7 +17,7 @@ import { foldCodevalancheAgentRunSteps } from "../../lib/agent/codevalancheAgent
 import { foldCodevalancheAgentSubagentTranscript } from "../../lib/agent/codevalancheAgentSubagentTranscripts.ts"
 import { createCodexSubagentThreadForwarder } from "../../lib/desktop/codexCliSubagentThreadForwarder.ts"
 import { projectCodevalancheHarnessSemanticEvent } from "../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 
 /**
  * Lane ST, owner's top wish (25 Sep 2026): see what the agent did.

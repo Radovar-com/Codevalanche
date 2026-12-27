@@ -67,13 +67,44 @@ fn tree_pass(root: &Path) -> ProjectsResult<Value> {
             .encode_utf16()
             .cmp(b["path"].as_str().unwrap().encode_utf16())
     });
+    Ok(tree_of(files))
+}
+fn tree_of(files: Vec<Value>) -> Value {
     let total = files
         .iter()
-        .map(|f| f["bytes"].as_u64().unwrap())
+        .filter_map(|f| f["bytes"].as_u64())
         .sum::<u64>();
-    Ok(
-        json!({"fileCount":files.len(),"totalBytes":total,"rootSha256":hash(&json!(files)),"files":files}),
-    )
+    json!({"fileCount":files.len(),"totalBytes":total,"rootSha256":hash(&json!(files)),"files":files})
+}
+/// The rule that decided which paths a capture includes. Versions up to 1.1.90
+/// wrote no marker and skipped every path containing "..". 1.1.91 wrote no
+/// marker either, but skipped nothing.
+const PATH_RULE: u64 = 2;
+/// Whether this bundle may lack a path containing ".." only because its version
+/// skipped it. One such path in it proves that it did not.
+fn skipped_dotted(bundle: &Value) -> bool {
+    bundle["pathRule"].is_null()
+        && !bundle["fileTree"]["files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|f| f["path"].as_str().is_some_and(|p| p.contains("..")))
+}
+/// The part of the current tree that such a capture would include, and the
+/// paths of the rest. Such a capture says nothing about the rest, so its
+/// absence there is no reason to delete a file.
+fn covered(tree: Value, skipped_dotted: bool) -> (Value, Vec<Value>) {
+    if !skipped_dotted {
+        return (tree, vec![]);
+    }
+    let (files, rest): (Vec<Value>, Vec<Value>) = tree["files"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .cloned()
+        .partition(|f| !f["path"].as_str().is_some_and(|p| p.contains("..")));
+    let rest = rest.iter().map(|f| f["path"].clone()).collect();
+    (tree_of(files), rest)
 }
 fn immutable(path: &Path, bytes: &[u8]) -> ProjectsResult<()> {
     let parent = path.parent().unwrap();
@@ -364,7 +395,7 @@ fn capture_inner(
             .find(|s| s["name"] == "children-mcp")
             .unwrap() = surface("children-mcp", state, note, artifacts);
     }
-    let mut bundle = json!({"version":2,"workspaceId":id(m),"createdAt":ctx.timestamp()?,"status":"capture-only","consistency":"double-read-consistent","fileTree":tree,"gitSnapshotRef":git,"surfaces":surfaces});
+    let mut bundle = json!({"version":2,"pathRule":PATH_RULE,"workspaceId":id(m),"createdAt":ctx.timestamp()?,"status":"capture-only","consistency":"double-read-consistent","fileTree":tree,"gitSnapshotRef":git,"surfaces":surfaces});
     bundle["id"] = json!(format!("cwcb_{}", &hash(&bundle)[..32]));
     bundle["bundleSha256"] = json!(hash(&bundle));
     verify_bundle(&bundle, m)?;
@@ -480,6 +511,9 @@ fn verify_bundle(b: &Value, m: &Value) -> ProjectsResult<()> {
     if b["id"] != format!("cwcb_{}", &hash(&unsigned)[..32]) {
         return Err(failure("checkpoint_bundle_integrity_manifest"));
     }
+    if !b["pathRule"].is_null() && b["pathRule"] != PATH_RULE {
+        return Err(failure("checkpoint_restore_path_rule_unsupported"));
+    }
     let files = b["fileTree"]["files"]
         .as_array()
         .ok_or_else(|| failure("checkpoint_bundle_integrity_file_tree"))?;
@@ -594,6 +628,7 @@ pub fn plan(ctx: &ProjectsContext, m: &Value, sid: &str) -> ProjectsResult<Value
         return Err(failure("checkpoint_restore_bundle_changed"));
     }
     verify_git(ctx, m, &second)?;
+    let (current, not_covered) = covered(current, skipped_dotted(&second));
     let target = &second["fileTree"];
     let cur = current["files"]
         .as_array()
@@ -654,7 +689,7 @@ pub fn plan(ctx: &ProjectsContext, m: &Value, sid: &str) -> ProjectsResult<Value
             blockers.push(json!({"code":"checkpoint_surface_incomplete","surface":s["name"],"state":s["state"]}))
         }
     }
-    let mut value = json!({"version":1,"status":if file_captured{"executable"}else{"blocked"},"canExecute":file_captured,"workspaceId":id(m),"bundle":{"id":second["id"],"bundleSha256":second["bundleSha256"],"version":2,"createdAt":second["createdAt"]},"target":{"rootSha256":target["rootSha256"],"fileCount":target["fileCount"],"totalBytes":target["totalBytes"],"gitSnapshotRef":second["gitSnapshotRef"]},"current":{"rootSha256":current["rootSha256"],"fileCount":current["fileCount"],"totalBytes":current["totalBytes"]},"entries":entries,"summary":summary,"blockers":blockers});
+    let mut value = json!({"version":1,"status":if file_captured{"executable"}else{"blocked"},"canExecute":file_captured,"workspaceId":id(m),"bundle":{"id":second["id"],"bundleSha256":second["bundleSha256"],"version":2,"skippedDotted":skipped_dotted(&second),"createdAt":second["createdAt"]},"target":{"rootSha256":target["rootSha256"],"fileCount":target["fileCount"],"totalBytes":target["totalBytes"],"gitSnapshotRef":second["gitSnapshotRef"]},"current":{"rootSha256":current["rootSha256"],"fileCount":current["fileCount"],"totalBytes":current["totalBytes"]},"entries":entries,"notCovered":not_covered,"summary":summary,"blockers":blockers});
     value["planSha256"] = json!(hash(&value));
     Ok(value)
 }
@@ -668,6 +703,42 @@ fn refusal(code: &str, detail: Option<&str>) -> ProjectsError {
             code.into()
         },
     )
+}
+/// Remove the intent of this checkpoint, if it is still there. Another one may
+/// have replaced it since the restore began, and is not ours to remove.
+fn clear_intent(path: &Path, sid: &str) -> ProjectsResult<()> {
+    let missing = |e: &std::io::Error| e.kind() == std::io::ErrorKind::NotFound;
+    let bytes = match std::fs::read(path) {
+        Err(e) if missing(&e) => return Ok(()),
+        read => read?,
+    };
+    let ours = serde_json::from_slice::<Value>(&bytes).is_ok_and(|v| v["bundleId"] == sid);
+    if !ours {
+        return Ok(());
+    }
+    match std::fs::remove_file(path) {
+        Err(e) if !missing(&e) => return Err(e.into()),
+        _ => {}
+    }
+    if let Some(folder) = path.parent() {
+        let _ = std::fs::remove_dir(folder);
+    }
+    Ok(())
+}
+/// The copy taken before the first attempt at an interrupted restore. Only it
+/// has the person's own files; a later copy has what that attempt left.
+fn original_rescue(intent: &Value) -> Option<Value> {
+    ["originalRescue", "rescue"]
+        .into_iter()
+        .map(|key| &intent[key])
+        .find(|copy| copy["bundleId"].is_string())
+        .cloned()
+}
+fn with_original(mut value: Value, original: Option<Value>) -> Value {
+    if let Some(copy) = original {
+        value["originalRescue"] = copy;
+    }
+    value
 }
 pub fn apply(
     ctx: &ProjectsContext,
@@ -697,9 +768,10 @@ pub fn apply(
         ));
     }
     let intent_path = metadata(ctx, m, "checkpoint-restore/restore-intent.json")?;
+    let mut original = None;
     if intent_path.exists() {
         match crate::fs::read_json(&intent_path) {
-            Ok(v) if v["version"] == 1 && v["bundleId"] == sid => {}
+            Ok(v) if v["version"] == 1 && v["bundleId"] == sid => original = original_rescue(&v),
             Ok(v) => {
                 return Err(refusal(
                     "checkpoint_restore_intent_conflict",
@@ -737,7 +809,7 @@ pub fn apply(
                     &root,
                     &store,
                     &index,
-                    &["show", &format!("{tree}:{p}")],
+                    &["cat-file", "blob", &format!("{tree}:{p}")],
                     None,
                 )?;
                 if e["target"]["bytes"] != bytes.len() || e["target"]["sha256"] != sha256(&bytes) {
@@ -770,11 +842,15 @@ pub fn apply(
     let rescue_bundle = capture_inner(ctx, m, None)?;
     let rescue = json!({"bundleId":rescue_bundle["id"],"ref":rescue_bundle["gitSnapshotRef"]["ref"],"rootSha256":rescue_bundle["fileTree"]["rootSha256"]});
     if changed.is_empty() {
-        return Ok(
+        // Left by a restore that stopped after its last write.
+        clear_intent(&intent_path, sid)?;
+        return Ok(with_original(
             json!({"status":"already-current","workspaceId":id(m),"bundleId":sid,"planSha256":preflight["planSha256"],"restoredRootSha256":preflight["target"]["rootSha256"],"rescue":rescue,"applied":{"added":0,"replaced":0,"deleted":0}}),
-        );
+            original,
+        ));
     }
     let intent = json!({"version":1,"status":"in-flight","workspaceId":id(m),"bundleId":sid,"planSha256":preflight["planSha256"],"targetRootSha256":preflight["target"]["rootSha256"],"rescue":rescue,"entries":changed.iter().map(|e|json!({"path":e["path"],"action":e["action"]})).collect::<Vec<_>>(),"createdAt":ctx.timestamp()?});
+    let intent = with_original(intent, original.clone());
     crate::fs::write_json(&intent_path, &intent)?;
     crate::files::apply_mutation_with_label(
         ctx,
@@ -786,18 +862,18 @@ pub fn apply(
         &format!("checkpoint restore {sid}"),
         true,
     )?;
-    let restored = file_tree(&root)?;
+    let (restored, _) = covered(file_tree(&root)?, preflight["bundle"]["skippedDotted"] == true);
     if restored["rootSha256"] != preflight["target"]["rootSha256"] {
         return Err(refusal(
             "checkpoint_restore_post_state_mismatch",
             restored["rootSha256"].as_str(),
         ));
     }
-    std::fs::remove_file(&intent_path)?;
-    let _ = std::fs::remove_dir(intent_path.parent().unwrap());
-    Ok(
+    clear_intent(&intent_path, sid)?;
+    Ok(with_original(
         json!({"status":"restored","workspaceId":id(m),"bundleId":sid,"planSha256":preflight["planSha256"],"restoredRootSha256":restored["rootSha256"],"rescue":rescue,"applied":{"added":preflight["summary"]["restoreAdd"],"replaced":preflight["summary"]["restoreReplace"],"deleted":preflight["summary"]["restoreDelete"]}}),
-    )
+        original,
+    ))
 }
 
 #[cfg(windows)]
@@ -829,3 +905,7 @@ fn check_space(root: &Path, required: u64) -> ProjectsResult<()> {
 fn check_space(_: &Path, _: u64) -> ProjectsResult<()> {
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "snapshots_checkpoint_tests.rs"]
+mod tests;

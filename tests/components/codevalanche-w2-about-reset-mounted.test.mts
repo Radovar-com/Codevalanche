@@ -7,8 +7,8 @@ import path from "node:path"
 import test from "node:test"
 import { chromium } from "@playwright/test"
 import ts from "typescript"
-import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../../lib/localization/bundles/en.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../../lib/localization/bundles/ro.ts"
+import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../helpers/localizedTexts.mts"
 const ROOT = path.join(import.meta.dirname, "..", "..")
 const requireRuntime = createRequire(import.meta.url)
 const ABOUT = "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx"

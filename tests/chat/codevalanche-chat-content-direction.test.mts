@@ -2,6 +2,7 @@ import "../_helpers/codevalancheTestSandboxIsolate.mts"
 import "../_helpers/repair-r09/L2/_loader/register.mts"
 
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
 import test from "node:test"
 
 import React from "react"
@@ -136,4 +137,25 @@ test("the actual composer textarea follows Arabic and English content in either 
       })
     }
   }
+})
+
+test("an empty composer keeps its hint on the interface's side, and the typed words take over", async () => {
+  const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8")
+  const rule = css.match(/:is\(input, textarea\)\[dir="auto"\]:placeholder-shown \{[^}]*\}/u)?.[0]
+  assert.ok(rule, "globals.css keeps the rule for empty fields")
+  const noop = () => {}
+  const html = renderToStaticMarkup(React.createElement(CodevalancheStudioComposerTextarea, {
+    inputRef: { current: null }, value: "", disabled: false, readOnlyReason: null, label: "Compose", placeholder: "כתבו הודעה", slashCommandMenuOpen: false,
+    handlersRef: { current: { onChangeAgentPrompt: noop, syncAgentPromptFromTextarea: noop, setSlashCommandTriggerFromTextarea: noop, handlePasteAttachment: noop, handleComposerKeyDown: noop } },
+  } as never))
+  for (const ui of ["ltr", "rtl"] as const) await withPage(ui, async page => {
+    await page.setContent(`<html dir="${ui}"><head><style>${rule}</style></head><body>${html}</body></html>`)
+    const field = page.locator("textarea")
+    const direction = () => field.evaluate(node => getComputedStyle(node).direction)
+    assert.equal(await direction(), ui, "empty")
+    for (const [typed, expected] of [[ENGLISH, "ltr"], [ARABIC, "rtl"], ["", ui]] as const) {
+      await field.fill(typed)
+      assert.equal(await direction(), expected, typed || "emptied again")
+    }
+  })
 })

@@ -1,0 +1,11 @@
+{
+  "native": {
+    "settings.connections.working": "willowform-studio",
+    "studio.core.newTask": "willowform-studio",
+    "studio.core.newTaskOrDragHere": "willowform-studio",
+    "studio.core.searchModels": "willowform-studio",
+    "studio.remaining.runNow": "willowform-studio",
+    "studio.remaining.working": "willowform-studio",
+    "studio.remaining.worktree": "willowform-studio"
+  }
+}

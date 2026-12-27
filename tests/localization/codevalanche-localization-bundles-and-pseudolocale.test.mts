@@ -21,7 +21,7 @@ import {
   CODEVALANCHE_LOCALE_KEYS,
   CODEVALANCHE_LOCALE_KEY_DEFINITIONS,
   getCodevalancheLocaleKeyDefinition,
-} from "../../lib/localization/codevalancheLocaleKeys.ts"
+} from "../../scripts/localization/localeKeys.ts"
 import {
   createCodevalancheTranslator,
   listCodevalancheMissingLocaleKeys,

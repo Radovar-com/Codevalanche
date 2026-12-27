@@ -10,12 +10,17 @@
 #[path = "turn_folder.rs"] mod folder;
 #[path = "turn_prepare.rs"] mod prepare;
 #[path = "turn_history.rs"] mod history;
+#[path = "turn_skim.rs"] mod skim;
 #[path = "turn_selection.rs"] mod selection;
 #[path = "turn_versions.rs"] mod versions;
 pub use versions::FileVersion;
 pub use selection::UndoChoices;
+use capture::differing;
 use history::{blob_refs, RetentionEntry};
 #[path = "turn_recovery.rs"] mod turn_recovery;
+#[path = "turn_remove.rs"] mod turn_remove;
+#[path = "turn_nodes.rs"] mod nodes;
+#[path = "turn_crashed.rs"] mod crashed;
 pub use retire::{old_turns_reclaimable, retire_old_turns, set_aside, set_unfinished_aside, TurnRetireReport};
 pub use prepare::{discard_unused_preparations, UndoPreparation};
 use liveness::process_alive;
@@ -79,6 +84,13 @@ pub struct TurnRecord {
     /// Nonempty only between a selective Undo and its corresponding Redo.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub undone_selection: BTreeSet<PathBuf>,
+    /// The app was killed during the turn: files changed too late, or too unclearly, to be
+    /// called the agent's. They are not in `changes`, and no Undo touches them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kept: Vec<PathBuf>,
+    /// Only in the answer to an Undo or Redo: what the person saved while it ran, and it left alone.
+    #[serde(skip)]
+    pub changed_meanwhile: Vec<PathBuf>,
 }
 
 /// n10-G2b.6, G2b.7: the answer of [`TurnStore::restore_path`].
@@ -422,16 +434,17 @@ impl TurnStore {
         // Copies made ahead have no turn yet: the sweep would delete them now.
         let prepared = history.is_empty() && self.take_prepared();
         if !prepared {
-            self.sweep_index(now_ms, history)?;
+            // The capture reads the copies it uses; the others are read when the turn ends.
+            self.sweep_index(now_ms, history, &self.blobs, false)?;
         }
         let started = std::time::Instant::now();
-        let (before, volatile, outside_before) = match self.begin_capture_in(&scope, watch_outside) {
-            // Prepared copies that are damaged, or that fill the room the changed files need,
-            // cost the time they saved, never the turn. Out of time, there is no second try.
-            Err(error) if prepared && (error.code != FsErrorCode::LimitExceeded
-                || started.elapsed() < turn_tree::turn_begin_capture_limit() / 2) => {
-                self.sweep_index(now_ms, Vec::new())?;
-                self.begin_capture_in(&scope, watch_outside)?
+        let (before, volatile, outside_before) = match self.begin_capture_in(&self.blobs.remembering(), &scope, watch_outside) {
+            // Copies that are damaged, or prepared ones that fill the room the changed files
+            // need, cost the time they saved, never the turn. Out of time, there is no second try.
+            Err(error) if error.code == FsErrorCode::JournalCorrupt || prepared && !turn_tree::out_of_time(&error)
+                && (error.code != FsErrorCode::LimitExceeded || started.elapsed() < turn_tree::turn_begin_capture_limit() / 2) => {
+                self.sweep_index(now_ms, self.snapshots()?, &self.blobs, true)?;
+                self.begin_capture_in(&self.blobs.remembering(), &scope, watch_outside)?
             }
             captured => captured?,
         };
@@ -446,6 +459,8 @@ impl TurnStore {
             scope,
             outside_changes: Vec::new(),
             undone_selection: BTreeSet::new(),
+            kept: Vec::new(),
+            changed_meanwhile: Vec::new(),
         };
         self.save(&Snapshot {
             record: record.clone(),
@@ -462,15 +477,13 @@ impl TurnStore {
         Ok(record)
     }
     pub fn finish(&self, id: &str, now_ms: i64) -> FsResult<TurnRecord> {
-        self.finish_checked(id, now_ms, None)
+        let _guard = self.guard(now_ms)?;
+        self.finish_locked(id, now_ms, None)
     }
     /// A native closure proof covers one exact observed interval, never a
     /// subsequently resumed or replaced writer with the same logical id.
-    pub fn finish_if_unchanged(&self, expected: &TurnRecord, now_ms: i64) -> FsResult<TurnRecord> {
-        self.finish_checked(&expected.id, now_ms, Some(expected))
-    }
-    fn finish_checked(&self, id: &str, now_ms: i64, expected: Option<&TurnRecord>) -> FsResult<TurnRecord> {
-        let _guard = self.guard(now_ms)?;
+    fn finish_locked(&self, id: &str, now_ms: i64, crashed: Option<crashed::Crashed<'_>>) -> FsResult<TurnRecord> {
+        let expected = crashed.as_ref().map(|crashed| crashed.expected);
         // The dead owner may have been putting this turn's files back: that ends
         // first, and the turn it closed is not captured again.
         if expected.is_some() && self.settle_restore()?.is_some_and(|restored| restored == id) {
@@ -485,8 +498,9 @@ impl TurnStore {
             return Err(state_error("only active turns can finish"));
         }
         let scope = snapshot.record.scope.clone();
+        let blobs = self.blobs.remembering();
         let captured = (|| -> FsResult<(Tree, Stamps)> {
-            let (mut after, volatile, outside) = self.stable_capture_in(&scope, !snapshot.outside_unwatched)?;
+            let (mut after, volatile, outside) = self.stable_capture_in(&blobs, &scope, !snapshot.outside_unwatched)?;
             snapshot.volatile.extend(volatile);
             // A turn cannot hide already-captured files by editing ignore rules.
             self.keep_baseline(&snapshot.before, &mut after, &mut snapshot.volatile)?;
@@ -496,7 +510,9 @@ impl TurnStore {
         let (after, outside_after) = match captured {
             Ok(captured) => captured,
             Err(error) => {
-                self.abandon_snapshot(&mut snapshot, now_ms)?;
+                if crashed.as_ref().is_none_or(|crashed| crashed.or_lost) {
+                    self.abandon_snapshot(&mut snapshot, now_ms)?;
+                }
                 return Err(error);
             }
         };
@@ -510,69 +526,20 @@ impl TurnStore {
             snapshot.record.changes.clear();
             snapshot.after = None;
         } else {
+            if let Some(crashed) = crashed {
+                self.set_later_aside(&mut snapshot, &after, crashed.last_sign_ms)?;
+            }
             snapshot.record.changes = diff(&snapshot.before, &after, &snapshot.volatile);
             snapshot.after = Some(after);
         }
         self.save(&snapshot)?;
         self.event("finish:durable");
-        // Keep only the newest history now, not at the next turn; best effort.
-        if let Err(error) = self.sweep_locked(now_ms) {
+        // Keep only the newest history now, not at the next turn; best effort. The copies this
+        // capture did not read are read now, so that a damaged one is found.
+        if let Err(error) = self.require_no_pending().and_then(|()| self.sweep_index(now_ms, self.snapshots()?, &blobs, true)) {
             self.event(format!("finish:cleanup-deferred:{}", error.code.as_str()));
         }
         Ok(snapshot.record)
-    }
-    /// Stops recovery from treating a completed provider run with an unavailable
-    /// snapshot as an interrupted writer. This never changes workspace files.
-    pub fn abandon(&self, id: &str, now_ms: i64) -> FsResult<TurnRecord> {
-        let _guard = self.guard(now_ms)?;
-        self.require_no_pending()?;
-        let mut snapshot = self.read(id)?;
-        if snapshot.record.status == TurnStatus::Active {
-            self.abandon_snapshot(&mut snapshot, now_ms)?;
-        }
-        Ok(snapshot.record)
-    }
-    fn abandon_snapshot(&self, snapshot: &mut Snapshot, now_ms: i64) -> FsResult<()> {
-        snapshot.record.status = TurnStatus::Unavailable;
-        snapshot.record.updated_at_ms = now_ms;
-        snapshot.after = None;
-        self.save(snapshot)?;
-        self.blobs.prune(&blob_refs(&self.snapshots()?), &self.limits)?;
-        self.event("finish:unavailable-durable");
-        Ok(())
-    }
-    fn current_node(&self, path: &Path) -> FsResult<Option<Node>> {
-        match turn_tree::read_node(&self.filesystem, path, &self.blobs, &self.limits) {
-            Err(error)
-                if matches!(
-                    error.code,
-                    FsErrorCode::NotFound | FsErrorCode::WrongKind | FsErrorCode::UnexpectedLink
-                ) =>
-            {
-                Ok(None)
-            }
-            value => value,
-        }
-    }
-    /// Re-adds baseline paths the new capture no longer sees (ignore rules
-    /// changed); a path that is busy right now is excluded instead.
-    fn keep_baseline(&self, before: &Tree, after: &mut Tree, volatile: &mut Volatile) -> FsResult<()> {
-        for path in before.keys() {
-            if after.contains_key(path) || is_volatile(volatile, path) {
-                continue;
-            }
-            match self.current_node(path) {
-                Ok(Some(node)) => {
-                    after.insert(path.clone(), node);
-                }
-                Ok(None) => {}
-                Err(error) if turn_tree::volatile_error(&error) => {
-                    volatile.insert(path.clone());
-                }
-                Err(error) => return Err(error),
-            }
-        }
-        Ok(())
     }
     /// Another run starts writing in this folder without its own turn (a
     /// second agent, a Missions wake). The active turn, if any, can no longer
@@ -609,9 +576,19 @@ impl TurnStore {
         requested: Option<(&str, &[usize])>,
     ) -> FsResult<TurnRecord> {
         let _guard = self.guard(now_ms)?;
+        self.transition_locked(id, expected, next, now_ms, requested)
+    }
+    fn transition_locked(
+        &self,
+        id: &str,
+        expected: TurnStatus,
+        next: TurnStatus,
+        now_ms: i64,
+        requested: Option<(&str, &[usize])>,
+    ) -> FsResult<TurnRecord> {
         // Asked again after a crash, the same Undo is the one just finished.
         let resumed = self.settle_restore()?.is_some_and(|resumed| resumed == id);
-        let snapshot = self.read(id)?;
+        let mut snapshot = self.read(id)?;
         if resumed && requested.is_none() {
             return Ok(snapshot.record);
         }
@@ -628,12 +605,17 @@ impl TurnStore {
             return Err(state_error("turn is not in the requested undo or redo state"));
         }
         let selected = self.select_paths(&snapshot, requested)?;
-        let paths = if selected.is_empty() {
+        let twins = snapshot.after.as_ref().map(|after| self.twins(&snapshot.before, after)).transpose()?.unwrap_or_default();
+        if let Some(after) = &mut snapshot.after {
+            after.retain(|path, _| !twins.contains(path));
+        }
+        let mut paths = if selected.is_empty() {
             let after = snapshot.after.as_ref().ok_or_else(|| state_error("turn has no completed snapshot"))?;
             restore_paths(&snapshot.before, after, &snapshot.volatile)
         } else {
             selection::selected_restore_paths(&snapshot, &selected)?
         };
+        paths.retain(|path| !twins.contains(path));
         let after = snapshot.after.ok_or_else(|| state_error("turn has no completed snapshot"))?;
         let (mut source, mut target) = if next == TurnStatus::Undone {
             (after, snapshot.before)
@@ -660,7 +642,7 @@ impl TurnStore {
         };
         let intent = self.persist_restore(intent)?;
         self.event("restore:intent-durable");
-        self.apply_intent(&intent)
+        self.apply_intent(&intent).or_else(|error| self.settle_beside_a_later_save(&intent, error))
     }
     fn check_quota(&self) -> FsResult<()> {
         if self.blobs.size_bytes()? > self.policy.max_bytes {
@@ -769,6 +751,8 @@ impl TurnStore {
                 self.event(format!("restore:writable:{}", path.display()));
             }
         }
+        // A retry leaves alone what already reached its target.
+        let mut published = BTreeSet::new();
         // Both passes are idempotent. A process killed anywhere leaves the durable
         // target intact; recovery repeats until every included name has that state.
         for path in intent.paths.iter().rev() {
@@ -790,13 +774,16 @@ impl TurnStore {
             let absolute = self.checked_path(path)?;
             let target = intent.target.get(path);
             let keep_dir = meta.is_dir() && target.is_some_and(|n| n.kind == NodeKind::Directory);
-            if !keep_dir {
-                replay::delete_exact(&self.filesystem, &absolute)?;
-                self.event(format!("restore:remove:{}", path.display()));
+            if !keep_dir && self.remove_unless_saved(path, &absolute, intent)? {
+                published.insert(path);
             }
         }
         for path in &intent.paths {
             let Some(node) = intent.target.get(path) else { continue };
+            // Where case does not count, removing the other name took this one too.
+            if published.contains(path) && self.filesystem.metadata(path)?.is_some() {
+                continue;
+            }
             let absolute = self.checked_path(path)?;
             match node.kind {
                 NodeKind::Directory => {
@@ -857,8 +844,7 @@ impl TurnStore {
         }
         self.save(&snapshot)?;
         self.event("restore:manifest-durable");
-        atomic::remove_file_idempotent(&self.state.join("restore.json"))?;
-        atomic::sync_dir(&self.state)?;
+        self.forget_restore()?;
         self.event("restore:complete");
         Ok(snapshot.record)
     }
@@ -970,10 +956,10 @@ impl TurnStore {
     }
     fn sweep_locked(&self, now_ms: i64) -> FsResult<TurnSweepReport> {
         self.require_no_pending()?;
-        self.sweep_index(now_ms, self.snapshots()?)
+        self.sweep_index(now_ms, self.snapshots()?, &self.blobs, true)
     }
 
-    fn sweep_index(&self, now_ms: i64, mut snapshots: Vec<RetentionEntry>) -> FsResult<TurnSweepReport> {
+    fn sweep_index(&self, now_ms: i64, mut snapshots: Vec<RetentionEntry>, blobs: &BlobStore, check: bool) -> FsResult<TurnSweepReport> {
         let stage_freed = self.cleanup_state_stages()?;
         let before_bytes = self.blobs.size_bytes()?;
         let mut report = TurnSweepReport::default();
@@ -996,10 +982,14 @@ impl TurnStore {
         }
         snapshots.retain(|s| retained.contains(&s.record.id));
         let keep = blob_refs(&snapshots);
-        self.blobs.prune(&keep, &self.limits)?;
+        blobs.prune_checking(&keep, &self.limits, check)?;
         self.event("sweep:prune");
         // Quota pressure retires oldest completed history, never an active pre-image.
-        while self.blobs.size_bytes()? > self.policy.max_bytes {
+        loop {
+            report.retained_bytes = self.blobs.size_bytes()?;
+            if report.retained_bytes <= self.policy.max_bytes {
+                break;
+            }
             let Some(index) = snapshots.iter().position(|s| !retention_protected(s)) else {
                 break;
             };
@@ -1008,10 +998,9 @@ impl TurnStore {
             atomic::sync_dir(&self.state.join("turns"))?;
             report.removed_turns.push(old.record.id.clone());
             self.event(format!("sweep:retire:{}", old.record.id));
-            self.blobs.prune(&blob_refs(&snapshots), &self.limits)?;
+            blobs.prune_checking(&blob_refs(&snapshots), &self.limits, check)?;
             self.event("sweep:prune");
         }
-        report.retained_bytes = self.blobs.size_bytes()?;
         report.freed_bytes =
             before_bytes.saturating_sub(report.retained_bytes).saturating_add(stage_freed);
         report.retained_turns = snapshots.len();
@@ -1049,19 +1038,10 @@ fn clock_ms() -> i64 {
 /// n10-G2b: the files whose size or time differ between two stamp lists,
 /// made or removed included.
 fn stamp_changes(before: &Stamps, after: &Stamps) -> Vec<PathBuf> {
-    before.keys().chain(after.keys())
-        .filter(|p| before.get(*p) != after.get(*p))
-        .cloned()
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect()
+    differing(before, after).cloned().collect()
 }
 fn changed_paths(a: &Tree, b: &Tree, volatile: &Volatile) -> BTreeSet<PathBuf> {
-    a.keys()
-        .chain(b.keys())
-        .filter(|p| a.get(*p) != b.get(*p) && !is_volatile(volatile, p))
-        .cloned()
-        .collect()
+    differing(a, b).filter(|path| !is_volatile(volatile, path)).cloned().collect()
 }
 fn restore_paths(a: &Tree, b: &Tree, volatile: &Volatile) -> BTreeSet<PathBuf> {
     let mut paths = changed_paths(a, b, volatile);

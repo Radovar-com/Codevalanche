@@ -1,6 +1,6 @@
 "use client"
 import {useEffect,useLayoutEffect,useRef,useState,type PointerEvent as Pointer,type ReactNode} from "react"
-import {ArrowLeft,Check,Copy,Download,History,LayoutGrid,Pin,PinOff,Maximize,MessageSquare,Pencil,Plus,RotateCcw,RotateCw,Trash2,ZoomIn,ZoomOut} from "@/components/ui/icons"
+import {ArrowLeft,Check,Copy,Download,History,LayoutGrid,Pin,PinOff,Maximize,MessageSquare,Pencil,Plus,RotateCcw,RotateCw,Trash2,ZoomIn,ZoomOut,List,FileImage,FileText,FileArchive,Smartphone,Monitor,Square} from "@/components/ui/icons"
 import {Button} from "@/components/ui/button"
 import {Banner} from "@/components/ui/banner"
 import {BusyIndicator} from "@/components/ui/screen-states"
@@ -25,6 +25,7 @@ import {clamp,fit,right,placeBoardNote,resizeBoardFrame,shiftFrames,tidy,visible
 
 type Props={workspaceId:string;conversationId:string|null;boardId:string;seed?:StudioBoard;refresh:()=>void;send?:PageCommentSend;compose?:(text:string)=>void}
 const sizes={phoneFrame:[390,844],tabletFrame:[768,1024],desktopFrame:[1366,820],freeSize:[640,480]} as const
+const sizeIcons={phoneFrame:<Smartphone/>,tabletFrame:<Square/>,desktopFrame:<Monitor/>,freeSize:<Maximize/>}
 const controls="flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)] px-2 py-1 text-platform-caption"
 const icon=(name:string,graphic:ReactNode,run:()=>void)=><Button size="icon" variant="ghost" title={name} aria-label={name} onClick={run}>{graphic}</Button>
 function zoomAt(v:View,scale:number,x:number,y:number) {
@@ -277,9 +278,9 @@ export function CodevalancheStudioBoard({workspaceId,conversationId,boardId,seed
           if(input){event.preventDefault();input.focus({preventScroll:true})}
         }}>{(Object.keys(sizes) as Array<keyof typeof sizes>).map(key=>
           <DropdownMenuItem key={key} onSelect={()=>key==="freeSize"?editSize(true):add(t(`studio.artifacts.${key}`),sizes[key][0],sizes[key][1])}>
-            {t(`studio.artifacts.${key}`)} {key==="freeSize"?"":sizes[key].join(" × ")}</DropdownMenuItem>)}
-          <DropdownMenuItem disabled={file.busy||board.notes.length>=100} onSelect={()=>addNote("note")}>{t("studio.artifacts.addNote")}</DropdownMenuItem>
-          <DropdownMenuItem disabled={file.busy||board.notes.length>=100} onSelect={()=>addNote("heading")}>{t("studio.artifacts.groupTitle")}</DropdownMenuItem>
+            {sizeIcons[key]}{t(`studio.artifacts.${key}`)} {key==="freeSize"?"":sizes[key].join(" × ")}</DropdownMenuItem>)}
+          <DropdownMenuItem disabled={file.busy||board.notes.length>=100} onSelect={()=>addNote("note")}><MessageSquare/>{t("studio.artifacts.addNote")}</DropdownMenuItem>
+          <DropdownMenuItem disabled={file.busy||board.notes.length>=100} onSelect={()=>addNote("heading")}><List/>{t("studio.artifacts.groupTitle")}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {frames.length>1&&icon(t("studio.artifacts.tidyBoard"),<LayoutGrid/>,()=>{
@@ -294,9 +295,9 @@ export function CodevalancheStudioBoard({workspaceId,conversationId,boardId,seed
       <span className="ms-auto" role="status">{file.writing?t("studio.artifacts.autosaving"):""}</span>
       {frames.length>0&&<DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" data-testid="board-export" aria-label={t("studio.artifacts.more")}><Download/></Button></DropdownMenuTrigger>
         <DropdownMenuContent>
-          {single&&<DropdownMenuItem data-testid="frame-png" onSelect={()=>void action(()=>exportBoard(workspaceId,board,"png",single))}>{t("studio.artifacts.exportPng")}</DropdownMenuItem>}
-          <DropdownMenuItem data-testid="board-pdf" onSelect={()=>void action(()=>exportBoard(workspaceId,board,"pdf"))}>{t("studio.artifacts.exportPdf")}</DropdownMenuItem>
-          <DropdownMenuItem data-testid="board-zip" onSelect={()=>void action(()=>exportBoard(workspaceId,board,"zip"))}>{t("studio.artifacts.exportZip")}</DropdownMenuItem>
+          {single&&<DropdownMenuItem data-testid="frame-png" onSelect={()=>void action(()=>exportBoard(workspaceId,board,"png",single))}><FileImage/>{t("studio.artifacts.exportPng")}</DropdownMenuItem>}
+          <DropdownMenuItem data-testid="board-pdf" onSelect={()=>void action(()=>exportBoard(workspaceId,board,"pdf"))}><FileText/>{t("studio.artifacts.exportPdf")}</DropdownMenuItem>
+          <DropdownMenuItem data-testid="board-zip" onSelect={()=>void action(()=>exportBoard(workspaceId,board,"zip"))}><FileArchive/>{t("studio.artifacts.exportZip")}</DropdownMenuItem>
         </DropdownMenuContent></DropdownMenu>}
       {icon(t("studio.artifacts.zoomOut"),<ZoomOut/>,()=>zoom(.8))}
       <Button variant="ghost" size="sm" className="tabular-nums" onClick={()=>fitAll()} title={t("studio.artifacts.fitBoard")}>{Math.round(view.zoom*100)}%</Button>

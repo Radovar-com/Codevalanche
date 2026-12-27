@@ -264,3 +264,61 @@ fn streamed_checkout_undo_rebases_both_sides_of_a_rename_and_hashes_all_blocks()
     assert_eq!(preimage["files"][1]["previousContent"].as_str().unwrap().as_bytes(), bytes);
     assert_eq!(preimage["files"][1]["contentSha256"], "absent");
 }
+
+#[test]
+fn an_oversized_creation_keeps_its_sealed_digest_after_a_human_save() {
+    let t = turn();
+    let id = turn_id("run_undo_large_creation");
+    let file = t.workspace.join("large.txt");
+    let store = TurnStore::open(&t.workspace, &t.state).unwrap();
+    store.begin(&id, 1).unwrap();
+    let original = vec![b'x'; MAX_SIDE_BYTES as usize + 1];
+    std::fs::write(&file, &original).unwrap();
+    store.finish(&id, 2).unwrap();
+    std::fs::write(&file, b"human").unwrap();
+    let image = turn_undo_preimage(&t.state, &t.workspace, "run_undo_large_creation").unwrap();
+    assert_eq!(image["files"][0]["contentSha256"], sha(&original));
+    assert_ne!(image["files"][0]["contentSha256"], sha(b"human"));
+    assert!(store.undo(&id, 3).is_err());
+    assert_eq!(std::fs::read(file).unwrap(), b"human");
+}
+
+#[test]
+fn operation_undo_refuses_the_human_replacement_of_a_large_creation() {
+    use codevalanche_agent_runtime::workspace::{undo, undo_record};
+    use codevalanche_projects::registry;
+    let t = turn();
+    let mut c = ctx().projects;
+    c.storage_root = t._temp.path().join("workspaces");
+    c.home_dir = t._temp.path().join("home");
+    c.profile_dir = t.state;
+    c.now = "2026-10-29T10:00:00.000Z".into();
+    for dir in [&c.storage_root, &c.home_dir] {
+        std::fs::create_dir_all(dir).unwrap();
+    }
+    let made = registry::handle(&c, "POST", None, &Default::default(),
+        &json!({"name":"Large creation","rootDir":t.workspace,"startRequestId":"csr_undo_large_creation"})).unwrap();
+    let id = made["workspace"]["id"].as_str().unwrap();
+    let manifest = registry::get(&c, id).unwrap();
+    let root = c.root(&manifest).unwrap();
+    let file = root.join("large.txt");
+    let store = TurnStore::open(&root, &c.profile_dir).unwrap();
+    store.begin("large", 1).unwrap();
+    std::fs::write(&file, vec![b'x'; MAX_SIDE_BYTES as usize + 1]).unwrap();
+    store.finish("large", 2).unwrap();
+    std::fs::write(&file, b"human").unwrap();
+    let image = turn_undo_preimage(&c.profile_dir, &root, "large").unwrap();
+    let state = json!({"toolCalls":[{"toolCallId":"external_large","capabilityId":"external_agent.run",
+        "status":"resolved","output":{"undoPreimage":image}}]});
+    undo_record::record_native_turn(&c, id, &state, &c.now).unwrap();
+    let plan = undo::plan(&c, &manifest, Some("large")).unwrap();
+    assert_eq!(plan["mode"], "operation");
+    let request = json!({"reviewedSelection":{"workspaceId":id,"runId":"large","conversationId":"c",
+        "operationRunId":plan["operationRunId"],"operationRevision":plan["operationRevision"],
+        "affectedPaths":plan["affectedPaths"]}});
+    let reply = undo::handle(&c, &manifest, &request).unwrap();
+    assert_eq!(reply.status, 409, "{:?}", reply.body);
+    assert_eq!(reply.body["plan"]["code"], "operation_post_state_conflict");
+    assert_eq!(std::fs::read(file).unwrap(), b"human");
+    assert_eq!(undo::plan(&c, &manifest, Some("large")).unwrap(), plan);
+}

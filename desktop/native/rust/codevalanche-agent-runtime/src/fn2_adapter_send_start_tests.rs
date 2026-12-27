@@ -199,6 +199,7 @@ impl QualifiedProgram for Program0 {
 fn codex_reservation(world: &World, home: &std::path::Path) -> Fn2Reservation {
     let environment = std::collections::BTreeMap::from([("CODEX_HOME".to_owned(), home.to_string_lossy().into_owned())]);
     Fn2Reservation {
+        project_own: Default::default(),
         private_environment_values: Vec::new(),
         _approval: None,
         facts: ModelFacts {

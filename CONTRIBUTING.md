@@ -26,12 +26,21 @@ npm run dev
 
 No build is needed for a text-only change.
 
-- The text is in [`lib/localization/bundles/`](lib/localization/bundles/), one
-  file per language and area. English is the source: `koStudio.ts` holds the
-  Korean text of `enStudio.ts`, `deSettings.ts` the German text of
-  `enSettings.ts`.
+- Every text lives in [`lib/localization/texts/`](lib/localization/texts/), one
+  folder per language: `ko/studio.json` holds the Korean of `en/studio.json`,
+  `de/settings.json` the German of `en/settings.json`. English is the source.
 - Change only the text on the right-hand side. Keep the keys, and anything in
-  braces such as `{count}`, as they are.
+  braces such as `{count}`, as they are. Words to keep consistent are in the
+  language's `glossary.md`.
+- Then run `node scripts/texts/texts.mjs build` and
+  `node scripts/texts/texts.mjs check`. The first updates the files other parts
+  of the app read, the second tells you in one second what is missing or
+  broken. The same command alone lists what else it can do: change one text,
+  see how far each language is, start a new language.
+- A new language needs no code: `node scripts/texts/texts.mjs add-language pl`
+  creates its folder, and it appears in the app once it is complete.
+- [docs/LANGUAGES.md](docs/LANGUAGES.md) shows how far each language is. Drafts are
+  machine translations nobody has confirmed: reading one of them helps the most.
 - Say in the pull request which language you are a native speaker of. Small
   pull requests are welcome, even a few strings.
 - To avoid two people doing the same work, claim a language in the
@@ -46,8 +55,9 @@ No build is needed for a text-only change.
 2. **Keep the app faithful.** Codevalanche shows what Claude Code, Codex and
    the other tools do. It must not rewrite, block or fake their output.
 3. **No hard-coded text.** Every user-visible string goes through
-   localization (`lib/localization/bundles/`), in all 18 languages. If you
-   cannot translate, add English and say so in the PR; we will fill in the rest.
+   localization (`lib/localization/texts/`). Add it with
+   `node scripts/texts/texts.mjs set`; if you cannot translate, English is enough, say so in
+   the PR and we will fill in the rest.
 4. **Use the UI library.** New interface uses `components/ui`. If a piece is
    missing, add it to the library first.
 5. **Never lose user data.** Migrations keep old on-disk formats readable and

@@ -1,5 +1,6 @@
 "use client"
 
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import { GitMerge, GitPullRequest, Warning, Check } from "@/components/ui/icons"
@@ -551,9 +552,9 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
         <div className="grid min-w-0 gap-2 text-platform-caption" data-testid="conversation-pr-review">
           <div className="break-all" dir="ltr">{preview.head} → {preview.base}</div>
           {preview.draft ? <p>{studioT("studio.git.convPr.confirmDraft")}</p> : null}
-          <Input aria-label={studioT("studio.remaining.pullRequestTitle")} maxLength={256} value={preview.title}
+          <Input aria-label={studioT("studio.remaining.pullRequestTitle")} maxLength={PR_TITLE_UTF16} value={preview.title}
             onChange={event => setPreview({ ...preview, title:event.target.value })} />
-          <Textarea rows={7} aria-label={studioT("studio.remaining.pullRequestDescription")} maxLength={20000} value={preview.body}
+          <Textarea rows={7} aria-label={studioT("studio.remaining.pullRequestDescription")} maxLength={PR_BODY_UTF16} value={preview.body}
             onChange={event => setPreview({ ...preview, body:event.target.value })} />
           {preview.commitSha ? <p>{studioT("studio.git.localCommitNote")}</p> : null}
           <div className="flex flex-wrap gap-2">

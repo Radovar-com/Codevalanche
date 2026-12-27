@@ -194,6 +194,11 @@ pub struct Settings {
     /// the coordinator is told. Stored only when off; older builds ignore it.
     #[serde(skip_serializing_if = "is_true")]
     pub resume_after_limit: bool,
+    /// "Ask me before merging" (Maintainer, 26 Dec 2026): no agent's work is
+    /// merged before the owner's "Merge" (`merge/hold.rs`). Only the owner's
+    /// settings patch changes it; older builds ignore it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ask_before_merge: bool,
     /// The coordinator's last check of each agent (`verify.rs`): agent id to
     /// {outcome, note, tests, round, atMs}. Older builds ignore it.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -347,6 +352,7 @@ impl Default for Settings {
             agent_targets: Default::default(),
             agent_default_target: None,
             resume_after_limit: true,
+            ask_before_merge: false,
             agent_checks: Default::default(),
             check_verification: Default::default(),
             accepted_files: Default::default(),
@@ -393,12 +399,14 @@ impl Settings {
     /// pre-approved folders, one at a time), marked `unreadable` so no new
     /// agent starts. "Continue after the limit" stays on (RV2 T2): it grants
     /// no access, and off would stop an agent waiting at its limit, also
-    /// after a reset that kept these values.
+    /// after a reset that kept these values. "Ask me before merging" is on:
+    /// whether the owner had it is not known.
     pub fn locked() -> Self {
         Settings {
             local_access: false,
             preapproved_folder_paths: vec![],
             resume_after_limit: true,
+            ask_before_merge: true,
             unreadable: true,
             ..Settings::default()
         }

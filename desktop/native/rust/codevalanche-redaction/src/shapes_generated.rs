@@ -32,6 +32,39 @@ pub const SHAPES: &[TokenShape] = &[
     shape("digitalocean-token", "dop_v1_", Body::Alnum, 32, None),
 ];
 
+/// What the live terminal masks: the same shapes, with the terminal's own bounds.
+pub const TERMINAL_SHAPES: &[TokenShape] = &[
+    shape("github-fine-grained-pat", "github_pat_", Body::Word, 20, None),
+    shape("github-classic-pat", "ghp_", Body::Word, 20, None),
+    shape("github-oauth", "gho_", Body::Word, 20, None),
+    shape("github-user-to-server", "ghu_", Body::Word, 20, None),
+    shape("github-server-to-server", "ghs_", Body::Word, 20, None),
+    shape("github-refresh", "ghr_", Body::Word, 20, None),
+    shape("gitlab-pat", "glpat-", Body::WordDash, 20, None),
+    shape("slack-bot", "xoxb-", Body::AlnumDash, 10, None),
+    shape("slack-user", "xoxp-", Body::AlnumDash, 10, None),
+    shape("slack-app", "xoxa-", Body::AlnumDash, 10, None),
+    shape("slack-refresh", "xoxr-", Body::AlnumDash, 10, None),
+    shape("slack-legacy", "xoxs-", Body::AlnumDash, 10, None),
+    shape("slack-config", "xoxe-", Body::AlnumDash, 10, None),
+    shape("slack-org", "xoxo-", Body::AlnumDash, 10, None),
+    shape("aws-access-key-id", "AKIA", Body::UpperDigit, 16, Some(16)),
+    shape("aws-temporary-key-id", "ASIA", Body::UpperDigit, 16, Some(16)),
+    shape("huggingface", "hf_", Body::Alnum, 30, None),
+    shape("stripe-live-secret", "sk_live_", Body::Alnum, 16, None),
+    shape("stripe-live-restricted", "rk_live_", Body::Alnum, 16, None),
+    shape("stripe-test-secret", "sk_test_", Body::Alnum, 16, None),
+    shape("stripe-test-restricted", "rk_test_", Body::Alnum, 16, None),
+    shape("npm", "npm_", Body::Alnum, 36, Some(36)),
+    shape("openai-legacy-key", "sk-", Body::WordDash, 16, None),
+    shape("google-api-key", "AIza", Body::WordDash, 30, None),
+    shape("google-oauth-access-token", "ya29.", Body::WordDash, 20, None),
+    shape("google-oauth-client-secret", "GOCSPX-", Body::WordDash, 20, None),
+    shape("xai-key", "xai-", Body::WordDash, 20, None),
+    shape("groq-key", "gsk_", Body::Alnum, 40, None),
+    shape("digitalocean-token", "dop_v1_", Body::Alnum, 32, None),
+];
+
 /// Historical stream thresholds, applied before ordinary shapes.
 pub const STREAM_OVERRIDES: &[TokenShape] = &[
     shape("openai-legacy-key", "sk-", Body::WordDash, 6, None),

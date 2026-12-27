@@ -49,7 +49,7 @@ import {
   translateCodevalancheSettingsMessage,
   type CodevalancheSettingsMessage,
 } from "../../../../lib/localization/codevalancheSettingsLocalization.ts"
-import { localizeCodevalancheVoiceVariant } from "../../../../lib/localization/codevalancheVoiceVariantCopy.ts"
+import { localizeCodevalancheVoiceGate, localizeCodevalancheVoiceVariant } from "../../../../lib/localization/codevalancheVoiceVariantCopy.ts"
 
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -520,7 +520,7 @@ export function buildCodevalancheVoiceVariantRows(input: {
         sizeLabel,
         isInstalled: false,
         isActive: false,
-        unavailableReason: localizeCodevalancheVoiceGateReason(gate.reason),
+        unavailableReason: localizeCodevalancheVoiceGate(gate.code),
         errorMessage,
         progress: null,
         offers: [],
@@ -610,16 +610,6 @@ export function buildCodevalancheVoiceVariantRows(input: {
       offers: [{ kind: "install", label: settingsT("settings.voice.downloadSize", { size: sizeLabel }), destructive: false }],
     }
   })
-}
-
-function localizeCodevalancheVoiceGateReason(raw: string | null): string | null {
-  if (!raw) return raw
-  if (raw.includes("no verified checksum")) {
-    return settingsT("settings.voice.checksumUnavailable", {
-      command: "scripts/capture-codevalanche-voice-model-digests.mjs",
-    })
-  }
-  return settingsT("settings.voice.provider.unverified")
 }
 
 export type CodevalancheVoiceInstalledEngineRow = {

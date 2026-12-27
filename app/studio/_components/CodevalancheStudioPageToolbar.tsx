@@ -3,7 +3,7 @@
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Check, ChevronDown, CodeXml, Columns2, RotateCcw, X, History, Info, Monitor, Smartphone, Warning, Ellipsis as MoreHorizontal } from "@/components/ui/icons"
+import { Check, ChevronDown, CodeXml, Columns2, RotateCcw, X, History, Info, Monitor, Smartphone, Warning, Ellipsis as MoreHorizontal, Link2, LayoutGrid, Plus, Download, FileText, ExternalLink, Copy, Trash2 } from "@/components/ui/icons"
 import { Banner } from "@/components/ui/banner"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
@@ -164,17 +164,17 @@ export function CodevalancheStudioPageToolbar({ document: doc, mode, setMode, di
         {!dirty && <>
         <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label={t("studio.artifacts.more")}><MoreHorizontal aria-hidden /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => void act(() => navigator.clipboard.writeText(pageAddress(doc.pageId, state.pageVersion)))}>{t("studio.remaining.copyLink")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void act(() => navigator.clipboard.writeText(pageAddress(doc.pageId, state.pageVersion)))}><Link2 aria-hidden />{t("studio.remaining.copyLink")}</DropdownMenuItem>
             {Array.isArray(state.boards) && <>
-              <DropdownMenuItem data-testid="page-new-board" onSelect={()=>void act(()=>place(newBoard(doc.title)))}>{t("studio.artifacts.newBoard")}</DropdownMenuItem>
+              <DropdownMenuItem data-testid="page-new-board" onSelect={()=>void act(()=>place(newBoard(doc.title)))}><LayoutGrid aria-hidden />{t("studio.artifacts.newBoard")}</DropdownMenuItem>
               {state.boards?.filter(b=>b.frames.length<50&&!b.frames.some(f=>f.pageId===doc.pageId)).map(b=>
-                <DropdownMenuItem key={b.boardId} onSelect={()=>void act(()=>place(b))}>{t("studio.artifacts.addToBoard")} · {b.title}</DropdownMenuItem>)}
+                <DropdownMenuItem key={b.boardId} onSelect={()=>void act(()=>place(b))}><Plus aria-hidden />{t("studio.artifacts.addToBoard")} · {b.title}</DropdownMenuItem>)}
             </>}
-            <DropdownMenuItem onSelect={() => void saveAndTell(save)}>{t("studio.artifacts.savePage")}</DropdownMenuItem>
-            {exportMarkdown && <DropdownMenuItem data-testid="page-save-markdown" onSelect={() => void saveAndTell(exportMarkdown)}>{t("studio.artifacts.saveMarkdown")}</DropdownMenuItem>}
-            {state.canOpenExternally ? <DropdownMenuItem onSelect={() => void act(() => command("openPage"))}>{t("studio.artifacts.openBrowser")}</DropdownMenuItem> : null}
-            <DropdownMenuItem onSelect={() => void act(() => navigator.clipboard.writeText(doc.source))}>{t("studio.artifacts.copySource")}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => { setAction("confirm") }}>{t("studio.core.delete")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void saveAndTell(save)}><Download aria-hidden />{t("studio.artifacts.savePage")}</DropdownMenuItem>
+            {exportMarkdown && <DropdownMenuItem data-testid="page-save-markdown" onSelect={() => void saveAndTell(exportMarkdown)}><FileText aria-hidden />{t("studio.artifacts.saveMarkdown")}</DropdownMenuItem>}
+            {state.canOpenExternally ? <DropdownMenuItem onSelect={() => void act(() => command("openPage"))}><ExternalLink aria-hidden />{t("studio.artifacts.openBrowser")}</DropdownMenuItem> : null}
+            <DropdownMenuItem onSelect={() => void act(() => navigator.clipboard.writeText(doc.source))}><Copy aria-hidden />{t("studio.artifacts.copySource")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => { setAction("confirm") }}><Trash2 aria-hidden />{t("studio.core.delete")}</DropdownMenuItem>
           </DropdownMenuContent></DropdownMenu>
         </>}
       </div>

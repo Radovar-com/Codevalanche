@@ -7,9 +7,8 @@
  * #52: on a native cloud credential route, the window learned for this model.
  * On a vendor gateway (integrator, 11 Oct, option D) the window is Claude
  * Code's own default, the one it compacts against there, labelled as such.
- * W6 item 11: the same resolver every other surface asks (handoff, picker). The
- * hand-written catalog is left out on purpose: on these two routes the number
- * is what Claude Code itself runs the model at. A native route with nothing
+ * W6 item 11: the same resolver every other surface asks (handoff, picker). On these
+ * two routes the number is what Claude Code itself runs the model at. A native route with nothing
  * learned or named stays unknown until the CLI reports (never the default).
  */
 import { resolveCodevalancheModelWindow } from "../../../../../lib/agent/codevalancheModelWindowResolver.ts"
@@ -34,7 +33,7 @@ export function resolveClaudeCliPreReportModelWindow(
   const nativeWindowRoute = Boolean(windowRoute && !onLocalEngine && isCodevalancheNativeCloudCredentialRoute("claude-code", windowRoute.credentialRoute))
   const gatewayWindowRoute = Boolean(windowRoute && !onLocalEngine && windowRoute.credentialRoute === "vendor_api_gateway")
   const preReportWindow = windowRoute && (nativeWindowRoute || gatewayWindowRoute)
-    ? resolveCodevalancheModelWindow({ selectedModelId: windowRoute.selectedModelId, harnessId: "claude-code", catalog: [],
+    ? resolveCodevalancheModelWindow({ selectedModelId: windowRoute.selectedModelId, harnessId: "claude-code",
       learned: nativeWindowRoute ? readCodevalancheLearnedModelWindow({ harnessId: "claude-code", selectedModelId: windowRoute.selectedModelId }, usageEnv) : null })
     : null
   const learnedWindowTokens = preReportWindow && (gatewayWindowRoute || preReportWindow.source === "learned" || preReportWindow.source === "native") ? preReportWindow.windowTokens : null

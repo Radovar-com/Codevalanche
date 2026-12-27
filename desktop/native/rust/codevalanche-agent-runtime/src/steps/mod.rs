@@ -21,6 +21,8 @@ pub mod route;
 mod run_notice;
 pub(crate) mod shell;
 pub(crate) mod state;
+#[cfg(test)]
+mod stopped_command_tests;
 pub(crate) mod text;
 pub(crate) mod transcripts;
 

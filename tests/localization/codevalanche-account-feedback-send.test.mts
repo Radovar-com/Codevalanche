@@ -8,8 +8,8 @@ import {
   sendCodevalancheAccountFeedback,
   toCodevalancheAccountFeedbackCategory,
 } from '../../app/studio/settings/_components/feedback/codevalancheAccountFeedbackSend.ts'
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from '../../lib/localization/bundles/enSettings.ts'
-import { CODEVALANCHE_SETTINGS_MESSAGES_RO } from '../../lib/localization/bundles/roSettings.ts'
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from '../helpers/localizedTexts.mts'
+import { CODEVALANCHE_SETTINGS_MESSAGES_RO } from '../helpers/localizedTexts.mts'
 
 test('the form types fold into the three categories the account table stores', () => {
   assert.equal(toCodevalancheAccountFeedbackCategory('feature_request'), 'idea')

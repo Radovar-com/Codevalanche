@@ -4,7 +4,7 @@
 //!
 //! initialize (with `clientInfo`) -> authentication re-check -> the grok
 //! own-key `authenticate` -> `session/load` of the conversation's record when
-//! the agent advertises `loadSession`, else `session/new` -> model and mode
+//! the agent advertises `loadSession`, else `session/new` -> model, level and mode
 //! selection (config selector first, the legacy methods otherwise) -> the
 //! connection's revision check -> `session/prompt`.
 use super::{controls::*, *};
@@ -90,7 +90,7 @@ impl AcpConnectionRun {
         let a = &self.admitted;
         let mut key = vec!["acp-connection".into(), self.helper.display().to_string(), a.connection_id.clone(), a.agent_id.clone(),
             a.revision.to_string(), a.command.display().to_string(), a.cwd.display().to_string(), format!("{:?}", a.model_id),
-            format!("{:?}", a.mode_id), format!("{:?}", a.authenticated_method_id), a.grok_own_key.to_string(), a.cursor.to_string()];
+            format!("{:?}", a.effort), format!("{:?}", a.mode_id), format!("{:?}", a.authenticated_method_id), a.grok_own_key.to_string(), a.cursor.to_string()];
         key.push(self.project_full_access.to_string());
         key.extend(a.args.iter().cloned());
         // f97: which of the person's servers the session was opened with.
@@ -111,6 +111,7 @@ enum Phase {
     Authenticate,
     OpenSession,
     SelectModel,
+    SelectLevel,
     SelectMode,
     Prompt,
 }
@@ -333,7 +334,7 @@ impl<'a> Machine<'a> {
                 self.phase = Phase::SelectModel;
                 self.select("model")
             }
-            (Phase::SelectModel | Phase::SelectMode, "session/set_config_option") => {
+            (Phase::SelectModel | Phase::SelectLevel | Phase::SelectMode, "session/set_config_option") => {
                 let (config_id, wanted) =
                     self.confirming.take().ok_or("acp_selection_unconfirmed")?;
                 let confirmed = records(&result["configOptions"])
@@ -356,6 +357,8 @@ impl<'a> Machine<'a> {
                 match result["stopReason"].as_str() {
                     Some("end_turn") => Ok(None),
                     Some("cancelled") => Err("acp_cancelled".into()),
+                    Some("refusal") => Err("acp_turn_declined".into()),
+                    Some("max_turn_requests") => Err("acp_turn_step_cap".into()),
                     _ => Err("acp_turn_incomplete".into()),
                 }
             }
@@ -399,9 +402,13 @@ impl<'a> Machine<'a> {
             Some(REQUEST),
         )
     }
-    /// The next selection (model, then mode), or the prompt.
+    /// The next selection (model, reasoning level, then mode), or the prompt.
     fn next_selection(&mut self) -> Result<Option<Frame>, String> {
         if self.phase == Phase::SelectModel {
+            self.phase = Phase::SelectLevel;
+            return self.select("thought_level");
+        }
+        if self.phase == Phase::SelectLevel {
             self.phase = Phase::SelectMode;
             return self.select("mode");
         }
@@ -424,6 +431,8 @@ impl<'a> Machine<'a> {
     fn select(&mut self, category: &str) -> Result<Option<Frame>, String> {
         let wanted = if category == "model" {
             self.run.admitted.model_id.clone()
+        } else if category == "thought_level" {
+            self.run.admitted.effort.clone()
         } else if self.run.project_full_access {
             project_mode(&self.session)
         } else {
@@ -437,10 +446,10 @@ impl<'a> Machine<'a> {
             .into_iter()
             .find(|o| o["category"] == category)
             .cloned();
-        let unavailable = if category == "model" {
-            "acp_model_unavailable"
-        } else {
-            "acp_mode_unavailable"
+        let unavailable = match category {
+            "model" => "acp_model_unavailable",
+            "thought_level" => "acp_option_unavailable",
+            _ => "acp_mode_unavailable",
         };
         if let Some(selector) = selector {
             let usable = selector["type"] == "select"
@@ -458,6 +467,10 @@ impl<'a> Machine<'a> {
                     Some(REQUEST),
                 )
                 .map(Some);
+        }
+        // Levels exist only as a selector.
+        if category == "thought_level" {
+            return Err(unavailable.into());
         }
         let (list, key, method, field) = if category == "model" {
             ("models", "availableModels", "session/set_model", "modelId")
@@ -652,8 +665,8 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                                     continue;
                                 };
                                 let wanted = match result["decision"].as_str() {
-                                    Some("allow_session") => "allow_always",
-                                    Some("allow_once") => "allow_once",
+                                    Some("allow_session") if always_offer(params).is_some() => "allow_always",
+                                    Some("allow_once" | "allow_session") => "allow_once",
                                     _ => "reject_once",
                                 };
                                 let frame = permission_response(native_id, params, Some(wanted));
@@ -755,7 +768,10 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                                     }
                                 }
                             }
-                            AcpEvent::ErrorResponse { .. } => return Err("acp_rpc_error".into()),
+                            AcpEvent::ErrorResponse { ref error, .. } => {
+                                crate::runtime::agent_failure::tell(&*resources.sink, error);
+                                return Err("acp_rpc_error".into());
+                            }
                             AcpEvent::RequestFailed { error, .. } => return Err(error.code),
                             AcpEvent::SessionUpdate { params, .. } => {
                                 if !codevalanche_acp_client::validate_update(&params)
@@ -915,6 +931,25 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
     RunningActor { handle, completion }
 }
 
+fn option_id(option: &Value) -> Option<&str> {
+    option["optionId"].as_str().filter(|id| !id.is_empty())
+}
+/// "Don't ask again" as the card may offer it: only when the agent offers it
+/// for this request, under the agent's own name for it. It is the option
+/// `permission_response` answers with. ACP does not say how long an agent
+/// remembers, so the card promises no end.
+pub fn always_offer(params: &Value) -> Option<Value> {
+    let offered = params["options"].as_array()?.iter().find(|o| o["kind"] == "allow_always")?;
+    option_id(offered)?;
+    let name = offered["name"].as_str().map(codevalanche_agent_process::redaction::diagnostic);
+    Some(json!({"scope":"persistent","rules":name.into_iter().collect::<Vec<_>>()}))
+}
+/// Puts that offer on the card, when there is one.
+pub(crate) fn offer_always(card: &mut Value, params: &Value) {
+    if let Some(offer) = always_offer(params) {
+        card["allowAlways"] = offer;
+    }
+}
 /// The reply to `session/request_permission`: the offered option of the wanted
 /// kind, or `cancelled` (Node never invents or widens a choice).
 pub fn permission_response(id: &Value, params: &Value, wanted: Option<&str>) -> Value {
@@ -926,12 +961,7 @@ pub fn permission_response(id: &Value, params: &Value, wanted: Option<&str>) -> 
                 .flatten()
                 .find(|o| o["kind"] == kind)
         })
-        .and_then(|o| {
-            o["optionId"]
-                .as_str()
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned)
-        });
+        .and_then(option_id);
     let outcome = match selected {
         Some(option) => json!({"outcome":"selected","optionId":option}),
         None => json!({"outcome":"cancelled"}),

@@ -61,8 +61,8 @@ const git=(ref,file)=>execFileSync('git',['show',`${ref}:${file}`],{cwd:repo,enc
 const existsAt=(ref,file)=>{try{execFileSync('git',['cat-file','-e',`${ref}:${file}`],{cwd:repo,stdio:'ignore'});return true;}catch{return false;}};
 const compile=(file,source)=>ts.transpileModule(source,{fileName:file,compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText.replace(/require\((['"])(\.[^'"]+)\1\)/g,(_,q,rel)=>`require(${q}@/${path.posix.normalize(path.posix.join(path.posix.dirname(file),rel))}${q})`);
 const {buildCodevalancheChromiumBundle}=await import(pathToFileURL(path.join(repo,'tests/_helpers/codevalancheChromiumComponentBundle.mts')));
-const {CODEVALANCHE_LOCALE_BUNDLE_RO:roBundle}=await import(pathToFileURL(path.join(repo,'lib/localization/bundles/ro.ts')));
-const copy=roBundle.messages;
+const {readTexts}=await import(pathToFileURL(path.join(repo,'scripts/texts/store.mjs')));
+const copy=readTexts('ro');
 const translator=`const copy=${JSON.stringify(copy)};function t(key,values){let text=copy[key];if(text&&typeof text==='object')text=text[new Intl.PluralRules('ro').select(Number(values?.count??0))]??text.other;if(typeof text!=='string')return key;for(const [k,v]of Object.entries(values||{}))text=text.split('{'+k+'}').join(String(v));return text;}exports.translateCodevalancheStudio=t;exports.translateCodevalancheStudioMessage=t;exports.useCodevalancheStudioTranslator=()=>t;exports.useCodevalancheStudioLocalization=()=>({locale:'ro',t});`;
 const common={
   'lib/localization/codevalancheStudioLocalization':translator,

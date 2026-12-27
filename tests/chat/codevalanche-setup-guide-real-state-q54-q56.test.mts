@@ -13,6 +13,7 @@
  * the onboarding permission choice; its two tests now pin that absence and the
  * composer starting on the harness's own setting (#54).
  */
+import { localizedFiles, localizedTexts } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
@@ -134,13 +135,11 @@ test("every title, state word and new sentence is translated in all 17 Settings 
     "settings.setup.check.firstTask.ranDetail",
     "settings.setup.check.firstTask.ranEvidence",
   ]
-  const directory = path.join(ROOT, "lib/localization/bundles")
-  const files = readdirSync(directory).filter((name) => name.endsWith("Settings.ts"))
-  assert.equal(files.length, 18)
+  const files = localizedFiles("Settings")
+  assert.ok(files.length >= 18)
   const missing: string[] = []
   for (const file of files) {
-    const bundle = await import(pathToFileURL(path.join(directory, file)).href) as Record<string, unknown>
-    const messages = Object.values(bundle).find((value) => value && typeof value === "object") as Record<string, unknown>
+    const messages = localizedTexts(file) as Record<string, unknown>
     for (const key of keys) if (typeof messages[key] !== "string" || !(messages[key] as string).trim()) missing.push(`${file}: ${key}`)
     if (!String(messages["settings.setup.check.firstTask.ranEvidence"]).includes("{count}")) missing.push(`${file}: {count}`)
   }

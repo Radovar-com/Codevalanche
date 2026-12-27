@@ -241,6 +241,10 @@ export function isVisibleStudioChatLocalEntry(entry: Pick<StudioChatLocalEntry, 
   return !isInternalChatTimelineEntryTitle(entry.title)
 }
 
+/**
+ * The engine leaves bookkeeping rows out itself, by their source. These titles
+ * are read only for rows an older version saved, which carry nothing else.
+ */
 function isInternalChatTimelineEntryTitle(title: string) {
   return title === "AI usage recorded" ||
     title === "Agent tool wrote files" ||

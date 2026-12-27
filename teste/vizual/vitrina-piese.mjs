@@ -8,6 +8,7 @@
 //
 // node teste/vizual/vitrina-piese.mjs          checks source, list and approved screenshots (exit 0 / 1)
 // node teste/vizual/vitrina-piese.mjs --lista  prints the pieces the source declares today
+import { localizedSource } from "../../tests/helpers/localizedTexts.mts"
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -59,7 +60,7 @@ export function citeste(root = ROOT) {
     const folder = path.join(root, 'teste/vizual/aprobate/vitrina', theme)
     return [theme, fs.existsSync(folder) ? fs.readdirSync(folder).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4)) : []]
   }))
-  return { source: read(GALLERY), english: read('lib/localization/bundles/enStudio.ts'), list: JSON.parse(read(LIST)), images }
+  return { source: read(GALLERY), english: localizedSource('enStudio'), list: JSON.parse(read(LIST)), images }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

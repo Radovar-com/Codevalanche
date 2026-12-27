@@ -308,21 +308,7 @@ impl<'a> Live<'a> {
     fn on_main(&mut self, step: Step, result: Value) -> Step_ {
         let sid = self.session().to_owned();
         match step {
-            Step::Open => {
-                self.snapshot = result;
-                let id = self.snapshot["session"]["sessionId"].as_str().unwrap_or_default().to_owned();
-                if !session::session_id_valid(&id) || self.run.admitted.session_id.as_ref().is_some_and(|stored| *stored != id) {
-                    return Err(Fail::thrown("zcode_native_resume_identity_mismatch"));
-                }
-                self.inbox.set_identity(NativeIdentity::Acp { session_id: id.clone() });
-                self.session_id = Some(id.clone());
-                if self.run.admitted.session_id.is_some() {
-                    let model = self.model();
-                    self.main(Step::SetModel, "session/setModel", json!({"sessionId": id, "model": model}))
-                } else {
-                    self.verify()
-                }
-            }
+            Step::Open => self.opened(result),
             Step::SetModel => self.main(Step::SetThought, "session/setThoughtLevel", json!({"sessionId": sid, "thoughtLevel": self.reasoning})),
             Step::SetThought => match self.run.admitted.mode.clone() {
                 Some(mode) => self.main(Step::SetMode, "session/setMode", json!({"sessionId": sid, "mode": mode})),
@@ -482,7 +468,8 @@ impl<'a> Live<'a> {
     }
 
     fn on_server_request(&mut self, id: Value, method: &str, params: Value) -> Step_ {
-        if method == "session/requestRuntimePreferences" {
+        // The last two are ZCode 0.18's: sign-in for its own extras, and the app's reply language.
+        if ["session/requestRuntimePreferences", "interaction/requestOfficialMcpAuthHeaders", "session/readReplyLanguage"].contains(&method) {
             return self.respond(&id, None, Some(json!({"code": -32601, "message": "Use the native runtime compatibility defaults"})));
         }
         let ours = self.session_id.is_some() && params["sessionId"] == self.session();
@@ -891,8 +878,9 @@ pub fn spawn(resources: ActorResources, config: ZCodeRun, capacity: usize) -> Ru
         let mut latest: Option<ActorResources> = None;
         let outcome = (|| -> Result<(), Fail> {
             resources.assert_current().map_err(|e| Fail::thrown(e.code))?;
-            // 0.16.x reads providers from files at startup. Written into this task's own home.
+            // ZCode reads providers from files at startup. Written into this task's own home.
             let provider = match admitted.extra_model() {
+                _ if admitted.listed() => contract::listed_provider_config(&key),
                 Some(extra) => codevalanche_ai_connections::models::zcode::shared::personal_provider_config_with_extra(&key, Some(extra)),
                 None => contract::personal_provider_config(&key),
             };

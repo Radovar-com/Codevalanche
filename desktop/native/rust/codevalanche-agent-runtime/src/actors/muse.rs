@@ -87,6 +87,11 @@ fn choice_for(offered: &[Value], decision: &str) -> Option<String> {
     .or_else(reject)
 }
 
+/// Muse's own "for this session" answer, offered for this request.
+fn session_offered(request: &Value) -> bool {
+    request["availableChoices"].as_array().into_iter().flatten().any(|c| c["decision"] == "approvedForSession" && c["scope"] == "session")
+}
+
 struct Live<'a> {
     run: &'a MuseRun,
     /// B2-stop4: the run whose turn this is (a later run takes the held CLI).
@@ -258,7 +263,10 @@ impl<'a> Live<'a> {
                     let method = format!("approval/decide/{}/{}", request["approvalId"].as_str().unwrap_or_default(), requirement["sourceIndex"]);
                     let tool = request["toolName"].as_str().unwrap_or_default().to_owned();
                     let preview = json!({"sessionId": request["sessionId"], "turnId": request["turnId"], "toolCallId": request["toolCallId"], "requirementId": requirement, "rawArgs": request["rawArgs"], "subject": request["subject"]}).to_string();
-                    let card = json!({"harnessId":"muse","method":method,"title":self.cleanse(&tool),"cwd":self.run.admitted.cwd,"commandPreview":self.cleanse(&preview)});
+                    let mut card = json!({"harnessId":"muse","method":method,"title":self.cleanse(&tool),"cwd":self.run.admitted.cwd,"commandPreview":self.cleanse(&preview)});
+                    if session_offered(&request) {
+                        card["allowAlways"] = json!({"scope":"session"});
+                    }
                     self.commit(json!({"kind":"native_request","id":card_id,"method":method,"params":{"toolName":tool},
                         "card":{"scope":approval_scope(&request),"nativeRequest":card}}))?;
                     self.cards.insert(card_id, key);
@@ -457,7 +465,10 @@ impl<'a> Live<'a> {
         let completed = self.prompt.take().expect("turn outcome")?;
         let terminal = completed.terminal["terminal"].as_str().unwrap_or_default();
         if terminal != "completed" {
-            return Err(fail(if terminal == "cancelled" { "muse_cancelled" } else { "muse_turn_failed" }));
+            if terminal == "cancelled" {
+                return Err(fail("muse_cancelled"));
+            }
+            return Err(MspError { native: Some(completed.terminal["error"].clone()), ..fail("muse_turn_failed") });
         }
         if completed.items.iter().any(|i| i["kind"] == "agentMessage" && i["cutOff"] == true) {
             return Err(fail("muse_turn_incomplete"));
@@ -569,8 +580,12 @@ pub fn spawn(resources: ActorResources, config: MuseRun, capacity: usize) -> Run
             }
             driven
         })();
+        let sink = latest.as_ref().unwrap_or(&resources).sink.as_ref();
+        if let Err(MspError { native: Some(native), .. }) = &turn {
+            crate::runtime::agent_failure::tell(sink, native);
+        }
         let failure = super::process_result::report(
-            latest.as_ref().unwrap_or(&resources).sink.as_ref(),
+            sink,
             inbox.identity(),
             turn.map_err(|error| error.code),
             // Muse tells no token counts.

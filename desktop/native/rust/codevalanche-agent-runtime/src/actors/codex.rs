@@ -1433,7 +1433,8 @@ fn drive_turn(
     let mut open_turn = OpenTurn::new(stopped_clean, &turn);
     let late = session.drain_events();
     late.iter().for_each(|event| helpers.observe(session, event, &thread));
-    for event in early.into_iter().chain(late) {
+    let mut said = commands::Said::new(early.into_iter().chain(late), stopped_clean);
+    while let Some(event) = said.next(session, &mut commands, helpers, &thread) {
         open_turn.observe(Some(&event));
         if event["kind"] == "server_request" {
             model_work_observed = true;
@@ -1457,9 +1458,6 @@ fn drive_turn(
         } else {
             resources.sink.commit(event).map_err(|e| e.code)?;
         }
-    }
-    if stopped_clean {
-        commands.end(session, &thread);
     }
     projector.finish();
     for event in projector.take_events() {

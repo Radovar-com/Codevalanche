@@ -25,9 +25,10 @@ pub struct MspError {
     pub code: String,
     pub may_have_executed: bool,
     pub native_code: Option<Value>,
+    pub native: Option<Value>, // Muse's own error object.
 }
 pub fn error(code: &str, executed: bool) -> MspError {
-    MspError { code: code.to_owned(), may_have_executed: executed, native_code: None }
+    MspError { code: code.to_owned(), may_have_executed: executed, native_code: None, native: None }
 }
 
 #[derive(Clone, Debug)]
@@ -341,9 +342,8 @@ impl Client {
         };
         if !response["error"].is_null() || response.get("error").is_some() {
             let mut failure = error("msp_rpc_error", executed);
-            if let Some(code) = response["error"].get("code").filter(|c| c.is_number()) {
-                failure.native_code = Some(code.clone());
-            }
+            failure.native_code = response["error"].get("code").filter(|c| c.is_number()).cloned();
+            failure.native = Some(response["error"].clone());
             deliver(self, Err(failure));
             return;
         }

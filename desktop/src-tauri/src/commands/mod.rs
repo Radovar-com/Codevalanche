@@ -19,7 +19,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use codevalanche_platform::external::{reveal_item, url_scheme_registered};
+use codevalanche_platform::{editor::editor_installed, external::reveal_item};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Mutex;
 
@@ -261,7 +261,7 @@ pub fn list_workspace_editors(window: WebviewWindow, state: State<ShellState>) -
     }
     serde_json::json!({
         "ok": true,
-        "editors": crate::contract::installed_workspace_editors(&url_scheme_registered),
+        "editors": crate::contract::installed_workspace_editors(&editor_installed),
     })
 }
 
@@ -294,14 +294,18 @@ pub fn open_workspace_in_editor(
     // f45: an editor that is not installed gets its own answer instead of the
     // shell's "pick an app" dialog or a vague failure.
     let scheme = prepared.url.split("://").next().unwrap_or_default();
-    if !url_scheme_registered(scheme) {
+    if !editor_installed(scheme) {
         return ActionResult {
             ok: false,
             error: Some("workspace_editor_not_installed".into()),
             url: None,
         };
     }
-    match open_uri(&prepared.url) {
+    // The editor asks about every link, so its program is started on the path;
+    // the link stays for an editor whose program cannot be found.
+    let opened = codevalanche_platform::editor::open_in_editor(scheme, &prepared.path)
+        .or_else(|()| open_uri(&prepared.url));
+    match opened {
         Ok(()) => ActionResult {
             ok: true,
             error: None,

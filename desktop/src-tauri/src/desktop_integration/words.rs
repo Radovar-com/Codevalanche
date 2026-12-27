@@ -1,187 +1,44 @@
-//! The tray's words, in the Studio's eighteen languages.
+//! The tray's words, in every language of the interface.
 //!
 //! The tray menu is native: it has no page and no `Accept-Language`, so it
 //! reads the operating system's preferred UI languages, the same way the
 //! failed-boot title does (`window::fatal_page::system_language`). "New
 //! conversation" is the Studio's own `studio.core.newConversation` in each
 //! bundle, so the tray and the window say the same thing.
-//!
-//! Latin names inside Arabic are isolated (U+2066 … U+2069), the way the
-//! Studio's Arabic bundle does it.
 
-use crate::proxy::stopped_page::{in_language, PageLanguage};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TrayWords {
-    pub open: &'static str,
-    pub new_conversation: &'static str,
-    pub quick_ask: &'static str,
-    pub quit: &'static str,
-    /// The tooltip's second half while at least one run is active.
-    pub working: &'static str,
-}
-
-const ENGLISH: TrayWords = TrayWords {
-    open: "Open Codevalanche",
-    new_conversation: "New conversation",
-    quick_ask: "Quick Ask",
-    quit: "Quit Codevalanche",
-    working: "Agent working",
-};
-const ROMANIAN: TrayWords = TrayWords {
-    open: "Deschide Codevalanche",
-    new_conversation: "Conversație nouă",
-    quick_ask: "Întrebare rapidă",
-    quit: "Închide Codevalanche",
-    working: "Agentul lucrează",
-};
-const GERMAN: TrayWords = TrayWords {
-    open: "Codevalanche öffnen",
-    new_conversation: "Neue Unterhaltung",
-    quick_ask: "Schnellfrage",
-    quit: "Codevalanche beenden",
-    working: "Agent arbeitet",
-};
-const SPANISH: TrayWords = TrayWords {
-    open: "Abrir Codevalanche",
-    new_conversation: "Nueva conversación",
-    quick_ask: "Pregunta rápida",
-    quit: "Salir de Codevalanche",
-    working: "Agente trabajando",
-};
-const FRENCH: TrayWords = TrayWords {
-    open: "Ouvrir Codevalanche",
-    new_conversation: "Nouvelle conversation",
-    quick_ask: "Question rapide",
-    quit: "Quitter Codevalanche",
-    working: "Agent au travail",
-};
-const ITALIAN: TrayWords = TrayWords {
-    open: "Apri Codevalanche",
-    new_conversation: "Nuova conversazione",
-    quick_ask: "Domanda rapida",
-    quit: "Esci da Codevalanche",
-    working: "Agente al lavoro",
-};
-const PORTUGUESE_BRAZIL: TrayWords = TrayWords {
-    open: "Abrir o Codevalanche",
-    new_conversation: "Nova conversa",
-    quick_ask: "Pergunta rápida",
-    quit: "Sair do Codevalanche",
-    working: "Agente trabalhando",
-};
-const RUSSIAN: TrayWords = TrayWords {
-    open: "Открыть Codevalanche",
-    new_conversation: "Новая беседа",
-    quick_ask: "Быстрый вопрос",
-    quit: "Выйти из Codevalanche",
-    working: "Агент работает",
-};
-const TURKISH: TrayWords = TrayWords {
-    open: "Codevalanche'ı aç",
-    new_conversation: "Yeni sohbet",
-    quick_ask: "Hızlı soru",
-    quit: "Codevalanche'tan çık",
-    working: "Ajan çalışıyor",
-};
-const INDONESIAN: TrayWords = TrayWords {
-    open: "Buka Codevalanche",
-    new_conversation: "Percakapan baru",
-    quick_ask: "Tanya cepat",
-    quit: "Keluar dari Codevalanche",
-    working: "Agen sedang bekerja",
-};
-const VIETNAMESE: TrayWords = TrayWords {
-    open: "Mở Codevalanche",
-    new_conversation: "Cuộc trò chuyện mới",
-    quick_ask: "Hỏi nhanh",
-    quit: "Thoát Codevalanche",
-    working: "Tác tử đang làm việc",
-};
-const HINDI: TrayWords = TrayWords {
-    open: "Codevalanche खोलें",
-    new_conversation: "नई बातचीत",
-    quick_ask: "क्विक आस्क",
-    quit: "Codevalanche से बाहर निकलें",
-    working: "एजेंट काम कर रहा है",
-};
-const TAMIL: TrayWords = TrayWords {
-    open: "Codevalanche-ஐத் திறக்கவும்",
-    new_conversation: "புதிய உரையாடல்",
-    quick_ask: "விரைவுக் கேள்வி",
-    quit: "Codevalanche-இலிருந்து வெளியேறவும்",
-    working: "ஏஜென்ட் வேலை செய்கிறது",
-};
-const JAPANESE: TrayWords = TrayWords {
-    open: "Codevalanche を開く",
-    new_conversation: "新しい会話",
-    quick_ask: "クイック質問",
-    quit: "Codevalanche を終了",
-    working: "エージェントが作業中",
-};
-const KOREAN: TrayWords = TrayWords {
-    open: "Codevalanche 열기",
-    new_conversation: "새 대화",
-    quick_ask: "빠른 질문",
-    quit: "Codevalanche 종료",
-    working: "에이전트 작업 중",
-};
-const CHINESE_SIMPLIFIED: TrayWords = TrayWords {
-    open: "打开 Codevalanche",
-    new_conversation: "新建对话",
-    quick_ask: "快速提问",
-    quit: "退出 Codevalanche",
-    working: "智能体正在工作",
-};
-const CHINESE_TRADITIONAL: TrayWords = TrayWords {
-    open: "開啟 Codevalanche",
-    new_conversation: "新對話",
-    quick_ask: "快速提問",
-    quit: "結束 Codevalanche",
-    working: "代理程式正在工作",
-};
-const ARABIC: TrayWords = TrayWords {
-    open: "فتح \u{2066}Codevalanche\u{2069}",
-    new_conversation: "محادثة جديدة",
-    quick_ask: "سؤال سريع",
-    quit: "إنهاء \u{2066}Codevalanche\u{2069}",
-    working: "الوكيل يعمل",
-};
-
-pub(crate) fn tray_words(language: PageLanguage) -> &'static TrayWords {
-    in_language!(language)
-}
+pub use super::languages::TrayWords;
 
 /// The words for whoever is at this machine.
 pub fn system_tray_words() -> &'static TrayWords {
-    tray_words(crate::window::fatal_page::system_language())
+    crate::window::fatal_page::system_language().tray()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::desktop_integration::languages::Language;
 
     #[test]
     fn every_language_has_every_word_and_only_english_is_english() {
-        for language in PageLanguage::ALL {
-            let words = tray_words(language);
+        for language in Language::all() {
+            let words = language.tray();
             for word in [words.open, words.new_conversation, words.quick_ask, words.quit, words.working] {
                 assert!(!word.trim().is_empty(), "{language:?}");
                 assert!(!word.chars().any(char::is_control), "{language:?}");
             }
-            if language != PageLanguage::English {
-                assert_ne!(words.new_conversation, ENGLISH.new_conversation, "{language:?} untranslated");
-                assert_ne!(words.quick_ask, ENGLISH.quick_ask, "{language:?} untranslated");
-                assert_ne!(words.working, ENGLISH.working, "{language:?} untranslated");
+            let english = Language::English.tray();
+            if language != Language::English {
+                assert_ne!(words.new_conversation, english.new_conversation, "{language:?} untranslated");
+                assert_ne!(words.quick_ask, english.quick_ask, "{language:?} untranslated");
+                assert_ne!(words.working, english.working, "{language:?} untranslated");
             }
         }
     }
 
     #[test]
     fn the_product_name_survives_translation() {
-        for language in PageLanguage::ALL {
-            assert!(tray_words(language).open.contains("Codevalanche"), "{language:?}");
-            assert!(tray_words(language).quit.contains("Codevalanche"), "{language:?}");
+        for language in Language::all() {
+            assert!(language.tray().open.contains("Codevalanche"), "{language:?}");
+            assert!(language.tray().quit.contains("Codevalanche"), "{language:?}");
         }
     }
 }

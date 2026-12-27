@@ -90,6 +90,7 @@ impl Fn2AiPort {
         // Nothing the app holds goes with it, as for an exact model (`managed::launch_run`).
         let environment = subscription_child(&request.choice.harness_id, &environment);
         let reservation = Fn2Reservation {
+            project_own: self.project_own.clone(),
             private_environment_values: self.private_environment_values.clone(),
             _approval: super::run_approval(request),
             facts,

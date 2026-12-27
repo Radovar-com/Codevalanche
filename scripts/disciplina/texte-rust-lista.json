@@ -356,12 +356,7 @@
    "The Codevalanche local engine is not reachable.",
    "The Codevalanche local engine refused the request."
   ],
-  "desktop/native/rust/codevalanche-agent-runtime/src/provider_routes/launch.rs": [
-   "Execution requires an exact model selection; Auto must be resolved before provider dispatch.",
-   "Execution requires an exact model selection; Auto must be resolved before provider dispatch."
-  ],
   "desktop/native/rust/codevalanche-agent-runtime/src/provider_routes/managed.rs": [
-   "Claude CLI execution requires an exact model selection; Auto must be resolved before provider dispatch.",
    "The selected OpenAI API-key connection has no loaded API key."
   ],
   "desktop/native/rust/codevalanche-agent-runtime/src/runtime/abandoned_settlement.rs": [
@@ -1157,7 +1152,6 @@
    "Conversation turn conflicts with its durable ledger binding."
   ],
   "desktop/native/rust/codevalanche-conversations/src/projection/entries.rs": [
-   "Agent tool wrote files",
    "Audited agent loop fallback",
    "Codevalanche worked on your request in this project.",
    "No answer was produced.",
@@ -2805,11 +2799,6 @@
    "Checkpoint runtime sources are not available from their native owner.",
    "Native agent owner is unavailable.",
    "Native preview owner is unavailable."
-  ],
-  "desktop/src-tauri/src/native_composition/agents_owners_plans.rs": [
-   "Claude CLI execution requires an exact model selection; Auto must be resolved before provider dispatch.",
-   "Execution requires an exact model selection; Auto must be resolved before provider dispatch.",
-   "Execution requires an exact model selection; Auto must be resolved before provider dispatch."
   ],
   "desktop/src-tauri/src/native_composition/agents_tools.rs": [
    "Computer Use is not available in this run.",

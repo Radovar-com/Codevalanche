@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
 const VISIT = { workspaceId: "w1", url: "https://docs.example/", title: "Docs", visitedAt: "2026-12-20T10:00:00.000Z", visitCount: 1 }

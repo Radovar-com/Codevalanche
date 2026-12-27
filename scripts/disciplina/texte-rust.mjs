@@ -4,7 +4,7 @@
 //   node scripts/disciplina/texte-rust.mjs [--rev <commit>] [--scrie-lista] [--json]
 //
 // Poarta și auditul de limbi folosesc același inventar. Un text pus direct într-un răspuns
-// din Rust poate ajunge pe ecran doar în engleză, iar regula produsului e 17 limbi.
+// din Rust poate ajunge pe ecran doar în engleză, iar regula produsului e: în toate limbile aplicației.
 // Regula de aici: Rust întoarce un COD, iar textul se scrie în fișierele de limbi. Ce există deja
 // rămâne pe listă (scripts/disciplina/texte-rust-lista.json) și poate doar să scadă; o propoziție
 // NOUĂ oprește verificarea (ieșire 1).

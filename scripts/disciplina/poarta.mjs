@@ -87,8 +87,10 @@ export function pasi(areLista, bazaSchimbarii, faraLocale = false) {
     // P09/P10, execuția 36: clientul nu decide starea finală a rulării; tabelul tranzițiilor e cel al motorului.
     { id: 'verdict-motor', ce: 'cod client nou care decide singur starea finală a unei rulări', argv: ['verdict-motor.mjs'] },
     { id: 'verdict-doua-ferestre', ce: 'Stop cu confirmare întârziată și o a doua fereastră: ambele arată verdictul motorului', argv: ['../../tests/chat/codevalanche-studio-stop-two-clients-engine-verdict.test.mts'] },
-    // Ș6, 28 nov 2026: o cheie lipsă într-una din cele 17 limbi, un loc de completat stricat sau un text nou scris direct în ecran.
-    { id: 'limbi', ce: 'text netradus, chei lipsă sau în plus în cele 17 limbi', argv: ['../i18n/fara-text-netradus.mjs'] },
+    // Ș6, 28 nov 2026: o cheie lipsă într-una din limbi, un loc de completat stricat sau un text nou scris direct în ecran.
+    { id: 'limbi', ce: 'text netradus, chei lipsă sau în plus în limbile aplicației', argv: ['../i18n/fara-text-netradus.mjs'] },
+    // 25 dec 2026: fișierele scrise din lib/localization/texts sunt la zi și fiecare text respectă regulile limbii lui.
+    { id: 'texte', ce: 'texte stricate sau fișiere generate rămase în urma lor', argv: ['../texts/texts.mjs', 'check'] },
     // 28 nov 2026: un panou mare montat la nivelul ferestrei fără limită de eroare, sau mai puține siguranțe decât erau.
     { id: 'sigurante-panouri', ce: 'panouri ale ecranului fără siguranță', argv: ['sigurante-panouri.mjs'] },
     { id: 'harta-codului', ce: 'harta codului și intrarea reală Trimite', argv: ['../architecture/codemap.mjs'] },

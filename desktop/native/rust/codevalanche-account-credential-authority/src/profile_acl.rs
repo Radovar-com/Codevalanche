@@ -535,7 +535,8 @@ pub fn parse_saved_descriptor(path: &Path) -> Result<Descriptor, AclError> {
     let text = decode_utf16le(&bytes).ok_or(AclError::ReadFailed)?;
     text.lines()
         .map(str::trim)
-        .find(|line| line.starts_with("D:"))
+        // The line before it is the folder's path, which starts the same way on drive D.
+        .find(|line| line.starts_with("D:") && !line[2..].starts_with(['\\', '/']))
         .map(|dacl| Descriptor {
             dacl: win32::expand_domain_aliases(dacl),
         })

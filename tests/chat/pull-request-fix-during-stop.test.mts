@@ -26,7 +26,7 @@ async function mount(t: import("node:test").TestContext) {
           input:{conversationId,selectedWorkspace:{id:workspaceId}},
           activeConversationKey:key(conversationId), chatInputRef,
           chat:{agentPrompt:"draft"}, dispatch:a=>edits.push(a),patchActiveComposerDraft:a=>edits.push(a),
-          modelAuthorityEpoch:"ready",isCurrent,reportFailure:()=>failures.push("failed"),
+          modelAuthorityEpoch:"ready",isCurrent,isDraftCurrent:true,reportFailure:()=>failures.push("failed"),
           waitForPermission:()=>wait.current,submitFix:async p=>{submitted.push(p)}
         })
         React.useEffect(()=>{
@@ -40,7 +40,7 @@ async function mount(t: import("node:test").TestContext) {
             if(stop && phase==="before-mount") noteAgentChatPersonStop(key(stop))
             if(navigate) {
               flushSync(()=>setCurrent(true))
-              // The destination has consumed the pending fix and scheduled its frame.
+              // The destination has scheduled its frame but has not sent the fix.
               await Promise.resolve()
             }
             if(stop && phase!=="before-mount") noteAgentChatPersonStop(key(stop))

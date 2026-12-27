@@ -49,7 +49,7 @@ test("Activity focuses the native approval after reconnect and late answers stay
           queue.find(r=>r.runId===runId).done=true
           await lab.refresh()
           lab.receipts.push(runId)
-          return Response.json({ok:true,delivered:true})
+          return Response.json({ok:true,runId,state:{runId,status:"running"}})
         }
         if (init.method==="POST") throw Error("Unexpected POST "+path)
         return Response.json({ok:true,settings:{},items:[],requests:[]})

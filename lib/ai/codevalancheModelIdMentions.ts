@@ -13,7 +13,7 @@
  *     uses to decide which provider a model id routes to. If it accepts a run
  *     of id characters, that run names something this runtime would try to
  *     invoke.
- *   - `CODEVALANCHE_MODEL_CAPABILITY_MANIFEST` — the routing engine's own catalog,
+ *   - the model list this build ships (`shipped-catalog.json`),
  *     which also supplies the unqualified spelling of every catalogued model.
  *     Callers add the register that matters to them (an engine decision's own
  *     ranked pool, say).
@@ -47,7 +47,7 @@
  * unqualified name, so reporting one as the other would be an invention.
  */
 
-import { CODEVALANCHE_MODEL_CAPABILITY_MANIFEST } from "./modelRoutingCapabilityManifest.ts"
+import shippedModels from "../../desktop/native/rust/codevalanche-ai-connections/src/models/shipped-catalog.json" with { type: "json" }
 import { stripCodevalancheModelProviderPrefix } from "./providerIdentity.ts"
 import { resolveTextModelProviderId } from "./textModelProviderIds.ts"
 
@@ -81,8 +81,8 @@ function normalizeMention(modelId: string): string {
   return modelId.normalize("NFKC").replace(INVISIBLE_CHARACTERS, "").trim().toLowerCase()
 }
 
-const CATALOG_MODEL_IDS: readonly string[] = CODEVALANCHE_MODEL_CAPABILITY_MANIFEST
-  .map((entry) => normalizeMention(entry.modelId))
+const CATALOG_MODEL_IDS: readonly string[] = shippedModels.models
+  .map((model) => normalizeMention(model.id))
 
 const CATALOG_MODEL_ID_SET: ReadonlySet<string> = new Set(CATALOG_MODEL_IDS)
 

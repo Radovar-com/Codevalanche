@@ -258,15 +258,15 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
     }
     // Without Codevalanche's goal controller (or when the harness runs /goal
     // itself), /goal is native harness input; " /goal" is text (R3 FB1).
-    const goal = source.codevalancheGoalActive === false ? null : /^\/goal(?:\s|$)/u.exec(input.agentPrompt)
+    // The box, not the last render: a chat link added beside the draft joins it at Send.
+    const goal = source.codevalancheGoalActive === false ? null : /^\/goal(?:\s|$)/u.exec(submittedText)
     if (goal && input.onSetConversationGoal) {
       event.preventDefault()
-      const objective = input.agentPrompt.slice(goal[0].length).trim()
+      const objective = submittedText.slice(goal[0].length).trim()
       if (!objective) { input.chatInputRef.current?.focus(); return }
-      const prompt = input.agentPrompt
       void input.onSetConversationGoal?.(objective).then((result) => {
         // A goal line placed over the command is the box's new content: keep it.
-        if (result.ok && !result.placedInComposer && latestPromptRef.current === prompt) {
+        if (result.ok && !result.placedInComposer && latestPromptRef.current === submittedText) {
           input.onChangeAgentPrompt("")
           setSlashCommandTrigger(null)
         }

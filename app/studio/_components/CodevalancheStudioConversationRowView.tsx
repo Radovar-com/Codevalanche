@@ -24,6 +24,8 @@ export type ConversationRowPresentation = {
   href: string; tabIndex: number; isActive: boolean
   isNavigating?: boolean; isPinned?: boolean; isUnread?: boolean; isAwaitingApproval?: boolean; isRunning?: boolean; reorderable?: boolean
   forkLineageTitle?: string | null; agentDriverId?: CodevalancheProviderDriverId | null
+  /** The agent program the conversation runs in (Antigravity), which draws its own mark. */
+  agentId?: string | null
   /** The one state in the top right corner; derived from isRunning/isAwaitingApproval when absent. */
   signal?: SidebarCardSignal | null
   /** The exact model, without the vendor word the icon already shows ("Opus 5.5"). */
@@ -54,7 +56,7 @@ export type ConversationRowPresentation = {
  * state for Pin and ⋯.
  */
 export function CodevalancheStudioConversationRowView({ presentation: input, ...rootProps }: { presentation: ConversationRowPresentation } & ComponentProps<"div">) {
-  const { conversation, isPinned, isUnread, isNavigating, forkLineageTitle, agentDriverId } = input
+  const { conversation, isPinned, isUnread, isNavigating, forkLineageTitle, agentDriverId, agentId } = input
   const rowTabIndex = input.tabIndex
   const signal = input.signal !== undefined ? input.signal
     : deriveSidebarConversationSignal({ isRunning: !!input.isRunning, isAwaitingApproval: !!input.isAwaitingApproval, attention: null })
@@ -91,7 +93,7 @@ export function CodevalancheStudioConversationRowView({ presentation: input, ...
               {boardTitle ? <CodevalancheStudioTaskBoardBody title={boardTitle.title}
                 recap={boardTitle.fromRecap ? null : conversation.lastReplyRecap} signal={signal} unread={isUnread} branch={input.branch} labels={input.labels}
                 time={updatedLabel ? { label: updatedLabel, title: updatedTitle, dateTime: conversation.updatedAt } : null}
-                model={{ provider: agentDriverId ?? null, label: input.modelLabel ?? "" }} />
+                model={{ provider: agentDriverId ?? null, agentId, label: input.modelLabel ?? "" }} />
               : <CodevalancheStudioSidebarCardBody
                 title={displayCodevalancheStudioListedConversationTitle(conversation)}
                 signal={signal}
@@ -103,10 +105,10 @@ export function CodevalancheStudioConversationRowView({ presentation: input, ...
                 recap={conversation.lastReplyRecap}
                 project={input.projectCard}
                 labels={input.labels}
-                model={input.modelLabel ? { provider: agentDriverId ?? null, label: input.modelLabel } : null}
+                model={input.modelLabel ? { provider: agentDriverId ?? null, agentId, label: input.modelLabel } : null}
                 // A fork keeps its lineage mark in front of the title: the rarer, more surprising fact about a row.
                 leading={input.homeRow ? <span className="cv-sb-task-icon" data-testid="sidebar-task-icon">
-                  {agentDriverId ? <ProviderIcon provider={agentDriverId} className="size-[var(--cv-icon)]" /> : <MessagesSquare className="size-[var(--cv-icon)]" aria-hidden="true" />}
+                  {agentDriverId ? <ProviderIcon provider={agentDriverId} agentId={agentId} className="size-[var(--cv-icon)]" /> : <MessagesSquare className="size-[var(--cv-icon)]" aria-hidden="true" />}
                 </span> : forkLineageTitle && !input.sideChatNested ? <span className="inline-flex size-[var(--cv-icon)] shrink-0 items-center justify-center text-[var(--cv-fg-muted)]"
                   title={forkLineageTitle} aria-label={forkLineageTitle} data-testid="codevalanche-conversation-fork-lineage">
                   <GitBranch className="size-[var(--cv-icon)]" />

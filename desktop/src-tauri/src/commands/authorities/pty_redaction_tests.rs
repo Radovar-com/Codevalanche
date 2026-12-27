@@ -363,3 +363,33 @@ fn n10_r10_n3_live_output_masks_basic_xai_and_slack_shapes() {
         }
     }
 }
+
+/// The terminal masks every vendor key the one shared list knows, whole or
+/// split anywhere. It kept its own list, without GitLab, AWS, Hugging Face,
+/// npm, Stripe, Google sign-in, Groq and DigitalOcean keys.
+#[test]
+fn live_output_masks_every_shape_of_the_shared_list() {
+    for shape in codevalanche_redaction::SHAPES {
+        let body = "AB2CD3EF".repeat(shape.max.unwrap_or(shape.min + 8).div_ceil(8));
+        let body = &body[..shape.max.unwrap_or(shape.min + 8)];
+        let line = format!("key {}{body} done", shape.prefix);
+        for split in 0..=line.len() {
+            let mut redactor = SecretRedactor::new(vec![]);
+            let published = [redactor.redact_chunk(&line[..split]).text, redactor.redact_chunk(&line[split..]).text, redactor.drain_held().text].concat();
+            assert_eq!(published, format!("key {}{PLACEHOLDER} done", shape.prefix), "{} split at {split}", shape.name);
+        }
+    }
+}
+
+/// A letter typed at the prompt shows at once, also when the word so far
+/// begins like a key: `gh`, `npm`, `sudo`. The start of a key is public and
+/// stays visible anyway, and the text already shown is still matched.
+#[test]
+fn a_word_that_begins_like_a_key_is_shown_as_it_is_typed() {
+    for word in ["gh", "npm", "sudo", "sk", "hf", "xo", "glab", "Basic"] {
+        let mut redactor = SecretRedactor::new(vec![]);
+        for letter in word.chars() {
+            assert_eq!(redactor.redact_chunk(&letter.to_string()).text, letter.to_string(), "{word}");
+        }
+    }
+}

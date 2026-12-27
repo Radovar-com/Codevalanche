@@ -44,7 +44,7 @@ import {
   type CodevalancheVoiceTranscriptionResult,
   type CodevalancheVoiceUnavailableCode,
 } from "../../../lib/codevalanche/voice/codevalancheVoiceTranscriptionContract.ts"
-import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
+import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { createCodevalancheStudioRequestError } from "./codevalancheStudioFailureMessage.ts" // #155 (b)
 import {
   indexCodevalancheVoiceProjectTree,
@@ -358,9 +358,10 @@ export function resolveCodevalancheVoiceProbeEngine(
   }
 }
 
-type EngineAnswer = { identity: string; engine: CodevalancheVoiceEngineResolution }
+/** `engine` is worded when it is read, so its sentence follows a change of the interface language. */
+type EngineAnswer = { identity: string; engine: () => CodevalancheVoiceEngineResolution }
 
-async function probeVoiceEngine(route: CodevalancheVoiceRoute, fallback: boolean, modelId?: string, fallbackTo?: CodevalancheVoiceCloudRecipient): Promise<CodevalancheVoiceEngineResolution> {
+async function probeVoiceEngine(route: CodevalancheVoiceRoute, fallback: boolean, modelId?: string, fallbackTo?: CodevalancheVoiceCloudRecipient): Promise<EngineAnswer["engine"]> {
   const query = new URLSearchParams({ route, fallback: fallback ? "1" : "0", ...(fallback && fallbackTo ? { fallbackTo } : {}), ...(modelId !== undefined ? { modelId } : {}) })
   try {
     const response = await requestCodevalancheRoute(`${CODEVALANCHE_VOICE_TRANSCRIBE_ENDPOINT}?${query}`, { method: "GET", cache: "no-store" })
@@ -369,9 +370,9 @@ async function probeVoiceEngine(route: CodevalancheVoiceRoute, fallback: boolean
       available: false,
       reason: String(payload?.error ?? studioT("studio.voice.checkEngineFailed")),
     })
-    return resolveCodevalancheVoiceProbeEngine(probe)
+    return () => resolveCodevalancheVoiceProbeEngine(probe)
   } catch {
-    return { kind: "none", reason: "local-not-installed", message: studioT("studio.voice.checkEngineFailed"), offerLocalInstall: route === "local" }
+    return () => ({ kind: "none", reason: "local-not-installed", message: studioT("studio.voice.checkEngineFailed"), offerLocalInstall: route === "local" })
   }
 }
 
@@ -415,7 +416,10 @@ export function useCodevalancheComposerVoiceDictation(
   // question below is asked again without a reload.
   const [destinationsRevision, setDestinationsRevision] = useState(0)
   const probeIdentity = JSON.stringify([route, cloudFallback, modelId, destinationsRevision, cloudFallbackTo ?? null])
-  const engine = engineAnswer?.identity === probeIdentity ? engineAnswer.engine : readCodevalancheVoiceProbingEngine()
+  const { translator } = useCodevalancheStudioLocalization()
+  // `translator` stands for the language of the sentence inside.
+  const answeredEngine = useMemo(() => engineAnswer?.engine(), [engineAnswer, translator])
+  const engine = answeredEngine && engineAnswer?.identity === probeIdentity ? answeredEngine : readCodevalancheVoiceProbingEngine()
   useEffect(() => {
     const bump = () => setDestinationsRevision((current) => current + 1)
     window.addEventListener(CODEVALANCHE_VOICE_DESTINATIONS_CHANGED_EVENT, bump)
@@ -462,7 +466,7 @@ export function useCodevalancheComposerVoiceDictation(
     let cancelled = false
     void probeVoiceEngine("local", true, modelId).then(answer => {
       if (cancelled) return
-      const would = resolveCodevalancheVoiceEngineDestination(answer)
+      const would = resolveCodevalancheVoiceEngineDestination(answer())
       setCloudOfferAnswer({ identity: probeIdentity, destination: would === "groq" || would === "openai" ? would : null })
     })
     return () => {
@@ -653,7 +657,7 @@ export function useCodevalancheComposerVoiceDictation(
     engineChecking: !voiceOverride?.engine && engineAnswer?.identity !== probeIdentity,
     handsFree: {
       engine: !voiceOverride?.engine && separateLocalProbe
-        ? (localAnswer?.identity === probeIdentity ? localAnswer.engine : readCodevalancheVoiceProbingEngine())
+        ? (localAnswer?.identity === probeIdentity ? localAnswer.engine() : readCodevalancheVoiceProbingEngine())
         : resolvedEngine,
       checking: !voiceOverride?.engine && (separateLocalProbe ? localAnswer : engineAnswer)?.identity !== probeIdentity,
       label: describeCodevalancheVoiceDestinationLabel("local"),

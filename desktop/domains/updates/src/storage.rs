@@ -46,9 +46,18 @@ pub(crate) fn create_dir(path: &Path) -> Result<(), String> {
     fs::create_dir_all(path).map_err(failure)?;
     validate_ancestors(path)
 }
-pub(crate) fn open_file(path: &Path, write: bool, create: bool) -> Result<File, String> {
-    validate_ancestors(path)?;
-    let file = codevalanche_fs_journal::atomic::open_with_options(path, |options| {
+#[cfg(test)]
+thread_local! {
+    pub(super) static OPEN_FAILURE: std::cell::Cell<Option<std::io::ErrorKind>> =
+        const { std::cell::Cell::new(None) };
+}
+
+fn open_handle(path: &Path, write: bool, create: bool) -> std::io::Result<File> {
+    #[cfg(test)]
+    if let Some(kind) = OPEN_FAILURE.with(std::cell::Cell::take) {
+        return Err(kind.into());
+    }
+    codevalanche_fs_journal::atomic::open_with_options(path, |options| {
         options.read(true).write(write).create(create);
         #[cfg(windows)]
         {
@@ -56,7 +65,23 @@ pub(crate) fn open_file(path: &Path, write: bool, create: bool) -> Result<File, 
             options.custom_flags(0x00200000);
         }
     })
-    .map_err(failure)?;
+}
+
+pub(crate) fn open_file(path: &Path, write: bool, create: bool) -> Result<File, String> {
+    open_file_observed(path, write, create, |_| {})
+}
+
+/// Observe only a failed handle open. Validation and the outward error stay identical.
+pub(super) fn open_file_observed(
+    path: &Path,
+    write: bool,
+    create: bool,
+    observe: impl FnOnce(&std::io::Error),
+) -> Result<File, String> {
+    validate_ancestors(path)?;
+    let file = open_handle(path, write, create)
+        .inspect_err(observe)
+        .map_err(failure)?;
     let metadata = file.metadata().map_err(failure)?;
     if !metadata.is_file() || linked(&metadata) || link_count(&file)? != 1 {
         return Err("update_staging_artifact_corrupt".into());
@@ -102,8 +127,8 @@ pub(crate) fn write_json(path: &Path, value: &Value) -> Result<(), String> {
     if path.exists() {
         drop(open_file(path, false, false)?);
     }
-    let mut bytes = serde_json::to_vec(value)
-        .map_err(|_| "update_metadata_persist_failed".to_string())?;
+    let mut bytes =
+        serde_json::to_vec(value).map_err(|_| "update_metadata_persist_failed".to_string())?;
     bytes.push(b'\n');
     // The canonical writer stages under a unique sibling name, syncs it and
     // replaces the target write-through; the staging file never survives a failure.

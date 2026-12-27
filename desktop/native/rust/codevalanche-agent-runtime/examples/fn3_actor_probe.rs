@@ -208,7 +208,7 @@ fn main() {
     }
     if std::env::args().any(|arg| arg == "owned-http-child") {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        scratch_write(std::env::var_os("FN3_FIXTURE_HTTP_ADDRESS").unwrap(), listener.local_addr().unwrap().to_string()).unwrap();
+        codevalanche_fs_journal::atomic::replace_file(std::env::var_os("FN3_FIXTURE_HTTP_ADDRESS").unwrap().as_ref(), listener.local_addr().unwrap().to_string().as_bytes()).unwrap(); // whole: a test reads it at once
         for stream in listener.incoming() {
             let mut stream = stream.unwrap();
             let mut request = [0u8; 1024];

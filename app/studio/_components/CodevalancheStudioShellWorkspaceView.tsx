@@ -24,7 +24,6 @@ import { CODEVALANCHE_STUDIO_BOARD_SLOT_ID } from "./CodevalancheStudioHomeBoard
 import { useCodevalancheStudioWorkspaceTree } from "./useCodevalancheStudioWorkspaceTreeKey"
 import { useCodevalancheStudioHomeBoards } from "./codevalancheStudioHomeBoardsStore.ts"
 const HIDDEN_WHILE_BOARD_COVERS: ReadonlySet<string> = new Set(["toggle-sidebar"])
-import { CodevalancheSessionSaveIndicator } from "./CodevalancheSessionSaveIndicator"
 import { useCodevalancheStudioTabContextMenu } from "./codevalancheStudioTabContextMenu.ts"
 import { CodevalancheStudioConversationSidebar } from "./CodevalancheStudioConversationSidebar"
 import { CodevalancheStudioShellLayoutFrame } from "./CodevalancheStudioShellLayoutFrame"
@@ -60,7 +59,8 @@ import type { CodevalancheStudioSettingsDialogSection } from "./CodevalancheStud
 import type { CodevalancheStudioDesktopMenuAction } from "./CodevalancheStudioDesktopTitleBar"
 import { useStudioConversationResourceOwner } from "./useStudioConversationResourceOwner"
 import { useCodevalancheSessionRecovery } from "./containers/useCodevalancheSessionRecovery"
-import { useCodevalancheSessionAutosave } from "./containers/useCodevalancheSessionAutosave"
+import { CodevalancheSessionSaveIndicator } from "./CodevalancheSessionSaveIndicator"
+import { CodevalancheStudioSessionAutosaveStatus, type CodevalancheStudioSessionAutosaveView } from "./CodevalancheStudioSessionAutosave"
 import { usePreviewController } from "./containers/PreviewContainer"
 import { useFileEditorController } from "./containers/FileEditorContainer"
 import { useCodevalancheStudioSideChat } from "./containers/useCodevalancheStudioSideChat"
@@ -137,7 +137,7 @@ type Props = {
   automationsReturnFocusRef: RefObject<HTMLElement|null>
   paletteReturnFocusRef: RefObject<HTMLElement|null>
   sessionRecovery: ReturnType<typeof useCodevalancheSessionRecovery>
-  sessionAutosave: ReturnType<typeof useCodevalancheSessionAutosave>
+  sessionAutosaveView: CodevalancheStudioSessionAutosaveView
   previewController: ReturnType<typeof usePreviewController>
   fileEditorController: ReturnType<typeof useFileEditorController>
   sideChat: ReturnType<typeof useCodevalancheStudioSideChat>
@@ -197,7 +197,7 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
     placeCodevalancheIdentityInSidebar, sidebarPresence, browserTabsScope, navigationRail,
     panes, sideChatAttention, changedFileCount, composerHostRef,
     automationsReturnFocusRef, paletteReturnFocusRef, sessionRecovery,
-    sessionAutosave, previewController, fileEditorController, sideChat,
+    sessionAutosaveView, previewController, fileEditorController, sideChat,
     durabilitySnapshotRestore, recovery, filesLoading, filesUnavailable, onRetryFiles, error, setError, voiceModelSelection,
     setVoiceModelSelection, isSettingsOpen, handleSettingsOpenChange, settingsReturnFocusRef, settingsSection,
     isActivityAutomationsOpen, setIsActivityAutomationsOpen, isCommandPaletteOpen,
@@ -464,11 +464,9 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
             around nothing is still an 8px band above the conversation. The
             indicator carries its own spacing so the gap exists only when
             there is something in it. */}
-        <CodevalancheStudioPanelBoundary name="session-save"><CodevalancheSessionSaveIndicator
-          status={sessionAutosave.status}
-          onRetry={sessionAutosave.retry}
-          onTakeOver={() => void sessionAutosave.takeOver()}
-        /></CodevalancheStudioPanelBoundary>
+        <CodevalancheStudioPanelBoundary name="session-save"><CodevalancheStudioSessionAutosaveStatus view={sessionAutosaveView}>{(saving) => (
+          <CodevalancheSessionSaveIndicator status={saving.status} onRetry={saving.retry} onTakeOver={() => void saving.takeOver()} />
+        )}</CodevalancheStudioSessionAutosaveStatus></CodevalancheStudioPanelBoundary>
         <CodevalancheStudioProfileChat
           opening={newBarEnabled && isOpeningWorkspace}
           covered={chatCovered}

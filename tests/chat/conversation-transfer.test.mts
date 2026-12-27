@@ -137,6 +137,13 @@ for (const operation of ["preview", "import"] as const) {
   })
 }
 
+/** Languages whose own word is written exactly as in English. */
+const SAME_WORD: Record<string, readonly string[]> = {
+  "studio.transfer.agent": ["az", "cs", "da", "fil", "hr", "ig", "mg", "nl", "pl", "sk", "ta", "uz"],
+  "studio.transfer.user": ["fil"],
+  "studio.transfer.assistant": ["fil"],
+}
+
 test("the registered bundle delivers the transfer copy in every supported locale", async () => {
   const english = (await loadCodevalancheLocaleBundle("en"))!.messages
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
@@ -144,7 +151,8 @@ test("the registered bundle delivers the transfer copy in every supported locale
     assert.ok(bundle)
     for (const key of CONVERSATION_TRANSFER_LOCALE_KEYS) {
       assert.ok(typeof bundle.messages[key] === "string" && bundle.messages[key].trim(), `${locale}: ${key}`)
-      if (locale !== "en") assert.notEqual(bundle.messages[key], english[key], `${locale}: ${key}`)
+      if (SAME_WORD[key]?.includes(locale)) assert.equal(bundle.messages[key], english[key], locale)
+      else if (locale !== "en") assert.notEqual(bundle.messages[key], english[key], `${locale}: ${key}`)
     }
   }
 })

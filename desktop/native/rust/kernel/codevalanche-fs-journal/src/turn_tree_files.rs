@@ -9,6 +9,8 @@ use std::sync::{Mutex, MutexGuard};
 const READERS: usize = 8;
 /// Below this many files for each, another thread costs more than it brings.
 const FILES_PER_READER: usize = 16;
+/// A reader takes this many neighbours at once: the folder they share is opened once for them.
+const TOGETHER: usize = 8;
 /// How long the files are read before their pace says anything.
 const PACE_AFTER: Duration = Duration::from_secs(3);
 
@@ -55,17 +57,22 @@ pub(super) fn read_files(
     let read = Mutex::new(Vec::with_capacity(files.len()));
     let failed: Mutex<Option<(usize, FsError)>> = Mutex::new(None);
     let work = || {
+        let (mut mine, mut folder) = (0..0, None);
         while !stop.load(Ordering::Relaxed) {
-            let at = next.fetch_add(1, Ordering::Relaxed);
+            let at = mine.next().unwrap_or_else(|| {
+                let first = next.fetch_add(TOGETHER, Ordering::Relaxed);
+                mine = first + 1..first + TOGETHER;
+                first
+            });
             let Some(path) = files.get(at) else { return };
             let now = Instant::now();
             let late = deadline.is_some_and(|deadline| {
                 now >= deadline || hopeless(done.load(Ordering::Relaxed), files.len(), now - started, deadline - now)
             });
             let result = if late {
-                Err(FsError::limit_exceeded("turn snapshot exceeds the workspace time limit"))
+                Err(FsError::limit_exceeded(TIME_LIMIT))
             } else {
-                read_one(filesystem, blobs, limits, path, &room)
+                read_one(filesystem, blobs, limits, path, &room, &mut folder)
             };
             match result {
                 Ok(node) => {
@@ -145,7 +152,7 @@ pub(crate) fn prepare_files(
             if !wanted() {
                 return cut.store(true, Ordering::Relaxed);
             }
-            match read_one(filesystem, blobs, limits, path, room) {
+            match read_one(filesystem, blobs, limits, path, room, &mut None) {
                 Ok(_) => copied(),
                 Err(error) => *held(&failed) = Some(error),
             }
@@ -160,29 +167,41 @@ pub(crate) fn prepare_files(
 
 /// Takes the file's size out of the shared room before reading it, and gives back
 /// what its content did not need.
-fn read_one(filesystem: &WorkspaceFs, blobs: &BlobStore, limits: &FsLimits, path: &Path, room: &AtomicU64) -> FsResult<Read> {
-    let size = match filesystem.metadata(path) {
-        Ok(Some(metadata)) => file_meta(&metadata).size,
-        Ok(None) => return Ok(Read::Volatile),
-        Err(error) if volatile_error(&error) => return Ok(Read::Volatile),
-        Err(error) => return Err(error),
-    };
-    let mut taken = 0;
-    let _ = room.fetch_update(Ordering::AcqRel, Ordering::Acquire, |left| {
-        taken = size.min(left);
-        Some(left - taken)
+fn read_one(filesystem: &WorkspaceFs, blobs: &BlobStore, limits: &FsLimits, path: &Path, room: &AtomicU64, folder: &mut HeldFolder) -> FsResult<Read> {
+    let mut disk_exhausted = false;
+    let result = read_with(filesystem, path, folder, |file, size| {
+        let mut taken = 0;
+        let _ = room.fetch_update(Ordering::AcqRel, Ordering::Acquire, |left| {
+            taken = size.min(left);
+            Some(left - taken)
+        });
+        let digest = blobs.put_open_file_with_budget_status(file, limits, &mut taken, path, &mut disk_exhausted);
+        room.fetch_add(taken, Ordering::AcqRel);
+        digest
     });
-    let mut own = CaptureBudget { remaining: taken, disk_exhausted: false, deadline: None, volatile: Volatile::new(), stop: None };
-    let result = read_node_with_budget(filesystem, path, blobs, limits, &mut own);
-    room.fetch_add(own.remaining, Ordering::AcqRel);
     match result {
+        // A folder took the file's place: nobody walked it, so it is not an empty one.
+        Ok(Some(node)) if node.kind == NodeKind::Directory => Ok(Read::Volatile),
         Ok(Some(node)) => Ok(Read::Node(Box::new(node))),
         Ok(None) => Ok(Read::Volatile),
         // Also a file that grew past the size it was given while it was read.
-        Err(error) if own.disk_exhausted || error.code == FsErrorCode::LimitExceeded => Ok(Read::Later),
+        Err(error) if disk_exhausted || error.code == FsErrorCode::LimitExceeded => Ok(Read::Later),
         Err(error) if volatile_error(&error) => Ok(Read::Volatile),
         Err(error) => Err(error),
     }
+}
+
+/// The same as `read_node`, for a comparison: it keeps no copy.
+pub(crate) fn inspect_node(filesystem: &WorkspaceFs, path: &Path, limits: &FsLimits) -> FsResult<Option<Node>> {
+    read_with(filesystem, path, &mut None, |file, _| inspect_file(file, limits, path))
+}
+
+/// The digest of an open file, without keeping a copy of it. Reads from its start.
+pub(crate) fn inspect_file(file: &mut std::fs::File, limits: &FsLimits, path: &Path) -> FsResult<String> {
+    let before = file.metadata().map_err(|error| crate::capability::io_error(error, path))?;
+    let digest = crate::blobs::stream_hashed(file, None, limits, path)?;
+    crate::blobs::check_open_file_unchanged(file, &before, path)?;
+    Ok(digest)
 }
 
 #[cfg(test)]

@@ -167,11 +167,11 @@ export async function stopCodevalancheStudioRemoteRun(deps: CodevalancheStudioRe
     : current)
 }
 
-export async function answerCodevalancheStudioRemoteApproval(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, decision: CodevalancheRemotePcApprovalAnswer): Promise<void> {
+/** `approvalId` is the request the person saw: another one that took its place under the pointer is not answered. */
+export async function answerCodevalancheStudioRemoteApproval(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, approvalId: string, decision: CodevalancheRemotePcApprovalAnswer): Promise<void> {
   const key = keyOf(pcId, conversationId)
   const current = runs.get(key)
-  if (!current?.runId || !current.approval) return
-  const approvalId = current.approval.approvalId
+  if (!current?.runId || current.approval?.approvalId !== approvalId) return
   update(key, (run) => ({ ...run, answering: true }))
   const result = await deps.client.answerApproval(pcId, current.runId, approvalId, decision)
   update(key, (run) => run.runId !== current.runId ? run : {
@@ -182,11 +182,11 @@ export async function answerCodevalancheStudioRemoteApproval(deps: CodevalancheS
   })
 }
 
-export async function answerCodevalancheStudioRemoteQuestion(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, answers: CodevalancheRemotePcAnswers): Promise<void> {
+/** `requestId` is the question the person answered, as above. */
+export async function answerCodevalancheStudioRemoteQuestion(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, requestId: string, answers: CodevalancheRemotePcAnswers): Promise<void> {
   const key = keyOf(pcId, conversationId)
   const current = runs.get(key)
-  if (!current?.runId || !current.question) return
-  const requestId = current.question.requestId
+  if (!current?.runId || current.question?.requestId !== requestId) return
   update(key, (run) => ({ ...run, answering: true }))
   const result = await deps.client.answerQuestion(pcId, current.runId, requestId, answers)
   update(key, (run) => run.runId !== current.runId ? run : {

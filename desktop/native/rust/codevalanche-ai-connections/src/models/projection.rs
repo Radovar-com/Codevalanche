@@ -136,7 +136,7 @@ pub fn models(
     let qualified_openai_runtime = super::details::qualified_openai_runtime(inventory);
     // Read each preference file at most once in this generation's projection.
     let choices = std::cell::LazyCell::new(|| profiles::read(&ctx.user_data.join("harness-choices.json")));
-    let learned = std::cell::OnceCell::new();
+    let declared_windows = super::model_window::DeclaredWindows::of(declarations);
     let mut windows = Vec::new();
     for item in items {
         let id = item.id();
@@ -319,7 +319,7 @@ pub fn models(
                 } else if let Some(tokens) = row["loadedContextWindowTokens"].as_u64().filter(|n| *n > 0) {
                     windows.push(json!({"format":"codevalanche.local_engine.context_window.v1","selectedModelId":model_id,"maxTokens":row["maxContextWindowTokens"].as_u64(),"effectiveTokens":tokens,"effectiveSource":"loaded_runtime","effectiveLimitedBy":null}));
                 } else if let Some(window) =
-                    super::details::window(ctx, &learned, model_id, Some(&binding), declarations)
+                    super::details::window(ctx, model_id, Some(&binding), &declared_windows)
                 {
                     windows.push(window);
                 }

@@ -92,9 +92,8 @@ import {
   readRenamedWebStorageValue,
   resolveCodevalancheWindowWebStorage,
 } from "@/lib/ui/codevalancheRenamedWebStorage.ts"
-import { useCodevalancheSessionAutosave } from "@/app/studio/_components/containers/useCodevalancheSessionAutosave"
+import { CodevalancheStudioSessionAutosave, createCodevalancheStudioSessionAutosaveView } from "@/app/studio/_components/CodevalancheStudioSessionAutosave"
 import { useCodevalancheSessionRecovery } from "@/app/studio/_components/containers/useCodevalancheSessionRecovery"
-import { useCodevalancheSessionSnapshotSource } from "@/app/studio/_components/containers/useCodevalancheSessionSnapshotSource"
 import { resolveCodevalancheSessionWriterId } from "@/lib/codevalanche/recovery/sessionWriterIdentity"
 import { useCodevalancheStudioSideChat } from "@/app/studio/_components/containers/useCodevalancheStudioSideChat"
 import {
@@ -272,17 +271,15 @@ export function CodevalancheStudioShell({
   })
   const [codevalancheSessionWriterId] = useState(resolveCodevalancheSessionWriterId)
   const sessionRecovery = useCodevalancheSessionRecovery({ enabled: !browserRemote })
-  const sessionSnapshotContent = useCodevalancheSessionSnapshotSource({
+  const [sessionAutosaveView] = useState(createCodevalancheStudioSessionAutosaveView)
+  // The same place in both returns below, so the writer outlives a change of project.
+  const sessionAutosave = <CodevalancheStudioSessionAutosave view={sessionAutosaveView} source={{
     subject: composerDraftStorageSubject, workspaceId: selectedWorkspace?.id || null,
     workspaceLabel: selectedWorkspace?.name || null, workspaceRoot: selectedWorkspace?.rootDir || null,
     conversationId: effectiveSelectedConversationId || null,
     modelAuthorityIdentity: selectedWorkspace ? JSON.stringify([composerDraftStorageSubject.tenantId, composerDraftStorageSubject.userId, selectedWorkspace.id]) : "",
     recoveredRun: sessionRecovery.recoveredRun, recoveryDisposition: sessionRecovery.disposition,
-  })
-  const sessionAutosave = useCodevalancheSessionAutosave({
-    writerId: codevalancheSessionWriterId, content: sessionSnapshotContent,
-    recoveredSnapshot: sessionRecovery.state.snapshot, enabled: !browserRemote && sessionRecovery.hasRead,
-  })
+  }} save={{ writerId: codevalancheSessionWriterId, recoveredSnapshot: sessionRecovery.state.snapshot, enabled: !browserRemote && sessionRecovery.hasRead }} />
   const { isDraftConversation, selectedConversation, selectedConversationTitle, taskTabConversationTitle,
     isOpeningConversation, isOpeningWorkspace, conversationDetailBlendStyle, unofferedKinds } = projectCodevalancheStudioShellConversation({
     activePendingConversationNavigation: pendingDraftNavigation ?? activePendingConversationNavigation,
@@ -735,7 +732,7 @@ export function CodevalancheStudioShell({
   })
   if (!selectedWorkspace) {
     return (
-      <>{projectTabBar}{newProjectHost}<CodevalancheStudioShellEmptyState {...{
+      <>{sessionAutosave}{projectTabBar}{newProjectHost}<CodevalancheStudioShellEmptyState {...{
         renderSettingsDialog, selectedWorkspace: null, missingIdentity, startRailWorkspace, startScreenInUse, routePending,
         desktopTitleBar, isSettingsOpen, handleSettingsOpenChange, settingsReturnFocusRef, settingsSection,
         workspaces, settingsWorkspace, startRailConversations, projectContext, isOpeningLocalWorkspaceFolder,
@@ -769,7 +766,7 @@ export function CodevalancheStudioShell({
     setIsPinnedSummaryActive(false)
   }
 
-  return <>{projectTabBar}{newProjectHost}<CodevalancheStudioShellWorkspaceView {...{
+  return <>{sessionAutosave}{projectTabBar}{newProjectHost}<CodevalancheStudioShellWorkspaceView {...{
       homeDirectory,
       renderSettingsDialog,
       browserRemote,
@@ -784,7 +781,7 @@ export function CodevalancheStudioShell({
       panes, sideChatAttention, changedFileCount, composerHostRef,
       automationsReturnFocusRef,paletteReturnFocusRef,
       sessionRecovery,
-      sessionAutosave, previewController, fileEditorController, sideChat,
+      sessionAutosaveView, previewController, fileEditorController, sideChat,
       durabilitySnapshotRestore, recovery, filesLoading,
       filesUnavailable: Boolean(filesRequest && resolvedFiles?.identity === filesRequest.identity && !resolvedFiles.details),
       onRetryFiles: () => setFilesRevision(current => current + 1),

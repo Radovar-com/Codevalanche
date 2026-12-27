@@ -215,6 +215,15 @@ pub(crate) fn unanswered_failure(state: &Value) -> std::borrow::Cow<'static, str
         crate::provider_routes::engine::BODY_LIMIT => return crate::provider_routes::engine::BODY_LIMIT_MESSAGE.into(),
         "claude_cli_connection_lost" => return CONNECTION_LOST_SENTENCE.into(),
         super::claude_failure::PROVIDER_UNAVAILABLE_CODE => return PROVIDER_UNAVAILABLE_SENTENCE.into(),
+        // The limit in the reader's language, then what the agent said (its reset time).
+        super::agent_failure::USAGE_LIMIT_CODE => {
+            return match agents_words(state, reason) {
+                Some(message) => format!("{USAGE_LIMIT_SENTENCE}\n\n{message}").into(),
+                None => USAGE_LIMIT_SENTENCE.into(),
+            }
+        }
+        "acp_turn_declined" => return CONTENT_DECLINED_SENTENCE.into(),
+        "acp_turn_step_cap" => return STEP_LIMIT_SENTENCE.into(),
         "codex_cli_rate_limited" | "claude_cli_rate_limited" => return PROVIDER_RATE_LIMITED_SENTENCE.into(),
         "codevalanche_engine_host_not_ready" | "local_engine_unavailable" | "codevalanche_local_engine_unreachable" => {
             return LOCAL_ENGINE_NOT_STARTED_SENTENCE.into()
@@ -274,6 +283,14 @@ pub(crate) fn unanswered_failure(state: &Value) -> std::borrow::Cow<'static, str
             None => LOCAL_ENGINE_REFUSED_SENTENCE.into(),
         };
     }
+    // The agent's own words are its reason however it spells them; an agent
+    // that gave none is said to have given none.
+    if super::agent_failure::is_reported(reason) {
+        return match agents_words(state, reason) {
+            Some(message) => format!("The run failed: {message}").into(),
+            None => AGENT_GAVE_NO_REASON_SENTENCE.into(),
+        };
+    }
     let written = state["toolCalls"]
         .as_array()
         .into_iter()
@@ -306,8 +323,12 @@ fn failed_tool_messages<'a>(state: &'a Value, reason: &'a str) -> impl Iterator<
         .filter(move |tool| tool["status"] == "failed" && text(&tool["error"]["code"]) == reason)
         .map(|tool| text(&tool["error"]["message"]))
 }
+/// What the agent said about this failure; `None` when only its code was filed.
+fn agents_words<'a>(state: &'a Value, reason: &'a str) -> Option<&'a str> {
+    failed_tool_messages(state, reason).map(str::trim).filter(|message| !message.is_empty() && *message != reason).last()
+}
 /// Claude Code's own words for a spent plan window, in any of its spellings.
-fn claude_usage_limit_line(message: &str) -> bool {
+pub(super) fn claude_usage_limit_line(message: &str) -> bool {
     let lower = message.to_lowercase();
     lower.contains("usage limit reached")
         || lower.contains("hit your limit")
@@ -330,6 +351,12 @@ fn written_for_people(message: &str, code: &str) -> bool {
 pub(crate) const USAGE_LIMIT_SENTENCE: &str =
     "The usage limit for this model has been reached. Wait for it to reset, or choose another model.";
 pub(crate) const UNANSWERED_SENTENCE: &str = "The run ended without producing an answer. Try again.";
+/// `studio.runStatus.failureAgentGaveNoReason`, the same English bytes.
+pub(crate) const AGENT_GAVE_NO_REASON_SENTENCE: &str = "The AI app ended the run without explaining why. Try again, or choose another model.";
+/// `studio.runStatus.failureContentDeclined` and `failureStepLimit`, the same English bytes.
+pub(crate) const CONTENT_DECLINED_SENTENCE: &str = "The AI provider declined this request. Change the request, then try again.";
+pub(crate) const STEP_LIMIT_SENTENCE: &str =
+    "The AI app stopped this task at its step limit before finishing. Send a follow-up to let it continue.";
 // Stable transcript copy, localized by studio.runStatus.failureConnectionLost.
 const CONNECTION_LOST_SENTENCE: &str = "The connection dropped and the reply stopped. After reconnecting, check what the agent did before sending the request again.";
 /// `studio.runStatus.failureProviderUnavailable`, the same English bytes.
@@ -359,6 +386,22 @@ pub(crate) const PROVIDER_RATE_LIMITED_SENTENCE: &str =
 mod unanswered_failure_tests {
     use super::*;
 
+    #[test]
+    fn an_agents_error_shows_its_own_words_or_says_it_gave_none() {
+        let failed = |code: &str, message: &str| json!({"status":"failed","failedReason":code,"toolCalls":[{"status":"failed","error":{"code":code,"message":message}}]});
+        // No capital letter and no full stop: still the agent's reason.
+        assert_eq!(unanswered_failure(&failed("acp_rpc_error", "model gemini-9 not found")), "The run failed: model gemini-9 not found");
+        assert_eq!(unanswered_failure(&failed("pi_turn_failed", "pi_turn_failed")), AGENT_GAVE_NO_REASON_SENTENCE);
+        assert_eq!(unanswered_failure(&failed("zcode_native_turn_failed:1302", "slow down")), "The run failed: slow down");
+        assert_eq!(
+            unanswered_failure(&failed("agent_usage_limit_reached", "Your quota will reset after 3h.")),
+            format!("{USAGE_LIMIT_SENTENCE}\n\nYour quota will reset after 3h.")
+        );
+        assert_eq!(unanswered_failure(&failed("acp_turn_declined", "")), CONTENT_DECLINED_SENTENCE);
+        assert_eq!(unanswered_failure(&failed("acp_turn_step_cap", "")), STEP_LIMIT_SENTENCE);
+        // Codevalanche's own codes keep the old rule.
+        assert_eq!(unanswered_failure(&failed("acp_process_failed", "raw line")), UNANSWERED_SENTENCE);
+    }
     #[test]
     fn oversized_local_turn_explains_the_next_send_even_after_partial_output() {
         let state = json!({"status":"failed","failedReason":"local_engine_request_too_large"});

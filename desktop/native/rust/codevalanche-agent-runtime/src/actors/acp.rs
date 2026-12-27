@@ -295,7 +295,8 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
                             AcpEvent::RequestFailed { error, .. } => {
                                 return Err(error.code.clone())
                             }
-                            AcpEvent::ErrorResponse { .. } => {
+                            AcpEvent::ErrorResponse { ref error, .. } => {
+                                crate::runtime::agent_failure::tell(&*resources.sink, error);
                                 return Err("acp_request_refused".into())
                             }
                             _ => {}

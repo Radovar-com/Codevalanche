@@ -85,7 +85,8 @@ pub(super) fn run_bounded_process(
     }
     // No console window: the app is a window program, and a console program it
     // starts without this flag opens a visible console (check of 1.1.57).
-    codevalanche_platform::launch::hide_console(command);
+    // Off Windows the child leads a group of its own, which is how all of it is ended.
+    codevalanche_platform::launch::prepare_background_group(command);
     let mut child = command.spawn().map_err(|_| ProcessRunError::Spawn)?;
     if host_containment.verify_child(&child).is_err() {
         let _ = child.kill();
@@ -127,7 +128,7 @@ pub(super) fn run_bounded_process(
     loop {
         match child.try_wait() {
             Ok(Some(status)) => {
-                let contained = host_containment.terminate_descendants();
+                let contained = host_containment.terminate_descendants(&child);
                 record_trace(trace.take(), status.code(), stderr_reader);
                 contained.map_err(|_| ProcessRunError::Containment)?;
                 let output = match output_reader {
@@ -145,7 +146,7 @@ pub(super) fn run_bounded_process(
             }
             Ok(None) if Instant::now() < deadline => thread::sleep(PROCESS_POLL_INTERVAL),
             Ok(None) => {
-                let _ = host_containment.terminate_descendants();
+                let _ = host_containment.terminate_descendants(&child);
                 let _ = child.kill();
                 let _ = child.wait();
                 record_trace(trace.take(), None, stderr_reader);
@@ -153,7 +154,7 @@ pub(super) fn run_bounded_process(
                 return Err(ProcessRunError::Timeout);
             }
             Err(_) => {
-                let _ = host_containment.terminate_descendants();
+                let _ = host_containment.terminate_descendants(&child);
                 let _ = child.kill();
                 let _ = child.wait();
                 record_trace(trace.take(), None, stderr_reader);
@@ -262,7 +263,7 @@ impl HostProcessContainment {
         }
     }
 
-    fn terminate_descendants(&self) -> Result<(), ()> {
+    fn terminate_descendants(&self, _child: &std::process::Child) -> Result<(), ()> {
         use windows_sys::Win32::Foundation::CloseHandle;
         use windows_sys::Win32::System::JobObjects::{
             JobObjectBasicProcessIdList, QueryInformationJobObject, JOBOBJECT_BASIC_PROCESS_ID_LIST,
@@ -338,11 +339,22 @@ impl HostProcessContainment {
         Ok(Self)
     }
 
-    fn verify_child(&self, _child: &std::process::Child) -> Result<(), ()> {
-        Err(())
+    /// The child was started as the leader of its own process group.
+    fn verify_child(&self, child: &std::process::Child) -> Result<(), ()> {
+        group_of(child).map(|_| ())
     }
 
-    fn terminate_descendants(&self) -> Result<(), ()> {
+    /// Ends whatever is left of the child's group; a group already gone is the usual answer.
+    fn terminate_descendants(&self, child: &std::process::Child) -> Result<(), ()> {
+        let _ = rustix::process::kill_process_group(group_of(child)?, rustix::process::Signal::KILL);
         Ok(())
     }
+}
+
+#[cfg(not(windows))]
+fn group_of(child: &std::process::Child) -> Result<rustix::process::Pid, ()> {
+    i32::try_from(child.id())
+        .ok()
+        .and_then(rustix::process::Pid::from_raw)
+        .ok_or(())
 }

@@ -70,6 +70,8 @@ test("the rest opens exactly what is counted; opening reads one, the mark reads 
   await page.getByTestId("coordinator-away-rest").nth(3).waitFor()
   assert.deepEqual(await identities("coordinator-away-rest"), ["worker:Export", "worker:Docs", "worker:Theme", "decision:d0"])
   await page.getByTestId("coordinator-away-rest").nth(1).click()
+  // The menu opens the thread once it has closed.
+  await page.waitForFunction(() => (window as any).__opened.length > 0)
   assert.deepEqual(await page.evaluate(() => (window as any).__opened.map((args: unknown[]) => args[0])), ["chat-Docs"])
   assert.deepEqual(await posts(), [["visit_read", "coord", ["worker:Docs"]]])
 

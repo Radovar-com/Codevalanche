@@ -216,10 +216,6 @@
     "occurrences": 1
   },
   {
-    "file": "lib/desktop/codevalancheDesktopConnectorService.ts",
-    "occurrences": 3
-  },
-  {
     "file": "lib/desktop/codevalancheDesktopConnectorStore.ts",
     "occurrences": 5
   },
@@ -692,10 +688,6 @@
     "occurrences": 1
   },
   {
-    "file": "tests/_helpers/codevalancheAgentToolShareLeaseOwner.mts",
-    "occurrences": 3
-  },
-  {
     "file": "tests/_helpers/codevalancheDesktopUpdateFeedSignerFixture.mjs",
     "occurrences": 1
   },
@@ -742,10 +734,6 @@
   {
     "file": "tests/_helpers/codevalancheTestSandboxTempProbe.mjs",
     "occurrences": 4
-  },
-  {
-    "file": "tests/_helpers/conversationTurnLedgerLeaseProbe.mjs",
-    "occurrences": 2
   },
   {
     "file": "tests/_helpers/declareTestRuntime.mts",
@@ -896,14 +884,6 @@
     "occurrences": 1
   },
   {
-    "file": "tests/agents/codevalanche-desktop-connector-launch-injection.test.mts",
-    "occurrences": 5
-  },
-  {
-    "file": "tests/contracts/codevalanche-desktop-connector-oauth-contract.test.mts",
-    "occurrences": 2
-  },
-  {
     "file": "tests/chat/codevalanche-desktop-conversation-import-engine.test.mts",
     "occurrences": 13
   },
@@ -1020,10 +1000,6 @@
     "occurrences": 7
   },
   {
-    "file": "tests/agents/codevalanche-recovery-runtime-adapters.test.mts",
-    "occurrences": 1
-  },
-  {
     "file": "tests/codevalanche-rust-contained-fileops.test.mts",
     "occurrences": 2
   },
@@ -1080,10 +1056,6 @@
     "occurrences": 1
   },
   {
-    "file": "tests/chat/codevalanche-studio-conversation-page-spine-memo.test.mts",
-    "occurrences": 12
-  },
-  {
     "file": "tests/limits/codevalanche-studio-dev-override-authority.test.mts",
     "occurrences": 4
   },
@@ -1094,10 +1066,6 @@
   {
     "file": "tests/codevalanche-studio-queued-steer-compact-mounted.test.mts",
     "occurrences": 1
-  },
-  {
-    "file": "tests/codevalanche-studio-run-one-canonical-turn-copy.test.mts",
-    "occurrences": 8
   },
   {
     "file": "tests/shared/codevalanche-test-lane-profile-isolation.test.mts",
@@ -1132,10 +1100,6 @@
     "occurrences": 4
   },
   {
-    "file": "tests/chat/codevalanche-workspace-agent-conversation-coordination.test.mts",
-    "occurrences": 8
-  },
-  {
     "file": "tests/limits/codevalanche-workspace-ai-budget-migrated.test.mts",
     "occurrences": 4
   },
@@ -1146,30 +1110,6 @@
   {
     "file": "tests/adapters/codevalanche-workspace-atomic-write-transient-lock-regression.test.mts",
     "occurrences": 2
-  },
-  {
-    "file": "tests/codevalanche-workspace-conversation-canonical-projection.test.mts",
-    "occurrences": 8
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-conversation-message-history-owner.test.mts",
-    "occurrences": 2
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-conversation-message-store-concurrency.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-conversation-message-store-migration.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-conversation-search-history.test.mts",
-    "occurrences": 1
-  },
-  {
-    "file": "tests/chat/codevalanche-workspace-conversation-turn-ledger-lease-fail-closed.test.mts",
-    "occurrences": 1
   },
   {
     "file": "tests/git/codevalanche-workspace-e2e-profile-isolation.test.mts",

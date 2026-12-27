@@ -1,6 +1,6 @@
 {
-  "lines": 445,
-  "hooks": 460,
+  "lines": 443,
+  "hooks": 458,
   "files": {
     "app/_components/LoginModal.tsx": {
       "lines": 2,
@@ -755,8 +755,8 @@
       "hooks": 2
     },
     "app/studio/settings/_components/CodevalancheTerminalCommandRow.tsx": {
-      "lines": 2,
-      "hooks": 2
+      "lines": 1,
+      "hooks": 1
     },
     "app/studio/settings/_components/CodevalancheVercelSettings.tsx": {
       "lines": 4,
@@ -767,8 +767,8 @@
       "hooks": 3
     },
     "app/studio/settings/_components/disk-cleanup/CodevalancheDiskCleanupSection.tsx": {
-      "lines": 2,
-      "hooks": 2
+      "lines": 1,
+      "hooks": 1
     },
     "app/studio/settings/_components/feedback/CodevalancheProvideFeedbackPanel.tsx": {
       "lines": 5,

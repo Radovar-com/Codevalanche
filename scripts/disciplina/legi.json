@@ -812,7 +812,6 @@
      "app/studio/_components/containers/studioComposerDraftStorage.ts": 1055,
      "lib/codevalanche/workspace/workspaceChatAttachmentsCore.ts": 1054,
      "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/history_running.rs": 1053,
-     "lib/desktop/codevalancheDesktopAutomationStore.ts": 1046,
      "desktop/src-tauri/src/commands/authorities/backend_lifecycle_control.rs": 1045,
      "desktop/native/rust/computer-use/codevalanche-computer-use-protocol/src/lib.rs": 1039,
      "app/studio/_components/codevalancheResponseTimelineModel.ts": 1157,

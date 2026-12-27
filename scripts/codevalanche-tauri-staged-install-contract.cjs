@@ -126,7 +126,7 @@ function assertContractStillBound() {
     'checks.manifest_binding !== "pass"',
     'checks.version_anti_rollback !== "pass"',
     'checks.authenticode !== "pass"',
-    'const CodevalancheDesktopHostUpdateSimpleFailureSchema = exactRecord({\n  ok: z.literal(false),\n  error: boundedError,\n})',
+    'const CodevalancheDesktopHostUpdateSimpleFailureSchema = exactRecord({\n  ok: z.literal(false),\n  error: boundedError,\n} satisfies Members<DisplayRefusal>)',
   ])
 
   // Detailed private verifier refusals do not cross the public update door.

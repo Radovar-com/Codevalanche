@@ -2,11 +2,9 @@
  * Seeds a project full of numbered conversations, one per persisted UI state,
  * so the whole transcript surface can be walked and annotated by hand.
  *
- * Everything is written through the SHIPPED store functions rather than by
- * hand-writing .creator/*.json. A hand-written ledger is a fixture that only
- * proves the fixture: buildWorkspaceConversationReport joins messages, runs,
- * activity and snapshots by id, and a join no real writer ever exercised is the
- * first thing to be wrong.
+ * Projects, files, activity and snapshots go through the shipped stores;
+ * conversations, messages and runs through `seed-conversations.mjs`, in the
+ * files the engine reads. The transcript joins all of them by id.
  *
  * Diffs are the sharpest case. The changed-files card is NOT derived from the
  * files on disk: buildSnapshotDiffs walks the snapshot index in order and treats
@@ -28,12 +26,8 @@ const PROJECT_NAME = "UI Annotation Bench"
 
 const { createCodevalancheWorkspace, listCodevalancheWorkspaces } =
   await import("../lib/codevalanche/workspace/workspaceStore.ts")
-const { createWorkspaceConversation, updateWorkspaceConversation } =
-  await import("../lib/codevalanche/workspace/workspaceConversations.ts")
-const { appendWorkspaceConversationMessages } =
-  await import("../lib/codevalanche/workspace/workspaceConversationMessages.ts")
-const { recordWorkspaceAgentLoopRun } =
-  await import("../lib/codevalanche/workspace/workspaceAgentLoopHistory.ts")
+const { appendMessages, archiveConversation, createConversation, markConversationRead, recordRun, updateConversation } =
+  await import("./seed-conversations.mjs")
 const { recordWorkspaceActivity } =
   await import("../lib/codevalanche/workspace/workspaceActivity.ts")
 const { recordWorkspaceSnapshot } =
@@ -305,50 +299,41 @@ async function turn(conversationId: string, input: {
           files: input.files,
         })
       : []
-    await recordWorkspaceAgentLoopRun({
-      workspaceId,
-      workspaceRoot,
-      run: baseRun({
-        id: runId,
-        conversationId,
-        prompt: input.prompt,
-        summary: input.replyTitle || "Assistant turn",
-        changedPaths,
-        modelId: input.modelId || "claude-opus-5",
-        ...(input.run || {}),
-      }) as never,
-    })
+    recordRun({ id: workspaceId, rootDir: workspaceRoot }, baseRun({
+      id: runId,
+      conversationId,
+      prompt: input.prompt,
+      summary: input.replyTitle || "Assistant turn",
+      changedPaths,
+      modelId: input.modelId || "claude-opus-5",
+      ...(input.run || {}),
+    }))
   }
   const replyAt = at(1)
-  await appendWorkspaceConversationMessages({
-    workspaceId,
-    conversationId,
-    trustPersistedRunStatus: true,
-    messages: [
-      {
-        id: nextMessageId(),
-        conversationId,
-        role: "user",
-        title: input.promptTitle || "Prompt",
-        body: input.prompt,
-        createdAt: promptAt,
-        modelId: input.modelId || "claude-opus-5",
-        runId,
-        ...(input.attachments?.length ? { attachments: input.attachments } : {}),
-      },
-      {
-        id: nextMessageId(),
-        conversationId,
-        role: "assistant",
-        title: input.replyTitle || "Assistant",
-        body: input.reply,
-        createdAt: replyAt,
-        modelId: input.modelId || "claude-opus-5",
-        runId,
-        runStatus: input.runStatus ?? null,
-      },
-    ],
-  })
+  appendMessages({ id: workspaceId, rootDir: workspaceRoot }, conversationId, [
+    {
+      id: nextMessageId(),
+      conversationId,
+      role: "user",
+      title: input.promptTitle || "Prompt",
+      body: input.prompt,
+      createdAt: promptAt,
+      modelId: input.modelId || "claude-opus-5",
+      runId,
+      ...(input.attachments?.length ? { attachments: input.attachments } : {}),
+    },
+    {
+      id: nextMessageId(),
+      conversationId,
+      role: "assistant",
+      title: input.replyTitle || "Assistant",
+      body: input.reply,
+      createdAt: replyAt,
+      modelId: input.modelId || "claude-opus-5",
+      runId,
+      runStatus: input.runStatus ?? null,
+    },
+  ])
   return runId
 }
 
@@ -384,32 +369,17 @@ async function conversation(spec: {
   workspaceId = home?.id ?? benchWorkspaceId
   workspaceRoot = home?.rootDir ?? benchWorkspaceRoot
   try {
-    const created = await createWorkspaceConversation({
-      workspaceId,
+    const workspace = home ?? { id: workspaceId, name: PROJECT_NAME, rootDir: workspaceRoot }
+    const created = createConversation(workspace, {
       title,
       modelId: spec.modelId ?? null,
-      ...(spec.automation ? { automationOwnership: spec.automation } : {}),
-      ...(spec.projectlessTask ? { projectlessTask: true } : {}),
+      automation: spec.automation,
+      projectlessTask: spec.projectlessTask,
     })
     await spec.seed(created.id)
-    if (spec.pinned) {
-      await updateWorkspaceConversation({ workspaceId, conversationId: created.id, pinned: true })
-    }
-    if (spec.archived) {
-      await updateWorkspaceConversation({
-        workspaceId,
-        conversationId: created.id,
-        archived: true,
-        archiveReason: "manual",
-      })
-    }
-    if (!spec.unread) {
-      await updateWorkspaceConversation({
-        workspaceId,
-        conversationId: created.id,
-        readAt: new Date().toISOString(),
-      })
-    }
+    if (spec.pinned) updateConversation(workspace, created.id, { pinned: true })
+    if (spec.archived) archiveConversation(workspace, created.id)
+    if (!spec.unread) markConversationRead(workspace, created.id)
     seeded.push({ n, title, covers: spec.covers })
     return created
   } finally {
@@ -844,20 +814,16 @@ await conversation({
   covers: "dangling user turn, no assistant bubble",
   unread: true,
   seed: async (id) => {
-    await appendWorkspaceConversationMessages({
-      workspaceId,
+    appendMessages({ id: workspaceId, rootDir: workspaceRoot }, id, [{
+      id: nextMessageId(),
       conversationId: id,
-      messages: [{
-        id: nextMessageId(),
-        conversationId: id,
-        role: "user",
-        title: "Prompt",
-        body: "Can you check whether the invoice totals round half-up or half-even?",
-        createdAt: at(2),
-        modelId: "claude-opus-5",
-        runId: null,
-      }],
-    })
+      role: "user",
+      title: "Prompt",
+      body: "Can you check whether the invoice totals round half-up or half-even?",
+      createdAt: at(2),
+      modelId: "claude-opus-5",
+      runId: null,
+    }])
   },
 })
 
@@ -1133,38 +1099,29 @@ await conversation({
   covers: "message grouping, avatar repetition, spacing between same-role bubbles",
   seed: async (id) => {
     for (let i = 1; i <= 3; i += 1) {
-      await appendWorkspaceConversationMessages({
-        workspaceId,
+      appendMessages({ id: workspaceId, rootDir: workspaceRoot }, id, [{
+        id: nextMessageId(),
         conversationId: id,
-        messages: [{
-          id: nextMessageId(),
-          conversationId: id,
-          role: "user",
-          title: "Prompt",
-          body: `User message ${i} of 3, sent before any reply arrived.`,
-          createdAt: at(1),
-          modelId: "claude-opus-5",
-          runId: null,
-        }],
-      })
+        role: "user",
+        title: "Prompt",
+        body: `User message ${i} of 3, sent before any reply arrived.`,
+        createdAt: at(1),
+        modelId: "claude-opus-5",
+        runId: null,
+      }])
     }
     for (let i = 1; i <= 3; i += 1) {
-      await appendWorkspaceConversationMessages({
-        workspaceId,
+      appendMessages({ id: workspaceId, rootDir: workspaceRoot }, id, [{
+        id: nextMessageId(),
         conversationId: id,
-        trustPersistedRunStatus: true,
-        messages: [{
-          id: nextMessageId(),
-          conversationId: id,
-          role: "assistant",
-          title: "Assistant",
-          body: `Assistant message ${i} of 3, answering them in order.`,
-          createdAt: at(1),
-          modelId: "claude-opus-5",
-          runId: null,
-          runStatus: null,
-        }],
-      })
+        role: "assistant",
+        title: "Assistant",
+        body: `Assistant message ${i} of 3, answering them in order.`,
+        createdAt: at(1),
+        modelId: "claude-opus-5",
+        runId: null,
+        runStatus: null,
+      }])
     }
   },
 })
@@ -1184,20 +1141,16 @@ await conversation({
     ] as const
     for (const [label, offset] of offsets) {
       const stamp = new Date(now - offset).toISOString()
-      await appendWorkspaceConversationMessages({
-        workspaceId,
+      appendMessages({ id: workspaceId, rootDir: workspaceRoot }, id, [{
+        id: nextMessageId(),
         conversationId: id,
-        messages: [{
-          id: nextMessageId(),
-          conversationId: id,
-          role: "user",
-          title: "Prompt",
-          body: `This message should read as ${label}.`,
-          createdAt: stamp,
-          modelId: "claude-opus-5",
-          runId: null,
-        }],
-      })
+        role: "user",
+        title: "Prompt",
+        body: `This message should read as ${label}.`,
+        createdAt: stamp,
+        modelId: "claude-opus-5",
+        runId: null,
+      }])
     }
   },
 })

@@ -44,7 +44,7 @@
   "desktop/studio-static/app/(windows)/studio/computer-use-pip/page.tsx": "previzualizare într-o fereastră separată cu o singură suprafață"
  },
  "faraSiguranta": {},
- "minim": 95,
+ "minim": 97,
  "montari": {
   "desktop/studio-static/app/studio/layout.tsx": {
    "preferences-mirror": "CodevalancheDurableRendererPreferencesMirror",

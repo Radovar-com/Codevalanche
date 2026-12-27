@@ -75,6 +75,26 @@ pub fn manual_restart_outcome_name(outcome: ManualRestartOutcome) -> &'static st
     }
 }
 
+enum RestartAnswer {
+    Refused,
+    Finished(ManualRestartOutcome),
+    Confirm(String),
+}
+
+impl RestartAnswer {
+    fn emit(self) -> Value {
+        match self {
+            Self::Refused => json!({ "ok": false, "error": UNAUTHORIZED }),
+            Self::Finished(outcome) => json!({ "ok": true, "outcome": manual_restart_outcome_name(outcome) }),
+            Self::Confirm(confirmation) => json!({
+                "ok": true,
+                "outcome": manual_restart_outcome_name(ManualRestartOutcome::AlreadyRunning),
+                "confirmation": confirmation,
+            }),
+        }
+    }
+}
+
 /// Ask the supervisor for one more sidecar, from the Studio window.
 ///
 /// `async` for the same reason every DesktopHost shim is: a sync command runs
@@ -102,7 +122,7 @@ pub async fn sidecar_request_restart(
     confirmation: Option<String>,
 ) -> Result<Value, ()> {
     if authorize_studio_caller(&window, &state).is_err() {
-        return Ok(json!({ "ok": false, "error": UNAUTHORIZED }));
+        return Ok(RestartAnswer::Refused.emit());
     }
     Ok(answer_restart_request(
         confirmation
@@ -185,17 +205,13 @@ pub(crate) fn answer_restart_request(
 ) -> Value {
     if confirmation.is_some_and(|ticket| tickets.redeem(ticket, now)) {
         let outcome = restart_while_healthy();
-        return json!({ "ok": true, "outcome": manual_restart_outcome_name(outcome) });
+        return RestartAnswer::Finished(outcome).emit();
     }
     let outcome = recover();
     if outcome == ManualRestartOutcome::AlreadyRunning && is_healthy() {
-        return json!({
-            "ok": true,
-            "outcome": manual_restart_outcome_name(outcome),
-            "confirmation": tickets.issue(now),
-        });
+        return RestartAnswer::Confirm(tickets.issue(now)).emit();
     }
-    json!({ "ok": true, "outcome": manual_restart_outcome_name(outcome) })
+    RestartAnswer::Finished(outcome).emit()
 }
 
 /// Whether the service is running normally right now — not starting, not

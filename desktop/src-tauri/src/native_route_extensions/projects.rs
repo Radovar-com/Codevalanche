@@ -126,10 +126,11 @@ fn decoded_path(path: &str) -> Result<String, &'static str> {
     }
     Ok(decoded.join("/"))
 }
+pub(crate) const INVALID_JSON: &str = "Request body is not valid JSON.";
 fn invalid_json(error: &str) -> ExtensionResponse {
     response(NativeResponse::json(
         400,
-        json!({"ok":false,"error":error,"issues":[{"code":"invalid_json","path":[],"message":"Request body is not valid JSON."}]}),
+        json!({"ok":false,"error":error,"issues":[{"code":"invalid_json","path":[],"message":INVALID_JSON}]}),
     ))
 }
 
@@ -254,8 +255,7 @@ impl ExtensionHandler for ProjectsIngress {
                             if path.ends_with("/onboarding")
                                 || path.ends_with("/snapshot")
                                 || path.ends_with("/selective-apply")
-                                || path.ends_with("/search-replace")
-                                || path.ends_with("/snapshots") =>
+                                || path.ends_with("/search-replace") =>
                         {
                             Value::Null
                         }
@@ -476,15 +476,6 @@ impl NativeProjectsHost for RequestHost<'_> {
         id: Option<&str>,
     ) -> codevalanche_projects::ProjectsResult<()> {
         self.inner.prepare_projects(c, id)
-    }
-    fn checkpoint_runtime_sources(
-        &self,
-        c: &ProjectsContext,
-        m: &Value,
-    ) -> codevalanche_projects::ProjectsResult<
-        codevalanche_projects::snapshots::CheckpointRuntimeSources,
-    > {
-        self.inner.checkpoint_runtime_sources(c, m)
     }
     fn preview_session(
         &self,

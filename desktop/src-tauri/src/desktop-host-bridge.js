@@ -329,7 +329,6 @@
         call('updates_install_on_quit', version !== null && typeof version === 'object'
           ? (typeof version.skipped === 'string' ? { skipped: version.skipped } : { version: version.version, check: true })
           : quitConfirmed === true ? { version, quitConfirmed: true } : { version }),
-      onEvent: (callback) => subscribe('codevalanche-desktop:update-event', callback),
     },
 
     pty: {

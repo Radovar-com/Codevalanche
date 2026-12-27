@@ -1,6 +1,7 @@
 //! n10_h2_07 (route): GET deletes nothing; POST frees only the named row;
 //! an unknown row is refused; the route is built only under its switch.
 use super::*;
+use serde_json::json;
 
 fn body(response: &ExtensionResponse) -> Value {
     serde_json::from_slice(&response.body).unwrap()

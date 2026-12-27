@@ -6,7 +6,8 @@
 //! `{ ok, watcherId, snapshot }`; `host_load_unwatch { watcherId }` ends it;
 //! `host_load_snapshot null` answers `{ ok, snapshot }` without measuring.
 
-use serde_json::{json, Value};
+use super::shell_reply::{Ack, Flag, Refused, Sample, Snapshot, Unwatch, Watch, Watching};
+use serde_json::Value;
 use tauri::{Manager, State, WebviewWindow};
 
 use super::validation::{exact_object, Refusal};
@@ -60,29 +61,36 @@ fn new_watcher_id() -> String {
 pub fn answer(action: &str, request: &Value) -> Value {
     let id = match validate_request(action, request) {
         Ok(id) => id,
-        Err(refusal) => return refusal.to_value(),
+        Err(refusal) => {
+            let denied = Refused::new(refusal.code());
+            return match action {
+                "watch" => Watch::send(denied),
+                "unwatch" => Unwatch::send(denied),
+                _ => Snapshot::send(denied),
+            };
+        }
     };
     let service = crate::host_load::service();
     match action {
         "watch" => {
             let id = id.unwrap_or_else(new_watcher_id);
             service.watch(&format!("{STUDIO_PREFIX}{id}"), crate::host_load::STUDIO_LEASE);
-            json!({ "ok": true, "watcherId": id, "snapshot": service.latest() })
+            Watch::send(Watching { ok: Flag, watcher_id: id, snapshot: service.latest() })
         }
         "unwatch" => {
             if let Some(id) = id {
                 service.unwatch(&format!("{STUDIO_PREFIX}{id}"));
             }
-            json!({ "ok": true })
+            Unwatch::send(Ack { ok: Flag })
         }
-        _ => json!({ "ok": true, "snapshot": service.latest() }),
+        _ => Snapshot::send(Sample { ok: Flag, snapshot: service.latest() }),
     }
 }
 
 #[tauri::command]
 pub async fn host_load_watch(window: WebviewWindow, shell: State<'_, ShellState>, request: Value) -> Result<Value, ()> {
     if authorize_studio_caller(&window, &shell).is_err() {
-        return Ok(json!({ "ok": false, "error": UNAUTHORIZED }));
+        return Ok(Watch::send(Refused::new(UNAUTHORIZED)));
     }
     crate::host_load::install_studio_emitter(window.app_handle());
     Ok(answer("watch", &request))
@@ -91,7 +99,7 @@ pub async fn host_load_watch(window: WebviewWindow, shell: State<'_, ShellState>
 #[tauri::command]
 pub async fn host_load_unwatch(window: WebviewWindow, shell: State<'_, ShellState>, request: Value) -> Result<Value, ()> {
     if authorize_studio_caller(&window, &shell).is_err() {
-        return Ok(json!({ "ok": false, "error": UNAUTHORIZED }));
+        return Ok(Unwatch::send(Refused::new(UNAUTHORIZED)));
     }
     Ok(answer("unwatch", &request))
 }
@@ -99,7 +107,7 @@ pub async fn host_load_unwatch(window: WebviewWindow, shell: State<'_, ShellStat
 #[tauri::command]
 pub async fn host_load_snapshot(window: WebviewWindow, shell: State<'_, ShellState>, request: Value) -> Result<Value, ()> {
     if authorize_studio_caller(&window, &shell).is_err() {
-        return Ok(json!({ "ok": false, "error": UNAUTHORIZED }));
+        return Ok(Snapshot::send(Refused::new(UNAUTHORIZED)));
     }
     Ok(answer("snapshot", &request))
 }
@@ -107,6 +115,7 @@ pub async fn host_load_snapshot(window: WebviewWindow, shell: State<'_, ShellSta
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn requests_are_closed_shapes() {

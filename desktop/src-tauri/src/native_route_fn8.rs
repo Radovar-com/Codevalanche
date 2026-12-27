@@ -6,6 +6,14 @@
 use crate::native_route_extensions::rust_domains::{self, BOOT_TIMELINE};
 use crate::proxy::http_ingress::extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse};
 use http::Method;
+use crate::proxy::http_ingress::domains::{info_object, ordered_json, wire, InfoNode};
+use wire::{Field, Flag};
+
+wire::tags! { Outcome { Marked => "marked", Already => "already-marked" } }
+wire::record! { Signal {
+    required ok: Flag<true> => "ok",
+    required outcome: Outcome => "outcome",
+}}
 use std::{
     collections::HashMap,
     sync::{
@@ -52,11 +60,11 @@ impl BootTimeline {
 
     /// `{ ok: true, outcome: markCodevalancheDesktopStudioInteractive() }`.
     fn interactive(&self) -> ExtensionResponse {
-        let outcome = if self.latch.swap(true, Ordering::SeqCst) { "already-marked" } else { "marked" };
+        let outcome = if self.latch.swap(true, Ordering::SeqCst) { Outcome::Already } else { Outcome::Marked };
         ExtensionResponse {
-            status: 200,
+            status: wire::status(200),
             headers: vec![("content-type".into(), "application/json".into())],
-            body: format!(r#"{{"ok":true,"outcome":"{outcome}"}}"#).into_bytes(),
+            body: ordered_json(Signal { ok: Flag, outcome }.members()),
         }
     }
 }

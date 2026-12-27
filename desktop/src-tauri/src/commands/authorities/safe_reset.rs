@@ -56,6 +56,7 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use codevalanche_safe_reset::{AppliedEnvelope, PreviewEnvelope, RefusedEnvelope};
 use serde_json::{json, Value};
 
 pub const PATHS: &[&str] = &["safeReset.apply", "safeReset.preview"];
@@ -444,7 +445,7 @@ impl SafeResetAuthorityImpl {
 
     fn run_and_read(&self, exe: &Path, request: &HostRequest) -> Value {
         match self.run_host(exe, request) {
-            Ok(envelope) => Self::read_envelope(request.operation, &envelope),
+            Ok(envelope) => Self::read_envelope(request.operation, envelope),
             Err(code) => refusal(&code),
         }
     }
@@ -511,9 +512,9 @@ impl SafeResetAuthorityImpl {
         // Exit 2 is the host's own typed refusal; its code is forwarded verbatim
         // rather than flattened into a generic failure, because the reason a
         // reset was refused is the whole value of the answer.
-        if status.code() == Some(2) && envelope.get("ok") == Some(&json!(false)) {
-            if let Some(code) = envelope.get("code").and_then(Value::as_str) {
-                return Err(code.to_owned());
+        if status.code() == Some(2) {
+            if let Ok(RefusedEnvelope { ok: false, code }) = serde_json::from_value(envelope.clone()) {
+                return Err(code);
             }
         }
         if status.code() != Some(0) || envelope.get("ok") != Some(&json!(true)) {
@@ -525,14 +526,14 @@ impl SafeResetAuthorityImpl {
     /// The answer shape per operation. A preview must carry a well-formed plan
     /// and an apply a well-formed report; anything else is an invalid response,
     /// never a partial success.
-    fn read_envelope(operation: &str, envelope: &Value) -> Value {
+    fn read_envelope(operation: &str, envelope: Value) -> Value {
         match operation {
-            "preview" => match envelope.get("plan") {
-                Some(plan) if is_reset_plan(plan) => json!({ "ok": true, "plan": plan }),
+            "preview" => match serde_json::from_value::<PreviewEnvelope<Value>>(envelope) {
+                Ok(answer) if answer.ok && is_reset_plan(&answer.plan) => json!(answer),
                 _ => refusal(HOST_RESPONSE_INVALID),
             },
-            "apply" => match envelope.get("report") {
-                Some(report) if is_reset_report(report) => json!({ "ok": true, "report": report }),
+            "apply" => match serde_json::from_value::<AppliedEnvelope<Value>>(envelope) {
+                Ok(answer) if answer.ok && is_reset_report(&answer.report) => json!(answer),
                 _ => refusal(HOST_RESPONSE_INVALID),
             },
             _ => refusal(HOST_RESPONSE_INVALID),
@@ -909,38 +910,35 @@ mod tests {
             "targets": [], "preserved": [], "refused": []
         });
         assert_eq!(
-            SafeResetAuthorityImpl::read_envelope("preview", &json!({ "plan": good_plan }))["ok"],
+            SafeResetAuthorityImpl::read_envelope("preview", json!({ "ok": true, "plan": good_plan.clone() }))["ok"],
             json!(true)
         );
         for hostile in [
             json!({}),
-            json!({ "plan": {} }),
+            json!({ "ok": false, "plan": good_plan }),
+            json!({ "ok": true, "reset_plan": good_plan }),
+            json!({ "ok": true, "plan": {} }),
             // A report is not a plan: the preview channel must not return one.
-            json!({ "report": { "schemaVersion": 1, "planId": plan_id(), "completed": true,
+            json!({ "ok": true, "report": { "schemaVersion": 1, "planId": plan_id(), "completed": true,
                                 "removed": [], "preserved": [], "refused": [] } }),
-            json!({ "plan": { "schemaVersion": 2, "planId": plan_id(),
+            json!({ "ok": true, "plan": { "schemaVersion": 2, "planId": plan_id(),
                               "targets": [], "preserved": [], "refused": [] } }),
-            json!({ "plan": { "schemaVersion": 1, "planId": "short",
+            json!({ "ok": true, "plan": { "schemaVersion": 1, "planId": "short",
                               "targets": [], "preserved": [], "refused": [] } }),
-            json!({ "plan": { "schemaVersion": 1, "planId": plan_id(),
+            json!({ "ok": true, "plan": { "schemaVersion": 1, "planId": plan_id(),
                               "preserved": [], "refused": [] } }),
         ] {
             assert_eq!(
-                SafeResetAuthorityImpl::read_envelope("preview", &hostile)["error"],
+                SafeResetAuthorityImpl::read_envelope("preview", hostile.clone())["error"],
                 json!(HOST_RESPONSE_INVALID),
                 "accepted {hostile}"
             );
         }
         // A report missing `completed` is not a report: without it nobody knows
         // whether the deletion finished.
-        assert_eq!(
-            SafeResetAuthorityImpl::read_envelope(
-                "apply",
-                &json!({ "report": { "schemaVersion": 1, "planId": plan_id(),
-                                     "removed": [], "preserved": [], "refused": [] } })
-            )["error"],
-            json!(HOST_RESPONSE_INVALID)
-        );
+        let unfinished = json!({ "ok": true, "report": { "schemaVersion": 1, "planId": plan_id(),
+            "removed": [], "preserved": [], "refused": [] } });
+        assert_eq!(SafeResetAuthorityImpl::read_envelope("apply", unfinished)["error"], json!(HOST_RESPONSE_INVALID));
     }
 
     // ── the shutdown hook, which guards the destructive path ───────────────

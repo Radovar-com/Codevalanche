@@ -131,8 +131,8 @@ fn the_row_exists_only_with_its_switch_and_a_configured_project() {
 
 #[test]
 fn the_lists_match_the_page_catalog() {
-    // The page's lists live in TypeScript; this pins the Rust copy to them.
-    let catalog = include_str!("../../../lib/codevalanche/errorReports/codevalancheErrorReportCatalog.ts");
+    // Compare the native lists with the fields consumed by the page.
+    let catalog = include_str!("../../../lib/generated/contracts/workspace-routes/report-fields.ts");
     let listed = |name: &str| -> Vec<String> {
         let start = catalog.find(&format!("const {name} = [")).expect(name);
         let rest = &catalog[start..];

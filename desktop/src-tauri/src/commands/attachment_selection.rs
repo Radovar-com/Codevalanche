@@ -45,7 +45,11 @@
 
 use std::path::{Path, PathBuf};
 
-use serde_json::{json, Value};
+use serde_json::Value;
+use super::selection_reply::{
+    Attachment, AttachmentError, Flag, MeasuredReason, Pick, Skipped, UnreadableReason,
+    TOO_LARGE, TOO_MANY, UNREADABLE,
+};
 use tauri::{State, WebviewWindow};
 
 use super::dialog_copy::{dialog_words, interface_language, DialogWords};
@@ -58,10 +62,10 @@ pub const WIRED_COMMANDS: &[(&str, &str)] =
     &[("attachment_selection_pick", "attachmentSelection.pick")];
 pub const ATTACHMENT_SELECTION_COMMANDS: &[&str] = &["attachment_selection_pick"];
 
-const REQUEST_INVALID: &str = "attachment_selection_request_invalid";
-const UNAUTHORIZED: &str = "unauthorized_sender";
-const WORKER_FAILED: &str = "attachment_selection_worker_failed";
-const UNAVAILABLE: &str = "attachment_selection_unavailable";
+pub(super) const REQUEST_INVALID: &str = "attachment_selection_request_invalid";
+pub(super) const UNAUTHORIZED: &str = "unauthorized_sender";
+pub(super) const WORKER_FAILED: &str = "attachment_selection_worker_failed";
+pub(super) const UNAVAILABLE: &str = "attachment_selection_unavailable";
 
 /// The composer's attachment limit (`CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT`).
 pub const MAX_FILES: usize = 12;
@@ -106,24 +110,6 @@ pub enum PickOutcome {
     Unavailable,
 }
 
-/// Why a chosen file did not come back with its bytes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SkipReason {
-    TooLarge,
-    TooMany,
-    Unreadable,
-}
-
-impl SkipReason {
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::TooLarge => "too_large",
-            Self::TooMany => "too_many",
-            Self::Unreadable => "unreadable",
-        }
-    }
-}
-
 fn display_name(path: &Path) -> String {
     path.file_name()
         .map(|name| name.to_string_lossy().into_owned())
@@ -133,7 +119,7 @@ fn display_name(path: &Path) -> String {
 
 /// The answer for a set of chosen files. Pure over the filesystem, so the
 /// whole shape — limits included — is tested without a dialog.
-pub fn read_selected_files(paths: &[PathBuf], truncated: bool) -> Value {
+pub fn read_selected_files(paths: &[PathBuf], truncated: bool) -> Pick {
     use base64::Engine as _;
     let mut files = Vec::new();
     let mut skipped = Vec::new();
@@ -142,34 +128,38 @@ pub fn read_selected_files(paths: &[PathBuf], truncated: bool) -> Value {
         let metadata = match std::fs::metadata(path) {
             Ok(metadata) if metadata.is_file() => metadata,
             _ => {
-                skipped.push(json!({ "name": name, "reason": SkipReason::Unreadable.as_str() }));
+                skipped.push(Skipped::Unreadable { name, reason: UnreadableReason(UNREADABLE) });
                 continue;
             }
         };
         if files.len() >= MAX_FILES {
-            skipped.push(json!({ "name": name, "reason": SkipReason::TooMany.as_str(), "sizeBytes": metadata.len() }));
+            skipped.push(Skipped::Measured { name, reason: MeasuredReason(TOO_MANY), size: metadata.len() });
             continue;
         }
         if metadata.len() > MAX_FILE_BYTES {
-            skipped.push(json!({ "name": name, "reason": SkipReason::TooLarge.as_str(), "sizeBytes": metadata.len() }));
+            skipped.push(Skipped::Measured { name, reason: MeasuredReason(TOO_LARGE), size: metadata.len() });
             continue;
         }
         match std::fs::read(path) {
-            Ok(bytes) => files.push(json!({
-                "name": name,
-                "sizeBytes": bytes.len(),
-                "contentBase64": base64::engine::general_purpose::STANDARD.encode(&bytes),
-            })),
+            Ok(bytes) => files.push(Attachment::File {
+                name,
+                size: bytes.len() as u64,
+                content: base64::engine::general_purpose::STANDARD.encode(&bytes),
+            }),
             Err(_) => {
-                skipped.push(json!({ "name": name, "reason": SkipReason::Unreadable.as_str() }))
+                skipped.push(Skipped::Unreadable { name, reason: UnreadableReason(UNREADABLE) })
             }
         }
     }
-    json!({ "ok": true, "canceled": false, "files": files, "skipped": skipped, "truncated": truncated })
+    Pick::Selected { ok: Flag, canceled: Flag, files, skipped, truncated }
 }
 
-fn cancelled() -> Value {
-    json!({ "ok": true, "canceled": true, "files": [], "skipped": [], "truncated": false })
+fn cancelled() -> Pick {
+    Pick::Canceled { ok: Flag, canceled: Flag, files: [], skipped: [], truncated: Flag }
+}
+
+pub(super) fn refused(error: &'static str) -> Pick {
+    Pick::Refused { ok: Flag, error: AttachmentError(error) }
 }
 
 #[cfg(windows)]
@@ -245,10 +235,10 @@ pub fn collect_folder_files(root: &Path) -> (Vec<PathBuf>, bool) {
 
 /// The answer for one pick, given what the dialog said. Separated from the
 /// dialog so every branch but the OS window itself is under test.
-pub fn answer_for_outcome(kind: PickKind, outcome: PickOutcome) -> Value {
+pub fn answer_for_outcome(kind: PickKind, outcome: PickOutcome) -> Pick {
     match outcome {
         PickOutcome::Cancelled => cancelled(),
-        PickOutcome::Unavailable => json!({ "ok": false, "error": UNAVAILABLE }),
+        PickOutcome::Unavailable => refused(UNAVAILABLE),
         PickOutcome::Selected(paths) => match kind {
             PickKind::Files => read_selected_files(&paths, false),
             PickKind::Folder => {
@@ -352,13 +342,13 @@ pub async fn attachment_selection_pick(
     window: WebviewWindow,
     shell: State<'_, ShellState>,
     request: Value,
-) -> Result<Value, ()> {
+) -> Result<Pick, ()> {
     if authorize_studio_caller(&window, &shell).is_err() {
-        return Ok(json!({ "ok": false, "error": UNAUTHORIZED }));
+        return Ok(refused(UNAUTHORIZED));
     }
     let kind = match validate_request(&request) {
         Ok(kind) => kind,
-        Err(refusal) => return Ok(refusal.to_value()),
+        Err(refusal) => return Ok(refused(refusal.code())),
     };
     let settings_path = shell
         .runtime
@@ -371,12 +361,13 @@ pub async fn attachment_selection_pick(
         answer_for_outcome(kind, outcome)
     })
     .await
-    .unwrap_or_else(|_| json!({ "ok": false, "error": WORKER_FAILED })))
+    .unwrap_or_else(|_| refused(WORKER_FAILED)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     use tempfile::tempdir;
 
     #[test]
@@ -407,10 +398,10 @@ mod tests {
 
     #[test]
     fn a_cancel_is_a_cancel_and_an_unavailable_dialog_is_a_refusal() {
-        let cancelled = answer_for_outcome(PickKind::Files, PickOutcome::Cancelled);
+        let cancelled = json!(answer_for_outcome(PickKind::Files, PickOutcome::Cancelled));
         assert_eq!(cancelled["ok"], json!(true));
         assert_eq!(cancelled["canceled"], json!(true));
-        let unavailable = answer_for_outcome(PickKind::Files, PickOutcome::Unavailable);
+        let unavailable = json!(answer_for_outcome(PickKind::Files, PickOutcome::Unavailable));
         assert_eq!(unavailable["ok"], json!(false));
         assert_eq!(unavailable["error"], json!(UNAVAILABLE));
     }
@@ -426,7 +417,7 @@ mod tests {
         handle.set_len(MAX_FILE_BYTES + 1).expect("sparse");
         let missing = directory.path().join("gone.txt");
 
-        let answer = read_selected_files(&[small, large, missing], false);
+        let answer = json!(read_selected_files(&[small, large, missing], false));
         assert_eq!(answer["ok"], json!(true));
         let files = answer["files"].as_array().expect("files");
         assert_eq!(files.len(), 1);
@@ -453,7 +444,7 @@ mod tests {
                 path
             })
             .collect();
-        let answer = read_selected_files(&paths, false);
+        let answer = json!(read_selected_files(&paths, false));
         assert_eq!(answer["files"].as_array().unwrap().len(), MAX_FILES);
         let skipped = answer["skipped"].as_array().unwrap();
         assert_eq!(skipped.len(), 2);
@@ -498,10 +489,10 @@ mod tests {
         let (files, truncated) = collect_folder_files(directory.path());
         assert_eq!(files.len(), MAX_FILES);
         assert!(truncated);
-        let answer = answer_for_outcome(
+        let answer = json!(answer_for_outcome(
             PickKind::Folder,
             PickOutcome::Selected(vec![directory.path().to_path_buf()]),
-        );
+        ));
         assert_eq!(answer["truncated"], json!(true));
         assert_eq!(answer["files"].as_array().unwrap().len(), MAX_FILES);
     }

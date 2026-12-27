@@ -25,7 +25,11 @@ use std::sync::Arc;
 
 use serde_json::{json, Value};
 
-use crate::commands::platform::AppIconStore;
+use crate::commands::shell_reply::{Refused, WindowMaterial};
+use crate::commands::appearance::{
+    write, Badge, Build, Change, Current, GetBuild, GetIcon, Rollback, SetBadge, SetIcon, Text,
+};
+use crate::commands::platform::{AppIconStore, MAX_BADGE};
 
 pub const PATHS: &[&str] = &[
     "appIcon.get",
@@ -36,11 +40,10 @@ pub const PATHS: &[&str] = &[
     "windowMaterial.set",
 ];
 
-const MAX_BUILD_INFO_BYTES: u64 = 64 * 1024;
+pub(in crate::commands) const MAX_BUILD_INFO_BYTES: u64 = 64 * 1024;
 
 fn refusal_code(path: &str) -> &'static str {
     match path {
-        "getBuildInfo" => "build_info_unavailable",
         "windowMaterial.set" => "window_material_not_implemented",
         "computerUsePip" => "computer_use_pip_not_implemented",
         _ => "platform_not_implemented",
@@ -131,7 +134,7 @@ impl PlatformAuthorityImpl {
     /// a failure now and a changed icon tomorrow. A persist that fails after a
     /// successful apply rolls the window back, so the running app and the saved
     /// state agree.
-    fn set_icon(&self, icon_id: &str) -> Value {
+    fn set_icon<'a>(&self, icon_id: &'a str) -> Change<'a> {
         let previous = self.icons.read();
         let outcome = match (self.apply_icon)(icon_id) {
             Ok(outcome) => outcome,
@@ -139,38 +142,30 @@ impl PlatformAuthorityImpl {
                 // Nothing was persisted, so there is nothing to roll back from
                 // disk; the window is whatever the failed apply left it as.
                 let rolled_back = (self.apply_icon)(previous).is_ok();
-                return json!({
-                    "ok": false,
-                    "iconId": icon_id,
-                    "persisted": false,
-                    "applied": Vec::<&str>::new(),
-                    "skipped": crate::window::app_icon::APPLICABLE_SURFACES,
-                    "error": "app_icon_apply_failed",
-                    "rollback": { "persisted": true, "applied": rolled_back },
-                });
+                return Change::NotApplied {
+                    id: icon_id,
+                    applied: &[],
+                    skipped: crate::window::app_icon::APPLICABLE_SURFACES,
+                    rollback: Rollback::Restored { applied: rolled_back },
+                };
             }
         };
         match self.icons.write(icon_id) {
-            Ok(stored) => json!({
-                "ok": true,
-                "iconId": stored,
-                "persisted": true,
-                "applied": outcome.applied,
-                "skipped": outcome.skipped,
-            }),
+            Ok(stored) => Change::Saved {
+                id: stored,
+                applied: outcome.applied,
+                skipped: outcome.skipped,
+            },
             // The write did not land. The window already changed, so put it
             // back: a running app whose icon disagrees with its saved
             // preference is the state this rollback exists to prevent.
             Err(_) => {
                 let _ = (self.apply_icon)(previous);
-                json!({
-                    "ok": false,
-                    "iconId": icon_id,
-                    "persisted": false,
-                    "applied": outcome.applied,
-                    "skipped": outcome.skipped,
-                    "error": "app_icon_persistence_failed",
-                })
+                Change::NotSaved {
+                    id: icon_id,
+                    applied: outcome.applied,
+                    skipped: outcome.skipped,
+                }
             }
         }
     }
@@ -180,32 +175,27 @@ impl PlatformAuthorityImpl {
             // A missing or corrupt preference reads as `default` rather than
             // failing: the icon is cosmetic, and refusing over a truncated file
             // would be worse than wearing the shipped tile.
-            "appIcon.setBadge" => match request.get("count").and_then(Value::as_u64) {
-                Some(count) if count <= 1_000_000 => match (self.apply_badge)(count as u32) {
-                    Ok(()) => json!({"ok":true,"count":count,"applied":true}),
-                    Err(()) => json!({"ok":false,"error":"badge_update_failed"}),
+            "appIcon.setBadge" => write::<SetBadge>(match request.get("count").and_then(Value::as_u64) {
+                Some(count) if count <= MAX_BADGE => match (self.apply_badge)(count as u32) {
+                    Ok(()) => Badge::Applied { count },
+                    Err(()) => Badge::Failed {},
                 },
-                _ => json!({"ok":false,"error":"platform_request_invalid"}),
-            },
-            "appIcon.get" => json!({ "iconId": self.icons.read() }),
-            "appIcon.set" => match request.get("iconId").and_then(Value::as_str) {
+                _ => Badge::Invalid {},
+            }),
+            "appIcon.get" => write::<GetIcon>(Current::Selected { id: self.icons.read() }),
+            "appIcon.set" => write::<SetIcon>(match request.get("iconId").and_then(Value::as_str) {
                 Some(icon_id) => self.set_icon(icon_id),
-                None => json!({
-                    "ok": false,
-                    "iconId": "default",
-                    "error": "unauthorized_sender",
-                }),
-            },
-            "getBuildInfo" => self
-                .read_build_info()
-                .unwrap_or_else(|| json!({ "ok": false, "error": refusal_code("getBuildInfo") })),
+                None => Change::Denied {},
+            }),
+            "getBuildInfo" => write::<GetBuild>(self.read_build_info().unwrap_or(Build::Unavailable {})),
             "computerUsePip" => match (
                 self.pip.as_ref(),
                 request.get("action").and_then(Value::as_str),
             ) {
                 (Some(controller), Some(action)) => controller(action, request),
-                _ => json!({ "ok": false, "error": refusal_code("computerUsePip") }),
+                _ => json!(Refused::new(refusal_code("computerUsePip"))),
             },
+            "windowMaterial.set" => WindowMaterial::send(Refused::new(refusal_code(path))),
             other => json!({ "ok": false, "error": refusal_code(other) }),
         }
     }
@@ -213,7 +203,7 @@ impl PlatformAuthorityImpl {
     /// Reads only the injected packaged file and emits only the six fields the
     /// renderer contract permits. Lengths use JavaScript's UTF-16 units so the
     /// producer and consumer enforce the same bounds.
-    fn read_build_info(&self) -> Option<Value> {
+    fn read_build_info(&self) -> Option<Build> {
         let file = fs::File::open(self.build_info_path.as_ref()?).ok()?;
         let metadata = file.metadata().ok()?;
         if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAX_BUILD_INFO_BYTES {
@@ -228,34 +218,25 @@ impl PlatformAuthorityImpl {
         }
         let parsed: Value = serde_json::from_slice(&raw).ok()?;
         let object = parsed.as_object()?;
-        let text = |key: &str, maximum: usize| -> Option<String> {
-            let value = object
-                .get(key)
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .unwrap_or_default();
-            (value.encode_utf16().count() <= maximum).then(|| value.to_owned())
+        let text = |key: &str| {
+            object.get(key).and_then(Value::as_str).map(str::trim).unwrap_or_default()
         };
-        let version = text("version", 256)?;
+        let version = text("version");
         if version.is_empty() {
             return None;
         }
-        let app_name = match text("appName", 512)? {
-            name if name.is_empty() => "Codevalanche".to_owned(),
+        let app_name = match text("appName") {
+            "" => "Codevalanche",
             name => name,
         };
-        let commit = text("commit", 128)?;
-        let build_label = text("buildLabel", 256)?;
-        let channel = text("channel", 64)?;
-        let generated_at = text("generatedAt", 64)?;
-        Some(json!({
-            "appName": app_name,
-            "version": version,
-            "commit": commit,
-            "buildLabel": build_label,
-            "channel": channel,
-            "generatedAt": generated_at,
-        }))
+        Some(Build::Info {
+            app_name: Text::bounded(app_name)?,
+            version: Text::bounded(version)?,
+            commit: Text::bounded(text("commit"))?,
+            build_label: Text::bounded(text("buildLabel"))?,
+            channel: Text::bounded(text("channel"))?,
+            generated_at: Text::bounded(text("generatedAt"))?,
+        })
     }
 }
 

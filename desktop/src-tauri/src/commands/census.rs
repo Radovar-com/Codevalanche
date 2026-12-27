@@ -49,8 +49,8 @@ mod tests {
         let methods = snapshot_methods();
         assert_eq!(
             methods.len(),
-            104,
-            "the census pins 104 methods including mobileBridge, remotePcs and hostLoad"
+            103,
+            "the census pins 103 methods including mobileBridge, remotePcs and hostLoad"
         );
         assert!(methods
             .iter()
@@ -100,7 +100,7 @@ mod tests {
             unique.len(),
             "a method is adapted twice; two doors onto one guarantee"
         );
-        assert_eq!(adapted.len(), 104);
+        assert_eq!(adapted.len(), 103);
     }
 
     #[test]
@@ -142,7 +142,7 @@ mod tests {
             ("pty", 9),
             ("remotePcs", 15),
             ("securityState", 13),
-            ("update", 6),
+            ("update", 5),
             ("userBrowser", 10),
             ("voiceSynthesis", 2),
             ("workspaceSelection", 3),
@@ -151,6 +151,6 @@ mod tests {
             assert_eq!(name, expected_name);
             assert_eq!(paths.len(), *count, "{name} changed size");
         }
-        assert_eq!(expected.iter().map(|(_, count)| count).sum::<usize>(), 104);
+        assert_eq!(expected.iter().map(|(_, count)| count).sum::<usize>(), 103);
     }
 }

@@ -202,7 +202,7 @@ fn each_version_answers_its_own_request() {
     let versions = [version("d2", Some("run-2")), version("d1", Some("run-1")), version("d0", None)];
     let about = |wanted: Option<&str>| {
         let (run, nobodys) = author_of(&versions, Some("d2"), wanted);
-        (!nobodys).then(|| asked_in(&messages, run.as_deref()))
+        (!nobodys).then(|| json!(asked_in(&messages, run.as_deref())))
     };
     assert_eq!(about(None), Some(json!({"text": "Now in blue", "messageId": "a2"})));
     assert_eq!(about(Some("d1")), Some(json!({"text": "Draw it", "messageId": "a1"})));

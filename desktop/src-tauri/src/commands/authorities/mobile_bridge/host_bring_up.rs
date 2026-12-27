@@ -1,6 +1,7 @@
 //! Bringing the host up: the device registry, the start call and how a failed bind is logged.
 
 use super::*;
+use crate::commands::mobile_bridge::status::STATE_ERRORS;
 
 /// `<profile>/mobile-bridge/devices.json` — the paired-device registry.
 pub(super) fn registry_path(user_data_path: &Path) -> PathBuf {
@@ -240,14 +241,12 @@ pub(super) fn classify_start_answer(started: &Value) -> Result<(), (&'static str
         return Ok(());
     }
 
-    let error = match started.get("error").and_then(Value::as_str) {
-        Some("invalid_configuration") => "invalid_configuration",
-        Some("port_in_use") => "port_in_use",
-        Some("bridge_module_missing") => "bridge_module_missing",
-        Some("registry_unreadable") => "registry_unreadable",
-        Some("remote_relay_unavailable") => "remote_relay_unavailable",
-        _ => "unknown",
-    };
+    let error = started
+        .get("error")
+        .and_then(Value::as_str)
+        .and_then(|error| STATE_ERRORS.iter().find(|known| **known == error))
+        .copied()
+        .unwrap_or("unknown");
     let detail = started
         .get("errorDetail")
         .and_then(Value::as_str)

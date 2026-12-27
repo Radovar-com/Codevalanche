@@ -1,0 +1,13 @@
+[
+  ["", false],
+  [" run", false],
+  ["run ", false],
+  ["run\u0085", false],
+  ["\u00a0run", false],
+  ["\u2003run", false],
+  ["\ufeffrun", true],
+  ["run\ufeff", true],
+  ["a\u0000b", false],
+  ["a b", true],
+  ["a🌍b", true]
+]

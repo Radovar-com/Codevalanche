@@ -206,7 +206,7 @@ const METHODS: &[(&str, &str)] = &[
 const ATTACHMENT_LIMIT: usize = 24 * 1024 * 1024;
 const JSON_LIMIT: usize = 4 * 1024 * 1024;
 const CHAT_ATTACHMENTS: &str = "/api/codevalanche-desktop/agent/chat-attachments";
-const PREDICTION: &str = "/api/codevalanche-desktop/composer-prediction";
+const PREDICTION: &str = codevalanche_agent_runtime::http::prediction::PATH;
 /// The companion catalog route; the proxy marks browser catalog reads on it.
 pub(crate) const COMPANION: &str = "/api/codevalanche-desktop/agent/companion";
 const PERMISSIONS: &str = "/api/codevalanche-desktop/permissions";

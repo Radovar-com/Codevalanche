@@ -54,6 +54,8 @@ fn is_known_provider(provider: &str) -> bool {
     super::authorities::secrets_store::is_provider_id(provider)
 }
 
+// Wire ceiling for diagnostic counters, independent of the supervisor policy.
+const MAX_SIDECAR_RESTARTS: i64 = 100;
 const SIDECAR_STATUSES: &[&str] = &["starting", "healthy", "restarting", "dead", "stopped"];
 const SIDECAR_REASONS: &[&str] = &[
     "startup",
@@ -240,7 +242,7 @@ pub fn validate_response(path: &str, request: &Value, response: &Value) -> Check
             match (attempt, maximum) {
                 // A state reporting more restarts than its own ceiling is a
                 // state the restart limit is no longer governing.
-                (Some(attempt), Some(maximum)) if attempt >= 0 && attempt <= maximum => Ok(()),
+                (Some(attempt), Some(maximum)) if attempt >= 0 && attempt <= maximum && maximum <= MAX_SIDECAR_RESTARTS => Ok(()),
                 _ => Err(Refusal(RESULT_INVALID)),
             }
         }

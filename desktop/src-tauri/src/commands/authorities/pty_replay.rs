@@ -11,13 +11,13 @@
 //! answers that cannot be served cleanly carry no bytes at all.
 
 use serde::Serialize;
+use super::pty_plan::fields::{member, record, Field};
 
 /// One megabyte of retained output per session, matching the Electron runtime's
 /// `DEFAULT_MAX_SCROLLBACK_BYTES`.
 pub const DEFAULT_MAX_RETAINED_BYTES: usize = 1024 * 1024;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReplayStatus {
     Exact,
     Gap,
@@ -38,6 +38,18 @@ impl ReplayStatus {
     }
 }
 
+impl Serialize for ReplayStatus {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.wire())
+    }
+}
+impl Field for ReplayStatus {
+    fn schema() -> serde_json::Value {
+        use ReplayStatus::*;
+        serde_json::json!({"type":"string","enum":[Exact, Gap, AheadOfProduction, UnalignedCursor, UnknownSession]})
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReplayResult {
     pub status: ReplayStatus,
@@ -53,18 +65,20 @@ pub struct ReplayResult {
     pub retained_from_offset: u64,
 }
 
+record!(@impl ReplayResult {
+    status: ReplayStatus => "status",
+    requested_from_offset: u64 => "requestedFromOffset",
+    from_offset: Option<u64> => "fromOffset",
+    to_offset: Option<u64> => "toOffset",
+    data: String => "data",
+    missing_bytes: u64 => "missingBytes",
+    produced_bytes: u64 => "producedBytes",
+    retained_from_offset: u64 => "retainedFromOffset",
+});
+
 impl ReplayResult {
     pub fn to_value(&self) -> serde_json::Value {
-        serde_json::json!({
-            "status": self.status.wire(),
-            "requestedFromOffset": self.requested_from_offset,
-            "fromOffset": self.from_offset,
-            "toOffset": self.to_offset,
-            "data": self.data,
-            "missingBytes": self.missing_bytes,
-            "producedBytes": self.produced_bytes,
-            "retainedFromOffset": self.retained_from_offset,
-        })
+        serde_json::json!(self)
     }
 }
 

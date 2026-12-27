@@ -79,11 +79,13 @@ pub struct ExcludedPanes;
 
 impl ExcludedPanes {
     pub fn answer(path: &str, method: &Method) -> Option<ExtensionResponse> {
-        Some(match (pane_of(path)?, method.as_str()) {
-            (Pane::Ios, "GET") => json(200, r#"{"available":false,"devices":[]}"#, vec![]),
-            (Pane::Ios, "POST") => json(409, r#"{"ok":false,"error":"ios_preview_unavailable"}"#, vec![]),
+        let post = match (pane_of(path)?, method.as_str()) {
+            (Pane::Ios, "GET") => false,
+            (Pane::Ios, "POST") => true,
             _ => return None,
-        })
+        };
+        let answer = codevalanche_device_preview::ios::route::excluded(post);
+        Some(json(answer.status, &answer.body, vec![]))
     }
 }
 

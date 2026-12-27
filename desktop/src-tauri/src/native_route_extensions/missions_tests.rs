@@ -257,4 +257,81 @@ fn a_project_that_cannot_be_read_now_is_not_shown_empty() {
         assert_eq!(needs.err(), Some(409), "{table}: what waits on the owner is not known, not nothing");
     }
     assert_eq!(read(&[("view", "overview")]).1["view"]["tasks"].as_array().map(Vec::len), Some(1));
+
+    // Exercise the real read, refusal and write after the store has recovered.
+    // Reuse the isolated engine above. A second process-wide install would race.
+    let spec: Value = serde_json::from_str(include_str!(
+        "../../../../lib/generated/contracts/workspace-routes/project-settings.json"
+    )).unwrap();
+    let (status, page) = read(&[]);
+    assert_eq!((status, page["ok"].as_bool()), (200, Some(true)));
+    assert_eq!(page["state"]["project"]["workspaceIds"], json!([ws]));
+    let shown = &page["presentation"];
+    assert_eq!(shown["settings"]["capabilities"]["actions"], spec["write"]["actions"]);
+    assert_eq!(shown["autonomy"]["supportedModes"], spec["write"]["modes"]);
+    let post = |request: Value| {
+        let response = MissionsIngress.post_projects(&ctx, &session, ws, &request).unwrap();
+        (response.status, serde_json::from_slice::<Value>(&response.body).unwrap())
+    };
+    let revision = page["state"]["project"]["settings"]["revision"].as_u64().unwrap();
+    let request = json!({"action":"settings", "expectedSettingsRevision":revision, "patch":{"goal":"Șantier 🧰"}});
+    let (status, receipt) = post(request.clone());
+    assert_eq!((status, receipt["ok"].as_bool()), (200, Some(true)));
+    let saved = &receipt["state"]["project"]["settings"];
+    assert_eq!(saved["revision"], revision + 1);
+    assert_eq!(saved["goal"], "Șantier 🧰");
+    let (status, stale) = post(request);
+    assert_eq!((status, stale["error"].as_str()), (409, Some("projects_settings_revision_stale")));
+    let (status, page) = read(&[]);
+    assert_eq!(status, 200);
+    assert_eq!(&page["state"]["project"]["settings"], saved);
+    assert_eq!(page["presentation"]["settings"]["goal"], saved["goal"]);
+    for (request, key, field, value) in [
+        (json!({"action":"autonomy","expectedAutonomyRevision":0,"mode":"automatic"}), "autonomy", "mode", "automatic"),
+        (json!({"action":"data_policy","expectedPolicyRevision":0,"boundary":"device_only"}), "dataPolicy", "boundary", "device_only"),
+    ] {
+        let (status, receipt) = post(request);
+        assert_eq!((status, receipt["ok"].as_bool()), (200, Some(true)));
+        let result = &receipt["state"]["project"][key];
+        assert_eq!(result[field], value);
+        assert_eq!(result["revision"], 1);
+    }
+}
+
+#[test]
+fn attention_read_headers_and_historical_refusals() {
+    for (path, kind) in [(panel::ATTENTION.path, Kind::Attention), (panel::STREAM.path, Kind::Stream)] {
+        assert_eq!(route_of(&format!("/api/codevalanche/workspaces/w/{path}")), Some(("w".into(), kind)));
+    }
+    let stream = attention_stream_head();
+    assert_eq!(stream.status, 200);
+    assert!(stream.body.is_empty());
+    assert_eq!(stream.headers, vec![
+        (String::from("content-type"), String::from("text/event-stream")),
+        ("cache-control".into(), "no-store".into()),
+        ("connection".into(), "keep-alive".into()),
+    ]);
+    let page = attention_response(panel::Attention {
+        registry_revision: 0, materialization_revision: 0, blocks: vec![], ok: panel::Success,
+    });
+    assert_eq!(page.status, 200);
+    assert_eq!(page.headers, vec![
+        (String::from("content-type"), String::from("application/json")),
+        ("cache-control".into(), "no-store".into()),
+    ]);
+    assert_eq!(serde_json::from_slice::<Value>(&page.body).unwrap(), json!({
+        "ok":true,"registryRevision":0,"materializationRevision":0,"blocks":[]
+    }));
+    let (status, body) = panel::forbidden();
+    assert_eq!(status, 403);
+    assert_eq!(body, json!({"ok":false}));
+    let (status, body) = panel::missing_conversation();
+    let refusal = answer(status, body);
+    assert_eq!(refusal.status, 400);
+    assert_eq!(refusal.headers, page.headers);
+    assert_eq!(serde_json::from_slice::<Value>(&refusal.body).unwrap(), json!({
+        "ok":false,"error":"projects_attention_conversation_required",
+        "message":"projects_attention_conversation_required"
+    }));
+    assert_eq!(unavailable().status, 409);
 }

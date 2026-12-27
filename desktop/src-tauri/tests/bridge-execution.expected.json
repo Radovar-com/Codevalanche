@@ -94,7 +94,6 @@
     "updates.installAndRestart",
     "updates.installOnQuit",
     "updates.observeRestart",
-    "updates.onEvent",
     "updates.openStagedInstaller",
     "userBrowser.agent",
     "userBrowser.closeTab",
@@ -964,11 +963,6 @@
       "channel": "codevalanche-desktop:account-auth-event",
       "unsubscribeIsFunction": true,
       "callbackReceived": "[{\"signedIn\":true}]"
-    },
-    "updates.onEvent": {
-      "channel": "codevalanche-desktop:update-event",
-      "unsubscribeIsFunction": true,
-      "callbackReceived": "[{\"status\":\"available\"}]"
     },
     "pty.subscribe": {
       "channel": "codevalanche-desktop:pty-event",

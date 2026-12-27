@@ -59,7 +59,7 @@ fn the_summaries_are_the_catalogs_for_every_tool_it_shortens() {
 }
 
 /// L4b: the Supabase tools lead the Codex offer, disclosed with the rest
-/// (scripts/fn3/tools-offer-supabase-oracle.mts →
+/// (recorded in
 /// tests/fixtures/fn3-agent-runtime/tools/offer-supabase-node.json).
 
 #[test]

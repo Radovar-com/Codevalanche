@@ -21,7 +21,7 @@
 //! for them, and the P1000 registry pins that fact ("no_public_renderer_invoke").
 //! Giving them a Tauri command would widen the surface past the shell being
 //! replaced, so they are wired as Tauri events instead and carry the same channel
-//! names the renderer listens on. 87 methods = 78 commands + 9 events.
+//! names the renderer listens on. 103 methods = 95 commands + 8 events.
 //!
 //! FAIL-CLOSED UNTIL AN AUTHORITY IS REGISTERED. The authority traits have no
 //! production implementations yet — those are the existing `.cjs`/Rust
@@ -43,7 +43,7 @@ use crate::commands::{
 use crate::contract::authorize_main_studio_caller;
 
 /// The refusal a shim returns before any authority is consulted.
-const UNAUTHORIZED: &str = "unauthorized_sender";
+pub(crate) const UNAUTHORIZED: &str = "unauthorized_sender";
 /// The refusal a shim returns when its group has no registered authority.
 pub const AUTHORITY_UNAVAILABLE: &str = "host_authority_unavailable";
 
@@ -391,7 +391,7 @@ host_commands! {
     secrets_set => ("secrets.set", HostGroup::SecurityState),
     sidecar_get_state => ("sidecar.getState", HostGroup::SecurityState),
 
-    // updates — 5 commands (updates.onEvent is a subscription; no rollback,
+    // updates — 5 commands (no rollback,
     // owner 11 Oct 2026)
     updates_get_state => ("updates.getState", HostGroup::Update),
     updates_install_and_restart => ("updates.installAndRestart", HostGroup::Update),
@@ -441,7 +441,7 @@ pub const HOST_LOAD_WIRED_COMMANDS: &[(&str, &str)] = {
     ]
 };
 
-/// The nine subscriptions, and the channel each one keeps.
+/// The eight subscriptions, and the channel each one keeps.
 ///
 /// These are Tauri events, not commands. The names are the ones
 /// `codevalanche-desktop-host-api.cjs` already uses, so the renderer's
@@ -460,7 +460,6 @@ pub const SUBSCRIPTION_CHANNELS: &[(&str, &str)] = &[
     ("power.onEvent", "codevalanche-desktop:power-event"),
     ("pty.subscribe", "codevalanche-desktop:pty-event"),
     ("sidecar.onEvent", "codevalanche-desktop:sidecar-event"),
-    ("updates.onEvent", "codevalanche-desktop:update-event"),
     (
         "userBrowser.onUserBrowserEvent",
         "codevalanche-desktop:user-browser-event",
@@ -618,11 +617,11 @@ mod tests {
     }
 
     #[test]
-    fn the_surface_splits_into_group_shell_voice_pc_commands_and_nine_subscriptions() {
+    fn the_surface_splits_into_group_shell_voice_pc_commands_and_eight_subscriptions() {
         assert_eq!(WIRED_COMMANDS.len(), 82);
         assert_eq!(SHELL_WIRED_COMMANDS.len(), 7);
         assert_eq!(HOST_LOAD_WIRED_COMMANDS.len(), 3);
-        assert_eq!(SUBSCRIPTION_CHANNELS.len(), 9);
+        assert_eq!(SUBSCRIPTION_CHANNELS.len(), 8);
         assert_eq!(
             WIRED_COMMANDS.len()
                 + SHELL_WIRED_COMMANDS.len()
@@ -630,8 +629,8 @@ mod tests {
                 + crate::commands::voice_synthesis::WIRED_COMMANDS.len()
                 + crate::commands::attachment_selection::WIRED_COMMANDS.len()
                 + SUBSCRIPTION_CHANNELS.len(),
-            104,
-            "the census pins 104 DesktopHost methods"
+            103,
+            "the census pins 103 DesktopHost methods"
         );
     }
 

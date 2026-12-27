@@ -168,7 +168,7 @@ const ARGUMENTS = {
   "pty.replay": ["sess-1", 4096],
 }
 
-// The eight subscriptions and the frame each one is handed to prove the adapter
+// The subscriptions and the frame each one is handed to prove the adapter
 // passes it through unchanged.
 const SUBSCRIPTIONS = {
   onMenuAction: "new-chat",
@@ -177,7 +177,6 @@ const SUBSCRIPTIONS = {
   "power.onEvent": { kind: "suspend" },
   "userBrowser.onUserBrowserEvent": { type: "loadFinished", tabId: "tab-1", url: "https://example.com/" },
   "accountAuth.onState": { signedIn: true },
-  "updates.onEvent": { status: "available" },
   "pty.subscribe": { sessionId: "sess-1", chunk: "hi" },
   "hostLoad.onSnapshot": { v: 1, hostName: "pc" },
 }

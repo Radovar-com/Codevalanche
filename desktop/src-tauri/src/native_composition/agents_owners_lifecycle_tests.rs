@@ -1,11 +1,10 @@
-//! The lifecycle, checkpoint and run-preparation owners: compose_runtime
+//! The lifecycle and run-preparation owners: compose_runtime
 //! builds with them (and doubles for the other slots) and refuses without
 //! each; the owners answer from the composed runtime and refuse, never
 //! succeed, while their live owner is unbound.
 use super::*;
 use crate::native_composition::agents::{compose_runtime, tests::complete_owners, RunRuntimeOwners};
-use codevalanche_projects::registry;
-use std::{collections::BTreeMap, path::PathBuf, process::Command};
+use std::{path::PathBuf, process::Command};
 
 fn temp() -> tempfile::TempDir {
     let base = std::env::var_os("FN3_TEST_ROOT").map(PathBuf::from).unwrap_or_else(|| {
@@ -32,22 +31,20 @@ fn context(temp: &tempfile::TempDir) -> ProjectsContext {
 fn production(root: &std::path::Path, journal: &std::path::Path) -> RunRuntimeOwners {
     let mut owners = complete_owners(root, journal);
     owners.lifecycle = Some(lifecycle_owner());
-    owners.checkpoint = Some(Arc::new(RuntimeCheckpointSources));
     owners.run_preparation = Some(Arc::new(RuntimeRunPreparation));
     owners
 }
 
 #[test]
-fn the_runtime_composes_with_the_production_lifecycle_checkpoint_and_preparation_owners() {
+fn the_runtime_composes_with_the_production_lifecycle_and_preparation_owners() {
     let temp = temp();
     let root = temp.path().join("home");
     std::fs::create_dir_all(&root).unwrap();
-    for slot in ["lifecycle", "checkpoint", "run_preparation"] {
+    for slot in ["lifecycle", "run_preparation"] {
         let journal = temp.path().join(format!("journal-{slot}"));
         let mut owners = production(&root, &journal);
         match slot {
             "lifecycle" => owners.lifecycle = None,
-            "checkpoint" => owners.checkpoint = None,
             _ => owners.run_preparation = None,
         }
         assert_eq!(owners.missing(), vec![slot]);
@@ -55,32 +52,10 @@ fn the_runtime_composes_with_the_production_lifecycle_checkpoint_and_preparation
         assert!(!journal.exists(), "{slot}: no journal is opened while an owner is missing");
     }
     let composed = compose_runtime(production(&root, &temp.path().join("journal"))).expect("every owner is live");
-    // Projects receives the production checkpoint and preparation owners.
+    // Projects receives the production preparation owner.
     let projects = composed.projects;
-    assert!(projects.checkpoint.is_some() && projects.run_preparation.is_some());
+    assert!(projects.run_preparation.is_some());
     assert!(prepared(Some(&composed.runtime)).is_ok());
-}
-
-#[test]
-fn checkpoint_sources_come_from_the_composed_journal() {
-    let temp = temp();
-    let root = temp.path().join("home");
-    std::fs::create_dir_all(&root).unwrap();
-    let composed = compose_runtime(production(&root, &temp.path().join("journal"))).expect("composed");
-    let ctx = context(&temp);
-    let manifest = registry::handle(&ctx, "POST", None, &BTreeMap::new(), &json!({"name":"Checkpoint fixture"})).unwrap()["workspace"].clone();
-    let sources = sources_for(&composed.runtime, &ctx, &manifest).expect("sources");
-    // A fresh signed journal is durable and clean, and holds no run of this workspace.
-    assert_eq!(
-        sources.tool_approval,
-        json!({"state":"not-collected","note":"No validated Agent tool/approval receipts were observed for this workspace.","artifacts":[]})
-    );
-    assert_eq!(sources.usage_budget["state"], "not-collected");
-    assert_eq!(sources.runtime_generation["state"], "not-collected");
-    assert_eq!(sources.mcp_operations["state"], "not-collected");
-    // FN-1 accepts them as trusted sources and records them in the bundle.
-    let bundle = codevalanche_projects::snapshots::capture_checkpoint_with_sources(&ctx, &manifest, &sources).expect("bundle");
-    assert!(bundle.to_string().contains("No Agent tool/approval receipts were observed for this workspace."));
 }
 
 #[test]

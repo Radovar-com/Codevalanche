@@ -43,6 +43,7 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use crate::commands::shell_reply::{Ack, CloseGate, Flag, Refused};
 use serde_json::{json, Value};
 use tauri::{Manager, Runtime, State, WebviewWindow};
 
@@ -330,7 +331,7 @@ impl StudioCloseGate {
     }
 }
 
-fn close_requested_script() -> String {
+pub(crate) fn close_requested_script() -> String {
     format!("window.dispatchEvent(new Event('{CLOSE_REQUESTED_EVENT}'))")
 }
 
@@ -433,10 +434,10 @@ pub fn window_close_gate(
 ) -> Value {
     let received = Instant::now();
     if let Err(error) = authorize_studio_caller(&window, &state) {
-        return json!({ "ok": false, "error": error });
+        return CloseGate::send(Refused::new(error));
     }
     let Some(signal) = CloseGateSignal::parse(&signal) else {
-        return json!({ "ok": false, "error": "close_gate_signal_unknown" });
+        return CloseGate::send(Refused::new("close_gate_signal_unknown"));
     };
     let step = gate.on_signal(signal);
     if let Some(held) = step.held_for {
@@ -453,7 +454,7 @@ pub fn window_close_gate(
     {
         // A generic command ACK without a live pending window is not proof
         // that this accepted close actually disappeared.
-        return json!({ "ok": false, "error": "close_gate_request_not_pending" });
+        return CloseGate::send(Refused::new("close_gate_request_not_pending"));
     }
     match (step.action, studio) {
         (GateAction::BringToFront, Some(studio)) => {
@@ -465,7 +466,7 @@ pub fn window_close_gate(
             if crate::window::hide_now::hide_and_confirm(&studio.as_ref().window()).is_err() {
                 crate::logging::warn("accepted close could not hide window", None);
                 let _ = studio.show();
-                return json!({ "ok": false, "error": "window_close_hide_failed" });
+                return CloseGate::send(Refused::new("window_close_hide_failed"));
             }
             crate::logging::info("accepted close window hidden", Some(json!({
                 "signalToHideUs": received.elapsed().as_micros() as u64,
@@ -476,7 +477,7 @@ pub fn window_close_gate(
         }
         _ => {}
     }
-    json!({ "ok": true })
+    CloseGate::send(Ack { ok: Flag })
 }
 
 #[cfg(test)]

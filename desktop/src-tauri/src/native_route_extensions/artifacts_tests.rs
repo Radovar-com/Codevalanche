@@ -346,10 +346,12 @@ fn paths_and_kinds_follow_node_s_model() {
     for refused in ["", "/etc/a.md", "a/../b.md", "a//b.md", "c:/a.md", "a%2e.md", ".env", ".creator/activity.json", "a\u{1}.md"] {
         assert_eq!(safe_artifact_path(refused), None, "{refused}");
     }
-    assert_eq!(artifact_kind("A.MD"), Some(Kind::Markdown));
-    assert_eq!(artifact_kind("x.tsv"), Some(Kind::Table));
-    assert_eq!(artifact_kind("x.pptx"), Some(Kind::External));
-    assert_eq!(artifact_kind("x.rs"), None);
+    // The same cases are run on the screen's own reading of a file name.
+    let cases: Value = serde_json::from_str(include_str!("../../../../tests/fixtures/both-sides/projects.json")).unwrap();
+    for case in cases["artifactKinds"].as_array().unwrap() {
+        let kind = artifact_kind(case[0].as_str().unwrap()).map(Kind::name);
+        assert_eq!(json!([case[0], kind]), *case);
+    }
 
     let record = |path: &str, conversation: &str, agent: &str, at: &str| Record { path: path.into(), conversation_id: conversation.into(), agent: agent.into(), created_at: at.into() };
     let projected = project(

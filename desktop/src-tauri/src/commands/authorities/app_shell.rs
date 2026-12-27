@@ -54,6 +54,7 @@ use codevalanche_desktop_domain_api::settings::{SettingsEnvironment, SettingsSto
 use serde_json::{json, Value};
 
 use crate::commands::app_shell::NotificationAuthority;
+use crate::commands::appearance::{write, Notification, Publish};
 
 /// How many recent event identities are remembered for deduplication.
 ///
@@ -349,8 +350,7 @@ impl AppShellAuthorityImpl {
         copy: (&str, &str), target: (&str, &str), run_id: &str) -> Value {
         let href = studio_href(target.0, target.1);
         if mission_turn(event, run_id) {
-            return json!({ "ok": true, "delivered": false, "deduplicated": false,
-                "muted": true, "playSound": false, "href": href });
+            return write::<Publish>(Notification::Muted { sound: false, href });
         }
         let play_sound = settings.should_play_sound(event);
         let result = identity.starts_with("work-result:") && identity == run_id;
@@ -360,45 +360,29 @@ impl AppShellAuthorityImpl {
         // renderer distinguishes "muted" from "failed" precisely so a disabled
         // channel does not look like a broken one.
         if !settings.should_show(event, focused) {
-            return json!({
-                "ok": true,
-                "delivered": false,
-                "deduplicated": false,
-                "muted": true,
-                // A muted event still plays completion audio when the user
-                // asked for sound: they are separate channels in Settings.
-                "playSound": play_sound && (!result || !self.claim_identity(identity)),
-                "href": href,
+            // Completion audio and visual notifications are independent settings.
+            return write::<Publish>(Notification::Muted {
+                sound: play_sound && (!result || !self.claim_identity(identity)),
+                href,
             });
         }
 
         if self.claim_identity(identity) {
-            return json!({
-                "ok": true,
-                "delivered": false,
-                "deduplicated": true,
-                "muted": false,
-                "playSound": play_sound && !result,
-                "href": href,
+            return write::<Publish>(Notification::Duplicate {
+                sound: play_sound && !result,
+                href,
             });
         }
 
         let destination = (is_routing_id(target.0, 160) && is_routing_id(target.1, 160))
             .then(|| format!("{href}{}", request_fragment(identity)));
         match (self.config.presenter)(copy.0, copy.1, destination.as_deref()) {
-            Ok(()) => json!({
-                "ok": true,
-                "delivered": true,
-                "deduplicated": false,
-                "muted": false,
-                "playSound": play_sound,
-                "href": href,
-            }),
+            Ok(()) => write::<Publish>(Notification::Delivered { sound: play_sound, href }),
             // Nobody saw it: the other lane, or a retry, may still show it.
             // The failure keeps the href, so the renderer knows where it pointed.
             Err(()) => {
                 self.recent.lock().unwrap_or_else(std::sync::PoisonError::into_inner).retain(|seen| seen != identity);
-                json!({ "ok": false, "error": "native_notification_delivery_failed", "playSound": false, "href": href })
+                write::<Publish>(Notification::Failed { href })
             }
         }
     }
@@ -417,7 +401,7 @@ impl NotificationAuthority for AppShellAuthorityImpl {
         };
         let locale = read_ui_locale(&self.config.settings_path).unwrap_or_else(|| (self.config.system_locale)());
         let Some((title, body)) = build_payload(&settings, event, field("workspaceName"), &locale) else {
-            return json!({ "ok": false, "error": "activity_notification_request_invalid" });
+            return write::<Publish>(Notification::Invalid {});
         };
         self.present_system(&settings, event, &identity, (&title, &body),
             (field("workspaceId"), field("conversationId")), field("providerTaskId"))
@@ -559,6 +543,9 @@ impl AppShellAuthorityImpl {
 #[cfg(test)]
 #[path = "app_shell_phone_tests.rs"]
 mod phone_tests;
+#[cfg(test)]
+#[path = "app_shell_appearance_tests.rs"]
+mod appearance_tests;
 
 #[cfg(test)]
 mod tests {
@@ -566,17 +553,17 @@ mod tests {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use tempfile::tempdir;
 
-    struct Harness {
+    pub(super) struct Harness {
         _directory: tempfile::TempDir,
         settings_path: PathBuf,
         shown: Arc<Mutex<Vec<(String, String)>>>,
         calls: Arc<AtomicUsize>,
         focused: Arc<AtomicBool>,
-        fail: Arc<AtomicBool>,
+        pub(super) fail: Arc<AtomicBool>,
     }
 
     impl Harness {
-        fn new(settings: Option<&str>) -> (Self, AppShellAuthorityImpl) {
+        pub(super) fn new(settings: Option<&str>) -> (Self, AppShellAuthorityImpl) {
             let directory = tempdir().expect("tempdir");
             let settings_path = directory.path().join("settings.json");
             if let Some(body) = settings {
@@ -636,7 +623,7 @@ mod tests {
         }
     }
 
-    fn request(event: &str) -> Value {
+    pub(super) fn request(event: &str) -> Value {
         json!({
             "event": event,
             "eventId": "evt_1",

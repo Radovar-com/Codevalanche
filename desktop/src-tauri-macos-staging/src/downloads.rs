@@ -283,7 +283,7 @@ pub enum DownloadState {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DownloadLedgerEntry {
+pub struct StoredDownload {
     pub id: String,
     /// Which workspace's browser started it. Never the workspace id itself.
     pub workspace_digest: String,
@@ -365,7 +365,7 @@ pub struct DownloadDecision {
 /// is rebuilt by replaying the file.
 pub struct DownloadLedger {
     path: PathBuf,
-    entries: Vec<DownloadLedgerEntry>,
+    entries: Vec<StoredDownload>,
 }
 
 impl DownloadLedger {
@@ -415,7 +415,7 @@ impl DownloadLedger {
                 if v != LEDGER_EVENT_VERSION || self.find_index(&id).is_some() {
                     return false;
                 }
-                self.entries.push(DownloadLedgerEntry {
+                self.entries.push(StoredDownload {
                     id,
                     workspace_digest,
                     source_url,
@@ -462,7 +462,7 @@ impl DownloadLedger {
         version: u32,
         id: &str,
         at_unix_ms: u64,
-        mutate: impl FnOnce(&mut DownloadLedgerEntry),
+        mutate: impl FnOnce(&mut StoredDownload),
     ) -> bool {
         if version != LEDGER_EVENT_VERSION {
             return false;
@@ -496,11 +496,11 @@ impl DownloadLedger {
         file.flush()
     }
 
-    pub fn entries(&self) -> &[DownloadLedgerEntry] {
+    pub fn entries(&self) -> &[StoredDownload] {
         &self.entries
     }
 
-    pub fn get(&self, id: &str) -> Option<&DownloadLedgerEntry> {
+    pub fn get(&self, id: &str) -> Option<&StoredDownload> {
         self.find_index(id).map(|index| &self.entries[index])
     }
 
@@ -542,7 +542,7 @@ impl DownloadLedger {
     /// the ONLY correlation the engine makes possible, and it is ambiguous for
     /// concurrent downloads of the same URL, so it is named for what it is
     /// rather than dressed up as an id lookup.
-    pub fn oldest_pending_for_url(&self, source_url: &str) -> Option<&DownloadLedgerEntry> {
+    pub fn oldest_pending_for_url(&self, source_url: &str) -> Option<&StoredDownload> {
         self.entries
             .iter()
             .filter(|entry| entry.state == DownloadState::Decided && entry.source_url == source_url)

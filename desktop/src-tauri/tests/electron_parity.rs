@@ -29,7 +29,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use codevalanche_desktop_shell::menu::{
-    application_menu_template, MenuAction, PredefinedRole, ShellAction,
+    application_menu_template, DesktopRendererAction, MenuAction, PredefinedRole, ShellAction,
 };
 use codevalanche_desktop_shell::proxy::{SERVICE_RESTART_PATH, SERVICE_STOPPED_DOCUMENT};
 use codevalanche_desktop_shell::window::{
@@ -111,6 +111,12 @@ fn renderer_action_union() -> BTreeSet<String> {
     }
     assert!(members.len() >= 15, "the union parser lost the declaration");
     members
+}
+
+/// The name an action travels under, read from the frame the shell sends.
+fn sent_name(action: DesktopRendererAction) -> String {
+    let frame = serde_json::to_value(action).expect("a menu action serialises");
+    frame.as_str().expect("a menu action is one word").to_owned()
 }
 
 /// `action -> label` for every item in the HTML titlebar menu groups.
@@ -233,8 +239,9 @@ fn every_native_menu_action_is_one_the_renderer_can_dispatch() {
     for section in application_menu_template("macos") {
         for item in section.items {
             if let MenuAction::Renderer(action) = item.action {
-                if !union.contains(action) {
-                    orphans.push(action.to_owned());
+                let action = sent_name(action);
+                if !union.contains(&action) {
+                    orphans.push(action);
                 }
             }
         }
@@ -288,7 +295,8 @@ fn a_menu_item_on_both_surfaces_carries_the_same_label() {
     for section in application_menu_template("windows") {
         for item in section.items {
             if let MenuAction::Renderer(action) = item.action {
-                if let Some(titlebar_label) = titlebar.get(action) {
+                let action = sent_name(action);
+                if let Some(titlebar_label) = titlebar.get(&action) {
                     shared += 1;
                     if titlebar_label != item.label {
                         mismatches.push(format!(
@@ -996,7 +1004,7 @@ fn the_keyboard_door_routes_every_rebindable_row_to_the_native_items_action() {
             for item in section.items {
                 let Some(row) = item.row_id else { continue };
                 let route = match item.action {
-                    MenuAction::Renderer(action) => format!("studio:{action}"),
+                    MenuAction::Renderer(action) => format!("studio:{}", sent_name(action)),
                     MenuAction::Shell(_) => format!("shell:{}", item.id),
                     MenuAction::Native => panic!("{row} is a rebindable row on a native role"),
                 };

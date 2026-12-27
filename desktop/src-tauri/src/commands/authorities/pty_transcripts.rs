@@ -443,10 +443,6 @@ impl TranscriptStore {
             return None;
         }
         let meta = self.read_meta(session_id)?;
-        let text = |key: &str| meta.get(key).and_then(Value::as_str).map(str::to_owned);
-        let (started_at, ended_at) = (text("startedAt")?, text("endedAt")?);
-        let (shell, cwd, workspace_root) = (text("shell")?, text("cwd")?, text("workspaceRoot")?);
-        let owner = meta.get("owner").filter(|owner| owner.is_object())?.clone();
         let written_bytes = meta.get("producedBytes").and_then(Value::as_u64)?;
         // What the session produced, including a tail that never reached the disk.
         let produced_bytes = meta
@@ -456,18 +452,19 @@ impl TranscriptStore {
         if meta.get("redacted") != Some(&json!(true)) {
             return None;
         }
+        let saved = |key: &str| meta.get(key).cloned().unwrap_or(Value::Null);
         Some(json!({
             "sessionId": session_id,
             "state": "ended",
-            "owner": owner,
-            "shell": shell,
-            "cwd": cwd,
-            "workspaceRoot": workspace_root,
-            "workspaceId": meta.get("workspaceId").cloned().unwrap_or(Value::Null),
+            "owner": saved("owner"),
+            "shell": saved("shell"),
+            "cwd": saved("cwd"),
+            "workspaceRoot": saved("workspaceRoot"),
+            "workspaceId": saved("workspaceId"),
             "pid": 0,
-            "startedAt": started_at,
-            "endedAt": ended_at,
-            "exitCode": meta.get("exitCode").cloned().unwrap_or(Value::Null),
+            "startedAt": saved("startedAt"),
+            "endedAt": saved("endedAt"),
+            "exitCode": saved("exitCode"),
             "signal": Value::Null,
             "closedByUser": false,
             "producedBytes": produced_bytes,
@@ -475,6 +472,7 @@ impl TranscriptStore {
             "redactedSpans": 0,
             "nativeOperationResults": [],
         }))
+        .filter(crate::commands::pty::ended_row_readable)
     }
 
     /// Reads a transcript back — the restart path: replaying an ended session
@@ -626,6 +624,28 @@ mod tests {
             {"fromOffset": 1, "toOffset": 6}, {"fromOffset": 7, "toOffset": null}
         ]));
         assert_eq!(store.restart_ended_record("pty_1").unwrap()["producedBytes"], 12);
+    }
+
+    /// One damaged record costs its own session, never the whole list: the
+    /// Terminal reads `pty.list` as one snapshot and refuses a bad row.
+    #[test]
+    fn a_damaged_ended_record_is_left_out_of_the_restored_list() {
+        let directory = tempdir().unwrap();
+        let mut store = open_store(directory.path().to_owned());
+        store.close("pty_1", "2026-08-30T09:30:00.000Z", Some(0), 0, false);
+        assert!(store.restart_ended_record("pty_1").is_some());
+        let file = directory.path().join("pty_1.json");
+        let saved = fs::read_to_string(&file).unwrap();
+        for (field, value) in [
+            ("shell", json!("fish")), ("owner", json!({ "kind": "user" })), ("startedAt", json!("2026-08-30 09:00")),
+            ("endedAt", json!("2026-08-30T09:30:00Z")), ("cwd", json!("x".repeat(32_768))), ("workspaceRoot", json!(null)),
+            ("workspaceId", json!("")), ("exitCode", json!(1.5)), ("producedBytes", json!(u64::MAX)),
+        ] {
+            let mut meta: Value = serde_json::from_str(&saved).unwrap();
+            meta[field] = value;
+            fs::write(&file, meta.to_string()).unwrap();
+            assert!(store.restart_ended_record("pty_1").is_none(), "{field}");
+        }
     }
 
     #[test]

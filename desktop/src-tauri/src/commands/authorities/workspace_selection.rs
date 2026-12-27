@@ -13,7 +13,7 @@
 //! show a dialog, and it refuses rather than inventing a path.
 //!
 //! A cancellation and an unavailable picker are DIFFERENT answers here — see
-//! [`PickOutcome`]. The `.cjs` collapses both into "cancelled"; this does not,
+//! [`FolderChoice`]. The `.cjs` collapses both into "cancelled"; this does not,
 //! because an unwired or main-thread-blocked dialog that reads as "the user
 //! changed their mind" is a broken build nobody notices.
 //!
@@ -29,7 +29,11 @@
 use std::path::{Path, PathBuf};
 
 use hmac::{Hmac, Mac};
-use serde_json::{json, Value};
+use serde_json::Value;
+use crate::commands::selection_reply::{
+    Dialog, DialogError, Flag, Folder, Import, ProofError, MAIN_THREAD, NO_PROOF,
+    UNAVAILABLE,
+};
 use sha2::Sha256;
 
 /// How long a picker proof stays valid. `60 * 1000` in workspace-ipc.cjs.
@@ -50,7 +54,7 @@ pub const PATHS: &[&str] = &[
 /// indistinguishable from a user who pressed Escape, which is the kind of
 /// silence that hides a broken build for a week.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PickOutcome {
+pub enum FolderChoice {
     Selected(PathBuf),
     Cancelled,
     /// No dialog could be shown, and why.
@@ -59,7 +63,7 @@ pub enum PickOutcome {
 
 /// What the OS dialog does. One method, because the renderer never influences it.
 pub trait FolderPicker: Send + Sync {
-    fn pick_folder(&self, title: &str) -> PickOutcome;
+    fn pick_folder(&self, title: &str) -> FolderChoice;
 }
 
 /// A picker that cannot show a dialog: no path, and it says why.
@@ -70,8 +74,8 @@ pub trait FolderPicker: Send + Sync {
 pub struct UnavailablePicker;
 
 impl FolderPicker for UnavailablePicker {
-    fn pick_folder(&self, _title: &str) -> PickOutcome {
-        PickOutcome::Unavailable("workspace_picker_unavailable")
+    fn pick_folder(&self, _title: &str) -> FolderChoice {
+        FolderChoice::Unavailable(UNAVAILABLE)
     }
 }
 
@@ -89,7 +93,7 @@ impl FolderPicker for UnavailablePicker {
 ///
 /// So the main thread id is captured at construction (during `setup`, on the
 /// main thread) and compared on every call. A main-thread invocation returns
-/// [`PickOutcome::Unavailable`] instead of deadlocking. That converts a frozen
+/// [`FolderChoice::Unavailable`] instead of deadlocking. That converts a frozen
 /// app into a typed refusal a user and a log can both see — the same lesson the
 /// 27-minute test wedge taught.
 ///
@@ -112,9 +116,9 @@ impl<R: tauri::Runtime> TauriFolderPicker<R> {
 }
 
 impl<R: tauri::Runtime> FolderPicker for TauriFolderPicker<R> {
-    fn pick_folder(&self, title: &str) -> PickOutcome {
+    fn pick_folder(&self, title: &str) -> FolderChoice {
         if std::thread::current().id() == self.main_thread {
-            return PickOutcome::Unavailable("workspace_picker_main_thread");
+            return FolderChoice::Unavailable(MAIN_THREAD);
         }
         // Lot E — E5 (Q90): owned by the Studio window, so it is modal to it;
         // on Windows it runs on a thread the shell owns, where D1's hook
@@ -126,9 +130,9 @@ impl<R: tauri::Runtime> FolderPicker for TauriFolderPicker<R> {
             match crate::window::dialog_centring::show_owned_dialog(owner, move |owner| {
                 show_workspace_folder_dialog(owner, &title)
             }) {
-                Some(Some(path)) => PickOutcome::Selected(path),
-                Some(None) => PickOutcome::Cancelled,
-                None => PickOutcome::Unavailable("workspace_picker_unavailable"),
+                Some(Some(path)) => FolderChoice::Selected(path),
+                Some(None) => FolderChoice::Cancelled,
+                None => FolderChoice::Unavailable(UNAVAILABLE),
             }
         }
         #[cfg(not(windows))]
@@ -141,11 +145,11 @@ impl<R: tauri::Runtime> FolderPicker for TauriFolderPicker<R> {
             };
             match dialog.blocking_pick_folder() {
                 Some(picked) => match picked.into_path() {
-                    Ok(path) => PickOutcome::Selected(path),
+                    Ok(path) => FolderChoice::Selected(path),
                     // A picked entry with no filesystem path is not a workspace.
-                    Err(_) => PickOutcome::Unavailable("workspace_picker_path_invalid"),
+                    Err(_) => FolderChoice::Unavailable(crate::commands::selection_reply::PATH_INVALID),
                 },
-                None => PickOutcome::Cancelled,
+                None => FolderChoice::Cancelled,
             }
         }
     }
@@ -226,16 +230,27 @@ pub fn create_picker_proof(
 
 /// The answer shapes, exactly as `buildCodevalancheDesktopWorkspacePickerResult`
 /// produces them.
-fn canceled() -> Value {
-    json!({ "ok": true, "canceled": true, "path": Value::Null })
+pub(in crate::commands) fn canceled() -> Value {
+    Dialog::Canceled { ok: Flag, canceled: Flag, path: () }.wire()
 }
 
-fn selected(path: &Path) -> Value {
-    json!({ "ok": true, "canceled": false, "path": path.to_string_lossy() })
+pub(in crate::commands) fn selected(path: &Path) -> Value {
+    Folder::Selected { ok: Flag, canceled: Flag, path: path.to_string_lossy().into_owned() }.wire()
 }
 
-fn refused(error: &str) -> Value {
-    json!({ "ok": false, "canceled": false, "path": Value::Null, "error": error })
+pub(in crate::commands) fn refused(error: &'static str) -> Value {
+    Dialog::Refused { ok: Flag, canceled: Flag, path: (), error: DialogError(error) }.wire()
+}
+
+pub(in crate::commands) fn import_answer(path: &Path, proof: Option<String>) -> Value {
+    match proof {
+        Some(proof) => Import::Selected {
+            ok: Flag, canceled: Flag, path: path.to_string_lossy().into_owned(), proof,
+        }.wire(),
+        None => Import::Unsigned {
+            ok: Flag, canceled: Flag, path: (), error: ProofError(NO_PROOF),
+        }.wire(),
+    }
 }
 
 pub struct WorkspaceSelectionAuthorityImpl {
@@ -284,16 +299,16 @@ impl WorkspaceSelectionAuthorityImpl {
 
     pub fn invoke(&self, path: &str, _request: &Value) -> Value {
         if !PATHS.contains(&path) {
-            return refused("unauthorized_sender");
+            return refused(crate::host_bridge::UNAUTHORIZED);
         }
         let title = crate::commands::dialog_copy::dialog_words(&(self.language)()).choose_folder;
         let picked = match self.picker.pick_folder(&title) {
-            PickOutcome::Selected(picked) => picked,
-            PickOutcome::Cancelled => return canceled(),
+            FolderChoice::Selected(picked) => picked,
+            FolderChoice::Cancelled => return canceled(),
             // Not a cancellation: nobody was asked. Saying so is what keeps an
             // unwired or main-thread-blocked dialog from reading as "the user
             // changed their mind".
-            PickOutcome::Unavailable(reason) => return refused(reason),
+            FolderChoice::Unavailable(reason) => return refused(reason),
         };
         // A selection that does not resolve to a real directory is a
         // cancellation too — never a path handed on unchecked.
@@ -309,31 +324,24 @@ impl WorkspaceSelectionAuthorityImpl {
         if path != "pickGithubImportFolder" {
             return selected(&resolved);
         }
-        match create_picker_proof(&resolved, &self.launch_token, self.now_ms()) {
-            Some(proof) => {
-                let mut answer = selected(&resolved);
-                answer["pickerProof"] = json!(proof);
-                answer
-            }
-            // A selected import path with no proof is exactly what this refusal
-            // exists for: the import route must not be handed an unsigned one.
-            None => refused("github_import_picker_proof_unavailable"),
-        }
+        // Never hand the import route an unsigned path.
+        import_answer(&resolved, create_picker_proof(&resolved, &self.launch_token, self.now_ms()))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     use tempfile::tempdir;
 
     struct FixedPicker(Option<PathBuf>);
 
     impl FolderPicker for FixedPicker {
-        fn pick_folder(&self, _title: &str) -> PickOutcome {
+        fn pick_folder(&self, _title: &str) -> FolderChoice {
             match &self.0 {
-                Some(path) => PickOutcome::Selected(path.clone()),
-                None => PickOutcome::Cancelled,
+                Some(path) => FolderChoice::Selected(path.clone()),
+                None => FolderChoice::Cancelled,
             }
         }
     }
@@ -564,9 +572,9 @@ mod tests {
     fn the_dialog_opens_in_the_language_of_the_interface() {
         struct TitleReader(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
         impl FolderPicker for TitleReader {
-            fn pick_folder(&self, title: &str) -> PickOutcome {
+            fn pick_folder(&self, title: &str) -> FolderChoice {
                 self.0.lock().unwrap().push(title.to_owned());
-                PickOutcome::Cancelled
+                FolderChoice::Cancelled
             }
         }
         let titles = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));

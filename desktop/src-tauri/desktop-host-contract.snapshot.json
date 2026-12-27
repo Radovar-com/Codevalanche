@@ -90,7 +90,6 @@
     "updates.installAndRestart",
     "updates.installOnQuit",
     "updates.observeRestart",
-    "updates.onEvent",
     "updates.openStagedInstaller",
     "userBrowser.agent",
     "userBrowser.closeTab",
@@ -106,5 +105,5 @@
     "voiceSynthesis.speak",
     "windowMaterial.set"
   ],
-  "descriptorSignature": "4c0a1d0c20b31c3bea6eff48f374a9819932acdae4423cc6b65a8cded1d44aef"
+  "descriptorSignature": "1a0829b8a3af784c6f6b05574fb827151024a9a9652317b45fcdacc8d4d8c3b6"
 }

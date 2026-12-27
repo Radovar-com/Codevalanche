@@ -32,7 +32,6 @@ use codevalanche_projects::{
     files::AgentMutationScope,
     recovery::{InventoryScope, RecoveryStopReceipt, StopInventory},
     registry,
-    snapshots::CheckpointRuntimeSources,
 };
 use serde_json::json;
 use std::{path::Path, time::Instant};
@@ -242,14 +241,12 @@ fn the_registry_tier_answers_its_routes_and_relays_every_other_family() {
     let ingress = fixture.ingress(registry_tier());
     let base = format!("/api/codevalanche/workspaces/{}", fixture.workspace);
 
-    let manifest = ok(&ingress, &format!("{base}/agent-tools/manifest"));
+    let manifest = ok(&ingress, &format!("{base}/agent-tools"));
     assert_eq!(manifest["ok"], true);
     assert_eq!(manifest["workspaceId"], fixture.workspace.as_str());
-    assert_eq!(ok(&ingress, &format!("{base}/agent-tools/history"))["ok"], true);
-    assert_eq!(ok(&ingress, &format!("{base}/agent-tools"))["ok"], true);
     assert_eq!(ok(&ingress, &format!("{base}/ai-review-decisions"))["ok"], true);
     // The legacy spelling reaches the same handler.
-    let legacy = ok(&ingress, &format!("/api/creator/workspaces/{}/agent-tools/manifest", fixture.workspace));
+    let legacy = ok(&ingress, &format!("/api/creator/workspaces/{}/agent-tools", fixture.workspace));
     assert_eq!(legacy["workspaceId"], fixture.workspace.as_str());
     let limits = ok(&ingress, "/api/codevalanche-desktop/agent/chat-attachments");
     assert_eq!(limits, json!({"ok":true,"limits":{"maxBytes":10485760,"maxCount":12}}));
@@ -283,13 +280,13 @@ fn the_registry_tier_answers_its_routes_and_relays_every_other_family() {
 fn admission_keeps_the_session_identity_and_refuses_a_lapsed_session() {
     let fixture = Fixture::new();
     let ingress = fixture.ingress(registry_tier());
-    let path = format!("/api/codevalanche/workspaces/{}/agent-tools/manifest", fixture.workspace);
+    let path = format!("/api/codevalanche/workspaces/{}/agent-tools", fixture.workspace);
     let lapsed = send_as(&ingress, "GET", &path, 1, &[]).unwrap();
     assert_eq!(lapsed.status, 403, "{}", lapsed.body);
     let browser = send_as(&ingress, "GET", &path, i64::MAX, &[("x-browser-workspace-policy", "1")]).unwrap();
     assert_eq!(browser.status, 403, "{}", browser.body);
     // An unregistered workspace is refused, never answered as empty.
-    let missing = send(&ingress, "GET", "/api/codevalanche/workspaces/ws_absent/agent-tools/manifest").unwrap();
+    let missing = send(&ingress, "GET", "/api/codevalanche/workspaces/ws_absent/agent-tools").unwrap();
     assert!(missing.status >= 400 && missing.status < 500, "{}", missing.body);
 }
 
@@ -311,7 +308,7 @@ fn production_owners_leave_the_run_runtime_uncomposed() {
     let missing = owners.missing();
     for live in [
         "journal", "actors", "conversations", "queue", "receipts", "materials", "plans", "effects", "host",
-        "artifacts", "lifecycle", "checkpoint", "run_preparation",
+        "artifacts", "lifecycle", "run_preparation",
     ] {
         assert!(!missing.contains(&live), "{live}");
     }
@@ -444,11 +441,6 @@ impl LifecycleNativeHost for D {
         refuse_projects()
     }
 }
-impl CheckpointRuntimeOwner for D {
-    fn checkpoint_runtime_sources(&self, _: &ProjectsContext, _: &Value) -> ProjectsResult<CheckpointRuntimeSources> {
-        refuse_projects()
-    }
-}
 impl RunPreparationOwner for D {
     fn prepare_projects(&self, _: &ProjectsContext, _: Option<&str>) -> ProjectsResult<()> {
         Ok(())
@@ -546,7 +538,6 @@ pub(crate) fn complete_owners(root: &Path, journal: &Path) -> RunRuntimeOwners {
         quota: Some(Arc::new(QuotaService::new(d.clone()))),
         materials: Some(Arc::new(AcceptedMaterialProducer::new(d.clone()))),
         lifecycle: Some(d.clone()),
-        checkpoint: Some(d.clone()),
         run_preparation: Some(d.clone()),
         metadata: Some(Arc::new(MetadataService {
             permissions: Arc::new(PermissionService::new(d.clone())),
@@ -581,7 +572,7 @@ fn the_run_runtime_composes_only_with_every_owner() {
     // PROJ's seam is complete from the runtime and its owners.
     let projects = &composed.projects;
     assert!(projects.recovery.is_some() && projects.lifecycle.is_some());
-    assert!(projects.checkpoint.is_some() && projects.run_preparation.is_some());
+    assert!(projects.run_preparation.is_some());
 }
 
 #[test]
@@ -640,7 +631,7 @@ fn one_request_per_route_family_through_the_composed_runtime() {
     let turn = ok(&ingress, &format!("{base}/conversations/default/harness-turn"));
     assert_eq!(turn["ok"], true, "{turn}");
     assert_eq!(turn["kept"], false);
-    assert_eq!(ok(&ingress, &format!("{base}/agent-tools/manifest"))["ok"], true);
+    assert_eq!(ok(&ingress, &format!("{base}/agent-tools"))["ok"], true);
 
     // FN-4's project quiescence seam reaches the runtime once it is installed.
     let scope = ProjectLifecycleScope {
@@ -725,7 +716,7 @@ fn studio_message_contract_refuses_unmarked_and_stale_runs_before_dispatch() {
 }
 
 #[test]
-fn the_registry_tier_owns_exactly_its_eight_routes() {
+fn the_registry_tier_owns_exactly_its_six_routes() {
     let services = registry_tier();
     let mut answered = Vec::new();
     for route in codevalanche_agent_runtime::http::routes::ROUTES {
@@ -739,9 +730,9 @@ fn the_registry_tier_owns_exactly_its_eight_routes() {
             answered.push(route.path);
         }
     }
-    // agent-tools (+ history, manifest), coordination, undo, review decisions,
+    // agent-tools, coordination, undo, review decisions,
     // the phone attachment route and the phone companion catalog.
-    assert_eq!(answered.len(), 8, "{answered:?}");
+    assert_eq!(answered.len(), 6, "{answered:?}");
 }
 
 #[test]

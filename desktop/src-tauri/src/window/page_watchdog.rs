@@ -52,6 +52,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use crate::commands::shell_reply::{Flag, Health, Heartbeat, Refused};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, Runtime, State, WebviewWindow};
 
@@ -488,7 +489,7 @@ pub fn window_page_heartbeat(
     note: Value,
 ) -> Value {
     if let Err(error) = authorize_studio_caller(&window, &state) {
-        return json!({ "ok": false, "error": error });
+        return Heartbeat::send(Refused::new(error));
     }
     if watchdog.start_looking() {
         look_forever(window.app_handle().clone());
@@ -499,23 +500,29 @@ pub fn window_page_heartbeat(
         // would never have been named. Both lines are wanted: the error, and the silence after it.
         watchdog.observe_error(Instant::now(), &error);
         crate::logging::warn("studio page error", Some(json!({ "error": error })));
-        return json!({ "ok": true });
+        return json!(Heartbeat::ack());
     }
     if says_mounted(&note) {
         watchdog.on_mounted();
-        return json!({ "ok": true });
+        return json!(Heartbeat::ack());
     }
     if says_studio_ready(&note) {
         // The update is proven only here: the current document loaded, Studio
         // itself (not the welcome screen) takes input, and this call came back
         // through the authorized local bridge (Guest and signed-in alike). The
         // page asks again on `retry` and `pending` until a final answer.
-        return json!({ "ok": true, "health": studio_ready_answer(&watchdog, studio_ready_document(&note)) });
+        return Heartbeat::send(Health {
+            ok: Flag,
+            health: studio_ready_answer(&watchdog, studio_ready_document(&note)),
+        });
     }
     if says_awaiting_choice(&note) {
         // A start that waits for the person's choice is not a failed start.
-        return json!({ "ok": true, "health": watchdog.record_document_word(studio_ready_document(&note), false,
-            crate::commands::authorities::update_boot_health::record_boot_awaiting_choice) });
+        return Heartbeat::send(Health {
+            ok: Flag,
+            health: watchdog.record_document_word(studio_ready_document(&note), false,
+                crate::commands::authorities::update_boot_health::record_boot_awaiting_choice),
+        });
     }
     log_voice_reads(&note);
     let event = watchdog.on_beat(Instant::now(), note);
@@ -523,7 +530,7 @@ pub fn window_page_heartbeat(
         // The recovery comes from a synchronous bridge command. Keep IO off the UI thread.
         tauri::async_runtime::spawn_blocking(move || log(event));
     }
-    json!({ "ok": true })
+    json!(Heartbeat::ack())
 }
 
 /// The answer to a ready word: `written`, `not-watched` and `replaced` are final.

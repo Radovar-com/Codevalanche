@@ -35,6 +35,7 @@
 //! lost: the hover flyout only. Recorded here rather than discovered later.
 
 use serde_json::{json, Value};
+use crate::commands::shell_reply::{Ack, CaptionClose, CaptionMinimize, CaptionToggle, Flag, Maximized, Refused};
 use crate::commands::authorities::account_auth::{raising_state_sink, StateSink};
 use tauri::{Manager, Runtime, WebviewWindow};
 
@@ -92,14 +93,6 @@ pub fn titlebar_plan(platform: &str) -> TitlebarPlan {
     }
 }
 
-fn refusal(error: &str) -> Value {
-    json!({ "ok": false, "error": error })
-}
-
-fn ok() -> Value {
-    json!({ "ok": true })
-}
-
 /// Resolve the window a control acts on.
 ///
 /// Always the Studio window by label, never `window` as passed in. A control
@@ -115,14 +108,14 @@ fn studio_window<R: Runtime>(window: &WebviewWindow<R>) -> Option<WebviewWindow<
 #[tauri::command]
 pub fn window_minimize(window: WebviewWindow) -> Value {
     if let Err(error) = authorize_window_caption(&window) {
-        return refusal(error);
+        return CaptionMinimize::send(Refused::new(error));
     }
     let Some(studio) = studio_window(&window) else {
-        return refusal("window_unavailable");
+        return CaptionMinimize::send(Refused::new("window_unavailable"));
     };
     match studio.minimize() {
-        Ok(()) => ok(),
-        Err(_) => refusal("window_minimize_failed"),
+        Ok(()) => CaptionMinimize::send(Ack { ok: Flag }),
+        Err(_) => CaptionMinimize::send(Refused::new("window_minimize_failed")),
     }
 }
 
@@ -135,10 +128,10 @@ pub fn window_minimize(window: WebviewWindow) -> Value {
 #[tauri::command]
 pub fn window_toggle_maximize(window: WebviewWindow) -> Value {
     if let Err(error) = authorize_window_caption(&window) {
-        return refusal(error);
+        return CaptionToggle::send(Refused::new(error));
     }
     let Some(studio) = studio_window(&window) else {
-        return refusal("window_unavailable");
+        return CaptionToggle::send(Refused::new("window_unavailable"));
     };
     let maximized = studio.is_maximized().unwrap_or(false);
     let outcome = if maximized {
@@ -147,25 +140,25 @@ pub fn window_toggle_maximize(window: WebviewWindow) -> Value {
         studio.maximize()
     };
     match outcome {
-        Ok(()) => json!({ "ok": true, "maximized": !maximized }),
-        Err(_) => refusal("window_maximize_failed"),
+        Ok(()) => CaptionToggle::send(Maximized { ok: Flag, maximized: !maximized }),
+        Err(_) => CaptionToggle::send(Refused::new("window_maximize_failed")),
     }
 }
 
 #[tauri::command]
 pub fn window_close(window: WebviewWindow) -> Value {
     if let Err(error) = authorize_window_caption(&window) {
-        return refusal(error);
+        return CaptionClose::send(Refused::new(error));
     }
     let Some(studio) = studio_window(&window) else {
-        return refusal("window_unavailable");
+        return CaptionClose::send(Refused::new("window_unavailable"));
     };
     // `close` runs the close-requested path, so the runtime teardown in
     // `on_window_event` still happens; `destroy` would skip it and leave the
     // sidecar's Job object to the process exit.
     match studio.close() {
-        Ok(()) => ok(),
-        Err(_) => refusal("window_close_failed"),
+        Ok(()) => CaptionClose::send(Ack { ok: Flag }),
+        Err(_) => CaptionClose::send(Refused::new("window_close_failed")),
     }
 }
 
@@ -261,6 +254,15 @@ pub fn raise_studio_for_second_launch<R: Runtime>(app: &tauri::AppHandle<R>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn caption_answers_preserve_absent_fields() {
+        assert_eq!(CaptionMinimize::send(Ack { ok: Flag }), json!({"ok":true}));
+        for maximized in [false, true] {
+            assert_eq!(CaptionToggle::send(Maximized { ok: Flag, maximized }), json!({"ok":true,"maximized":maximized}));
+        }
+        assert_eq!(CaptionClose::send(Refused::new("window_unavailable")), json!({"ok":false,"error":"window_unavailable"}));
+    }
 
     #[test]
     fn delayed_show_after_failed_cleanup_keeps_the_existing_window_alive() {

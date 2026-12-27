@@ -36,6 +36,7 @@ async function mount(t:test.TestContext, answers:string[], card:{shown?:object;o
  fixture.restart=()=>{root.unmount();fixture.hasRead=false;fixture.frames=[];root=createRoot(document.getElementById('root'));root.render(<Harness/>)};
  const observe=()=>{fixture.frames.push(document.querySelector('[data-testid="codevalanche-session-recovery-notice"]')?.getAttribute('data-message')??null)};
  new MutationObserver(observe).observe(document.getElementById('root'),{childList:true,subtree:true,attributes:true});observe();
+ fixture.show=shown=>{fixture.shown=shown;flushSync(()=>root.render(<Harness/>))};
  fixture.cutAgain=()=>{run.runId='run_new'};
  fixture.settled=()=>new Promise(resolve=>unstable_scheduleCallback(unstable_IdlePriority,resolve));
  window.__ready=true;
@@ -113,4 +114,17 @@ test('the line the person closed stays closed at the next start; another cut run
  await restart()
  assert.equal(await line.count(),1)
  assert.deepEqual(errors,[])
+})
+
+test('a newer run in the conversation answers the notice; clearing the old run first does not',async t=>{
+ const{page,errors}=await mount(t,['interrupted'],{shown:{runId:'run_old',status:'interrupted',nativeRunStatus:'interrupted'}})
+ const notice=page.getByTestId('codevalanche-session-recovery-notice')
+ await notice.waitFor()
+ // Sending clears the projection before the new run has an id: the send may still be refused.
+ await page.evaluate(()=>(window as any).recovery.show({runId:null,status:'idle'}))
+ await page.evaluate(()=>(window as any).recovery.settled())
+ assert.equal(await notice.count(),1,'nothing has answered it yet')
+ await page.evaluate(()=>(window as any).recovery.show({runId:'run_newer',status:'running',nativeRunStatus:'running'}))
+ await page.evaluate(()=>(window as any).recovery.settled())
+ assert.equal(await notice.count(),0,'Continue would send the older request again');assert.deepEqual(errors,[])
 })

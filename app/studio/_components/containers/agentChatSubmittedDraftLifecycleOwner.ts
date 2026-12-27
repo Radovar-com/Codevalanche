@@ -133,6 +133,7 @@ type SubmittedDraftLifecyclePorts = {
   patchActiveComposerDraft: ComposerDraftPorts["patchActiveComposerDraft"]
   patchStoredComposerDraft: ComposerDraftPorts["patchStoredComposerDraft"]
   isMaterializedContentCurrent: ComposerDraftPorts["isMaterializedContentCurrent"]
+  isComposerDraftScopeCurrent: ComposerDraftPorts["isComposerDraftScopeCurrent"]
   chatInputRef: { current: HTMLTextAreaElement | null }
   composerDraftRef: ComposerDraftPorts["composerDraftRef"]
   clearComposerReferencesForConversation: (conversationKey: string, conversationId: string) => void
@@ -154,6 +155,10 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
   const { input, getConversationChatState, dispatchChatActionForConversation, activeConversationKeyRef,
     patchActiveComposerDraft, patchStoredComposerDraft, chatInputRef, composerDraftRef,
     clearComposerReferencesForConversation, failedSendRetryMarkersRef, setSelectedChatModelReasoning, dispatch } = ports
+  // While the next conversation is being drawn, this one is still the active one but the draft in memory is already
+  // the next one's. An answer that came then compared the message with another conversation's draft and left it
+  // saved: back in this conversation, the sent words stood in the box too. From that moment only the saved draft counts.
+  const drawnConversationId = () => ports.isComposerDraftScopeCurrent() ? input.conversationId : ""
   function clearSubmittedLocalChatAttachments(
     draft: StudioChatRunPromptDraft,
     runContext: StudioAgentRunContext,
@@ -189,7 +194,7 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
     })
     const onScreen = activeConversationKeyRef.current === runContext.conversationKey
     // A run sent from New task ends in New task's render: that one saves New task's draft, not this conversation's.
-    if (onScreen && input.conversationId === runContext.conversationId) {
+    if (onScreen && drawnConversationId() === runContext.conversationId) {
       patchActiveComposerDraft({
         attachments: chatCleanup.attachments,
         attachmentBatchId: chatCleanup.attachmentBatchId,
@@ -217,7 +222,7 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
       attachmentBatchId: storedCleanup.attachmentBatchId,
       updatedAt: new Date().toISOString(),
     })
-    if (onScreen && composerDraftRef.current) composerDraftRef.current = { ...composerDraftRef.current, ...chatCleanup }
+    if (onScreen && input.conversationId !== runContext.conversationId && composerDraftRef.current) composerDraftRef.current = { ...composerDraftRef.current, ...chatCleanup }
   }
   function clearSubmittedComposerDraft(
     draft: StudioChatRunPromptDraft,
@@ -226,7 +231,7 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
   ) {
     if (runContext.preservedDraftConversationId === runContext.conversationId) return
     const isRendered = activeConversationKeyRef.current === runContext.conversationKey
-      && input.conversationId === runContext.conversationId
+      && drawnConversationId() === runContext.conversationId
     const scope = [input.composerDraftStorageSubject, runContext.workspaceId, runContext.conversationId] as const
     const storedDraft = (isRendered ? composerDraftRef.current : null) ?? readResolvedSubmittedComposerDraft(
       ...scope, buildCodevalancheWorkspaceRevisionToken(input.selectedWorkspace),
@@ -285,7 +290,7 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
       originatesFromQueueDrain: ownership.originatesFromQueueDrain,
       runContext,
       activeConversationKey: activeConversationKeyRef.current,
-      renderedConversationId: input.conversationId,
+      renderedConversationId: drawnConversationId(),
       clearActiveInput: () => {
         if (chatInputRef.current) chatInputRef.current.value = ""
       },
@@ -309,7 +314,7 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
   // SAVED draft lets go of them (see `releaseAgentChatSubmittedAttachments`).
   function releaseSubmittedAttachmentsFromSavedDraft(draft: StudioChatRunPromptDraft, runContext: StudioAgentRunContext) {
     if (draft.attachments.length === 0) return
-    if (activeConversationKeyRef.current === runContext.conversationKey && input.conversationId === runContext.conversationId) {
+    if (activeConversationKeyRef.current === runContext.conversationKey && drawnConversationId() === runContext.conversationId) {
       const released = releaseAgentChatSubmittedAttachments(composerDraftRef.current?.attachments, draft.attachments)
       if (released) patchActiveComposerDraft({ attachments: released })
       return
@@ -325,7 +330,7 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
       draft: { ...draft, executionContext: withoutCodevalancheStudioProjectFolders(draft.executionContext, input.selectedWorkspace) },
       runContext,
       activeConversationKey: activeConversationKeyRef.current,
-      renderedConversationId: input.conversationId,
+      renderedConversationId: drawnConversationId(),
     })
     const currentChat = getConversationChatState(runContext.conversationKey)
     const storedDraft = restoreDecision.composer.kind === "stored"

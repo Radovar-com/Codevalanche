@@ -720,12 +720,8 @@
    "chrono@0.4.45": {
     "RUSTSEC-2026-0543": "doar avertisment „nemenținut”, nu o gaură cunoscută; nu există versiune reparată; folosit direct de automatizări, jurnale și rulări; înlocuirea (jiff sau time) e o lucrare separată"
    },
-   "glib@0.18.5": {
-    "GHSA-wrw7-89jp-8q8g": "doar Linux (GTK, cerut de tauri/wry); nu intră în aplicația Windows; repararea cere glib 0.20, adică tauri cu GTK nou",
-    "RUSTSEC-2024-0429": "doar Linux (GTK, cerut de tauri/wry); nu intră în aplicația Windows; repararea cere glib 0.20, adică tauri cu GTK nou"
-   },
-   "proc-macro-error@1.0.4": {
-    "RUSTSEC-2024-0370": "doar avertisment „nemenținut”, nu o gaură cunoscută; nu există versiune reparată; doar la compilare, cerut de glib-macros/gtk3-macros (Linux)"
+   "curve25519-dalek@4.1.3": {
+    "RUSTSEC-2026-0620": "nu ne atinge: defectul e numai în varianta AVX-512, care la 4.1.3 cere un compilator nightly; noi compilăm cu Rust stabil, fixat în rust-toolchain.toml; aceeași motivare e în .cargo/audit.toml; reparația e în 5.1.0"
    },
    "zbus_names@4.3.4": {
     "RUSTSEC-2026-0371": "doar avertisment „nemenținut”, nu o gaură cunoscută; nu există versiune reparată; doar Linux (D-Bus, notificări/dialoguri tauri)"

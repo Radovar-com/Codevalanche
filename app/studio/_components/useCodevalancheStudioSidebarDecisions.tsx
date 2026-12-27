@@ -8,7 +8,7 @@ import type { ProjectsCoordinatorSummary } from "@/lib/projects/codevalancheProj
 import { CodevalancheStudioSidebarDecisions } from "./CodevalancheStudioSidebarDecisions"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData"
 import { codevalancheStudioDecisionsOverviewWithApprovals, countCodevalancheStudioDecisions } from "./codevalancheStudioDecisionsModel.ts"
-import { useCodevalancheStudioDecisionSends } from "./codevalancheStudioDecisionSends.ts"
+import { foldsCodevalancheStudioDecisionCard, useCodevalancheStudioDecisionSends } from "./codevalancheStudioDecisionSends.ts"
 import { followCodevalancheStudioRequestAnchor, studioRequestAnchorId } from "./codevalancheStudioRequestAnchor.ts"
 import { publishCodevalancheStudioTaskOrder } from "./codevalancheStudioTaskOrder.ts"
 import { useCodevalancheStudioDecisionsOverviewTasks, useCodevalancheStudioProjectDecisions } from "./useCodevalancheStudioProjectDecisions.ts"
@@ -33,7 +33,7 @@ export function useCodevalancheStudioSidebarDecisions<Options>(input: {
   const sends = useCodevalancheStudioDecisionSends()
   const hidden = useMemo(() => {
     const prefix = `${projectId}|`
-    return new Set(sends.filter(send => send.key.startsWith(prefix)).map(send => send.key.slice(prefix.length)))
+    return new Set(sends.filter(send => send.key.startsWith(prefix) && foldsCodevalancheStudioDecisionCard(send)).map(send => send.key.slice(prefix.length)))
   }, [sends, projectId])
   const coordinatorId = input.project?.coordinatorSummary?.coordinatorConversationId ?? null
   // In TASKS order, the Coordinator first (its own requests wait here too: the way back to it).

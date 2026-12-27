@@ -8,7 +8,7 @@ test("T031 @P2 — Proiectul de server este pregătit fără a porni serverul", 
     const before = await api(app, route)
     expect(before.session?.status).not.toBe("running")
     const fixture = await prepareServerFixture(app, workspace, "T031")
-    expect(fixture.dependencies.version).toBe("8.3.6")
+    expect(fixture.dependencies.version).toBe("8.3.7")
     expect(fixture.dependencies.fileCount).toBeGreaterThan(0)
     expect(JSON.parse(fixture.files[0].content).scripts.dev).toBe("vite")
     expect(fixture.files[1].content).toContain("PLAYLIST_SERVER_T031")

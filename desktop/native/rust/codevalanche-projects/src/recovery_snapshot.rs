@@ -145,11 +145,21 @@ pub fn canonical_json(value: &Value) -> String {
     crate::fs::json_stringify(&ordered(value), false)
 }
 const FORGOTTEN: &str = "forgotten-chats.json";
-/// The session folders a window saved to since this process started. The studio's
-/// windows close with the process, so a record from before it has no live writer.
-static SAVED_HERE: std::sync::Mutex<std::collections::BTreeSet<PathBuf>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
-fn saved_here() -> std::sync::MutexGuard<'static, std::collections::BTreeSet<PathBuf>> {
-    SAVED_HERE.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+/// What the windows of this process did to a session folder: whether a save landed, and who tried one.
+#[derive(Default)]
+struct SavesHere {
+    landed: bool,
+    tried: std::collections::BTreeSet<String>,
+}
+/// The session folders of this process. The studio's windows close with the
+/// process, so a record from before it has no live writer.
+static SAVED_HERE: std::sync::Mutex<std::collections::BTreeMap<PathBuf, SavesHere>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+fn saves_here(directory: &Path, read: impl FnOnce(&mut SavesHere) -> bool) -> bool {
+    let mut folders = SAVED_HERE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    read(folders.entry(directory.to_owned()).or_default())
+}
+fn writer(snapshot: &Value) -> String {
+    snapshot["writerId"].as_str().map(str::trim).unwrap_or_default().to_owned()
 }
 /// The project and the chat a snapshot was taken in.
 fn chat_of(snapshot: &Value) -> (String, String) {
@@ -259,14 +269,16 @@ impl RecoveryStore {
                     if same_writer {
                         return Ok(json!({"state":"stale","stored":stored}));
                     }
-                    let earlier_run = !saved_here().contains(&self.directory);
+                    let earlier_run = saves_here(&self.directory, |here| !here.landed && !here.tried.contains(&writer(&stored)));
                     return Ok(json!({"state":"conflict","stored":stored,"earlierRun":earlier_run}));
                 }
                 fs::write_json(&self.directory.join("previous.json"), &envelope(&stored))?;
             }
-            // Before the write: one that fails halfway may still have landed.
-            saved_here().insert(self.directory.clone());
+            // Before the write: one that fails halfway may still have landed. If it did not, the
+            // record stays the earlier run's.
+            saves_here(&self.directory, |here| here.tried.insert(writer(&snapshot)));
             fs::write_json(&self.directory.join("current.json"), &envelope(&snapshot))?;
+            saves_here(&self.directory, |here| std::mem::replace(&mut here.landed, true));
             Ok(
                 json!({"state":"saved","revision":snapshot["revision"],"savedAt":snapshot["savedAt"]}),
             )

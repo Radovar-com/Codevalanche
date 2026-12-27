@@ -1461,6 +1461,13 @@ fn archive_stops_agents_and_keeps_everything() {
     assert_eq!(kept.coordinator_run_id.as_deref(), Some("run_missions_wake"));
     let replaced = missions.on_coordinator_turn(turn("anthropic:sonnet")).unwrap();
     assert_eq!((replaced.settings.coordinator_target, replaced.model_id.as_deref()), (None, Some("anthropic:sonnet")));
+    // The owner's choice of Automatic replaces it too, only in the coordinator's own chat.
+    missions.restart_coordinator(WS, Some(target)).unwrap();
+    missions.coordinator_on_automatic(WS, "cwc_other").unwrap();
+    assert!(missions.store.project(WS).unwrap().unwrap().settings.coordinator_target.is_some());
+    missions.coordinator_on_automatic(WS, "cwc_coord").unwrap();
+    let automatic = missions.on_coordinator_turn(CoordinatorTurn { model_id: None, ..turn("") }).unwrap();
+    assert_eq!((automatic.settings.coordinator_target, automatic.model_id), (None, None));
 }
 
 fn codevalanche_missions_settings_view_hides_target(project: &Project) -> bool {

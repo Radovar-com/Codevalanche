@@ -28,6 +28,29 @@ impl NativeExecutable {
     pub fn base_command(&self) -> Command {
         Command::new(&self.program)
     }
+
+    /// The command of an agent run. Behind npm's `.cmd` over a package script it starts what
+    /// that shim starts, the person's own Node (beside the shim, then on the run's PATH) with
+    /// the held script: Windows refuses a line break in an argument of a batch file, and
+    /// cmd.exe cuts a long one, so instructions of several lines never reached Claude.
+    /// Without a Node to name, the shim runs as itself.
+    pub fn run_command(&self, env: &BTreeMap<String, String>) -> Command {
+        let node = codevalanche_platform::executable!("node");
+        let found = self.bound.first().and_then(|script| {
+            let beside = self.program.parent().map(|folder| folder.join(node));
+            beside
+                .filter(|path| codevalanche_platform::launch::usable(path))
+                .or_else(|| {
+                    codevalanche_platform::launch::on_path(|key| env.get(key).map(String::as_str), node)
+                })
+                .map(|node| (node, script))
+        });
+        let Some((node, script)) = found else { return self.base_command() };
+        let node = Self { path: node.clone(), program: node, bound: Vec::new(), _leases: Vec::new() };
+        let mut command = node.base_command();
+        command.arg(script);
+        command
+    }
 }
 impl NativeExecutable {
     pub fn identity(&self) -> String {
@@ -123,4 +146,43 @@ pub fn command_in(
     codevalanche_platform::launch::hide_console(&mut command);
     command.args(args).env_clear().envs(env).current_dir(cwd);
     command
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn a_run_behind_the_npm_shim_starts_the_persons_node_with_the_held_script() {
+        let dir = tempfile::tempdir().unwrap();
+        let (npm, other) = (dir.path().join("npm"), dir.path().join("nodejs"));
+        let script = npm.join("node_modules/@anthropic-ai/claude-code/cli.js");
+        fs::create_dir_all(script.parent().unwrap()).unwrap();
+        fs::create_dir(&other).unwrap();
+        let (shim, node) = (npm.join("claude.cmd"), codevalanche_platform::executable!("node"));
+        for file in [&shim, &script, &other.join(node)] {
+            fs::write(file, b"fixture").unwrap();
+        }
+        let held = |bound: &[&PathBuf]| NativeExecutable {
+            path: shim.clone(),
+            program: shim.clone(),
+            bound: bound.iter().map(|path| path.to_path_buf()).collect(),
+            _leases: Vec::new(),
+        };
+        let env = BTreeMap::from([("PATH".to_owned(), other.display().to_string())]);
+        let starts = |command: Command| {
+            let args = command.get_args().map(PathBuf::from).collect::<Vec<_>>();
+            (PathBuf::from(command.get_program()), args)
+        };
+        let run = held(&[&script]);
+        assert_eq!(starts(run.run_command(&env)), (other.join(node), vec![script.clone()]));
+        // The shim prefers the Node beside it, and so does the run.
+        fs::write(npm.join(node), b"fixture").unwrap();
+        assert_eq!(starts(run.run_command(&env)), (npm.join(node), vec![script.clone()]));
+        // A native program, and a shim whose Node cannot be named, start as before.
+        assert_eq!(starts(held(&[]).run_command(&env)), (shim.clone(), vec![]));
+        fs::remove_file(npm.join(node)).unwrap();
+        assert_eq!(starts(run.run_command(&BTreeMap::new())), (shim.clone(), vec![]));
+    }
 }

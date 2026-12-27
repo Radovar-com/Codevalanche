@@ -38,3 +38,19 @@ pub(super) fn children() -> Result<Vec<libc::pid_t>, String> {
     }
     Ok(children)
 }
+
+/// Closes in `record` the attempts a power cut left armed. The guardian that would have closed them died with
+/// everything it watched, so nobody else ever did, and every later turn in that folder was refused. A dead guardian alone proves nothing: what it
+/// started may live on. Another boot does. `arm` checked the owner's birth in the guardian's own boot, and no
+/// process of that boot exists in this one.
+pub(super) fn close_attempts_of_an_earlier_boot(record: &mut Value) -> Result<(), String> {
+    let boot = fs::read_to_string("/proc/sys/kernel/random/boot_id").map_err(|_| "guardian_owner_identity_unavailable")?;
+    let armed_in = record["owner"]["birth"].as_str().and_then(|birth| birth.strip_prefix("linux:")?.split(':').next()).unwrap_or("");
+    if !uuid(armed_in) || !uuid(boot.trim()) || armed_in == boot.trim() {
+        return Ok(());
+    }
+    for attempt in record["attempts"].as_array_mut().into_iter().flatten().filter(|attempt| attempt["phase"] == "armed") {
+        attempt["phase"] = json!("closed");
+    }
+    Ok(())
+}

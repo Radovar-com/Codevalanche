@@ -198,6 +198,9 @@ fn claimed_send_without_delivery(id: &str, events: &[Value]) -> bool {
     let facts = super::hosted_runs::SendDeliveryFacts::read(id, events);
     facts.claim_seq.is_some() && facts.delivered_seq.is_none()
 }
+fn is_received_send(events: &[Value]) -> bool {
+    events.first().is_some_and(|e| e["payload"]["sendAdmissionKey"].is_string())
+}
 impl NativeRuntime {
     pub fn reconcile(&self, ctx: &AgentContext, id: &str) -> AgentResult<WireProjection> {
         self.reconcile_at_sequence(ctx, id).map(|(state, _)| state)
@@ -228,22 +231,32 @@ impl NativeRuntime {
         if self.reconciliation_read_only(id, &state)? {
             return Ok((state, sequence));
         }
-        let s = state.logic_view();
         let leases = WorkerLeases::current(self.store.journal_root())?;
         let live = leases.liveness(id, &self.clock.now())?;
         if matches!(live, "live" | "unknown") {
             return Ok((state, sequence));
         }
         let events = self.store.read_run(id)?;
+        let stored = self.store_unstored_result(id, state.logic_view(), &events)?;
+        let (state, sequence, events) = if stored {
+            let (state, sequence) = self.read_state_snapshot(id)?;
+            (state, sequence, self.store.read_run(id)?)
+        } else {
+            (state, sequence, events)
+        };
+        let s = state.logic_view();
         // The startup Send owner can still drive the same received command. A
         // claimed attempt without native proof stays unknown across a restart.
-        let received_send = events.first().is_some_and(|e| e["payload"]["sendAdmissionKey"].is_string());
+        let received_send = is_received_send(&events);
         if let Some(ctx) = ctx.filter(|_| received_send && resolved_send(s)) {
             state.assert_policy_known()?;
             if self.stop_closed_send(ctx, id, &events, sequence)? {
                 return self.read_state_snapshot(id);
             }
             return Ok((state, sequence));
+        }
+        if !received_send && self.finish_unfinished_result(id, s, &events)? {
+            return self.read_state_snapshot(id);
         }
         if let (Some(ctx), [only]) = (ctx, events.as_slice()) {
             if received_send && RunStatus::read(s) == Some(RunStatus::Running) {

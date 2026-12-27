@@ -1,0 +1,620 @@
+[
+ {
+  "name": "no brief",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": null
+  },
+  "expected": null
+ },
+ {
+  "name": "a blank brief",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": " \n "
+  },
+  "expected": null
+ },
+ {
+  "name": "only a prompt",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "  Build a shop  "
+  },
+  "expected": {
+   "intent": "Build a shop",
+   "intakeMode": "prompt-only",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": null
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": null
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Current user prompt"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a specification",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "Build",
+   "specReference": "spec.md"
+  },
+  "expected": {
+   "intent": "Build",
+   "intakeMode": "mixed",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    },
+    {
+     "id": "src_spec",
+     "kind": "spec",
+     "label": "spec.md",
+     "roles": [
+      "intent",
+      "copy"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": null
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": null
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Current user prompt"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a demo",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "Build",
+   "selectedDemoReference": "demo-1"
+  },
+  "expected": {
+   "intent": "Build",
+   "intakeMode": "demo-replication",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    },
+    {
+     "id": "src_demo",
+     "kind": "demo",
+     "label": "Selected demo reference",
+     "roles": [
+      "interaction",
+      "layout"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": null
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": null
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Selected demo reference"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a picture",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "Build",
+   "imageReference": "shot.png"
+  },
+  "expected": {
+   "intent": "Build",
+   "intakeMode": "visual-reference",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    },
+    {
+     "id": "src_image",
+     "kind": "image",
+     "label": "shot.png",
+     "roles": [
+      "visual",
+      "layout",
+      "copy"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": "shot.png"
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": "shot.png"
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Current user prompt"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a Figma file",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "Build",
+   "figmaReference": "https://www.figma.com/design/abc/X"
+  },
+  "expected": {
+   "intent": "Build",
+   "intakeMode": "figma-grounded",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    },
+    {
+     "id": "src_figma",
+     "kind": "figma",
+     "label": "Selected Figma reference",
+     "roles": [
+      "visual",
+      "layout",
+      "copy"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": "Selected Figma reference"
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": "Selected Figma reference"
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Current user prompt"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a picture and a Figma file",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "Build",
+   "imageReference": "shot.png",
+   "figmaReference": "https://www.figma.com/design/abc/X"
+  },
+  "expected": {
+   "intent": "Build",
+   "intakeMode": "mixed",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    },
+    {
+     "id": "src_image",
+     "kind": "image",
+     "label": "shot.png",
+     "roles": [
+      "visual",
+      "layout",
+      "copy"
+     ]
+    },
+    {
+     "id": "src_figma",
+     "kind": "figma",
+     "label": "Selected Figma reference",
+     "roles": [
+      "visual",
+      "layout",
+      "copy"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": "Selected Figma reference"
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": "Selected Figma reference"
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Current user prompt"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a specification and a demo",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "Build",
+   "specReference": "spec.md",
+   "selectedDemoReference": "demo-1"
+  },
+  "expected": {
+   "intent": "Build",
+   "intakeMode": "mixed",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    },
+    {
+     "id": "src_spec",
+     "kind": "spec",
+     "label": "spec.md",
+     "roles": [
+      "intent",
+      "copy"
+     ]
+    },
+    {
+     "id": "src_demo",
+     "kind": "demo",
+     "label": "Selected demo reference",
+     "roles": [
+      "interaction",
+      "layout"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": null
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": null
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Selected demo reference"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ },
+ {
+  "name": "everything",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "Build",
+   "specReference": "spec.md",
+   "selectedDemoReference": "demo-1",
+   "imageReference": "shot.png",
+   "figmaReference": "https://www.figma.com/design/abc/X"
+  },
+  "expected": {
+   "intent": "Build",
+   "intakeMode": "mixed",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    },
+    {
+     "id": "src_spec",
+     "kind": "spec",
+     "label": "spec.md",
+     "roles": [
+      "intent",
+      "copy"
+     ]
+    },
+    {
+     "id": "src_demo",
+     "kind": "demo",
+     "label": "Selected demo reference",
+     "roles": [
+      "interaction",
+      "layout"
+     ]
+    },
+    {
+     "id": "src_image",
+     "kind": "image",
+     "label": "shot.png",
+     "roles": [
+      "visual",
+      "layout",
+      "copy"
+     ]
+    },
+    {
+     "id": "src_figma",
+     "kind": "figma",
+     "label": "Selected Figma reference",
+     "roles": [
+      "visual",
+      "layout",
+      "copy"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": "Selected Figma reference"
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": "Selected Figma reference"
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Selected demo reference"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a picture named first",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "Build",
+   "imageReference": "shot.png",
+   "primarySource": "src_image"
+  },
+  "expected": {
+   "intent": "Build",
+   "intakeMode": "visual-reference",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    },
+    {
+     "id": "src_image",
+     "kind": "image",
+     "label": "shot.png",
+     "roles": [
+      "visual",
+      "layout",
+      "copy"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": "shot.png"
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": "shot.png"
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Current user prompt"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a long brief",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word "
+  },
+  "expected": {
+   "intent": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word…",
+   "intakeMode": "prompt-only",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": null
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": null
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Current user prompt"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ },
+ {
+  "name": "a long brief cut inside an emoji",
+  "workspace": {
+   "id": "w",
+   "name": "Project",
+   "brief": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa🙂 tail"
+  },
+  "expected": {
+   "intent": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…",
+   "intakeMode": "prompt-only",
+   "sources": [
+    {
+     "id": "src_prompt",
+     "kind": "prompt",
+     "label": "Current user prompt",
+     "roles": [
+      "intent",
+      "copy",
+      "interaction"
+     ]
+    }
+   ],
+   "authority": [
+    {
+     "axis": "visual",
+     "sourceLabel": null
+    },
+    {
+     "axis": "layout",
+     "sourceLabel": null
+    },
+    {
+     "axis": "interaction",
+     "sourceLabel": "Current user prompt"
+    },
+    {
+     "axis": "copy",
+     "sourceLabel": "Current user prompt"
+    }
+   ]
+  }
+ }
+]

@@ -16,9 +16,9 @@
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "9eb8dd2157d4fc554569d7760056b9d64f9e7870e35a3789e694c27721071889",
-      "referenceSha256": "446f7bd2b239b4b7d5742e3b4c4523921db9623c722f21732a77876539504d77",
+      "referenceSha256": "57443ee4eb2c9dee9411317cbae8a9ffed83e339f835b831662e48eabb125a76",
       "prefixes": 29,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0003",
@@ -115,90 +115,90 @@
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "ed68f60c5ca6f0a89fef45686a0014c3582c5c0bef782d5c5b2223fb6485bd7c",
-      "referenceSha256": "6b7264620e4e4e0f2fa89fa43ac363fc7f93e95309f37c261155040649ca26cc",
+      "referenceSha256": "45e965cb9199ef8444dead18d3cef436162d21aeea85e8627b52c1dbf91c4303",
       "prefixes": 27,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0014",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "8de9b669cb0364a79c9f7a38d56986a97fe2ab8fcb36468f5d4c67aab578eaeb",
-      "referenceSha256": "d21fbaa829316c9237d67eb50e75fec203cb7b30a14184775ca1399b8e12f1cc",
+      "referenceSha256": "5fef27b1dab02cad79696d0af5be13099a6f56cfb63e4db8636e6575dd25997c",
       "prefixes": 28,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0015",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "b590d9c671bfc6837758464d82026a3b11d7769959976bb7cff6a7a728592fa9",
-      "referenceSha256": "fc564ee932cfa6c644178b950c0602d0c560b86c59f011b3861ef1ad1219802e",
+      "referenceSha256": "24576997b3f8e5aa190f0fa7140c1dc9871ece9cfee3c49220b8e9751bf16130",
       "prefixes": 28,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0016",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "a1e82ccc0c77a60a4549c101db01f1833e6584f84326b7ccdd18c00446048e0d",
-      "referenceSha256": "dd231b94129093612e08d4668261c87f750f75b74fdf77639ab623007474ae33",
+      "referenceSha256": "bdd484be153cf5663d6a963c3a7409329883cad0ea22bc30823e8dbc96ca4898",
       "prefixes": 28,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0017",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "b6ecaa6a73c3b224fa8326845da62c0358daf0d9a5b4c4c6d8355338cc319bf3",
-      "referenceSha256": "b6e63bd0dbe7ec8ef40def23957249d5fc6b6603004dba087d77cee62bee3a60",
+      "referenceSha256": "c00d5813c7fe5594819505f5927485dfabc7a6aa84ac24b22de10bc069a11f1d",
       "prefixes": 28,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0018",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "f316c225e71898dda8963d0a5c3c47a466ab75af627390359812dfb34b4896f7",
-      "referenceSha256": "a03c28b2fc13555a3e433c8abf2615e11afa370e3ba8cda230ea196f6e58e99f",
+      "referenceSha256": "efdb926029f00d4e019c575967f86e592c9fb6ef527532f88f22759dbadc380d",
       "prefixes": 29,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0019",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "1c40e58093ffd84346934921286ecce49d7ada5d60146a74673ebc3661c21b6c",
-      "referenceSha256": "c98da96b35737b8d4e62d70bf8a031b302365fc9798684b60b1f83c5ab2a046b",
+      "referenceSha256": "f06f0125a24856d01fa9c032d3c17cd4bb15a6b54c0aa0a4bdb8ea47d593e73b",
       "prefixes": 29,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0020",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "6d1d0e883be27ace1b31593ee58b863e49c59581d9b4f5157728bb1e8e8be1c3",
-      "referenceSha256": "19847e132418846ce2a0c28111d570672e251ca2458f6b9c4a4fd5089ac26874",
+      "referenceSha256": "011adec0c80acd99493db022f89800b44d369c68f4b03c16c72a92e6019839f4",
       "prefixes": 29,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0021",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "7459c56a67276db91612018773d18ecf868e56f99f9c984c94095708d0b87535",
-      "referenceSha256": "886b8e85f09393ce80c57d0dcf02c2307b956641852269f2e4d08fb86ec735ce",
+      "referenceSha256": "690e263d06828137e4bf83a3125921523ca892c33283e892f8000f02c11374bd",
       "prefixes": 29,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0022",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "9e1eb1d265ce8c0f90d19bbad018b72e0bbb4990cfc245fe242ba30d104ee29b",
-      "referenceSha256": "34cc10c609e71241fcbbc83c0420236df3b0896cc2c5f140278da5a289f2650f",
+      "referenceSha256": "7d4e654c624c5b8cb58679bcf34c33a60cece59dc1b435cfbb19c67cbb4efcb5",
       "prefixes": 29,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0023",
@@ -214,711 +214,711 @@
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "d5c6d213ad31bddc4dc4a7c421092ceb65a07cf6af1900f8a23f6265fa211f3f",
-      "referenceSha256": "1c2d7fc8c00a6b772ce230230c584405e1b9cb6e86482b74ace67ce800bc4b8e",
+      "referenceSha256": "e443997e2c5cfeef4cf2a77e3a74b46456667af9950bc927fed8bb0cb8cc3dd2",
       "prefixes": 20,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0025",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "d37e7996eff25c965d6b3e64de625390fdc7b826275dd1e78aab8d9e4309961c",
-      "referenceSha256": "eee9a5d9e3622ea62f6de7ee837f1b2bfcdd25e93e1207d19caa643c6f40517a",
+      "referenceSha256": "60fe73d55dfdb7aa65d6003e445614b83c46c14aa03ad57de5754f6c8fa7a7ea",
       "prefixes": 25,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0026",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "79394794ededa798cfc80d2ea1ea5dceb4bd175d147a0b4864af01757428bb07",
-      "referenceSha256": "e4317a08b388b0b0d875f6ef868f342a7f464ae2afb705f243e3ffc527e521f1",
+      "referenceSha256": "47d57deb2f405192f228767270db254a0f15f31c449b3e686018a1be41c6ae2d",
       "prefixes": 22,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0027",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "b31b0db9d758e0d188b29d675fc1137a21adf5bf4be46eed8c2b49092a41b45f",
-      "referenceSha256": "ab88b4b2dcfaa9df8f902c22e480a71422cfb46dc6a1afae55a878ec50ce14b8",
+      "referenceSha256": "38f2dda94bfdcd1ebc609835c0bbdff3220b7235475465d5f8a83d2a61ad38a1",
       "prefixes": 19,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0028",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "86a74d0145c4b77d60248f76d4e28b1fa2428ab0e32b9ff6a2f28e19719b85f7",
-      "referenceSha256": "ddac0e8a158ebfbf332e2116e299ab1176ef4e149a6c7b2831a6e455f059919c",
+      "referenceSha256": "90b7f358c0cbcda9f2c76be366306ad91649abb1ceda815b78ec87c64c63e39c",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0029",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "f1197414b87460278175bb32b8ce8b3a68117fd3c39200e809d87033f8b5433e",
-      "referenceSha256": "ccf9fd70ba5d87ef060c2c01997b766c6750b290b745e1aeb24aed63a2492775",
+      "referenceSha256": "9eb7bf64b0a5da04911920f771ce9dacc7d01ffe57741d4967b66643599282e7",
       "prefixes": 15,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0030",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "f6d3083a1176a3cbe9bf2a852523f7e30354724742e7f573ddfd1d4b3f4432ba",
-      "referenceSha256": "501567226ce033b4d45ad0bed10f8dcc95806d2298758273a7b68fb2cf240cfe",
+      "referenceSha256": "5c6c2b64729d80269e5219c827844725e26504e98ad3907f107dbaaf778e91ae",
       "prefixes": 15,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0031",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "74d9991b5fcb52cf2b56d6f129d95d8563d4eb193196e2fe3e65d863769e1cc7",
-      "referenceSha256": "655fea725c13747b220b92c9411003dcbc5003b72c2bc85ed13c53969497ac6b",
+      "referenceSha256": "c92edb2c750e7f136bfa8261451a84cdc1cbfbff227447a4815f5453eaf1871b",
       "prefixes": 17,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0032",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "1a59f86f4aeb6c210c3ed4c2ce9f342d70487e3082354f6bd33f041086af4998",
-      "referenceSha256": "2422c53dde80eb95a415d814c910c88af21ed0e5a020f1fc98311b64815d1de0",
+      "referenceSha256": "83f90eff12820144091bdc561ddca2bbaf2a70adf4c6a21af5d0af46039214e1",
       "prefixes": 11,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0033",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "f6d56debf773f10bf1d778e46fc5eaba58d39d467c4d7aff11beaf0fd47590cc",
-      "referenceSha256": "cd719af7755b9c425b0050438be4944b4d0052b193b77d2e437acfb1ac4b940e",
+      "referenceSha256": "22efb4c8c80a67b1fe7cf948d49215a9a4f296c7dfc6145914b3a244c7e173a4",
       "prefixes": 11,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0034",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "95f27c8265ed3fa66230398bbf0a8ad4d3044db71f7f581d043616786fea425c",
-      "referenceSha256": "eead19861804cff0cfb7e38db9515a646122ea22a25247c2ffb0132150f94fbd",
+      "referenceSha256": "944d914fdc064215ea1d5f020502b5c73f6c98486fec7d23f7d18b81718ddbca",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0035",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "5440a0d31f03091b63e85780d1992c565a782116fc93a22be819fee75722bb27",
-      "referenceSha256": "a0f81ccd0434df614c1910dfa2766a6d68040afc0ab82f229c481ccd2facb866",
+      "referenceSha256": "ed88e19d24753ade22eac27dae7d96ae0d38210b4d1ede07cfeaf2361ffb6408",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0036",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "3cf985f36bfff2a1a7883f8ecd6a5d6398d3f43d18b117d5736b759aee78db02",
-      "referenceSha256": "ae6fb2ef95b1e89da9aed17c52e1f18d8ca39a40a1c9e55191a9831ffc0de39e",
+      "referenceSha256": "5cec53134331d1288c562e43866e81b6d7fdffac3a08dfee4fe31d8395861377",
       "prefixes": 34,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0037",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "6cc05bd09efae7ab2d9540634227b9f636230c4fc716c299a338c1f1558b20fe",
-      "referenceSha256": "76d1dd0e43e31dea8aabb7a670b63220c832c60670efe057a4d076937dddfea4",
+      "referenceSha256": "84365fed9d3edb1cb8ea3f0ec3240093cc1266548f05040af9bb98277e516be7",
       "prefixes": 17,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0038",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "6b5d51923e32a1c1f23f025b250d57c29d533577e045de3f769d9bef630961f5",
-      "referenceSha256": "22f70abe5547dc6143aa1d80481ba5183864f666b156934c450caf8abb511392",
+      "referenceSha256": "25edfab9adc978b8405bc15e89774ecb340657963dc2b86b69f137f8471ef7ea",
       "prefixes": 23,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0039",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "ceb2172f471450fbc7eab1090ca70a55fbb75003ae9b0cadba6f20fb3f8e902c",
-      "referenceSha256": "d762727754d4176162e1d6b8a49cfdb94638e5ef1b4bdb54d6d8f40e09a7c97c",
+      "referenceSha256": "2bcee62fae6a20a132a420981a7affb5997e562cfe7a46bdb2e74ffd7e3d9789",
       "prefixes": 19,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0040",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "32af4324b92a96f319050dd35f7502a79d89adea5009a778a5d52ddfaccb98d1",
-      "referenceSha256": "774a595640da78566e0aa2855a5df69b7e683c3ecdb870c1f181a37d686cc259",
+      "referenceSha256": "77f2f1849e2c38b149c48c255454320ed89ddd1638d53ef1172afb97c2e46ec3",
       "prefixes": 23,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0041",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "453bd1952abc65a4a014303dfb3cc517f0777412d1fe1fac90065e100b26fe48",
-      "referenceSha256": "a75bf643c2ee68eb669a33314f69fbac5ba41b60608bd717505c125e5a679cc9",
+      "referenceSha256": "2b6a2388204a6ccc988e5fba8a23554ec00632a5e70d1be5729249e6a969df2e",
       "prefixes": 9,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0042",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "9efd806071ef4a4a297a4318f3efa2863f465db513c47fee7b9a68eb0f5e453a",
-      "referenceSha256": "25c39ea7f8cdbf56923bb765bec60c06692aece2d0aa788c919eb0a298a132a0",
+      "referenceSha256": "bbe9055e3f05d645ff93fc1e29f2def82580a93c4ffe51d3a3e4137ab3954613",
       "prefixes": 11,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0043",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "339c1671e945af0f978a085de48f209a0e93b0428388598018479a7fe2b3feb4",
-      "referenceSha256": "bbabd96f1bdf3dd3c57c200eeba192fb43889a36d26c19e4f2a9d3d9e512a352",
+      "referenceSha256": "ce05a733de5b745a0d79fabde4a2cb690ebc91e294a004f07047d47b79c61bd2",
       "prefixes": 12,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0044",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "cca13b18289a8a950e4da51c043490055e5f656d3d2de2a4c40e17659fafeac3",
-      "referenceSha256": "95414623f8320f342500e5780e7f4a4eeaec4c64c81d7bee71f2b5f30e4f8347",
+      "referenceSha256": "b64972e22be772966c49de52727cf4ecd80fbbd440a6d4630408e5742dca66f7",
       "prefixes": 8,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0045",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "496ed5283619d8226cf597d7a6bd911cd3ac4094860c1e7407bfffe9736b4b87",
-      "referenceSha256": "d6ef3f0b598c3ff0369d753a083e20748ba973ea3aabd9f90119734c9ee5dc3d",
+      "referenceSha256": "3252fb7a4d08a84a0f70ac5a0840d5e29f8231a00f1925d4f3f4219dd269aea4",
       "prefixes": 8,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0046",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "a3c84e99feb4562aa93a006d08f4ce95d60f29f76009fc3380523ab6432af062",
-      "referenceSha256": "7a1b7eeca7d6ba7e94e9b6ee3259584d12c0505b2381ac69883c645270129124",
+      "referenceSha256": "ceca691308d53d71ca2c7681602b038fdc9bc513705a519268a52e643371312a",
       "prefixes": 10,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0047",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "9f02cdd8f38e545a2b3dda284caf07df130c46aa830ef25df1d20db1fcb12d31",
-      "referenceSha256": "cf0f87ddb36268ec0e2ab05de4ca0047ba40d42afef2f5ccfc899197ff498189",
+      "referenceSha256": "cb13a09e7b8e3e36195274358c4d75d8c49b0584d40fea38a0cd4e4f7416a17b",
       "prefixes": 10,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0048",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "c6f16d118c9c2751a1f86a9f2560d7b91b599f2a1eebce2f018b5f2f1281f7d7",
-      "referenceSha256": "4617cdbdbee348b08318555ddcfd5efe01722f2c60219f6171467593ed652ad5",
+      "referenceSha256": "b9a781f49174e9071868e421765cf693ee0a5d2ea5d26cb4684ad4060ce2f619",
       "prefixes": 32,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0049",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "87476dde93fd3da68ed9e6ade2aa18d821f7e0e83a4bca9fa3bc701bd028515b",
-      "referenceSha256": "d9820c295d851650b27cae83f5ff2c6ba8d656e07dbb551e12a059d10f29f300",
+      "referenceSha256": "6c6cae0a2694153636d0ac7e34a8c030f70cba0cd9c8f299db510a9b518ac2f7",
       "prefixes": 16,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0050",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "172dd2fb4c6c174deb1b04bfe7dbcc8a4ad3ecfa90bf88a549eaf3de2127fdce",
-      "referenceSha256": "99f502b7855b2085209ed9bc0707bf6dfd6adfa0a818db2cb1c1588a2fbc486d",
+      "referenceSha256": "062f5f66ecbd5ae39744feee5a2962354340df4c69d002013dc9e657ff528bf4",
       "prefixes": 16,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0051",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "ed2c4a14766f4e71ae9afd705c5356ad268ca29b3a3ce576af3a4732b2bdd2ca",
-      "referenceSha256": "cd93884157b2fb2fcbea612f2bf53caa222a50806edf06fbf4fe27d109e2e901",
+      "referenceSha256": "4dd120884830fa4c682b55a9e427f6737ad5bc4bd403afe70e6892db53aa9452",
       "prefixes": 17,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0052",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "426ccead3f4938faa529cba98ec9e87c152b67f433f4baabfc42c356da297dee",
-      "referenceSha256": "8c9408801c9d95fcdffb4421f54996e5eb630a5464792635ad90f1a9d54c88f1",
+      "referenceSha256": "a0b3447b8631a6b0bd1324ba4d002bac16c6a7cf2c4b234588b276e97b624fc1",
       "prefixes": 17,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0053",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "6717ec5f3e830f180b5f86a1ab5b8fb9a7f3b3c2f582564c80f699e7a9d9130e",
-      "referenceSha256": "84dd0ed9e74d267519c0f2a4d359144904871173a06f0f6a1f5b3da6bb205ebd",
+      "referenceSha256": "7cc8d731addd5f5b41f76a05f83a0429a16ac294154ce4ea79684f4c95d4da4e",
       "prefixes": 24,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0054",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "b2775ed996f5f9e8b7b40278398ef323d456f7dd94b0f1ccabe2b83df59aec22",
-      "referenceSha256": "e307382d94915225d0edc44b938d73397e52d5608d9e690a1303be903843579e",
+      "referenceSha256": "60d88f3d279cfefae0fcf4f4387df29d09b6d0d6ff29e887ffb9c778b582e079",
       "prefixes": 27,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0055",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "1ae46c25ed6eb5900c09ceea3b484e7cd294ff83634e3ace7d2e0164d05e6d85",
-      "referenceSha256": "13bc3e994a4a0ef002407b17d7c8060c731c2a2cb9479a5b01d63d0cd43ae077",
+      "referenceSha256": "51b19012fb47bc259861b4cd4c9b6d418328f9d48ab32392f47279b2cb5ee6d0",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0056",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "e96508fe79990a166837b6021bad38237018e7bf46f5dfbd889bc233902e58a2",
-      "referenceSha256": "133eee866ca40c1d52a501e7c54359b18321fa679b28ab4ea6387fac0330cab6",
+      "referenceSha256": "c5ba53d4341b65c470e746761e8ae0669ad31e32dad5c9bfccaa7d6305399ebc",
       "prefixes": 20,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0057",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "050058f31a4c160c4af80063610e2379f8c8d9c83d5c70a3dff41a66cceb9fe1",
-      "referenceSha256": "7966942366ec96d50fc942677a726e03ddfa948e62a140ebb7f2a0d351860a32",
+      "referenceSha256": "b816c92322702e426bf30538794f2f60d91808d0e1cb60c7ef8553d792fed061",
       "prefixes": 21,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0058",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "23bb2c0167c216d5a55668620cbe95f2bcd4de370ce088b83420af6ff4a63267",
-      "referenceSha256": "0075e72df8f9dd3f1366ee32fa865ebb2aa86c17bf347fd95fe10273dbe45eb4",
+      "referenceSha256": "1115ce8253e41cb8773128f1014a2386ea36c6ba04ae1657b0071296976ddc79",
       "prefixes": 11,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0059",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "8e66fd2a20846d93f4df05da27e6a93d45ce85fece466dcb8b8d3e8c1a0c8d63",
-      "referenceSha256": "b8383dfc45d1524ea8b660f03b743d9b2f8e98b8ccb1d7745a47bf272ae77047",
+      "referenceSha256": "2c1d719d5dc1ec03e33692fa17fed0e97fac015af9220defa07eb3eabf3b5127",
       "prefixes": 12,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0060",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "2f6f95f8b0f7031972d07bd7bcbea6ff2aeef2bc0a10e6e5f9daaebde1725459",
-      "referenceSha256": "cd6b979d9faaf7eb39943f0cf69b4fe75cc394e01bd684a5abc78594a6567d33",
+      "referenceSha256": "2aa79fcb6d6507a44ff1f0b3308c355cc78d742d15d1eae6887af05d161f139b",
       "prefixes": 28,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0061",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "387718c5bf9786259864bbddfbf10503e450397aec3d9cbe61182bd96fecba5d",
-      "referenceSha256": "51e71934b1edcdeeda00134565c1e9e6274d5be62aba116d3334b88e7704dd6a",
+      "referenceSha256": "2c9eed65702a98c3658b8c052da832b454167a798d466dd6dcc325d929364c22",
       "prefixes": 33,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0062",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "5bb1914f7e78009e766841bbf98c75f246d3a86cd275469c8447753981826ba2",
-      "referenceSha256": "a3188df006641741873aba5e8e4dbda5a9053ed3ca15a4d2669c222f403564b6",
+      "referenceSha256": "53490d20238f0947011f3aefabf4f3f3163fa64aedda3c92dafc405db66c5ae1",
       "prefixes": 25,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0063",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "dac7981e00a6ea9c0652c2c27f697286c56091a56b1cd7e25830b22f3ee922c1",
-      "referenceSha256": "37ac48d920cf41267bb981f695eadd2c4c6f611cb469acf44237906bd79b19c0",
+      "referenceSha256": "a5ca70b5804c146fb9824be2087222c82d76eb82346289c3e3bc37f35783f95b",
       "prefixes": 24,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0064",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "6360d7357e32818e1b876b36550ba9c9619ae1b3602b7e048a166679b170f928",
-      "referenceSha256": "3a1411d1b392507acfed75d70bd43bc6dbe1ce451fbb23bfee863c653b7599a8",
+      "referenceSha256": "1db1523a0b56a3b1b7948c56db6b9c13a90ce18c68cb7139a23c33a5fc4c87c9",
       "prefixes": 25,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0065",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "09dbcad78df38c4b3361d93b1003a842646fd136908470b15334cc260b058fc5",
-      "referenceSha256": "7670446b2c67841a53fdb58e1362601e05eb2b21b3d48c786e15c84f937f02e5",
+      "referenceSha256": "1d32922e224c8259c81b3b67c7b9ce36c058293ef541522da6a00e0292b0f8c1",
       "prefixes": 34,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0066",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "589589fd7aab3f3b9e0a8f5aa0e294b6ddd0b47f1da64ad2bcf9e4c47e8fb97a",
-      "referenceSha256": "5fb643999788be3e2337e25e75dec5a6457d446074ef254dd8a3ccab7a9e14b2",
+      "referenceSha256": "59d7f6f5b3df4c2c120cc5bad43f4432c9ca4988a5adfd6b62d6156ebaec668a",
       "prefixes": 19,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0067",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "b1a8c66961165e33bc85719341e490588cd70aab407b4e6f114c3d28cab25ed4",
-      "referenceSha256": "7b7ab5aab0884f6d8b4febfea00f5b7301d4222e8175bece1f0364f11cd9b2ae",
+      "referenceSha256": "bc4781bf2330a42953d6724b301354d824b7df97eca2e414cf2dfba05c78ee93",
       "prefixes": 20,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0068",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "e0c8024a5b360ce2e950093e9301b0ecd5b8797c456388be0506bdd66b25e5ec",
-      "referenceSha256": "0681d38cbfd34dd4868fcd85a146e291b26addbcce1b64c5e84e4d86e6e74017",
+      "referenceSha256": "9ef8ac872095c6e406b64b07d9451147f6adbff3974198cf37d1c652867dbe92",
       "prefixes": 22,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0069",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "6326d0345bea0ee7ad7f76bbc844de0f7ff1f4acf3fbb782d89cfe39ddc3ffe5",
-      "referenceSha256": "f03ad301e7322b2ddf38e70390bdd7746c329a255f014e088438d115d3f46aaf",
+      "referenceSha256": "68b005ed894998241ab3e9ed921d3ab0556c8a57134a0816e84d1b0e6daeec40",
       "prefixes": 23,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0070",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "48caf71e81868374554d3c33a6ff418972e89cb4c4de1fd19cc8bbec1f68a4aa",
-      "referenceSha256": "e031930b97220ffaacdd76ce399dc4c673f61efc6ea984d49a4e2cdd3e74088e",
+      "referenceSha256": "d8718fcfbe9bf33e4455c095bff5d56de566872af1a782677f573a24a05bb444",
       "prefixes": 24,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0071",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "29af0b6373e98683e3032b896e7888693097f1987357f78559c033755618fb4f",
-      "referenceSha256": "f6f63e0e9e4eb862f3d9d89fe12e25801570a9a8e5d81a611cba9eb88092ca0a",
+      "referenceSha256": "0b5acf9fc76ab71e8c7ce25c90017308d273def1bd656ed0fe9f611700200548",
       "prefixes": 31,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0072",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "0cb7453289d54a42b4e0bbbb9e32a8a0e962a4f4c9e277f22e11788fc0d9ef16",
-      "referenceSha256": "e153f4ec27d7d899e1d8cf6b6ecdea18f394900aee23d3f3a360cfcd0d857e29",
+      "referenceSha256": "14219b79af811e7c2161bc90e63b55559c6a7703a6e48ab06638c5b7a56f21b7",
       "prefixes": 17,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0073",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "191bb63293b57250b8533b2701c75e2b3f9c334791717f7d6f709c7686412c3b",
-      "referenceSha256": "221e6d9b6e73bd46daea190932e3821a88fc827a4aeeeb943b625dc9b7bc5dc7",
+      "referenceSha256": "7519f687b094136e9e4c7287d37e7e7aaf74656506cb8a76e11839480df94a05",
       "prefixes": 22,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0074",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "7096bee81a5116c15fbbedecbe0617ef3f369a0df5b3f9712d35acfbf19cd31a",
-      "referenceSha256": "6384b80543d85bdaf651c28d0cb132d9bbfac40732d5a319c425eaeda3d97757",
+      "referenceSha256": "68843d5b9db496008be4945308315280c0e6e841c54d56fafe424ee5b1937cf2",
       "prefixes": 18,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0075",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "31061565c4aa37eb187ce809f61048c29121971ee1fe05156e9f1a8e81bbed17",
-      "referenceSha256": "13feba5f2899b981b4ec3f66ee9311f27b04e3b10ddce912176d5f8a82493517",
+      "referenceSha256": "1c72cd3d9d62a87550bce92aab4d2edb2ae855c75b25b0278b7a139f57e3ed38",
       "prefixes": 24,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0076",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "6e132903f952f17cddfed9d9873d0a91bf8eafa12649fce758b76e19fedf2ef4",
-      "referenceSha256": "29143daa96871d36f121fcca3cc3c1005490e4e3c3a53f45a403f65e8ac6e124",
+      "referenceSha256": "36685b7f225463c252bb1031e79033c6720cb4fcdef7f6b2f860dcd829ca2b7e",
       "prefixes": 25,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0077",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "bb65f031c35835c80b66e1616cd906e317e785a0e1cf2b47b48749be1af5a089",
-      "referenceSha256": "4256674e200508f7a702c6a88f00a4dbe094560fa12b497d7112c3798a15f12d",
+      "referenceSha256": "0a7ccf9cbcf9e6ab01821cf7dbecff132048ebf2deeb6c2a060c30d8c7cdf611",
       "prefixes": 27,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0078",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "6d93585316d73ea0863ef46a865ef0b2b8ffa2b2434af6328239805576a00016",
-      "referenceSha256": "b4780765d5c682e4b53db0f0bea089a522123af30ffa51b46c93ec96f2c3f4a3",
+      "referenceSha256": "3f58af4f70113e362042b9d5a814168997937fee1ba26ba144fc246b4ab12046",
       "prefixes": 31,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0079",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "e2b9b4554a5d57d8babb0769d8878fc596437f06711df2f0dfe280853e86aa92",
-      "referenceSha256": "46785d32f5e73051c9aa6b3a8f2c613625beeeda5ebee6535eee7b4f45c33882",
+      "referenceSha256": "4106a9cc54a48a28aa9b4c7aa1474710dd474ef87eb327d8d96ac3f22bb31115",
       "prefixes": 33,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0080",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "f81310abb308b3f70111c2b9ebf504cb257aad25bb379241b2a704c28230338c",
-      "referenceSha256": "34d395ca64061bb90c42114bcfcbbc333edaeb46a43998249746e740493e4b2c",
+      "referenceSha256": "a5483b9b192de9aa7e068477623c8d93d70e28050dd99d4f49c8b523852b7ff9",
       "prefixes": 33,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0081",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "ea2026856f6f3610a0c4c52e35521d5bb6f99abf87b2c11f3eac5601328d119a",
-      "referenceSha256": "cc48e875c07c6e0174079c39a264852e4797ad0ced1fbbcb9df867f432d9d029",
+      "referenceSha256": "03d81bfe47a190e6b0a86313f83cc235dfc43984d222c0d41e53e4a9fca03cff",
       "prefixes": 52,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0082",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "dc35a36269f9b6f1aafa0451ca187c3a24a3330715900259bd43845ce2c2d052",
-      "referenceSha256": "ab89ada835adc390344d3bda95d9a1baf12faa0865bb99e8328c3a3cd79a4691",
+      "referenceSha256": "f819b1288376bb145e57e02a4773a9f449a2f1f4ecee523f61c06c2c201173c5",
       "prefixes": 45,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0083",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "c8eab1b0c3325a2be598883970a728462eac91d16790f0ed11fc24b3efd1c5e4",
-      "referenceSha256": "fcf03a44c8fc9f39b124ffe50213e3be7843933ff1d7be209b441fd5bff1577d",
+      "referenceSha256": "d23e98054e00a3bc61edb47180b108cb191367b3c3b9a020b28c5677e871d11f",
       "prefixes": 20,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0084",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "a32c7ec10f5ca395ab1995ce24c0793b116df03e5d45aeb7d2130df86f83fe55",
-      "referenceSha256": "68cb41cb41351073d932bd8eb8a4373e82897ed3c3cf8b9c7c8f60ede90084f5",
+      "referenceSha256": "1987d6a66f76d77158733d9c719d7db28051e16cf3843026a6828668c6d111f6",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0085",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "f2c3fb34586a08b550b6bb8763ede623e055ce06b61838694def78780fdb7d50",
-      "referenceSha256": "d7f4b4505e2d0433ecaa31b36342d8e583322753871ba7ce2ea16b7c7dda7ee2",
+      "referenceSha256": "7f381ec277bd5ea47494ae8ef3aedb6108de19a20f5cd1144084e4881a89bb4a",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0086",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "900f8e932834d0372beb0200adc02355317d944621330d80330b2e5bfa07c906",
-      "referenceSha256": "56035ea0a1dccf33df39520f1cb834e7abaad7407cf9e2ff825ba349a86f52c8",
+      "referenceSha256": "7dcbbfc1722489616953c3e2fc8dc6fa46d9d4e07bed91dca613312f24735a97",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0087",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "3eae7fb0848404410b824f25b6ac47b011bf550122d7fd90c34724b15b111ecd",
-      "referenceSha256": "206ca1f26828b8b7aa7a693b4ac44f93e7357d5515295a0b55a9471e94d4fc72",
+      "referenceSha256": "09a1f5144dc40fe554f7fb741a279f14ed45c5541d86473944f6d14decc7cc6e",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0088",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "3b6e0133f4dfc9a47012c976ddf4c679f05c67b4a0d40d5fcb8dbd4487b80115",
-      "referenceSha256": "be1bd1d6687a14d17db2a136b5b853e558bb153337994b25e46abc89e8ebf8d9",
+      "referenceSha256": "0d3a64f6eba43fdba91967e565d123454f096ab88efd5e9bd4dd9750a457b5b3",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0089",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "06be46717cb12cd541d76edd148aa8c1ce80ea2fff8429d5b703e7f1bbbb366c",
-      "referenceSha256": "68f82e82b702af21b120fa3878e8459d850f093440e65a5bbf62cef69d2b9b56",
+      "referenceSha256": "4a4e469f27cd937a28847f149b24681488ddd8b21c4213df97cd901eb9c6f9bd",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0090",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "c4a136e61494909c8d4e47cf449ecb2a411bad75f682a1276545e2a017d797ea",
-      "referenceSha256": "ccad483b427688482196d311e746c68a2599c28f059da841a0563da1a741018d",
+      "referenceSha256": "5d630a6beabaaedf29379ed8045399a93ab11888f16eb991a555d0dadf0aa994",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0091",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "e028c5845107c52c61ead2ab49c17083a8fb38deea0455ecc943ce78835b5110",
-      "referenceSha256": "94ee8a27d2877f47603d862eb38260e22b0a434122c89cfcaa6a0ca25cc10412",
+      "referenceSha256": "30194c154653c724d218f88d9a0671b7f64d548539c7c83d598674a67f0b96d4",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0092",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "dfa328aa2c5d622bfe27ab17dc325161c64ce73f17a1a5336aec356da669f646",
-      "referenceSha256": "c98dde414f9f94745a6bd1a5d38e1816cdee56060a3fafad307ec063845dc7de",
+      "referenceSha256": "f002dae520643e6dafb6a4dc509ab6734725e8a7189403fdf397374fab472893",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0093",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "30b0fa338f6eb154aa3f74c9a60e17ed1fd805ca8f138e10dc1b4ae1a09506e1",
-      "referenceSha256": "3cac97954b6f21cc9852a473c7fae35152ab77edb47706f802a6eb04a40a687f",
+      "referenceSha256": "1c6b6862522e5c72b403617f4bd08ac74f7a7fd787cb64ae959052ae234f402b",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0094",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "05115c2e0fa36d7fba08eeeedf57de5eda0995869560d08d719214d41f2b8c9a",
-      "referenceSha256": "c58c3210c81130d044a6beae7e0b0e0444306e1e424848888ab2634f13ab26d1",
+      "referenceSha256": "fe678e39a90e13ebb3faf2bb4c5fd4c38ee86904622fece1de7b55de966229c0",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0095",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "547f81135d4fae326baf0df14faca33af79f5b4211bc3bba12340699e0a61e1d",
-      "referenceSha256": "2b9cb3a96c163251bdbefc3b48f4640d4ba54427bcc9e80a86a15e29946f0d70",
+      "referenceSha256": "756bf932d13878ba8c68fdb53aba7da83ca445058d6cb041c69b208c50cca3f2",
       "prefixes": 13,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0096",
       "provider": "codex",
       "provenance": "test-derived",
       "conversationSha256": "541f4081f0cd268ea6e5628550a760b323e63d079f09856151787f7249572537",
-      "referenceSha256": "b395f2bf2e8a3628394a565548593941dbc902909dcb9232e419c6c8a4979be2",
+      "referenceSha256": "a87efbb6cb1f51d4137a49f23267e265902b2dc281f8ebb9d085e63b1b614a9b",
       "prefixes": 24,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0097",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "c94e4904ef4e26760c52c24ac4e849b135c7209ffa052d845d7d59b00b0993e0",
-      "referenceSha256": "8373fa8bffd2ca965323a79766fc85e2cde8e43f714e5ed62a7d7454b1856b3b",
+      "referenceSha256": "7a5899796c7fab222c3534147401608ea0b4c58090b39d5e835d4e15755b4180",
       "prefixes": 19,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0098",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "58513d824dc730e17e1b216951f77713156f57de46264838e910cb5321381c01",
-      "referenceSha256": "0f783292adc57a9f30fa6f89011d656efb65114b08b9febc7f573d8771f83b90",
+      "referenceSha256": "37e90e9314b526cf2a83a29b5c3b705fbcca1699d3b4b8ef9b4107889cea54b3",
       "prefixes": 27,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0099",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "b7e80b5cef246dc67a03bdcb8dd896b9a90e85ed4e5ada4896ace0acf723a7de",
-      "referenceSha256": "29e7b16c61e23c398cbd2d1eddf359542489bc1b144187fb7482aaa45fccaf17",
+      "referenceSha256": "a270d99f44dfa1b906f81ddd4263aa63a0a4fa08dcb871158adfedaa9b4ef8a8",
       "prefixes": 27,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0100",
       "provider": "claude",
       "provenance": "test-derived",
       "conversationSha256": "c47ed6a582e9aad20e4d22fc4bb1ce9d12210f459365a66fb18dd4e30a11ee72",
-      "referenceSha256": "a6f2fdc34b24cd38fa2fc19dbca15ea538445dc87b868af78ada80c20c812312",
+      "referenceSha256": "515af76dc5b58944052b421ebca139d547084f73b3458828324b162f1b009bf4",
       "prefixes": 28,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0101",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "c420aa5d97aa026ff2614e9f579067f09cb67b4507e040720c01c47003cd777a",
-      "referenceSha256": "adaf5ebe724f5bd505601bccec361b3b0cd61ef0ad08bf80ed9cd8c1d18ced9b",
+      "referenceSha256": "ada824012e41d1ceadbbb69117cbc15bba5acafbefc42e601c8c1c2fa792a6a8",
       "prefixes": 33,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     },
     {
       "id": "test-0102",
       "provider": "local",
       "provenance": "test-derived",
       "conversationSha256": "9b311ae412a45b894d6a869cc0450ee8851321155bad10e52770083be7869e78",
-      "referenceSha256": "151b99127787815b9b05360f18c22eb90110e96b0b67070eba22c2dac460ce2b",
+      "referenceSha256": "d30e2c5b4339dcbc5e77c3297e7c49ed79db7dd03f99cefb0acde1173cd0678e",
       "prefixes": 34,
-      "referenceOrigin": "baseline:public-root"
+      "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
     }
   ]
 }

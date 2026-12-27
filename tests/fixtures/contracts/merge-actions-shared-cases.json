@@ -1,0 +1,426 @@
+[
+ {
+  "name": "ready",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "ready"
+  },
+  "actions": [
+   "merge_deliver",
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: a plain file",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "name",
+   "held": [
+    {
+     "path": "a.ts",
+     "why": "name"
+    }
+   ]
+  },
+  "actions": [
+   "merge_without",
+   "merge_with",
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: a plain file, list not whole",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "name",
+   "whole": false,
+   "held": [
+    {
+     "path": "a.ts",
+     "why": "name"
+    }
+   ]
+  },
+  "actions": [
+   "merge_without",
+   "merge_with",
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: starts programs, in the agent's copy",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "hooks",
+   "whole": true,
+   "held": [
+    {
+     "path": "a.ts",
+     "why": "hooks",
+     "programs": true,
+     "shared": false
+    }
+   ]
+  },
+  "actions": [
+   "merge_without",
+   "merge_with",
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: starts programs, shared",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "hooks",
+   "whole": true,
+   "held": [
+    {
+     "path": "a.ts",
+     "why": "hooks",
+     "programs": true,
+     "shared": true
+    }
+   ]
+  },
+  "actions": [
+   "merge_with",
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: starts programs, an older row says nothing about sharing",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "hooks",
+   "whole": true,
+   "held": [
+    {
+     "path": "a.ts",
+     "why": "hooks",
+     "programs": true
+    }
+   ]
+  },
+  "actions": [
+   "merge_with",
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: starts programs, list not whole",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "hooks",
+   "whole": false,
+   "held": [
+    {
+     "path": "a.ts",
+     "why": "hooks",
+     "programs": true,
+     "shared": false
+    }
+   ]
+  },
+  "actions": [
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: an older list does not say it is whole",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "hooks",
+   "held": [
+    {
+     "path": "a.ts",
+     "why": "hooks",
+     "programs": true,
+     "shared": false
+    }
+   ]
+  },
+  "actions": [
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: outside the project",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "outside",
+   "whole": true,
+   "held": [
+    {
+     "path": "a.ts",
+     "why": "hooks",
+     "programs": true
+    }
+   ]
+  },
+  "actions": [
+   "merge_with",
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: outside the project, list not whole and rows without the mark",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "outside",
+   "held": [
+    {
+     "path": "a.ts",
+     "why": "hooks"
+    }
+   ]
+  },
+  "actions": [
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: nothing to compare against",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "nobase",
+   "whole": true,
+   "held": []
+  },
+  "actions": [
+   "merge_with",
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "held: nothing to compare against, list not whole",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "held",
+   "reason": "nobase",
+   "held": []
+  },
+  "actions": [
+   "merge_decline"
+  ]
+ },
+ {
+  "name": "waiting",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "waiting",
+   "reason": "dirty"
+  },
+  "actions": [
+   "merge_retry",
+   "merge_cancel"
+  ]
+ },
+ {
+  "name": "waiting on a conflict",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "waiting",
+   "reason": "conflict"
+  },
+  "actions": [
+   "merge_coordinator",
+   "merge_mine",
+   "merge_cancel"
+  ]
+ },
+ {
+  "name": "conflict",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "conflict"
+  },
+  "actions": [
+   "merge_coordinator",
+   "merge_mine"
+  ]
+ },
+ {
+  "name": "conflict with another agent",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "waiting",
+   "reason": "conflict",
+   "conflictWith": [
+    {
+     "title": "Other"
+    }
+   ]
+  },
+  "actions": [
+   "merge_coordinator",
+   "merge_this",
+   "merge_other",
+   "merge_mine"
+  ]
+ },
+ {
+  "name": "declined",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "declined"
+  },
+  "actions": [
+   "merge_again"
+  ]
+ },
+ {
+  "name": "undone",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "undone"
+  },
+  "actions": [
+   "merge_again"
+  ]
+ },
+ {
+  "name": "delivered",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "delivered",
+   "undo": {
+    "offered": true
+   }
+  },
+  "actions": [
+   "merge_undo"
+  ]
+ },
+ {
+  "name": "being resolved",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "resolving"
+  },
+  "actions": []
+ },
+ {
+  "name": "the owner resolves it",
+  "merge": {
+   "branch": "b",
+   "target": "main",
+   "files": [
+    "a.ts"
+   ],
+   "heldHash": "h",
+   "state": "owner"
+  },
+  "actions": []
+ }
+]

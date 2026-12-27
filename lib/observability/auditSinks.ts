@@ -25,7 +25,7 @@ const CHAIN_TAIL_READ_BYTES = 64 * 1024
 
 /**
  * Retention. Modelled on the update-check audit
- * (lib/desktop/updates/codevalancheDesktopUpdateCheckAudit.ts), which caps one file and
+ * (tests/updates/reference/codevalancheDesktopUpdateCheckAudit.ts), which caps one file and
  * keeps exactly ONE rotated generation beside it (`<file>.1`).
  *
  * RETENTION DELETES AUDIT HISTORY, so both bounds are deliberately generous and

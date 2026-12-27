@@ -18,7 +18,7 @@ import { CODEVALANCHE_WORKSPACE_START_SPEC_PATH } from "./schemas/start-spec.ts"
 import type { CodevalancheWorkspaceManifest } from "./workspaceTypes.ts"
 import { z } from "zod"
 
-export const WorkspaceDemoIntakeSourceSchema = z.object({
+const WorkspaceDemoIntakeSourceSchema = z.object({
   id: z.string().min(1).max(128),
   name: z.string().min(1).max(160).optional(),
   description: z.string().min(1).max(1000).optional(),
@@ -44,7 +44,7 @@ const WorkspaceImageIntakeSourceSchema = z.object({
 }).strict()
 export type WorkspaceImageIntakeSource = z.infer<typeof WorkspaceImageIntakeSourceSchema>
 
-export const WorkspaceFigmaIntakeSourceSchema = z.object({
+const WorkspaceFigmaIntakeSourceSchema = z.object({
   id: z.string().min(1).max(128),
   name: z.string().min(1).max(160).optional(),
   uri: z.string().min(1).max(2000).optional(),

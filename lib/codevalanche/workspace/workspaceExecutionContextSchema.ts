@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { CodevalancheComposerExecutionContext } from "./workspaceExecutionContext.ts"
+export type { CodevalancheComposerExecutionContext }
 
 export const CodevalancheComposerExecutionContextSchema = z.object({
   additionalFolderPaths: z.array(z.string().min(1).max(4096)).max(32),

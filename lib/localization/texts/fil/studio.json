@@ -4494,7 +4494,7 @@
   "studio.voice.refusal.tooLarge": "Masyadong malaki ang recording na iyon para i-transcribe.",
   "studio.remaining.automation.invalidSchedule": "Hindi valid na iskedyul",
   "studio.remaining.automation.nextRunLabel": "Susunod na run",
-  "studio.quickAsk.label": "Quick ask",
+  "studio.quickAsk.label": "Mabilisang Tanong",
   "studio.quickAsk.placeholder": "Magtanong ng kahit ano…",
   "studio.quickAsk.hint": "Enter para magsimula ng bagong pag-uusap · Shift+Enter bagong linya · Esc para isara",
   "studio.logout.title": "Mag-log out sa Codevalanche?",

@@ -5,6 +5,7 @@ import zlib from "node:zlib"
 
 import { openScratchFileSync, writeToDescriptorSync } from "../../desktop/bridge/durable-file-io.mjs"
 
+import { parseJournalArchiveIndex, parseJournalArchiveMember } from "./codevalancheAgentDurableEventLogJson.ts"
 import type { CodevalancheAgentEvent } from "./codevalancheAgentPlatformKernel.ts"
 import {
   parseCodevalancheAgentDurableEventLogArchiveLedger,
@@ -155,28 +156,9 @@ export function readCodevalancheAgentJournalArchiveMember(archivePath: string, m
       read += got
     }
     const text = zlib.gunzipSync(compressed, { maxOutputLength: MAX_MEMBER_INFLATED_BYTES }).toString("utf8")
-    return text.split("\n").filter(Boolean).map(parseCodevalancheAgentJournalArchiveRecord)
+    return parseJournalArchiveMember(text, member)
   } finally {
     fs.closeSync(handle)
-  }
-}
-
-function parseCodevalancheAgentJournalArchiveRecord(text: string): CodevalancheAgentJournalArchiveRecord {
-  const marker = text.indexOf(",\"event\":")
-  if (marker < 0 || !text.endsWith("}")) throw new Error("codevalanche_agent_journal_archive_record_invalid")
-  const head = JSON.parse(`${text.slice(0, marker)}}`) as { n?: unknown; r?: unknown; s?: unknown; h?: unknown; m?: unknown }
-  const line = text.slice(marker + ",\"event\":".length, -1)
-  if (!Number.isSafeInteger(head.n) || typeof head.r !== "string" || !Number.isSafeInteger(head.s) || typeof head.h !== "string") {
-    throw new Error("codevalanche_agent_journal_archive_record_invalid")
-  }
-  return {
-    lineNumber: head.n as number,
-    runId: head.r,
-    seq: head.s as number,
-    originalHash: head.h,
-    masked: head.m === 1,
-    line,
-    event: JSON.parse(line) as CodevalancheAgentEvent,
   }
 }
 
@@ -211,10 +193,7 @@ export function readCodevalancheAgentArchivedRun(input: { paths: CodevalancheAge
   for (const pass of ledger.passes) {
     const { archivePath, indexPath, relative } = resolveCodevalancheAgentJournalArchivePaths(input.paths.rootDir, pass.id)
     if (pass.archive !== relative) throw new Error("codevalanche_agent_journal_archive_path_mismatch")
-    const index = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ indexPath, "utf8")) as CodevalancheAgentJournalArchiveIndex
-    if (index.format !== "codevalanche.journal-archive-index.v1" || index.passId !== pass.id || index.sha256 !== pass.archiveSha256) {
-      throw new Error("codevalanche_agent_journal_archive_index_mismatch")
-    }
+    const index = parseJournalArchiveIndex(fs.readFileSync(/*turbopackIgnore: true*/ indexPath, "utf8"), pass)
     for (const member of index.members) {
       if (!member.runIds.includes(input.runId)) continue
       for (const record of readCodevalancheAgentJournalArchiveMember(archivePath, member)) {

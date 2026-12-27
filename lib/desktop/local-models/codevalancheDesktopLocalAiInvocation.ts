@@ -1,3 +1,4 @@
+import type { ModelStreamInput } from "../../generated/contracts/engine-transfer-inputs.ts"
 import type { CodevalancheDesktopFetchLike } from "./codevalancheDesktopLocalModelDiscoveryClient.ts"
 import type { TextModelProviderFailure } from "../../ai/textModelProviderError.ts"
 import { readStringField } from "../../ai/textModelUsage.ts"
@@ -165,7 +166,7 @@ export function buildCodevalancheDesktopLocalAiInvocationEndpoint(
   }
 }
 
-export function buildCodevalancheLocalChatRequestPayload(request: CodevalancheDesktopLocalAiInvocationRequest): JsonRecord {
+export function buildCodevalancheLocalChatRequestPayload(request: CodevalancheDesktopLocalAiInvocationRequest): JsonRecord & ModelStreamInput {
   const modelId = requireConcreteCodevalancheDesktopLocalAiModelId(request.modelId)
   return {
     model: modelId,

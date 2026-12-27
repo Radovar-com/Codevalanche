@@ -1,3 +1,10 @@
+import type { AgentScreenData } from "./codevalancheAgentScreen.ts"
+import type { AgentMessageRequests } from "../generated/contracts/agent-message/index.ts"
+import { invalidRunId, recoveryPolicy } from "./codevalancheRunRecoveryRead.ts"
+import { executionStreamPolicy, matchesStreamRun, observationEnd, validObservationCursor, type ObservationEndReason } from "./codevalancheRunStreams.ts"
+import { sendPolicy } from "./codevalancheRunStartPolicy.ts"
+import { readStartReceipt } from "./codevalancheProtocolReads.ts"
+import { readSendFinal } from "./codevalancheSendFinalRead.ts"
 import { markLocalFallback } from "../client-runtime/codevalancheLocalFallback.ts"
 import { CODEVALANCHE_ROUTE_NO_LIMIT, codevalancheRouteFetchWithin } from "../client-runtime/codevalancheRouteRequest.ts"
 import { agentMessageRoutes, agentMessageRunStatuses, agentMessageSse } from "../generated/contracts/agent-message/index.ts"
@@ -5,11 +12,14 @@ import type { AgentMessageResponses, AgentMessageSendFrames } from "./codevalanc
 import { codevalancheAgentLiveRunningWorkRequests } from "../generated/contracts/workspace-routes/index.ts"
 import type { CodevalancheAgentApiResponse } from "./codevalancheAgentApiRuntime.ts"
 import type { CodevalancheAgentEvent } from "./codevalancheAgentPlatformKernel.ts"
-import type { CodevalancheRunningWorkObservationFrame } from "./codevalancheAgentRunningWork.ts"
+import { liveQuery, liveStreamPolicy } from "./codevalancheLiveStream.ts"
+import { readRunningWorkObservationFrame } from "./codevalanchePassiveReads.ts"
+import type { RunningWorkTransportFrame } from "./codevalancheAgentRunningWork.ts"
 import type { CodevalancheProjectsActionChange } from "../projects/codevalancheProjectsActionChanges.ts"
 import { createCodevalancheAgentStreamDeadline } from "./codevalancheAgentSendReceiptDeadline.ts"
 
 import {
+  readCodevalancheAgentEnvelope,
   isCodevalancheAgentApiResponse,
   isCodevalancheAgentEvent,
   parseCodevalancheAgentProtocolResponse,
@@ -23,11 +33,19 @@ import {
 } from "./codevalancheAgentRunStreamHeartbeat.ts"
 
 function isProjectsActionChange(value: unknown, runId: string): value is CodevalancheProjectsActionChange {
-  if (!value || typeof value !== "object") return false
-  const change = value as Partial<CodevalancheProjectsActionChange>
-  return change.runId === runId && typeof change.activityId === "string" && change.activityId.trim().length > 0
-    && change.activityId.length <= 256
-    && !Array.from(change.activityId).some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)
+  return !!value && typeof value === "object" && !Array.isArray(value) && "runId" in value && value.runId === runId
+    && "activityId" in value && typeof value.activityId === "string" && value.activityId.trim().length > 0
+    && value.activityId.length <= executionStreamPolicy.limits.activityId.value
+    && !Array.from(value.activityId).some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)
+}
+
+function matchingHeartbeat(value: unknown, runId: string): value is CodevalancheAgentRunStreamHeartbeat {
+  return isCodevalancheAgentRunStreamHeartbeat(value) && value.runId === runId && validObservationCursor(value.headSeq)
+    && (value.elapsedMs === null || (Number.isSafeInteger(value.elapsedMs) && value.elapsedMs >= 0))
+}
+
+function acceptedStream(response: { ok: boolean; status?: number }) {
+  return response.ok === true && (response.status === undefined || (response.status >= 200 && response.status < 300))
 }
 
 export type CodevalancheAgentProtocolStreamFetch = (
@@ -67,9 +85,9 @@ export type CodevalancheAgentProtocolDiagnostic = {
   message: string
 }
 
-export const CODEVALANCHE_AGENT_PROTOCOL_SSE_PROJECTION_BUFFER_CHAR_LIMIT = 1_048_576
-const CODEVALANCHE_AGENT_PROTOCOL_DECODE_SLICE_BYTES = 64 * 1024
-const SEND_DECISION_FRAME_MAX_BYTES = 64 * 1024
+export const CODEVALANCHE_AGENT_PROTOCOL_SSE_PROJECTION_BUFFER_CHAR_LIMIT = executionStreamPolicy.limits.frame.value
+const CODEVALANCHE_AGENT_PROTOCOL_DECODE_SLICE_BYTES = executionStreamPolicy.limits.decodeSlice.value
+const SEND_DECISION_FRAME_MAX_BYTES = sendPolicy.limits.decisionFrame.value
 // The observer's idle deadline keeps healthy connections open.
 const fetchWatchedRun = codevalancheRouteFetchWithin(null)
 
@@ -79,7 +97,7 @@ const fetchWatchedRun = codevalancheRouteFetchWithin(null)
  * of events while waiting for it would trade one defect for another. Reaching
  * this bound produces an explicit incomplete result -- never a silent skip.
  */
-export const CODEVALANCHE_AGENT_PROTOCOL_HELD_EVENT_LIMIT = 512
+export const CODEVALANCHE_AGENT_PROTOCOL_HELD_EVENT_LIMIT = executionStreamPolicy.limits.heldEvents.value
 
 export type CodevalancheAgentStudioSendFinal = CodevalancheAgentApiResponse & Pick<AgentMessageSendFrames["final_response"], "nativeTerminalOutcome"> & {
   receipt?: AgentMessageResponses["runs.start"]["receipt"]
@@ -87,10 +105,6 @@ export type CodevalancheAgentStudioSendFinal = CodevalancheAgentApiResponse & Pi
   finalText?: string
   usageRateLimit?: unknown
   assistantBodySha256?: string
-}
-
-function readPositiveEventSeq(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined
 }
 
 type SendDecisionFrame = AgentMessageSendFrames["run_decisions"]
@@ -148,6 +162,7 @@ export async function readCodevalancheAgentStudioSendStream(
   response: Awaited<ReturnType<CodevalancheAgentProtocolStreamFetch>>,
   input: {
     admissionKey: string
+    workspaceRoot?: string | null
     incidentId?: string
     workspaceId?: string | null
     conversationId?: string | null
@@ -180,7 +195,14 @@ export async function readCodevalancheAgentStudioSendStream(
       markLocalFallback("stream.refusal")
     }
     input.signal?.throwIfAborted()
-    return isCodevalancheAgentApiResponse(refusal) && !refusal.ok ? refusal : lost()
+    const denied = readCodevalancheAgentEnvelope(refusal, response.ok)
+    if (!denied || denied.ok || (!denied.error && denied.requestId === "unknown")) return lost()
+    if (refusal && typeof refusal === "object" && "receipt" in refusal && !readStartReceipt(refusal, input)) return lost()
+    return denied
+  }
+  if (response.status !== undefined && response.status !== sendPolicy.values.successStatus) {
+    await response.body?.cancel().catch(() => undefined)
+    return lost()
   }
   const reader = response.body?.getReader()
   if (!reader) return lost("stream_run_missing_body")
@@ -203,26 +225,17 @@ export async function readCodevalancheAgentStudioSendStream(
     }
     const { event, data } = message
     if (!runId) {
-      if (event !== names.send_receipt || !isCodevalancheAgentApiResponse(data) || !data.ok
-        || typeof data.runId !== "string" || !data.runId || data.state?.runId !== data.runId) return lost()
-      const envelope = data as CodevalancheAgentApiResponse & Pick<AgentMessageSendFrames["send_receipt"], "stateSeq" | "decisionVersion"> & {
-        incidentId?: string
-        receipt?: Partial<AgentMessageSendFrames["send_receipt"]["receipt"]>
-      }
-      if (envelope.receipt?.received !== true || envelope.receipt.runId !== data.runId
-        || !input.admissionKey || envelope.receipt.admissionKey !== input.admissionKey
-        || !envelope.receipt.workspaceId || !envelope.receipt.conversationId
-        || (input.workspaceId && envelope.receipt.workspaceId !== input.workspaceId)
-        || (input.conversationId && envelope.receipt.conversationId !== input.conversationId)
-        || (input.incidentId && envelope.incidentId !== input.incidentId)) return lost()
-      runId = data.runId
-      const state = readPositiveEventSeq(envelope.stateSeq)
-      if (input.onDecisions && envelope.decisionVersion === 1) decisionSeq = state
-      receiptStateSeq = state
-      await input.onReceipt(data, {
-        terminal: readPositiveEventSeq(envelope.receipt.terminalSeq),
-        state,
-        decisionVersion: decisionSeq === undefined ? undefined : 1,
+      if (event !== names.send_receipt) return lost()
+      const started = readCodevalancheAgentEnvelope(data, true)
+      const proof = readStartReceipt(data, input)
+      if (!started?.ok || !proof || started.state?.runId !== proof.runId) return lost()
+      runId = proof.runId
+      if (input.onDecisions && proof.decisionVersion) decisionSeq = proof.state
+      receiptStateSeq = proof.state
+      await input.onReceipt(started, {
+        terminal: proof.terminal,
+        state: proof.state,
+        decisionVersion: decisionSeq === undefined ? undefined : proof.decisionVersion,
       })
       return
     }
@@ -249,10 +262,17 @@ export async function readCodevalancheAgentStudioSendStream(
     } else if (event === names.lagged || event === names.error) {
       return lost("stream_run_incomplete_projection")
     } else if (event === names.final_response) {
-      const final = data as CodevalancheAgentStudioSendFinal
-      if (!isCodevalancheAgentApiResponse(final) || final.runId !== runId || cursor === 0 || final.headSeq !== cursor
-        || (final.state ? final.state.runId !== runId : final.ok)) return lost("stream_run_incomplete_projection")
-      return final
+      const answer = readCodevalancheAgentEnvelope(data, true, runId)
+      const fields = readSendFinal(data, runId, cursor)
+      if (!answer || !fields || (answer.state ? answer.state.runId !== runId : answer.ok)) {
+        return lost("stream_run_incomplete_projection")
+      }
+      // Only a refusal at admission can supply an alternative receipt.
+      const final: CodevalancheAgentStudioSendFinal = { ...answer }
+      delete final.receipt
+      delete final.nativeTerminalOutcome
+      delete final.usageRateLimit
+      return { ...final, ...fields }
     }
   }
 
@@ -278,6 +298,13 @@ export async function readCodevalancheAgentStudioSendStream(
   }
 }
 
+// Older peers can omit transport metadata. Inline events in a final response
+// have the same envelope as events delivered on their own.
+function executionEvent(value: unknown, runId: string): value is CodevalancheAgentEvent {
+  return isCodevalancheAgentEvent(value) && matchesStreamRun(value, runId) &&
+    (value.v === undefined || value.v === (1 satisfies CodevalancheAgentEvent["v"]))
+}
+
 export async function runCodevalancheAgentNextActionsStreamed(
   runId: string,
   input: {
@@ -299,17 +326,21 @@ export async function runCodevalancheAgentNextActionsStreamed(
     onProjectsAction?: (change: CodevalancheProjectsActionChange) => void
     signal?: AbortSignal
   },
-): Promise<CodevalancheAgentApiResponse> {
+): Promise<AgentScreenData<"runs.execute.stream">> {
+  input.signal?.throwIfAborted()
+  if (invalidRunId(runId) || !runId.trim()) return { requestId: "unknown", ok: false, error: recoveryPolicy.errors[0] }
   const fetchImpl = input.fetchImpl || fetch
   const response = await fetchImpl(agentMessageRoutes["runs.execute.stream"].path(runId), {
     method: agentMessageRoutes["runs.execute.stream"].method,
     headers: { "content-type": "application/json" },
-    body: "{}",
+    body: JSON.stringify({} satisfies AgentMessageRequests["runs.execute.stream"]),
     signal: input.signal,
     // The live stream lasts as long as the run; Stop and the caller's signal end it.
     ...CODEVALANCHE_ROUTE_NO_LIMIT,
   })
-  if (!response.ok) {
+  if (input.signal?.aborted || !acceptedStream(response)) {
+    if (response.body) void cancelStream(response.body)
+    input.signal?.throwIfAborted()
     return {
       requestId: "req_run_stream_failed",
       ok: false,
@@ -323,7 +354,7 @@ export async function runCodevalancheAgentNextActionsStreamed(
       requestId: "req_run_stream_missing_body",
       ok: false,
       runId,
-      error: "stream_run_missing_body",
+      error: executionStreamPolicy.errors[0],
     }
   }
 
@@ -373,10 +404,12 @@ export async function runCodevalancheAgentNextActionsStreamed(
 
   /** Apply one event exactly once, in order, and move the cursor with it. */
   const applyEvent = (event: CodevalancheAgentEvent) => {
+    input.signal?.throwIfAborted()
     if (appliedAnySeq && event.seq <= lastAppliedSeq) return
     appliedAnySeq = true
     lastAppliedSeq = event.seq
     input.onEventCursor?.(lastAppliedSeq)
+    input.signal?.throwIfAborted()
     input.onEvent(event)
   }
 
@@ -418,7 +451,7 @@ export async function runCodevalancheAgentNextActionsStreamed(
         if (!signal?.aborted) markLocalFallback("stream.replay")
         return null
       }
-      restored = await parseCodevalancheAgentProtocolResponse({ ok: response.ok, json: response.json.bind(response) })
+      restored = await parseCodevalancheAgentProtocolResponse({ ok: response.ok, json: response.json.bind(response) }, runId)
     } catch {
       if (!signal?.aborted) markLocalFallback("stream.replay")
       return null
@@ -450,7 +483,9 @@ export async function runCodevalancheAgentNextActionsStreamed(
    * incomplete and the caller must not present the run as finished.
    */
   const recoverFromDurableLog = async (fromCursor = false) => { // Lot G — G3 (TR-13): fromCursor
-    const restored = await replayDurableProjection(fromCursor)
+    input.signal?.throwIfAborted()
+    const restored = await replayDurableProjection(fromCursor, input.signal)
+    input.signal?.throwIfAborted()
     if (!gapOpen && !serverLagged) return { restored, closed: true }
     // After lag the server suppresses live events. An empty hold buffer
     // alone says nothing about the tail if the final log read failed.
@@ -506,12 +541,13 @@ export async function runCodevalancheAgentNextActionsStreamed(
     requestId: "req_run_stream_incomplete_projection",
     ok: false,
     runId,
-    error: "stream_run_incomplete_projection",
+    error: executionStreamPolicy.errors[3],
   })
 
   const consumeFrame = async (
     frame: CodevalancheAgentProtocolSseProjectionFrame,
   ): Promise<CodevalancheAgentApiResponse | null> => {
+    input.signal?.throwIfAborted()
     if (frame.kind === "overflow") {
       // A frame this parser dropped. Nothing later may be applied over it, and
       // the diagnostic that says it was replayed is emitted when the replay has
@@ -525,10 +561,13 @@ export async function runCodevalancheAgentNextActionsStreamed(
     const event = parseCodevalancheAgentProtocolSseEvent(frame.value)
     if (!event) {
       reportMalformedCodevalancheAgentProtocolSseEvent(frame.value, input.onDiagnostic)
+      if (/^event:([^\r\n]*)/m.exec(frame.value)?.[1]?.trim() === agentMessageSse["runs.execute.stream"].error) {
+        return { requestId: "req_run_stream_error", ok: false, runId, error: executionStreamPolicy.errors[2] }
+      }
       return null
     }
     if (event.event === agentMessageSse["runs.execute.stream"].agent_event) {
-      if (!isCodevalancheAgentEvent(event.data)) {
+      if (!executionEvent(event.data, runId)) {
         reportMalformedCodevalancheAgentProtocolSseEvent(frame.value, input.onDiagnostic)
         return null
       }
@@ -537,13 +576,14 @@ export async function runCodevalancheAgentNextActionsStreamed(
     }
     if (event.event === agentMessageSse["runs.execute.stream"].projects_action) {
       if (isProjectsActionChange(event.data, runId)) input.onProjectsAction?.(event.data)
+      else reportMalformedCodevalancheAgentProtocolSseEvent(frame.value, input.onDiagnostic)
       return null
     }
     if (event.event === agentMessageSse["runs.execute.stream"].heartbeat) {
       // A liveness frame. It carries no run state, so it must never be counted
       // as an agent event -- an early stream end after nothing but heartbeats
       // still means "the stream saw nothing", and the caller must reattach.
-      if (!isCodevalancheAgentRunStreamHeartbeat(event.data) || event.data.runId !== runId) {
+      if (!matchingHeartbeat(event.data, runId)) {
         reportMalformedCodevalancheAgentProtocolSseEvent(frame.value, input.onDiagnostic)
         return null
       }
@@ -579,7 +619,9 @@ export async function runCodevalancheAgentNextActionsStreamed(
       return null
     }
     if (event.event === agentMessageSse["runs.execute.stream"].final_response) {
-      if (!isCodevalancheAgentApiResponse(event.data)) {
+      if (!isCodevalancheAgentApiResponse(event.data) || (event.data.ok && event.data.runId !== runId) ||
+          !readCodevalancheAgentEnvelope(event.data, true, runId) ||
+          event.data.events?.some(item => !executionEvent(item, runId))) {
         reportMalformedCodevalancheAgentProtocolSseEvent(frame.value, input.onDiagnostic)
         return null
       }
@@ -590,20 +632,25 @@ export async function runCodevalancheAgentNextActionsStreamed(
       return event.data
     }
     if (event.event === agentMessageSse["runs.execute.stream"].error) {
+      const message = readCodevalancheAgentProtocolStreamMessage(event.data)
+      if (!message) reportMalformedCodevalancheAgentProtocolSseEvent(frame.value, input.onDiagnostic)
       if (gapOpen || serverLagged) await recoverFromDurableLog(true) // Lot G — G1 (TR-01); G3 (TR-13): from the cursor
       return {
         requestId: "req_run_stream_error",
         ok: false,
         runId,
-        error: readCodevalancheAgentProtocolStreamMessage(event.data) || "stream_run_error",
+        error: message || executionStreamPolicy.errors[2],
       }
     }
     return null
   }
 
+  const cancel = () => { void cancelStream(reader) }
+  input.signal?.addEventListener("abort", cancel, { once: true })
   try {
     while (true) {
       const read = await reader.read()
+      input.signal?.throwIfAborted()
       if (read.done) break
       for (let offset = 0; offset < read.value.byteLength; offset += CODEVALANCHE_AGENT_PROTOCOL_DECODE_SLICE_BYTES) {
         const slice = read.value.subarray(offset, offset + CODEVALANCHE_AGENT_PROTOCOL_DECODE_SLICE_BYTES)
@@ -631,10 +678,11 @@ export async function runCodevalancheAgentNextActionsStreamed(
       requestId: "req_run_stream_no_final_response",
       ok: false,
       runId,
-      error: "stream_run_no_final_response",
+      error: executionStreamPolicy.errors[1],
     }
   } finally {
-    void cancelStream(reader)
+    input.signal?.removeEventListener("abort", cancel)
+    if (!input.signal?.aborted) cancel()
     reader.releaseLock()
   }
 }
@@ -653,7 +701,7 @@ export async function runCodevalancheAgentNextActionsStreamed(
  *  - `aborted`: the caller let go.
  */
 export type CodevalancheAgentRunObservationOutcome =
-  | Readonly<{ kind: "settled" | "renew" }>
+  | Readonly<{ kind: ObservationEndReason }>
   | AgentObservationConnectionOutcome
 
 type AgentObservationConnectionOutcome =
@@ -679,12 +727,17 @@ export async function observeCodevalancheAgentRunStream(
     onProjectsAction?: (change: CodevalancheProjectsActionChange) => void
     signal?: AbortSignal
   },
-): Promise<CodevalancheAgentRunObservationOutcome> {
+): Promise<AgentScreenData<"runs.observe">> {
+  if (input.signal?.aborted) return { kind: "aborted" }
+  if (invalidRunId(runId) || !runId.trim() || !validObservationCursor(input.afterSeq)) return { kind: "unavailable", status: null }
+  let deliveredThrough = input.afterSeq
   const route = agentMessageRoutes["runs.observe"]
-  const path = `${route.path(runId)}?afterSeq=${Math.max(0, Math.trunc(input.afterSeq))}`
+  const path = `${route.path(runId)}?afterSeq=${input.afterSeq}`
   return readAgentObservationStream<CodevalancheAgentRunObservationOutcome>(path, route.method, input, event => {
     if (event.event === agentMessageSse["runs.observe"].agent_event) {
-      if (isCodevalancheAgentEvent(event.data) && event.data.runId === runId) input.onEvent(event.data)
+      if (!isCodevalancheAgentEvent(event.data) || !matchesStreamRun(event.data, runId)) return { kind: "lagged" }
+      deliveredThrough = Math.max(deliveredThrough, event.data.seq)
+      input.onEvent(event.data)
       return null
     }
     if (event.event === agentMessageSse["runs.observe"].projects_action) {
@@ -692,13 +745,13 @@ export async function observeCodevalancheAgentRunStream(
       return null
     }
     if (event.event === agentMessageSse["runs.observe"].heartbeat) {
-      if (isCodevalancheAgentRunStreamHeartbeat(event.data) && event.data.runId === runId) input.onHeartbeat?.(event.data)
+      if (matchingHeartbeat(event.data, runId)) input.onHeartbeat?.(event.data)
       return null
     }
     if (event.event === agentMessageSse["runs.observe"].lagged) return { kind: "lagged" }
     if (event.event === agentMessageSse["runs.observe"].observe_end) {
-      const reason = (event.data as { reason?: unknown } | null)?.reason
-      return { kind: reason === "settled" ? "settled" : "renew" }
+      const reason = observationEnd(event.data, runId, deliveredThrough)
+      return reason ? { kind: reason } : { kind: "lagged" }
     }
     if (event.event === agentMessageSse["runs.observe"].error) return { kind: "closed" }
     return null
@@ -707,33 +760,20 @@ export async function observeCodevalancheAgentRunStream(
 
 /** Observe the authorized cross-run view. Every connection first confirms a complete image. */
 export function observeCodevalancheAgentRunningWorkStream(input: {
-  after?: Readonly<{ epoch: string; seq: number }>
+  after?: Readonly<Pick<RunningWorkTransportFrame, "epoch" | "seq">>
   fetchImpl?: CodevalancheAgentProtocolStreamFetch
-  onFrame: (frame: CodevalancheRunningWorkObservationFrame) => "accepted" | "resnapshot"
+  onFrame: (frame: RunningWorkTransportFrame) => "accepted" | "resnapshot"
   signal: AbortSignal
 }): Promise<AgentObservationConnectionOutcome> {
   const { path, method } = codevalancheAgentLiveRunningWorkRequests.GET()
-  const query = input.after ? `?${new URLSearchParams({ afterEpoch: input.after.epoch, afterSeq: String(input.after.seq) })}` : ""
+  if (input.signal.aborted) return Promise.resolve({ kind: "aborted" })
+  const query = liveQuery(input.after)
+  if (query === null) return Promise.resolve({ kind: "lagged" })
   return readAgentObservationStream<AgentObservationConnectionOutcome>(path + query, method, { ...input, strict: true }, event => {
-    if (event.event === "heartbeat") return null
-    if (event.event !== "snapshot" && event.event !== "delta") return { kind: "lagged" }
+    if (event.event === liveStreamPolicy.values.keepAlive) return null
     const frame = readRunningWorkObservationFrame(event.event, event.data)
     return frame && input.onFrame(frame) !== "resnapshot" ? null : { kind: "lagged" }
   })
-}
-
-function readRunningWorkObservationFrame(kind: string, value: unknown): CodevalancheRunningWorkObservationFrame | null {
-  if (!value || typeof value !== "object") return null
-  const frame = value as CodevalancheRunningWorkObservationFrame
-  if (frame.kind !== kind || typeof frame.epoch !== "string" || !frame.epoch || frame.epoch.length > 128
-    || !Number.isSafeInteger(frame.seq) || frame.seq < 0) return null
-  const hasRows = (rows: unknown): boolean => Array.isArray(rows) && rows.every(row =>
-    row && typeof row.runId === "string" && row.runId.length > 0 && typeof row.status === "string"
-    && (row.liveness === "live" || row.liveness === "stale") && (row.origin === "conversation" || row.origin === "automation"))
-  if (frame.kind === "snapshot") return Number.isFinite(frame.serverNowMs) && hasRows(frame.rows) ? frame : null
-  return hasRows(frame.changed) && Array.isArray(frame.deleted) && frame.deleted.every(id => typeof id === "string")
-    && (frame.runOrder === undefined || (Array.isArray(frame.runOrder) && frame.runOrder.every(id => typeof id === "string")))
-    ? frame : null
 }
 
 async function readAgentObservationStream<Outcome>(
@@ -753,7 +793,12 @@ async function readAgentObservationStream<Outcome>(
     if (frame.kind === "overflow") return { kind: "lagged" }
     const event = parseCodevalancheAgentProtocolSseEvent(frame.value)
     if (event) return onEvent(event)
-    return input.strict && frame.value.startsWith("event:") ? { kind: "lagged" } : null
+    const name = /^event:([^\r\n]*)/m.exec(frame.value)?.[1]?.trim()
+    if (!input.strict && name === agentMessageSse["runs.observe"].error) return { kind: "closed" }
+    if (name === agentMessageSse["runs.observe"].agent_event || name === agentMessageSse["runs.observe"].observe_end) {
+      return { kind: "lagged" }
+    }
+    return input.strict && name !== undefined ? { kind: "lagged" } : null
   }
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   let cancelled: Promise<void | undefined> | undefined
@@ -767,7 +812,9 @@ async function readAgentObservationStream<Outcome>(
     const fetchImpl = input.fetchImpl ?? fetchWatchedRun
     const response = await fetchImpl(path, { method, cache: "no-store", signal: deadline.signal, ...CODEVALANCHE_ROUTE_NO_LIMIT })
     const status = typeof response.status === "number" ? response.status : null
-    if (deadline.signal.aborted || !response.ok) {
+    if (deadline.signal.aborted || (input.strict
+      ? !response.ok || (status !== null && status !== liveStreamPolicy.values.status)
+      : !acceptedStream(response))) {
       // No reader owns this body. Even a throwing or stalled cancel must preserve the outcome.
       if (response.body) void cancelStream(response.body)
       deadline.signal.throwIfAborted()

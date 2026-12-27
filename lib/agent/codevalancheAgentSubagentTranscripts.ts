@@ -1,3 +1,8 @@
+import type { RunChild } from "../generated/contracts/workspace-routes/workspace-reads.ts"
+import {
+  SUBAGENT_ID_UTF16, SUBAGENT_TRANSCRIPT_FORMAT, TRANSCRIPT_CHILDREN, TRANSCRIPT_LABEL_CHARS,
+  TRANSCRIPT_PROMPT_CHARS, TRANSCRIPT_REPORT_CHARS, TRANSCRIPT_PROGRESS_CHARS, TRANSCRIPT_MODEL_CHARS,
+} from "../generated/contracts/wire-constants/wire-constants.ts"
 import { hasCodevalancheAgentRunStatusCapability } from "./codevalancheAgentRunStatusTable.ts"
 import type { CodevalancheAgentEvent, CodevalancheAgentRunState } from "./codevalancheAgentPlatformKernel.ts"
 import {
@@ -62,44 +67,26 @@ import {
  * panel does not show. Bounded: `CODEVALANCHE_AGENT_SUBAGENT_TRANSCRIPT_LIMITS`.
  */
 
-const CODEVALANCHE_AGENT_SUBAGENT_TRANSCRIPT_FORMAT = "codevalanche.agent_subagent_transcript.v1" as const
+const CODEVALANCHE_AGENT_SUBAGENT_TRANSCRIPT_FORMAT = SUBAGENT_TRANSCRIPT_FORMAT
 
 export const CODEVALANCHE_AGENT_SUBAGENT_TRANSCRIPT_LIMITS = Object.freeze({
   /** Agents one run keeps; the oldest one that ended leaves first. */
-  children: 32,
-  labelChars: 200,
-  promptChars: 4_000,
+  children: TRANSCRIPT_CHILDREN,
+  labelChars: TRANSCRIPT_LABEL_CHARS,
+  promptChars: TRANSCRIPT_PROMPT_CHARS,
   /** A report is the agent's whole answer: kept far longer than a step's output. */
-  reportChars: 24_000,
-  progressChars: 300,
-  modelChars: 120,
+  reportChars: TRANSCRIPT_REPORT_CHARS,
+  progressChars: TRANSCRIPT_PROGRESS_CHARS,
+  modelChars: TRANSCRIPT_MODEL_CHARS,
 })
 
 type CodevalancheAgentSubagentStatus = "working" | "finished" | "failed" | "stopped"
 
 export type CodevalancheAgentSubagentSource = "claude_cli" | "codex" | CodevalancheAgentNativeSubagentSource
 
-export type CodevalancheAgentSubagentSummary = {
-  childId: string
-  parentChildId: string | null
+export type CodevalancheAgentSubagentSummary = Omit<RunChild, "source" | "status"> & {
   source: CodevalancheAgentSubagentSource
-  label: string
-  role: string | null
   status: CodevalancheAgentSubagentStatus
-  startedAt: string | null
-  endedAt: string | null
-  /** As the harness reported it, else measured from its start to its end; null while unknown. */
-  durationMs: number | null
-  /** The harness's own count; while it works, the size of its latest request (`tokensEstimated`). */
-  tokens: number | null
-  tokensEstimated: boolean
-  toolUses: number | null
-  /**
-   * The model the agent ran on, as its harness named it (owner, 11 Oct 2026):
-   * Claude Code's agent frames' own `message.model` (else the Agent result's
-   * `resolvedModel`), Codex's spawn `model`. Null when the harness said none.
-   */
-  model: string | null
 }
 
 export type CodevalancheAgentSubagentTranscript = CodevalancheAgentSubagentSummary & {
@@ -510,7 +497,9 @@ export function createCodevalancheAgentSubagentTranscriptFold(input: {
     const lastWords = ended && snapshot ? [...snapshot.narration].reverse().find((item) => item.kind === "message" && !child.codexWords.past.has(item.id)) ?? null : null
     const rawReport = child.handback ?? child.toolResult ?? lastWords?.text ?? null
     const report = presentText(rawReport, limits.reportChars, true)
-    const steps = snapshot ? withoutHandback(snapshot, lastWords, rawReport, report) : null
+    const shown = snapshot ? withoutHandback(snapshot, lastWords, rawReport, report) : null
+    // An agent that ended before any row of its own still belongs to this run.
+    const steps = shown && ended ? { ...shown, runId: shown.runId ?? runId } : shown
     const value: CodevalancheAgentSubagentTranscript = {
       format: CODEVALANCHE_AGENT_SUBAGENT_TRANSCRIPT_FORMAT,
       ...summarize(child),
@@ -663,7 +652,7 @@ export function parseCodevalancheAgentSubagentSummary(value: unknown): Codevalan
   if (!isRecord(value)) return null
   const childId = readString(value.childId)
   const status = readString(value.status)
-  if (!childId || childId.length > 200 || !STATUSES.has(status)) return null
+  if (!childId || childId.length > SUBAGENT_ID_UTF16 || !STATUSES.has(status)) return null
   return {
     childId,
     parentChildId: readString(value.parentChildId) || null,

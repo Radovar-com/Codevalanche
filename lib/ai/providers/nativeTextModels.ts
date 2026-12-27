@@ -87,7 +87,6 @@ type OpenAiResponsesRequestBody = {
   stream?: true
 }
 
-type OpenAiReasoningEffort = NonNullable<OpenAiResponsesRequestBody["reasoning"]>["effort"]
 
 const TEXT_LIKE_DOCUMENT_MIME_TYPES = new Set([
   "application/markdown",
@@ -519,7 +518,7 @@ function throwAfterPartialText(input: {
 
 function resolveOpenAiReasoningEffort(
   effort: TextModelReasoningEffort | undefined,
-): OpenAiReasoningEffort | undefined {
+): NonNullable<OpenAiResponsesRequestBody["reasoning"]>["effort"] | undefined {
   if (!effort) return undefined
   if (effort === "extra_high") return "xhigh"
   if (effort === "max" || effort === "ultra") {

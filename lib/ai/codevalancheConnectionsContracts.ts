@@ -1,3 +1,4 @@
+import type { MetadataState, RuntimeState } from "../generated/contracts/connection-receipt-view.ts"
 import { z } from "zod"
 import type { CodevalancheProviderInstanceId } from "./codevalancheProviderContracts.ts"
 import { CODEVALANCHE_CONNECTION_INSTANCE_ID_PATTERN } from "./codevalancheConnectionIdentity.ts"
@@ -142,16 +143,16 @@ export const CodevalancheConnectionDeleteRequestSchema = z.object({
 }).strict()
 export type CodevalancheConnectionDeleteRequest = z.infer<typeof CodevalancheConnectionDeleteRequestSchema>
 export type CodevalancheConnectionDeleteResult =
-  | ({ readonly ok: true; readonly connectionId: CodevalancheProviderInstanceId; readonly runtimeState: "ready" | "mutation_pending" } & CodevalancheConnectionMetadataReceipt)
+  | ({ readonly ok: true; readonly connectionId: CodevalancheProviderInstanceId; readonly runtimeState: RuntimeState } & CodevalancheConnectionMetadataReceipt)
   | CodevalancheConnectionMutationFailure
 
 type CodevalancheConnectionMutationFailure = { readonly ok: false; readonly error: string }
-type CodevalancheConnectionMetadataReceipt = { readonly metadataState?: "current" | "pending" }
+type CodevalancheConnectionMetadataReceipt = { readonly metadataState?: MetadataState }
 export type CodevalancheConnectionListResult =
   | ({ readonly ok: true; readonly connections: readonly CodevalancheConnectionPublicDto[] } & CodevalancheConnectionMetadataReceipt)
   | CodevalancheConnectionMutationFailure
 export type CodevalancheConnectionWriteResult =
-  | ({ readonly ok: true; readonly connection: CodevalancheConnectionPublicDto; readonly runtimeState?: "ready" | "mutation_pending" } & CodevalancheConnectionMetadataReceipt)
+  | ({ readonly ok: true; readonly connection: CodevalancheConnectionPublicDto; readonly runtimeState?: RuntimeState } & CodevalancheConnectionMetadataReceipt)
   | CodevalancheConnectionMutationFailure
 export type CodevalancheConnectionPrepareResult =
   | ({ readonly ok: true; readonly mutationId: string; readonly connectionId: CodevalancheProviderInstanceId; readonly baseRevision: number; readonly preparedRevision: number } & CodevalancheConnectionMetadataReceipt)

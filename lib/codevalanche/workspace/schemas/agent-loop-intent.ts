@@ -4,15 +4,7 @@ import { CodevalancheWorkspaceAgentToolNameSchema } from "./shared.ts"
 // Agent request mode, preflight, intent, and plan schemas.
 export const CodevalancheWorkspaceAgentRequestModeSchema = z.enum(["write", "evaluate", "plan", "chat"])
 
-
-
-
-
 export type CodevalancheWorkspaceAgentRequestMode = z.infer<typeof CodevalancheWorkspaceAgentRequestModeSchema>
-
-
-
-
 
 export const CodevalancheWorkspaceAgentRequestModeResolutionSchema = z.object({
   requestedMode: CodevalancheWorkspaceAgentRequestModeSchema,
@@ -32,8 +24,6 @@ const CodevalancheWorkspaceAgentLoopPreviewEvidenceSummarySchema = z.object({
   networkFailureCount: z.number().int().nonnegative().max(20),
 }).strict()
 
-
-
 export const CodevalancheWorkspaceAgentLoopStepSchema = z.object({
   invocationId: z.string().min(1),
   toolName: CodevalancheWorkspaceAgentToolNameSchema,
@@ -45,22 +35,12 @@ export const CodevalancheWorkspaceAgentLoopStepSchema = z.object({
   previewEvidence: CodevalancheWorkspaceAgentLoopPreviewEvidenceSummarySchema.optional(),
 })
 
-
-
-
-
 export type CodevalancheWorkspaceAgentLoopStep = z.infer<typeof CodevalancheWorkspaceAgentLoopStepSchema>
-
-
-
-
 
 function isCanonicalIsoTimestamp(value: string) {
   const timestamp = Date.parse(value)
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === value
 }
-
-
 
 function isLoopbackHttpOrigin(value: string) {
   try {
@@ -74,8 +54,6 @@ function isLoopbackHttpOrigin(value: string) {
   }
 }
 
-
-
 const CodevalancheWorkspaceAgentLoopPreflightFileSchema = z.object({
   path: z.string().min(1),
   operation: z.enum(["create", "update"]),
@@ -87,17 +65,9 @@ const CodevalancheWorkspaceAgentLoopPreflightFileSchema = z.object({
   guardrailTags: z.array(z.string().min(1)).prefault([]),
 })
 
-
-
-
-
 export type CodevalancheWorkspaceAgentLoopPreflightFile = z.infer<
   typeof CodevalancheWorkspaceAgentLoopPreflightFileSchema
 >
-
-
-
-
 
 const CodevalancheWorkspaceAgentLoopPreflightRejectionSchema = z.object({
   path: z.string().min(1),
@@ -128,18 +98,6 @@ export const CodevalancheWorkspaceAgentLoopPreflightSchema = z.object({
   warnings: z.array(z.string().min(1)),
 })
 
-
-
-
-
-export type CodevalancheWorkspaceAgentLoopPreflight = z.infer<
-  typeof CodevalancheWorkspaceAgentLoopPreflightSchema
->
-
-
-
-
-
 const CODEVALANCHE_WORKSPACE_AGENT_INTENT_MODES = [
   "create_flow",
   "modify_existing",
@@ -147,10 +105,6 @@ const CODEVALANCHE_WORKSPACE_AGENT_INTENT_MODES = [
   "handoff_artifacts",
   "workspace_answer",
 ] as const
-
-
-
-
 
 const CodevalancheWorkspaceAgentLoopIntentModeSchema = z.enum(
   CODEVALANCHE_WORKSPACE_AGENT_INTENT_MODES,
@@ -189,10 +143,6 @@ const CodevalancheWorkspaceAgentLoopIntakeAlignmentSchema = z.object({
   acceptanceCriteria: [],
   guardrails: ["Legacy run did not capture project intake alignment."],
 })
-
-
-
-
 
 export type CodevalancheWorkspaceAgentLoopIntakeAlignment = z.infer<
   typeof CodevalancheWorkspaceAgentLoopIntakeAlignmentSchema
@@ -259,9 +209,5 @@ export const CodevalancheWorkspaceAgentLoopPlanSchema = z.object({
     warnings: ["Preflight metadata was added after this run was recorded."],
   }),
 })
-
-
-
-
 
 export type CodevalancheWorkspaceAgentLoopPlan = z.infer<typeof CodevalancheWorkspaceAgentLoopPlanSchema>

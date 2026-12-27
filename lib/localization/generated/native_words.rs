@@ -275,7 +275,7 @@
         tray: TrayWords {
             open: "Άνοιγμα του Codevalanche",
             new_conversation: "Νέα συνομιλία",
-            quick_ask: "Quick Ask",
+            quick_ask: "Γρήγορη ερώτηση",
             quit: "Έξοδος από το Codevalanche",
             working: "Ο πράκτορας εργάζεται",
         },
@@ -415,7 +415,7 @@
         tray: TrayWords {
             open: "Buksan ang Codevalanche",
             new_conversation: "Bagong pag-uusap",
-            quick_ask: "Quick Ask",
+            quick_ask: "Mabilisang Tanong",
             quit: "Umalis sa Codevalanche",
             working: "Gumagana ang agent",
         },
@@ -891,7 +891,7 @@
         tray: TrayWords {
             open: "Sokafy ny Codevalanche",
             new_conversation: "Resaka vaovao",
-            quick_ask: "Quick Ask",
+            quick_ask: "Fanontaniana haingana",
             quit: "Mivoaha amin'ny Codevalanche",
             working: "Miasa ny agent",
         },
@@ -1143,7 +1143,7 @@
         tray: TrayWords {
             open: "Codevalanche ଖୋଲନ୍ତୁ",
             new_conversation: "ନୂଆ ବାର୍ତ୍ତାଳାପ",
-            quick_ask: "Quick Ask",
+            quick_ask: "କୁଇକ୍ ପ୍ରଶ୍ନ",
             quit: "Codevalanche ରୁ ବାହାରନ୍ତୁ",
             working: "ଏଜେଣ୍ଟ କାମ କରୁଛି",
         },
@@ -1759,7 +1759,7 @@
         tray: TrayWords {
             open: "Ṣí Codevalanche",
             new_conversation: "Ìbánisọ̀rọ̀ tuntun",
-            quick_ask: "Quick Ask",
+            quick_ask: "Ìbéèrè kíákíá",
             quit: "Jáde nínú Codevalanche",
             working: "Aṣojú ń ṣiṣẹ́",
         },
@@ -1843,7 +1843,7 @@
         tray: TrayWords {
             open: "Vula i-Codevalanche",
             new_conversation: "Ingxoxo entsha",
-            quick_ask: "Quick Ask",
+            quick_ask: "Ukubuza okusheshayo",
             quit: "Phuma ku-Codevalanche",
             working: "I-ejenti iyasebenza",
         },

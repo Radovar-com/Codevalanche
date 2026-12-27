@@ -1,13 +1,12 @@
 import { findCodevalancheRemoteModelCatalogEntry } from "../ai/codevalancheRemoteModelCatalog.ts"
 
-type CodevalancheDesktopCodexReasoningEffort = string
 
-export type CodevalancheDesktopCodexModelCapability = {
+type PinnedCodexModel = {
   readonly model: string
   readonly qualifiedModelId: `codex:${string}`
   readonly label: string
-  readonly supportedReasoningEfforts: readonly CodevalancheDesktopCodexReasoningEffort[]
-  readonly defaultReasoningEffort: CodevalancheDesktopCodexReasoningEffort
+  readonly supportedReasoningEfforts: readonly string[]
+  readonly defaultReasoningEffort: string
 }
 /**
  * Latest account-backed model/list capture behind this static fallback.
@@ -137,14 +136,14 @@ export const CODEVALANCHE_DESKTOP_CODEX_MODEL_CAPABILITIES = [
     supportedReasoningEfforts: ["low", "medium", "high", "xhigh"],
     defaultReasoningEffort: "high",
   },
-] as const satisfies readonly CodevalancheDesktopCodexModelCapability[]
+] as const satisfies readonly PinnedCodexModel[]
 
 export function getCodevalancheDesktopCodexModelCapability(
   modelId: unknown,
-): CodevalancheDesktopCodexModelCapability | null {
+): PinnedCodexModel | null {
   if (typeof modelId !== "string") return null
   const normalized = modelId.trim().toLowerCase().replace(/^codex:/, "")
-  const builtin: CodevalancheDesktopCodexModelCapability | null = CODEVALANCHE_DESKTOP_CODEX_MODEL_CAPABILITIES.find(
+  const builtin: PinnedCodexModel | null = CODEVALANCHE_DESKTOP_CODEX_MODEL_CAPABILITIES.find(
     (capability) => capability.model === normalized,
   ) ?? null
   // W7-MODELS: a row of the signed model catalog wins over the built-in one

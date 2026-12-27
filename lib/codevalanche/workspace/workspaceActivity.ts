@@ -14,7 +14,6 @@ import {
 import type { CodevalancheWorkspaceAssistantFileChange } from "./workspaceSchemas.ts"
 import { resolveWorkspaceSessionActorMetadata } from "./workspaceActorMetadata.ts"
 import { createBoundedJsonLedger } from "./workspaceLedger.ts"
-import { memoizeCodevalancheWorkspaceRead } from "./workspaceRequestReadMemo.ts"
 
 const WORKSPACE_ACTIVITY_FILENAME = "activity.json"
 const WORKSPACE_ACTIVITY_MAX_ENTRIES = 80
@@ -37,30 +36,17 @@ const activityLedger = createBoundedJsonLedger<
   },
 })
 
-export function readWorkspaceActivity(input: {
-  workspaceId: string
-  workspaceRoot: string
-}): Promise<CodevalancheWorkspaceActivity> {
-  return readWorkspaceActivityVersioned(input).then((read) => read.activity)
-}
-
 /**
  * The activity ledger with the version of exactly the bytes it was parsed from
  * (`BoundedJsonLedger.readDocumentVersioned`), for a reader that keys derived
- * work on it. Read twice per Studio render (conversation report, activity
- * ledger); memoised inside a render's read-memo scope, a plain read outside one.
+ * work on it.
  */
-export function readWorkspaceActivityVersioned(input: {
+export async function readWorkspaceActivityVersioned(input: {
   workspaceId: string
   workspaceRoot: string
 }): Promise<{ activity: CodevalancheWorkspaceActivity; version: string }> {
-  return memoizeCodevalancheWorkspaceRead(
-    `workspace-activity:${input.workspaceId}:${input.workspaceRoot}`,
-    async () => {
-      const read = await activityLedger.readDocumentVersioned(input)
-      return { activity: backfillActivityActorMetadata(read.document), version: read.version }
-    },
-  )
+  const read = await activityLedger.readDocumentVersioned(input)
+  return { activity: backfillActivityActorMetadata(read.document), version: read.version }
 }
 
 function backfillActivityActorMetadata(activity: CodevalancheWorkspaceActivity): CodevalancheWorkspaceActivity {

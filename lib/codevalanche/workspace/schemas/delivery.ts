@@ -1,9 +1,8 @@
 import { CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT } from "./shared.ts"
 import { z } from "zod"
-import { PROJECT_LEDGER_COORDINATION_CODES } from "../../../generated/contracts/wire-constants/wire-constants.ts"
 import { CodevalancheWorkspaceAgentCoordinationFileDiffSchema, CodevalancheWorkspaceFileDiffSchema } from "./history.ts"
 import { CodevalancheWorkspaceReadinessStatusSchema } from "./readiness.ts"
-import { CodevalancheWorkspaceAgentToolNameSchema, CodevalancheWorkspaceAssistantFileChangeSchema, CodevalancheWorkspaceTemplateIdSchema } from "./shared.ts"
+import { CodevalancheWorkspaceAssistantFileChangeSchema, CodevalancheWorkspaceTemplateIdSchema } from "./shared.ts"
 import { SourceDecisionDiagnosticsReportSummarySchema } from "./source-decision-diagnostics.ts"
 import { CodevalancheConversationEntryAnnotationFields } from "../workspaceConversationMessageAnnotations.ts"
 import { CodevalancheModelPreferenceSchema } from "../../../ai/codevalancheModelPreference.ts"
@@ -11,86 +10,12 @@ import { CodevalancheProjectsActionPresentationSchema } from "../../../projects/
 import { ProjectsAttentionDiscoverySchema } from "../../../projects/codevalancheProjectsAttentionView.ts"
 
 // Activity ledger, conversation, and delivery schemas.
-const CodevalancheWorkspaceActivityLedgerStatusSchema = z.enum([
-  "neutral",
-  "pass",
-  "warn",
-  "blocked",
-])
-
-
-
-export type CodevalancheWorkspaceActivityLedgerStatus = z.infer<
-  typeof CodevalancheWorkspaceActivityLedgerStatusSchema
->
-
-
-
-const CodevalancheWorkspaceActivityLedgerEntryKindSchema = z.enum([
-  "agent_run",
-  "tool_call",
-  "workspace_activity",
-  "current_evidence",
-])
-
-const CodevalancheWorkspaceActivityLedgerEntryDetailSchema = z.object({
-  label: z.string().min(1),
-  value: z.string().min(1),
-  status: CodevalancheWorkspaceActivityLedgerStatusSchema.nullable(),
-})
-
-const CodevalancheWorkspaceActivityLedgerEntrySchema = z.object({
-  projectsAction: CodevalancheProjectsActionPresentationSchema.optional().catch(undefined),
-  id: z.string().min(1),
-  workspaceId: z.string().min(1),
-  kind: CodevalancheWorkspaceActivityLedgerEntryKindSchema,
-  title: z.string().min(1),
-  /** Present on coordination rows only; what filters and groups them, whatever the title says. */
-  coordination: z.enum(PROJECT_LEDGER_COORDINATION_CODES).optional(),
-  summary: z.string().min(1),
-  status: CodevalancheWorkspaceActivityLedgerStatusSchema,
-  relatedId: z.string().min(1).nullable(),
-  toolName: CodevalancheWorkspaceAgentToolNameSchema.nullable(),
-  changedPaths: z.array(z.string().min(1)),
-  coordinationFileDiffs: z.array(CodevalancheWorkspaceAgentCoordinationFileDiffSchema).prefault([]),
-  details: z.array(CodevalancheWorkspaceActivityLedgerEntryDetailSchema),
-  startedAt: z.string().datetime().nullable(),
-  completedAt: z.string().datetime().nullable(),
-  createdAt: z.string().datetime(),
-  durationMs: z.number().int().nonnegative().nullable(),
-})
-
-
-
-export type CodevalancheWorkspaceActivityLedgerEntry = z.infer<
-  typeof CodevalancheWorkspaceActivityLedgerEntrySchema
->
-
-
-
-export const CodevalancheWorkspaceActivityLedgerReportSchema = z.object({
-  workspaceId: z.string().min(1),
-  workspaceName: z.string().min(1),
-  sourceOfTruth: z.literal("derived_from_workspace_histories"),
-  summary: z.object({
-    entryCount: z.number().int().nonnegative(),
-    agentRunCount: z.number().int().nonnegative(),
-    toolCallCount: z.number().int().nonnegative(),
-    workspaceActivityCount: z.number().int().nonnegative(),
-    blockedCount: z.number().int().nonnegative(),
-    warningCount: z.number().int().nonnegative(),
-  }),
-  entries: z.array(CodevalancheWorkspaceActivityLedgerEntrySchema),
-  generatedAt: z.string().datetime(),
-})
-
-
-
-export type CodevalancheWorkspaceActivityLedgerReport = z.infer<
-  typeof CodevalancheWorkspaceActivityLedgerReportSchema
->
-
-
+export {
+  CodevalancheWorkspaceActivityLedgerReportSchema,
+  type CodevalancheWorkspaceActivityLedgerStatus,
+  type CodevalancheWorkspaceActivityLedgerEntry,
+  type CodevalancheWorkspaceActivityLedgerReport,
+} from "./activityLedger.ts"
 
 const CodevalancheWorkspaceConversationEntryAttachmentSchema = z.object({
   id: z.string().min(1),
@@ -141,13 +66,9 @@ export const CodevalancheWorkspaceConversationEntrySchema = z.object({
   ...CodevalancheConversationEntryAnnotationFields,
 })
 
-
-
 export type CodevalancheWorkspaceConversationEntry = z.infer<
   typeof CodevalancheWorkspaceConversationEntrySchema
 >
-
-
 
 const CodevalancheWorkspacePromptPresetSchema = z.object({
   id: z.string().min(1),
@@ -155,12 +76,6 @@ const CodevalancheWorkspacePromptPresetSchema = z.object({
   prompt: z.string().min(1),
   intent: z.enum(["generate", "refine", "validate", "handoff"]),
 })
-
-
-
-export type CodevalancheWorkspacePromptPreset = z.infer<typeof CodevalancheWorkspacePromptPresetSchema>
-
-
 
 export const CodevalancheWorkspaceConversationReportSchema = z.object({
   projectsAttentionDiscovery: ProjectsAttentionDiscoverySchema.optional().catch(undefined),
@@ -205,13 +120,9 @@ export const CodevalancheWorkspaceConversationReportSchema = z.object({
   projectlessTask: z.boolean().optional(),
 })
 
-
-
 export type CodevalancheWorkspaceConversationReport = z.infer<
   typeof CodevalancheWorkspaceConversationReportSchema
 >
-
-
 
 const CodevalancheWorkspaceDeliveryArtifactSchema = z.object({
   id: z.string().min(1),
@@ -222,12 +133,6 @@ const CodevalancheWorkspaceDeliveryArtifactSchema = z.object({
   required: z.boolean(),
   location: z.enum(["archive_member", "external_bundle"]),
 })
-
-
-
-export type CodevalancheWorkspaceDeliveryArtifact = z.infer<typeof CodevalancheWorkspaceDeliveryArtifactSchema>
-
-
 
 const CodevalancheWorkspaceDeliveryActionSchema = z.object({
   id: z.string().min(1),
@@ -265,7 +170,5 @@ export const CodevalancheWorkspaceDeliveryReportSchema = z.object({
   artifacts: z.array(CodevalancheWorkspaceDeliveryArtifactSchema),
   generatedAt: z.string().datetime(),
 })
-
-
 
 export type CodevalancheWorkspaceDeliveryReport = z.infer<typeof CodevalancheWorkspaceDeliveryReportSchema>

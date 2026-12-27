@@ -1,3 +1,4 @@
+import * as limits from "../generated/contracts/wire-constants/wire-constants.ts"
 import { isRecord } from "../isRecord.ts"
 /**
  * `codevalanche.agent_plan.v1` — the live plan snapshot a running external
@@ -74,13 +75,13 @@ export type CodevalancheAgentPlan = Readonly<{
 }>
 
 /** A step line is one sentence, not a paragraph. */
-export const AGENT_PLAN_STEP_TITLE_MAX = 200
+export const AGENT_PLAN_STEP_TITLE_MAX = limits.AGENT_PLAN_STEP_TITLE_MAX
 /** Enough for a file path, a short command, or a search query — never a transcript. */
-export const AGENT_PLAN_ACTIVITY_TARGET_MAX = 200
+export const AGENT_PLAN_ACTIVITY_TARGET_MAX = limits.AGENT_PLAN_ACTIVITY_TARGET_MAX
 /** A tool's own name; short by construction. */
-export const AGENT_PLAN_ACTIVITY_TOOL_NAME_MAX = 80
+export const AGENT_PLAN_ACTIVITY_TOOL_NAME_MAX = limits.AGENT_PLAN_ACTIVITY_TOOL_NAME_MAX
 /** A plan a human can scan; a harness that emits more is spamming, not planning. */
-export const AGENT_PLAN_MAX_STEPS = 60
+export const AGENT_PLAN_MAX_STEPS = limits.AGENT_PLAN_MAX_STEPS
 
 const AGENT_PLAN_SOURCES = new Set<CodevalancheAgentPlan["source"]>(["claude_cli", "codex_app_server", "acp_agent"])
 const AGENT_PLAN_STEP_STATES = new Set<CodevalancheAgentPlanStepState>(["pending", "in_progress", "done"])
@@ -95,7 +96,7 @@ export function formatCodevalancheAgentPlanEnvelope(plan: Omit<CodevalancheAgent
   } satisfies CodevalancheAgentPlan)}\n`
 }
 
-function readActivity(value: unknown): { ok: true; activity: CodevalancheAgentPlanActivity | null } | { ok: false } {
+export function readActivity(value: unknown): { ok: true; activity: CodevalancheAgentPlanActivity | null } | { ok: false } {
   if (value === null || value === undefined) return { ok: true, activity: null }
   if (!isRecord(value)) return { ok: false }
   if (typeof value.kind !== "string" || !AGENT_PLAN_ACTIVITY_KINDS.has(value.kind as CodevalancheAgentPlanActivityKind)) {

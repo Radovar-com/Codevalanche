@@ -17,7 +17,7 @@ import {
   runCodevalancheAgentNextActions,
   type CodevalancheAgentEvent,
   type CodevalancheAgentProtocolFetch,
-  type CodevalancheAgentRunHistoryRequest,
+  type CodevalancheAgentRunHistoryInput,
   type CodevalancheAgentRunHistoryResponse as CodevalancheAgentStudioRunHistoryResult,
 } from "./codevalancheAgentProtocolClient.ts"
 import {
@@ -36,6 +36,7 @@ import { isCodevalancheAgentDefaultRunChoice } from "./codevalancheAgentRunSelec
 import { isCodevalancheAgentRunControlOf } from "./codevalancheAgentRunControlProjection.ts" // E1 (F01)
 import { readCodevalancheAgentStudioSendStream } from "./codevalancheAgentProtocolStreamClient.ts"
 import { parseCodevalancheNativeRunStatus } from "./codevalancheAgentProtocolParsers.ts"
+import { historyPolicy, receiptPolicy } from "./codevalancheProtocolReads.ts"
 import { CODEVALANCHE_AGENT_SEND_RECEIPT_LOOKUP_MS, startCodevalancheAgentSendReceiptDeadline } from "./codevalancheAgentSendReceiptDeadline.ts"
 import { redactCodevalancheAgentStudioStreamedEvent } from "./codevalancheAgentStudioClientRunLedger.ts"
 import type { CodevalancheAgentRunStreamHeartbeat } from "./codevalancheAgentRunStreamHeartbeat.ts"
@@ -50,7 +51,8 @@ import {
 } from "./codevalancheAgentStudioClientResults.ts"
 import { hasCodevalancheAgentSubscriptionQuotaPause } from "./codevalancheAgentSubscriptionQuotaContract.ts"
 import { createCodevalancheClientRuntime, prepareCodevalancheClientRunCancel } from "../client-runtime/codevalancheClientRuntime.ts"
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetch, codevalancheRouteFetchWithin } from "../client-runtime/codevalancheRouteRequest.ts"
+import { eventReadPolicy } from "./codevalancheEventReads.ts"
+import { codevalancheRouteFetch, codevalancheRouteFetchWithin } from "../client-runtime/codevalancheRouteRequest.ts"
 // P09 P9: the blank run state only; the run-state reducer stays out of the screen bundle (engine + table test only).
 import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "./codevalancheAgentRunStateHelpers.ts"
 import { hasCodevalancheAgentRunStatusCapability } from "./codevalancheAgentRunStatusTable.ts"
@@ -70,7 +72,7 @@ import {
 
 export type { CodevalancheAgentStudioClientResult } from "./codevalancheAgentStudioClientResults.ts"
 
-const readStudioRunWithinDeadline = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
+const readStudioRunWithinDeadline = codevalancheRouteFetchWithin(eventReadPolicy.deadlines.clientAttempt.value)
 /** The browser's fetch or the door with its default limits: a run read then takes the shorter local-read deadline. */
 const isPlainRouteFetch = (candidate: unknown) => candidate === fetch || candidate === codevalancheRouteFetch
 
@@ -89,9 +91,9 @@ export type CodevalancheAgentStudioSendResult = CodevalancheAgentStudioClientRes
 export type { CodevalancheAgentStudioRunHistoryResult }
 
 export async function fetchCodevalancheAgentStudioRunHistory(
-  input: Pick<CodevalancheAgentRunHistoryRequest, "workspaceRoot" | "fetchImpl"> = {},
+  input: Pick<CodevalancheAgentRunHistoryInput, "workspaceRoot" | "fetchImpl"> = {},
 ): Promise<CodevalancheAgentStudioRunHistoryResult> {
-  const fetchImpl = input.fetchImpl && !isPlainRouteFetch(input.fetchImpl) ? input.fetchImpl : readStudioRunWithinDeadline
+  const fetchImpl = input.fetchImpl && !isPlainRouteFetch(input.fetchImpl) ? input.fetchImpl : codevalancheRouteFetchWithin(historyPolicy.deadlines.clientAttempt.value)
   const response = await getCodevalancheAgentRunHistory({
     workspaceRoot: input.workspaceRoot || null,
     fetchImpl,
@@ -103,7 +105,9 @@ export async function fetchCodevalancheAgentStudioRunHistory(
   })
   const clientRuntime = createCodevalancheClientRuntime({ listRuns: async () => response })
   const { runs } = await clientRuntime.listRuns()
-  return { ok: response.ok, runs: runs as CodevalancheAgentStudioRunHistoryItem[], error: response.error }
+  // The shared runtime must preserve the normalized list, including any partial result.
+  if (runs !== response.runs) return { ok: false, runs: [], error: historyPolicy.errors[1] }
+  return response
 }
 
 export async function cancelCodevalancheAgentStudioRun(input: {
@@ -267,12 +271,12 @@ export async function restoreCodevalancheAgentStudioRun(input: {
   if (ledger.runId !== runId) return unattached("desktop_agent_run_scope_mismatch")
   const matchesScope = (workspace: CodevalancheAgentRunState["workspace"] | undefined) => !input.expectedScope
     || (workspace?.id === input.expectedScope.workspaceId && workspace.conversationId === input.expectedScope.conversationId)
-  const acceptEvents = (events: readonly CodevalancheAgentEvent[]) => {
+  const acceptsStart = (first: CodevalancheAgentEvent | undefined) => {
     if (!input.expectedScope) return true
-    const first = ledger.events[0] ?? events[0]
     return first?.runId === runId && first.seq === 1 && first.kind === "run.started"
       && matchesScope((first.payload as CodevalancheAgentRunStartedPayload)?.workspace)
   }
+  const acceptEvents = (events: readonly CodevalancheAgentEvent[]) => acceptsStart(ledger.events[0] ?? events[0])
   if (!runId) {
     return {
       ...buildFailedStudioClientResult({ requestId: "restore", ok: false, runId: null, error: "missing_run_id" }),
@@ -364,6 +368,8 @@ export async function restoreCodevalancheAgentStudioRun(input: {
     // rather than delivering both this earlier snapshot and the refreshed one.
     const response = await runCodevalancheAgentNextActions(runId, fetchImpl)
     if (!isCurrent()) return unattached("desktop_agent_run_read_superseded", "superseded")
+    if (input.expectedScope && (response.ok || response.quotaCheckpoint) &&
+        (response.state?.runId !== runId || !matchesScope(response.state.workspace))) return unattached("desktop_agent_run_scope_mismatch")
     // N28: a refused resume is shown on the history just read (see the helper).
     const refused = buildQuotaPauseRefusedStudioClientResult({ response, runId, state: eventsResponse.state, events: eventsResponse.events || [] })
     if (refused) {
@@ -374,8 +380,12 @@ export async function restoreCodevalancheAgentStudioRun(input: {
         response,
         fetchImpl,
         input.onEvents ? { runId, onEvents: events => { if (isCurrent()) input.onEvents?.(events) } } : undefined,
+        // This is a new whole journal. Its first event must stand on its own, even with a populated ledger.
+        input.expectedScope ? fresh => fresh.ok && fresh.state?.runId === runId &&
+          matchesScope(fresh.state.workspace) && acceptsStart(fresh.events?.[0]) : undefined,
       )
     if (!isCurrent()) return unattached("desktop_agent_run_read_superseded", "superseded")
+    if (resumed.transportLost) return unattached(resumed.error ?? "desktop_agent_run_restore_unavailable")
     return {
       ...resumed,
       restoreState: "attached",
@@ -563,7 +573,7 @@ export async function startCodevalancheAgentStudioExternalRun(input: {
   goal?: CodevalancheAgentRunStartedPayload["goal"] | null
   selectedModelId?: string | null
   modelChoice?: NonNullable<CodevalancheAgentRunStartedPayload["engine"]>["modelChoice"] | null
-  reasoningEffort?: import("./codevalancheAgentPlatformKernel.ts").CodevalancheAgentReasoningEffort | null
+  reasoningEffort?: string | null
   mode?: "write" | "evaluate" | "plan" | "chat"
   executionContext?: import("../codevalanche/workspace/workspaceExecutionContext.ts").CodevalancheComposerExecutionContext
   nativePermission?: CodevalancheNativePermission | null
@@ -696,7 +706,7 @@ export async function startCodevalancheAgentStudioExternalRun(input: {
     const pendingStop = input.hasPendingAuthorizedStop?.() === true
     const stopOnly = !receiptExpired && (pendingStop || voiceTurn || Boolean(normalizedRun.queueClaim))
     if (stopOnly && !pendingStop) return null
-    const receipt = await lookupReceipt(stopOnly ? 2_500 : CODEVALANCHE_AGENT_SEND_RECEIPT_LOOKUP_MS)
+    const receipt = await lookupReceipt(stopOnly ? receiptPolicy.deadlines.pendingStop.value : CODEVALANCHE_AGENT_SEND_RECEIPT_LOOKUP_MS)
     if (!receipt) return null
     const stopStillPending = input.hasPendingAuthorizedStop?.() === true
     if (stopOnly && !stopStillPending) return null
@@ -724,6 +734,7 @@ export async function startCodevalancheAgentStudioExternalRun(input: {
   try {
     const pendingSend = fetchImpl(agentMessageRoutes["runs.start"].path, send)
     const response = await readCodevalancheAgentStudioSendStream(await pendingSend, {
+      workspaceRoot: normalizedRun.workspaceRoot,
       admissionKey: normalizedRun.admissionKey,
       incidentId: input.incidentId?.trim(),
       workspaceId: input.workspaceId?.trim(),

@@ -11,9 +11,3 @@ export const CodevalancheProjectsActionPresentationSchema = z.object({
   fastMode: z.boolean().optional(),
 }).strict()
 export type CodevalancheProjectsActionPresentation = z.infer<typeof CodevalancheProjectsActionPresentationSchema>
-export function readCodevalancheProjectsActionActivity(entry: { source: string; actor: string; metadata?: unknown }): CodevalancheProjectsActionPresentation | null {
-  if (entry.source !== "agent_coordination" || entry.actor !== "assistant" || !entry.metadata || typeof entry.metadata !== "object"
-    || !("projectsAction" in entry.metadata)) return null
-  const parsed = CodevalancheProjectsActionPresentationSchema.safeParse(entry.metadata.projectsAction)
-  return parsed.success ? parsed.data : null
-}

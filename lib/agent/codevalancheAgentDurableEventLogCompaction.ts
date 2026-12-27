@@ -75,13 +75,19 @@ export {
   planCodevalancheAgentJournalCompactionLine,
   type CodevalancheAgentJournalCompactionLineContext,
 } from "./codevalancheAgentDurableEventLogCompactionLine.ts"
-import { fileSizeOrZero } from "./codevalancheAgentDurableEventLogFileUtils.ts"
+import { fileSizeOrZero, parseCodevalancheAgentEventLine } from "./codevalancheAgentDurableEventLogFileUtils.ts"
 import { recordCodevalancheAgentDurableEventLogIndexAppend, verifyCodevalancheAgentDurableEventLogAuditStreaming, type CodevalancheAgentDurableEventLogIndex } from "./codevalancheAgentDurableEventLogIndex.ts"
 import { initializeCodevalancheAgentDurableEventLogAtPathsWithVerification } from "./codevalancheAgentDurableEventLogInitialization.ts"
 import { extendCodevalancheAgentDurableEventLogIndexTail } from "./codevalancheAgentDurableEventLogIndexTail.ts"
 import { scanCodevalancheAgentDurableEventLogJsonl } from "./codevalancheAgentDurableEventLogScan.ts"
 import { createCodevalancheJournalSecretMasker, type CodevalancheJournalSecretMasker } from "./codevalancheAgentJournalSecretMask.ts"
-import type { CodevalancheAgentEvent } from "./codevalancheAgentPlatformKernel.ts"
+import {
+  parseCodevalancheAgentDurableAuditLine,
+  parseJournalAuditHash,
+  parseJournalHead,
+  parseJournalPacing,
+  type PacingState,
+} from "./codevalancheAgentDurableEventLogJson.ts"
 import { isCodevalancheFileLockHeldError, resolveCodevalancheFileLockTimeoutMsForFiles, withCodevalancheFileLock } from "./codevalancheFileLock.ts"
 
 /**
@@ -420,7 +426,7 @@ function compactLocked(context: {
         const auditTail: Array<Record<string, unknown>> = []
         scanCodevalancheAgentDurableEventLogJsonl({ filePath: paths.auditPath,
           startBytes: auditBytes, maxBytes: now.head.auditBytes,
-          visit: (line) => { auditTail.push(JSON.parse(line.text) as Record<string, unknown>) } })
+          visit: (line) => { auditTail.push(parseCodevalancheAgentDurableAuditLine(line.text, eventCount + line.lineNumber)) } })
         let previousMac = snapshot.head.lastMac
         let invalidTail = false
         let touchedEligible = false
@@ -428,7 +434,7 @@ function compactLocked(context: {
           filePath: paths.eventsPath, startBytes: eventsBytes, maxBytes: now.head.eventsBytes,
           visit: (line) => {
             if (invalidTail) return
-            const event = JSON.parse(line.text) as CodevalancheAgentEvent
+            const event = parseCodevalancheAgentEventLine(line.text, eventCount + line.lineNumber)
             if (planned.eligibleRunIds.has(event.runId)) touchedEligible = true
             const expected = buildCodevalancheAgentDurableEventAuditEntry({ paths, manifest, secret, event,
               line: eventCount + line.lineNumber, previousMac })!
@@ -556,7 +562,7 @@ function takeSnapshot(paths: CodevalancheAgentDurableEventLogPaths): Snapshot {
   const committed = readCodevalancheAgentDurableEventLogCommittedArtifacts(paths)
   if (committed.head === null || committed.anchor === null) throw new Error("codevalanche_agent_journal_compaction_head_missing")
   return {
-    head: JSON.parse(committed.head) as CodevalancheAgentDurableEventLogHead,
+    head: parseJournalHead(committed.head),
     headRaw: committed.head,
     anchorRaw: committed.anchor,
     version: committed.version,
@@ -582,7 +588,7 @@ function estimateSavings(input: {
     visit: (line) => {
       if (!isCodevalancheAgentArchiveLedgerBitSet(input.eligibleLines, line.lineNumber)) return
       if (oldBits?.isRewritten(line.lineNumber)) return
-      const plan = planCodevalancheAgentJournalCompactionLine(JSON.parse(line.text) as CodevalancheAgentEvent, input.masker, lineContext)
+      const plan = planCodevalancheAgentJournalCompactionLine(parseCodevalancheAgentEventLine(line.text, line.lineNumber), input.masker, lineContext)
       if (plan.action === "keep") return
       rewrittenLines += 1
       savedBytes += Math.max(0, line.byteLength - Buffer.byteLength(JSON.stringify(plan.next), "utf8"))
@@ -600,10 +606,8 @@ function readAuditHashes(paths: CodevalancheAgentDurableEventLogPaths, eventCoun
     maxBytes: auditBytes,
     visit: (line) => {
       if (line.lineNumber > eventCount) return "stop"
-      const entry = JSON.parse(line.text) as { line?: unknown; eventHash?: unknown }
-      const match = typeof entry.eventHash === "string" ? /^sha256:([a-f0-9]{64})$/.exec(entry.eventHash) : null
-      if (entry.line !== line.lineNumber || !match) throw new Error(`codevalanche_agent_journal_compaction_audit_unreadable:${line.lineNumber}`)
-      hashes.write(match[1] as string, (line.lineNumber - 1) * 32, "hex")
+      const hash = parseJournalAuditHash(line.text, line.lineNumber)
+      hashes.write(hash, (line.lineNumber - 1) * 32, "hex")
     },
   })
   return hashes
@@ -687,7 +691,7 @@ function rewriteJournal(input: {
           emit(line.text)
           return
         }
-        const event = JSON.parse(line.text) as CodevalancheAgentEvent
+        const event = parseCodevalancheAgentEventLine(line.text, line.lineNumber)
         const plan = planCodevalancheAgentJournalCompactionLine(event, input.masker, lineContext)
         if (plan.action === "keep") {
           emit(line.text)
@@ -887,12 +891,9 @@ function copyRange(filePath: string, start: number, end: number, sink: (chunk: B
   }
 }
 
-type PacingState = { format: "codevalanche.journal-compaction-state.v1"; checkedAtMs: number; eventsBytes: number; outcome: string; reason: string }
-
 function readState(paths: CodevalancheAgentDurableEventLogPaths): PacingState | null {
   try {
-    const state = JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ paths.rootDir, STATE_FILE), "utf8")) as PacingState
-    return state.format === "codevalanche.journal-compaction-state.v1" && Number.isFinite(state.checkedAtMs) && Number.isFinite(state.eventsBytes) ? state : null
+    return parseJournalPacing(fs.readFileSync(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ paths.rootDir, STATE_FILE), "utf8"))
   } catch {
     return null
   }

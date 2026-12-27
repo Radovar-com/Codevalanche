@@ -11,7 +11,7 @@ export {
   type CodevalancheVoiceInstallJob,
   type CodevalancheVoiceInstalledModel,
   type CodevalancheVoiceModelVariant,
-  type CodevalancheVoiceStatusPayload,
+  type VoiceSettingsStatus,
 } from "../../codevalanche/voice/codevalancheVoiceModelCatalog.ts"
 export type { CodevalancheVoiceSpeechVoice } from "../../codevalanche/voice/codevalancheVoiceSpeechSynthesis.ts"
 export {

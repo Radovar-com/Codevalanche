@@ -1,12 +1,12 @@
 type CodevalancheDesktopMvpMilestone = "mvp0" | "mvp1" | "mvp2" | "mvp3"
 
-export type CodevalancheDesktopMvpReadinessStatus = "verified" | "partial" | "planned" | "blocked"
+export type CodevalancheDesktopMvpGateState = "verified" | "partial" | "planned" | "blocked"
 
 export type CodevalancheDesktopMvpReadinessRequirement = {
   id: string
   milestone: CodevalancheDesktopMvpMilestone
   title: string
-  status: CodevalancheDesktopMvpReadinessStatus
+  status: CodevalancheDesktopMvpGateState
   evidence: string[]
   nextAction: string | null
 }
@@ -19,7 +19,7 @@ type CodevalancheDesktopMvpReadinessSummary = {
   planned: number
   blocked: number
   ready: boolean
-  status: CodevalancheDesktopMvpReadinessStatus
+  status: CodevalancheDesktopMvpGateState
   nextActions: string[]
 }
 
@@ -31,7 +31,7 @@ export type CodevalancheDesktopMvpReadinessReport = {
 
 export type CodevalancheDesktopMvpReadinessOverride = {
   id: string
-  status?: CodevalancheDesktopMvpReadinessStatus
+  status?: CodevalancheDesktopMvpGateState
   evidence?: string[]
   nextAction?: string | null
 }
@@ -367,7 +367,7 @@ function resolveSummaryStatus(input: {
   partial: number
   planned: number
   blocked: number
-}): CodevalancheDesktopMvpReadinessStatus {
+}): CodevalancheDesktopMvpGateState {
   if (input.blocked > 0) return "blocked"
   if (input.partial > 0) return "partial"
   if (input.planned > 0) return input.verified > 0 ? "partial" : "planned"

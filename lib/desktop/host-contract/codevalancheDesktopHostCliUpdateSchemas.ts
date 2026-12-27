@@ -1,3 +1,5 @@
+import { CLI_DISPLAY_KEYS, CLI_DISPLAY_PHASES, CLI_DISPLAY_ROUTES, CLI_DISPLAY_SCHEMA, CLI_DISPLAY_REFUSAL, type CliDisplayFrame, type CliDisplayState } from "../../generated/contracts/cli-display.ts"
+import type { CliInstalled, CliPendingRestart, CliRefused, CliUpdated } from "../../generated/contracts/cli-command-replies.ts"
 import { readExactSerializableRecordOrNull as readExactSerializableRecord } from "./readExactSerializableRecord.ts"
 
 /**
@@ -19,75 +21,33 @@ import { readExactSerializableRecordOrNull as readExactSerializableRecord } from
 
 export type CodevalancheDesktopHostCliId = "claude" | "codex"
 
-export type CodevalancheDesktopHostCliUpdateRouteKind =
-  | "claude_native_self_update"
-  | "codevalanche_release"
-  | "codex_release_update"
-
-export type CodevalancheDesktopHostCliUpdatePhase =
-  | "validating"
-  | "updating"
-  | "rechecking"
-  | "complete"
-  | "failed"
-
 export type CodevalancheDesktopHostCliUpdateRequest = {
   readonly cliId: CodevalancheDesktopHostCliId
 }
 
-export type CodevalancheDesktopHostCliUpdateProgressEvent = {
-  readonly schema: "codevalanche.desktop.cli-update-progress@2"
+// Only the two CLIs already tracked by this panel enter its view.
+export type CodevalancheDesktopHostCliUpdateProgressEvent = CliDisplayFrame & {
   readonly cliId: CodevalancheDesktopHostCliId
-  readonly operationId: string
-  readonly sequence: number
-  readonly phase: CodevalancheDesktopHostCliUpdatePhase
-  readonly routeKind: CodevalancheDesktopHostCliUpdateRouteKind | null
-  readonly beforeVersion: string | null
-  readonly afterVersion: string | null
-  readonly pendingRestart: boolean
-  readonly error: string | null
-  readonly updatedAt: number
 }
+
+/** A receipt the shell writes, with the values this renderer admits. */
+type ShellReceipt<Receipt, Values extends Partial<Receipt>> = Omit<Receipt, keyof Values> & Readonly<Values>
 
 // No "reverted" outcome: there is no revert (owner, 11 Oct 2026).
 export type CodevalancheDesktopHostCliUpdateResult =
-  | {
-      readonly ok: true
-      readonly outcome: "updated"
-      readonly cliId: "claude"
-      readonly routeKind: "claude_native_self_update"
-      readonly beforeVersion: string
-      readonly afterVersion: string
-      readonly pendingRestart: false
-    }
-  | {
-      readonly ok: true
-      readonly outcome: "updated"
-      readonly cliId: "codex"
-      readonly routeKind: "codex_release_update"
-      readonly beforeVersion: string
-      readonly afterVersion: string
-      readonly pendingRestart: false
-    }
-  | {
-      readonly ok: true
-      readonly outcome: "installed"
-      readonly cliId: "claude"
-      // After Claude Code's official installer the route is its native self-update.
-      readonly routeKind: "claude_native_self_update"
-      readonly beforeVersion: null
-      readonly afterVersion: string
-      readonly pendingRestart: false
-    }
-  | {
-      readonly ok: true
-      readonly outcome: "pending_restart"
-      readonly cliId: "codex"
-      readonly routeKind: "codevalanche_release"
-      readonly pendingRestart: true
-      readonly stagedVersion: string
-    }
-  | { readonly ok: false; readonly error: string }
+  | ShellReceipt<CliUpdated, { ok: true; outcome: "updated"; cliId: "claude"; routeKind: "claude_native_self_update"; pendingRestart: false }>
+  | ShellReceipt<CliUpdated, { ok: true; outcome: "updated"; cliId: "codex"; routeKind: "codex_release_update"; pendingRestart: false }>
+  // After Claude Code's official installer the route is its native self-update.
+  | ShellReceipt<CliInstalled, { ok: true; outcome: "installed"; cliId: "claude"; routeKind: "claude_native_self_update"; pendingRestart: false }>
+  | ShellReceipt<CliPendingRestart, { ok: true; outcome: "pending_restart"; cliId: "codex"; routeKind: "codevalanche_release"; pendingRestart: true; stagedVersion: string }>
+  | ShellReceipt<CliRefused, { ok: false }>
+
+const finishedKeys = [
+  "ok", "outcome", "cliId", "routeKind", "beforeVersion", "afterVersion", "pendingRestart",
+] as const satisfies readonly (keyof CliUpdated & keyof CliInstalled)[]
+const pendingKeys = [
+  "ok", "outcome", "cliId", "routeKind", "pendingRestart", "stagedVersion",
+] as const satisfies readonly (keyof CliPendingRestart)[]
 
 /** `beginOperation()` in cli-update.cjs. */
 const OPERATION_ID_PATTERN = /^[0-9A-Za-z._/-]{1,128}$/u
@@ -98,19 +58,8 @@ const VERSION_PATTERN = /^\d+(?:\.\d+)+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?
 const MAX_VERSION_LENGTH = 128
 
 const CLI_IDS: ReadonlySet<string> = new Set(["claude", "codex"])
-const ROUTE_KINDS: ReadonlySet<string> = new Set([
-  "claude_native_self_update",
-  "codevalanche_release",
-  "codex_release_update",
-])
-/** `PROGRESS_PHASES` in cli-update.cjs. */
-const PHASES: ReadonlySet<string> = new Set([
-  "validating",
-  "updating",
-  "rechecking",
-  "complete",
-  "failed",
-])
+const ROUTE_KINDS: ReadonlySet<string> = new Set(CLI_DISPLAY_ROUTES)
+const PHASES: ReadonlySet<string> = new Set(CLI_DISPLAY_PHASES)
 
 function isVersionToken(value: unknown): value is string {
   return typeof value === "string"
@@ -133,20 +82,8 @@ export function isCodevalancheDesktopHostCliUpdateRequest(
 export function isCodevalancheDesktopHostCliUpdateProgressEvent(
   value: unknown,
 ): value is CodevalancheDesktopHostCliUpdateProgressEvent {
-  const record = readExactSerializableRecord(value, [
-    "schema",
-    "cliId",
-    "operationId",
-    "sequence",
-    "phase",
-    "routeKind",
-    "beforeVersion",
-    "afterVersion",
-    "pendingRestart",
-    "error",
-    "updatedAt",
-  ])
-  return record?.schema === "codevalanche.desktop.cli-update-progress@2"
+  const record = readExactSerializableRecord(value, CLI_DISPLAY_KEYS)
+  return record?.schema === CLI_DISPLAY_SCHEMA
     && typeof record.cliId === "string"
     && CLI_IDS.has(record.cliId)
     && typeof record.operationId === "string"
@@ -175,25 +112,27 @@ export function isCodevalancheDesktopHostCliUpdateProgressEvent(
  * refusal. `null` is a real, load-bearing answer: the renderer's recovery path
  * skips it rather than treating it as a failure.
  */
-export function isCodevalancheDesktopHostCliUpdateStateResult(value: unknown): boolean {
-  if (value === null) return true
-  if (isCodevalancheDesktopHostCliUpdateProgressEvent(value)) return true
+
+export function readCodevalancheDesktopCliUpdateState(value: unknown) {
+  if (value === undefined) return { kind: "unavailable" } as const
+  if (value === null || isCodevalancheDesktopHostCliUpdateProgressEvent(value)) {
+    return { kind: "read", value: value satisfies CliDisplayState<CodevalancheDesktopHostCliUpdateProgressEvent> } as const
+  }
   const failure = readExactSerializableRecord(value, ["ok", "error"])
-  return failure?.ok === false && failure.error === "unauthorized_sender"
+  return failure?.ok === false && failure.error === CLI_DISPLAY_REFUSAL
+    ? { kind: "refused" } as const
+    : { kind: "invalid" } as const
+}
+
+export function isCodevalancheDesktopHostCliUpdateStateResult(value: unknown): boolean {
+  const state = readCodevalancheDesktopCliUpdateState(value)
+  return state.kind === "read" || state.kind === "refused"
 }
 
 export function isCodevalancheDesktopHostCliUpdateResult(
   value: unknown,
 ): value is CodevalancheDesktopHostCliUpdateResult {
-  const updated = readExactSerializableRecord(value, [
-    "ok",
-    "outcome",
-    "cliId",
-    "routeKind",
-    "beforeVersion",
-    "afterVersion",
-    "pendingRestart",
-  ])
+  const updated = readExactSerializableRecord(value, finishedKeys)
   if (
     updated?.ok === true
     && updated.outcome === "updated"
@@ -206,9 +145,7 @@ export function isCodevalancheDesktopHostCliUpdateResult(
     && updated.pendingRestart === false
   ) return true
 
-  const installed = readExactSerializableRecord(value, [
-    "ok", "outcome", "cliId", "routeKind", "beforeVersion", "afterVersion", "pendingRestart",
-  ])
+  const installed = readExactSerializableRecord(value, finishedKeys)
   if (
     installed?.ok === true
     && installed.outcome === "installed"
@@ -219,14 +156,7 @@ export function isCodevalancheDesktopHostCliUpdateResult(
     && installed.routeKind === "claude_native_self_update"
   ) return true
 
-  const pending = readExactSerializableRecord(value, [
-    "ok",
-    "outcome",
-    "cliId",
-    "routeKind",
-    "pendingRestart",
-    "stagedVersion",
-  ])
+  const pending = readExactSerializableRecord(value, pendingKeys)
   if (
     pending?.ok === true
     && pending.outcome === "pending_restart"
@@ -239,24 +169,6 @@ export function isCodevalancheDesktopHostCliUpdateResult(
   const failure = readExactSerializableRecord(value, ["ok", "error"])
   return failure?.ok === false && isErrorCode(failure.error)
 }
-
-export const CODEVALANCHE_DESKTOP_HOST_CLI_UPDATE_CHANNELS = Object.freeze({
-  "cliUpdates.getState": "codevalanche-desktop:cli-update-get-state",
-  "cliUpdates.install": "codevalanche-desktop:cli-install",
-  "cliUpdates.onProgress": "codevalanche-desktop:cli-update-event",
-  "cliUpdates.update": "codevalanche-desktop:cli-update",
-})
-
-export const CODEVALANCHE_DESKTOP_HOST_CLI_UPDATE_SUBSCRIPTION_MARKER = Object.freeze({
-  path: "cliUpdates.onProgress" as const,
-  channel: "codevalanche-desktop:cli-update-event" as const,
-  subscribeTransport: "ipcRenderer.on" as const,
-  callbackPayloadPosition: 1 as const,
-  callbackPayloadSchema: "CodevalancheDesktopHostCliUpdateProgressEvent" as const,
-  invalidCallbackTransport: "preload_local_noop_unsubscribe_function" as const,
-  unsubscribeTransport: "ipcRenderer.removeListener" as const,
-  returnTransport: "preload_local_unsubscribe_function" as const,
-})
 
 export const CODEVALANCHE_DESKTOP_HOST_CLI_UPDATE_CUTOVER_SCHEMA_IDS = Object.freeze({
   "cliUpdates.getState": Object.freeze([
@@ -284,16 +196,3 @@ export function isCodevalancheDesktopHostCliUpdateSubscribeRequest(
 ): value is CodevalancheDesktopHostCliUpdateSubscribeRequest {
   return value === undefined
 }
-
-export const CODEVALANCHE_DESKTOP_HOST_CLI_UPDATE_PRODUCER_GAPS = Object.freeze([
-  Object.freeze({
-    path: "cliUpdates.getState" as const,
-    gap: "unknown_cli_id_answers_null_instead_of_a_typed_refusal" as const,
-    enforcedBy: "tauri_command_adapter" as const,
-  }),
-  Object.freeze({
-    path: "cliUpdates.update" as const,
-    gap: "concurrent_call_returns_the_in_flight_promise_rather_than_a_busy_receipt" as const,
-    enforcedBy: "tauri_command_adapter" as const,
-  }),
-])

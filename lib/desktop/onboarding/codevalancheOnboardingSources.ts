@@ -20,6 +20,7 @@
  * how to show; `{}` is not.
  */
 
+import { reviewWire } from "../../generated/contracts/workspace-routes/review-replies.ts"
 import { isCodevalancheOnboardingAppOwnedWorkspace } from "./codevalancheOnboardingWorkspaces.ts"
 import type {
   CodevalancheOnboardingCompanionEvidence,
@@ -350,7 +351,9 @@ export function readCodevalancheOnboardingFirstTaskEvidence(
         : "The review ledger did not answer with a readable body.",
     }
   }
-  const decisions = Array.isArray(payload.decisions) ? payload.decisions.filter(isRecord) : []
+  // Earlier evidence snapshots contained the list without an ok flag.
+  const page = reviewWire.Ledger.partial({ ok: true }).safeParse(payload).data
+  const decisions = page?.decisions.filter(isRecord) ?? []
   const latest = decisions[decisions.length - 1] ?? null
 
   return {

@@ -1,14 +1,15 @@
+import type { DisplayRefusal, InstallMetadata, ObserveResult, QuitArmed, QuitAvailable, RestartObservation } from "../generated/contracts/desktop-host/update-outcome-view.ts"
 import type { CODEVALANCHE_DESKTOP_UPDATE_RESTART_ACTIVITY_SCHEMA } from "./host-contract/codevalancheDesktopHostUpdateSchemas.ts"
 
 // Restated so the renderer bundle never loads the update schemas; the annotation
 // fails the typecheck the day this id and its owner differ.
 const RESTART_ACTIVITY_SCHEMA: typeof CODEVALANCHE_DESKTOP_UPDATE_RESTART_ACTIVITY_SCHEMA = "codevalanche.update-restart-activity@1"
 
-type UpdatesBridgeLike = {
+type StagedInstallHost = {
   codevalancheDesktop?: { updates?: {
     openStagedInstaller?: (version: string) => Promise<unknown>
     observeRestart?: (version: string, rollback: boolean) => Promise<unknown>
-    installAndRestart?: (version: string, acknowledgement?: CodevalancheDesktopUpdateRestartObservation) => Promise<unknown>
+    installAndRestart?: (version: string, acknowledgement?: CodevalancheDesktopObservedRestart) => Promise<unknown>
     installOnQuit?: (
       version: string | { readonly version: string; readonly check: true } | { readonly skipped: string },
       quitConfirmed?: boolean,
@@ -16,21 +17,19 @@ type UpdatesBridgeLike = {
   } }
 }
 
-export type CodevalancheDesktopUpdateRestartObservation = {
-  readonly schema: typeof CODEVALANCHE_DESKTOP_UPDATE_RESTART_ACTIVITY_SCHEMA
-  readonly nonce: string; readonly fingerprint: string; readonly version: string
-  readonly rollback: boolean; readonly activeTaskCount: number; readonly observedAtMs: number
-}
+type Unread<T> = { readonly [Key in keyof T]?: unknown }
+type CodevalancheDesktopObservedRestart =
+  RestartObservation<typeof CODEVALANCHE_DESKTOP_UPDATE_RESTART_ACTIVITY_SCHEMA, number>
 export type CodevalancheDesktopUpdateRestartBridgeResult = {
   readonly ok: boolean; readonly error?: string
-  readonly observation?: CodevalancheDesktopUpdateRestartObservation
+  readonly observation?: CodevalancheDesktopObservedRestart
 }
 type CodevalancheDesktopUpdateRestartAttemptReconciliation =
   | { readonly kind: "completed" }
-  | { readonly kind: "observation_refreshed"; readonly observation: CodevalancheDesktopUpdateRestartObservation; readonly acknowledged: false }
+  | { readonly kind: "observation_refreshed"; readonly observation: CodevalancheDesktopObservedRestart; readonly acknowledged: false }
   | { readonly kind: "refused"; readonly error: string; readonly observation: null; readonly acknowledged: false }
 
-function normalizeObservation(value: unknown): CodevalancheDesktopUpdateRestartObservation | undefined {
+function normalizeObservation(value: unknown): CodevalancheDesktopObservedRestart | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined
   const raw = value as Record<string, unknown>
   if (raw.schema !== RESTART_ACTIVITY_SCHEMA ||
@@ -39,7 +38,7 @@ function normalizeObservation(value: unknown): CodevalancheDesktopUpdateRestartO
     typeof raw.version !== "string" || typeof raw.rollback !== "boolean" ||
     !Number.isSafeInteger(raw.activeTaskCount) || Number(raw.activeTaskCount) < 0 ||
     !Number.isFinite(raw.observedAtMs)) return undefined
-  return raw as CodevalancheDesktopUpdateRestartObservation
+  return raw as CodevalancheDesktopObservedRestart
 }
 
 export function reconcileCodevalancheDesktopUpdateRestartAttempt(
@@ -52,12 +51,12 @@ export function reconcileCodevalancheDesktopUpdateRestartAttempt(
 
 export async function openCodevalancheDesktopStagedInstaller(
   version: string,
-  globalLike: UpdatesBridgeLike = globalThis as never,
+  globalLike: StagedInstallHost = globalThis as never,
 ): Promise<{ ok: boolean; error?: string }> {
   const open = globalLike.codevalancheDesktop?.updates?.openStagedInstaller
   if (typeof open !== "function") return { ok: false, error: "staged_installer_bridge_unavailable" }
   try {
-    const result = await open(version) as { ok?: unknown; error?: unknown } | null
+    const result = await open(version) as Unread<Pick<InstallMetadata, "ok"> & DisplayRefusal> | null
     return result?.ok === true ? { ok: true } : { ok: false, error: typeof result?.error === "string" ? result.error : "staged_installer_failed" }
   } catch { return { ok: false, error: "staged_installer_failed" } }
 }
@@ -65,12 +64,12 @@ export async function openCodevalancheDesktopStagedInstaller(
 export async function observeCodevalancheDesktopUpdateRestart(
   version: string,
   rollback = false,
-  globalLike: UpdatesBridgeLike = globalThis as never,
+  globalLike: StagedInstallHost = globalThis as never,
 ): Promise<CodevalancheDesktopUpdateRestartBridgeResult> {
   const observe = globalLike.codevalancheDesktop?.updates?.observeRestart
   if (typeof observe !== "function") return { ok: false, error: "staged_installer_bridge_unavailable" }
   try {
-    const result = await observe(version, rollback) as { ok?: unknown; error?: unknown; observation?: unknown } | null
+    const result = await observe(version, rollback) as Unread<ObserveResult & DisplayRefusal> | null
     const observation = normalizeObservation(result?.observation)
     return result?.ok === true && observation
       ? { ok: true, observation }
@@ -81,13 +80,13 @@ export async function observeCodevalancheDesktopUpdateRestart(
 async function invokeVersionedBridge(
   method: "installAndRestart",
   version: string,
-  globalLike: UpdatesBridgeLike,
-  acknowledgement?: CodevalancheDesktopUpdateRestartObservation,
+  globalLike: StagedInstallHost,
+  acknowledgement?: CodevalancheDesktopObservedRestart,
 ): Promise<CodevalancheDesktopUpdateRestartBridgeResult> {
   const bridge = globalLike.codevalancheDesktop?.updates?.[method]
   if (typeof bridge !== "function") return { ok: false, error: "staged_installer_bridge_unavailable" }
   try {
-    const result = await bridge(version, acknowledgement) as { ok?: unknown; error?: unknown; observation?: unknown } | null
+    const result = await bridge(version, acknowledgement) as Unread<InstallMetadata & DisplayRefusal & ObserveResult> | null
     if (result?.ok === true) return { ok: true }
     const observation = normalizeObservation(result?.observation)
     return { ok: false, error: typeof result?.error === "string" ? result.error : "staged_installer_failed", ...(observation ? { observation } : {}) }
@@ -96,8 +95,8 @@ async function invokeVersionedBridge(
 
 export function installCodevalancheDesktopUpdateAndRestart(
   version: string,
-  globalLike: UpdatesBridgeLike = globalThis as never,
-  acknowledgement?: CodevalancheDesktopUpdateRestartObservation,
+  globalLike: StagedInstallHost = globalThis as never,
+  acknowledgement?: CodevalancheDesktopObservedRestart,
 ) { return invokeVersionedBridge("installAndRestart", version, globalLike, acknowledgement) }
 
 /**
@@ -109,12 +108,12 @@ export function installCodevalancheDesktopUpdateAndRestart(
 export async function armCodevalancheDesktopUpdateInstallOnQuit(
   version: string,
   quitConfirmed = false,
-  globalLike: UpdatesBridgeLike = globalThis as never,
+  globalLike: StagedInstallHost = globalThis as never,
 ): Promise<{ ok: boolean; error?: string }> {
   const arm = globalLike.codevalancheDesktop?.updates?.installOnQuit
   if (typeof arm !== "function") return { ok: false, error: "staged_installer_bridge_unavailable" }
   try {
-    const result = await arm(version, quitConfirmed === true) as { ok?: unknown; error?: unknown; armed?: unknown } | null
+    const result = await arm(version, quitConfirmed === true) as Unread<QuitArmed & DisplayRefusal> | null
     if (result?.ok === true && result.armed === true) return { ok: true }
     return { ok: false, error: result?.ok === false && typeof result.error === "string" ? result.error : "update_install_on_quit_failed" }
   } catch { return { ok: false, error: "update_install_on_quit_failed" } }
@@ -128,12 +127,12 @@ export async function armCodevalancheDesktopUpdateInstallOnQuit(
  */
 export async function checkCodevalancheDesktopUpdateInstallsAtQuit(
   version: string,
-  globalLike: UpdatesBridgeLike = globalThis as never,
+  globalLike: StagedInstallHost = globalThis as never,
 ): Promise<boolean> {
   const door = globalLike.codevalancheDesktop?.updates?.installOnQuit
   if (typeof door !== "function" || !version) return false
   try {
-    const result = await door({ version, check: true }) as { ok?: unknown; available?: unknown; version?: unknown } | null
+    const result = await door({ version, check: true }) as Unread<QuitAvailable> | null
     return result?.ok === true && result.available === true && result.version === version
   } catch { return false }
 }
@@ -144,7 +143,7 @@ export async function checkCodevalancheDesktopUpdateInstallsAtQuit(
  */
 export async function reportCodevalancheDesktopUpdateQuitArmSkipped(
   reason: string,
-  globalLike: UpdatesBridgeLike = globalThis as never,
+  globalLike: StagedInstallHost = globalThis as never,
 ): Promise<void> {
   const door = globalLike.codevalancheDesktop?.updates?.installOnQuit
   if (typeof door !== "function" || !/^[a-z0-9_:-]{1,128}$/u.test(reason)) return

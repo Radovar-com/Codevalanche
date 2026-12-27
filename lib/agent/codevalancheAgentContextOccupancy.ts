@@ -15,6 +15,7 @@
 // demoted to a labelled DISPLAY fallback; a provider-reported window always
 // wins, and a catalogued window is never provider-reported evidence.
 
+import { z } from "zod"
 import {
   classifyCodevalancheModelSelection,
   isCodevalancheAgentDefaultRunChoice,
@@ -29,7 +30,7 @@ import { redactCodevalancheAgentStudioProjectionText } from "./codevalancheAgent
 import { readCodevalancheAgentToolOutputText } from "./codevalancheAgentToolOutputText.ts"
 import { isCodevalancheConnectionInstanceId } from "../ai/codevalancheConnectionIdentity.ts"
 import { isRecord } from "../isRecord.ts"
-import { readCodexRetainedContextTokens } from "./codevalancheCodexRetainedContext.ts"
+import { readCodexRetainedContext } from "./codevalancheCodexRetainedContext.ts"
 
 type ContextModelChoice = { readonly connectionId: string; readonly driverId: string; readonly harnessId?: string | null; readonly kind?: "agent_default" }
 
@@ -175,8 +176,8 @@ function readCodevalancheAgentContextOccupancyReport(
   expected: { readonly selectedModelId: string },
 ): CodevalancheAgentContextOccupancyReport | null {
   if (!toolCall || toolCall.status !== "resolved") return null
-  const output = toolCall.output as { contextOccupancy?: unknown } | null | undefined
-  if (!output || typeof output !== "object" || Array.isArray(output)) return null
+  const output: unknown = toolCall.output
+  if (!isRecord(output)) return null
   return normalizeCodevalancheAgentContextOccupancyReport(output.contextOccupancy, expected)
 }
 
@@ -243,11 +244,20 @@ export function buildCodevalancheHarnessContextEnvelope(
   return JSON.stringify({ format: CODEVALANCHE_HARNESS_CONTEXT_FORMAT, ...input })
 }
 
-function readCodevalancheHarnessContext(line: string): CodevalancheHarnessContext | null {
-  if (!line.includes(CODEVALANCHE_HARNESS_CONTEXT_FORMAT)) return null
-  let parsed: unknown
-  try { parsed = JSON.parse(line) } catch { return null }
-  return readCodevalancheHarnessContextValue(parsed)
+// Provider extensions stay opaque. Each branch below validates the fields
+// it consumes, including the model binding and the safe-integer counts.
+const contextFrame = z.custom<Record<string, unknown>>((value) => isRecord(value) && (
+  value.format === CODEVALANCHE_HARNESS_CONTEXT_FORMAT
+  || (value.schema === "codevalanche.harness_semantic_event.v1" && value.harnessId === "codex" && isRecord(value.raw))
+  || (value.parent_tool_use_id == null && (value.type === "assistant" || value.type === "result"
+    || (value.type === "system" && value.subtype === "compact_boundary")))
+))
+
+function decodeContextFrame(line: string): Record<string, unknown> | null {
+  try {
+    const frame = contextFrame.safeParse(JSON.parse(line))
+    return frame.success ? frame.data : null
+  } catch { return null }
 }
 
 export function readCodevalancheHarnessContextValue(parsed: unknown): CodevalancheHarnessContext | null {
@@ -291,25 +301,25 @@ export function createLiveCodevalancheAgentContextOccupancyReader(input: {
   let lastClaudeReport: CodevalancheAgentContextOccupancyReport | null = null
   let lastClaudeModel: string | null = null
   return (event) => {
-    if (isCodevalancheNativeContextReset(event)) {
+    const claude = isClaudeCodeContextRun(input)
+    const chunk = readStdoutChunk(event, claude)
+    const raw = chunk && decodeContextFrame(chunk)
+    if (!raw) return null
+    if (isContextResetFrame(raw)) {
       lastClaudeReport = null
       lastClaudeModel = null
       return null
     }
-    const claude = isClaudeCodeContextRun(input)
-    const chunk = readStdoutChunk(event, claude)
-    const context = chunk === null ? null : readCodevalancheHarnessContext(chunk)
+    const context = readCodevalancheHarnessContextValue(raw)
     configuredAutoCompactTokenLimit = context?.configuredAutoCompactTokenLimit ?? configuredAutoCompactTokenLimit
     if (context?.activeContextTokens === null && context.windowSource) codexWindowSource = context.windowSource
-    let report = readLiveCodevalancheAgentContextOccupancyReport({ ...input, event })
-    if (claude && chunk) {
-      let raw: Record<string, unknown> | null = null
-      try { const value: unknown = JSON.parse(chunk); if (isRecord(value)) raw = value } catch { /* Other stdout remains unchanged. */ }
-      if (raw?.parent_tool_use_id == null && raw?.type === "assistant" && isRecord(raw.message)) {
+    let report = readLiveCodevalancheAgentContextOccupancyReport(input, raw, context)
+    if (claude) {
+      if (raw.parent_tool_use_id == null && raw.type === "assistant" && isRecord(raw.message)) {
         lastClaudeModel = typeof raw.message.model === "string" ? raw.message.model : null
         if (report) lastClaudeReport = report
       }
-      if (raw?.parent_tool_use_id == null && raw?.type === "result" && isRecord(raw.modelUsage)) {
+      if (raw.parent_tool_use_id == null && raw.type === "result" && isRecord(raw.modelUsage)) {
         const row = lastClaudeModel ? raw.modelUsage[lastClaudeModel] : null
         const window = isRecord(row) ? readTokenCount(row.contextWindow) : null
         const reading = report ?? lastClaudeReport
@@ -349,17 +359,20 @@ function readStdoutChunk(event: CodevalancheAgentEvent, claudeEvidence = true): 
   // Codex run also journaled each stdout line as unmarked evidence, beside its `tool.stdout`
   // copy, so that evidence is read only for Claude Code's run, never a second time for Codex.
   if (!claudeEvidence) return null
-  const payload = event.payload as { kind?: unknown; content?: unknown; capabilityId?: unknown }
-  return event.kind === "evidence.added" && payload?.kind === "stream_json" && payload.capabilityId === "external_agent.run" && typeof payload.content === "string" ? payload.content : null
+  const payload: unknown = event.payload
+  return event.kind === "evidence.added" && isRecord(payload) && payload.kind === "stream_json"
+    && payload.capabilityId === "external_agent.run" && typeof payload.content === "string" ? payload.content : null
 }
 
 /** A completed native compaction makes the previous numerator obsolete. */
 export function isCodevalancheNativeContextReset(event: CodevalancheAgentEvent): boolean {
   const chunk = readStdoutChunk(event)
   if (!chunk || (!chunk.includes("contextCompaction") && !chunk.includes("compact_boundary"))) return false
-  let raw: unknown
-  try { raw = JSON.parse(chunk) } catch { return false }
-  if (!isRecord(raw)) return false
+  const raw = decodeContextFrame(chunk)
+  return !!raw && isContextResetFrame(raw)
+}
+
+function isContextResetFrame(raw: Record<string, unknown>): boolean {
   if (raw.type === "system" && raw.subtype === "compact_boundary" && raw.parent_tool_use_id == null) return true
   return raw.schema === "codevalanche.harness_semantic_event.v1" && raw.harnessId === "codex"
     && raw.eventType === "item/completed" && isRecord(raw.raw) && isRecord(raw.raw.item) && raw.raw.item.type === "contextCompaction"
@@ -367,14 +380,10 @@ export function isCodevalancheNativeContextReset(event: CodevalancheAgentEvent):
 
 /** Reads exact retained-context telemetry while the provider tool is still running. */
 function readLiveCodevalancheAgentContextOccupancyReport(input: {
-  event: CodevalancheAgentEvent
   selectedModelId: string
   connectionId: string
   modelChoice?: ContextModelChoice | null
-}): CodevalancheAgentContextOccupancyReport | null {
-  const chunk = readStdoutChunk(input.event, isClaudeCodeContextRun(input))
-  if (chunk === null) return null
-  const context = readCodevalancheHarnessContext(chunk)
+}, semantic: Record<string, unknown>, context: CodevalancheHarnessContext | null): CodevalancheAgentContextOccupancyReport | null {
   if (context) {
     // Claude Code's own reading: the driver is the selection's, as on the
     // provider's final report; the normalizer still binds it to the selection.
@@ -395,12 +404,10 @@ function readLiveCodevalancheAgentContextOccupancyReport(input: {
       precision: "exact",
     }, input)
   }
-  let semantic: unknown
-  try { semantic = JSON.parse(chunk) } catch { return null }
   const selection = classifyCodevalancheModelSelection(input.selectedModelId)
   const driverId = selection.kind === "qualified" ? selection.driverId : input.modelChoice?.driverId
   const harnessId = input.modelChoice?.harnessId
-  if (isRecord(semantic) && (harnessId === "claude-code" || (!harnessId && driverId === "anthropic-cli"))
+  if ((harnessId === "claude-code" || (!harnessId && driverId === "anthropic-cli"))
     && semantic.parent_tool_use_id == null) {
     const usage = semantic.type === "assistant" && isRecord(semantic.message) ? semantic.message.usage
       : semantic.type === "result" && isRecord(semantic.usage)
@@ -416,30 +423,22 @@ function readLiveCodevalancheAgentContextOccupancyReport(input: {
   }
   // A native frame belongs to this run's harness, never another selected agent.
   if (harnessId && harnessId !== "codex") return null
-  if (!isRecord(semantic)
-    || semantic.schema !== "codevalanche.harness_semantic_event.v1"
+  if (semantic.schema !== "codevalanche.harness_semantic_event.v1"
     || semantic.harnessId !== "codex"
     || semantic.eventType !== "thread/tokenUsage/updated"
     || !isRecord(semantic.raw)
     || semantic.raw.type !== "thread/tokenUsage/updated"
     || !isRecord(semantic.raw.tokenUsage)) return null
-  const tokenUsage = semantic.raw.tokenUsage
-  const last = isRecord(tokenUsage.last) ? tokenUsage.last : tokenUsage
-  const activeContextTokens = readCodexRetainedContextTokens(last)
-  const effectiveWindowTokens = readTokenCount(
-    tokenUsage.modelContextWindow
-      ?? tokenUsage.modelContextWindowTokens
-      ?? tokenUsage.model_context_window_tokens,
-  )
-  if (activeContextTokens === null || effectiveWindowTokens === 0) return null
+  const retained = readCodexRetainedContext(semantic.raw.tokenUsage)
+  if (!retained || retained.window === 0) return null
   return normalizeCodevalancheAgentContextOccupancyReport({
     format: CODEVALANCHE_AGENT_CONTEXT_OCCUPANCY_FORMAT,
     // #52: Codex also runs `openai:` and the gateways' models; the reading is the selection's.
     driverId: driverId ?? readCodexRunDriverId(input.selectedModelId),
     selectedModelId: input.selectedModelId,
     connectionId: input.connectionId,
-    activeContextTokens,
-    effectiveWindowTokens,
+    activeContextTokens: retained.active,
+    effectiveWindowTokens: retained.window,
     source: "provider_reported",
     precision: "exact",
   }, input)

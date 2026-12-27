@@ -1,3 +1,4 @@
+import { isRecord } from "../../isRecord.ts"
 import { createCodevalancheOutboundFetch } from "../../runtime/codevalancheOutboundHttpClient.ts"
 import {
   resolveCodevalancheManagedLocalEnginePaths,
@@ -57,9 +58,8 @@ async function refusesCodevalancheManagedLocalEngineUnauthenticatedProbe(
       signal: controller.signal,
     })
     if (response.status !== 401) return false
-    const body = await response.json().catch(() => null) as unknown
-    return Boolean(body && typeof body === "object" && !Array.isArray(body)
-      && (body as Record<string, unknown>).error === CODEVALANCHE_MANAGED_ENGINE_UNAUTHORIZED_CODE)
+    const body: unknown = await response.json().catch(() => null)
+    return isRecord(body) && body.error === CODEVALANCHE_MANAGED_ENGINE_UNAUTHORIZED_CODE
   } catch {
     return false
   } finally {

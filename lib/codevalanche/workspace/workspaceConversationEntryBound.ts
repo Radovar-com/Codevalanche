@@ -1,3 +1,5 @@
+import { conversationReportEntryLimit } from "../../generated/contracts/workspace-routes/conversation-report.ts"
+
 /**
  * How much of an assembled transcript one conversation report carries.
  *
@@ -32,7 +34,7 @@
  * Kept at eighty on purpose: changing it would change the cost of every studio
  * document render, which is a different measurement from the one Lot 3b makes.
  */
-export const CODEVALANCHE_WORKSPACE_CONVERSATION_REPORT_ENTRY_LIMIT = 80
+export const CODEVALANCHE_WORKSPACE_CONVERSATION_REPORT_ENTRY_LIMIT = conversationReportEntryLimit
 
 export type CodevalancheWorkspaceConversationReportEntryBound<Entry> = Pick<
   ReturnType<typeof resolveWorkspaceConversationReportEntryWindow>,

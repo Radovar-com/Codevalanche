@@ -1,6 +1,6 @@
 /** Native harness tools for peers in the current authorized workspace. */
 import { wrapCodevalancheUntrustedData } from "../agent/codevalancheUntrustedDataEnvelope.ts"
-import type { Project, NativeCapabilitySnapshot } from "../projects/codevalancheProjectsContracts.ts"
+import type { Project, NativeCapabilityMatrixRow } from "../projects/codevalancheProjectsContracts.ts"
 import type { CodevalancheProjectsNativeAttemptDescriptor } from "./codevalancheDesktopProjectsNativeAttempt.ts"
 import type { CodevalancheProjectsRetainedNativeAttemptDescriptor } from "./claudeCliProjectsRetainedInput.ts"
 import type { ClaudeCliProjectsNativeTurnPersistenceCapture } from "./claudeCliProjectsNativeTurnPersistence.ts"
@@ -51,7 +51,7 @@ export type CodevalancheDesktopPeerHost = {
   readonly legacyEnabled?: boolean
   readonly projects?: CodevalancheProjectsPeerToolPort
   /** Optional diagnostics only; this metadata never enables tools or grants authority. */
-  readonly projectsDiagnostic?: Readonly<{ project: Pick<Project, "projectId" | "profile">; nativeCapabilities: NativeCapabilitySnapshot }>
+  readonly projectsDiagnostic?: Readonly<{ project: Pick<Project, "projectId" | "profile">; nativeCapabilities: NativeCapabilityMatrixRow }>
   /** Server-scoped app work, distinct from native background tasks. Never model-supplied. */
   readonly projectsWork?: Readonly<{ ownerKey: string; pending(): boolean; subscribe(changed: () => void): () => void }>
   request(input: {

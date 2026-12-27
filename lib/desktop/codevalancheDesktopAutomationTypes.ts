@@ -1,9 +1,12 @@
 import type { AgentLoopModelRoutingMetadata } from "../ai/modelRoutingPersistedTypes.ts"
 import type { CodevalancheNativePermission } from "../ai/codevalancheNativePermission.ts"
 
+import type { z } from "zod"
+import type { AutomationWire } from "../generated/contracts/workspace-routes/automation-reads.ts"
 import type {
   DeliveryKindV1,
   MisfirePolicyV1 as CodevalancheDesktopAutomationMisfirePolicy,
+  RetryPolicyV1 as CodevalancheDesktopAutomationRetryPolicy,
   RetryStrategyV1 as CodevalancheDesktopAutomationRetryStrategy,
   SchedulePresetV1 as CodevalancheDesktopAutomationSchedulePreset,
 } from "../generated/contracts/automation-delivery/types.ts"
@@ -48,7 +51,7 @@ export type CodevalancheDesktopAutomationNativeSkipReason = "misfire_policy" | "
  * a run: it has no run id, and nothing that counts, retries or cools down runs
  * ever reads it.
  */
-export interface CodevalancheDesktopAutomationOccurrenceNote {
+interface CodevalancheDesktopAutomationOccurrenceNote {
   readonly projectionId: string
   readonly authorityId: string
   readonly automationId: string
@@ -77,12 +80,8 @@ export interface CodevalancheDesktopAutomationOccurrenceEntry extends Codevalanc
  */
 export type { CodevalancheDesktopAutomationMisfirePolicy }
 
-export interface CodevalancheDesktopAutomationCooldownPolicy {
-  readonly enabled: boolean
-  /** Consecutive failed or canceled attempts that trip the cooldown. */
-  readonly afterConsecutiveFailures: number
-  readonly cooldownMs: number
-}
+/** `afterConsecutiveFailures`: failed or canceled attempts in a row that trip the cooldown. */
+export type CodevalancheDesktopAutomationCooldownPolicy = Readonly<z.infer<typeof AutomationWire>["cooldown"]>
 
 const CODEVALANCHE_DESKTOP_AUTOMATION_COOLDOWN_BOUNDS = {
   afterConsecutiveFailures: { min: 1, max: 10 },
@@ -105,22 +104,15 @@ type CodevalancheDesktopAutomationRunMode = "worktree" | "local"
  * authority but executed by the retention executor instead of a model.
  * Missing means `agent` for ledgers written before this discriminator existed.
  */
-export type CodevalancheDesktopAutomationKind = "agent" | "thread_retention"
+type CodevalancheDesktopAutomationKind = "agent" | "thread_retention"
 
 export type { CodevalancheDesktopAutomationRetryStrategy }
 
-export interface CodevalancheDesktopAutomationRetryPolicy {
-  readonly strategy: CodevalancheDesktopAutomationRetryStrategy
-  /** Total attempts allowed for one root run, the first attempt included. */
-  readonly maxAttempts: number
-  readonly baseDelayMs: number
-  readonly maxDelayMs: number
-  /**
-   * A run the user stopped is retried only when they explicitly asked for
-   * that; otherwise a cancel that silently came back would defeat the cancel.
-   */
-  readonly retryCanceled: boolean
-}
+/**
+ * `maxAttempts` counts the first attempt. A run the user stopped is retried only
+ * when `retryCanceled` asks for it, or the cancel would silently come back.
+ */
+export type { CodevalancheDesktopAutomationRetryPolicy }
 
 const CODEVALANCHE_DESKTOP_AUTOMATION_RETRY_BOUNDS = {
   maxAttempts: { min: 1, max: 10 },
@@ -216,23 +208,6 @@ interface CodevalancheDesktopAutomationRetentionUndoReceipt {
 // Native delivery calls the scheduled trigger "scheduled". Studio stores it as "schedule".
 type CodevalancheDesktopAutomationTriggerFired = Exclude<DeliveryKindV1, "scheduled"> | "schedule"
 
-/** Stable native identities only; lease fences remain owned by the native authority. */
-export interface CodevalancheDesktopAutomationNativeAuthorityIdentity {
-  readonly authorityId: string
-}
-
-export interface CodevalancheDesktopAutomationNativeDeliveryIdentity {
-  readonly deliveryId: string
-}
-
-export interface CodevalancheDesktopAutomationNativeRootIdentity {
-  readonly rootOccurrenceId: string
-}
-
-export interface CodevalancheDesktopAutomationNativeProjectionIdentity {
-  readonly projectionId: string
-}
-
 export interface CodevalancheDesktopAutomationRun {
   readonly runId: string
   readonly automationId: string
@@ -294,13 +269,13 @@ export interface CodevalancheDesktopAutomationRun {
   /** Present only for a retention run that archived at least one conversation. */
   readonly retentionUndoReceipt?: CodevalancheDesktopAutomationRetentionUndoReceipt
   /** Native authority identity which admitted this run. */
-  readonly nativeAuthority?: CodevalancheDesktopAutomationNativeAuthorityIdentity
+  readonly nativeAuthority?: { readonly authorityId: string }
   /** One durable native delivery maps to exactly one run row. */
-  readonly nativeDelivery?: CodevalancheDesktopAutomationNativeDeliveryIdentity
+  readonly nativeDelivery?: { readonly deliveryId: string }
   /** Root occurrence shared by every retry attempt in the native chain. */
-  readonly nativeRoot?: CodevalancheDesktopAutomationNativeRootIdentity
+  readonly nativeRoot?: { readonly rootOccurrenceId: string }
   /** Applied native events, retained so a peek replay is an idempotent no-op. */
-  readonly nativeProjections?: readonly CodevalancheDesktopAutomationNativeProjectionIdentity[]
+  readonly nativeProjections?: readonly { readonly projectionId: string }[]
   /**
    * The concrete model this attempt actually ran on, recorded the moment the
    * Auto sentinel resolves and BEFORE the loop can spend a token — so "what did
@@ -332,51 +307,6 @@ export interface CodevalancheDesktopAutomationRun {
    * honest failed row if that model fails.
    */
   readonly modelRouting?: AgentLoopModelRoutingMetadata
-}
-
-/**
- * Every refusal this surface can raise, as a value rather than as a substring of
- * an English sentence.
- *
- * The codes were already stable — `codevalanche_desktop_automation_<code>[:detail]`
- * was the convention every throw here already followed — but a caller could only
- * recover the code by parsing the message, which is a contract nothing enforced:
- * an edit that reworded a throw broke every reader silently. The class carries
- * the code as a field and BUILDS the same message from it, so the wire format
- * and the typed form cannot drift apart, and the existing messages are unchanged
- * byte for byte.
- */
-export type CodevalancheDesktopAutomationErrorCode =
-  | "limit_reached"
-  | "create_failed"
-  | "slug_exhausted"
-  | "instructions_required"
-  | "run_trail_unwalkable"
-  | "run_model_id_uncanonical"
-
-export class CodevalancheDesktopAutomationError extends Error {
-  readonly code: CodevalancheDesktopAutomationErrorCode
-  readonly detail: string
-
-  constructor(code: CodevalancheDesktopAutomationErrorCode, detail = "") {
-    super(detail
-      ? `codevalanche_desktop_automation_${code}:${detail}`
-      : `codevalanche_desktop_automation_${code}`)
-    this.name = "CodevalancheDesktopAutomationError"
-    this.code = code
-    this.detail = detail
-  }
-}
-
-export function normalizeAutomationSlug(name: string): string {
-  const slug = name
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-
-  return slug || "automation"
 }
 
 /** Rows written before attempts existed are attempt 1 of their own chain. */
@@ -455,8 +385,3 @@ export function normalizeCodevalancheDesktopAutomationMisfirePolicy(
   return value === "skip" ? "skip" : "run_once"
 }
 
-export function isScheduleTrigger(
-  trigger: CodevalancheDesktopAutomationTrigger,
-): trigger is Extract<CodevalancheDesktopAutomationTrigger, { readonly type: "schedule" }> {
-  return trigger.type === "schedule"
-}

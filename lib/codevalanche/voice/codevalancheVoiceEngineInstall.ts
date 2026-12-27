@@ -45,7 +45,6 @@ import {
   findCodevalancheVoiceModelVariant,
   isCodevalancheVoiceModelInstallable,
   type CodevalancheVoiceInstallJob,
-  type CodevalancheVoiceInstallPhase,
   type CodevalancheVoiceInstalledModel,
   type CodevalancheVoiceModelVariant,
 } from "./codevalancheVoiceModelCatalog.ts"
@@ -456,7 +455,7 @@ export async function setCodevalancheVoiceActiveModel(
 
 type CodevalancheVoiceInstallJobState = {
   modelId: string
-  phase: CodevalancheVoiceInstallPhase
+  phase: CodevalancheVoiceInstallJob["phase"]
   receivedBytes: number
   totalBytes: number
   error: string | null

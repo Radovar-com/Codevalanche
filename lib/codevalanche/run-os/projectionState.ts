@@ -46,8 +46,19 @@ export function createCodevalancheChatRunOsState(
   let lastSeq = 0
   let lastTimestamp: string | null = null
 
+  const placeAfter = (seq: number, timestamp: string) => {
+    if (seq < lastSeq) return
+    lastSeq = seq
+    lastTimestamp = timestamp
+  }
+
   let borrowed = false
   return {
+    /** A journal event Run-OS has no reading for still moves the engine's line after it. */
+    passOver(event: { runId: string; seq: number; ts: string }) {
+      if (activeContext?.runId && event.runId !== String(activeContext.runId)) return
+      placeAfter(event.seq, event.ts)
+    },
     apply(rawEvent: CodevalancheRunEventEnvelope) {
     if (borrowed) {
       messages = [...messages]
@@ -72,10 +83,7 @@ export function createCodevalancheChatRunOsState(
     }
 
     lastRunId = String(event.runId)
-    if (event.seq >= lastSeq) {
-      lastSeq = event.seq
-      lastTimestamp = event.timestamp
-    }
+    placeAfter(event.seq, event.timestamp)
 
     const payload = event.payload
     const messagePart = projectCodevalancheRunMessagePart(event, payload)

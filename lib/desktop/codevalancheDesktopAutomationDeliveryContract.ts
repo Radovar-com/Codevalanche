@@ -609,8 +609,6 @@ function readNativeDeliveryPair(
   }
 }
 
-export const readCodevalancheDesktopAutomationNativeDeliveryPair = readNativeDeliveryPair
-
 function isTimestamp(value: unknown): value is number {
   return Number.isSafeInteger(value) && Number(value) >= 0
 }

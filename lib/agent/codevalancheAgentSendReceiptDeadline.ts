@@ -14,11 +14,15 @@
  * machine its answer, or its refusal with a reason, normally arrives first.
  * The question that follows gets 10 s.
  */
-const CODEVALANCHE_AGENT_SEND_RECEIPT_DEADLINE_MS = 45_000
-export const CODEVALANCHE_AGENT_SEND_RECEIPT_LOOKUP_MS = 10_000
+import { sendPolicy } from "./codevalancheRunStartPolicy.ts"
+import { observePolicy } from "./codevalancheRunStreams.ts"
+import { receiptPolicy } from "./codevalancheProtocolReads.ts"
+
+const CODEVALANCHE_AGENT_SEND_RECEIPT_DEADLINE_MS: number = sendPolicy.deadlines.firstReceipt.value
+export const CODEVALANCHE_AGENT_SEND_RECEIPT_LOOKUP_MS = receiptPolicy.deadlines.clientAttempt.value
 
 // Four 10-second server heartbeat intervals leave room for delayed delivery.
-const CODEVALANCHE_AGENT_STREAM_IDLE_TIMEOUT_MS = 40_000
+const CODEVALANCHE_AGENT_STREAM_IDLE_TIMEOUT_MS = observePolicy.deadlines.idle.value
 
 export function createCodevalancheAgentStreamDeadline(caller?: AbortSignal, receiptMs?: number) {
   const deadline = new AbortController()

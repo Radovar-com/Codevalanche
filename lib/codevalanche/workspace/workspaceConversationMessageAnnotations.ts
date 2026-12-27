@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { ProjectsAttentionMessageAnnotationSchema, type ProjectsAttentionMessageAnnotation } from "./workspaceProjectsAttentionMessageAnnotation.ts"
+import { ProjectsAttentionMessageAnnotationSchema } from "./workspaceProjectsAttentionMessageAnnotation.ts"
 
 import {
   carryCodevalancheStudioSteerSegments,
@@ -49,12 +49,6 @@ export const CodevalancheConversationEntryAnnotationFields = {
   projectsAttentionBlock: ProjectsAttentionMessageAnnotationSchema.optional().catch(undefined),
 }
 
-/** The stored row's fields: the entry's, and the annotation's own end. */
-export const CodevalancheConversationMessageAnnotationFields = {
-  ...CodevalancheConversationEntryAnnotationFields,
-  status: z.enum(["done", "error"]).optional().catch(undefined),
-}
-
 type SteerCut = {
   body: string
   steerSegments?: readonly CodevalancheStudioSteerSegmentMark[]
@@ -102,74 +96,3 @@ export function withCarriedConversationMessageAnnotations<T extends SteerCut & L
   return { ...cut, statusLabel: loser.statusLabel, status: loser.status }
 }
 
-/** The same row compared for "was it written as given": the carried cut is not part of what was given. */
-export function withoutConversationMessageSteerSegments<T extends SteerCut>(message: T): T {
-  if (!("steerSegments" in message) && !("steerSegmentLead" in message)) return message
-  const { steerSegments: _marks, steerSegmentLead: _lead, ...rest } = message
-  return rest as T
-}
-
-type AnnotatedMessage = {
-  statusLabel?: string
-  status?: "done" | "error"
-  steerSegments?: readonly CodevalancheStudioSteerSegmentMark[]
-  steerSegmentLead?: string
-  promptOrigin?: CodevalancheConversationPromptOrigin
-  promptBodyKind?: "harness_turn_fallback"
-  queueRowId?: string
-  projectsAttentionBlock?: ProjectsAttentionMessageAnnotation
-}
-
-/** What a transcript entry carries of its stored row's annotations; nothing for a row without them. */
-export function projectConversationMessageAnnotations(message: AnnotatedMessage): {
-  statusLabel?: string
-  steerSegments?: Array<{ steerMessageId: string; at: number }>
-  steerSegmentLead?: string
-  promptOrigin?: CodevalancheConversationPromptOrigin
-  promptBodyKind?: "harness_turn_fallback"
-  queueRowId?: string
-  projectsAttentionBlock?: ProjectsAttentionMessageAnnotation
-} {
-  return {
-    ...(message.statusLabel ? { statusLabel: message.statusLabel } : {}),
-    ...(message.promptOrigin ? { promptOrigin: message.promptOrigin } : {}),
-    ...(message.promptBodyKind ? { promptBodyKind: message.promptBodyKind } : {}),
-    ...(message.queueRowId ? { queueRowId: message.queueRowId } : {}),
-    ...(message.projectsAttentionBlock ? { projectsAttentionBlock: { ...message.projectsAttentionBlock } } : {}),
-    ...(message.steerSegments?.length
-      ? {
-        steerSegments: message.steerSegments.map(({ steerMessageId, at }) => ({ steerMessageId, at })),
-        ...(message.steerSegmentLead ? { steerSegmentLead: message.steerSegmentLead } : {}),
-      }
-      : {}),
-  }
-}
-
-/**
- * An annotation row's verdict, read off its own end when nothing about a run
- * decides it (it carries no run: the usage-limit notice). A row a run decides
- * keeps the run's verdict.
- */
-export function resolveConversationMessageAnnotationEntryStatus<S extends string>(
-  resolved: S | "neutral",
-  message: Pick<AnnotatedMessage, "status">,
-): S | "neutral" | "success" | "blocked" {
-  if (resolved !== "neutral" || !message.status) return resolved
-  return message.status === "error" ? "blocked" : "success"
-}
-
-/**
- * #86: when the conversation last did something. A Studio annotation that
- * reached the server late (an outbox retry when the conversation is reopened)
- * is dated by its own time, so it can never claim to be newer than the turns
- * written after it; everything else is dated by the commit, as before (a
- * future-dated payload still cannot pin the conversation).
- */
-export function resolveConversationMessageActivityAt(
-  message: { createdAt: string; statusLabel?: string; runId?: string | null },
-  now: string,
-): string {
-  if (!message.statusLabel || message.runId) return now
-  const written = Date.parse(message.createdAt)
-  return Number.isFinite(written) && written < Date.parse(now) ? new Date(written).toISOString() : now
-}

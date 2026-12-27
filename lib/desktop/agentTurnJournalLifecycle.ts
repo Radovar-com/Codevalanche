@@ -51,7 +51,6 @@ function tooLargeRoots(): Map<string, number> {
   const cell = globalThis as typeof globalThis & { [TOO_LARGE_ROOTS]?: Map<string, number> }
   return cell[TOO_LARGE_ROOTS] ??= new Map()
 }
-export function agentTurnJournalChildIsClosed(child: object): boolean { return closedChildren().has(child) }
 function heldJournals(): WeakMap<object, HeldJournal> {
   const cell = globalThis as typeof globalThis & { [HELD_JOURNALS]?: WeakMap<object, HeldJournal> }
   return cell[HELD_JOURNALS] ??= new WeakMap()

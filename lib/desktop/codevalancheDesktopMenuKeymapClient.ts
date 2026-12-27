@@ -7,11 +7,8 @@ import {
   CODEVALANCHE_KEYBOARD_SHORTCUTS,
   type CodevalancheKeyboardShortcutRow,
 } from "../ui/keyboard-shortcuts.ts"
-import type {
-  CodevalancheDesktopMenuKeymapOverrides,
-  isCodevalancheDesktopMenuKeymapGetResult,
-  isCodevalancheDesktopMenuKeymapSetRequest,
-} from "./codevalancheDesktopHostContract.ts"
+import type { CodevalancheDesktopMenuKeymapOverrides } from "./codevalancheDesktopHostContract.ts"
+import { publishMenuKeymap, readMenuKeymap, type DesktopMenuRead, type DesktopMenuOutcome } from "../generated/contracts/desktop-host/index.ts"
 export type { CodevalancheDesktopMenuKeymapOverrides } from "./codevalancheDesktopHostContract.ts"
 
 /**
@@ -25,17 +22,12 @@ export type { CodevalancheDesktopMenuKeymapOverrides } from "./codevalancheDeskt
  * renderer cannot post an arbitrary string into the native menu.
  */
 
-type MenuPayload<Check extends (value: unknown) => value is unknown> =
-  Check extends (value: unknown) => value is infer Payload ? Payload : never
-type MenuGetSuccess = Extract<MenuPayload<typeof isCodevalancheDesktopMenuKeymapGetResult>, { ok: true }>
-type MenuSet = MenuPayload<typeof isCodevalancheDesktopMenuKeymapSetRequest>
-
 type CodevalancheDesktopMenuKeymapGlobalLike = {
   codevalancheDesktop?: {
     capabilities?: { menuKeymap?: unknown }
     menuKeymap?: {
-      get?: () => Promise<unknown>
-      set?: (overrides: MenuSet["overrides"], keymap: CodevalancheKeyboardKeymap) => Promise<unknown>
+      get?: DesktopMenuRead
+      set?: (overrides: CodevalancheDesktopMenuKeymapOverrides, keymap: CodevalancheKeyboardKeymap) => Promise<unknown>
     }
   }
 }
@@ -50,21 +42,10 @@ export function isCodevalancheDesktopMenuKeymapSupported(
 
 export async function readCodevalancheDesktopKeymapFromHost(
   globalLike: CodevalancheDesktopMenuKeymapGlobalLike = globalThis as CodevalancheDesktopMenuKeymapGlobalLike,
-): Promise<CodevalancheKeyboardKeymap | null> {
+): Promise<DesktopMenuOutcome<CodevalancheKeyboardKeymap>> {
   const bridge = globalLike.codevalancheDesktop?.menuKeymap
-  if (!isCodevalancheDesktopMenuKeymapSupported(globalLike) || typeof bridge?.get !== "function") return null
-  try {
-    const response = await bridge.get()
-    if (!response || typeof response !== "object") return null
-    // Derive only the field names. Older hosts may return individual rows that need repair.
-    const fields = response as Partial<Record<keyof MenuGetSuccess, unknown>>
-    if (fields.ok !== true) return null
-    const keymap = fields.keymap
-    if (!keymap || typeof keymap !== "object" || Array.isArray(keymap)) return null
-    return normalizeCodevalancheKeyboardKeymap(keymap)
-  } catch {
-    return null
-  }
+  if (!isCodevalancheDesktopMenuKeymapSupported(globalLike)) return { kind: "unavailable" }
+  return readMenuKeymap(bridge, normalizeCodevalancheKeyboardKeymap)
 }
 
 /**
@@ -105,11 +86,8 @@ export async function publishCodevalancheDesktopMenuKeymap(
   }
   try {
     const overrides = buildCodevalancheDesktopMenuKeymapOverrides(keymap)
-    const response = await bridge.set(overrides, keymap)
-    if (!response || typeof response !== "object") return false
-    const receipt = response as { ok?: unknown; persisted?: unknown; count?: unknown; keymapCount?: unknown }
-    return receipt.ok === true && receipt.persisted === true
-      && receipt.count === Object.keys(overrides).length && receipt.keymapCount === Object.keys(keymap).length
+    const send = bridge.set.bind(bridge)
+    return await publishMenuKeymap({ overrides, keymap }, request => send(request.overrides, request.keymap))
   } catch {
     return false
   }

@@ -1,3 +1,4 @@
+import * as limits from "../generated/contracts/wire-constants/wire-constants.ts"
 export const CODEVALANCHE_AGENT_CHILD_ACTIVITY_FORMAT = "codevalanche.child_activity.v1" as const
 const LEGACY_CODEVALANCHE_AGENT_CHILD_ACTIVITY_FORMAT = "creator.child_activity.v1"
 
@@ -58,9 +59,9 @@ const CHILD_ACTIVITY_SOURCES = new Set<CodevalancheAgentChildActivity["source"]>
   "codex_app_server",
 ])
 /** A step line is one sentence of context, not a transcript. */
-export const CHILD_ACTIVITY_DETAIL_MAX = 200
+export const CHILD_ACTIVITY_DETAIL_MAX = limits.CHILD_ACTIVITY_DETAIL_MAX
 /** Enough to open a result without holding every child's full output. */
-export const CHILD_ACTIVITY_RESULT_PREVIEW_MAX = 4000
+export const CHILD_ACTIVITY_RESULT_PREVIEW_MAX = limits.CHILD_ACTIVITY_RESULT_PREVIEW_MAX
 
 function isIsoTimestamp(value: unknown): value is string {
   if (typeof value !== "string") return false

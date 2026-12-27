@@ -663,7 +663,7 @@ function externalAgentRefusalCodes(): [string, CodevalancheAgentFailureClassKey]
       "acp_key_binding_unqualified", "muse_key_binding_unqualified", "pi_key_binding_unqualified",
       "acp_publisher_checksum_required", "muse_publisher_checksum_required", "opencode_publisher_checksum_required", "pi_publisher_checksum_required",
       "acp_session_not_verified", "muse_session_not_verified", "pi_session_not_verified",
-      "acp_installation_changed", "muse_installation_changed", "pi_installation_changed",
+      "acp_installation_changed", "muse_installation_changed", "opencode_installation_changed", "pi_installation_changed",
     ]],
     ["studio.runStatus.failureConnectionAuthMethod", ["pi_authentication_required"]],
     ["studio.runStatus.failureAccountChanged", ["acp_key_binding_changed", "muse_key_binding_changed", "pi_key_binding_changed"]],

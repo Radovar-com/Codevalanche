@@ -22,7 +22,7 @@ const WorkspacePromptQueueNativeParameterSchema = z.object({
 const WorkspacePromptQueueAttachmentIdSchema = z.string()
   .regex(/^[A-Za-z0-9_-]{1,96}$/)
 
-export const WorkspacePromptQueueRunBindingSchema = z.object({
+const WorkspacePromptQueueRunBindingSchema = z.object({
   rowId: z.string().regex(/^pqr_[A-Za-z0-9_-]+$/),
   claimantId: z.string().min(1).max(200),
   claimId: z.string().min(1).max(200),

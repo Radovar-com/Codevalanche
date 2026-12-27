@@ -1,4 +1,4 @@
-import { readWorkspaceManifestForGetMemoized, assertCodevalancheWorkspacePublished, isWorkspaceManifestNotFoundError } from "./workspaceStoreRegistryFacts.ts"
+import { readWorkspaceManifestForGet, assertCodevalancheWorkspacePublished, isWorkspaceManifestNotFoundError } from "./workspaceStoreRegistryFacts.ts"
 import { assertCurrentCodevalancheBrowserWorkspaceRoot, isCurrentCodevalancheBrowserWorkspaceRootAllowed } from "./workspaceBrowserRootBoundary.ts"
 
 /**
@@ -78,9 +78,7 @@ import {
 } from "./workspaceStoreHelpers.ts"
 import { toWorkspaceSummary } from "./workspaceSummary.ts"
 import {
-  CODEVALANCHE_RESERVED_TASKS_WORKSPACE_NAME,
   matchesCodevalancheLegacyTasksHomeSignature,
-  resolveCanonicalCodevalancheReservedWorkspace,
   type CodevalancheWorkspaceReservedRole,
 } from "./workspaceReservedRole.ts"
 import { ensureWorkspaceStorageRoot, getTenantWorkspaceDirectory } from "./workspaceStoragePaths.ts"
@@ -101,7 +99,6 @@ import {
   migrateWorkspaceManifestIfNeeded,
   readWorkspaceDirectoryEntriesForTenant,
   readWorkspaceManifest,
-  readWorkspaceManifestAuthorizationCandidate,
   writeWorkspaceManifest,
 } from "./workspaceStoreManifest.ts"
 import type { CodevalancheWorkspaceManifestDurabilityMode } from "./workspaceStoreManifest.ts"
@@ -110,19 +107,15 @@ import type { CodevalancheWorkspaceManifestDurabilityMode } from "./workspaceSto
  * ONE LISTING SHARES THE PHYSICAL FACTS IT RE-ASKS, AND NOTHING ELSE.
  *
  * Measured on a seeded 93-entry registry of the owner's shape
- * (`runWithCodevalancheWorkspaceReadMemo` open, cold process): a listing takes
+ * (cold process): a listing takes
  * 8 root-identity captures per registry-internal entry and 11 per adopted one —
  * all of them `lstatSync` + `realpathSync.native`, all of them on the loop the
  * whole sidecar shares. They are the same question about the same directory,
  * asked once per path resolution inside one entry's read.
  *
- * The scope is the PHYSICAL-FACT scope, not the read memo: a listing also
- * quarantines unreadable entries and reconciles a reserved role, and a writer
- * must never be handed a manifest another leg of the same call read. See
- * `runWithCodevalancheWorkspacePhysicalFactMemo` — it carries no async map at
- * all, so there is no memoised read for a write to observe. A caller that is
- * already inside a full read memo (`app/studio/page.tsx`,
- * `agent/running/route.ts`) keeps its own scope.
+ * The scope keeps physical facts only: a listing also quarantines unreadable
+ * entries and reconciles a reserved role, and a writer must never be handed a
+ * manifest another leg of the same call read.
  */
 export async function listCodevalancheWorkspaces(input: {
   tenantContext?: CodevalancheWorkspaceTenantContext
@@ -215,39 +208,6 @@ async function listCodevalancheWorkspacesInScope(input: {
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
 }
 
-export async function listCodevalancheWorkspaceAuthorizationCandidates(input: {
-  tenantContext?: CodevalancheWorkspaceTenantContext
-} = {}): Promise<Array<{ id: string; rootDir: string }>> {
-  countCodevalancheStartupWork("workspaceRegistryCensus")
-  return runWithCodevalancheWorkspacePhysicalFactMemo(() =>
-    listCodevalancheWorkspaceAuthorizationCandidatesInScope(input))
-}
-
-async function listCodevalancheWorkspaceAuthorizationCandidatesInScope(input: {
-  tenantContext?: CodevalancheWorkspaceTenantContext
-} = {}): Promise<Array<{ id: string; rootDir: string }>> {
-  const tenantContext = input.tenantContext || getCurrentCodevalancheWorkspaceTenantContext()
-  const workspaceIds = await readWorkspaceDirectoryEntriesForTenant(tenantContext.tenantId)
-  const candidates = await Promise.all(workspaceIds.map(async workspaceId => {
-    try {
-      if (await isCodevalancheWorkspaceRemovedFromRegistry({
-        tenantId: tenantContext.tenantId,
-        workspaceId,
-      })) return null
-      const workspace = await readWorkspaceManifestAuthorizationCandidate(workspaceId, {
-        tenantContext,
-      })
-      if (!isCodevalancheWorkspacePublished(workspace)) return null
-      return { id: workspace.id, rootDir: workspace.rootDir }
-    } catch {
-      // A census miss may only deny a match. It never repairs, quarantines or
-      // turns an unreadable entry into authority.
-      return null
-    }
-  }))
-  return candidates.filter((candidate): candidate is { id: string; rootDir: string } => candidate !== null)
-}
-
 async function reconcileReservedWorkspacesOnListing(
   workspaces: readonly CodevalancheWorkspaceManifest[],
 ): Promise<CodevalancheWorkspaceManifest[]> {
@@ -269,64 +229,6 @@ async function reconcileReservedWorkspacesOnListing(
     reconciled.push(migrated)
   }
   return reconciled
-}
-
-export async function ensureCodevalancheReservedWorkspace(input: {
-  reservedRole: "tasks_home"
-  brief?: string
-  tenantContext?: CodevalancheWorkspaceTenantContext
-}): Promise<CodevalancheWorkspaceSummary> {
-  const tenantContext = input.tenantContext || getCurrentCodevalancheWorkspaceTenantContext()
-  return withCodevalancheWorkspaceMutationLock(
-    `codevalanche-reserved:${tenantContext.tenantId}:${input.reservedRole}`,
-    async () => {
-      const listed = await listCodevalancheWorkspaces({ tenantContext })
-      const existing = resolveCanonicalCodevalancheReservedWorkspace(
-        listed.filter((workspace) => workspace.reservedRole === input.reservedRole),
-      )
-      if (existing) return existing
-      return toWorkspaceSummary(await createCodevalancheWorkspace({
-        name: CODEVALANCHE_RESERVED_TASKS_WORKSPACE_NAME,
-        templateId: "general_code_project",
-        fidelityMode: "close",
-        primarySource: "src_prompt",
-        brief: input.brief || "Standalone tasks that live outside any project.",
-        reservedRole: input.reservedRole,
-        tenantContext,
-      }))
-    },
-  )
-}
-
-export async function findCodevalancheWorkspaceByStartRequestId(input: {
-  startRequestId: string
-  tenantContext?: CodevalancheWorkspaceTenantContext
-}): Promise<CodevalancheWorkspaceManifest | null> {
-  const startRequestId = input.startRequestId.trim()
-  if (!startRequestId) return null
-
-  await ensureWorkspaceStorageRoot()
-  const tenantContext = input.tenantContext || getCurrentCodevalancheWorkspaceTenantContext()
-  const workspaceIds = await readWorkspaceDirectoryEntriesForTenant(tenantContext.tenantId)
-  for (const workspaceId of workspaceIds) {
-    try {
-      if (await isCodevalancheWorkspaceRemovedFromRegistry({
-        tenantId: tenantContext.tenantId,
-        workspaceId,
-      })) continue
-      const manifest = await readWorkspaceManifest(workspaceId, { tenantContext })
-      if (manifest.startRequestId === startRequestId) {
-        return manifest
-      }
-    } catch (error) {
-      codevalancheWorkspaceStoreLogger.warn(
-        { error, tenantId: tenantContext.tenantId, workspaceId },
-        "Skipped unreadable workspace registry entry while resolving a start request.",
-      )
-      // An unreadable manifest cannot be the match; listing already tolerates it.
-    }
-  }
-  return null
 }
 
 export async function findCodevalancheWorkspaceByRootDir(input: {
@@ -757,7 +659,7 @@ export async function getCodevalancheWorkspace(
     const tenantContext = projectSessionToTenantContext(effectiveSession)
     let workspace: CodevalancheWorkspaceManifest
     try {
-      workspace = await readWorkspaceManifestForGetMemoized(workspaceId, tenantContext, input.durability)
+      workspace = await readWorkspaceManifestForGet(workspaceId, tenantContext, input.durability)
     } catch (error) {
       if (isWorkspaceManifestNotFoundError(error)) {
         throw notFoundAuthzError("Workspace not found.")
@@ -781,7 +683,7 @@ export async function getCodevalancheWorkspace(
   const tenantContext = input.tenantContext || getCurrentCodevalancheWorkspaceTenantContext()
   let workspace: CodevalancheWorkspaceManifest
   try {
-    workspace = await readWorkspaceManifestForGetMemoized(workspaceId, tenantContext, input.durability)
+    workspace = await readWorkspaceManifestForGet(workspaceId, tenantContext, input.durability)
   } catch (error) {
     if (isWorkspaceManifestNotFoundError(error)) {
       throw new CodevalancheWorkspaceAuthError("Workspace not found.", 404)
@@ -798,28 +700,6 @@ export async function getCodevalancheWorkspace(
     tenantId: workspace.tenantId,
   })
   return workspace
-}
-
-export async function publishCodevalancheWorkspace(input: {
-  workspaceId: string
-  tenantContext?: CodevalancheWorkspaceTenantContext
-}): Promise<CodevalancheWorkspaceManifest> {
-  const tenantContext = input.tenantContext || getCurrentCodevalancheWorkspaceTenantContext()
-  const workspace = await getCodevalancheWorkspace(input.workspaceId, {
-    tenantContext,
-    allowUnpublished: true,
-  })
-  if (isCodevalancheWorkspacePublished(workspace)) {
-    return workspace
-  }
-
-  const published: CodevalancheWorkspaceManifest = {
-    ...workspace,
-    lifecycle: "ready",
-    updatedAt: new Date().toISOString(),
-  }
-  await writeWorkspaceManifest(published)
-  return published
 }
 
 export async function setCodevalancheWorkspaceProjectContextId(input: {

@@ -1,3 +1,6 @@
+import { readControlReceipt } from "./codevalancheControlReceipt.ts"
+import { invalidRunId } from "./codevalancheRunRecoveryRead.ts"
+import { readSteerReply, validSteerInput } from "./codevalancheRunSteer.ts"
 import { agentMessageRoutes, type AgentMessageRequests } from "../generated/contracts/agent-message/index.ts"
 import { canonicalizeCodevalancheAgentPersistedJson as canonical } from "./codevalancheAgentPersistedJson.ts"
 import type { SteerClientAckPort, SteerClientAckView, SteerClientIdentity, SteerClientJson, SteerClientRecord } from "./codevalancheSteerClientOutboxContract.ts"
@@ -101,11 +104,18 @@ export function createSteerClientHttpReceiptPort(options: {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch
   const request = async (input: SteerTransportInput<"deliver"> | SteerTransportInput<"reconcile">) => {
     const { runId, ...body } = input
+    if (invalidRunId(runId) || !Array.isArray(body.materials)) return null
+    const payload = { ...body, materials: [...body.materials] } satisfies AgentMessageRequests["runs.steer"]
+    if (!validSteerInput(payload)) return null
+    const signal = options.signal?.()
     const response = await fetchImpl(agentMessageRoutes["runs.steer"].path(runId), {
       method: agentMessageRoutes["runs.steer"].method, credentials: "same-origin", cache: "no-store", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...body, materials: [...body.materials] } satisfies AgentMessageRequests["runs.steer"]), signal: options.signal?.(),
+      body: JSON.stringify(payload), signal,
     })
-    return response.json()
+    const value = await readControlReceipt(response)
+    if (signal?.aborted) throw signal.reason
+    if (response.status !== 200 && response.status !== 409 && response.status !== 400) return null
+    return readSteerReply(value, response.ok && response.status === 200, runId, payload.messageId)
   }
   return createSteerClientReceiptPort({ isCurrent: options.isCurrent, transport: { send: request, lookup: request }, modeOf: options.modeOf })
 }

@@ -1,3 +1,6 @@
+import type { SelectionSuccess, SelectionError } from "../generated/contracts/desktop-host/selection.ts"
+import type { DesktopWorkspaceFolderCommand } from "../generated/contracts/desktop-host/index.ts"
+
 type CodevalancheDesktopModeSource = "electron" | "local-sidecar" | "web-fallback"
 export type CodevalancheDesktopPlatform = "windows" | "macos" | "linux"
 
@@ -7,13 +10,11 @@ export type CodevalancheDesktopMode = {
   platform?: CodevalancheDesktopPlatform
 }
 
-export type CodevalancheDesktopWorkspacePickerResult = {
-  ok: boolean
-  canceled: boolean
-  path: string | null
-  pickerProof?: string
-  error?: string
-}
+type FolderCommand = DesktopWorkspaceFolderCommand | "pick_github_import_folder"
+export type CodevalancheDesktopWorkspacePickerResult<K extends FolderCommand = FolderCommand> =
+  | (SelectionSuccess<K> & { pickerProof?: Extract<SelectionSuccess<"pick_github_import_folder">, { canceled: false }>["pickerProof"]; error?: never; status?: never })
+  | { ok: false; canceled: false; path: null; pickerProof?: never; status: "refused"; error: SelectionError<K> }
+  | { ok: false; canceled: false; path: null; pickerProof?: never; status: "invalid" | "unavailable"; error: string }
 
 type CodevalancheDesktopGlobalLike = {
   codevalancheDesktop?: {
@@ -48,19 +49,21 @@ export function normalizeCodevalancheDesktopPlatform(platform: unknown): Codeval
 
 export async function pickCodevalancheDesktopWorkspaceFolderFromGlobal(
   globalLike: CodevalancheDesktopGlobalLike = globalThis as CodevalancheDesktopGlobalLike,
-): Promise<CodevalancheDesktopWorkspacePickerResult> {
+): Promise<CodevalancheDesktopWorkspacePickerResult<"pick_workspace_folder">> {
   return invokeCodevalancheDesktopWorkspaceFolderBridge(
     globalLike.codevalancheDesktop?.pickWorkspaceFolder,
     "Desktop workspace picker",
+    "pick_workspace_folder",
   )
 }
 
 export async function createCodevalancheDesktopWorkspaceFolderFromGlobal(
   globalLike: CodevalancheDesktopGlobalLike = globalThis as CodevalancheDesktopGlobalLike,
-): Promise<CodevalancheDesktopWorkspacePickerResult> {
+): Promise<CodevalancheDesktopWorkspacePickerResult<"create_workspace_folder">> {
   return invokeCodevalancheDesktopWorkspaceFolderBridge(
     globalLike.codevalancheDesktop?.createWorkspaceFolder,
     "Desktop workspace codevalanche",
+    "create_workspace_folder",
   )
 }
 
@@ -70,57 +73,66 @@ export async function createCodevalancheDesktopWorkspaceFolderFromGlobal(
  */
 export async function pickCodevalancheDesktopGithubImportFolderFromGlobal(
   globalLike: CodevalancheDesktopGlobalLike = globalThis as CodevalancheDesktopGlobalLike,
-): Promise<CodevalancheDesktopWorkspacePickerResult> {
+): Promise<CodevalancheDesktopWorkspacePickerResult<"pick_github_import_folder">> {
   return invokeCodevalancheDesktopWorkspaceFolderBridge(
     globalLike.codevalancheDesktop?.pickGithubImportFolder,
     "Desktop GitHub import folder picker",
+    "pick_github_import_folder",
   )
 }
 
+function invokeCodevalancheDesktopWorkspaceFolderBridge<K extends FolderCommand>(
+  picker: unknown, label: string, command: K,
+): Promise<CodevalancheDesktopWorkspacePickerResult<K>>
 async function invokeCodevalancheDesktopWorkspaceFolderBridge(
   picker: unknown,
   label: string,
+  command: FolderCommand,
 ): Promise<CodevalancheDesktopWorkspacePickerResult> {
   if (typeof picker !== "function") {
     return {
       ok: false,
       canceled: false,
       path: null,
+      status: "unavailable",
       error: `${label} is not available.`,
     }
   }
 
   try {
-    const result = await picker()
-    if (!result || typeof result !== "object") {
-      return {
-        ok: false,
-        canceled: false,
-        path: null,
-        error: `${label} returned an invalid response.`,
+    const result: unknown = await picker()
+    // Keep the native readers off the web-only mode detection path.
+    if (command === "pick_github_import_folder") {
+      const { selectionReplies } = await import("../generated/contracts/desktop-host/selection.ts")
+      const { readExactSerializableRecordOrNull } = await import("../core/readExactSerializableRecord.ts")
+      const legacy = readExactSerializableRecordOrNull(result, ["ok", "canceled"])
+      const answer = legacy?.ok === true && legacy.canceled === true
+        ? { ok: true, canceled: true, path: null } : result
+      if (selectionReplies.pick_github_import_folder(answer)) {
+        if (!answer.ok) return { ok: false, status: "refused", error: answer.error, canceled: false, path: null }
+        const { isCodevalancheDesktopHostGithubImportSelectionResult } =
+          await import("./host-contract/codevalancheDesktopHostWorkspaceSelectionSchemas.ts")
+        if (isCodevalancheDesktopHostGithubImportSelectionResult(answer)) return answer
       }
-    }
-    const candidate = result as {
-      ok?: unknown
-      canceled?: unknown
-      path?: unknown
-      pickerProof?: unknown
-      error?: unknown
+    } else {
+      const { readDesktopWorkspaceFolder } = await import("../generated/contracts/desktop-host/index.ts")
+      const answer = readDesktopWorkspaceFolder(command, result)
+      if (answer.status === "accepted") return answer.value
+      if (answer.status === "refused") return { ...answer, ok: false, canceled: false, path: null }
     }
     return {
-      ok: candidate.ok === true,
-      canceled: candidate.canceled === true,
-      path: typeof candidate.path === "string" && candidate.path.trim() ? candidate.path.trim() : null,
-      ...(typeof candidate.pickerProof === "string" && candidate.pickerProof.trim()
-        ? { pickerProof: candidate.pickerProof.trim() }
-        : {}),
-      error: typeof candidate.error === "string" ? candidate.error : undefined,
+      ok: false,
+      canceled: false,
+      path: null,
+      status: "invalid",
+      error: label + " returned an invalid response.",
     }
   } catch (error) {
     return {
       ok: false,
       canceled: false,
       path: null,
+      status: "unavailable",
       error: error instanceof Error ? error.message : `${label} failed.`,
     }
   }

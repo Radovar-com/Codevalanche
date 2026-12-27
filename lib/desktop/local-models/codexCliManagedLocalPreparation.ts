@@ -1,18 +1,17 @@
 import { AsyncLocalStorage } from "node:async_hooks"
-import { traceCodevalancheRun } from "../codevalancheDesktopRunTrace.ts"
+import { traceCodevalancheRun, type TraceDetails } from "../codevalancheDesktopRunTrace.ts"
 import { readCodevalancheDesktopLocalAiRuntimeState } from "./codevalancheDesktopLocalAiRuntimeLifecycleClient.ts"
 import { managedLocalInstanceMatches, opaqueLocalCorrelationId, type ManagedLocalInstanceBinding } from "./codexCliManagedLocalInstance.ts"
 import { waitForCodevalancheLocalEngineModelReady, type CodevalancheLocalEngineModelReadyWaitDependencies } from "./codevalancheDesktopLocalEngineModelReadyWait.ts"
 import { retainManagedLocalRoundLease, ManagedLocalRoundLeaseTransportError, type ManagedLocalRoundLease, type ManagedLocalRoundLeaseTransport, type ManagedLocalRoundRequestAuthority } from "./managedLocalRoundLease.ts"
 
 type Step = "admission" | "workspace_baseline" | "git_inventory_diff" | "git_inventory_safety" | "plugins_static" | "plugins_authority" | "plugin_revalidation" | "preview_resolution" | "model_acquisition" | "model_load" | "config_write" | "spawn" | "first_token" | "first_visible_word" | "native_compaction"
-type Fields = Record<string, string | number | boolean | null>
-type Trace = (step: string, fields: Fields) => void
+type Trace = (step: string, fields: TraceDetails) => void
 export type ManagedLocalPreparation = {
   readonly runId: string
   readonly binding: ManagedLocalInstanceBinding | undefined
   readonly roundRequestAuthority: ManagedLocalRoundRequestAuthority | undefined
-  mark(step: Step, phase: "start" | "end" | "event", fields?: Fields): void
+  mark(step: Step, phase: "start" | "end" | "event", fields?: TraceDetails): void
   measure<T>(step: Step, work: () => Promise<T>): Promise<T>
   observe(method: string, params: unknown, rootThreadId?: string | null): void
   firstToken(): void
@@ -62,7 +61,7 @@ export function createManagedLocalPreparation(input: {
   let lastLoading = -Infinity
   const controller = new AbortController()
   const signal = AbortSignal.any([input.signal, controller.signal])
-  const mark = (step: Step, phase: "start" | "end" | "event", fields: Fields = {}) => {
+  const mark = (step: Step, phase: "start" | "end" | "event", fields: TraceDetails = {}) => {
     const at = now()
     if (phase === "start") pending.set(step, at)
     const startedAt = pending.get(step)

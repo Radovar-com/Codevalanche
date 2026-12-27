@@ -15,19 +15,15 @@
  * is installed, so its presence would not establish a working shell.
  */
 
+import type { z } from "zod"
+import type { terminalShells200 } from "../generated/contracts/workspace-routes/desktop-information.ts"
 import type { CodevalancheDesktopShellKind } from "./codevalancheDesktopTerminalTypes.ts"
 import type { CodevalancheDesktopIntegratedShellPreference } from "./codevalancheDesktopSettings.ts"
 import { CODEVALANCHE_DESKTOP_SHELL_LABELS } from "./platform/terminal.ts"
 
 export { CODEVALANCHE_DESKTOP_SHELL_LABELS } from "./platform/terminal.ts"
 
-export type CodevalancheDesktopDetectedShell = {
-  readonly shell: CodevalancheDesktopShellKind
-  /** Human label for the option row. */
-  readonly label: string
-  /** The exact executable the detection matched. Evidence, not a guess. */
-  readonly executablePath: string
-}
+export type CodevalancheDesktopDetectedShell = Readonly<z.output<typeof terminalShells200>["shells"][number]>
 
 export type CodevalancheDesktopIntegratedShellResolution = {
   /** The shell a new interactive session should ask the host to plan, or null when none exists. */

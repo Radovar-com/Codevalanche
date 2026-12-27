@@ -1,3 +1,4 @@
+import type { LocalActionReply } from "../../generated/contracts/local-action-view.ts"
 import type {
   CodevalancheDesktopLocalAiRuntimeAction,
   CodevalancheDesktopLocalAiStatus,
@@ -29,10 +30,12 @@ import type { ApplicationErrorInfo } from "../../errors/applicationError.ts"
  * Same field anatomy as the profile inputs in the General section — two
  * settings surfaces, one vocabulary.
  */
+type LocalReply = LocalActionReply<CodevalancheDesktopLocalAiRole>
 export type CodevalancheDesktopLocalAiClientResponse = {
   readonly errorInfo?: ApplicationErrorInfo
   readonly modelRuntimeSettings?: readonly CodevalancheLocalAiModelRuntimeSettingsEntry[]
-  readonly ok: boolean
+  /** Absent: the answer carried no readable acknowledgement, which is neither a yes nor a refusal. */
+  readonly ok?: LocalReply["ok"]
   readonly status?: CodevalancheDesktopLocalAiStatus
   readonly jobs?: readonly CodevalancheDesktopLocalAiInstallJobClient[]
   readonly job?: CodevalancheDesktopLocalAiInstallJobClient
@@ -106,13 +109,7 @@ export type CodevalancheDesktopLocalAiClientResponse = {
    * kept until the next GET replaces it.
    */
   readonly installedLaunch?: readonly CodevalancheDesktopLocalAiInstalledLaunch[]
-  readonly action?: {
-    readonly ok: boolean
-    readonly action: string
-    readonly message: string
-    readonly modelId: string | null
-    readonly role: CodevalancheDesktopLocalAiRole | null
-  }
+  readonly action?: LocalReply["action"]
   readonly error?: string | null
 }
 

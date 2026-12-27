@@ -16,14 +16,13 @@ export const CODEVALANCHE_DESKTOP_CLAUDE_CLI_PROVIDER_ID = "anthropic-cli"
  */
 const CODEVALANCHE_CLAUDE_CLI_DEFAULT_MODEL_LABEL = "Default (recommended)"
 
-export type CodevalancheDesktopClaudeCliReasoningEffort = string
 
 export type CodevalancheDesktopClaudeCliModelCapability = {
   qualifiedModelId: string
   cliModelId: string
   label: string
-  supportedReasoningEfforts: readonly CodevalancheDesktopClaudeCliReasoningEffort[]
-  defaultReasoningEffort: CodevalancheDesktopClaudeCliReasoningEffort | null
+  supportedReasoningEfforts: readonly string[]
+  defaultReasoningEffort: string | null
 }
 
 /**
@@ -39,7 +38,7 @@ const CLAUDE_FULL_REASONING_EFFORTS = [
   "high",
   "xhigh",
   "max",
-] as const satisfies readonly CodevalancheDesktopClaudeCliReasoningEffort[]
+] as const satisfies readonly string[]
 
 /** Official Haiku 5.5 API effort contract, separate from CLI workflow settings. */
 const CODEVALANCHE_CLAUDE_HAIKU_55_API_REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const

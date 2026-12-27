@@ -9,16 +9,15 @@
  */
 
 import type { CodevalancheNotificationEvent } from "./codevalancheDesktopNotifications.ts"
+import { desktopAppearanceUnavailable, readDesktopNotification } from "./codevalancheDesktopAppearanceContract.ts"
+import type { DesktopHostArgs } from "../generated/contracts/desktop-host/index.ts"
 
-type CodevalancheDesktopNotificationBridgeResult = {
-  ok?: boolean
-  playSound?: boolean
-}
+type NotificationRequest = DesktopHostArgs<"notifications_publish">["request"]
 
 type CodevalancheDesktopNotificationGlobalLike = {
   codevalancheDesktop?: {
     notifications?: {
-      publish?: (request: Record<string, string>) => Promise<CodevalancheDesktopNotificationBridgeResult>
+      publish?: (request: NotificationRequest) => Promise<unknown>
     }
   }
 }
@@ -61,7 +60,7 @@ export async function notifyCodevalancheDesktopEvent(input: {
   conversationId: string
   workspaceName?: string
   approvalId?: string
-}): Promise<void> {
+}) {
   if (input.event === "finished" || input.event === "failure") {
     const completedRun = input.event === "finished" && input.workspaceId && input.conversationId
       && input.providerTaskId && !input.providerTaskId.startsWith("work-result:")
@@ -70,20 +69,21 @@ export async function notifyCodevalancheDesktopEvent(input: {
     signalCodevalancheConversationChange(completedRun ? { completedRun } : undefined)
   }
   const bridge = (globalThis as CodevalancheDesktopNotificationGlobalLike).codevalancheDesktop?.notifications?.publish
-  if (typeof bridge !== "function") return
-  const request: Record<string, string> = {
+  if (typeof bridge !== "function") return desktopAppearanceUnavailable
+  const request: NotificationRequest = {
     event: input.event,
     eventId: input.eventId,
     providerTaskId: input.providerTaskId,
     workspaceId: input.workspaceId,
     conversationId: input.conversationId,
     workspaceName: input.workspaceName || "",
+    ...(input.approvalId ? { approvalId: input.approvalId } : {}),
   }
-  if (input.approvalId) request.approvalId = input.approvalId
   // Native notification support is best-effort and must never break a run:
   // a refused or interrupted publish is an undelivered notification, with no sound.
-  const result = await Promise.resolve().then(() => bridge(request)).catch(() => null)
-  if (result?.ok === true && result.playSound === true) playCodevalancheDesktopNotificationSound()
+  const result = await Promise.resolve().then(() => bridge(request)).then(readDesktopNotification).catch(() => desktopAppearanceUnavailable)
+  if (result.ok && result.playSound) playCodevalancheDesktopNotificationSound()
+  return result
 }
 
 function playCodevalancheDesktopNotificationSound(): void {

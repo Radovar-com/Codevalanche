@@ -27,7 +27,7 @@ const BINARY_EXTENSION_BLOCKLIST = new Set([
 ])
 const BINARY_SNIFF_BYTES = 1024
 
-type InventoryReadState = {
+type InventoryBytesRead = {
   totalBytes: number
 }
 
@@ -36,7 +36,7 @@ export async function collectWorkspaceInventoryFilesImpl(
   options: CodevalancheWorkspaceInventoryOptions,
 ) {
   const resolvedOptions = { ...DEFAULT_WORKSPACE_INVENTORY_OPTIONS, ...options }
-  const state: InventoryReadState = {
+  const state: InventoryBytesRead = {
     totalBytes: 0,
   }
   const files = await readInventoryDirectory(workspaceRoot, "", 0, resolvedOptions, state)
@@ -55,7 +55,7 @@ async function readInventoryDirectory(
   relativePath: string,
   depth: number,
   options: ResolvedInventoryOptions,
-  state: InventoryReadState,
+  state: InventoryBytesRead,
 ): Promise<CodevalancheWorkspaceInventoryFile[]> {
   const directoryPath = relativePath
     ? resolveWorkspaceFilePath(workspaceRoot, relativePath)
@@ -118,7 +118,7 @@ async function readInventoryFile(input: {
   depth: number
   options: ResolvedInventoryOptions
   relativePath: string
-  state: InventoryReadState
+  state: InventoryBytesRead
 }): Promise<CodevalancheWorkspaceInventoryFile> {
   const sizeBytes = (await fs.stat(/*turbopackIgnore: true*/ input.absolutePath)).size
   if (input.depth > input.options.maxDepth) {

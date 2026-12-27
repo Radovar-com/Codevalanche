@@ -1,3 +1,4 @@
+import { readAccountRows } from "../../generated/contracts/cli-account-display.ts"
 import { isRecord } from "../../isRecord.ts"
 import { codevalancheRoutePath } from "../../generated/contracts/workspace-routes/index.ts"
 import type {
@@ -19,10 +20,6 @@ export const CODEVALANCHE_LINKED_ACCOUNT_ROUTES = {
 
 type ReadJson = (path: string, init?: RequestInit) => Promise<unknown>
 
-function accountRows(body: unknown): readonly Record<string, unknown>[] {
-  return isRecord(body) && Array.isArray(body.accounts) ? body.accounts.filter(isRecord) : []
-}
-
 /**
  * Whether an account linked here is signed in. Codevalanche trusts its last
  * check of a Claude account for twelve hours; an older one is asked again now,
@@ -34,11 +31,11 @@ export async function isCodevalancheOnboardingLinkedAccountSignedIn(
 ): Promise<boolean> {
   const path = CODEVALANCHE_LINKED_ACCOUNT_ROUTES[harnessId]
   try {
-    const accounts = accountRows(await readJson(path))
+    const accounts = readAccountRows(await readJson(path))
     if (accounts.some((account) => account.signedIn === true)) return true
     for (const account of accounts) {
       if (account.credentialPresent !== true || account.verificationState !== "unverified") continue
-      const checked = accountRows(await readJson(path, {
+      const checked = readAccountRows(await readJson(path, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "refresh", profileId: account.profileId }),

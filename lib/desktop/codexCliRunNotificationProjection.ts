@@ -8,7 +8,7 @@ import {
   type CodevalancheAgentPlanStepState,
 } from "../agent/codevalancheAgentPlanEnvelope.ts"
 import { truncateCodevalancheText } from "../codevalanche/text/codevalancheTextBoundary.ts"
-import { readCodexRetainedContextTokens } from "../agent/codevalancheCodexRetainedContext.ts"
+import { readCodexRetainedContext } from "../agent/codevalancheCodexRetainedContext.ts"
 import type { CodevalancheAgentExternalAgentRunOutput } from "../agent/codevalancheAgentExternalAgentRun.ts"
 import { describeCodevalancheShellCommand } from "../agent/codevalancheAgentShellCommandDisplay.ts"
 
@@ -89,9 +89,8 @@ export function readContextWindow(input: {
   // it as `last.totalTokens`, `last.total_tokens`, and (older builds) flat
   // fields on the container; a cumulative `total` is deliberately NOT read —
   // it is billing accounting, not retained context.
-  const last = isRecord(input.tokenUsage.last) ? input.tokenUsage.last : input.tokenUsage
-  const active = readCodexRetainedContextTokens(last)
-  if (active === null) return null
+  const retained = readCodexRetainedContext(input.tokenUsage)
+  if (!retained) return null
   // W4-F2. On a Codevalanche-served local model the denominator is the engine's
   // own window — the number this build already publishes BEFORE the first run —
   // and never the 258,400 Codex reports about the cloud model it usually
@@ -100,11 +99,8 @@ export function readContextWindow(input: {
   // which is the honest answer.
   const limit = input.localEngine
     ? input.localEngine.effectiveWindowTokens ?? input.localEngine.maxWindowTokens ?? null
-    : readNumber(
-      input.tokenUsage.modelContextWindow
-        ?? input.tokenUsage.modelContextWindowTokens
-        ?? input.tokenUsage.model_context_window_tokens,
-    )
+    : retained.window
+  if (!input.localEngine && limit === 0) return null
   return {
     format: "codevalanche.codex_app_server.context_window.v1",
     status: "exact",
@@ -113,7 +109,7 @@ export function readContextWindow(input: {
     connectionId: input.connectionId,
     threadId: input.threadId,
     turnId: input.turnId,
-    activeContextTokens: active,
+    activeContextTokens: retained.active,
     modelContextWindowTokens: limit,
   }
 }

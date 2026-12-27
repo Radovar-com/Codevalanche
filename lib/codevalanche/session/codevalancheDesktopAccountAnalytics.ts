@@ -1,3 +1,4 @@
+import type { EventAcknowledgement } from '../../generated/contracts/event-receipt.ts'
 import { getCodevalancheSessionSnapshot, subscribeToCodevalancheSession } from './codevalancheSessionStore.ts'
 import { accountUserIdOf } from './codevalancheAccountSession.ts'
 import { subscribeToCodevalancheWake } from '../../ui/codevalancheWakeSignal.ts'
@@ -57,11 +58,13 @@ async function recordLegacyDesktopAccountEvent(eventName: "app_opened"|"login_st
       body:JSON.stringify({eventId:eventName==='first_success'?installationId:randomUUID(),installationId,eventName,platform:"web",consent:true}),
     }) } catch {lease.pending.delete(controller);return false}
     if (!response.ok||controller.signal.aborted||lease.epoch!==epoch||!readDesktopAnalyticsConsent(storage)) {lease.pending.delete(controller);return false}
-    let result:{ok?:unknown}|null|undefined
+    let result:unknown
     try {result=await response.json()}finally{lease.pending.delete(controller)}
     if(controller.signal.aborted||lease.epoch!==epoch||!readDesktopAnalyticsConsent(storage))return false
-    if(result?.ok === true && eventName === 'first_success' && readDesktopAnalyticsConsent(storage)) { storage.setItem(firstSuccessKey,installationId); announceCodevalancheDurableRendererPreference(firstSuccessKey,installationId) }
-    return result?.ok === true
+    const key='ok' satisfies keyof EventAcknowledgement
+    const recorded=typeof result==='object'&&result!==null&&key in result&&result[key]===true
+    if(recorded && eventName === 'first_success' && readDesktopAnalyticsConsent(storage)) { storage.setItem(firstSuccessKey,installationId); announceCodevalancheDurableRendererPreference(firstSuccessKey,installationId) }
+    return recorded
   } catch { return false }
 }
 

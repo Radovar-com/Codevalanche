@@ -25,30 +25,11 @@ import {
   type CodevalancheSessionSnapshotDegradation,
 } from "./sessionSnapshotContract.ts"
 
-import { belongsToScope, buildEnvelope, decodeGeneration, type CodevalancheSessionSnapshotGenerationReason, type GenerationRead } from "./sessionSnapshotGeneration.ts"
+import { belongsToScope, buildEnvelope, decodeGeneration, type GenerationRead } from "./sessionSnapshotGeneration.ts"
 import { resolveCodevalancheSessionSnapshotPaths, type CodevalancheSessionSnapshotPaths } from "./sessionRecoveryPaths.ts"
 export { resolveCodevalancheSessionSnapshotPaths, type CodevalancheSessionSnapshotPaths } from "./sessionRecoveryPaths.ts"
-
-export type CodevalancheSessionSnapshotLoad =
-  | { readonly state: "empty" }
-  | {
-      readonly state: "loaded"
-      readonly source: "current"
-      readonly snapshot: CodevalancheSessionSnapshot
-      readonly degraded: readonly CodevalancheSessionSnapshotDegradation[]
-    }
-  | {
-      readonly state: "recovered"
-      readonly source: "previous"
-      readonly snapshot: CodevalancheSessionSnapshot
-      readonly degraded: readonly CodevalancheSessionSnapshotDegradation[]
-      readonly reason: `current_${CodevalancheSessionSnapshotGenerationReason}`
-    }
-  | {
-      readonly state: "corrupt"
-      readonly reason: `current_${CodevalancheSessionSnapshotGenerationReason}`
-      readonly previousReason: `previous_${CodevalancheSessionSnapshotGenerationReason}`
-    }
+import type { CodevalancheSessionSnapshotGenerationReason, CodevalancheSessionSnapshotLoad } from "./sessionSnapshotLoadTypes.ts"
+export type { CodevalancheSessionSnapshotLoad } from "./sessionSnapshotLoadTypes.ts"
 
 export type CodevalancheSessionSnapshotSave =
   | { readonly state: "saved"; readonly revision: number; readonly savedAt: string }

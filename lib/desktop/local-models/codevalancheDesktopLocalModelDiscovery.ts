@@ -1,3 +1,4 @@
+import { ModelTags, TagRow } from "../../generated/contracts/engine-views.ts"
 /**
  * codevalancheDesktopLocalModelDiscovery.ts
  *
@@ -75,16 +76,9 @@ export type CodevalancheDesktopModelDiscoveryRequest = {
 // Raw payload shapes (unvalidated inputs from provider endpoints)
 // ---------------------------------------------------------------------------
 
-type CodevalancheLocalRawModel = {
-  name?: unknown
-  label?: unknown
-  modified_at?: unknown
-  size?: unknown
-}
-
-type CodevalancheLocalTagsPayload = {
-  models?: unknown
-}
+// Older local engines can omit the lifecycle and the optional model metadata.
+const tagList = ModelTags.partial({ lifecycle: true })
+const namedModel = TagRow.pick({ name: true })
 
 type OpenAiRawModel = {
   id?: unknown
@@ -173,8 +167,8 @@ export function normalizeDiscoveredLocalModelId(
 export function parseCodevalancheLocalTagsResponse(payload: unknown): CodevalancheDesktopDiscoveredModel[] {
   if (!isPlainObject(payload)) return []
 
-  const raw = (payload as CodevalancheLocalTagsPayload).models
-  if (!Array.isArray(raw)) return []
+  const raw = tagList.safeParse(payload).data?.models
+  if (!raw) return []
 
   const models: CodevalancheDesktopDiscoveredModel[] = []
 
@@ -185,7 +179,7 @@ export function parseCodevalancheLocalTagsResponse(payload: unknown): Codevalanc
 
   for (const entry of raw) {
     if (!isPlainObject(entry)) continue
-    const name = (entry as CodevalancheLocalRawModel).name
+    const name = namedModel.safeParse(entry).data?.name
     if (typeof name !== "string" || !name.trim()) continue
 
     const rawId = name.trim()

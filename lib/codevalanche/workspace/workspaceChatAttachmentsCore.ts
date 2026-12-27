@@ -126,7 +126,7 @@ const chatAttachmentsLedger = createBoundedJsonLedger<
  * extension contradicts the declared type. Contents that do not carry the
  * declared type's signature stay `invalid_attachment`.
  */
-export type CodevalancheWorkspaceChatAttachmentErrorCode =
+type CodevalancheWorkspaceChatAttachmentErrorCode =
   | "invalid_attachment"
   | "attachment_mime_extension_mismatch"
   | "attachment_not_found"

@@ -1,22 +1,3 @@
-const WINDOWS_1252_CONTINUATION =
-  "\\u0080-\\u00bf\\u0152\\u0153\\u0160\\u0161\\u0178\\u017d\\u017e\\u0192\\u02c6\\u02dc" +
-  "\\u2013\\u2014\\u2018\\u2019\\u201a\\u201c\\u201d\\u201e\\u2020\\u2021\\u2022\\u2026" +
-  "\\u2030\\u2039\\u203a\\u20ac\\u2122"
-
-const LIKELY_UTF8_MOJIBAKE = new RegExp(
-  `(?:[\\u00c2-\\u00cf][${WINDOWS_1252_CONTINUATION}]|\\u00e2[${WINDOWS_1252_CONTINUATION}]|\\ufffd)`,
-  "u",
-)
-
-/** Finds text that was probably decoded as Latin-1/Windows-1252 instead of UTF-8. */
-export function findLikelyUtf8MojibakeSnippet(content: string) {
-  const match = LIKELY_UTF8_MOJIBAKE.exec(content)
-  if (!match || match.index === undefined) return ""
-  const start = Math.max(0, match.index - 80)
-  const end = Math.min(content.length, match.index + 120)
-  return content.slice(start, end).replace(/\r?\n/g, "\\n")
-}
-
 /**
  * Whether these bytes are text this product can carry without losing any of them.
  *

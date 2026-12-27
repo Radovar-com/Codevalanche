@@ -56,7 +56,7 @@ const CLAUDE_OFFICIAL_REPO = "https://github.com/anthropics/claude-plugins-offic
 const CODEX_PLUGINS_DOC = "https://developers.openai.com/codex/plugins"
 const VERIFIED = "2026-09-05"
 
-export const CODEVALANCHE_DESKTOP_PLUGIN_CATALOG: readonly CodevalancheDesktopPluginCatalogEntry[] = [
+const CODEVALANCHE_DESKTOP_PLUGIN_CATALOG: readonly CodevalancheDesktopPluginCatalogEntry[] = [
   {
     id: "github",
     kind: "mcp",

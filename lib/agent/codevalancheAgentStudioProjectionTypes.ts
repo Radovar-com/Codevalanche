@@ -1,6 +1,7 @@
 import type { CodevalancheAgentStudioProjectionStatus } from "../generated/contracts/agent-message/index.ts"
 import type { CodevalancheConversationTask } from "./codevalancheConversationTasks.ts"
 import type { GithubTaskTarget } from "../codevalanche/workspace/git/githubTaskInput.ts"
+export type { GithubTaskTarget }
 import type { CodevalancheNativeFinalAnswer } from "./codevalancheAgentRunAnswerText.ts"
 import type { VercelResultView } from "../desktop/codevalancheDesktopVercelViewTypes.ts"
 import type {

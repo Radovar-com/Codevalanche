@@ -1,3 +1,5 @@
+import type { z } from 'zod'
+import type { githubTaskImport } from '../../../generated/contracts/workspace-routes/github-task.ts'
 import type { GithubTaskTarget } from './githubTaskInput.ts'
 
-export type GithubTaskImport = { target: GithubTaskTarget; title: string; context: string; truncated: boolean; unavailableFiles: string[] }
+export type GithubTaskImport = Omit<z.infer<typeof githubTaskImport>, 'target'> & { target: GithubTaskTarget }

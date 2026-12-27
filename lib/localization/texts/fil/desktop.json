@@ -2,7 +2,7 @@
   "desktop.contract.incompatible": "Hindi compatible sa engine ang bersyon ng Studio window na ito. I-restart ang Codevalanche.",
   "desktop.tray.open": "Buksan ang Codevalanche",
   "desktop.tray.newConversation": "Bagong pag-uusap",
-  "desktop.tray.quickAsk": "Quick Ask",
+  "desktop.tray.quickAsk": "Mabilisang Tanong",
   "desktop.tray.quit": "Umalis sa Codevalanche",
   "desktop.tray.working": "Gumagana ang agent",
   "desktop.fatal.heading": "Hindi natapos ang pagsisimula ng Codevalanche",

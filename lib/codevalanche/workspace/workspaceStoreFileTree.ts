@@ -14,7 +14,6 @@ import { isCodevalancheWorkspaceCredentialOrInternalPath } from "./workspacePath
 import { isCodevalancheWorkspaceWritablePath, normalizeCodevalancheWorkspaceRelativePath } from "./workspacePathPolicyShared.ts"
 import { decodeWorkspaceFileTextOrRefuse } from "./workspaceTextEncoding.ts"
 
-
 export async function collectWorkspaceFilesForDuplicate(
   workspaceRoot: string,
   relativePath = "",
@@ -654,7 +653,7 @@ async function appendTopologyRevision(
  * `sha256_hex(&read_bytes(..))`). Hashing a utf8-DECODED copy instead made
  * every file that is not valid UTF-8 permanently fail its own baseline.
  */
-export async function readRequiredWorkspaceFileBytes(workspaceRoot: string, relativePath: string) {
+async function readRequiredWorkspaceFileBytes(workspaceRoot: string, relativePath: string) {
   const filePath = resolveWorkspaceFilePath(workspaceRoot, relativePath)
   const stats = await fs.stat(/*turbopackIgnore: true*/ filePath)
   if (!stats.isFile()) {
@@ -672,14 +671,6 @@ export async function readRequiredWorkspaceFileBytes(workspaceRoot: string, rela
 export async function readRequiredWorkspaceFile(workspaceRoot: string, relativePath: string) {
   const bytes = await readRequiredWorkspaceFileBytes(workspaceRoot, relativePath)
   return decodeWorkspaceFileTextOrRefuse(bytes, relativePath)
-}
-
-export async function assertWorkspaceFileDoesNotExist(workspaceRoot: string, relativePath: string) {
-  const filePath = resolveWorkspaceFilePath(workspaceRoot, relativePath)
-  const existingBytes = await readWorkspaceFileBytesIfExists(filePath)
-  if (existingBytes !== null) {
-    throw new Error(`Workspace file already exists: ${relativePath}`)
-  }
 }
 
 export async function readWorkspaceFileBytesIfExists(filePath: string) {

@@ -260,10 +260,6 @@ export async function inspectWorkspaceDurabilityOnOpen(
   try {
     sweep = await sweepWorkspaceAtomicWriteTempFiles(resolveCodevalancheWorkspaceMetadataStorageRoot(workspaceRoot))
     rustRecovery = await recoverWithOneRetry(workspaceRoot)
-    // A turn surrounds app-owned transactions: their intermediate pre-images
-    // must be restored first so they cannot overwrite the turn's older baseline.
-    const { recoverAgentTurnsOnWorkspaceOpen } = await import("./workspaceAgentTurnRecovery.ts")
-    await recoverAgentTurnsOnWorkspaceOpen(workspaceRoot)
   } catch (error) {
     if ((input.recoveryFailure ?? "throw") === "throw") throw error
     recoveryFailed = true

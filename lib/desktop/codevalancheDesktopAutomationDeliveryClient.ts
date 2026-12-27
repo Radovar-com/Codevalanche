@@ -1,6 +1,6 @@
 import { getEnvironment } from '../config/environment.ts'
 import { spawnCodevalancheBackgroundProcess } from "./platform/codevalancheBackgroundProcess.ts"
-import { createHash, randomUUID } from "node:crypto"
+import { randomUUID } from "node:crypto"
 import { access } from "node:fs/promises"
 import path from "node:path"
 import { codevalancheDesktopPlatform } from "./codevalancheDesktopPlatform.ts"
@@ -12,7 +12,6 @@ import {
   type CodevalancheDesktopAutomationDeliveryProjectionEvent,
   type CodevalancheDesktopAutomationDeliveryResult,
 } from "./codevalancheDesktopAutomationDeliveryContract.ts"
-import type { CodevalancheDesktopAutomation, CodevalancheDesktopAutomationRunDefinition } from "./codevalancheDesktopAutomationTypes.ts"
 
 const CODEVALANCHE_DESKTOP_AUTOMATION_DELIVERY_HOST_BASENAME = "codevalanche-automation-delivery-host"
 const CODEVALANCHE_DESKTOP_AUTOMATION_DELIVERY_STATE_DIRECTORY = "automation-delivery"
@@ -34,9 +33,9 @@ const CODEVALANCHE_DESKTOP_AUTOMATION_DELIVERY_CONFLICT_CODES = new Set([
   "stale_fence",
 ])
 
-export type CodevalancheDesktopAutomationDeliveryClientErrorKind = "conflict" | "unavailable"
+type CodevalancheDesktopAutomationDeliveryClientErrorKind = "conflict" | "unavailable"
 
-export class CodevalancheDesktopAutomationDeliveryClientError extends Error {
+class CodevalancheDesktopAutomationDeliveryClientError extends Error {
   readonly kind: CodevalancheDesktopAutomationDeliveryClientErrorKind
   readonly code: string
   readonly detail: string
@@ -256,9 +255,6 @@ export function resolveCodevalancheDesktopAutomationDeliveryHost(host: Codevalan
   }
 }
 
-export type CodevalancheDesktopAutomationNativeDefinitionReferencesReader = CodevalancheDesktopAutomationDeliveryClient["definitionReferences"]
-export type CodevalancheDesktopAutomationNativeRunReferencesReader = NonNullable<CodevalancheDesktopAutomationDeliveryClient["runReferences"]>
-
 export function resolveCodevalancheDesktopAutomationDeliveryRuntimeHost(
   env: Readonly<Record<string, string | undefined>> = getEnvironment(),
   repositoryRoot = process.cwd(),
@@ -266,56 +262,6 @@ export function resolveCodevalancheDesktopAutomationDeliveryRuntimeHost(
   const resourcesPath = env.CODEVALANCHE_DESKTOP_AUTOMATION_DELIVERY_RESOURCES_PATH?.trim()
   return resourcesPath ? { kind: "packaged" as const, resourcesPath }
     : { kind: "development" as const, repositoryRoot }
-}
-
-export function buildCodevalancheDesktopAutomationDeliveryAuthorityProjection(input: {
-  readonly automation: CodevalancheDesktopAutomation
-  readonly timeZone: string
-  readonly cooldownUntilMs?: number | null
-  /** A manual Retry selects its immutable definition before native admission. */
-  readonly definition?: CodevalancheDesktopAutomationRunDefinition
-}): CodevalancheDesktopAutomationDeliveryAuthorityProjection {
-  const workspaceRootDigest = codevalancheDesktopAutomationWorkspaceRootDigest(input.automation.workspaceRoot)
-  const definition = input.definition
-  if (definition && definition.automationId !== input.automation.id) throw new Error("automation_definition_identity_mismatch")
-  const selected = definition ? {
-    id: definition.automationId, revision: definition.revision, name: definition.name, instructions: definition.instructions,
-    modelId: definition.modelId, connectionId: definition.connectionId ?? null, harnessId: definition.harnessId ?? null,
-    reasoningEffort: definition.reasoningEffort ?? null, runMode: definition.runMode, trigger: definition.trigger,
-    retryPolicy: definition.retryPolicy, misfirePolicy: definition.misfirePolicy,
-  } : input.automation
-  const definitionFingerprint = sha256(JSON.stringify({
-    automationId: selected.id,
-    revision: selected.revision,
-    name: selected.name,
-    instructions: selected.instructions,
-    modelId: selected.modelId,
-    connectionId: selected.connectionId,
-    harnessId: selected.harnessId,
-    reasoningEffort: selected.reasoningEffort,
-    runMode: selected.runMode,
-    trigger: selected.trigger,
-    retryPolicy: selected.retryPolicy,
-    misfirePolicy: selected.misfirePolicy,
-  }))
-  const withoutFingerprint = {
-    authorityId: `adv1:${workspaceRootDigest}:${input.automation.id}`,
-    automationId: input.automation.id,
-    workspaceRootDigest,
-    revision: input.automation.revision,
-    createdAtMs: Date.parse(input.automation.createdAt),
-    enabled: input.automation.enabled,
-    timeZone: input.timeZone,
-    schedule: buildScheduleProjection(input.automation),
-    misfirePolicy: input.automation.misfirePolicy,
-    retryPolicy: definition?.retryPolicy ?? input.automation.retryPolicy,
-    cooldownUntilMs: input.cooldownUntilMs ?? null,
-    definitionFingerprint,
-  } as const
-  return {
-    ...withoutFingerprint,
-    fingerprint: sha256(JSON.stringify(withoutFingerprint)),
-  }
 }
 
 export function createCodevalancheDesktopAutomationDeliveryClient(
@@ -498,38 +444,6 @@ async function runDeliveryRequest(input: {
     })
     child.stdin.end(frame)
   })
-}
-
-function buildScheduleProjection(
-  automation: CodevalancheDesktopAutomation,
-): CodevalancheDesktopAutomationDeliveryScheduleProjection | null {
-  if (automation.trigger.type === "manual") return null
-  const fallback = automation.trigger.preset === "hourly" ? { hour: 0, minute: 0 } : { hour: 9, minute: 0 }
-  const match = /^(\d{1,2})(?::(\d{2}))?$/.exec(automation.trigger.time?.trim() || "")
-  const parsed = match
-    ? { hour: Number(match[1]), minute: Number(match[2] ?? "0") }
-    : fallback
-  return {
-    preset: automation.trigger.preset,
-    hour: automation.trigger.preset === "hourly" ? 0 : parsed.hour,
-    minute: parsed.minute,
-    weekday: automation.trigger.preset === "weekly" ? automation.trigger.weekday ?? 1 : null,
-  }
-}
-
-export function codevalancheDesktopAutomationWorkspaceRootDigest(workspaceRoot: string): string {
-  return sha256(normalizeWorkspaceRoot(workspaceRoot))
-}
-
-function normalizeWorkspaceRoot(workspaceRoot: string) {
-  const normalized = path.resolve(/*turbopackIgnore: true*/ workspaceRoot).replace(/\\/g, "/")
-  return process.platform === "win32"
-    ? normalized.replace(/^([A-Z]):/u, (_, drive: string) => `${drive.toLowerCase()}:`)
-    : normalized
-}
-
-function sha256(value: string) {
-  return createHash("sha256").update(value).digest("hex")
 }
 
 export type {

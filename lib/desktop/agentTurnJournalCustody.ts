@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { readCodevalancheBackgroundProcess } from "./platform/codevalancheBackgroundProcess.ts"
 import { resolveAgentTurnSupervisorExecutable } from "./agentTurnSupervisorPackage.ts"
 
-export type AgentTurnCustodyBinding = Readonly<{
+type AgentTurnCustodyBinding = Readonly<{
   generation: string
   operationId: string
   runId: string

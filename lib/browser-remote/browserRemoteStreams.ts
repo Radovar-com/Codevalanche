@@ -1,3 +1,4 @@
+import { isRecord } from "../isRecord.ts"
 import { isCodevalancheAgentApiResponse } from "../agent/codevalancheAgentProtocolParsers.ts"
 import { BrowserRemoteError } from "./browserRemoteErrors.mjs"
 import {
@@ -8,6 +9,7 @@ import {
   decodeCodevalancheAgentRunEventDetail,
   type CodevalancheAgentRunEventsPageGap,
 } from "../agent/codevalancheAgentRunEventsPage.ts"
+import { eventDetailPath, eventDetailQuery } from "../agent/codevalancheEventDetail.ts"
 import { hasCodevalancheAgentRunStatusCapability } from "../agent/codevalancheAgentRunStatusTable.ts"
 import type { CodevalancheAgentApiResponse } from "../agent/codevalancheAgentApiRuntime.ts"
 import { agentMessageRoutes } from "../generated/contracts/agent-message/index.ts"
@@ -151,10 +153,9 @@ async function readDetail(gap: CodevalancheAgentRunEventsPageGap, jsonFetch: typ
   let digest: string | undefined
   while (offset < bytes.length) {
     await waitUntilVisible(visibility, signal)
-    const journal = gap.ref.journalLogId ? `&journalLogId=${encodeURIComponent(gap.ref.journalLogId)}` : ""
-    const response = await jsonFetch(`${codevalancheRoutePath("/api/codevalanche-desktop/agent/runs/:param/events/detail", gap.ref.runId)}?pageVersion=1&seq=${gap.ref.seq}&offset=${offset}${journal}`, { signal, cache: "no-store" })
-    const body = await response.json() as { ok?: boolean; detail?: unknown }
-    if (!response.ok || body.ok !== true) throw new BrowserRemoteError("browser_remote_detail_unavailable")
+    const response = await jsonFetch(`${eventDetailPath(gap.ref.runId)}?${eventDetailQuery(gap.ref, offset)}`, { signal, cache: "no-store" })
+    const body: unknown = await response.json()
+    if (!response.ok || !isRecord(body) || body.ok !== true) throw new BrowserRemoteError("browser_remote_detail_unavailable")
     const chunk = readCodevalancheAgentRunEventDetailChunk(body.detail, { gap, offset, ...(digest ? { sha256: digest } : {}) })
     if (!chunk.ok) throw new BrowserRemoteError(chunk.error)
     bytes.set(chunk.bytes, offset); offset = chunk.nextOffset; digest = chunk.sha256

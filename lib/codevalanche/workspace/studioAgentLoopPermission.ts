@@ -11,7 +11,7 @@ export const CODEVALANCHE_STUDIO_AGENT_LOOP_WRITE_AUTHORIZATION_KIND =
 export const CODEVALANCHE_STUDIO_SERVER_WRITE_AUTHORITY_KIND =
   "codevalanche-studio-server-write-authority:v1" as const
 
-export const CodevalancheStudioAgentLoopPermissionSnapshotSchema = z.object({
+const CodevalancheStudioAgentLoopPermissionSnapshotSchema = z.object({
   kind: z.literal(CODEVALANCHE_STUDIO_AGENT_LOOP_PERMISSION_KIND),
   workspaceId: z.string().min(1).max(128),
   approvalRequestId: z.string().min(1).max(256).optional(),

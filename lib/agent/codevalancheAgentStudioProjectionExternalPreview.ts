@@ -50,9 +50,15 @@ export function findLatestExternalAgentToolCall(
   return null
 }
 
+type DiffCall = Pick<CodevalancheAgentToolCallProjection, "toolCallId" | "capabilityId" | "providerId" | "status" | "input" | "output">
+type AuditContext = Pick<CodevalancheAgentRunState, "runId"> & {
+  workspace: Pick<NonNullable<CodevalancheAgentRunState["workspace"]>, "id"> | null
+  engine?: { modelChoice?: { harnessId?: string | null } | null } | null
+}
+
 export function buildExternalDiffPreview(
-  toolCall: CodevalancheAgentToolCallProjection,
-  evidence: CodevalancheAgentEvidencePayload[],
+  toolCall: DiffCall,
+  evidence: readonly Pick<CodevalancheAgentEvidencePayload, "toolCallId">[],
 ): CodevalancheAgentStudioExternalDiffPreview | null {
   if (toolCall.status !== "resolved") return null
   const output = toolCall.output as {
@@ -240,8 +246,8 @@ const LEGACY_DIRECT_WORKSPACE_MUTATION_AUDIT_FORMAT = "creator.direct_workspace.
 const NATIVE_WORKSPACE_OBSERVATION_AUDIT_FORMAT = "codevalanche.native_workspace_observation.v1"
 
 export function buildWorkspaceMutationAuditPreview(
-  toolCall: CodevalancheAgentToolCallProjection,
-  state: CodevalancheAgentRunState,
+  toolCall: DiffCall,
+  state: AuditContext,
 ): CodevalancheAgentStudioWorkspaceMutationAudit | null {
   if (toolCall.status !== "resolved" && toolCall.status !== "failed") return null
   const output = toolCall.output as { workspaceMutationAudit?: unknown } | null
@@ -294,8 +300,8 @@ export function buildWorkspaceMutationAuditPreview(
  * requirements, so accepting both identities loosens neither.
  */
 function isBoundWorkspaceMutationAuditState(
-  state: CodevalancheAgentRunState,
-  toolCall: CodevalancheAgentToolCallProjection,
+  state: AuditContext,
+  toolCall: DiffCall,
   audit: Record<string, unknown>,
 ): boolean {
   if (
@@ -311,8 +317,8 @@ function isBoundWorkspaceMutationAuditState(
 }
 
 function isBoundNativeWorkspaceObservationAuditState(
-  state: CodevalancheAgentRunState,
-  toolCall: CodevalancheAgentToolCallProjection,
+  state: AuditContext,
+  toolCall: DiffCall,
   audit: Record<string, unknown>,
 ): boolean {
   const runId = state.runId?.trim() || ""
@@ -367,8 +373,8 @@ function isBoundNativeWorkspaceObservationAuditState(
  * workspace record shown against an unrestricted run would misstate dispatch.
  */
 function isBoundDirectWorkspaceAuditState(
-  state: CodevalancheAgentRunState,
-  toolCall: CodevalancheAgentToolCallProjection,
+  state: AuditContext,
+  toolCall: DiffCall,
   audit: Record<string, unknown>,
 ): boolean {
   const runId = state.runId?.trim() || ""

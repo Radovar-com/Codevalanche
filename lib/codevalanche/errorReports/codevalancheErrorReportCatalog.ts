@@ -5,67 +5,15 @@
  * end up in it. Settings › Send feedback › "Help improve the app" (off by
  * default, no first-run question) is the only way to turn reports on.
  *
- * The same lists are enforced again by the shell route
- * (`native_route_error_reports.rs`) and by the Supabase function
- * (`supabase/error-reports/functions/codevalanche-error-reports/validation.mjs`).
- * Change all three together; `tests/diagnostics/error-report-catalog-parity.test.mts`
- * keeps them equal.
+ * The native route supplies these lists. The existing parity test compares
+ * the generated values with the receiving function and database columns.
  */
 import { readCodevalancheAgentFailureSentenceKey, type CodevalancheAgentFailureClassKey } from "../../agent/codevalancheAgentErrorPresentation.ts"
 
-const CODEVALANCHE_ERROR_REPORT_CODES = [
-  "AGENT_START_FAILED",
-  "AGENT_RUN_FAILED",
-  "PROVIDER_CONNECTION_LOST",
-  "PROVIDER_SIGN_IN_REQUIRED",
-  "PROVIDER_USAGE_LIMIT",
-  "LOCAL_MODEL_UNREACHABLE",
-  "UPDATE_CHECK_FAILED",
-  "UPDATE_INSTALL_FAILED",
-  "UPDATE_ROLLED_BACK",
-  "MISSION_FAILED",
-  "SCREEN_CRASHED",
-  "APP_SCRIPT_ERROR",
-  "APP_UNHANDLED_REJECTION",
-  "UNKNOWN",
-] as const
-
-const CODEVALANCHE_ERROR_REPORT_SCREENS = [
-  "home",
-  "new_task",
-  "conversation",
-  "projects",
-  "missions",
-  "tasks",
-  "settings",
-  "settings_ais",
-  "updates",
-  "sign_in",
-  "other",
-] as const
-
-const CODEVALANCHE_ERROR_REPORT_STEPS = [
-  "start_app",
-  "load_screen",
-  "start_agent",
-  "send_message",
-  "receive_answer",
-  "connect_ai",
-  "sign_in",
-  "check_update",
-  "install_update",
-  "run_mission",
-  "other",
-] as const
-
-const CODEVALANCHE_ERROR_REPORT_AI_KINDS = [
-  "codex",
-  "claude_code",
-  "gemini",
-  "local_model",
-  "api_key",
-  "none",
-] as const
+import {
+  CODEVALANCHE_ERROR_REPORT_CODES, CODEVALANCHE_ERROR_REPORT_SCREENS,
+  CODEVALANCHE_ERROR_REPORT_STEPS, CODEVALANCHE_ERROR_REPORT_AI_KINDS,
+} from "../../generated/contracts/workspace-routes/report-fields.ts"
 
 export type CodevalancheErrorReportCode = (typeof CODEVALANCHE_ERROR_REPORT_CODES)[number]
 export type CodevalancheErrorReportScreen = (typeof CODEVALANCHE_ERROR_REPORT_SCREENS)[number]

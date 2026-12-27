@@ -125,12 +125,6 @@ export type CodevalancheWorkspaceGitDiffTotals = {
   readonly unstaged: CodevalancheGitDiffTotals
 }
 
-export type CodevalancheWorkspaceGitCommit = {
-  sha: string
-  message: string
-  createdAt: string
-}
-
 export type CodevalancheWorkspaceGitRepositoryState = {
   containingRepositoryRoot?: string
   initialized: boolean

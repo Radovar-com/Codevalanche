@@ -69,7 +69,10 @@ export function createCodevalancheChatState(options: CodevalancheChatStateOption
         state.stepSeq = event.seq
         stepsChanged = state.steps.apply(normalized)
       }
-      if (state.runOs && options.runOs?.defaults) runEvent = adaptCodevalancheAgentEventToCodevalancheRunEvent(normalized.recordedEvent, options.runOs.defaults)
+      if (state.runOs && options.runOs?.defaults) {
+        runEvent = adaptCodevalancheAgentEventToCodevalancheRunEvent(normalized.recordedEvent, options.runOs.defaults)
+        if (!runEvent) state.runOs.passOver(normalized.recordedEvent)
+      }
     }
     const applyRunEvent = (event: CodevalancheRunEventEnvelope) => {
       state.runOsSeq.set(event.runId, Math.max(state.runOsSeq.get(event.runId) ?? 0, event.seq))

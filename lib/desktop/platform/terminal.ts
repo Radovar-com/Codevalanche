@@ -1,8 +1,11 @@
+import {
+  CODEVALANCHE_DESKTOP_WINDOWS_SHELLS,
+  CODEVALANCHE_DESKTOP_MACOS_SHELLS,
+  CODEVALANCHE_DESKTOP_LINUX_SHELLS,
+} from "../../generated/contracts/wire-constants/wire-constants.ts"
+
 /** Shell vocabulary shared by the renderer, host contract and OS detector. */
 export const CODEVALANCHE_WINDOWS_COMMAND_INTERPRETER = "cmd.exe"
-const CODEVALANCHE_DESKTOP_WINDOWS_SHELLS = ["powershell", "cmd", "git-bash"] as const
-const CODEVALANCHE_DESKTOP_MACOS_SHELLS = ["zsh", "bash"] as const
-const CODEVALANCHE_DESKTOP_LINUX_SHELLS = ["bash", "zsh"] as const
 export const CODEVALANCHE_DESKTOP_SHELLS = [...CODEVALANCHE_DESKTOP_WINDOWS_SHELLS, ...CODEVALANCHE_DESKTOP_MACOS_SHELLS] as const
 export type CodevalancheDesktopShellKind = typeof CODEVALANCHE_DESKTOP_SHELLS[number]
 

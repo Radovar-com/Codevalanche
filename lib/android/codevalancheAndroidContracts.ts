@@ -40,7 +40,7 @@ export type AndroidSdk = {
 type AndroidBinding = { workspaceId: string; conversationId: string }
 type AndroidApprovalProof = { approvalId: string }
 export type AndroidActionApprover = (action: AndroidAction, signal?: AbortSignal) => Promise<AndroidApprovalProof>
-export type AndroidFrame = { width: number; height: number; dataBase64: string; sequence: number }
+export type { AndroidFrame } from "../generated/contracts/workspace-routes/preview-replies.ts"
 export type AndroidDeviceStatus = {
   phase: "idle" | "installing" | "starting" | "running" | "error"
   error?: AndroidErrorCode

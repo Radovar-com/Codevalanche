@@ -42,7 +42,7 @@
  * injected by the route.
  */
 import type { CodevalancheAgentPlanActivity } from "./codevalancheAgentPlanEnvelope.ts"
-import type { WorkspaceCoordinatorSummaryHint } from "../codevalanche/workspace/workspaceCoordinatorSummary.ts"
+import type { LiveRunFrame } from "./codevalancheLiveStream.ts"
 import { isCodevalancheProviderDriverId, type CodevalancheProviderDriverId } from "../ai/providerIdentity.ts"
 import {
   replayCodevalancheAgentRun,
@@ -139,21 +139,9 @@ export type CodevalancheRunningWorkItem = {
 }
 
 /** Frames after transport decoding and authorization, scoped to one renderer attachment. */
-export type CodevalancheRunningWorkObservationFrame = {
-  epoch: string
-  seq: number
-  coordinatorSummaryHint?: WorkspaceCoordinatorSummaryHint | null
-} & (
-  | { kind: "snapshot"; rows: readonly CodevalancheRunningWorkItem[]; serverNowMs: number }
-  | {
-    kind: "delta"
-    changed: readonly CodevalancheRunningWorkItem[]
-    deleted: readonly string[]
-    serverNowMs?: number
-    /** A complete permutation when the producer changes the row order. */
-    runOrder?: readonly string[]
-  }
-)
+export type CodevalancheRunningWorkObservationFrame = LiveRunFrame<CodevalancheRunningWorkItem>
+export type RunningWorkIdentity = Pick<CodevalancheRunningWorkItem, "runId" | "origin" | "status" | "liveness">
+export type RunningWorkTransportFrame = LiveRunFrame<CodevalancheRunningWorkItem | RunningWorkIdentity>
 
 export type CodevalancheRunningWorkSnapshot = {
   /** The server clock at the moment the snapshot was built. */

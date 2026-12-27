@@ -171,7 +171,7 @@ function readInvalidSnapshotId(value: unknown) {
   return typeof id === "string" && id.length > 0 ? id : null
 }
 
-export async function readWorkspaceSnapshotDetail(input: {
+async function readWorkspaceSnapshotDetail(input: {
   workspaceId: string
   workspaceRoot: string
   snapshotId: string

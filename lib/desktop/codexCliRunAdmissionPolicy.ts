@@ -11,7 +11,6 @@ import { resolveCodevalancheDesktopRateLimitWindowName } from "./limits/codevala
 import { buildCodevalancheDesktopUsageConnectionKey, type CodevalancheDesktopProviderUsageWindow } from "./codevalancheDesktopUsageStore.ts"
 import { readCodevalancheDesktopUsageSnapshotForCurrentCredentials, resolveCodevalancheDesktopUsageCredentialFingerprints } from "./codevalancheDesktopUsageCredentialBinding.ts"
 
-type CodexCliReasoningEffort = string
 
 
 
@@ -34,7 +33,7 @@ export function normalizeCodevalancheServedLocalCodexModelTag(
 }
 
 
-export function normalizeReasoningEffort(value: unknown): CodexCliReasoningEffort | null {
+export function normalizeReasoningEffort(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 && value.length <= 64 && value === value.trim()
     ? value
     : null

@@ -30,7 +30,7 @@ function resolveChangeType(previousContent: string | null, nextContent: string |
   return "updated" as const
 }
 
-export function countContentLines(content: string | null) {
+function countContentLines(content: string | null) {
   if (!content) {
     return 0
   }

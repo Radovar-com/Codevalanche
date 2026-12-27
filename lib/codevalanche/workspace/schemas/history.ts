@@ -1,4 +1,17 @@
+import {
+  SNAPSHOT_INVALID_IDS,
+  SNAPSHOT_WARNINGS,
+  SNAPSHOT_INVALID_ENTRIES,
+  SNAPSHOT_CLEANUP_INCOMPLETE,
+  SNAPSHOT_RESTORE_ACTION,
+  SNAPSHOT_RESTORE_OPERATION,
+  SNAPSHOT_REVIEW_KIND,
+  SNAPSHOT_REVIEW_STALE,
+  SNAPSHOT_REVIEW_REQUIRED,
+} from "../../../generated/contracts/wire-constants/wire-constants.ts"
 import { z } from "zod"
+import type { runningReviewReply } from "../../../generated/contracts/workspace-routes/review-panel-replies.ts"
+import { fileReply } from "../../../generated/contracts/workspace-routes/file-snapshot-replies.ts"
 import { CodevalancheWorkspaceAssistantFileChangeSchema, CodevalancheWorkspaceSessionActorMetadataSchema } from "./shared.ts"
 
 // Workspace activity, provenance, snapshot, and compare schemas.
@@ -153,13 +166,13 @@ export type CodevalancheWorkspaceSnapshotRetentionReceipt = z.infer<
 
 const CodevalancheWorkspaceSnapshotWarningSchema = z.discriminatedUnion("code", [
   z.object({
-    code: z.literal("snapshot_index_entries_invalid"),
+    code: z.literal(SNAPSHOT_INVALID_ENTRIES),
     invalidEntryCount: z.number().int().positive(),
-    invalidSnapshotIds: z.array(z.string().min(1)).max(20),
+    invalidSnapshotIds: z.array(z.string().min(1)).max(SNAPSHOT_INVALID_IDS),
     omittedInvalidEntryCount: z.number().int().nonnegative(),
   }).strict(),
   z.object({
-    code: z.literal("snapshot_retention_cleanup_incomplete"),
+    code: z.literal(SNAPSHOT_CLEANUP_INCOMPLETE),
     evictedCount: z.number().int().positive(),
     evictedSnapshotIds: z.array(z.string().min(1)).min(1).max(40),
     cleanupFailedSnapshotIds: z.array(z.string().min(1)).min(1).max(40),
@@ -175,7 +188,7 @@ export type CodevalancheWorkspaceSnapshotWarning = z.infer<
 
 
 export const CodevalancheWorkspaceSnapshotConflictAuthoritySchema = z.object({
-  kind: z.literal("reviewed_snapshot_conflicts"),
+  kind: z.literal(SNAPSHOT_REVIEW_KIND),
   workspaceId: z.string().min(1),
   snapshotId: z.string().min(1),
   snapshotDetailSha256: z.string().regex(/^[a-f0-9]{64}$/),
@@ -200,7 +213,7 @@ export const CodevalancheWorkspaceSnapshotIndexSchema = z.object({
   workspaceId: z.string().min(1),
   snapshots: z.array(CodevalancheWorkspaceSnapshotSummarySchema),
   retentionReceipt: CodevalancheWorkspaceSnapshotRetentionReceiptSchema.nullable().prefault(null),
-  warnings: z.array(CodevalancheWorkspaceSnapshotWarningSchema).max(50).prefault([]),
+  warnings: z.array(CodevalancheWorkspaceSnapshotWarningSchema).max(SNAPSHOT_WARNINGS).prefault([]),
 })
 
 
@@ -217,12 +230,6 @@ const CodevalancheWorkspaceCompareRefSchema = z.object({
   label: z.string().min(1),
 })
 
-
-
-export type CodevalancheWorkspaceCompareRef = z.infer<typeof CodevalancheWorkspaceCompareRefSchema>
-
-
-
 const CodevalancheWorkspaceFileDiffStatusSchema = z.enum([
   "added",
   "removed",
@@ -236,12 +243,6 @@ const CodevalancheWorkspaceFileDiffLineSchema = z.object({
   sourceLine: z.number().int().positive().nullable().optional(),
 })
 
-
-
-export type CodevalancheWorkspaceFileDiffLine = z.infer<typeof CodevalancheWorkspaceFileDiffLineSchema>
-
-
-
 const CodevalancheWorkspaceFileDiffHunkSchema = z.object({
   id: z.string().regex(/^hunk_[a-f0-9]{32}$/),
   header: z.string().min(1).max(96),
@@ -252,12 +253,6 @@ const CodevalancheWorkspaceFileDiffHunkSchema = z.object({
   lines: z.array(CodevalancheWorkspaceFileDiffLineSchema).max(1024),
   truncated: z.boolean(),
 })
-
-
-
-export type CodevalancheWorkspaceFileDiffHunk = z.infer<typeof CodevalancheWorkspaceFileDiffHunkSchema>
-
-
 
 export const CodevalancheWorkspaceFileDiffSchema = z.object({
   path: z.string().min(1),
@@ -275,12 +270,6 @@ export const CodevalancheWorkspaceFileDiffSchema = z.object({
   hunks: z.array(CodevalancheWorkspaceFileDiffHunkSchema).max(64).optional(),
 })
 
-
-
-export type CodevalancheWorkspaceFileDiff = z.infer<typeof CodevalancheWorkspaceFileDiffSchema>
-
-
-
 const CodevalancheWorkspaceCompareSummarySchema = z.object({
   addedFileCount: z.number().int().nonnegative(),
   removedFileCount: z.number().int().nonnegative(),
@@ -289,7 +278,7 @@ const CodevalancheWorkspaceCompareSummarySchema = z.object({
   changedFileCount: z.number().int().nonnegative(),
 })
 
-const CodevalancheWorkspaceCompareResultSchema = z.object({
+export const CodevalancheWorkspaceCompareResultSchema = z.object({
   workspaceId: z.string().min(1),
   base: CodevalancheWorkspaceCompareRefSchema,
   target: CodevalancheWorkspaceCompareRefSchema,
@@ -304,15 +293,52 @@ const CodevalancheWorkspaceCompareResultSchema = z.object({
 
 export type CodevalancheWorkspaceCompareResult = z.infer<typeof CodevalancheWorkspaceCompareResultSchema>
 
-export type CodevalancheWorkspaceRunningReviewSummary = {
-  fileCount: number
-  addedLineCount: number
-  deletedLineCount: number
-  firstChangedPath: string | null
-  skippedFileCount?: number
-  partialLineFileCount?: number
+export type CodevalancheWorkspaceRunningReview =
+  | z.infer<typeof runningReviewReply>["runningReview"]
+  | CodevalancheWorkspaceCompareResult
+
+// Read each path separately. Historic reports can omit the version and
+// supporting snapshot, without losing the verification of other paths.
+const reviewed = fileReply.Reviewed.body.shape
+const check = reviewed.result.shape.fileChecks.unwrap().element
+const restoreFile = check.extend({ path: check.shape.path.min(1) }).strip()
+const recovery = reviewed.result.shape.recoveryReport
+const restoreReport = recovery.omit({ version: true }).extend({
+  surfaces: recovery.shape.surfaces.element.pick({ surface: true, state: true }).array(),
+})
+const restoreEnvelope = z.object({
+  ok: reviewed.ok.optional().catch(false), result: z.unknown().optional(),
+  code: z.string().optional().catch(undefined),
+  errorCode: z.string().optional().catch(undefined),
+  error: z.string().optional().catch(undefined),
+  conflict: z.object({ code: z.string(), reviewedConflictAuthority: z.unknown() }).optional().catch(undefined),
+})
+const restoreResult = z.object({ recoveryReport: z.unknown().optional(), fileChecks: z.unknown().optional() })
+
+/** A damaged path removes the success verdict, never its readable neighbours. */
+export function readSnapshotRestoreReply(raw: unknown) {
+  const { result, ...body } = restoreEnvelope.catch({ ok: false }).parse(raw)
+  if (result === undefined) return { ...body, result: undefined }
+  const parsed = restoreResult.safeParse(result)
+  const report = restoreReport.safeParse(parsed.data?.recoveryReport)
+  const filesystem = report.data?.surfaces.filter(row => row.surface === "filesystem")
+  const checks = parsed.data?.fileChecks
+  const fileChecks: z.infer<typeof restoreFile>[] = []
+  let valid = checks === undefined || Array.isArray(checks)
+  if (Array.isArray(checks)) for (const rawFile of checks) {
+    const file = restoreFile.safeParse(rawFile)
+    if (file.success) fileChecks.push(file.data)
+    if (!file.data?.verified) valid = false
+  }
+  const verified = valid && report.data?.operation === SNAPSHOT_RESTORE_OPERATION && report.data.result === "full"
+    && report.data.completedIntendedScope && filesystem?.length === 1 && filesystem[0].state === "verified"
+  return { ...body, result: { verified, fileChecks } }
 }
 
-export type CodevalancheWorkspaceRunningReview =
-  | CodevalancheWorkspaceRunningReviewSummary
-  | CodevalancheWorkspaceCompareResult
+export function snapshotRestoreRequest(authority?: CodevalancheWorkspaceSnapshotConflictAuthority) {
+  return { action: SNAPSHOT_RESTORE_ACTION, ...(authority ? { reviewedConflictAuthority: authority } : {}) }
+}
+
+export function isSnapshotReviewCode(code: string) {
+  return code === SNAPSHOT_REVIEW_REQUIRED || code === SNAPSHOT_REVIEW_STALE
+}

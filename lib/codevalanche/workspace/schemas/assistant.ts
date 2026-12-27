@@ -14,15 +14,8 @@ const CodevalancheWorkspaceAssistantTurnSchema = z.object({
   createdAt: z.string().datetime(),
 })
 
-
-
-export type CodevalancheWorkspaceAssistantTurn = z.infer<typeof CodevalancheWorkspaceAssistantTurnSchema>
-
 export const CodevalancheWorkspaceAssistantHistorySchema = z.object({
   workspaceId: z.string().min(1),
   turns: z.array(CodevalancheWorkspaceAssistantTurnSchema),
 })
 
-
-
-export type CodevalancheWorkspaceAssistantHistory = z.infer<typeof CodevalancheWorkspaceAssistantHistorySchema>

@@ -341,7 +341,7 @@ export type CodevalancheDesktopSettings = {
   /** Ordered UI shortcuts, independent from defaults and execution authority. */
   readonly modelFavorites?: CodevalancheModelFavoritesPreference
 }
-export type CodevalancheDesktopProviderReadinessStatus =
+export type CodevalancheDesktopProviderReadyState =
   | "ready"
   | "disabled"
   | "missing_secret"
@@ -369,7 +369,7 @@ export type CodevalancheDesktopRuntimeProviderStatus = {
 export type CodevalancheDesktopProviderReadiness = {
   readonly providerId: string
   readonly label: string
-  readonly status: CodevalancheDesktopProviderReadinessStatus
+  readonly status: CodevalancheDesktopProviderReadyState
   readonly isLocal: boolean
   readonly requiresSecret: boolean
   readonly message: string

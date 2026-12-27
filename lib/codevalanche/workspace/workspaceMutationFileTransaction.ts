@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 
 const WORKSPACE_MUTATION_SHA256_RE = /^[a-f0-9]{64}$/
 
-export class WorkspaceMutationStalePreimageError extends Error {
+class WorkspaceMutationStalePreimageError extends Error {
   readonly code = "workspace_mutation_stale_preimage"
   readonly relativePath: string
   readonly expected: string

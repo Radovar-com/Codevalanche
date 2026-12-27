@@ -31,7 +31,6 @@ import { mkdir, readFile, rm } from "node:fs/promises"
 import path from "node:path"
 
 import { quarantineUnreadableFile, writeFileAtomicDurable } from "../../desktop/bridge/durable-file-io.mjs"
-import type { CodevalancheConnectorClientAuthMethod } from "./codevalancheDesktopConnectorOAuth.ts"
 import {
   CODEVALANCHE_SECRET_AT_REST_FIELD,
   isCodevalancheEncryptedValue,
@@ -42,7 +41,7 @@ import {
 import { isRecord } from "../isRecord.ts"
 
 const CODEVALANCHE_CONNECTOR_STORE_FORMAT = "codevalanche.connector-tokens/1"
-export const CODEVALANCHE_CONNECTOR_STORE_DIRECTORY_NAME = "harness-private"
+const CODEVALANCHE_CONNECTOR_STORE_DIRECTORY_NAME = "harness-private"
 const CODEVALANCHE_CONNECTOR_STORE_FILE_NAME = "connector-tokens.json"
 
 type CodevalancheConnectorRecordState = "connected" | "needs_sign_in"
@@ -60,7 +59,7 @@ export type CodevalancheConnectorRecord = Readonly<{
   revocationEndpoint: string | null
   clientId: string
   clientSecret: string | null
-  tokenEndpointAuthMethod: CodevalancheConnectorClientAuthMethod
+  tokenEndpointAuthMethod: "none" | "client_secret_basic" | "client_secret_post"
   scopes: readonly string[]
   accessToken: string | null
   refreshToken: string | null
@@ -98,7 +97,7 @@ function resolveProtector(deps: CodevalancheConnectorStoreDeps): CodevalancheSec
   return deps.secretProtector !== undefined ? deps.secretProtector : resolveCodevalancheSecretProtector(deps.env ?? process.env)
 }
 
-export function resolveCodevalancheConnectorStorePath(env: NodeJS.ProcessEnv = process.env): string | null {
+function resolveCodevalancheConnectorStorePath(env: NodeJS.ProcessEnv = process.env): string | null {
   const userDataDir = env.CODEVALANCHE_DESKTOP_USER_DATA_DIR?.trim()
   if (!userDataDir || !path.isAbsolute(userDataDir)) return null
   // The ignore marks this runtime path for the Next file tracer (see

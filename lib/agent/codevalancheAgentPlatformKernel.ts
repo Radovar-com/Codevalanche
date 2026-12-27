@@ -87,7 +87,6 @@ import type {
   CodevalancheAgentPermission,
   CodevalancheAgentFullAccessAuthority,
   CodevalancheAgentEvent,
-  CodevalancheAgentReasoningEffort,
   CodevalancheAgentRunStartedPayload,
   CodevalancheAgentToolResolvedPayload,
   CodevalancheAgentToolFailedPayload,
@@ -324,7 +323,7 @@ export type CodevalancheAgentModelInvokeInput = {
   temperature?: number
   maxTokens?: number
   maxContextTokens?: number
-  reasoningEffort?: CodevalancheAgentReasoningEffort
+  reasoningEffort?: string
   requestTimeoutMs?: number
   firstChunkTimeoutMs?: number
   interTokenTimeoutMs?: number
@@ -349,7 +348,7 @@ export type CodevalancheAgentExternalAgentRunInput = import("../projects/codeval
   workspaceRoot: string
   prompt: string
   displayPrompt?: string
-  reasoningEffort?: CodevalancheAgentReasoningEffort
+  reasoningEffort?: string
   nativeParameter?: import("../ai/codevalancheComposerFastModeCapability.ts").CodevalancheComposerNativeParameter
   /** Trusted-channel attachment identity: IDs only, resolved server-side. */
   attachmentBatchId?: string

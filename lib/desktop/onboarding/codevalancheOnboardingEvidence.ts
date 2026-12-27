@@ -114,6 +114,7 @@ export type CodevalancheOnboardingDetectedCliEvidence = {
 }
 
 export type CodevalancheOnboardingLocalAiEvidence = {
+  readonly spaceRead?: "ok" | "refused" | "invalid" | "unavailable"
   readonly state: CodevalancheOnboardingReadState
   readonly observedAt: string | null
   readonly error: string | null

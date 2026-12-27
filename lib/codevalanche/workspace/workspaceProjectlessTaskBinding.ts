@@ -109,19 +109,6 @@ export function planCodevalancheProjectlessTaskWorkspace(input: {
   }
 }
 
-export function buildCodevalancheProjectlessTaskBinding(input: {
-  readonly conversationId: string
-  readonly workspaceId: string
-  readonly workspaceRootDir: string
-}): CodevalancheProjectlessTaskBinding {
-  return {
-    conversationId: input.conversationId,
-    workspaceId: input.workspaceId,
-    workspaceRootDir: input.workspaceRootDir,
-    managed: true,
-  }
-}
-
 export function normalizeCodevalancheProjectlessTaskBinding(
   input: unknown,
 ): CodevalancheProjectlessTaskBinding | null {

@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { publicRootCommit, collectCorpusSources, generateConversations, readBank, verifyBank, verifyOracleRoot, writeBank } from "../../scripts/astra123/replay-bank.mts"
+import { publicRootCommit, addSources, collectCorpusSources, expectedConversations, readBank, verifyBank, verifyOracleRoot, writeBank } from "../../scripts/astra123/replay-bank.mts"
 import { createConversation } from "../../scripts/astra123/conversations.mts"
 import { foldCodevalancheAgentRunSteps } from "../../lib/agent/codevalancheAgentRunSteps.ts"
 
@@ -26,10 +26,11 @@ test("Astra123 corpus inventories repository CLI fixtures and provider-test fram
 
 test("Astra123 deterministic semi-synthetic bank covers every extracted source and required scenario", () => {
   const sources = collectCorpusSources()
-  const conversations = generateConversations(sources)
+  const { conversations, unrecorded } = expectedConversations(sources)
+  assert.deepEqual(unrecorded.map(source => source.source), [], "a new test with wire frames is recorded with: node scripts/astra123/replay-bank.mts add")
   assert.ok(conversations.length >= 300)
   assert.equal(new Set(conversations.map(item => item.id)).size, conversations.length)
-  assert.deepEqual(generateConversations(sources).map(item => item.id), conversations.map(item => item.id))
+  assert.deepEqual(expectedConversations(sources).conversations.map(item => item.id), conversations.map(item => item.id))
   assert.deepEqual([...new Set(conversations.map(item => item.provider))].sort(), ["claude", "codex", "local"])
   for (const scenario of ["tools", "error", "stop", "limit", "resume", "large_3mb"]) assert.ok(conversations.some(item => item.scenarios.includes(scenario)))
   assert.ok(conversations.some(item => item.events.some(event => JSON.stringify(event).length >= 3 * 1024 * 1024)))
@@ -45,6 +46,27 @@ test("Astra123 deterministic semi-synthetic bank covers every extracted source a
     }
   }
   for (const item of conversations) assert.equal(item.provenance, "semi-synthetic")
+})
+
+test("Astra123 a new source gets a conversation of its own and leaves the others as they are", async () => {
+  const directory = mkdtempSync(path.join(tmpdir(), "astra123-bank-"))
+  try {
+    const sources = collectCorpusSources()
+    const recorded = readBank().filter(item => item.provenance === "semi-synthetic")
+    writeFileSync(path.join(directory, "manifest.json"), JSON.stringify({ format: "astra123.chat-replay.v1", baseline: "public-root", conversations: [] }))
+    writeFileSync(path.join(directory, "sources.json"), readFileSync(new URL("../../scripts/astra123/bank/sources.json", import.meta.url)))
+    const extra = { ...sources.find(source => source.frames.length > 0)!, source: "tests/aaa-first-by-name.test.mts", excludedReason: undefined }
+    const before = expectedConversations([extra, ...sources], directory)
+    assert.deepEqual(before.unrecorded.map(source => source.source), [extra.source], "it is named until it is recorded")
+    assert.deepEqual(await addSources(directory, [extra, ...sources]), [extra.source])
+    const after = expectedConversations([extra, ...sources], directory)
+    assert.deepEqual(after.unrecorded, [])
+    assert.deepEqual(after.conversations.slice(0, -1).map(item => JSON.stringify(item)), recorded.map(item => JSON.stringify(item)))
+    assert.deepEqual(JSON.stringify(after.conversations.at(-1)), JSON.stringify(readBank(directory)[0]))
+    assert.deepEqual(after.conversations.at(-1)!.sources, [extra.source])
+    assert.deepEqual(await addSources(directory, [extra, ...sources]), [], "nothing is recorded twice")
+    assert.equal((await verifyBank(directory)).conversations, 1)
+  } finally { rmSync(directory, { recursive: true, force: true }) }
 })
 
 test("Astra123 frozen bank verifies every prefix and refuses a changed reference or conversation", async () => {

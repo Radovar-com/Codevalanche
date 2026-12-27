@@ -2971,6 +2971,51 @@
       "referenceSha256": "d1e0cb16ffad32a1a6186f19643ae4a34af551bc0a0d4be1073b7918cb990865",
       "prefixes": 11,
       "referenceOrigin": "baseline:public-root; end-of-run line placed after the last journal event (1.1.92)"
+    },
+    {
+      "id": "semi-0331",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "24dbc5188ca6933c5919a480d1056eb2d825e13e017f67a22666501528c873d6",
+      "referenceSha256": "a21957fce392ce3afb6cf40a2d90a9b8ca5b04cf38c81941a8e9bb070fa91ac0",
+      "prefixes": 12,
+      "referenceOrigin": "current-product-at-recording"
+    },
+    {
+      "id": "semi-0332",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "915ecb586ef9358da3d31a82968cd1bd86a268c32c3ff02f212615d338103f99",
+      "referenceSha256": "70e87173e4a6c64b7479ac0a0fc488677720508fb5c3dc609729a713f8ff8d8d",
+      "prefixes": 11,
+      "referenceOrigin": "current-product-at-recording"
+    },
+    {
+      "id": "semi-0333",
+      "provider": "local",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "dde190301842614c2db58d1bd55eb8b695e4d9ef2fa1bde6ada13f99b0fba920",
+      "referenceSha256": "6031d0668374370969792677194bd264fa198c8ef2cc55cebe92369599c103b8",
+      "prefixes": 12,
+      "referenceOrigin": "current-product-at-recording"
+    },
+    {
+      "id": "semi-0334",
+      "provider": "codex",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "bd0470e78dfc90220a53f3b3a1a256bd70cfc8e8009fd42c9b1a91921dca61b1",
+      "referenceSha256": "2e50906a24ba9aa2360d8a0c23d0413408043cbb858ae3b2e203f752e5729448",
+      "prefixes": 19,
+      "referenceOrigin": "current-product-at-recording"
+    },
+    {
+      "id": "semi-0335",
+      "provider": "claude",
+      "provenance": "semi-synthetic",
+      "conversationSha256": "7c863a283ff88bd405596c1df851eabafef0a111cb0607b7a69ebe477f4ea51b",
+      "referenceSha256": "110ec7ffbd4b2319cd8acb39f113a4da3cf4b10c96d5062ca74414c4a31b7485",
+      "prefixes": 14,
+      "referenceOrigin": "current-product-at-recording"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Chat replay bank
 
-The committed bank contains **330 semi-synthetic conversations**, not real model recordings. It combines statically extracted CLI frames, deterministically reconstructed dynamic fixture expressions, facade-request message structures, and generated cases using the native event shapes already read by the application. `bank/sources.json` distinguishes original frame hashes, reconstructed frame hashes, and excluded schema/helper metadata. Executable fixture expressions are never evaluated.
+The committed bank contains **330 semi-synthetic conversations and one for each source added later**, not real model recordings. It combines statically extracted CLI frames, deterministically reconstructed dynamic fixture expressions, facade-request message structures, and generated cases using the native event shapes already read by the application. `bank/sources.json` distinguishes original frame hashes, reconstructed frame hashes, and excluded schema/helper metadata. Executable fixture expressions are never evaluated.
 
 Each conversation preserves its native input frames and durable journal. Every journal prefix has independent SHA-256 references for the canonical state, Studio projection, tool steps and Run-OS projection. The public snapshot establishes independent references for the exported examples. Capture checks every library blob against the first commit in the full public history. `verify` only reads references and fails on any changed prefix or digest. The bank is not an execution of the real providers and does not prove every runtime branch in an arbitrary test program.
 
@@ -8,6 +8,14 @@ Each conversation preserves its native input frames and durable journal. Every j
 npm run chat:replay:verify
 npm run verifica:schimbarea -- --suita test:astra-123:replay
 ```
+
+A new test that contains CLI frames is a new source. The bank test names it until it is recorded:
+
+```sh
+node scripts/astra123/replay-bank.mts add
+```
+
+It gets a conversation of its own, after the others, with references from the code at that moment. The conversations and references already in the bank are not touched.
 
 The generator refuses an existing bank. To create a separate baseline bank, export the first public commit’s `lib` tree into a temporary directory, make the repository's installed dependencies available to that tree, and run:
 

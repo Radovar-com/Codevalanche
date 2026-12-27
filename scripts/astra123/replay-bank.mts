@@ -6,8 +6,8 @@ import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { gunzipSync, gzipSync } from "node:zlib"
 import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
-import { collectCorpusSources } from "./corpus-sources.mts"
-import { generateConversations, type Conversation } from "./conversations.mts"
+import { collectCorpusSources, type CorpusSource } from "./corpus-sources.mts"
+import { generateAddedConversations, generateConversations, type Conversation } from "./conversations.mts"
 export { collectCorpusSources, generateConversations }
 export type { Conversation }
 export const BASELINE = "public-root"
@@ -51,6 +51,36 @@ export function readBank(bank = DEFAULT_BANK): Conversation[] {
     if (value.id !== entry.id) throw new Error("conversation_identity")
     return value
   })
+}
+type RecordedSource = Omit<CorpusSource, "frames" | "reconstructed"> & { added?: true; frames: { line: number; sha256: string }[]; reconstructed: { line: number; sha256: string }[] }
+function inventoryRow({ frames, reconstructed, ...source }: CorpusSource): RecordedSource {
+  const digest = ({ line, value }: { line: number; value: unknown }) => ({ line, sha256: sha(JSON.stringify(value)) })
+  return { ...source, frames: frames.map(digest), reconstructed: reconstructed.map(digest) }
+}
+const readInventory = (bank: string): RecordedSource[] => JSON.parse(readFileSync(child(bank, "sources.json"), "utf8"))
+/**
+ * The conversations the bank must hold. The first sources share 330 conversations, so a source put
+ * between them would move all the others; each later source has a conversation of its own, after them.
+ */
+export function expectedConversations(sources: CorpusSource[], bank = DEFAULT_BANK): { conversations: Conversation[]; unrecorded: CorpusSource[] } {
+  const inventory = readInventory(bank)
+  const bySource = new Map(sources.map(source => [source.source, source]))
+  const recorded = (added: boolean) => inventory.filter(row => (row.added === true) === added).flatMap(row => bySource.get(row.source) ?? [])
+  const known = new Set(inventory.map(row => row.source))
+  return {
+    conversations: [...generateConversations(recorded(false)), ...generateAddedConversations(recorded(true))],
+    unrecorded: sources.filter(source => !known.has(source.source)),
+  }
+}
+/** Records the sources the bank does not have yet. What it already holds is not touched. */
+export async function addSources(bank: string, sources: CorpusSource[]): Promise<string[]> {
+  const inventory = readInventory(bank)
+  const { unrecorded } = expectedConversations(sources, bank)
+  if (!unrecorded.length) return []
+  const recordedBefore = inventory.filter(row => row.added && !row.excludedReason).length
+  await writeBank(bank, generateAddedConversations(unrecorded, 330 + recordedBefore), { captureReferences: true })
+  writeFileSync(child(bank, "sources.json"), JSON.stringify([...inventory, ...unrecorded.map(source => ({ added: true, ...inventoryRow(source) }))], null, 2) + "\n")
+  return unrecorded.map(source => source.source)
 }
 async function projector(root = ROOT) {
   const load = (file: string) => import(pathToFileURL(path.join(root, "lib/agent", file)).href)
@@ -121,6 +151,7 @@ export function verifyOracleRoot(root: string): string {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command = "verify", bank = DEFAULT_BANK] = process.argv.slice(2)
   if (command === "verify") console.log(JSON.stringify(await verifyBank(bank)))
+  else if (command === "add") console.log(JSON.stringify({ added: await addSources(bank, collectCorpusSources()) }))
   else if (command === "generate") {
     if (existsSync(path.join(bank, "manifest.json"))) throw new Error("refusing_to_overwrite_bank")
     const oracleRoot = process.env.ASTRA123_ORACLE_ROOT
@@ -128,7 +159,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     verifyOracleRoot(oracleRoot)
     const sources = collectCorpusSources()
     mkdirSync(bank, { recursive: true })
-    writeFileSync(path.join(bank, "sources.json"), JSON.stringify(sources.map(({ frames, reconstructed, ...source }) => ({ ...source, frames: frames.map(({ line, value }) => ({ line, sha256: sha(JSON.stringify(value)) })), reconstructed: reconstructed.map(({ line, value }) => ({ line, sha256: sha(JSON.stringify(value)) })) })), null, 2) + "\n")
+    writeFileSync(path.join(bank, "sources.json"), JSON.stringify(sources.map(inventoryRow), null, 2) + "\n")
     // A source inventory is allowed before the first manifest is created.
     writeFileSync(path.join(bank, "manifest.json"), JSON.stringify({ format: "astra123.chat-replay.v1", baseline: BASELINE, conversations: [] }))
     await writeBank(bank, generateConversations(sources), { captureReferences: true, oracleRoot })

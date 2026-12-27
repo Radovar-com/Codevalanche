@@ -49,28 +49,37 @@ export function generateConversations(sources: CorpusSource[], count = 330): Con
     target.sources.push(source.source)
     for (const frame of [...source.frames, ...source.reconstructed]) target.frames.push(frame.value)
   }
-  return slots.map((slot, index) => {
-    const provider = (["codex", "claude", "local"] as const)[index % 3]
-    const scheduledScenario = ["tools", "error", "stop", "limit", "resume", "large_3mb"][Math.floor(index / 3) % 6]
-    const scenario = scheduledScenario === "large_3mb" && index >= 18 ? "resume" : scheduledScenario
-    const text = scenario === "large_3mb" ? "L".repeat(3 * 1024 * 1024) : `Fixture answer ${index}.`
-    const frames: Record<string, unknown>[] = provider === "claude" ? [
-      { type: "system", subtype: "init", session_id: `session-${index}`, cwd: "/fixture" },
-      { type: "assistant", message: { content: [{ type: "tool_use", id: `call-${index}`, name: "Bash", input: { command: "printf fixture" } }] }, parent_tool_use_id: null },
-      { type: "user", message: { content: [{ type: "tool_result", tool_use_id: `call-${index}`, content: "fixture", is_error: scenario === "error" }] } },
-      { type: "assistant", message: { content: [{ type: "text", text }] }, parent_tool_use_id: null },
-    ] : [
-      { method: "thread/started", params: { thread: { id: `thread-${index}` } } },
-      { method: "item/started", params: { item: { id: `command-${index}`, type: "commandExecution", command: "printf fixture", status: "inProgress" } } },
-      { method: "item/commandExecution/outputDelta", params: { itemId: `command-${index}`, delta: "fixture" } },
-      { method: "item/completed", params: { item: { id: `command-${index}`, type: "commandExecution", command: "printf fixture", status: "completed", exitCode: 0 } } },
-      { method: "item/agentMessage/delta", params: { itemId: `answer-${index}`, delta: text } },
-    ]
-    frames.push(...slot.frames)
-    if (scenario === "limit") frames.push(provider === "claude" ? { type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "seven_day", resetsAt: 1791000000 } } : { method: "account/rateLimits/updated", params: { rateLimits: { primary: { usedPercent: 100, windowDurationMins: 300, resetsAt: 1791000000 } } } })
-    frames.push({ format: "codevalanche.assistant_delta.v1", text: scenario === "large_3mb" ? text : ` Answer ${index}.`, done: false, itemId: `answer-${index}` })
-    return createConversation(`semi-${String(index + 1).padStart(4, "0")}`, provider, frames, ["tools", scenario], slot.sources)
-  })
+  return slots.map(conversationForSlot)
+}
+
+/** One conversation for each source recorded after the first bank, so the conversations before it stay as they are. */
+export function generateAddedConversations(sources: CorpusSource[], first = 330): Conversation[] {
+  return sources.filter(source => !source.excludedReason).map((source, index) => conversationForSlot({
+    frames: [...source.frames, ...source.reconstructed].map(frame => frame.value), sources: [source.source],
+  }, first + index))
+}
+
+function conversationForSlot(slot: { frames: Record<string, unknown>[]; sources: string[] }, index: number): Conversation {
+  const provider = (["codex", "claude", "local"] as const)[index % 3]
+  const scheduledScenario = ["tools", "error", "stop", "limit", "resume", "large_3mb"][Math.floor(index / 3) % 6]
+  const scenario = scheduledScenario === "large_3mb" && index >= 18 ? "resume" : scheduledScenario
+  const text = scenario === "large_3mb" ? "L".repeat(3 * 1024 * 1024) : `Fixture answer ${index}.`
+  const frames: Record<string, unknown>[] = provider === "claude" ? [
+    { type: "system", subtype: "init", session_id: `session-${index}`, cwd: "/fixture" },
+    { type: "assistant", message: { content: [{ type: "tool_use", id: `call-${index}`, name: "Bash", input: { command: "printf fixture" } }] }, parent_tool_use_id: null },
+    { type: "user", message: { content: [{ type: "tool_result", tool_use_id: `call-${index}`, content: "fixture", is_error: scenario === "error" }] } },
+    { type: "assistant", message: { content: [{ type: "text", text }] }, parent_tool_use_id: null },
+  ] : [
+    { method: "thread/started", params: { thread: { id: `thread-${index}` } } },
+    { method: "item/started", params: { item: { id: `command-${index}`, type: "commandExecution", command: "printf fixture", status: "inProgress" } } },
+    { method: "item/commandExecution/outputDelta", params: { itemId: `command-${index}`, delta: "fixture" } },
+    { method: "item/completed", params: { item: { id: `command-${index}`, type: "commandExecution", command: "printf fixture", status: "completed", exitCode: 0 } } },
+    { method: "item/agentMessage/delta", params: { itemId: `answer-${index}`, delta: text } },
+  ]
+  frames.push(...slot.frames)
+  if (scenario === "limit") frames.push(provider === "claude" ? { type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "seven_day", resetsAt: 1791000000 } } : { method: "account/rateLimits/updated", params: { rateLimits: { primary: { usedPercent: 100, windowDurationMins: 300, resetsAt: 1791000000 } } } })
+  frames.push({ format: "codevalanche.assistant_delta.v1", text: scenario === "large_3mb" ? text : ` Answer ${index}.`, done: false, itemId: `answer-${index}` })
+  return createConversation(`semi-${String(index + 1).padStart(4, "0")}`, provider, frames, ["tools", scenario], slot.sources)
 }
 
 function adaptNativeFrame(frame: Record<string, unknown>): Record<string, unknown> {

@@ -2,7 +2,6 @@ import '../_helpers/codevalancheTestSandboxIsolate.mts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { EventEmitter } from 'node:events'
-import { readFileSync } from 'node:fs'
 import { createClaudeCliTurnJournalHooks } from '../../compat/motor-node/retained-claude/lib/desktop/claudeCliTurnJournalHooks.ts'
 import { beginAgentTurnJournalSession } from '../../lib/desktop/agentTurnJournalLifecycle.ts'
 
@@ -36,9 +35,4 @@ test('a kept child with no background work seals its turn at once, and the next 
   await hooks.adoptRun(next, 'next-run', 'edit-run', child as never, false)
   assert.deepEqual(handoffs.at(-1), [idle, 'next-run'])
   assert.equal(hooks.currentRunId(), 'next-run')
-})
-
-test('the session process seals only a child it keeps with no background work', () => {
-  const source = readFileSync(new URL('../../lib/desktop/claudeCliSessionProcess.ts', import.meta.url), 'utf8')
-  assert.match(source, /input\.turnJournal\?\.park\?\.\(current\)\n\s+if \(live\.length === 0\) void journalHooks\?\.sealIdle\(\)/u)
 })

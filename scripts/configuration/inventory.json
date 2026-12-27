@@ -28532,7 +28532,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-projects/src/git.rs",
-          "line": 288,
+          "line": 289,
           "key": "PATH",
           "kind": "native-read",
           "fallback": null
@@ -79037,6 +79037,11 @@
           "usage": "cod"
         },
         {
+          "file": "scripts/verify-codevalanche-runtime-pack-signatures.mjs",
+          "line": 46,
+          "usage": "cod"
+        },
+        {
           "file": "tests/local-models/codevalanche-desktop-engine-host-packaging.test.mts",
           "line": 125,
           "usage": "harness/test"
@@ -81095,7 +81100,7 @@
       "references": [
         {
           "file": "tests/release/local-release-receipt.test.mjs",
-          "line": 11,
+          "line": 12,
           "usage": "EXE/build"
         }
       ],
@@ -86309,7 +86314,7 @@
         },
         {
           "file": "tests/shared/codevalanche-runtime-pack-signature-pins.test.mjs",
-          "line": 4,
+          "line": 7,
           "usage": "harness/test"
         }
       ],

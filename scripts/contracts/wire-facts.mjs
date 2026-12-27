@@ -24,7 +24,7 @@ import { trackedSources } from "./inventory.mjs"
 const root = fileURLToPath(new URL("../../", import.meta.url))
 const target = "contracts/wire-facts.json"
 const testFile = /(?:^|[/_])(?:tests?|benches|examples|fixtures?|__tests__)\/|(?:^|[/._-])tests?\.\w+$|\.d\.\w+$/u
-const isRust = file => file.startsWith("desktop/") && file.endsWith(".rs") && !testFile.test(file)
+export const isRust = file => file.startsWith("desktop/") && file.endsWith(".rs") && !testFile.test(file)
 const isStudio = file => /^(?:app|components|lib|desktop\/bridge)\//u.test(file) && !file.endsWith(".rs") && !testFile.test(file)
 const isCode = word => /^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)+$/u.test(word)
 // The spellings serde can give to a field or a variant through rename_all.
@@ -39,7 +39,7 @@ const casings = {
 }
 const number = text => /^\d[\d_]*(?:\.\d+)?/u.exec(text)?.[0].replaceAll("_", "")
 // The shared Rust reader gives a number digit by digit; "413" has to stay one fact.
-function rustTokens(text) {
+export function rustTokens(text) {
   const joined = []
   let end = -1
   for (const { text: token, inceput: start } of tokenuriRust(text)) {
@@ -123,6 +123,16 @@ function rustFacts(text) {
   return facts
 }
 
+// The files that only `#[cfg(test)] mod name;` brings in.
+export function noteTestModules(testOnly, file, modules) {
+  const folder = file.slice(0, file.lastIndexOf("/")), own = /\/(?:lib|main|mod)\.rs$/u.test(file) ? folder : file.slice(0, -3)
+  for (const { name, path } of modules) testOnly.add(path ? folder + "/" + path : own + "/" + name)
+}
+export function inTestModule(testOnly, file) {
+  for (let path = file.replace(/(?:\/mod)?\.rs$/u, ""); path.includes("/"); path = path.slice(0, path.lastIndexOf("/"))) if (testOnly.has(path)) return true
+  return false
+}
+
 export function collect(sources) {
   const spelled = new Set(), handwritten = new Map(), strings = []
   for (const { file, text } of sources) if (isStudio(file)) {
@@ -135,15 +145,11 @@ export function collect(sources) {
   }
   const rust = {}, studio = {}, emitted = new Set(), parsed = new Map(), testOnly = new Set()
   for (const { file, text } of sources) if (isRust(file)) {
-    const facts = rustFacts(text), folder = file.slice(0, file.lastIndexOf("/"))
-    const own = /\/(?:lib|main|mod)\.rs$/u.test(file) ? folder : file.slice(0, -3)
+    const facts = rustFacts(text)
     parsed.set(file, facts)
-    for (const { name, path } of facts.testModules) testOnly.add(path ? folder + "/" + path : own + "/" + name)
+    noteTestModules(testOnly, file, facts.testModules)
   }
-  const isTestOnly = file => {
-    for (let path = file.replace(/(?:\/mod)?\.rs$/u, ""); path.includes("/"); path = path.slice(0, path.lastIndexOf("/"))) if (testOnly.has(path)) return true
-    return false
-  }
+  const isTestOnly = file => inTestModule(testOnly, file)
   const row = counts => [...counts].sort(([a], [b]) => a < b ? -1 : 1).map(([name, count]) => count === 1 ? name : name + "*" + count).join(" ")
   for (const [file, { words, numbers, limits, types }] of parsed) if (!isTestOnly(file)) {
     const facts = new Map()

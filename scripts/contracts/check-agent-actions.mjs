@@ -470,6 +470,8 @@ function main(argv) {
     node("scripts/contracts/reply-key-links.mjs")
     phase = "wire-facts"
     node("scripts/contracts/wire-facts.mjs")
+    phase = "limit-readings"
+    node("scripts/contracts/limit-readings.mjs")
     phase = "operation-replies"
     node("scripts/contracts/operation-replies.mjs")
     phase = "native-export"

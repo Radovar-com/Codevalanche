@@ -12123,7 +12123,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/src/actors/codex.rs",
-          "line": 383,
+          "line": 385,
           "key": "CODEVALANCHE_TEST_CODEX_STARTUP_MS",
           "kind": "native-read",
           "fallback": null
@@ -42090,7 +42090,7 @@
       "references": [
         {
           "file": "contracts/wire-facts.json",
-          "line": 2815,
+          "line": 2816,
           "usage": "cod"
         },
         {
@@ -42756,12 +42756,12 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1496,
+          "line": 1497,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1512,
+          "line": 1513,
           "usage": "cod"
         },
         {
@@ -45143,12 +45143,12 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1496,
+          "line": 1497,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1512,
+          "line": 1513,
           "usage": "cod"
         },
         {
@@ -47510,12 +47510,12 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1496,
+          "line": 1497,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1512,
+          "line": 1513,
           "usage": "cod"
         },
         {
@@ -49512,11 +49512,6 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 384,
-          "usage": "cod"
-        },
-        {
-          "file": "contracts/wire-facts.json",
           "line": 385,
           "usage": "cod"
         },
@@ -49532,17 +49527,22 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 406,
+          "line": 388,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 577,
+          "line": 407,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 2119,
+          "line": 578,
+          "usage": "cod"
+        },
+        {
+          "file": "contracts/wire-facts.json",
+          "line": 2120,
           "usage": "cod"
         },
         {
@@ -51998,11 +51998,6 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 384,
-          "usage": "cod"
-        },
-        {
-          "file": "contracts/wire-facts.json",
           "line": 385,
           "usage": "cod"
         },
@@ -52018,17 +52013,22 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 406,
+          "line": 388,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 577,
+          "line": 407,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 2119,
+          "line": 578,
+          "usage": "cod"
+        },
+        {
+          "file": "contracts/wire-facts.json",
+          "line": 2120,
           "usage": "cod"
         },
         {
@@ -58022,12 +58022,12 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1496,
+          "line": 1497,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1512,
+          "line": 1513,
           "usage": "cod"
         },
         {
@@ -60596,12 +60596,12 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 613,
+          "line": 614,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1548,
+          "line": 1549,
           "usage": "cod"
         },
         {
@@ -62313,12 +62313,12 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1496,
+          "line": 1497,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1512,
+          "line": 1513,
           "usage": "cod"
         },
         {
@@ -79354,12 +79354,12 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1496,
+          "line": 1497,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1512,
+          "line": 1513,
           "usage": "cod"
         },
         {
@@ -86013,12 +86013,12 @@
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1496,
+          "line": 1497,
           "usage": "cod"
         },
         {
           "file": "contracts/wire-facts.json",
-          "line": 1512,
+          "line": 1513,
           "usage": "cod"
         },
         {

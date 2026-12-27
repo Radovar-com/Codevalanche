@@ -24,7 +24,7 @@ function LabelDot({ label }: { label: CodevalancheStudioConversationLabel }) {
 
 /** The labels as check rows, inside the conversation menu's "Organize >". */
 export function CodevalancheConversationLabelItems({ kind, labels }: { kind: "dropdown" | "context"; labels: CodevalancheConversationLabelToggle }) {
-  const itemClass = cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-lg")
+  const itemClass = cn(PLATFORM_OVERLAY_ITEM_CLASS, "h-[var(--cv-control-md)] rounded-cv-control")
   return kind === "dropdown"
     ? CODEVALANCHE_STUDIO_CONVERSATION_LABELS.map(label => <DropdownMenuCheckboxItem key={label} data-testid={`conversation-menu-label-${label}`}
       checked={labels.active.includes(label)} onSelect={event => event.preventDefault()} onCheckedChange={() => labels.onToggle(label)}>

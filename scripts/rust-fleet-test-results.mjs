@@ -28,13 +28,15 @@ export function stoppedTestRun({ stdout, stderr, error, signal }, args) {
 
 /**
  * Where one cargo run spent its time: how long it built, how long its tests ran and which programs took longest.
- * Cargo names a program on stderr and the program prints its result on stdout, in the same order; when the two
- * do not match up (a program died before its result) the times are given without names.
+ * Cargo names a program on stderr and the program prints its result on stdout, in the same order. A test that starts
+ * its own program again for one test leaves a second result, which says the others were filtered out. When the two
+ * still do not match up (a program died before its result) the times are given without names.
  */
 export function cargoRunTimes({ stdout, stderr }, args) {
   const built = /Finished .* in (.+)/u.exec(stderr ?? "")?.[1] ?? "unknown"
   const names = [...(stderr ?? "").matchAll(/^\s+(?:Running (?:unittests )?(\S+)|Doc-tests (\S+))/gmu)].map(match => match[1] ?? `doc ${match[2]}`)
-  const times = [...(stdout ?? "").matchAll(/^test result: .* finished in ([\d.]+)s/gmu)].map(match => Number(match[1]))
+  const results = [...(stdout ?? "").matchAll(/^test result: .* (\d+) filtered out; finished in ([\d.]+)s/gmu)]
+  const times = (args.includes("--") ? results : results.filter(match => match[1] === "0")).map(match => Number(match[2]))
   const total = times.reduce((sum, time) => sum + time, 0)
   const slowest = times.map((time, index) => ({ time, name: names.length === times.length ? names[index] : "?" }))
     .sort((left, right) => right.time - left.time).slice(0, 15)

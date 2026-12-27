@@ -387,7 +387,8 @@ fn m10_snapshot(root: &Path) -> Vec<(PathBuf, std::time::SystemTime, Option<Vec<
         for entry in fs::read_dir(directory).unwrap() {
             let entry = entry.unwrap();
             let path = entry.path();
-            let stat = entry.metadata().unwrap();
+            // Asked of the entry itself: the list of its folder can still show an older time on Windows.
+            let stat = fs::symlink_metadata(&path).unwrap();
             let bytes = if stat.is_dir() {
                 directories.push(path.clone());
                 None

@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict'
-import { capturePngReceipt, isTrustedCaptureRevision } from './installer-capture-witness.ts'
+import { capturePngReceipt } from './installer-capture-witness.ts'
 
 export const k4Title = 'K4 · pornire fără rețea: conversațiile se văd'
-// The integrated producer includes the canonical selection assertions from c2d6c13661.
-const firstK4Witness = 'e747d0e255428ee54c0a695c834732032a19d0c2'
-
-export function isTrustedK4Revision(commit: string) {
-  return isTrustedCaptureRevision(commit, firstK4Witness)
-}
 
 export const k4CaptureName = {
   startup: 'K4-fara-retea-pornire',

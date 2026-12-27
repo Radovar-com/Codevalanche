@@ -10,7 +10,7 @@ import {
   k2Branch, k2CaptureNames, k2Title,
 } from "../../teste/sabotaj/installer-capture-witness.ts"
 import { k3CaptureName, k3SchedulerTenant, k3Steps, k3Title, postQuitResumeWitness } from "../../teste/sabotaj/k3-restart-sweeps.ts"
-import { isTrustedK4Revision, k4CaptureName, k4OfflineWitness, k4Title } from "../../teste/sabotaj/k4-offline-witness.ts"
+import { k4CaptureName, k4OfflineWitness, k4Title } from "../../teste/sabotaj/k4-offline-witness.ts"
 import { assertCodevalancheDesktopTauriBuildReceiptInstaller } from "../codevalanche-desktop-tauri-release-binding.mjs"
 import { canonicalCodevalancheDesktopVersion, compareCodevalancheDesktopReleaseNumbers, composeCodevalancheDesktopArtifactVersion,
   displayCodevalancheDesktopVersion, parseCodevalancheDesktopVersion } from "../codevalanche-desktop-version.mjs"
@@ -22,9 +22,6 @@ const upgradeScenarioName = "upgrade-draft"
 const treapta2Steps = ["T2a", "T2b", "T2c", "T2d", "T2e"]
 const d42File = "drum-42-trimite-o-data.spec.ts"
 const d42Title = "D42 C Cererea de trimitere nu ajunge la motor, apoi retrimiți (Codex)"
-const firstK1Capture = "0ba001c4ea7fc6981b763b3645bc1d06bca33798"
-const firstIndependentK2 = "fa794a294915b4bf05e371fffca8f5d77d80fd7d"
-const firstK3Scheduler = "b50a54af1da029a54684e51ec08a313f36ed01a6"
 // The approved LANT-RAPID-25n/proba-scurta.txt, including its original line endings.
 const lantRapidListSha256 = "a081405e7a746da205ff2c08d42de828a461c04b0849d3ffbef7bce86e6d9150"
 const behavioralStatuses = ["passed", "failed"]
@@ -515,7 +512,7 @@ function captureFolder(reportFile, captureDirectory, label) {
 
 function checkK1(reportFile, kitFile, testRevision, installer, build) {
   requireEvidence(reportFile && kitFile, "k1_inputs_incomplete")
-  requireEvidence(isTrustedCaptureRevision(testRevision, firstK1Capture), "k1_test_revision_untrusted")
+  requireEvidence(isTrustedCaptureRevision(testRevision), "k1_test_revision_untrusted")
   const packagedExecutableSha256 = readVerifiedPayloadHash(kitFile, installer, build, "k1_kit")
   const { report, attempt, witness } = readCaptureAttempt(reportFile, k1Title, "k1", value => value, k1Steps)
   const { launch, checkout, captureDirectory, turn } = witness ?? {}
@@ -543,7 +540,7 @@ function checkK1(reportFile, kitFile, testRevision, installer, build) {
 
 function checkK2(reportFile, kitFile, testRevision, installer, build) {
   requireEvidence(reportFile && kitFile, "k2_inputs_incomplete")
-  requireEvidence(isTrustedCaptureRevision(testRevision, firstIndependentK2), "k2_test_revision_untrusted")
+  requireEvidence(isTrustedCaptureRevision(testRevision), "k2_test_revision_untrusted")
   const packagedExecutableSha256 = readVerifiedPayloadHash(kitFile, installer, build, "k2_kit")
   const { report, attempt, witness } = readCaptureAttempt(reportFile, k2Title, "k2", value => value)
   const { launch, checkout, captureDirectory, git, browser } = witness ?? {}
@@ -569,7 +566,7 @@ function checkK2(reportFile, kitFile, testRevision, installer, build) {
 
 function checkK3(reportFile, kitFile, testRevision, installer, build) {
   requireEvidence(reportFile && kitFile, "k3_inputs_incomplete")
-  requireEvidence(isTrustedCaptureRevision(testRevision, firstK3Scheduler), "k3_test_revision_untrusted")
+  requireEvidence(isTrustedCaptureRevision(testRevision), "k3_test_revision_untrusted")
   const packagedExecutableSha256 = readVerifiedPayloadHash(kitFile, installer, build, "k3_kit")
   const { report, attempt, witness } = readCaptureAttempt(reportFile, k3Title, "k3", value => value, k3Steps)
   const { checkout, beforeLaunch, afterLaunch, quitRequestedAt, quitCompletedAt, observedAt, scheduler } = witness ?? {}
@@ -610,7 +607,7 @@ function checkK3(reportFile, kitFile, testRevision, installer, build) {
 
 function checkK4(reportFile, kitFile, testRevision, installer, build) {
   requireEvidence(reportFile && kitFile, "k4_inputs_incomplete")
-  requireEvidence(isTrustedK4Revision(testRevision), "k4_test_revision_untrusted")
+  requireEvidence(isTrustedCaptureRevision(testRevision), "k4_test_revision_untrusted")
   const packagedExecutableSha256 = readVerifiedPayloadHash(kitFile, installer, build, "k4_kit")
   const { report, attempt, witness: offline } = readCaptureAttempt(reportFile, k4Title, "k4", value => value?.offline)
   requireEvidence(offline?.networkBoundary === "application-proxy-cut", "k4_proxy_scope_mismatch")

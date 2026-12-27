@@ -108,6 +108,8 @@ struct Urgent {
     /// S4-A02: which run holds the actor, counted up at every hand-over to
     /// another run. Changed only under `snapshot`, where Stop is applied.
     generation: std::sync::atomic::AtomicU64,
+    #[cfg(debug_assertions)]
+    stop_moment: super::stop_moment::StopMoment,
 }
 /// A parked Claude child's own turn (Node `claudeCliBackgroundWorkLifecycle`):
 /// whether it is busy, whether a run is being opened for its turn, and the
@@ -165,6 +167,8 @@ pub fn control_channel(capacity: usize) -> (ActorHandle, ActorInbox) {
         tasks_left: std::sync::atomic::AtomicUsize::new(0),
         told_mode: Mutex::new(None),
         generation: std::sync::atomic::AtomicU64::new(0),
+        #[cfg(debug_assertions)]
+        stop_moment: Default::default(),
     });
     (
         ActorHandle {
@@ -393,6 +397,11 @@ impl ActorHandle {
     /// Stops the turn of the run that holds the actor. A copy bound to a run
     /// that handed the actor over stops nothing (S4-A02): the check and the
     /// signal are one step under the lock the hand-over takes.
+    /// Tests only: see [`super::stop_moment`].
+    #[cfg(debug_assertions)]
+    pub fn wait_for_stop_reading(&self, reading: usize) -> bool {
+        self.urgent.stop_moment.wait_for(reading)
+    }
     pub fn stop(&self) -> StopSnapshot {
         self.stop_with_trace(None)
     }
@@ -666,6 +675,9 @@ impl ActorInbox {
         self.urgent.stop.clone()
     }
     pub fn stop_requested(&self) -> bool {
+        #[cfg(debug_assertions)]
+        return self.urgent.stop_moment.read(&self.urgent.stop);
+        #[cfg(not(debug_assertions))]
         self.urgent.stop.load(Ordering::Acquire)
     }
     pub(super) fn stop_trace(&self) -> Option<super::stop_id::Trace> {

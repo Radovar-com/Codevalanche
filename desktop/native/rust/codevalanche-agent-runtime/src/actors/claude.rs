@@ -622,15 +622,15 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                     if parked || inbox.stop_requested() {
                         delete_guard.cancel_live();
                     }
-                    if inbox.stop_requested() && !parked {
-                        // What Claude took and has not read yet is asked back first:
-                        // after the interrupt Claude would start it by itself.
+                    let stopping = inbox.stop_requested(); // Read once: a later Stop is the next round's, whole.
+                    if stopping && !parked {
+                        // Asked back before the interrupt: Claude would start what it has not read by itself.
                         controls.withdrawal.begin(collector.unread_steers(), Instant::now(), |frame| write(&mut process, frame))?;
                     }
                     let given_back = controls.withdrawal.take();
                     turn_already_over |= !given_back.is_empty() && take_back(given_back, &flow, &mut collector, &mut emitted, &resources)?;
                     let asking_back = !parked && controls.withdrawal.waits(Instant::now());
-                    if inbox.stop_requested() && turn_scoped && !turn_stopped && !asking_back {
+                    if stopping && turn_scoped && !turn_stopped && !asking_back {
                         // n10 NATIV: Stop is the CLI's own interrupt, nothing
                         // more; the CLI and what the agent started stay.
                         turn_stopped = true;
@@ -638,7 +638,7 @@ pub fn spawn(mut resources: ActorResources, config: ClaudeRun, capacity: usize) 
                             controls.interrupt(&inbox, |frame| write(&mut process, frame))?;
                         }
                     }
-                    if inbox.stop_requested() && !parked && !asking_back {
+                    if stopping && !parked && !asking_back {
                         controls.command_output.clear();
                         if background.is_empty() && !turn_scoped {
                             break;

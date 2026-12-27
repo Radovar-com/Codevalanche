@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react"
-import type { StudioQueuedSteerResult } from "./agentChatQueueAuthorityClient"
+import type { StudioQueuedSteerAnswer } from "./agentChatQueueAuthorityClient"
 import { resolveAgentChatFailedRunHeldMessages, resolveAgentChatHeldRunQueueDelivery } from "./agentChatHeldRunQueueDelivery"
 import type { StudioChatRunPromptDraft } from "./studioComposerRunDraftStorage"
 
@@ -17,7 +17,7 @@ export function useAgentChatQueuedRowsIntoLiveRun(input: {
   readonly steerSupported: boolean
   readonly runningModelId: string | null | undefined
   readonly queuedPrompts: readonly StudioChatRunPromptDraft[]
-  readonly steer: (promptId: string) => Promise<StudioQueuedSteerResult["status"] | null>
+  readonly steer: (promptId: string) => Promise<StudioQueuedSteerAnswer["status"] | null>
   readonly resume: () => Promise<unknown>
 }): void {
   const attemptsRef = useRef(new Set<string>())

@@ -28,14 +28,14 @@ import {
 import { ProAsciiCanvas } from './ProAsciiCanvas'
 import { Input } from "@/components/ui/input"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+import { uploadStudioVisual, visualImagePath, visualUpload } from "../../../lib/agent/codevalancheVisualAttachments.ts"
 
 function useVisualAppearance() {
   return useSyncExternalStore(subscribeVisualAppearance, readVisualAppearance, readVisualAppearanceServer)
 }
 
 function visualImageUrl(workspaceId: string, id: string) {
-  return `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments/generated", workspaceId)}?id=${id}`
+  return visualImagePath(workspaceId, id)
 }
 
 export function VisualBackdrop({ visual, workspaceId, cover = false, live = !cover }: {
@@ -101,7 +101,7 @@ export function VisualPicker({ open, onOpenChange, workspaceId, conversationId, 
   const key = group === 'conversations' ? visualConversationKey(workspaceId, conversationId ?? '') : workspaceId
   const saved = appearances[group][key]
   const [selected, setSelected] = useState<StudioVisual | null>(saved ?? null)
-  const [uploadPhase, setUploadPhase] = useState<'idle' | 'uploading' | 'failed'>('idle')
+  const [uploadPhase, setUploadPhase] = useState<'idle' | 'uploading' | 'failed' | 'saveFailed'>('idle')
   const uploading = uploadPhase === 'uploading'
   const fileRef = useRef<HTMLInputElement>(null)
   const activeUpload = useRef<AbortController | null>(null)
@@ -126,14 +126,12 @@ export function VisualPicker({ open, onOpenChange, workspaceId, conversationId, 
 
   async function upload(file: File | undefined) {
     if (!file || activeUpload.current) return
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5_000_000) { setUploadPhase('failed'); return }
     const controller = new AbortController()
     activeUpload.current = controller
     setUploadPhase('uploading')
     try {
-      const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments/generated", workspaceId), { method: 'POST', headers: { 'Content-Type': file.type }, body: file, signal: controller.signal })
-      const result = await response.json() as { ok?: boolean; id?: string }
-      if (!response.ok || !result.ok || !result.id) throw new CodevalancheStudioError('upload')
+      const result = await uploadStudioVisual(workspaceId, file, controller.signal, requestCodevalancheRoute)
+      if (!result.ok) throw new CodevalancheStudioError('upload')
       if (activeUpload.current !== controller) return
       setSelected({ kind: 'image', id: result.id })
       setUploadPhase('idle')
@@ -166,8 +164,8 @@ export function VisualPicker({ open, onOpenChange, workspaceId, conversationId, 
   const isRichPreview = isCoverPicker && !!previewVisual && previewVisual.kind !== 'none'
 
   function save() {
-    if (activeUpload.current) return
-    if (!writeVisualAppearance(group, key, selected)) setUploadPhase('failed')
+    if (activeUpload.current || uploadPhase === 'failed') return
+    if (!writeVisualAppearance(group, key, selected)) setUploadPhase('saveFailed')
     else changeOpen(false)
   }
 
@@ -202,15 +200,15 @@ export function VisualPicker({ open, onOpenChange, workspaceId, conversationId, 
         </span>,
       }))} />
     </div>
-    {uploadPhase === 'failed' ? <Banner tone="danger">{t('studio.visual.error')}</Banner> : null}
+    {uploadPhase === 'failed' || uploadPhase === 'saveFailed' ? <Banner tone="danger">{t('studio.visual.error')}</Banner> : null}
     <div className={isCoverPicker ? 'flex flex-wrap items-center justify-between gap-2' : 'contents'}>
       <div>
-        <Input variant="bare" ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={event => { void upload(event.target.files?.[0]); event.target.value = '' }} />
+        <Input variant="bare" ref={fileRef} type="file" accept={visualUpload.mimeTypes.join(',')} className="sr-only" onChange={event => { void upload(event.target.files?.[0]); event.target.value = '' }} />
         {uploading ? <BusyIndicator size="sm" showLabel label={t('studio.core.loading')} /> : <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}><ImagePlus className="size-[var(--cv-icon)]" />{t('studio.visual.upload')}</Button>}
       </div>
       <DialogFooter className={isCoverPicker ? 'ms-auto flex-row' : undefined}>
         <Button variant="outline" size={isCoverPicker ? 'sm' : undefined} onClick={() => changeOpen(false)}>{t('studio.core.cancel')}</Button>
-        {!uploading ? <Button size={isCoverPicker ? 'sm' : undefined} onClick={save}>{t('studio.core.save')}</Button> : null}
+        {!uploading ? <Button size={isCoverPicker ? 'sm' : undefined} disabled={uploadPhase === 'failed'} onClick={save}>{t('studio.core.save')}</Button> : null}
       </DialogFooter>
     </div>
     </DialogContent>

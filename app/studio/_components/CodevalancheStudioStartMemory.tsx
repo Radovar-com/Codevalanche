@@ -9,7 +9,6 @@ import { formatCodevalancheGroupedInteger } from "@/lib/localization/codevalanch
 import { formatCodevalancheSettingsRelativeTime } from "@/lib/localization/codevalancheSettingsLocalization"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys"
-import type { ProjectsReceivedAtStart } from "@/lib/projects/codevalancheProjectsView"
 import { codevalancheStudioReasoningEffortLabel } from "./codevalancheStudioReasoningEffortLabel"
 import { codevalancheConfirmedModelLabel, codevalancheConversationModelLabel } from "./codevalancheStudioSidebarCardData.ts"
 import { useCodevalancheStudioProjectsView } from "./useCodevalancheStudioProjectsView.ts"
@@ -47,7 +46,7 @@ function Lines({ of }: { of: readonly string[] }) {
 function Received({ workspaceId, assignmentId }: { workspaceId: string; assignmentId?: string }) {
   const { t } = useCodevalancheStudioLocalization()
   const [query] = useState(() => assignmentId ? { assignmentId } : undefined)
-  const { data, loading, failed, reload } = useCodevalancheStudioProjectsView<ProjectsReceivedAtStart>({ workspaceId, view: "start", enabled: true, query, onAuthorizationFailure: nothing })
+  const { data, loading, failed, reload } = useCodevalancheStudioProjectsView({ workspaceId, view: "start", enabled: true, query, onAuthorizationFailure: nothing })
   if (!data) return failed ? <div className="grid justify-items-start gap-2"><p role="alert">{t("studio.projects.errors.failed")}</p><Button type="button" variant="outline" size="sm" onClick={() => void reload()}>{t("studio.core.tryAgain")}</Button></div>
     : loading ? <SkeletonRegion label={t("studio.core.loading")}><Skeleton className="h-24 w-full" /></SkeletonRegion> : null
   const number = (value: number) => formatCodevalancheGroupedInteger(value)
@@ -69,6 +68,7 @@ function Received({ workspaceId, assignmentId }: { workspaceId: string; assignme
     ...(data.documents?.length ? [{ id: "documents", name: t("studio.coordinator.received.documents"), value: data.documents.map(name => <bdi key={name} dir="ltr" className="block">{name}</bdi>) }] : []),
   ]
   return <div className="grid min-w-0 gap-4 text-platform-label">
+    {data.partialRows ? <p role="status">{t("studio.remaining.partial")}</p> : null}
     {data.older?.length ? <p role="status" data-testid="start-memory-older">{t("studio.coordinator.received.older", { parts: names(data.older) })}</p> : null}
     {data.older === null && data.text ? <p role="status">{t("studio.coordinator.received.versionUnknown")}</p> : null}
     {earlier ? <p role="status" data-testid="start-memory-earlier">{t("studio.coordinator.received.earlier", { titles: earlier })}</p> : null}

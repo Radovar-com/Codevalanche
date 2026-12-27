@@ -1,5 +1,6 @@
 "use client"
 
+import { invokeCaptionAction } from "../../../lib/generated/contracts/desktop-host/index.ts"
 import { FullscreenLayer } from "@/components/ui/dialog"
 
 import { DialogSurface } from "@/components/ui/dialog"
@@ -253,7 +254,7 @@ function requestCodevalancheStudioDesktopExit() {
     codevalancheDesktop?: { windowControls?: { close?: () => Promise<unknown> } }
   }).codevalancheDesktop?.windowControls?.close
   if (typeof close !== "function") return
-  void close().catch(() => {})
+  void invokeCaptionAction("close", { close }).catch(() => {})
 }
 
 /**
@@ -349,7 +350,7 @@ export function CodevalancheStudioDesktopTitleBar(input: {
   useEffect(() => {
     let active = true
     void getCodevalancheDesktopBuildInfoFromGlobal().then((info) => {
-      if (active && info) setBuildInfo(info)
+      if (active && info && !("kind" in info)) setBuildInfo(info)
     })
     return () => {
       active = false

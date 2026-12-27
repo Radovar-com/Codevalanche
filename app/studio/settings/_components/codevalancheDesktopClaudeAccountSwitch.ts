@@ -2,21 +2,9 @@ import { translateCodevalancheSettings as settingsT } from "../../../../lib/loca
 import { throwIfCodevalancheDesktopAuthOperationAborted } from "./codevalancheDesktopAuthOperation.ts"
 import { CODEVALANCHE_SETTINGS_ERROR_CODE, CodevalancheSettingsError } from "./codevalancheSettingsErrors.ts"
 
-export type CodevalancheDesktopClaudeAuthSnapshot = {
-  ok: boolean
-  installed: boolean
-  signedIn: boolean
-  credentialPresent?: boolean
-  verificationState?: "missing" | "unverified" | "verified" | "invalid"
-  executable: string | null
-  version: string | null
-  accountRef?: string | null
-  connectionId?: string | null
-  plan?: string | null
-  /** N33 (F1): the sign-in check has no answer yet; "checking", never "Sign in". */
-  verificationPending?: boolean
-  message?: string
-}
+import type { ClaudeSnapshot } from "../../../../lib/generated/contracts/cli-account-display.ts"
+
+export type CodevalancheDesktopClaudeAuthSnapshot = ClaudeSnapshot
 
 export async function switchCodevalancheDesktopClaudeAccount(input: {
   signal?: AbortSignal

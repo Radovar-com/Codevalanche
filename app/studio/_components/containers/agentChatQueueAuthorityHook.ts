@@ -29,8 +29,8 @@ import {
   type QueueClientIntent,
   type WaitingMessageChange,
   type QueueIntentOutcome,
-  type StudioQueuedSteerResult,
-  type QueueSnapshotPublishResult,
+  type StudioQueuedSteerAnswer,
+  type QueueSnapshotVerdict,
   type AgentChatQueueAuthority,
   type AgentChatQueueAuthorityScope,
 } from "./agentChatQueueAuthorityClient.ts"
@@ -133,13 +133,13 @@ export function useAgentChatQueueAuthority(input: {
     snapshot: QueueAuthoritySnapshot | null,
     expectedScope?: AgentChatQueueAuthorityScope,
     reconcilePolling?: boolean,
-  ) => QueueSnapshotPublishResult>(() => "no_snapshot")
+  ) => QueueSnapshotVerdict>(() => "no_snapshot")
 
   const ingest = useCallback((
     snapshot: QueueAuthoritySnapshot | null,
     expectedScope = scopeRef.current,
     reconcilePolling = true,
-  ): QueueSnapshotPublishResult => {
+  ): QueueSnapshotVerdict => {
     if (!snapshot) return "no_snapshot"
     if (!isAgentChatQueueAuthorityScopeCurrent(expectedScope, scopeRef.current)) return "out_of_scope"
     const transfer = resolveAgentChatQueueDraftTransfer({ snapshot, capturedScope: expectedScope, currentScope: scopeRef.current,
@@ -373,7 +373,7 @@ export function useAgentChatQueueAuthority(input: {
 
   const renderScope = { ...nextScope }
 
-  const unavailableSteer = (reason: string): StudioQueuedSteerResult =>
+  const unavailableSteer = (reason: string): StudioQueuedSteerAnswer =>
     ({ status: "unavailable", reason, messageId: null, createdAt: null, body: null })
 
   /**
@@ -384,7 +384,7 @@ export function useAgentChatQueueAuthority(input: {
   const decideQueuedSteer = async (
     action: "resend" | "discard",
     promptId: string,
-  ): Promise<StudioQueuedSteerResult> => {
+  ): Promise<StudioQueuedSteerAnswer> => {
     if (!isAgentChatQueueAuthorityScopeCurrent(renderScope, scopeRef.current)) {
       return unavailableSteer("stale_authority")
     }

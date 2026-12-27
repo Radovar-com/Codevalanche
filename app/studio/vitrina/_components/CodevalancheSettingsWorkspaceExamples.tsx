@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ComponentType } from "react"
+import { useEffect, useRef, useState, type ComponentProps, type ComponentType } from "react"
 
 import { CodevalancheRecipeEditor } from "@/app/studio/_components/CodevalancheRecipes"
 import { CodevalancheStudioProjectIconMark } from "@/app/studio/_components/CodevalancheStudioProjectIcon"
@@ -416,7 +416,7 @@ const REMOTE_RUN_PENDING: CodevalancheStudioRemoteRun = { ...REMOTE_RUN_IDLE, pr
 function RemotePcLiveConversation({ pc, title, messages, initial }: {
   pc: CodevalancheRemotePcRow
   title: string
-  messages: readonly { id: string; role: "user" | "assistant"; body: string }[]
+  messages: ComponentProps<typeof CodevalancheStudioRemoteConversationView>["messages"]
   initial: CodevalancheStudioRemoteRun
 }) {
   const [run, setRun] = useState(initial)

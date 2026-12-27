@@ -1,4 +1,5 @@
 "use client"
+import type { ProjectTaskAction } from "../../../lib/generated/contracts/workspace-routes/project-commands.ts"
 import { useState } from "react"
 import { CircleCheck, CircleDashed, StatusPending, Clock, FileWarning, GitBranch, History, RotateCw, StatusStopped, Warning } from "@/components/ui/icons"
 import { Banner } from "@/components/ui/banner"
@@ -177,7 +178,7 @@ function CodevalancheStudioAgentBandsFor(input: { conversationId?: string; class
     }
   }
   // One click = one intent: pressing again after a failed request of the same revision reuses its requestId.
-  const taskAction = (taskAction: string) => runCodevalancheStudioIntent(
+  const taskAction = (taskAction: ProjectTaskAction) => runCodevalancheStudioIntent(
     codevalancheStudioIntentKey({ workspaceId: surface.workspaceId, assignmentId: task.assignmentId, revision: task.assignmentRevision, action: taskAction }),
     requestId => requestCodevalancheStudioProjectsAction(surface.workspaceId, {
       action: "task", taskAction, assignmentId: task.assignmentId, expectedTaskRevision: task.assignmentRevision, requestId }))

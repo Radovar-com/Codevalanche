@@ -8,6 +8,8 @@ import { translateCodevalancheSettings as settingsT } from "@/lib/localization/c
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { observeStateWithQuietFallback } from "@/lib/desktop/notifications/observeStateWithQuietFallback"
 import { SETTINGS_ROW_DESCRIPTION_CLASS, SETTINGS_ROW_LABEL_CLASS } from "@/lib/ui/settings-layout-styles"
+import { readSignInCommand } from "../../../../lib/generated/contracts/cli-account-display.ts"
+import { historyDisplay } from "../../../../lib/generated/contracts/workspace-routes/history-display.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 const CODEX_HISTORY_SEPARATION_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/codex/history-separation")
@@ -16,16 +18,18 @@ const CODEX_AUTH_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/cod
 const CONFIRMATION_FALLBACK_MS = 3_000
 const CONFIRMATION_WINDOW_MS = 5 * 60_000
 
+// Older hosts did not send needsSignIn. Keep the three original flags mandatory.
+const historyNotice = historyDisplay.partial({ needsSignIn: true })
+
 type RowFetch = (input: string, init?: RequestInit) => Promise<Response>
 const defaultFetch: RowFetch = (url, init) => requestCodevalancheRoute(url, { ...init, credentials: "same-origin" })
 
 /** Shown exactly while Codevalanche still shares Codex's history and has no own sign-in. */
 async function needsSignIn(fetchImpl: RowFetch, signal: AbortSignal): Promise<boolean | null> {
   const response = await fetchImpl(CODEX_HISTORY_SEPARATION_ENDPOINT, { method: "GET", cache: "no-store", signal })
-  const body = await response.json() as { ok?: unknown; separated?: unknown; ownSignIn?: unknown; sharedChosen?: unknown; needsSignIn?: unknown }
-  if (!response.ok || body?.ok !== true) return null
-  if (typeof body.separated !== "boolean" || typeof body.ownSignIn !== "boolean" || typeof body.sharedChosen !== "boolean") return null
-  if (body.needsSignIn !== undefined && typeof body.needsSignIn !== "boolean") return null
+  if (!response.ok) return null
+  const body = historyNotice.safeParse(await response.json()).data
+  if (!body) return null
   return body.needsSignIn !== false && !body.separated && !body.ownSignIn && !body.sharedChosen
 }
 
@@ -79,9 +83,9 @@ export function CodexOwnHistorySignInRow(input: { readonly fetchImpl?: RowFetch 
       const response = await fetchImpl(CODEX_AUTH_ENDPOINT, {
         method: "POST", headers: { "content-type": "application/json" }, cache: "no-store", body: JSON.stringify({ action: "login" }),
       })
-      const body = await response.json().catch(() => ({})) as { ok?: unknown; authUrl?: unknown }
+      const body = readSignInCommand(await response.json().catch(() => null))
       if (!response.ok || body.ok === false) throw new CodevalancheSettingsError("codex_sign_in_unavailable")
-      const authUrl = typeof body.authUrl === "string" && /^https:\/\/auth\.openai\.com\/oauth\/authorize\?/.test(body.authUrl) ? body.authUrl : null
+      const authUrl = body.authUrl && /^https:\/\/auth\.openai\.com\/oauth\/authorize\?/.test(body.authUrl) ? body.authUrl : null
       if (authUrl && authWindow) authWindow.location.href = authUrl
       else if (authUrl) window.open(authUrl, "_blank", "noopener,noreferrer")
       else authWindow?.close()

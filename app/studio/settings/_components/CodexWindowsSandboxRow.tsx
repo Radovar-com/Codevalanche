@@ -8,6 +8,7 @@ import { translateCodevalancheSettings as settingsT } from "@/lib/localization/c
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { SETTINGS_ROW_DESCRIPTION_CLASS, SETTINGS_ROW_LABEL_CLASS } from "@/lib/ui/settings-layout-styles"
 import { useCodevalancheDesktopSettingsSectionActive } from "./codevalancheDesktopSettingsSectionActivity"
+import { readSandboxDisplay } from "../../../../lib/generated/contracts/workspace-routes/windows-sandbox-display.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 const CODEX_WINDOWS_SANDBOX_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/codex/windows-sandbox")
@@ -85,23 +86,20 @@ export function CodexWindowsSandboxRow(input: {
     const before = owner.read(key)
     if (!active || before.running) return
     let live = true
-    void (async () => {
-      try {
-        const response = await fetchImpl(endpoint, { method: "GET", cache: "no-store" })
-        const body = await response.json() as { ok?: unknown; supported?: unknown }
-        if (!live || owner.read(key) !== before || body?.ok !== true) return
-        if (body.supported === false) {
-          owner.update(key, INITIAL_SANDBOX_ROW)
-          return
-        }
-        const state = body.supported === true ? readState(body) : null
-        if (state) {
-          owner.update(key, { ...before, state, failed: state !== "ready" && before.failed })
-        }
-      } catch {
-        /* no answer, no row */
+    const observe = async () => {
+      const body = await readSandboxDisplay(await fetchImpl(endpoint, { method: "GET", cache: "no-store" }))
+      if (!live || owner.read(key) !== before || body?.ok !== true) return
+      if (body.supported === false) {
+        owner.update(key, INITIAL_SANDBOX_ROW)
+        return
       }
-    })()
+      const state = body.supported === true ? readState(body) : null
+      if (state) {
+        owner.update(key, { ...before, state, failed: state !== "ready" && before.failed })
+      }
+    }
+    // No answer, no row.
+    void observe().catch(() => undefined)
     return () => { live = false }
   }, [active, endpoint, fetchImpl, key, owner])
 
@@ -111,15 +109,16 @@ export function CodexWindowsSandboxRow(input: {
     const before = owner.read(key)
     if (!before.state || before.state === "ready" || before.running) return
     owner.update(key, { ...before, running: true, failed: false })
-    let next: CodexWindowsElevatedSandboxState | null = null
+    let next: CodexWindowsElevatedSandboxState | null
     try {
       const response = await fetchImpl(endpoint, {
         method: "POST", headers: { "content-type": "application/json" }, cache: "no-store", body: JSON.stringify({ action: "setup" }),
       })
-      const body = await response.json() as { ok?: unknown }
-      next = body?.ok === true ? readState(body) : null
+      const body: unknown = await response.json()
+      next = body && typeof body === "object" && "ok" in body && body.ok === true ? readState(body) : null
     } catch {
-      /* A failing request retains the last observed state so setup can be retried. */
+      // A failing request retains the last observed state so setup can be retried.
+      next = null
     }
     owner.update(key, { state: next ?? before.state, running: false, failed: next !== "ready" })
   }

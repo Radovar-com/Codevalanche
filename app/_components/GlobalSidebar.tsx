@@ -116,10 +116,8 @@ export function GlobalSidebar({
           cache: "no-store",
         })
         if (!response.ok) return
-        const payload = await response.json() as { status?: CodevalancheDesktopUpdateStatus }
-        if (!cancelled && payload.status) {
-          setUpdateStatus(payload.status)
-        }
+        const status = desktopUpdate.readCodevalancheDesktopUpdateStatus(await response.json())
+        if (!cancelled && status) setUpdateStatus(status)
       } catch {
         if (!cancelled) {
           setUpdateStatus(null)

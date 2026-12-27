@@ -3,6 +3,7 @@
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { readConversationSliceResponse } from "../../../../lib/generated/contracts/workspace-routes/conversation-report.ts"
 import { isPermanentlyDeletedConversation } from "../boot/codevalancheStudioReadRecovery.ts"
 import { STUDIO_CONTAINER_ERROR_CODE, StudioContainerError } from "./studioContainerErrors.ts"
 import type { CodevalancheWorkspaceConversationSliceRevision } from "../../../../lib/codevalanche/workspace/workspaceConversationSliceTypes.ts"
@@ -14,7 +15,6 @@ import {
   STUDIO_CONVERSATION_HISTORY_COMPLETION_MAX_ENTRIES,
   type StudioConversationCompletedHistory,
   type StudioConversationHistoryStatus,
-  type StudioConversationPayloadSlice,
 } from "./studioConversationResource.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
@@ -55,6 +55,7 @@ type StudioConversationHistoryPageAnswer =
     /** An older response can omit the revision. The history hook reports an empty string then. */
     revision: CodevalancheWorkspaceConversationSliceRevision | ""
     /** Omitted when a compatible server did not report the authority for this page. */
+    damaged?: boolean
     windowAuthority?: "current" | "moved" | "superseded"
   }
 
@@ -176,16 +177,16 @@ export function useStudioConversationHistory(input: {
     void Promise.resolve()
       .then(() => read(plan.url, { signal: controller.signal, cache: "no-store" }))
       .then(async (response) => {
-        const result = await response.json().catch(() => null)
-        if (!response.ok || !result?.ok || !result.slice) {
-          permanentlyDeleted = isPermanentlyDeletedConversation(response.status, result?.code)
-          throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.conversationHistoryReadFailed, typeof result?.error === "string" ? result.error : studioT("studio.conversation.restUnreadable"))
+        const raw: unknown = await response.json().catch(() => null)
+        const result = readConversationSliceResponse(response.ok, raw, { workspaceId, conversationId }, true, response.status)
+        if (!result) {
+          const fault = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null
+          const code = fault && "code" in fault ? fault.code : undefined
+          const error = fault && "error" in fault ? fault.error : undefined
+          permanentlyDeleted = isPermanentlyDeletedConversation(response.status, code)
+          throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.conversationHistoryReadFailed, typeof error === "string" ? error : studioT("studio.conversation.restUnreadable"))
         }
-        return result as {
-          slice: StudioConversationPayloadSlice
-          revision?: unknown
-          page?: { total?: unknown; revisionChanged?: unknown }
-        }
+        return result
       })
       .then((result) => {
         // A page that belongs to a thread the reader has already left is dropped,
@@ -216,6 +217,7 @@ export function useStudioConversationHistory(input: {
           workspaceId,
           conversationId,
           slice: result.slice,
+          ...(result.damaged ? { damaged: true } : {}),
           revision: answeredRevision,
           ...(windowAuthority ? { windowAuthority } : {}),
         })

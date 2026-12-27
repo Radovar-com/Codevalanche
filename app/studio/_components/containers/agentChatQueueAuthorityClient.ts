@@ -1,7 +1,10 @@
 import { markLocalFallback } from "../../../../lib/client-runtime/codevalancheLocalFallback.ts"
 import { canonicalizeCodevalancheAgentPersistedJson } from "../../../../lib/agent/codevalancheAgentPersistedJson.ts"
-import type { AgentScreenData } from "../../../../lib/agent/codevalancheAgentScreen.ts"
-import { agentMessageRoutes, type AgentMessageRequests } from "../../../../lib/generated/contracts/agent-message/index.ts"
+import type { QueuedSteerReply } from "../../../../lib/generated/contracts/agent-message/run-notices.ts"
+import { sendQueuedSteer, queuedSteerPolicy, type QueuedSteerClientAnswer } from "../../../../lib/agent/codevalancheRunQueuedSteer.ts"
+import { readAgentChatQueueIntentSnapshot, readAgentChatQueueSnapshot } from "./agentChatQueueSnapshotBoundary.ts"
+import { postPromptQueueIntent } from "../../../../lib/agent/codevalanchePromptQueueClient.generated.ts"
+import type { AgentMessageRequests } from "../../../../lib/generated/contracts/agent-message/index.ts"
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { StudioContainerError } from "./studioContainerErrors.ts"
 import {
@@ -12,7 +15,7 @@ import { subscribeToCodevalancheWake } from "../../../../lib/ui/codevalancheWake
 import { subscribeAgentChatRunBoundary } from "./agentChatRunBoundarySignal.ts"
 import { AGENT_CHAT_QUEUE_STOPPED_SINCE_SENT, submitAgentChatQueueEnqueueWithStaleRetry } from "./agentChatQueueStaleRetry.ts"
 import { readAgentChatPersonStops } from "./agentChatReturnedFollowUp.ts"
-import { fetchQueueSnapshot, queueFetch, readAgentChatQueueEnqueueAfterLostResponse } from "./agentChatQueueRequest.ts"
+import { fetchQueueSnapshot, readAgentChatQueueEnqueueAfterLostResponse } from "./agentChatQueueRequest.ts"
 // Thin projection/intent client for the server-owned prompt queue authority.
 // The renderer never owns queue truth: every mutation is an intent carrying
 // the last observed generation/sequence, every response (success or conflict)
@@ -66,53 +69,33 @@ export async function submitQueueIntent(input: {
   idempotencyKey: string
   fetchImpl?: FetchLike
 }): Promise<QueueIntentOutcome> {
-  const fetcher = input.fetchImpl || queueFetch
-  const response = await fetcher(
-    agentMessageRoutes["promptQueue.intent"].path(input.workspaceId),
-    {
-      method: agentMessageRoutes["promptQueue.intent"].method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        kind: input.intent.kind,
-        conversationId: input.conversationId,
-        expectedGeneration: input.expected.queueGeneration,
-        expectedSequence: input.expected.sequence,
-        idempotencyKey: input.idempotencyKey,
-        ...("priority" in input.intent ? { priority: input.intent.priority } : {}),
-        ...("payload" in input.intent ? { payload: input.intent.payload } : {}),
-        ...("rowId" in input.intent ? { rowId: input.intent.rowId } : {}),
-        ...("claimantId" in input.intent ? { claimantId: input.intent.claimantId } : {}),
-        ...("claimId" in input.intent ? { claimId: input.intent.claimId } : {}),
-        ...("serverRunId" in input.intent ? { serverRunId: input.intent.serverRunId } : {}),
-        ...("serverRunKind" in input.intent ? { serverRunKind: input.intent.serverRunKind } : {}),
-        ...("previousServerRunId" in input.intent
-          ? { previousServerRunId: input.intent.previousServerRunId }
-          : {}),
-        ...("pausedRunId" in input.intent ? { pausedRunId: input.intent.pausedRunId } : {}),
-        ...("resumeAttemptId" in input.intent ? { resumeAttemptId: input.intent.resumeAttemptId } : {}),
-        ...("expectedRowRevision" in input.intent ? { expectedRowRevision: input.intent.expectedRowRevision } : {}),
-        ...("targetIndex" in input.intent ? { targetIndex: input.intent.targetIndex } : {}),
-        ...("onlyIfPausedFor" in input.intent && input.intent.onlyIfPausedFor ? { onlyIfPausedFor: input.intent.onlyIfPausedFor } : {}),
-        ...("rows" in input.intent ? { rows: input.intent.rows } : {}),
-      } satisfies AgentMessageRequests["promptQueue.intent"]),
-    },
-  )
-  const payload = await readQueueReply(response, "queue.intent") as
-    | {
-        ok?: boolean
-        snapshot?: QueueAuthoritySnapshot
-        reason?: string
-        disposition?: unknown
-      }
-    | null
-  if (response.ok && payload?.ok === true && payload.snapshot) {
-    return {
-      ok: true,
-      snapshot: payload.snapshot,
-      disposition: parseQueueDispositionReceipt(payload.disposition),
-    }
-  }
-  const statedReason = typeof payload?.reason === "string" ? payload.reason : null
+  const payload = await postPromptQueueIntent(input.workspaceId, {
+    kind: input.intent.kind,
+    conversationId: input.conversationId,
+    expectedGeneration: input.expected.queueGeneration,
+    expectedSequence: input.expected.sequence,
+    idempotencyKey: input.idempotencyKey,
+    ...("priority" in input.intent ? { priority: input.intent.priority } : {}),
+    ...("payload" in input.intent ? { payload: input.intent.payload } : {}),
+    ...("rowId" in input.intent ? { rowId: input.intent.rowId } : {}),
+    ...("claimantId" in input.intent ? { claimantId: input.intent.claimantId } : {}),
+    ...("claimId" in input.intent ? { claimId: input.intent.claimId } : {}),
+    ...("serverRunId" in input.intent ? { serverRunId: input.intent.serverRunId } : {}),
+    ...("serverRunKind" in input.intent ? { serverRunKind: input.intent.serverRunKind } : {}),
+    ...("previousServerRunId" in input.intent
+      ? { previousServerRunId: input.intent.previousServerRunId }
+      : {}),
+    ...("pausedRunId" in input.intent ? { pausedRunId: input.intent.pausedRunId } : {}),
+    ...("resumeAttemptId" in input.intent ? { resumeAttemptId: input.intent.resumeAttemptId } : {}),
+    ...("expectedRowRevision" in input.intent ? { expectedRowRevision: input.intent.expectedRowRevision } : {}),
+    ...("targetIndex" in input.intent ? { targetIndex: input.intent.targetIndex } : {}),
+    ...("onlyIfPausedFor" in input.intent && input.intent.onlyIfPausedFor ? { onlyIfPausedFor: input.intent.onlyIfPausedFor } : {}),
+    ...("rows" in input.intent ? { rows: input.intent.rows } : {}),
+  }, input.fetchImpl, response => readQueueReply(response, "queue.intent"))
+  if (!payload) return { ok: false, reason: "queue_intent_failed", snapshot: null, definite: true }
+  const snapshot = payload.ok ? readAgentChatQueueIntentSnapshot(payload.snapshot, input) : null
+  if (snapshot) return { ok: true, snapshot, disposition: parseQueueDispositionReceipt(payload.disposition) }
+  const statedReason = payload.reason
   // An enqueue with an unreadable outcome is reconciled with its receipt key.
   const reconciled = input.intent.kind === "enqueue" && statedReason === null
     ? null : await readReconciliationSnapshot(input)
@@ -251,15 +234,9 @@ export async function enqueueAgentChatQueuedPromptDurably(input: {
  * projects the snapshot that comes back; it never reserves, retracts or
  * re-queues the row itself, so navigating away cannot strand the operation.
  */
-export type StudioQueuedSteerResult = {
-  status: "delivered" | "refused" | "uncertain" | "needs_decision" | "discarded" | "unavailable"
-  reason: string | null
-  messageId: string | null
-  createdAt: string | null
-  body: string | null
-}
+export type StudioQueuedSteerAnswer = Omit<QueuedSteerReply, "ok" | "snapshot" | "status"> & Pick<QueuedSteerClientAnswer, "status">
 
-export function resolveStudioQueuedSteerNotice(result: StudioQueuedSteerResult): {
+export function resolveStudioQueuedSteerNotice(result: StudioQueuedSteerAnswer): {
   kind: "success" | "error"
   message: string
 } {
@@ -280,17 +257,17 @@ export function resolveStudioQueuedSteerNotice(result: StudioQueuedSteerResult):
   return { kind: "error", message: studioT("studio.queue.steerFailed") }
 }
 
-export type StudioQueuedSteerAction = "steer" | "reconcile" | "resend" | "discard"
+export type StudioQueuedSteerAction = AgentMessageRequests["runs.queuedSteer"]["action"]
 
 /** How often one unobserved delivery may be re-asked about while it stays unknown. */
-export const STEER_RECONCILE_COOLDOWN_MS = 10_000
+export const STEER_RECONCILE_COOLDOWN_MS = queuedSteerPolicy.deadlines.reconcileCooldown.value
 /**
  * 1.1.70.4 Astra #5: a reservation older than this was left by a send the app
  * did not live to settle (a crash or quit between sending and recording it).
  * A live send settles in seconds, so such a row is reconciled like `unknown`
  * instead of staying "sending" for ever.
  */
-export const STEER_STALE_RESERVATION_MS = 60_000
+export const STEER_STALE_RESERVATION_MS = queuedSteerPolicy.deadlines.staleReservation.value
 /** Whether the page asks the authority to reconcile this Steer row now. */
 export function agentChatSteerRowNeedsReconcile(
   delivery: { outcome: "reserved" | "unknown" | "unresolved"; reservedAt: string },
@@ -326,40 +303,17 @@ export async function submitQueuedSteerIntent(input: {
   promptId?: string
   deliveryId?: string
   fetchImpl?: FetchLike
-}): Promise<{ result: StudioQueuedSteerResult; snapshot: QueueAuthoritySnapshot | null }> {
-  const response = await (input.fetchImpl || queueFetch)(agentMessageRoutes["runs.queuedSteer"].path, {
-    method: agentMessageRoutes["runs.queuedSteer"].method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      action: input.action ?? "steer",
-      workspaceId: input.workspaceId,
-      conversationId: input.conversationId,
-      rowId: input.rowId,
-      runId: input.runId,
-      ...(input.promptId ? { promptId: input.promptId } : {}),
-      ...(input.deliveryId ? { deliveryId: input.deliveryId } : {}),
-    } satisfies AgentMessageRequests["runs.queuedSteer"]),
-  })
-  const payload = await readQueueReply(response, "queue.steer") as
-    (Partial<AgentScreenData<"runs.queuedSteer">> & { snapshot?: QueueAuthoritySnapshot }) | null
-  const status = payload?.status
-  const known = status === "delivered" || status === "refused" || status === "uncertain" ||
-    status === "needs_decision" || status === "discarded"
-  return {
-    result: {
-      // Only a status the authority itself stated is trusted. A route that
-      // refused before running the operation delivered nothing, so the row is
-      // untouched: that is "unavailable", not a guess about the harness. A
-      // transport failure never reaches here -- it throws, and the caller
-      // reports uncertainty, because the operation may well have run.
-      status: known ? status : "unavailable",
-      reason: typeof payload?.reason === "string" ? payload.reason : null,
-      messageId: typeof payload?.messageId === "string" ? payload.messageId : null,
-      createdAt: typeof payload?.createdAt === "string" ? payload.createdAt : null,
-      body: typeof payload?.body === "string" ? payload.body : null,
-    },
-    snapshot: payload?.snapshot ?? null,
-  }
+}): Promise<{ result: StudioQueuedSteerAnswer; snapshot: QueueAuthoritySnapshot | null }> {
+  const { result, snapshot } = await sendQueuedSteer({
+    action: input.action === undefined ? queuedSteerPolicy.values.defaultAction : input.action,
+    workspaceId: input.workspaceId,
+    conversationId: input.conversationId,
+    rowId: input.rowId,
+    runId: input.runId,
+    ...(input.promptId !== undefined ? { promptId: input.promptId } : {}),
+    ...(input.deliveryId !== undefined ? { deliveryId: input.deliveryId } : {}),
+  }, input.fetchImpl, response => readQueueReply(response, "queue.steer"))
+  return { result, snapshot: readAgentChatQueueSnapshot(snapshot, input) }
 }
 
 function parseQueueDispositionReceipt(value: unknown): QueueDispositionReceipt | null {
@@ -910,7 +864,7 @@ export function decideAgentChatQueueSnapshotPublish(input: {
   return { published: false, reason: "superseded_generation" }
 }
 
-export type QueueSnapshotPublishResult = "published" | "superseded" | "out_of_scope" | "no_snapshot"
+export type QueueSnapshotVerdict = "published" | "superseded" | "out_of_scope" | "no_snapshot"
 
 /**
  * The published queue state, and the only writer of it.
@@ -958,7 +912,7 @@ export function createAgentChatQueueSnapshotPublisher() {
 
 export type AgentChatQueueAuthority = {
   refresh(): Promise<void>
-  applyObservedSnapshot(snapshot: QueueAuthoritySnapshot): QueueSnapshotPublishResult
+  applyObservedSnapshot(snapshot: QueueAuthoritySnapshot): QueueSnapshotVerdict
   pause(): Promise<boolean>
   resume(): Promise<boolean>
   /** 1.1.70 review #14: held messages after a failed run; a later Stop wins. */
@@ -971,10 +925,10 @@ export type AgentChatQueueAuthority = {
   retryByPromptId(promptId: string, previousFailureRowId?: string): Promise<boolean>
   moveByPromptId(promptId: string, targetIndex: number): Promise<boolean>
   clear(): Promise<void>
-  steerQueuedPromptByPromptId(promptId: string, runId: string): Promise<StudioQueuedSteerResult>
+  steerQueuedPromptByPromptId(promptId: string, runId: string): Promise<StudioQueuedSteerAnswer>
   /** The user's decision on an exhausted delivery, by the prompt id of its row. */
-  resendQueuedSteerByPromptId(promptId: string): Promise<StudioQueuedSteerResult>
-  discardQueuedSteerByPromptId(promptId: string): Promise<StudioQueuedSteerResult>
+  resendQueuedSteerByPromptId(promptId: string): Promise<StudioQueuedSteerAnswer>
+  discardQueuedSteerByPromptId(promptId: string): Promise<StudioQueuedSteerAnswer>
   claimHeadForSend(draft: StudioChatRunPromptDraft): Promise<boolean>
   importLegacy(rows: StudioChatPromptDraft[]): Promise<boolean>
 }

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { readAndroidStatus } from "../../../lib/generated/contracts/workspace-routes/android-status.ts"
 import { studioRequest } from "@/lib/client-runtime/studioRequest.ts"
 import {
   CODEVALANCHE_ANDROID_AGENT_MARK_MS,
@@ -82,11 +83,13 @@ export function useCodevalancheStudioAndroidPresence(input: {
       activeRead = controller
       let inactive = false
       try {
-        const response = await studioRequest<{ ok?: boolean; status?: CodevalancheAndroidPresenceStatus } | null>(url, {
+        const response = await studioRequest<unknown>(url, {
           credentials: "same-origin", cache: "no-store", signal: controller.signal,
         }).catch(() => null)
-        if (activeRead !== controller || !response?.ok || !response.body?.ok || !response.body.status) return
-        const { status } = response.body
+        if (activeRead !== controller || !response?.ok) return
+        const answer = readAndroidStatus(response, response.body)
+        if (!answer.ok) return
+        const { status } = answer
         inactive = status.phase === "idle" && status.mobileProject === false && !status.agentSeq
         setPresent(isCodevalancheAndroidPresent(status))
         observeAction(status)

@@ -18,6 +18,8 @@ import type { StudioCodeEditorInput } from "./CodevalancheStudioCodeEditor"
 import { dispatchCodevalancheStudioWorkspaceFilesChanged } from "./codevalancheStudioWorkspaceFilesEvent"
 import { scopeCodevalancheAgentCopyUrl } from "./codevalancheStudioAgentCopyScope.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
+import { readEditorFile } from "../../../lib/generated/contracts/workspace-routes/editor-file-replies.ts"
+import { readGitFileDiff } from "../../../lib/codevalanche/workspace/git/readGitActions.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 const StudioCodeEditor = dynamic<StudioCodeEditorInput>(() => import("./CodevalancheStudioCodeEditor"), { ssr: false })
@@ -125,13 +127,18 @@ function CodevalancheStudioDiffFragmentEditor({ file, fragment, onClose, contain
           cache: "no-store",
           signal: controller.signal,
         })
-        const data = await response.json()
+        const data = readEditorFile(await response.json(), response.status, file.path)
         if (controller.signal.aborted) return
-        if (!response.ok || !data.ok || typeof data.content !== "string") {
+        if (data?.state !== "text") {
           setFailure("load")
           return
         }
 
+        // The panel only offers editing in the working folder, never in an agent copy.
+        if (data.agentCopy !== null) {
+          setFailure("changed")
+          return
+        }
         const found = locateFragment(data.content, fragment)
         if (found === null) {
           setFailure("changed")
@@ -161,15 +168,18 @@ function CodevalancheStudioDiffFragmentEditor({ file, fragment, onClose, contain
             const exact = await requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(`${workspaceUrl}/git?${query}`), {
               cache: "no-store", signal: controller.signal,
             })
-            const refreshed = await exact.json()
+            const refreshed = readGitFileDiff(await exact.json())
             if (controller.signal.aborted) return
-            if (!exact.ok || !refreshed.ok || refreshed.diff?.patch !== evidence.patch) {
+            if (exact.status !== 200 || !refreshed.ok || refreshed.diff.patch !== evidence.patch ||
+              refreshed.diff.binary || refreshed.diff.hunksShown === false ||
+              refreshed.diff.whitespace?.ignoreWhitespace || refreshed.diff.whitespaceControl?.pressed) {
               setFailure("changed")
               return
             }
           }
         }
         const initialValue = normalizeCodevalancheStudioEditorLineEndings(found.original)
+        setFailure(null)
         setValue(initialValue)
         setLoaded({ content: data.content, initialValue, fragment: found, deletedTailBytes })
       } catch {
@@ -182,7 +192,7 @@ function CodevalancheStudioDiffFragmentEditor({ file, fragment, onClose, contain
   }, [url, workspaceUrl, file.path, fragment])
 
   const dirty = loaded !== null && value !== loaded.initialValue
-  const canSave = dirty && !saving && failure !== "changed"
+  const canSave = dirty && !saving && (failure === null || failure === "save")
 
   async function save() {
     if (!loaded || !canSave || pending.current) return

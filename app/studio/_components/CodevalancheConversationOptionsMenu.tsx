@@ -1,4 +1,5 @@
 "use client"
+import { readProjectChatRemoval } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 
 import { createCodevalancheStudioRequestError } from "./codevalancheStudioFailureMessage.ts" // #155 (b), #191
 import { createCodevalancheStudioMessage, translateCodevalancheStudio as studioT, translateCodevalancheStudioDisplayMessage, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization.ts"
@@ -236,8 +237,8 @@ function useConversationActions(input: ConversationActionsInput) {
       const response = await requestCodevalancheRoute(buildWorkspaceConversationApiPath(input.workspaceId, deleteConversation.id), {
         method: "DELETE",
       })
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; error?: string }
-      if (!response.ok || payload.ok === false) {
+      const payload = await readProjectChatRemoval(response, { workspaceId: input.workspaceId, conversationId: deleteConversation.id })
+      if (!payload.ok) {
         throw createCodevalancheStudioRequestError(payload, studioT("studio.controls.confirm.chatDeleteFailed"))
       }
       forgetDeletedConversationComposerDrafts(input.workspaceId, deleteConversation.id)

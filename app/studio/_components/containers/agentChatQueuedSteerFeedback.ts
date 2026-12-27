@@ -1,6 +1,6 @@
 import {
   resolveStudioQueuedSteerNotice,
-  type StudioQueuedSteerResult,
+  type StudioQueuedSteerAnswer,
 } from "./agentChatQueueAuthorityClient.ts"
 import type { CodevalancheStudioLocaleKey } from "../../../../lib/localization/codevalancheStudioLocaleKeys.ts"
 
@@ -31,7 +31,7 @@ export type StudioQueuedSteerFeedback = {
 }
 
 export function resolveStudioQueuedSteerFeedback(
-  result: StudioQueuedSteerResult,
+  result: StudioQueuedSteerAnswer,
   translate: (key: CodevalancheStudioLocaleKey) => string,
 ): StudioQueuedSteerFeedback {
   if (result.status === "delivered") {

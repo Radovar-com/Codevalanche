@@ -4,13 +4,13 @@ import { classifyCodevalancheComposerSteerDelivery, type CodevalancheComposerSte
 import { captureAgentChatSteerClientDraft } from "./agentChatSteerClientDraft"
 
 type Outbox = ReturnType<typeof createSteerClientOutbox>
-type Accepted = Extract<SteerClientResult, { kind: "accepted" }>
+type AcceptedSteer = Extract<SteerClientResult, { kind: "accepted" }>
 
 /** Projection dedup is UI-only; every result still needs the outbox's live
  * validation. Neither this set nor a stored receipt can authorize acceptance. */
 export function createAgentChatSteerOutboxActions(input: {
   outbox: Pick<Outbox, "enqueue" | "deliver" | "reconcile" | "canAdopt" | "consume">
-  projectAccepted: (draft: SteerClientDraft, result: Accepted) => void
+  projectAccepted: (draft: SteerClientDraft, result: AcceptedSteer) => void
 }) {
   const projected = new Set<string>()
   async function publish(result: SteerClientResult, ticket: SteerClientDraft): Promise<CodevalancheComposerSteerDelivery> {

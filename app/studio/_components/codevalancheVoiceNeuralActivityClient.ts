@@ -1,3 +1,4 @@
+import { readMediaFocus, readNeuralActivity, readVoiceprint, voiceprintRequest } from "../../../lib/generated/contracts/workspace-routes/neural-replies.ts"
 import { codevalancheRouteFetch, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import type { CodevalancheVoiceFrame } from "../../../lib/codevalanche/voice/codevalancheVoiceAudioFrames.ts"
 import { encodeCodevalancheVoiceBase64 } from "./codevalancheVoiceTranscribeUpload.ts"
@@ -42,7 +43,7 @@ export function focusDesktopVoiceMedia(view: Window, request = requestCodevalanc
   /** Whether the host said it will never hold media focus for this session. */
   async function refused() {
     const response = await send(true)
-    if (response.ok && (await response.json()).supported === false) return true
+    if (response.ok && readMediaFocus(await response.json()) === false) return true
     return [400, 401, 403, 404].includes(response.status)
   }
   async function renew() {
@@ -134,11 +135,10 @@ export function createCodevalancheVoiceNeuralActivityClient(options: {
       if (!response.ok) { failureStatus = response.status; throw new Error("neural_activity_unavailable") }
       const body: unknown = await response.json()
       if (disposed || sentGeneration !== generation) return
-      if (!body || typeof body !== "object") throw new Error("neural_activity_invalid_response")
-      const value = body as Record<string, unknown>
-      if (value.ok !== true || value.sequence !== sentSequence) throw new Error("neural_activity_invalid_response")
+      const value = readNeuralActivity(body, sentSequence)
+      if (!value) throw new Error("neural_activity_invalid_response")
       transportFailures = 0
-      if (typeof value.probability === "number" && Number.isFinite(value.probability) && value.probability >= 0 && value.probability <= 1 && now() - batch.audioAt <= FRESH_MS) {
+      if (value.probability !== null && now() - batch.audioAt <= FRESH_MS) {
         latest = { probability: value.probability, audioAt: batch.audioAt, receivedAt: now() }
         if (batch.originals.length > 0) options.onAnalyzed?.(batch.originals, value.probability)
       }
@@ -209,20 +209,18 @@ export function createCodevalancheVoiceNeuralActivityClient(options: {
   async function voiceprint(milliseconds: number): Promise<{ embedding: number[]; speechMs: number; level: number | null } | null> {
     if (disposed || disabled || voiceprintAbsent || !sessionMayExist || !Number.isFinite(milliseconds)) return null
     const asked = sessionId
+    const payload = voiceprintRequest(asked, milliseconds)
     try {
       const response = await request(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "voiceprint", sessionId: asked, milliseconds: Math.min(30_000, Math.max(200, Math.round(milliseconds))) }),
+        body: JSON.stringify(payload),
       })
       if (disposed || asked !== sessionId) return null
       if (response.status === 404 || response.status === 400) { voiceprintAbsent = true; return null }
       if (!response.ok) return null
-      const body = await response.json() as { ok?: unknown; embedding?: unknown; speechMs?: unknown; level?: unknown } | null
-      if (disposed || asked !== sessionId || body?.ok !== true || !Array.isArray(body.embedding) || typeof body.speechMs !== "number") return null
-      const embedding = body.embedding as unknown[]
-      if (embedding.length === 0 || !embedding.every(value => typeof value === "number" && Number.isFinite(value))) return null
-      return { embedding: embedding as number[], speechMs: body.speechMs, level: typeof body.level === "number" && Number.isFinite(body.level) ? body.level : null }
+      const body = readVoiceprint(await response.json(), payload.milliseconds)
+      return disposed || asked !== sessionId ? null : body
     } catch {
       return null
     }

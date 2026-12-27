@@ -1,32 +1,56 @@
 import { readCodevalancheStudioSteeredMessageRunId } from "./containers/codevalancheStudioConversationProjection.ts"
 
-/**
- * Emoji reactions under chat messages (Maintainer, 22 Dec 2026). The names and the
- * file they are kept in belong to the engine (`codevalanche-conversations`
- * `reactions.rs`); the pictures here are the same ones the agent reads there.
- */
-export const CODEVALANCHE_MESSAGE_REACTION_EMOJI = {
-  like: "👍", heart: "❤️", celebrate: "🎉", eyes: "👀", laugh: "😄", thanks: "🙏", fire: "🔥", dislike: "👎",
-} as const
-export type CodevalancheMessageReactionName = keyof typeof CODEVALANCHE_MESSAGE_REACTION_EMOJI
-export const CODEVALANCHE_MESSAGE_REACTION_NAMES = Object.keys(CODEVALANCHE_MESSAGE_REACTION_EMOJI) as readonly CodevalancheMessageReactionName[]
+import {
+  CODEVALANCHE_MESSAGE_REACTION_EMOJI, reactionList, reactionRow, reactionSuccessStatus,
+  type CodevalancheMessageReaction, type CodevalancheMessageReactionName, type ReactionChange,
+} from "../../../lib/generated/contracts/workspace-routes/message-reactions.ts"
+export {
+  CODEVALANCHE_MESSAGE_REACTION_EMOJI, CODEVALANCHE_MESSAGE_REACTION_NAMES, reactionChange,
+  type CodevalancheMessageReaction, type CodevalancheMessageReactionName, type ReactionChange,
+} from "../../../lib/generated/contracts/workspace-routes/message-reactions.ts"
 
 /** The agent's own tool (`agents_tools_reactions.rs`), as each harness names it. */
 export const isCodevalancheReactionTool = (toolName: string | null | undefined): boolean =>
   /(?:^|__)codevalanche_react$/u.test(toolName?.trim() ?? "")
 
-export type CodevalancheMessageReaction = Readonly<{
-  target: string
-  emoji: CodevalancheMessageReactionName
-  by: "user" | "agent"
-}>
+export type ReactedConversation = Readonly<Record<"workspaceId" | "conversationId", string>>
+function belongs(value: { workspaceId?: string; conversationId?: string }, scope: ReactedConversation) {
+  return (value.workspaceId === undefined || value.workspaceId === scope.workspaceId) &&
+    (value.conversationId === undefined || value.conversationId === scope.conversationId)
+}
 
-/** What the engine answered. A name this version does not draw is left out. */
-export function readCodevalancheMessageReactions(payload: unknown): readonly CodevalancheMessageReaction[] | null {
-  const rows = (payload as { reactions?: unknown } | null)?.reactions
-  if (!Array.isArray(rows)) return null
-  return rows.filter((row): row is CodevalancheMessageReaction => typeof row?.target === "string"
-    && Object.hasOwn(CODEVALANCHE_MESSAGE_REACTION_EMOJI, row.emoji) && (row.by === "user" || row.by === "agent"))
+export function reactionName(value: unknown): value is CodevalancheMessageReactionName {
+  return typeof value === "string" && Object.hasOwn(CODEVALANCHE_MESSAGE_REACTION_EMOJI, value)
+}
+
+function projectReactions(rows: unknown[], scope: ReactedConversation, change?: ReactionChange): readonly CodevalancheMessageReaction[] | null {
+  const list: CodevalancheMessageReaction[] = []
+  const seen = new Set<string>()
+  let skipped = false
+  for (const value of rows) {
+    const row = reactionRow.safeParse(value).data
+    // A skipped row cannot establish that the user's removed reaction is absent.
+    if (!row || !belongs(row, scope) || row.at === undefined) {
+      if (change) return null
+      skipped = true
+      continue
+    }
+    if (!reactionName(row.emoji)) continue
+    const key = JSON.stringify([row.by, row.target, row.by === "user" ? row.emoji : null])
+    if (seen.has(key)) return null
+    seen.add(key)
+    list.push({ target: row.target, emoji: row.emoji, by: row.by })
+  }
+  if (skipped && !list.length) return null
+  if (change && list.some(row => row.by === "user" && row.target === change.target && row.emoji === change.emoji) !== change.on) return null
+  return list
+}
+
+export async function readReactionReply(response: Response, scope: ReactedConversation, change?: ReactionChange) {
+  if (!response.ok || response.status !== reactionSuccessStatus) return null
+  const body = reactionList.safeParse(await response.json().catch(() => null)).data
+  if (!body?.ok || !belongs(body, scope)) return null
+  return projectReactions(body.reactions, scope, change)
 }
 
 /**

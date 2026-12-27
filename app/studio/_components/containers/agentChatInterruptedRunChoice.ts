@@ -1,3 +1,5 @@
+import { choicePolicy } from "../../../../lib/agent/codevalancheRunCommands.generated.ts"
+import { invalidRunId, recoveryPolicy } from "../../../../lib/agent/codevalancheRunRecoveryRead.ts"
 import {
   requestCodevalancheAgentRunRecovery,
   type CodevalancheAgentProtocolFetch,
@@ -33,7 +35,7 @@ export type AgentChatInterruptedRunChoiceOutcome =
   | { readonly kind: "did_not_start" | "outcome_unknown"; readonly current: CodevalancheAgentStudioRestoreResult | null }
 
 /** Longer than the server's own start bound (30 s), so its answer normally arrives first. */
-const AGENT_CHAT_INTERRUPTED_RUN_CHOICE_BOUND_MS = 45_000
+const AGENT_CHAT_INTERRUPTED_RUN_CHOICE_BOUND_MS = choicePolicy.deadlines.clientAttempt.value
 
 export async function requestAgentChatInterruptedRunChoice(input: {
   readonly runId: string
@@ -47,12 +49,22 @@ export async function requestAgentChatInterruptedRunChoice(input: {
   const timer = setTimeout(() => controller.abort(), input.boundMs ?? AGENT_CHAT_INTERRUPTED_RUN_CHOICE_BOUND_MS)
   let answer: Awaited<ReturnType<typeof requestCodevalancheAgentRunRecovery>> | null = null
   try {
+    let completed = false
     answer = await requestCodevalancheAgentRunRecovery({
       runId: input.runId,
       decision: input.decision,
       ...(input.displayPrompt ? { displayPrompt: input.displayPrompt } : {}),
       signal: controller.signal,
-    }, input.fetchImpl)
+    }, async (url, init) => {
+      const response = await input.fetchImpl(url, init)
+      completed = !("status" in response) || response.status === undefined || response.status === recoveryPolicy.values.successStatus
+      return response
+    })
+    const handoff = answer.state?.recovery?.handoffRunId
+    if (controller.signal.aborted || (answer.ok && (!completed ||
+        (answer.nextRunId != null && handoff != null && handoff !== answer.nextRunId) ||
+        ("code" in answer && answer.code != null) || ("errorCode" in answer && answer.errorCode != null) ||
+        ("decision" in answer && answer.decision !== input.decision)))) answer = null
   } catch {
     answer = null
   } finally {
@@ -61,12 +73,15 @@ export async function requestAgentChatInterruptedRunChoice(input: {
   const nextRunId = answer?.ok ? answer.nextRunId?.trim() || null : null
   if (nextRunId) return { kind: "handed_off", nextRunId }
   if (answer?.ok) return { kind: "decided" }
-  const current = await restoreCodevalancheAgentStudioRun({ runId: input.runId, fetchImpl: input.fetchImpl })
+  const restored = await restoreCodevalancheAgentStudioRun({ runId: input.runId, fetchImpl: input.fetchImpl })
     .catch(() => null)
+  const current = restored?.ok && restored.projection.runId !== input.runId ? null : restored
   // Carried after all (an earlier attempt that answered late): follow it.
   const carriedBy = current?.ok && current.projection.status !== "interrupted"
-    ? current.projection.recovery?.handoffRunId?.trim() || null
+    ? current.projection.recovery?.handoffRunId || null
     : null
-  if (carriedBy) return { kind: "handed_off", nextRunId: carriedBy }
-  return { kind: answer?.error === "recovery_outcome_unknown" ? "outcome_unknown" : "did_not_start", current }
+  if (typeof carriedBy === "string" && carriedBy !== input.runId && carriedBy === carriedBy.trim() && !invalidRunId(carriedBy)) {
+    return { kind: "handed_off", nextRunId: carriedBy }
+  }
+  return { kind: answer?.error === choicePolicy.errors[1] ? "outcome_unknown" : "did_not_start", current }
 }

@@ -1,5 +1,6 @@
 import { useCallback, useRef } from "react"
 
+import { readGitCheckout } from "../../../lib/codevalanche/workspace/git/readGitActions.ts"
 import { joinCodevalancheFailureDetail } from "../../../lib/agent/codevalancheUserFacingFailure.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { codevalancheStudioIgnoredFilesNotice } from "./codevalancheStudioActivityGitModel.ts"
@@ -39,8 +40,8 @@ export function useCodevalancheStudioGitBranchSwitch(input: {
           }),
         },
       )
-      const body = await response.json() as { ok?: boolean; code?: string; error?: string; result?: { ok?: boolean; code?: string; message?: string; detail?: string | null; files?: readonly string[] } }
-      if (!response.ok || !body.ok || body.result?.ok === false) {
+      const body = readGitCheckout(await response.json(), response.ok, refName, snapshot.repositoryRoot)
+      if (!body.ok) {
         const code = body.result?.code ?? body.code ?? null
         const notice = code === "dirty_worktree" ? "studio.git.switchBranchNeedsCleanTree"
           : code === "commits_on_no_branch" ? "studio.git.commitsOnNoBranch"

@@ -1,4 +1,5 @@
 import { translateCodevalancheStudio as studioT, type CodevalancheStudioMessage } from "../../../lib/localization/codevalancheStudioLocalization.ts"
+import type { CodevalancheWorkspaceNewFileChoice } from "../../../lib/codevalanche/workspace/workspaceSchemas.ts"
 import type { PROJECT_FILE_WRITE_REFUSAL_CODES } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 
@@ -15,9 +16,8 @@ const FILE_TEMPLATE_OPTIONS = [
     id: "contract",
     defaultPath: "lib/contracts/generatedFlow.ts",
   },
-] as const
+] as const satisfies readonly { id: CodevalancheWorkspaceNewFileChoice; defaultPath: string }[]
 
-export type FileTemplateId = (typeof FILE_TEMPLATE_OPTIONS)[number]["id"]
 export type FileOperationKind = "duplicate" | "rename"
 
 export function normalizeCodevalancheStudioEditorLineEndings(content: string) {
@@ -187,7 +187,7 @@ export function getFileTemplateOptions() {
   return FILE_TEMPLATE_OPTIONS
 }
 
-export function getDefaultNewFilePath(templateId: FileTemplateId) {
+export function getDefaultNewFilePath(templateId: CodevalancheWorkspaceNewFileChoice) {
   return FILE_TEMPLATE_OPTIONS.find((template) => template.id === templateId)?.defaultPath || "app/new-flow/page.tsx"
 }
 

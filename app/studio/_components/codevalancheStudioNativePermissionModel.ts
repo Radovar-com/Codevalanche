@@ -1,3 +1,4 @@
+import { readModePanel } from "../../../lib/generated/contracts/workspace-routes/service-panel-reads.ts"
 import { codevalancheRouteFetch } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import {
   CODEVALANCHE_NATIVE_PERMISSION_HARNESS_DEFAULT_ID,
@@ -245,9 +246,8 @@ export async function fetchCodevalancheStudioHarnessPermissionMode(input: {
       `${codevalancheRoutePath("/api/codevalanche-desktop/permissions")}?${query.toString()}`,
       { cache: "no-store", signal: input.signal },
     )
-    if (!response.ok) return undefined
-    const payload: unknown = await response.json().catch(() => null)
-    if (!isRecord(payload) || payload.ok !== true || payload.harnessId !== input.harnessId) return undefined
+    const payload = readModePanel(await response.json().catch(() => null), response.status, input.harnessId)
+    if (!response.ok || payload.kind !== "read") return undefined
     if (payload.mode === null) return null
     const mode = normalizeCodevalancheHarnessPermissionModeReport(payload.mode)
     return mode && mode.harnessId === input.harnessId ? mode : undefined

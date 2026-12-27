@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import type { CodevalancheDesktopReleaseHistoryEntry } from "@/lib/desktop/updates/codevalancheDesktopReleaseHistory.ts"
-import type { CodevalancheDesktopReleaseHistoryApiResult } from "@/lib/desktop/codevalancheDesktopReleaseHistoryApiContract.ts"
+import { fetchReleaseInformation } from "@/lib/desktop/codevalancheDesktopInformation.ts"
 import {
   resolveCodevalancheDesktopWhatsNewPresentation,
   selectCodevalancheDesktopWhatsNewCopy,
@@ -16,7 +16,6 @@ import { CodevalancheDesktopWhatsNewSummary } from "./CodevalancheDesktopAboutRe
 import { CodevalancheDesktopWhatsNewCard, CodevalancheDesktopWhatsNewDialog } from "./CodevalancheDesktopWhatsNewCard"
 import { announceCodevalancheDurableRendererPreference } from "@/lib/ui/codevalancheDurableRendererPreferenceEvents.ts"
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime.ts"
-import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import {
   formatCodevalancheSettingsDate,
   translateCodevalancheSettings as settingsT,
@@ -25,7 +24,6 @@ import {
   readRenamedWebStorageValue,
   resolveCodevalancheWindowWebStorage,
 } from "@/lib/ui/codevalancheRenamedWebStorage.ts"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 const LAST_SEEN_RELEASE_STORAGE_KEY = "codevalanche.desktop.release-history.last-seen"
 
@@ -72,13 +70,9 @@ export function CodevalancheDesktopWhatsNewGate(input: CodevalancheDesktopWhatsN
 
   useEffect(() => {
     const abortController = new AbortController()
-    void requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche-desktop/release-history"), {
-      cache: "no-store",
-      signal: abortController.signal,
-    })
-      .then(async (response) => {
-        const body = await response.json().catch(() => null) as CodevalancheDesktopReleaseHistoryApiResult | null
-        if (!response.ok || body?.ok !== true) return
+    void fetchReleaseInformation(abortController.signal)
+      .then((body) => {
+        if (!body || body.invalidEntries === null) return
         // A test build has its own notes: 1.1.90.2 to 1.1.90.4 is an update too.
         const currentVersion = body.displayVersion || body.currentVersion
         const state = resolveCodevalancheDesktopWhatsNewPresentation({

@@ -9,16 +9,7 @@ const WATCH_MERGED_KEYS: Readonly<Record<string, "studio.git.watchMergedMerge" |
 }
 
 /** The engine's watch of one pull request. */
-export type CodevalancheStudioPullRequestWatch = {
-  active: boolean
-  lastTickAt: string | null
-  lastPlan: { action: string; reason?: string; method?: string } | null
-  pendingFix: { fixKey: string; prompt: string; acknowledgedAt: string | null } | null
-  /** The pull request's own conversation (R2-5); null until first opened from here. */
-  conversationId?: string | null
-  merged: { at: string; method: string } | null
-  lastError: string | null
-}
+export type CodevalancheStudioPullRequestWatch = import("../../../lib/generated/contracts/workspace-routes/git-reads.ts").GitPrWatch
 
 /** The watch as one line: merged and how, still looking and since when, or stopped. */
 export function describeCodevalancheStudioPullRequestWatch(watch: CodevalancheStudioPullRequestWatch | null): string {

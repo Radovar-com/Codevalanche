@@ -1,3 +1,5 @@
+import type { GithubImportView } from "../../../lib/generated/contracts/github-import.ts"
+import { readCreatedProject, readProjectChatRename } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { createCodevalancheStudioWorkspaceOnce } from "./codevalancheStudioWorkspaceCreateOnce.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
@@ -146,11 +148,8 @@ export function createCodevalancheStudioShellActions(input: Input) {
         brief: "",
         rootDir: result.path,
       })
-      const payload = (await response.json().catch(() => ({}))) as {
-        workspace?: { id?: string }
-        error?: string
-      }
-      if (!response.ok || !payload.workspace?.id) {
+      const payload = await readCreatedProject(response)
+      if (!payload.ok) {
         throw createCodevalancheStudioRequestError(payload, studioT("studio.shell.createWorkspaceFailed"))
       }
       const createdWorkspaceId = payload.workspace.id
@@ -194,11 +193,8 @@ export function createCodevalancheStudioShellActions(input: Input) {
           startRequestId,
         }),
       })
-      const payload = (await response.json().catch(() => ({}))) as {
-        workspace?: { id?: string; name?: string }
-        error?: string
-      }
-      if (!response.ok || !payload.workspace?.id) {
+      const payload = await readCreatedProject(response) satisfies GithubImportView
+      if (!payload.ok) {
         throw createCodevalancheStudioRequestError(payload, studioT("studio.shell.cloneFailed"))
       }
       const workspaceId = payload.workspace.id
@@ -254,11 +250,11 @@ export function createCodevalancheStudioShellActions(input: Input) {
           body: JSON.stringify({ title: nextTitle }),
         },
       )
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; error?: string }
-      if (!response.ok || payload.ok === false) {
+      const payload = await readProjectChatRename(response, selectedWorkspace.id, selectedConversation.id, nextTitle)
+      if (!payload.ok) {
         throw createCodevalancheStudioRequestError(payload, studioT("studio.shell.renameFailed"))
       }
-      setConversationTitleDraft(nextTitle)
+      setConversationTitleDraft(payload.title)
       setIsEditingConversationTitle(false)
       router.refresh()
     } catch (error) {

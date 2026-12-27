@@ -1,5 +1,6 @@
 "use client"
 
+import { readNaturalVoiceFailure, readNaturalVoiceStatus, voiceWavType } from "../../../lib/generated/contracts/workspace-routes/neural-replies.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import {
   CODEVALANCHE_NATURAL_VOICE_DOWNLOAD_TOKEN,
@@ -108,15 +109,10 @@ async function request<T>(scope: ClientScope, operation: NaturalVoiceOperation, 
 
 async function readStatus(response: Response, operation: NaturalVoiceOperation): Promise<CodevalancheNaturalVoiceStatus> {
   const body: unknown = await response.json().catch(() => null)
-  if (!response.ok || !body || typeof body !== "object" || (body as { ok?: unknown }).ok !== true) {
-    throw describeCodevalancheNaturalVoiceError(operation, (body as { error?: unknown } | null)?.error,
-      { status: response.status, reason: response.ok ? "response" : undefined })
-  }
-  const status = body as Partial<CodevalancheNaturalVoiceStatus>
-  if (!["missing", "downloading", "ready", "failed"].includes(status.state ?? "") ||
-      typeof status.downloadedBytes !== "number" || typeof status.totalBytes !== "number" ||
-      !Array.isArray(status.voices)) throw describeCodevalancheNaturalVoiceError(operation, undefined, { reason: "response" })
-  return status as CodevalancheNaturalVoiceStatus
+  const status = response.ok ? readNaturalVoiceStatus(body) : null
+  if (!status) throw describeCodevalancheNaturalVoiceError(operation, readNaturalVoiceFailure(body),
+    { status: response.status, reason: response.ok ? "response" : undefined })
+  return status
 }
 
 export async function getCodevalancheNaturalVoiceStatus(scope: ClientScope, options?: Options): Promise<CodevalancheNaturalVoiceStatus> {
@@ -162,9 +158,9 @@ export async function speakCodevalancheNaturalVoice(
   const body = { action: "speak", text: input.text, voiceId: input.voiceId, rate: input.rate, ...(input.language ? { language: input.language } : {}) }
   return request(scope, "speech", "POST", body, input,
     async response => {
-      if (!response.ok || !response.headers.get("content-type")?.toLowerCase().includes("audio/wav")) {
+      if (!response.ok || !response.headers.get("content-type")?.toLowerCase().includes(voiceWavType)) {
         const body: unknown = await response.json().catch(() => null)
-        throw describeCodevalancheNaturalVoiceError("speech", (body as { error?: unknown } | null)?.error,
+        throw describeCodevalancheNaturalVoiceError("speech", readNaturalVoiceFailure(body),
           { status: response.status, reason: response.ok ? "response" : undefined })
       }
       return new Uint8Array(await response.arrayBuffer())

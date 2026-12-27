@@ -18,17 +18,18 @@
 
 import type { CodevalancheStudioMessage } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import {
+  desktopAttachmentLimits,
   pickCodevalancheDesktopAttachments,
   type CodevalancheDesktopAttachmentPickerBridge,
-  type CodevalancheDesktopAttachmentPickOutcome,
+  type CodevalancheDesktopPickedAttachments,
 } from "../../../lib/desktop/chat/codevalancheDesktopAttachmentPickerClient.ts"
 
-export type CodevalancheStudioComposerAttachmentPickerKind = "files" | "folder"
+export type CodevalancheStudioComposerAttachmentPickerKind = Parameters<CodevalancheDesktopAttachmentPickerBridge["pick"]>[0]
 
 /** The composer attachment limit the shell enforces (`attachment_selection.rs` MAX_FILES). */
-const CODEVALANCHE_STUDIO_COMPOSER_PICKER_MAX_FILES = 12
+const CODEVALANCHE_STUDIO_COMPOSER_PICKER_MAX_FILES = desktopAttachmentLimits.files
 /** The largest file the shell hands back (`attachment_selection.rs` MAX_FILE_BYTES). */
-const CODEVALANCHE_STUDIO_COMPOSER_PICKER_MAX_MEGABYTES = 32
+const CODEVALANCHE_STUDIO_COMPOSER_PICKER_MAX_MEGABYTES = desktopAttachmentLimits.bytes / (1024 * 1024)
 
 /**
  * Ctrl+U (⌘U on macOS), and nothing else: Shift or Alt with it is some other
@@ -55,12 +56,12 @@ export function isCodevalancheStudioComposerAttachShortcut(event: {
  * that silently fails to appear is the one outcome worse than a refusal.
  */
 export function describeCodevalancheStudioComposerAttachmentPickerNotice(
-  outcome: CodevalancheDesktopAttachmentPickOutcome,
+  outcome: CodevalancheDesktopPickedAttachments,
 ): CodevalancheStudioMessage[] {
   if (outcome.kind === "canceled") return []
   // One sentence for every failure: the host's code names a cause the person
   // cannot act on differently, and a raw code is never shown.
-  if (outcome.kind === "failed") return [{ key: "studio.composer.attachmentPicker.failed" }]
+  if (outcome.kind !== "picked") return [{ key: "studio.composer.attachmentPicker.failed" }]
   const namesFor = (reason: string) => outcome.skipped
     .filter((entry) => entry.reason === reason)
     .map((entry) => entry.name)
@@ -104,7 +105,7 @@ export async function openCodevalancheStudioComposerAttachmentPicker(input: {
   readonly openHtmlInput: () => void
   readonly onFiles: (files: File[]) => void
   readonly onNotice: (messages: CodevalancheStudioMessage[]) => void
-}): Promise<"html-input" | CodevalancheDesktopAttachmentPickOutcome["kind"]> {
+}): Promise<"html-input" | CodevalancheDesktopPickedAttachments["kind"]> {
   if (!input.bridge) {
     input.openHtmlInput()
     return "html-input"

@@ -1,3 +1,4 @@
+import type { ActivityGitRepository as CodevalancheStudioActivityGitRepositoryState } from "../../../lib/codevalanche/workspace/git/readGitActivity.ts"
 import { excerptCodevalancheText } from "../../../lib/codevalanche/text/codevalancheTextBoundary.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import {
@@ -15,37 +16,7 @@ export function codevalancheStudioIgnoredFilesNotice(files: readonly string[] | 
   return studioT("studio.git.ignoredFilesInTheWay", { files: files.slice(0, FILES_SHOWN).join(", ") + (more > 0 ? ` +${more}` : "") })
 }
 
-type CodevalancheStudioActivityGitBranch = {
-  name: string
-  kind: "local" | "remote"
-  current: boolean
-  upstream: string | null
-  worktreePath: string | null
-}
-
-export type CodevalancheStudioActivityGitRepositoryState = {
-  initialized: boolean
-  repositoryRoot: string | null
-  headSha: string | null
-  currentBranch: string | null
-  detached: boolean
-  defaultBranch: string | null
-  upstream: string | null
-  ahead: number
-  behind: number
-  staged: number
-  unstaged: number
-  untracked: number
-  conflicted: number
-  dirty: boolean
-  remotes: string[]
-  branches: CodevalancheStudioActivityGitBranch[]
-  canInitialize?: boolean
-  containingRepositoryRoot?: string | null
-  gitMissing?: true
-  worktreePath?: string | null
-  metadataAvailability?: { branches: boolean; worktrees: boolean }
-}
+export type { ActivityGitRepository as CodevalancheStudioActivityGitRepositoryState } from "../../../lib/codevalanche/workspace/git/readGitActivity.ts"
 
 export type CodevalancheStudioActivityGitActionName =
   | "init"

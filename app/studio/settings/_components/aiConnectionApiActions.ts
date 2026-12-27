@@ -1,3 +1,4 @@
+import { ConnectionVerificationReceipt } from "../../../../lib/generated/contracts/connection-verification-receipt.ts"
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import {
   isCodevalancheDesktopConnectionsAvailableFromGlobal, isCodevalancheDesktopConnectionDeleteAvailableFromGlobal,
@@ -29,6 +30,7 @@ function uncertain(error: string): boolean {
   return ["connection_bridge_failed", "connection_bridge_invalid", "connection_publication_failed", "connection_io_failed"].includes(error)
 }
 type Activation = CodevalancheConnectionPublicDto["activation"]
+const verifyReply = ConnectionVerificationReceipt.pick({ ok: true, connectionId: true, verification: true })
 const sameActivation = (left: Activation, right: Activation) => JSON.stringify(left) === JSON.stringify(right)
 type Expected = Omit<CodevalancheConnectionActivateRequest, "mutationId">
 
@@ -186,10 +188,10 @@ export function createAiConnectionApiActions(dependencies: Dependencies) {
           // This check reads model metadata only. An unknown read cannot strand a credential-write lock.
           return failure(entry.connectionId)
         }
-        if (!response.ok || !result || typeof result !== "object" || Array.isArray(result)) return failure(entry.connectionId)
-        const body = result as Record<string, unknown>
+        const body = verifyReply.safeParse(result).data
+        if (!response.ok || !body) return failure(entry.connectionId)
         const verification = CodevalancheConfiguredConnectionVerificationSchema.safeParse(body.verification)
-        if (body.ok !== true || body.connectionId !== entry.connectionId || !verification.success
+        if (body.connectionId !== entry.connectionId || !verification.success
           || verification.data.descriptiveVerificationContext.connectionId !== entry.connectionId
           || verification.data.descriptiveVerificationContext.configRevision !== entry.configurationRevision
           || verification.data.descriptiveVerificationContext.providerId !== entry.driverId

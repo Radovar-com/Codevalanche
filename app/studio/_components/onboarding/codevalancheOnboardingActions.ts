@@ -1,5 +1,7 @@
 "use client"
 
+import { readCodevalancheDesktopLocalAiReply } from "@/lib/ui/settings/codevalancheDesktopLocalAiReply.ts"
+import { readCreatedProject, readSampleProject, sampleProjectRequest } from "../../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import {
   CODEVALANCHE_ONBOARDING_INVENTORY_DEADLINE_MS,
   CODEVALANCHE_ONBOARDING_READ_DEADLINE_MS,
@@ -53,6 +55,7 @@ import { presentCodevalancheDesktopLocalAiError } from "../../../../lib/ui/setti
 import { seedCodevalancheStudioFirstRunComposerDraft } from "../codevalancheStudioFirstRunPromptSeed"
 import type { CodevalancheStudioFirstRunModelBinding } from "../codevalancheStudioComposerFirstRun.ts"
 import type { StudioComposerDraftStorageSubject } from "../containers/studioComposerDraftStorage"
+import { readSignInCommand } from "../../../../lib/generated/contracts/cli-account-display.ts"
 import { codevalancheDesktopLocalAiRequests, codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 /**
@@ -128,16 +131,15 @@ export async function startCodevalancheOnboardingHarnessSignIn(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ action: "login" }),
     })
-    const body = await response.json().catch(() => null) as
-      { ok?: boolean; message?: string; error?: string; authUrl?: unknown } | null
-    if (!response.ok || body?.ok === false) {
-      return { ...FAILED(describeCodevalancheOnboardingSignInFailure(tool, body?.message || body?.error)), authUrl: null }
+    const body = readSignInCommand(await response.json().catch(() => null))
+    if (!response.ok || body.ok === false) {
+      return { ...FAILED(describeCodevalancheOnboardingSignInFailure(tool, body.message || body.error)), authUrl: null }
     }
     // Codex answers with the ChatGPT sign-in page it opened. The walk used to
     // drop it and rely on a hidden, detached process opening the browser by
     // itself (R3 F6); Settings has always opened it. Only the OpenAI authorize
     // page is accepted — the one guard Settings applies too.
-    return { ...DONE, authUrl: readCodevalancheCodexSignInLink(body?.authUrl) }
+    return { ...DONE, authUrl: readCodevalancheCodexSignInLink(body.authUrl) }
   } catch {
     return { ...FAILED(studioT("studio.remaining.onboarding.actionFailedWithoutReason")), authUrl: null }
   }
@@ -213,7 +215,7 @@ export function describeCodevalancheOnboardingDownloadStarted(): string {
   })
 }
 
-type CodevalancheOnboardingLocalAiBody = { ok?: boolean; error?: string; action?: { ok?: boolean; message?: string } } | null
+type CodevalancheOnboardingLocalAiBody = ReturnType<typeof readCodevalancheDesktopLocalAiReply>
 
 async function postCodevalancheOnboardingLocalAiAction(
   fetchImpl: typeof fetch,
@@ -225,8 +227,8 @@ async function postCodevalancheOnboardingLocalAiAction(
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   })
-  const parsed = await response.json().catch(() => null) as CodevalancheOnboardingLocalAiBody
-  return { ok: response.ok && parsed?.ok !== false && parsed?.action?.ok !== false, body: parsed }
+  const parsed = readCodevalancheDesktopLocalAiReply(await response.json().catch(() => null))
+  return { ok: response.ok && parsed.ok !== false && parsed.action?.ok !== false, body: parsed }
 }
 
 /** The same localized refusal as the Local Models settings surface. */
@@ -445,8 +447,8 @@ export async function registerCodevalancheOnboardingWorkspace(
         rootDir,
       }),
     })
-    const payload = await response.json().catch(() => ({})) as { workspace?: { id?: string }; error?: string }
-    if (!response.ok || !payload.workspace?.id) {
+    const payload = await readCreatedProject(response)
+    if (!payload.ok) {
       // R3-9 (lane B4): with no reason from the server this read "The folder
       // could not be added: HTTP 500". A status code is not a reason.
       return {
@@ -464,7 +466,7 @@ export async function registerCodevalancheOnboardingWorkspace(
 
 export type CodevalancheOnboardingSampleProjectResult =
   | { readonly ok: true; readonly path: string; readonly created: boolean }
-  | { readonly ok: false; readonly message: string }
+  | { readonly ok: false; readonly kind: "refused" | "unavailable" | "invalid"; readonly message: string }
 
 /**
  * The writer runs on the server, where there is no user language, so it names
@@ -497,19 +499,22 @@ export async function createCodevalancheOnboardingSampleProject(
   fetchImpl: typeof fetch = codevalancheRouteFetch,
 ): Promise<CodevalancheOnboardingSampleProjectResult> {
   try {
-    const response = await fetchImpl(codevalancheRoutePath("/api/codevalanche-desktop/onboarding"), {
-      method: "POST",
+    const response = await fetchImpl(codevalancheRoutePath(sampleProjectRequest.path), {
+      method: sampleProjectRequest.method,
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "create_sample_project" }),
+      body: JSON.stringify(sampleProjectRequest.body),
     })
-    const body = await response.json().catch(() => null) as
-      { ok?: boolean; path?: string; created?: boolean; reason?: string; detail?: string } | null
-    if (!response.ok || body?.ok !== true || typeof body.path !== "string") {
-      return { ok: false, message: describeCodevalancheOnboardingSampleFailure(body) }
+    const body = await readSampleProject(response)
+    if (!body.ok) {
+      return {
+        ok: false,
+        kind: body.kind,
+        message: describeCodevalancheOnboardingSampleFailure("reason" in body ? body : null),
+      }
     }
-    return { ok: true, path: body.path, created: body.created === true }
+    return body
   } catch {
-    return { ok: false, message: studioT("studio.remaining.onboarding.actionFailedWithoutReason") }
+    return { ok: false, kind: "unavailable", message: studioT("studio.remaining.onboarding.actionFailedWithoutReason") }
   }
 }
 

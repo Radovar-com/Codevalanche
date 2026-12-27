@@ -1,7 +1,7 @@
 "use client"
+import { readProjectChatRemoval } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import type { CodevalancheStudioConversationSidebarProps, CodevalancheStudioOverlay, CodevalancheStudioSimpleOverlay } from "./codevalancheStudioConversationSidebarProps"
 import { clearStudioComposerDraftState } from "./containers/studioComposerDraftContinuityActions.ts"
-
 import { followCodevalancheStudioProjectPins } from "./codevalancheStudioProjectPins.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react"
@@ -521,8 +521,8 @@ export function CodevalancheStudioConversationSidebar({
     setProjectActionError(null)
     try {
       const response = await requestCodevalancheRoute(buildWorkspaceConversationApiPath(entry.workspace.id, entry.conversation.id), { method: "DELETE" })
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; error?: string }
-      if (!response.ok || payload.ok === false) throw new CodevalancheStudioServerRefusalError("chat_delete_refused", payload.error)
+      const payload = await readProjectChatRemoval(response, { workspaceId: entry.workspace.id, conversationId: entry.conversation.id })
+      if (!payload.ok) throw new CodevalancheStudioServerRefusalError("chat_delete_refused", payload.error)
       forgetDeletedConversationComposerDrafts(entry.workspace.id, entry.conversation.id)
       setArchivedPendingDelete(null)
       setOrganizerRefreshNonce((nonce) => nonce + 1)

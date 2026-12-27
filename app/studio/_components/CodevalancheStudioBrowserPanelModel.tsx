@@ -191,7 +191,7 @@ export function isCodevalancheStudioLikelyLocalAddress(value: string): boolean {
   return /^(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(value)
 }
 
-export async function readCodevalancheStudioBrowserJson(response: Response): Promise<{ error?: string } | null> {
+export async function readCodevalancheStudioBrowserJson(response: Response): Promise<unknown> {
   try {
     return await response.json()
   } catch {

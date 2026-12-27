@@ -1,3 +1,4 @@
+import type { AdoptionAccepted, AdoptionRefused } from "../../../lib/generated/contracts/adoption-post.ts"
 import { codevalancheRouteFetch } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { isCodevalancheRealAccountSession } from "../../../lib/codevalanche/session/codevalancheAccountSession.ts"
 import type { CodevalancheSession } from "../../../lib/codevalanche/session/useCodevalancheSession.ts"
@@ -10,6 +11,7 @@ import {
   saveCodevalancheDesktopSettings,
   type CodevalancheDesktopSettingsFetch,
 } from "../../../lib/desktop/settings/codevalancheDesktopSettingsClient.ts"
+import { displayTotals, type DisplayTotals } from "../../../lib/generated/contracts/workspace-routes/adoption-totals.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 /**
@@ -25,9 +27,7 @@ export const CODEVALANCHE_GUEST_ADOPTION_ROUTE = codevalancheRoutePath("/api/cod
 
 export type CodevalancheGuestAdoptionPolicy = "ask" | "always" | "never"
 
-export type CodevalancheGuestAdoptionSummary = {
-  readonly workspaceCount: number
-  readonly conversationCount: number
+export type CodevalancheGuestAdoptionSummary = DisplayTotals & {
   readonly offered: boolean
   readonly pendingLedgerRecoveryCount?: number
   /**
@@ -61,7 +61,7 @@ export type CodevalancheGuestAdoptionFailure = "studio.account.adoption.failed" 
  * refusal keeps the plain "could not be moved" sentence.
  */
 export function codevalancheGuestAdoptionFailureFor(payload: unknown): CodevalancheGuestAdoptionFailure {
-  const code = payload && typeof payload === "object" ? (payload as { error?: unknown }).error : undefined
+  const code = payload && typeof payload === "object" ? (payload as Partial<AdoptionRefused>).error : undefined
   return code === "account_session_required" ? "studio.account.adoption.signInRequired" : "studio.account.adoption.failed"
 }
 
@@ -85,6 +85,9 @@ export function createCodevalancheGuestAdoptionEnvironment(): CodevalancheGuestA
   }
 }
 
+/** What the adoption route writes when it did what was asked; a rename in Rust stops the type check here. */
+const CONFIRMED = "ok" satisfies keyof AdoptionAccepted & keyof AdoptionRefused
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null
 }
@@ -98,9 +101,8 @@ export function parseCodevalancheGuestAdoptionSummary(payload: unknown): Codeval
   if (!record || record.ok === false) return null
   // The route may answer flat or under `ok: true`; both carry the same three fields.
   const source = asRecord(record.adoption) ?? record
-  const workspaceCount = asCount(source.workspaceCount)
-  const conversationCount = asCount(source.conversationCount)
-  if (workspaceCount === null || conversationCount === null || typeof source.offered !== "boolean") return null
+  const counts = displayTotals.safeParse(source)
+  if (!counts.success || typeof source.offered !== "boolean") return null
   const pendingLedgerRecoveryCount = asCount(source.pendingLedgerRecoveryCount)
   const unclaimableRecoveries = Array.isArray(source.unclaimableRecoveries)
     ? source.unclaimableRecoveries.flatMap((entry) => {
@@ -111,8 +113,7 @@ export function parseCodevalancheGuestAdoptionSummary(payload: unknown): Codeval
     })
     : []
   return {
-    workspaceCount,
-    conversationCount,
+    ...counts.data,
     offered: source.offered,
     ...(pendingLedgerRecoveryCount === null ? {} : { pendingLedgerRecoveryCount }),
     ...(unclaimableRecoveries.length > 0 ? { unclaimableRecoveries } : {}),
@@ -121,7 +122,7 @@ export function parseCodevalancheGuestAdoptionSummary(payload: unknown): Codeval
 
 export function parseCodevalancheGuestAdoptionResult(payload: unknown): CodevalancheGuestAdoptionResult | null {
   const record = asRecord(payload)
-  if (!record || record.ok === false) return null
+  if (!record || record[CONFIRMED] === false) return null
   const source = asRecord(record.adoption) ?? record
   if (!Array.isArray(source.moved) || !Array.isArray(source.skipped)) return null
   return {
@@ -242,7 +243,7 @@ export async function requestCodevalancheGuestLedgerRecovery(
       body: JSON.stringify({ action: "resume-pending-ledgers" }),
     })
     const value = response.ok ? asRecord(await response.json().catch(() => null)) : null
-    if (!value || value.ok !== true || !Array.isArray(value.recovered) || !Array.isArray(value.pending)
+    if (!value || value[CONFIRMED] !== true || !Array.isArray(value.recovered) || !Array.isArray(value.pending)
       || !value.recovered.every(id => typeof id === "string") || !value.pending.every(id => typeof id === "string")) return { ok: false }
     return { ok: true, recovered: value.recovered, pending: value.pending }
   } catch { return { ok: false } }

@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/u
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { TimelineSurface, IconButton } from "./CodevalancheResponseTimelinePrimitives"
 import { deleteVisualProof, readVisualProof, setVisualProofEnabled, visualProofEnabled, visualProofKey, VISUAL_PROOF_CHANGED, type VisualProofRecord } from "./codevalancheVisualProofStore.ts"
+import { readProofDetection } from "../../../lib/codevalanche/workspace/previewDataReplies.ts"
 import { visualProofReadRequest } from "./codevalancheVisualProofClient.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 
@@ -20,7 +21,7 @@ export function CodevalancheVisualProofOption({ workspaceId }: { workspaceId: st
     const agent = (window as Window & { codevalancheDesktop?: { userBrowser?: { agent?: (request: { action: "list"; workspaceId: string }) => Promise<{ ok: boolean; result?: { screenshotSupported?: boolean } }> } } }).codevalancheDesktop?.userBrowser?.agent
     const { path, method } = visualProofReadRequest(workspaceId)
     void Promise.all([
-      requestCodevalancheRoute(path, { method, cache: "no-store", signal: controller.signal }).then(async response => response.ok ? response.json() : null),
+      requestCodevalancheRoute(path, { method, cache: "no-store", signal: controller.signal }).then(async response => response.ok ? readProofDetection(await response.json()) : null),
       agent?.({ action: "list", workspaceId }) ?? Promise.resolve(null),
     ]).then(([result, browser]) => { if (!controller.signal.aborted) { setWeb(result?.web === true && browser?.ok === true && browser.result?.screenshotSupported === true); setEnabled(visualProofEnabled(workspaceId)) } })
       .catch(() => undefined)

@@ -25,7 +25,7 @@ import { STUDIO_SMART_LARGE_PASTE_MIN_CHARS } from "./smartLargePaste.ts"
 import { translateCodevalancheStudio } from "../../../lib/localization/codevalancheStudioLocalization.ts" // Lot G — G1 (UI-13 remainder)
 import { formatCodevalancheStudioByteSize } from "./codevalancheStudioChatTimelineFormat.ts" // Lot G — G1 (UI-13 remainder)
 import type { StudioComposerAttachmentReference } from "./codevalancheStudioComposerReferenceModel.ts"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+import { readWorkspacePaste } from "../../../lib/agent/codevalancheWorkspaceAttachments.ts"
 
 export const STUDIO_COMPOSER_PASTE_COLLAPSE_MIN_CHARS = STUDIO_SMART_LARGE_PASTE_MIN_CHARS
 export const STUDIO_COMPOSER_PASTE_PREVIEW_MAX_LINES = 12
@@ -170,14 +170,8 @@ export async function readStudioComposerPastedAttachmentText(input: {
   if (!input.attachment.largePaste || !input.attachment.id || !input.workspaceId) return null
   const fetchImpl = input.fetchImpl ?? requestRouteWithin
   try {
-    const response = await fetchImpl.call(
-      globalThis,
-      `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments", input.workspaceId)}?attachmentId=${encodeURIComponent(input.attachment.id)}`,
-      { cache: "no-store" },
-    )
-    if (!response.ok) return null
-    const text = await response.text()
-    return text.length === input.attachment.largePaste.charCount ? text : null
+    const result = await readWorkspacePaste(fetchImpl, input.workspaceId, input.attachment.id, input.attachment.largePaste.byteCount)
+    return result.ok && result.text.length === input.attachment.largePaste.charCount ? result.text : null
   } catch {
     return null
   }

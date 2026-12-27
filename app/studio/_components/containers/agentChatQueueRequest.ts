@@ -1,35 +1,19 @@
 import type { FetchLike, QueueAuthoritySnapshot } from "./agentChatQueueClientModel.ts"
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
-import { codevalanchePromptQueueReadUrl } from "../../../../lib/generated/contracts/agent-message/index.ts"
-import type { AgentMessageResponses } from "../../../../lib/agent/codevalancheAgentMessage.generated.ts"
-
-/**
- * The queue's own requests (28 Nov 2026, Ș3): a read, an intent (queue, edit,
- * remove, move), a queued row handed to the running agent. Each is a short
- * step inside the engine, so it waits as long as a local read, 35 s. Before,
- * an engine that never answered left the request, and the press that made it,
- * waiting forever. Now it ends as a lost answer, the case every caller already
- * settles by asking the queue what it holds (each intent carries its
- * idempotency key, so asking again cannot queue the words twice).
- */
-export const queueFetch: FetchLike = (route, init) =>
-  requestCodevalancheRoute(String(route), { ...init, timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
+import { readPromptQueue } from "../../../../lib/agent/codevalanchePromptQueueClient.generated.ts"
+import { readAgentChatQueueSnapshot } from "./agentChatQueueSnapshotBoundary.ts"
 
 export type AgentChatQueueEnqueueAttempt = Required<Pick<Parameters<typeof readQueueSnapshot>[0],
   "workspaceId" | "conversationId" | "observedGeneration" | "enqueueReceiptKey">>
 
-async function readQueueSnapshot(input: Parameters<typeof codevalanchePromptQueueReadUrl>[1] & {
-  workspaceId: string
-  conversationId: string
-  fetchImpl?: FetchLike
-}) {
-  const { workspaceId, conversationId, observedGeneration, enqueueReceiptKey } = input
-  const url = codevalanchePromptQueueReadUrl(workspaceId, { conversationId, observedGeneration: observedGeneration || undefined, enqueueReceiptKey })
-  const response = await (input.fetchImpl || queueFetch)(url, { cache: "no-store" })
-  const payload = await response.json().catch(() => null) as
-    (AgentMessageResponses["promptQueue.read"] & { snapshot?: QueueAuthoritySnapshot }) | null
-  if (!response.ok || !payload || payload.ok !== true || !payload.snapshot) return null
-  return { snapshot: payload.snapshot, enqueueReceipt: payload.enqueueReceipt }
+async function readQueueSnapshot(input: Parameters<typeof readPromptQueue>[0] & { fetchImpl?: FetchLike }) {
+  const payload = await readPromptQueue(input, input.fetchImpl)
+  if (!payload) return null
+  const snapshot = readAgentChatQueueSnapshot(payload.snapshot, input)
+  if (!snapshot) return null
+  const transfer = snapshot.draftTransfer
+  if (transfer && (input.conversationId !== "draft-new" || transfer.sourceGeneration !== input.observedGeneration ||
+      !/^cwc_idem_[a-f0-9]{48}$/u.test(transfer.destinationConversationId))) return null
+  return { snapshot, enqueueReceipt: payload.enqueueReceipt }
 }
 
 export async function fetchQueueSnapshot(input: Omit<Parameters<typeof readQueueSnapshot>[0], "enqueueReceiptKey">): Promise<QueueAuthoritySnapshot | null> {

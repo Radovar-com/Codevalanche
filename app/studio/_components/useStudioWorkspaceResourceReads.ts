@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react"
+import { readStudioFilesSelection, readStudioPanelStatus } from "./studioWorkspaceResourceReplies.ts"
 import type { WorkspaceRecovery } from "./codevalancheStudioWorkspaceDurability"
 import { createCodevalancheStudioMessage, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import { runCodevalancheStudioPayloadRead } from "@/lib/ui/codevalancheStudioBackgroundReads"
@@ -13,8 +14,6 @@ import {
 import type {
   CodevalancheStudioResolvedWorkspaceFiles,
   CodevalancheStudioResolvedWorkspacePanels,
-  CodevalancheStudioWorkspaceFiles,
-  CodevalancheStudioWorkspacePanels,
 } from "./codevalancheStudioShellProps"
 
 export type StudioFilesRetryAfterFailure = { identity: string; offline: boolean } | null
@@ -42,9 +41,16 @@ export function useStudioWorkspaceFilesRead({
     const controller = new AbortController()
     const isOffline = () => navigator.onLine === false
     void recoverStudioRead(async (signal) => {
-      const result = await readStudioJson<{ ok: true; details: CodevalancheStudioWorkspaceFiles }>(request.url, { signal, cache: "no-store" }, getFetch())
-      if (!result.details || !Array.isArray(result.details.tree)) throw new StudioReadFailure(200, "studio_files_response_invalid")
-      return result
+      const result = await readStudioJson(request.url, { signal, cache: "no-store" }, getFetch())
+      const selection = readStudioFilesSelection(result, request.url)
+      const details = result && typeof result === "object" && "details" in result ? result.details : null
+      if (!selection || !details || typeof details !== "object") throw new StudioReadFailure(200, "studio_files_response_invalid")
+      const reports = ("intakeReport" in details && details.intakeReport != null)
+        || ("latestReviewCompare" in details && details.latestReviewCompare != null)
+        ? (await import("../../../lib/codevalanche/workspace/schemas/studioFileReports.ts")).readStudioFileReports(details)
+        : { intakeReport: null, latestReviewCompare: null }
+      if (!reports) throw new StudioReadFailure(200, "studio_files_response_invalid")
+      return { details: { ...details, ...selection, ...reports } }
     }, {
       signal: controller.signal,
       shouldRetry: error => isTransientStudioReadFailure(error) && !isOffline(),
@@ -103,22 +109,17 @@ export function useStudioWorkspacePanelsRead({
     let active = true
     const controller = new AbortController()
     // THE PAYLOAD READ, not a background one. `previewSession` travels in this
-    // answer and the server render sends `null` for it (`app/studio/page.tsx`),
+    // answer and the server render sends `null` for it,
     // so this is the read that first gives the Browser panel a page URL — and
     // the inspector resets on every `pageUrl` transition. Behind the boot
     // barrier that reset landed mid-annotation; see the module comment on
     // `runCodevalancheStudioPayloadRead`. The two-slot budget it always had
     // stays.
     void runCodevalancheStudioPayloadRead(() => recoverStudioRead(async signal => {
-      const result = await readStudioJson<{ ok: true; panels: CodevalancheStudioWorkspacePanels }>(request.url, { signal, cache: "no-store" }, getFetch())
-      if (!result.panels || typeof result.panels !== "object") throw new StudioReadFailure(200, "studio_panels_response_invalid")
-      if ("verifyRecovery" in request) {
-        const status = result.panels.workspaceDurability
-        if (!status || typeof status.interruptedMutation !== "boolean" || !Array.isArray(status.files)
-          || (status.interruptedMutation ? !["present", "corrupt", "unavailable"].includes(status.journalStatus)
-            : status.journalStatus !== "clear")) throw new StudioReadFailure(200, "studio_panels_response_invalid")
-      }
-      return result
+      const result = await readStudioJson(request.url, { signal, cache: "no-store" }, getFetch())
+      const status = readStudioPanelStatus(result, request.url)
+      if (!status) throw new StudioReadFailure(200, "studio_panels_response_invalid")
+      return { panels: status }
     }, { signal: controller.signal }), controller.signal)
       .then((result) => {
         if (!active) return

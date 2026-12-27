@@ -29,7 +29,7 @@ import {
   type AgentChatQueueHeadClaim,
   type QueueAuthoritySnapshot,
   type QueueServerRunKind,
-  type QueueSnapshotPublishResult,
+  type QueueSnapshotVerdict,
 } from "./agentChatQueueAuthorityClient.ts"
 import { reportAgentChatRunOutcome as reportAgentChatRunOutcomeDefault, type AgentChatRunSettlementOptions } from "./agentChatRunReceipts.ts"
 import { writeStoredDesktopAgentRunId } from "./codevalancheDesktopAgentRunStorage.ts"
@@ -136,7 +136,7 @@ export type AgentChatQueueSettlementPorts = {
   dispatchChatActionForConversation: (conversationKey: string, action: StudioAction) => void
   setDesktopAgentProjectionForConversation: (conversationKey: string, projection: CodevalancheAgentStudioProjection | null) => void
   setStudioFeedbackToast: (toast: StudioFeedbackToastState) => void
-  applyObservedQueueSnapshot: (snapshot: QueueAuthoritySnapshot) => QueueSnapshotPublishResult
+  applyObservedQueueSnapshot: (snapshot: QueueAuthoritySnapshot) => QueueSnapshotVerdict
   isQueueSnapshotCurrent: (conversationKey: string) => boolean
   // Lot E — E1 (R2 S1b): the claims this window holds, one record per conversation.
   queueClaimLedgerRef: { readonly current: AgentChatQueueClaimLedger }
@@ -166,7 +166,7 @@ export function createAgentChatQueueSettlement(ports: AgentChatQueueSettlementPo
   function stopObservingClaim(conversationKey: string, record: AgentChatQueueClaimRecord) {
     if (ledger.get(conversationKey) === record) ledger.hold(conversationKey, { ...record, observingRun: false })
   }
-  function applyQueueSnapshotForConversation(conversationKey: string, snapshot: QueueAuthoritySnapshot): QueueSnapshotPublishResult {
+  function applyQueueSnapshotForConversation(conversationKey: string, snapshot: QueueAuthoritySnapshot): QueueSnapshotVerdict {
     if (!isQueueSnapshotCurrent(conversationKey)) return "out_of_scope"
     if (conversationKey === activeConversationKeyRef.current) return applyObservedQueueSnapshot(snapshot)
     dispatchChatActionForConversation(conversationKey, { type: "chat/setQueuedPrompts", prompts: projectQueueSnapshotToRunPrompts(snapshot) })

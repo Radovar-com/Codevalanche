@@ -1,4 +1,5 @@
 "use client"
+import { readCreatedProject } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 
 import { requestCodevalancheStudioBrowserAnnotate } from "./codevalancheStudioBrowserAnnotateShortcut.ts"
 import { useCodevalancheStudioKeyboard } from "./useCodevalancheStudioKeyboard"
@@ -75,7 +76,6 @@ import type {
   CodevalancheStudioShellProps,
   CodevalancheStudioResolvedWorkspaceFiles,
   CodevalancheStudioResolvedWorkspacePanels,
-  CodevalancheStudioCreatedWorkspaceResponse,
   CodevalancheStudioDesktopMenuWindowBridge,
 } from "./codevalancheStudioShellProps"
 import { useCodevalancheStudioAutomationPowerActivity } from "./useCodevalancheStudioAutomationPowerActivity"
@@ -356,8 +356,8 @@ export function CodevalancheStudioShell({
         brief: "",
       }),
     })
-    const payload = (await response.json().catch(() => ({}))) as CodevalancheStudioCreatedWorkspaceResponse
-    if (!response.ok || !payload.workspace?.id) {
+    const payload = await readCreatedProject(response)
+    if (!payload.ok) {
       throw createCodevalancheStudioRequestError(payload, studioT("studio.shell.createWorkspaceFailed"))
     }
     return payload.workspace.id

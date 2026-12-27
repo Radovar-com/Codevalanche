@@ -1,5 +1,6 @@
 "use client"
 
+import { readCodevalancheDesktopLocalAiReply } from "@/lib/ui/settings/codevalancheDesktopLocalAiReply.ts"
 import type {
   CodevalancheDesktopLocalAiClientResponse,
   CodevalancheDesktopLocalAiRuntimeClient,
@@ -269,7 +270,7 @@ export function CodevalancheDesktopSettingsLocalAiSection({
   // before the first read; the latest applyResponsePayload is read through a ref.
   const applyResponsePayloadRef = useRef<(payload: CodevalancheDesktopLocalAiClientResponse) => void>(() => {})
   useEffect(() => localAiStatusResource.subscribe((outcome) => {
-    if (outcome.ok && outcome.payload) applyResponsePayloadRef.current(outcome.payload as CodevalancheDesktopLocalAiClientResponse)
+    if (outcome.ok && outcome.payload) applyResponsePayloadRef.current(readCodevalancheDesktopLocalAiReply(outcome.payload))
   }), [localAiStatusResource])
   const [isLoading, setIsLoading] = useState(false)
   const [pendingKeys, setPendingKeys] = useState<readonly string[]>([])
@@ -464,9 +465,8 @@ export function CodevalancheDesktopSettingsLocalAiSection({
     // promise instead of adding a request. Every existing call site is unchanged.
     const outcome = await localAiStatusResource.refresh()
     if (outcome.ok) {
-      // Applied by the subscription above (UI-03), which the resource tells
-      // before this await resumes; applying it here too would do it twice.
-      const payload = outcome.payload as CodevalancheDesktopLocalAiClientResponse
+      // Applied by the subscription above (UI-03) before this await resumes, so not here too.
+      const payload = readCodevalancheDesktopLocalAiReply(outcome.payload)
       if (!background && payload.ok === false) {
         setError(payload.error
           ? technicalMessage(payload)
@@ -583,7 +583,7 @@ export function CodevalancheDesktopSettingsLocalAiSection({
       const response = await postCodevalancheDesktopLocalAi({
         body: JSON.stringify(buildCodevalancheDesktopLocalAiImportRequestBody(importSourcePath, importLabel)),
       })
-      const payload = await response.json().catch(() => ({})) as CodevalancheDesktopLocalAiClientResponse
+      const payload = readCodevalancheDesktopLocalAiReply(await response.json().catch(() => null))
       applyResponsePayload(payload)
       const outcome = mapCodevalancheDesktopLocalAiImportResponse({ responseOk: response.ok && payload.ok === true, payload })
       if (!outcome.ok) {
@@ -664,7 +664,7 @@ export function CodevalancheDesktopSettingsLocalAiSection({
           confirmationToken: options?.confirmationToken ?? getCodevalancheDesktopLocalAiConsentToken(action),
         }),
       })
-      const payload = await response.json().catch(() => ({})) as CodevalancheDesktopLocalAiClientResponse
+      const payload = readCodevalancheDesktopLocalAiReply(await response.json().catch(() => null))
       // Only the action contract can refuse the job. A missing ACK (including
       // an HTTP error without one) may follow acceptance and must keep tracking.
       if (optimisticJobAction) settleOptimisticJobAction(model.modelId, optimisticJobAction, payload.ok === false)
@@ -751,7 +751,7 @@ export function CodevalancheDesktopSettingsLocalAiSection({
     setError(null)
     try {
       const response = await cancelCodevalancheDesktopLocalAiDownload(job.modelId)
-      const payload = await response.json().catch(() => ({})) as CodevalancheDesktopLocalAiClientResponse
+      const payload = readCodevalancheDesktopLocalAiReply(await response.json().catch(() => null))
       if (!response.ok || payload.ok !== true) {
         reportActionFailure("cancel", payload)
         return

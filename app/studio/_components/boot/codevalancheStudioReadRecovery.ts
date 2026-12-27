@@ -1,3 +1,4 @@
+import { isRecord } from "../../../../lib/isRecord.ts"
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { summarizeCodevalancheDesktopBootRequestPath } from "../../../../lib/desktop/codevalancheDesktopBootRequestTiming.ts"
 
@@ -99,15 +100,17 @@ export function isRetryableStudioBootstrapFailure(error: unknown): boolean {
   return ![401, 403, 404, 405].includes(error.status) && !isPermanentlyDeletedConversation(error.status, error.code)
 }
 
-export async function readStudioJson<T>(url: string, init: Omit<RequestInit, "method"> & { method?: "GET" },
-  fetcher: (url: string, init: RequestInit) => Promise<Response> = codevalancheRouteFetch): Promise<T> {
+/** The accepted answer, still to be read by its own reader: only `ok` was checked here. */
+export async function readStudioJson(url: string, init: Omit<RequestInit, "method"> & { method?: "GET" },
+  fetcher: (url: string, init: RequestInit) => Promise<Response> = codevalancheRouteFetch): Promise<Record<string, unknown>> {
   if (init.method && init.method !== "GET") throw new StudioReadFailure(405, "studio_read_method_refused")
   init.signal?.throwIfAborted()
   let response: Response
   try { response = await fetcher(url, { ...init, method: "GET" }) }
   catch { init.signal?.throwIfAborted(); throw new StudioReadFailure(0, "studio_read_transport_failed", { route: readRoute(url) }) }
   init.signal?.throwIfAborted()
-  const body = await response.json().catch(() => null)
+  const answer: unknown = await response.json().catch(() => null)
+  const body = isRecord(answer) ? answer : null
   init.signal?.throwIfAborted()
   if (!response.ok || body?.ok !== true) {
     throw new StudioReadFailure(response.status, typeof body?.error === "string" ? body.error : "studio_read_response_invalid", {
@@ -116,7 +119,7 @@ export async function readStudioJson<T>(url: string, init: Omit<RequestInit, "me
       code: typeof body?.code === "string" ? body.code : undefined,
     })
   }
-  return body as T
+  return body
 }
 
 function readRoute(url: string): string {

@@ -1,3 +1,4 @@
+import type { VoiceInstalledPreview } from "../../../../lib/generated/contracts/workspace-routes/settings-reads.ts"
 import { formatCodevalancheBytes as formatSharedBytes, formatCodevalancheDuration as formatSharedDuration } from "../../../../lib/localization/codevalancheDisplayFormat.ts"
 /**
  * Every string and every offer the dictation section shows, decided without React.
@@ -26,7 +27,7 @@ import {
   type CodevalancheVoiceInstalledModel,
   type CodevalancheVoiceModelVariant,
   type CodevalancheVoiceRoute,
-  type CodevalancheVoiceStatusPayload,
+  type VoiceSettingsStatus,
   type CodevalancheVoiceUnavailableCode,
 } from "../../../../lib/desktop/voice/index.ts"
 import type { CodevalancheDesktopSecretProviderInfo, CodevalancheDesktopSecretRef } from "../../../../lib/desktop/codevalancheDesktopSecretsClient.ts"
@@ -167,7 +168,13 @@ export function describeCodevalancheVoiceUnavailableReason(
 // Resolve the catalog once per render. The summary and the ready line use
 // exactly the same translated variants as the install controls, even after
 // a language switch. Standalone callers only translate entries they use.
-export function buildCodevalancheVoiceEngineView(status: CodevalancheVoiceStatusPayload | null, route: CodevalancheVoiceRoute) {
+export function buildCodevalancheVoiceEngineView(status: VoiceSettingsStatus | null, route: CodevalancheVoiceRoute,
+  preview?: VoiceInstalledPreview) {
+  if (!status && preview) {
+    // The existing installed rows can show an older engine without offering to remove it.
+    const { rows } = summarizeCodevalancheVoiceInstalledEngines({ ...preview, activeModelId: null })
+    return { rows: [], installedSummary: { rows, totalLabel: null }, statusLine: null }
+  }
   const catalog = status ?? { installed: [], jobs: [], activeModelId: null }
   const rows = buildCodevalancheVoiceVariantRows(catalog)
   return {
@@ -192,7 +199,7 @@ function localizedVariantById(
  * voice goes — in words, never as an engine id.
  */
 export function describeCodevalancheVoiceStatusLine(input: {
-  readonly status: CodevalancheVoiceStatusPayload
+  readonly status: VoiceSettingsStatus
   readonly route: CodevalancheVoiceRoute
 }, rows?: readonly CodevalancheVoiceVariantRow[]): CodevalancheVoiceStatusLine {
   const status = input.status

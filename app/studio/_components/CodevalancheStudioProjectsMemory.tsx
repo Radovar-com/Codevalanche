@@ -14,10 +14,10 @@ import { formatCodevalancheGroupedInteger } from "@/lib/localization/codevalanch
 import { formatCodevalancheDate } from "@/lib/localization/codevalancheTimeFormat"
 import { SETTINGS_GROUP_TITLE_CLASS, SETTINGS_ROW_DESCRIPTION_CLASS } from "@/lib/ui/settings-layout-styles"
 import { getCodevalancheSessionSnapshot, getCodevalancheSessionServerSnapshot, subscribeToCodevalancheSession } from "@/lib/codevalanche/session/codevalancheSessionStore"
-import type { ProjectsMemoryFile, ProjectsMemoryFileInfo, ProjectsMemorySnapshot } from "../../../lib/codevalanche/workspace/workspaceProjectsMemory.ts"
+import type { ProjectsMemoryFile, ProjectsMemoryFileInfo } from "../../../lib/codevalanche/workspace/workspaceProjectsMemoryTypes.ts"
 import { CodevalancheProjectsSettingsAuthorizationError, fetchCodevalancheStudioProjectsView, requestCodevalancheStudioProjectsAction } from "./codevalancheStudioProjectsSettingsModel.ts"
 import { useCodevalancheStudioProjectsView } from "./useCodevalancheStudioProjectsView.ts"
-import { readCodevalancheProjectsErrorMessageKey, type ProjectsErrorMessageKey } from "../../../lib/projects/codevalancheProjectsErrors.ts"
+import { readCodevalancheProjectsErrorMessageKey, readCodevalancheProjectsResponseError, type ProjectsErrorMessageKey } from "../../../lib/projects/codevalancheProjectsErrors.ts"
 import { CodevalancheStudioMemoryMove } from "./CodevalancheStudioMemoryMove.tsx"
 import { CodevalancheStudioMemorySeen } from "./CodevalancheStudioMemorySeen.tsx"
 import { CodevalancheStudioSendMemory } from "./CodevalancheStudioSendMemory.tsx"
@@ -30,7 +30,6 @@ import { useCodevalancheStudioComposerEditorLayout } from "./useCodevalancheStud
 import { useCodevalancheAppearance } from "@/lib/ui/codevalancheAppearanceRuntime.ts"
 import { codevalancheDensityScale } from "@/lib/ui/codevalanche-appearance-density.ts"
 
-type MemoryView = ProjectsMemorySnapshot
 type MemoryPromptDraft = { text: string; uncertain: boolean }
 const noSessionSubscription = () => () => {}
 
@@ -62,7 +61,7 @@ export function CodevalancheProjectMemoryInstructions(input: {
 }
 
 export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; conversationId: string; enabled: boolean; onAuthorizationFailure(): void }) {
-  const memory = useCodevalancheStudioProjectsView<MemoryView>({ ...input, view: "memory", query: { conversationId: input.conversationId } })
+  const memory = useCodevalancheStudioProjectsView({ ...input, view: "memory", query: { conversationId: input.conversationId } })
   const [instructions, setInstructions] = useState(""), last = useRef("")
   const [file, setFile] = useState<ProjectsMemoryFile | null>(null), [name, setName] = useState(""), [content, setContent] = useState("")
   const [operation, setOperation] = useState<{ phase: "idle" | "pending" } | { phase: "failed"; key: ProjectsErrorMessageKey }>({ phase: "idle" })
@@ -147,7 +146,7 @@ export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; c
     setOperation({ phase: "pending" })
     const current = () => ticket === request.current && currentScope.current === scopeKey
     try {
-      const next = entry ? await fetchCodevalancheStudioProjectsView<ProjectsMemoryFile | null>(input.workspaceId, "memory_file", { name: entry.name, conversationId: input.conversationId }) : null
+      const next = entry ? await fetchCodevalancheStudioProjectsView(input.workspaceId, "memory_file", { name: entry.name, conversationId: input.conversationId }) : null
       if (!current()) return
       setFile(next); setName(next?.name ?? newName)
       if (!draft.current.dirty) setContent(next?.content ?? "")
@@ -259,8 +258,9 @@ export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; c
         {!pending && validName && new TextEncoder().encode(content).byteLength <= data.limits.fileBytes && content !== file?.content ? <Button type="button" onClick={() => {
           const saved = content, revision = draft.current.revision
           void mutate({ action: "memory_file", name, content: saved, expectedVersion: file?.version ?? "absent" }, async current => {
-            const next = await fetchCodevalancheStudioProjectsView<ProjectsMemoryFile>(input.workspaceId, "memory_file", { name, conversationId: input.conversationId })
+            const next = await fetchCodevalancheStudioProjectsView(input.workspaceId, "memory_file", { name, conversationId: input.conversationId })
             if (!current()) return
+            if (!next) throw readCodevalancheProjectsResponseError(null, "projects_settings_unavailable")
             setFile(next); selectedFile.current = next.name
             if (draft.current.revision === revision) { draft.current = { name: next.name, dirty: false, revision }; setContent(next.content); setEditing(false); setBackBlocked(false) }
           })

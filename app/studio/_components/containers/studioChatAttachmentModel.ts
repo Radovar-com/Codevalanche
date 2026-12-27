@@ -15,7 +15,8 @@ import type { CodevalancheWorkspaceAgentLoopRun } from "@/lib/codevalanche/works
 import type { CodevalancheWorkspaceConversationEntry } from "../../../../lib/codevalanche/workspace/schemas/delivery.ts"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys.ts"
 import { CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT } from "../../../../lib/codevalanche/workspace/schemas/shared.ts"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
+import { attachmentPolicy } from "../../../../lib/agent/codevalancheChatAttachments.ts"
+import { workspaceAttachmentUrl } from "../../../../lib/agent/codevalancheWorkspaceAttachments.ts"
 
 export type StoredStudioChatAttachmentSummary = {
   id?: string | null
@@ -30,7 +31,7 @@ export type StoredStudioChatAttachmentSummary = {
 // this composer copy stayed at 8, so the picker refused files that storage,
 // the native execution door and the durable queue all accept.
 export const STUDIO_CHAT_ATTACHMENT_MAX_COUNT = CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT
-export const STUDIO_CHAT_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
+export const STUDIO_CHAT_ATTACHMENT_MAX_BYTES = attachmentPolicy.upload.limits.file.value
 export const STUDIO_CHAT_ATTACHMENT_MAX_BYTES_LABEL = "10 MB"
 export const STUDIO_CHAT_TEXT_ATTACHMENT_PROMPT_PREVIEW_MAX_CHARS = 12_000
 const STUDIO_CHAT_IMAGE_MAX_EDGE_PX = 2048
@@ -86,7 +87,7 @@ export function isOversizedNonImageStudioChatAttachment(file: File) {
   return Boolean(mimeType && !STUDIO_CHAT_IMAGE_MIME_TYPES.has(mimeType) && file.size > STUDIO_CHAT_ATTACHMENT_MAX_BYTES)
 }
 
-export function getFileExtension(fileName: string) {
+function getFileExtension(fileName: string) {
   return /\.[^.]+$/.exec(fileName.trim().toLowerCase())?.[0] || ""
 }
 
@@ -359,7 +360,7 @@ export function buildStoredChatAttachmentPreviewUrl(workspaceId: string, attachm
   if (!workspaceId || !attachmentId) {
     return null
   }
-  return `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments", workspaceId)}?attachmentId=${encodeURIComponent(attachmentId)}`
+  return workspaceAttachmentUrl(workspaceId, attachmentId)
 }
 
 function readFileAsDataUrl(file: File, mimeType?: string) {

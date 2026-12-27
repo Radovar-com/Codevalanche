@@ -1,6 +1,7 @@
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheRunStreamSeats } from "../../../lib/client-runtime/codevalancheRunStreamSeats.ts"
-import { ProjectsAttentionDiscoverySchema, ProjectsAttentionViewSchema, readProjectsAttentionView,
+import { attentionReply, panelReads, streamReply } from "../../../lib/generated/contracts/workspace-routes/panel-reads.ts"
+import { ProjectsAttentionDiscoverySchema, readProjectsAttentionView,
   type ProjectsAttentionDiscovery, type ProjectsAttentionView, type ProjectsAttentionRevisionHint } from "../../../lib/projects/codevalancheProjectsAttentionView.ts"
 import { CODEVALANCHE_AGENT_PROTOCOL_SSE_PROJECTION_BUFFER_CHAR_LIMIT } from "../../../lib/agent/codevalancheAgentProtocolStreamClient.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
@@ -19,7 +20,7 @@ export type ProjectsAttentionTransport = {
   observe(input: { signal: AbortSignal; onHint(value: ProjectsAttentionRevisionHint): void; onUnavailable(error: unknown): void; onReady?(): void }): () => void
 }
 /** Ș3: a read that hangs ends after a minute and shows the stale state with Try again. */
-const PROJECTS_ATTENTION_READ_TIMEOUT_MS = 60_000
+const PROJECTS_ATTENTION_READ_TIMEOUT_MS = panelReads.attention.deadlines.readMs
 /** Ș3: a dropped stream reconnects by itself after 1 s, 2 s, 4 s … at most 30 s; a stream that comes back resets it. */
 const PROJECTS_ATTENTION_RECONNECT_LADDER_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000] as const
 type ProjectsAttentionClock = { schedule(fire: () => void, ms: number): unknown; cancel(handle: unknown): void }
@@ -31,10 +32,10 @@ const UNAVAILABLE: ProjectsAttentionClientSnapshot = Object.freeze({ phase: "sta
 export const readPendingStudioProjectsAttention = () => EMPTY_STUDIO_PROJECTS_ATTENTION
 export const readUnavailableStudioProjectsAttention = () => UNAVAILABLE
 // A stream hint carries only the view revisions. Ignore additional frame fields.
-const revisionHint = ProjectsAttentionViewSchema.pick({ registryRevision: true, materializationRevision: true }).strip()
+const revisionHint = streamReply.strip()
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value)
 function authorization(response: Response) {
-  if (response.status === 401 || response.status === 403) throw new ProjectsAttentionAuthorizationError(response.status)
+  if (response.status === 401 || response.status === panelReads.forbidden.status) throw new ProjectsAttentionAuthorizationError(response.status)
   if (!response.ok) throw new CodevalancheStudioError("projects_attention_unavailable")
 }
 function defaultTransport(descriptor: ProjectsAttentionDiscovery, clock: ProjectsAttentionClock): ProjectsAttentionTransport {
@@ -43,7 +44,7 @@ function defaultTransport(descriptor: ProjectsAttentionDiscovery, clock: Project
     async read(signal) {
       const response = await requestCodevalancheRoute(descriptor.readUrl, { cache: "no-store", signal, timeoutMs: PROJECTS_ATTENTION_READ_TIMEOUT_MS, headers }); authorization(response)
       const value: unknown = await response.json()
-      if (!record(value) || value.ok !== true) throw new CodevalancheStudioError("projects_attention_unavailable")
+      if (response.status !== panelReads.attention.status || !record(value) || !attentionReply.shape.ok.safeParse(value.ok).success) throw new CodevalancheStudioError("projects_attention_unavailable")
       const { ok: _ok, ...view } = value; return view
     },
     observe(input) {
@@ -56,24 +57,33 @@ function defaultTransport(descriptor: ProjectsAttentionDiscovery, clock: Project
         const failure = new CodevalancheStudioError("projects_attention_stream_unavailable")
         controller.abort(failure)
         input.onUnavailable(failure)
-      }, CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
+      }, panelReads.stream.deadlines.handshakeMs)
       void (async () => {
         const response = await requestCodevalancheRoute(descriptor.streamUrl, {
-          cache: "no-store", signal: controller.signal, headers, timeoutMs: null,
+          cache: "no-store", signal: controller.signal, headers, timeoutMs: panelReads.stream.deadlines.streamMs,
         }).finally(() => clock.cancel(handshake))
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) { void response.body?.cancel().catch(() => {}); return }
+        if (!response.ok) void response.body?.cancel().catch(() => {})
         authorization(response)
+        const media = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase()
+        // Some earlier transports did not expose a content type.
+        if (response.status !== panelReads.stream.status || (media !== undefined && media !== panelReads.stream.media)) {
+          void response.body?.cancel().catch(() => {})
+          throw new CodevalancheStudioError("projects_attention_stream_unavailable")
+        }
         const reader = response.body?.getReader(); if (!reader) throw new CodevalancheStudioError("projects_attention_stream_unavailable")
+        const cancel = () => { void reader.cancel().catch(() => {}) }
+        controller.signal.addEventListener("abort", cancel, { once: true })
         const decoder = new TextDecoder(); let buffer = ""
         try {
           // The server has installed its observer before exposing headers. Catch up again to close initial-read/subscribe ordering.
           input.onReady?.()
           while (!controller.signal.aborted) {
-            const part = await reader.read(); if (part.done) break
+            const part = await reader.read(); if (part.done || controller.signal.aborted) break
             buffer += decoder.decode(part.value, { stream: true })
             if (buffer.length > CODEVALANCHE_AGENT_PROTOCOL_SSE_PROJECTION_BUFFER_CHAR_LIMIT) throw new CodevalancheStudioError("projects_attention_stream_overflow")
             let separator: RegExpExecArray | null
-            while ((separator = /\r?\n\r?\n/u.exec(buffer))) {
+            while (!controller.signal.aborted && (separator = /\r?\n\r?\n/u.exec(buffer))) {
               const frame = buffer.slice(0, separator.index); buffer = buffer.slice(separator.index + separator[0].length)
               const data = frame.split(/\r?\n/u).filter(line => line.startsWith("data:")).map(line => line.slice(5).trimStart()).join("\n")
               if (!data) continue
@@ -82,7 +92,11 @@ function defaultTransport(descriptor: ProjectsAttentionDiscovery, clock: Project
             }
           }
           if (!controller.signal.aborted) throw new CodevalancheStudioError("projects_attention_stream_ended")
-        } finally { await reader.cancel().catch(() => {}); reader.releaseLock() }
+        } finally {
+          controller.signal.removeEventListener("abort", cancel)
+          await reader.cancel().catch(() => {})
+          reader.releaseLock()
+        }
       })().catch(error => { if (!controller.signal.aborted) input.onUnavailable(error) })
       return () => {
         clock.cancel(handshake)
@@ -114,6 +128,7 @@ export function createCodevalancheStudioProjectsAttentionStore(raw: ProjectsAtte
   const library = createStudioProjectsViewRead(descriptor, display, "library", isCurrentSession)
   const listeners = new Set<() => void>(), materialized = new Set<() => void>()
   let controller: AbortController | null = null, releaseStream: (() => void) | undefined
+  let streamFailed = false
   let generation = 0, inFlight: Promise<void> | null = null, again = false, denied = false
   let materializationSeen = descriptor.materializationRevision ?? 0
   let reconnectTimer: unknown = null, reconnectAttempt = 0
@@ -153,7 +168,7 @@ export function createCodevalancheStudioProjectsAttentionStore(raw: ProjectsAtte
           const previous = display.attention.view
           if (previous && (next.registryRevision < previous.registryRevision || next.materializationRevision < previous.materializationRevision)) continue
           const view = stableView(previous, next)
-          publish({ phase: "ready", view })
+          publish({ phase: streamFailed ? "stale" : "ready", view })
           if (view.materializationRevision > materializationSeen) {
             materializationSeen = view.materializationRevision
             for (const changed of [...materialized]) changed()
@@ -168,10 +183,23 @@ export function createCodevalancheStudioProjectsAttentionStore(raw: ProjectsAtte
   const start = () => {
     if (controller || denied || !isCurrentSession()) return
     controller = new AbortController(); generation++
+    streamFailed = false
+    const ticket = generation
     releaseStream = transport.observe({ signal: controller.signal,
-      onHint: hint => { if (hint.registryRevision > (display.attention.view?.registryRevision ?? -1)
+      onHint: hint => { if (ticket !== generation || streamFailed) return
+        if (hint.registryRevision > (display.attention.view?.registryRevision ?? -1)
         || hint.materializationRevision > (display.attention.view?.materializationRevision ?? -1)) void refresh() },
-      onReady: () => { reconnectAttempt = 0; void refresh() }, onUnavailable: unavailable })
+      onReady: () => {
+        if (ticket !== generation) return
+        streamFailed = false
+        reconnectAttempt = 0
+        void refresh()
+      },
+      onUnavailable: error => {
+        if (ticket !== generation) return
+        streamFailed = true
+        unavailable(error)
+      } })
     void refresh()
   }
   function restart() {
@@ -182,6 +210,7 @@ export function createCodevalancheStudioProjectsAttentionStore(raw: ProjectsAtte
   function stop() {
     generation++; controller?.abort(); controller = null; releaseStream?.(); releaseStream = undefined
     stopReconnect(); reconnectAttempt = 0
+    streamFailed = false
     again = false; inFlight = null; display.attention = EMPTY_STUDIO_PROJECTS_ATTENTION; denied = false
     materializationSeen = descriptor.materializationRevision ?? 0
     overview.stop()

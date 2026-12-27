@@ -1,7 +1,7 @@
 "use client"
 
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
-import { isCodevalancheDesktopWorkspaceEditorListResult } from "../../../lib/desktop/codevalancheDesktopHostContract.ts"
+import { selectionReplies, type SelectionReply, type SelectionSuccess, type SelectionError } from "../../../lib/generated/contracts/desktop-host/selection.ts"
 
 /**
  * "Open in VS Code" / "Reveal in folder" for the Files panel and the project
@@ -18,16 +18,17 @@ import { isCodevalancheDesktopWorkspaceEditorListResult } from "../../../lib/des
 export type CodevalancheStudioFileExternalOutcome =
   | { status: "opened" }
   | { status: "copied"; value: string }
-  | { status: "failed"; error: string }
+  | { status: "refused"; error: SelectionError<"open_workspace_in_editor" | "reveal_workspace"> }
+  | { status: "invalid"; error: "workspace_editor_open_failed" | "workspace_reveal_failed" }
   | { status: "unavailable" }
 
-import type { DesktopHostArgs, DesktopHostResult } from "../../../lib/generated/contracts/desktop-host/index.ts"
+import type { DesktopHostArgs } from "../../../lib/generated/contracts/desktop-host/index.ts"
 
 type OpenEditor = DesktopHostArgs<"open_workspace_in_editor">
 type CodevalancheDesktopWorkspaceBridge = {
-  listWorkspaceEditors?: () => Promise<DesktopHostResult<"list_workspace_editors">>
-  openWorkspaceInEditor?: (path: OpenEditor["path"], editor: OpenEditor["editor"]) => Promise<DesktopHostResult<"open_workspace_in_editor">>
-  revealWorkspace?: (path: DesktopHostArgs<"reveal_workspace">["path"]) => Promise<DesktopHostResult<"reveal_workspace">>
+  listWorkspaceEditors?: () => Promise<SelectionReply<"list_workspace_editors">>
+  openWorkspaceInEditor?: (path: OpenEditor["path"], editor: OpenEditor["editor"]) => Promise<SelectionReply<"open_workspace_in_editor">>
+  revealWorkspace?: (path: DesktopHostArgs<"reveal_workspace">["path"]) => Promise<SelectionReply<"reveal_workspace">>
 }
 
 function readDesktopWorkspaceBridge(): CodevalancheDesktopWorkspaceBridge | null {
@@ -69,24 +70,29 @@ async function copyToClipboard(value: string): Promise<boolean> {
 }
 
 /** f45: the editors a project or file can open in, with their display names (brand names, never translated). */
+export type CodevalancheStudioExternalEditor = SelectionSuccess<"list_workspace_editors">["editors"][number]
 export const CODEVALANCHE_STUDIO_EXTERNAL_EDITORS = [
   { id: "vscode", name: "VS Code" },
   { id: "cursor", name: "Cursor" },
   { id: "windsurf", name: "Windsurf" },
-] as const
-export type CodevalancheStudioExternalEditor = (typeof CODEVALANCHE_STUDIO_EXTERNAL_EDITORS)[number]["id"]
+] as const satisfies readonly { id: CodevalancheStudioExternalEditor; name: string }[]
 
-/**
- * f45 ("Open in"): the editors installed on this PC, as the desktop shell
- * sees their link handlers. `null` when nobody can tell (a browser tab, an
- * older shell): then every editor is offered and a missing one says so.
- */
-export async function readCodevalancheStudioInstalledEditors(): Promise<readonly CodevalancheStudioExternalEditor[] | null> {
+type EditorDiscovery =
+  | { status: "ready"; editors: SelectionSuccess<"list_workspace_editors">["editors"] }
+  | { status: "unavailable" }
+  | { status: "invalid" }
+  | { status: "refused"; error: SelectionError<"list_workspace_editors"> }
+
+export async function readCodevalancheStudioInstalledEditors(): Promise<EditorDiscovery> {
   const bridge = readDesktopWorkspaceBridge()
-  if (typeof bridge?.listWorkspaceEditors !== "function") return null
-  const result = await bridge.listWorkspaceEditors().catch(() => null)
-  return isCodevalancheDesktopWorkspaceEditorListResult(result) && result.ok ? result.editors : null
+  if (typeof bridge?.listWorkspaceEditors !== "function") return { status: "unavailable" }
+  let raw: unknown
+  try { raw = await bridge.listWorkspaceEditors() }
+  catch { return { status: "unavailable" } }
+  if (!selectionReplies.list_workspace_editors(raw)) return { status: "invalid" }
+  return raw.ok ? { status: "ready", editors: raw.editors } : { status: "refused", error: raw.error }
 }
+
 
 const PREFERRED_EDITOR_STORAGE_KEY = "codevalanche.studio.preferredEditor"
 
@@ -123,11 +129,13 @@ export async function openCodevalancheStudioPathInEditor(
   editor: CodevalancheStudioExternalEditor,
 ): Promise<CodevalancheStudioFileExternalOutcome> {
   const bridge = readDesktopWorkspaceBridge()
-  if (typeof bridge?.openWorkspaceInEditor === "function") {
-    const result = await bridge.openWorkspaceInEditor(absolutePath, editor).catch(() => null)
-    return result?.ok === true
-      ? { status: "opened" }
-      : { status: "failed", error: result?.error || "workspace_editor_open_failed" }
+  if (bridge) {
+    if (typeof bridge.openWorkspaceInEditor !== "function") return { status: "unavailable" }
+    let raw: unknown
+    try { raw = await bridge.openWorkspaceInEditor(absolutePath, editor) }
+    catch { return { status: "unavailable" } }
+    if (!selectionReplies.open_workspace_in_editor(raw)) return { status: "invalid", error: "workspace_editor_open_failed" }
+    return raw.ok ? { status: "opened" } : { status: "refused", error: raw.error }
   }
   if (typeof window !== "undefined") {
     // The browser asks the user before handing an editor:// link to the OS,
@@ -151,7 +159,7 @@ export function describeCodevalancheStudioEditorOpenOutcome(
 ): string | null {
   const name = CODEVALANCHE_STUDIO_EXTERNAL_EDITORS.find(entry => entry.id === editor)?.name ?? editor
   if (outcome.status === "opened" || outcome.status === "copied") return null
-  if (outcome.status === "failed" && outcome.error === "workspace_editor_not_installed") {
+  if (outcome.status === "refused" && outcome.error === "workspace_editor_not_installed") {
     return studioT("studio.controls.projectMenu.editorNotInstalled", { editor: name })
   }
   return studioT("studio.controls.projectMenu.editorOpenFailed", { editor: name })
@@ -167,11 +175,13 @@ export async function revealCodevalancheStudioPath(
   webFallbackCopyValue: string,
 ): Promise<CodevalancheStudioFileExternalOutcome> {
   const bridge = readDesktopWorkspaceBridge()
-  if (typeof bridge?.revealWorkspace === "function") {
-    const result = await bridge.revealWorkspace(absolutePath).catch(() => null)
-    return result?.ok === true
-      ? { status: "opened" }
-      : { status: "failed", error: result?.error || "workspace_reveal_failed" }
+  if (bridge) {
+    if (typeof bridge.revealWorkspace !== "function") return { status: "unavailable" }
+    let raw: unknown
+    try { raw = await bridge.revealWorkspace(absolutePath) }
+    catch { return { status: "unavailable" } }
+    if (!selectionReplies.reveal_workspace(raw)) return { status: "invalid", error: "workspace_reveal_failed" }
+    return raw.ok ? { status: "opened" } : { status: "refused", error: raw.error }
   }
   return (await copyToClipboard(webFallbackCopyValue))
     ? { status: "copied", value: webFallbackCopyValue }
@@ -207,7 +217,8 @@ export function describeCodevalancheStudioWorkspaceRevealOutcome(
       return null
     case "copied":
       return studioT("studio.files.openFolder.pathCopied")
-    case "failed":
+    case "refused":
+    case "invalid":
       return studioT("studio.files.openFolder.failed", { error: outcome.error })
     case "unavailable":
       return studioT("studio.files.openFolder.needsApp")

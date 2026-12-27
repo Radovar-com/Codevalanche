@@ -1,5 +1,7 @@
 "use client"
 
+import { androidMaxDimension, androidRead } from "../../../lib/generated/contracts/workspace-routes/preview-replies.ts"
+import { readAndroidAction, readAndroidStatusResponse } from "../../../lib/generated/contracts/workspace-routes/android-status.ts"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ANDROID_ERROR_CODES,
@@ -17,6 +19,14 @@ import { buildCodevalancheAndroidDeviceUrl } from "./useCodevalancheStudioAndroi
 const ANDROID_STREAM_REOPEN_FIRST_MS = 1_000
 const ANDROID_STREAM_REOPEN_MAX_MS = 30_000
 
+const dimension = androidRead.frame.shape.width.positive().max(androidMaxDimension)
+const streamFrame = androidRead.frame.loose().extend({
+  width: dimension,
+  height: androidRead.frame.shape.height.positive().max(androidMaxDimension),
+  dataBase64: androidRead.frame.shape.dataBase64.startsWith("iVBORw0KGgo").max(24 * 1024 ** 2),
+  sequence: androidRead.frame.shape.sequence.default(0),
+})
+
 type Status = AndroidDeviceStatus & { images?: AndroidImage[] }
 type Answer = {
   ok: boolean
@@ -32,7 +42,9 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
     [plan, setPlan] = useState<AndroidInstallPlan | null>(null),
     [failure, setFailure] = useState<{ code: AndroidErrorCode; fromRead: boolean } | null>(null),
     [pending, setPending] = useState(0)
+  const [knownImages, setKnownImages] = useState<AndroidImage[]>([])
   const generation = useRef(0),
+    latestRead = useRef(0),
     mutation = useRef(0),
     requests = useRef(new Set<AbortController>())
   const setError = useCallback((code: AndroidErrorCode | null) => setFailure(code ? { code, fromRead: false } : null), [])
@@ -44,6 +56,7 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
     async (body?: Record<string, unknown>): Promise<Answer | null> => {
       const controller = new AbortController(),
         epoch = generation.current,
+        read = body ? null : ++latestRead.current,
         actionEpoch = body ? ++mutation.current : mutation.current
       requests.current.add(controller)
       if (body) {
@@ -58,8 +71,12 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
           signal: controller.signal,
           ...(body ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}),
         })
-        const answer = (await response.json()) as Answer
-        if (epoch !== generation.current || actionEpoch !== mutation.current) return null
+        // GET cannot supply an action result or an installation plan.
+        const statusRead = body ? null : await readAndroidStatusResponse(response)
+        const answer: Answer = statusRead ?? readAndroidAction(response, await response.json(), body?.action)
+        if (epoch !== generation.current || actionEpoch !== mutation.current || (read !== null && read !== latestRead.current)) return null
+        if (statusRead?.ok) setKnownImages([])
+        else if (statusRead?.knownImages.length) setKnownImages(statusRead.knownImages)
         if (!answer.ok) {
           (body ? setError : setReadError)(ANDROID_ERROR_CODES.includes(answer.code!) ? answer.code! : "unavailable")
           return null
@@ -74,7 +91,8 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
         if (answer.plan) setPlan(answer.plan)
         return answer
       } catch {
-        if (!controller.signal.aborted && epoch === generation.current && actionEpoch === mutation.current)
+        if (!controller.signal.aborted && epoch === generation.current && actionEpoch === mutation.current &&
+            (read === null || read === latestRead.current))
           (body ? setError : setReadError)("transport")
         return null
       } finally {
@@ -89,6 +107,7 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
     mutation.current++
     previousPhase.current = "idle"
     setStatus({ phase: "idle" })
+    setKnownImages([])
     setFrame(null)
     setPlan(null)
     setError(null)
@@ -135,16 +154,8 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
         if (!current()) return
         waitMs = ANDROID_STREAM_REOPEN_FIRST_MS
         try {
-          const next = JSON.parse(event.data) as AndroidFrame
-          if (
-            next.width > 0 &&
-            next.height > 0 &&
-            next.width <= 8192 &&
-            next.height <= 8192 &&
-            typeof next.dataBase64 === "string" &&
-            next.dataBase64.startsWith("iVBORw0KGgo") &&
-            next.dataBase64.length <= 24 * 1024 ** 2
-          ) {
+          const next = streamFrame.safeParse(JSON.parse(event.data)).data
+          if (next) {
             setFrame(next)
             setError(null)
           }
@@ -201,6 +212,8 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
     frame,
     plan,
     error: failure?.code ?? status.error ?? null,
+    readError: failure?.fromRead === true,
+    knownImages: status.images ?? knownImages,
     pending: pending > 0,
     request,
     start,

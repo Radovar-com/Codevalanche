@@ -1,4 +1,10 @@
 "use client"
+import { readEffectiveGitSettings, type GitPreferenceValues } from "../../../lib/codevalanche/workspace/git/readGitPreferences.ts"
+
+import { readGitReviewBranches, readGitConversation, type ConversationGitActivity } from "../../../lib/codevalanche/workspace/git/readGitActivity.ts"
+
+import { readGitPaths, readGitReview, readGitStage } from "../../../lib/codevalanche/workspace/git/readGitStatus.ts"
+import { gitViews, gitReadMethod, readPrCommit, readPrCreated, readPrMerge, readBranchPr, readBranchPrDetail, readPrTemplateReply } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 
 import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -12,7 +18,6 @@ import { CodevalancheStudioActivityRow } from "./CodevalancheStudioActivityRow"
 import { openCodevalancheStudioExternalUrl } from "./codevalancheStudioExternalLinkOpen"
 import { showToast } from "@/components/ui/toast"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
-import type { CodevalanchePullRequestDetail } from "@/lib/codevalanche/workspace/git/prReadModel"
 import type { StudioConversationTransientState } from "./containers/studioConversationProjectionState"
 import {
   buildCodevalancheStudioPullRequestMergeRequest,
@@ -40,25 +45,6 @@ import { CODEVALANCHE_ROUTE_NO_LIMIT, requestCodevalancheRoute } from "@/lib/cli
 
 const POLL_INTERVAL_MS = 12_000
 
-type ActivityGitState = {
-  initialized?: boolean
-  currentBranch?: string | null
-  defaultBranch?: string | null
-  upstream?: string | null
-  ahead?: number
-  staged?: number
-  unstaged?: number
-  untracked?: number
-  remotes?: readonly string[]
-  worktreePath?: string | null
-}
-
-type EffectiveGitSettings = {
-  readonly createDraftPullRequests: boolean
-  readonly branchPrefix: string
-  readonly pullRequestMergeMethod: string
-}
-
 export function CodevalancheStudioConversationPullRequestBar(input: {
   readonly workspaceId: string
   readonly conversationId: string
@@ -69,7 +55,7 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
 }) {
   const [git, setGit] = useState<ConversationGitSnapshot | null>(null)
   const [pr, setPr] = useState<ConversationPrSnapshot | null>(null)
-  const [gitSettings, setGitSettings] = useState<EffectiveGitSettings | null>(null)
+  const [gitSettings, setGitSettings] = useState<GitPreferenceValues | null>(null)
   const [mergedInfo, setMergedInfo] = useState<{ number: number; url: string; headBranch: string; syncedDefaultBranch: string | null } | null>(null)
   const [confirmFiles, setConfirmFiles] = useState<readonly string[] | null>(null)
   const [loadingConfirmFiles, setLoadingConfirmFiles] = useState(false)
@@ -113,9 +99,8 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
   const previousTransientStateRef = useRef<StudioConversationTransientState | null | undefined>(input.transientState)
 
   const readGitSettings = useCallback(async () => {
-    const response = await requestCodevalancheWorkspace(input.workspaceId, `/git?view=settings`, { cache: "no-store" })
-    const payload = await response.json().catch(() => null) as { settings?: { effective?: EffectiveGitSettings } } | null
-    return payload?.settings?.effective ?? null
+    const response = await requestCodevalancheWorkspace(input.workspaceId, `/git?view=${gitViews.settings}`, { method: gitReadMethod, cache: "no-store" })
+    return readEffectiveGitSettings(await response.json().catch(() => null), response.ok)
   }, [input.workspaceId])
 
   useEffect(() => {
@@ -128,16 +113,16 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
   }, [input.workspaceId, readGitSettings])
 
   const shared = useOptionalCodevalancheStudioActivitySnapshot()
-  const sharedGit = shared?.snapshot?.workspaceId === input.workspaceId ? shared.snapshot.git as ActivityGitState : undefined
+  const sharedGit = shared?.snapshot?.workspaceId === input.workspaceId ? shared.snapshot.git : undefined
 
   /** The answer to a read, or null when it failed: the row then keeps what it last showed. */
-  const readAnswer = useCallback(async (path: string): Promise<unknown> => {
+  const readAnswer = useCallback(async (path: string): Promise<Response | null> => {
     const answer = await requestCodevalancheWorkspace(input.workspaceId, path, { cache: "no-store" }).catch(() => null)
-    return answer?.json().catch(() => null)
+    return answer
   }, [input.workspaceId])
 
   /** From the Git state to the row: the open pull request of this branch, if any. */
-  const applyGitState = useCallback(async (st: ActivityGitState | null | undefined, scope = owner.current) => {
+  const applyGitState = useCallback(async (st: ConversationGitActivity | null | undefined, scope = owner.current) => {
     if (!scope || scope !== owner.current) return
     // A late answer belongs to the conversation and branch that asked for it.
     const read = ++pullRequestRead.current
@@ -166,25 +151,16 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
       setPr(null)
       return
     }
-    const listPayload = await readAnswer(`/pull-requests?state=open&headRefName=${encodeURIComponent(nextGit.currentBranch)}&limit=1`) as {
-      ok?: boolean
-      pullRequests?: readonly { number?: number }[]
-    } | null
-    if (superseded()) return
-    // A refused or failed read is not "no pull request": keep what this branch last showed.
-    if (listPayload?.ok !== true) return
-    const firstNumber = listPayload.pullRequests?.[0]?.number
-    if (typeof firstNumber !== "number") {
+    const branch = nextGit.currentBranch
+    const list = await readBranchPr(await readAnswer(`/pull-requests?state=open&headRefName=${encodeURIComponent(branch)}&limit=1`), branch)
+    if (superseded() || !list) return
+    if (!list.match) {
       setPr(null)
       return
     }
-    const detailPayload = await readAnswer(`/pull-requests/${firstNumber}`) as {
-      ok?: boolean
-      pullRequest?: CodevalanchePullRequestDetail
-    } | null
-    if (superseded()) return
-    const d = detailPayload?.ok ? detailPayload.pullRequest : null
-    if (!d || typeof d.number !== "number") return
+    const number = list.match.number
+    const d = await readBranchPrDetail(await readAnswer(`/pull-requests/${number}`), branch, number)
+    if (superseded() || !d) return
     const failedNames = (d.checks?.checks ?? [])
       .filter((c) => c.bucket === "failing")
       .map((c) => c.name)
@@ -229,14 +205,16 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
     if (!input.workspaceId) return
     if (shared) return shared.refresh({ force: true })
     const scope = owner.current
-    const gitPayload = await readAnswer(`/git?view=activity-git`) as { state?: ActivityGitState } | null
-    if (!gitPayload?.state) return
-    await applyGitState(gitPayload.state, scope)
-  }, [applyGitState, input.workspaceId, readAnswer, shared])
+    const answer = await requestCodevalancheWorkspace(input.workspaceId, `/git?view=${gitViews.activity}`, { method: gitReadMethod, cache: "no-store" }).catch(() => null)
+    if (!answer) return
+    const state = readGitConversation(await answer.json().catch(() => null), answer.ok)
+    if (state) await applyGitState(state, scope)
+  }, [applyGitState, input.workspaceId, shared])
 
   useEffect(() => {
     if (!shared || !input.enabled) return
-    void applyGitState(sharedGit)
+    const state = readGitConversation({ state: sharedGit }, true)
+    if (state || sharedGit == null) void applyGitState(state)
   }, [applyGitState, input.conversationId, input.enabled, shared, sharedGit])
 
   // Audit 23 Nov 2026: Git is read only while Activity is open; opening it reads at once.
@@ -264,22 +242,15 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
     setLoadingConfirmFiles(true)
     setPipelineFailure(null)
     try {
-      const res = await requestCodevalancheWorkspace(input.workspaceId, `/git?view=changes`,
-        { cache: "no-store" },
+      const res = await requestCodevalancheWorkspace(input.workspaceId, `/git?view=${gitViews.changes}`,
+        { method: gitReadMethod, cache: "no-store" },
       )
-      const body = await res.json().catch(() => null) as {
-        ok?: boolean
-        changes?: {
-          staged?: readonly { path?: string }[]
-          unstaged?: readonly { path?: string }[]
-          untracked?: readonly { path?: string }[]
-        }
-      } | null
-      if (body?.ok !== true || !body.changes) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prReviewFailed, studioT("studio.git.readChangesFailed"))
+      const body = readGitPaths(await res.json().catch(() => null))
+      if (!res.ok || !body.ok) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prReviewFailed, studioT("studio.git.readChangesFailed"))
       const files = Array.from(new Set([
-        ...(body.changes.staged ?? []).map((e) => e.path || ""),
-        ...(body.changes.unstaged ?? []).map((e) => e.path || ""),
-        ...(body.changes.untracked ?? []).map((e) => e.path || ""),
+        ...body.changes.staged.map(e => e.path),
+        ...body.changes.unstaged.map(e => e.path),
+        ...body.changes.untracked.map(e => e.path),
       ].filter(Boolean)))
       if (scope === owner.current) setConfirmFiles(files)
     } catch {
@@ -305,7 +276,7 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
         conversationTitle: input.conversationTitle,
         branchPrefix: gitSettings?.branchPrefix ?? null,
         // Unread settings are not a "no": left out, the engine applies the saved default.
-        createDraft: gitSettings ? gitSettings.createDraftPullRequests === true : undefined,
+        createDraft: gitSettings?.createDraftPullRequests,
         onStepStart: (step) => { if (owner.current === scope) setActiveStep(step) },
         reviewPullRequest: details => new Promise(resolve => {
           if (!scope || scope !== owner.current || pendingReview.current) return resolve(null)
@@ -315,31 +286,22 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
         readGitChanges: async () => {
           assertOwner()
           const [gitRes, changesRes] = await Promise.all([
-            requestCodevalancheWorkspace(input.workspaceId, `/git?view=activity-git`, { cache: "no-store" }),
-            requestCodevalancheWorkspace(input.workspaceId, `/git?view=changes`, { cache: "no-store" }),
+            requestCodevalancheWorkspace(input.workspaceId, `/git?view=${gitViews.activity}`, { method: gitReadMethod, cache: "no-store" }),
+            requestCodevalancheWorkspace(input.workspaceId, `/git?view=${gitViews.changes}`, { method: gitReadMethod, cache: "no-store" }),
           ])
-          const gitBody = await gitRes.json().catch(() => ({})) as { state?: { currentBranch?: string; defaultBranch?: string } }
-          const changesBody = await changesRes.json().catch(() => ({})) as {
-            ok?: boolean
-            error?: string
-            changes?: {
-              statusToken?: string
-              staged?: readonly { path?: string }[]
-              unstaged?: readonly { path?: string }[]
-              untracked?: readonly { path?: string }[]
-            }
-          }
+          const branches = readGitReviewBranches(await gitRes.json().catch(() => null), gitRes.ok)
+          const changesBody = readGitReview(await changesRes.json().catch(() => null))
           assertOwner()
-          if (!changesRes.ok || !changesBody.ok || !changesBody.changes?.statusToken) {
+          if (!branches || !changesRes.ok || !changesBody.ok || !changesBody.changes?.statusToken) {
             throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prReviewFailed, changesBody.error || studioT("studio.git.prError.review"))
           }
           return {
-            currentBranch: gitBody.state?.currentBranch ?? null,
-            defaultBranch: gitBody.state?.defaultBranch ?? null,
+            currentBranch: branches.currentBranch ?? null,
+            defaultBranch: branches.defaultBranch ?? null,
             statusToken: changesBody.changes.statusToken,
-            stagedPaths: (changesBody.changes.staged ?? []).map((e) => e.path || "").filter(Boolean),
-            unstagedPaths: (changesBody.changes.unstaged ?? []).map((e) => e.path || "").filter(Boolean),
-            untrackedPaths: (changesBody.changes.untracked ?? []).map((e) => e.path || "").filter(Boolean),
+            stagedPaths: changesBody.changes.staged.map(e => e.path).filter(Boolean),
+            unstagedPaths: changesBody.changes.unstaged.map(e => e.path).filter(Boolean),
+            untrackedPaths: changesBody.changes.untracked.map(e => e.path).filter(Boolean),
           }
         },
         stagePaths: async (paths, statusToken) => {
@@ -349,7 +311,7 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ action: "stage", paths, statusToken }),
           })
-          const body = await res.json().catch(() => ({})) as { ok?: boolean; error?: string; changes?: { statusToken?: string } }
+          const body = readGitStage(await res.json().catch(() => null))
           if (!res.ok || !body.ok || !body.changes?.statusToken) {
             throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prReviewFailed, body.error || studioT("studio.git.prError.review"))
           }
@@ -377,8 +339,8 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ action: "commit", message, statusToken }),
           })
-          const body = await res.json().catch(() => ({})) as { ok?: boolean; code?: string; error?: string; commit?: { sha?: string } }
-          if (!res.ok || !body.ok || !body.commit?.sha) {
+          const body = await readPrCommit(res)
+          if (!body.ok) {
             if (body.code === "private_page_staged") throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prCreateFailed, studioT("studio.git.privatePageStaged"))
             throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prCreateFailed, body.error || studioT("studio.git.prError.create"))
           }
@@ -387,9 +349,9 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
         readPrTemplate: async () => {
           assertOwner()
           const res = await requestCodevalancheWorkspace(input.workspaceId, "/pull-requests?view=template", { cache: "no-store" }).catch(() => null)
-          const data = await res?.json().catch(() => null)
+          const data = await readPrTemplateReply(res)
           assertOwner()
-          if (!res?.ok || !data?.ok || typeof data.body !== "string") {
+          if (!data.ok) {
             throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prCreateFailed, studioT("studio.git.prTemplate.unreadable"))
           }
           return data.template ? data.body : null
@@ -401,8 +363,8 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ title, body, ...(base ? { base } : {}), draft }),
           })
-          const payload = await res.json().catch(() => ({})) as { ok?: boolean; code?: string; error?: string; pullRequest?: { url?: string } }
-          if (!res.ok || !payload.ok || !payload.pullRequest?.url) {
+          const payload = await readPrCreated(res)
+          if (!payload.ok) {
             throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prCreateFailed, payload.code === "pull_request_template_unreadable" ? studioT("studio.git.prTemplate.unreadable") : studioT("studio.git.prError.create"))
           }
           return { url: payload.pullRequest.url }
@@ -452,27 +414,22 @@ export function CodevalancheStudioConversationPullRequestBar(input: {
     setMerging(true)
     try {
       // A merge cannot be taken back: ask for the saved method now, and never guess it.
-      let settings: EffectiveGitSettings | null
+      let settings: GitPreferenceValues | null
       try { settings = await readGitSettings() } catch { settings = null }
-      if (!settings) {
+      if (!settings?.pullRequestMergeMethod) {
         showToast({ kind: "error", message: studioT("studio.git.merge.failed") })
         return
       }
       const mergeMethod = resolveCodevalancheStudioPullRequestMergeMethod(settings.pullRequestMergeMethod)
       const req = buildCodevalancheStudioPullRequestMergeRequest(input.workspaceId, currentPr.number, mergeMethod, currentPr.headSha)
       const res = await requestCodevalancheRoute(req.url, req.init)
-      const payload = await res.json().catch(() => null) as {
-        ok?: boolean
-        localSync?: { defaultBranch?: string | null; synced?: boolean } | null
-      } | null
-      if (!res.ok || payload?.ok !== true) {
+      const payload = await readPrMerge(res)
+      if (!payload.ok) {
         showToast({ kind: "error", message: studioT(await readCodevalancheStudioPullRequestMergeRefusal(input.workspaceId, currentPr.number, currentPr.headSha)) })
         if (scope === owner.current) await refresh()
         return
       }
-      const syncedDefaultBranch = payload.localSync?.synced === true && payload.localSync.defaultBranch
-        ? payload.localSync.defaultBranch
-        : null
+      const { syncedDefaultBranch } = payload
       if (scope === owner.current) setMergedInfo({ number: currentPr.number, url: currentPr.url, headBranch: currentPr.headBranch, syncedDefaultBranch })
       requestCodevalancheStudioChangedFileCountRead()
       showToast({

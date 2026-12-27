@@ -1,5 +1,6 @@
 "use client"
 
+import { readConversationPullRequest } from "./codevalancheStudioActivityReplies.ts"
 import { workResultLabel } from "./runningWorkResultLabels.ts"
 import { placeCodevalancheActivityMenuFrom } from "./codevalancheStudioActivityMenuPlacement.ts"
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
@@ -109,9 +110,9 @@ export function useCodevalancheStudioActivityConversation(input: {
     for (const number of readableKey.split(",")) {
       void requestCodevalancheWorkspace(input.workspaceId, `/pull-requests/${number}`, { cache: "no-store", signal: controller.signal })
         .then(async (response) => {
-          const body = await response.json() as { ok?: boolean; pullRequest?: CodevalanchePullRequestDetail }
-          if (!response.ok || body.ok !== true || body.pullRequest?.number !== Number(number)) return
-          pullRequestStates.set(`${input.workspaceId}#${number}`, { state: body.pullRequest.state, draft: body.pullRequest.draft, title: body.pullRequest.title })
+          const summary = readConversationPullRequest(await response.json(), input.workspaceId, Number(number))
+          if (!response.ok || !summary) return
+          pullRequestStates.set(`${input.workspaceId}#${number}`, summary)
           setStateVersion((value) => value + 1)
         })
         .catch(() => {})

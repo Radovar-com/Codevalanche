@@ -3,7 +3,7 @@
 import { useId, useState, type KeyboardEvent, type Ref } from "react"
 
 import { Textarea } from "@/components/ui/textarea"
-import { buildCodevalancheQuickAskSendHref, CODEVALANCHE_QUICK_ASK_MAX_TEXT_CHARS } from "@/lib/desktop/codevalancheDesktopQuickAsk"
+import { buildCodevalancheQuickAskSendHref, quickAskDraftFits } from "@/lib/desktop/codevalancheDesktopQuickAsk"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { cn } from "@/lib/utils"
 
@@ -59,9 +59,8 @@ function QuickAskField({ as: Container = "div", className, fieldRef, onSubmit, o
         data-testid="codevalanche-quick-ask-field"
         className="min-h-0 flex-1 resize-none [field-sizing:fixed]"
         placeholder={studioT("studio.quickAsk.placeholder")}
-        maxLength={CODEVALANCHE_QUICK_ASK_MAX_TEXT_CHARS}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => { if (quickAskDraftFits(event.target.value)) setText(event.target.value) }}
         onKeyDown={onKeyDown}
       />
       <p className="text-platform-caption text-[var(--cv-fg-muted)]">{studioT("studio.quickAsk.hint")}</p>

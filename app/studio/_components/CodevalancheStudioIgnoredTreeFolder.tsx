@@ -1,5 +1,4 @@
 "use client"
-import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 
 import { LoadingState, EmptyState, ErrorState } from "@/components/ui/screen-states"
 
@@ -10,7 +9,9 @@ import { ChevronRight } from "@/components/ui/icons"
 
 import type { CodevalancheWorkspaceTreeEntry } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import { PLATFORM_FOCUS_RING_INSET_CLASS, PLATFORM_TRANSITION_COLORS_CLASS } from "@/lib/ui/interaction-styles"
-import { requestCodevalancheWorkspace } from "./codevalancheStudioWorkspaceRequest.ts"
+import type { CodevalancheStudioIgnoredFolderEntries, CodevalancheStudioIgnoredFolderLoader } from "./codevalancheStudioIgnoredFolderLoader.ts"
+export type { CodevalancheStudioIgnoredFolderLoader } from "./codevalancheStudioIgnoredFolderLoader.ts"
+export { createCodevalancheStudioIgnoredFolderLoader } from "./codevalancheStudioIgnoredFolderLoader.ts"
 
 /**
  * A FOLDER GIT IGNORES, IN THE FILES PANEL (Q44, lot C).
@@ -24,21 +25,11 @@ import { requestCodevalancheWorkspace } from "./codevalancheStudioWorkspaceReque
  * The rows below the folder are rendered by the caller (`renderEntry`), so
  * the Files tree stays the one place that draws a file row.
  */
-type CodevalancheStudioIgnoredFolderListing = {
-  entries: CodevalancheWorkspaceTreeEntry[]
-  truncated: boolean
-}
-
-export type CodevalancheStudioIgnoredFolderLoader = (
-  folderPath: string,
-  signal: AbortSignal,
-) => Promise<CodevalancheStudioIgnoredFolderListing>
-
 type FolderState =
   | { status: "closed" }
   | { status: "loading" }
   | { status: "failed" }
-  | { status: "open"; listing: CodevalancheStudioIgnoredFolderListing }
+  | { status: "open"; listing: CodevalancheStudioIgnoredFolderEntries }
 
 export function CodevalancheStudioIgnoredTreeFolder(input: {
   entry: CodevalancheWorkspaceTreeEntry
@@ -140,28 +131,4 @@ export function CodevalancheStudioIgnoredTreeFolder(input: {
       ) : null}
     </div>
   )
-}
-
-/**
- * The one read behind a folder's first opening: the studio-files route's
- * `?folder=` answer, checked field by field. Anything else is a failure the
- * row reports, never an empty folder.
- */
-export function createCodevalancheStudioIgnoredFolderLoader(workspaceId: string): CodevalancheStudioIgnoredFolderLoader {
-  return async (folderPath, signal) => {
-    const response = await requestCodevalancheWorkspace(workspaceId, `/studio-files?folder=${encodeURIComponent(folderPath)}`,
-      { cache: "no-store", signal },
-    )
-    const payload = await response.json().catch(() => null) as {
-      ok?: unknown
-      folder?: { entries?: unknown; truncated?: unknown }
-    } | null
-    if (!response.ok || payload?.ok !== true || !payload.folder || !Array.isArray(payload.folder.entries)) {
-      throw new CodevalancheStudioError("codevalanche_workspace_tree_folder_unavailable")
-    }
-    return {
-      entries: payload.folder.entries as CodevalancheWorkspaceTreeEntry[],
-      truncated: payload.folder.truncated === true,
-    }
-  }
 }

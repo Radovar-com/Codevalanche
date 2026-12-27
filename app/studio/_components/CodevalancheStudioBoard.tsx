@@ -15,6 +15,7 @@ import {CodevalancheStudioPageAskBar as AskBar} from "./CodevalancheStudioPageAs
 import {boardAddress,pageAddress} from "@/lib/codevalanche/workspace/codevalanchePageLink.ts"
 import {useStudioArtifacts} from "./CodevalancheStudioArtifactsContext"
 import type {PageCommentSend} from "./CodevalancheStudioPageComments"
+import { readPageRestoreReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import {exportBoard} from "./studioBoardFiles"
@@ -239,7 +240,7 @@ export function CodevalancheStudioBoard({workspaceId,conversationId,boardId,seed
     const response=await postStudioPage({action:"restorePageVersion",
       expectedWorkspaceId:workspaceId,pageId:f.pageId,version:f.previousVersion,baseVersion:f.version,requestId:newPageRequestId()})
     const result=await pageResult(response)
-    if(result.workspaceId!==workspaceId||result.pageId!==f.pageId)throw Error()
+    if (!readPageRestoreReceipt(result, workspaceId, f.pageId, f.version, response.status)) throw Error()
     compare(undefined);file.reload();refresh()
   }
   const alert=operation && operation!=="busy"?<Banner tone="danger">{t(operation)}</Banner>:operation==="busy"?<BusyIndicator showLabel label={t("studio.artifacts.loading")}/>:null

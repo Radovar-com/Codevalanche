@@ -1,5 +1,6 @@
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
+import { readConversationSliceResponse } from "../../../lib/generated/contracts/workspace-routes/conversation-report.ts"
 import { createCodevalancheStudioRequestError } from "./codevalancheStudioFailureMessage.ts" // #155 (b)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
@@ -77,6 +78,7 @@ export function useStudioConversationResourceOwner(input: {
   const [pendingConversationSlice, setPendingConversationSlice] = useState<{
     conversationId: string
     slice: StudioConversationPayloadSlice
+    damaged?: boolean
     revision: string
   } | null>(null)
   const conversationSubject = composerDraftStorageSubject
@@ -117,7 +119,7 @@ export function useStudioConversationResourceOwner(input: {
     }
   }, [clientConversationSwitch, initialSelected])
   useEffect(() => {
-    if (!pendingConversationSlice || !serverSelected) return
+    if (!pendingConversationSlice || pendingConversationSlice.damaged || !serverSelected) return
     const metaKey = `${serverSelected.workspace.id}::${pendingConversationSlice.conversationId}`
     invalidatedConversationsRef.current!.delete(metaKey)
   }, [pendingConversationSlice, serverSelected])
@@ -221,7 +223,11 @@ export function useStudioConversationResourceOwner(input: {
    * cannot be duplicated or reordered, and the accumulated slice is what gets
    * remembered — a later visit is served the history it already paid for.
    */
-  const historyView = { selected, report: selectedBase?.conversationReport, routeWorkspaceId, routeConversationId }
+  // A partial answer is displayable but never a canonical cache revision.
+  const [damagedPage, setDamagedPage] = useState<StudioSelectedWorkspacePayload["conversationReport"] | null>(null)
+  const damaged = Boolean(selectedBase?.conversationReport && (damagedPage === selectedBase.conversationReport ||
+    (pendingConversationSlice?.damaged && pendingConversationSlice.slice.conversationReport === selectedBase.conversationReport)))
+  const historyView = { selected, damaged, report: selectedBase?.conversationReport, routeWorkspaceId, routeConversationId }
   const historyViewRef = useRef(historyView)
   historyViewRef.current = historyView
   const baseConversationKey = `${selectedBase?.workspace.id ?? ""}::${selectedBase?.selectedConversationId ?? ""}`
@@ -230,6 +236,7 @@ export function useStudioConversationResourceOwner(input: {
     // already refuses a mismatch, so this is about not holding the memory.
     setCompletedConversationHistory(null)
     setUnconfirmedHistoryReport(null)
+    setDamagedPage(null)
     requestedHistoryRefresh.current = null
   }, [baseConversationKey, conversationSubject.tenantId, conversationSubject.userId])
   const rememberHistoryPage = useCallback((answer: StudioConversationHistoryPageAnswer) => {
@@ -238,6 +245,7 @@ export function useStudioConversationResourceOwner(input: {
       || (view.routeWorkspaceId && view.routeWorkspaceId !== answer.workspaceId)
       || (view.routeConversationId && view.routeConversationId !== answer.conversationId)) return
 
+    if (answer.damaged && view.report) setDamagedPage(view.report)
     if (answer.windowAuthority === "moved" && view.report && requestedHistoryRefresh.current !== view.report) {
       requestedHistoryRefresh.current = view.report
       setUnconfirmedHistoryReport(view.report)
@@ -258,7 +266,7 @@ export function useStudioConversationResourceOwner(input: {
     }
     // A page cut at a different revision can add older rows, but the combined
     // window must not be reused as a canonical snapshot of that revision.
-    if (!answer.windowAuthority || answer.windowAuthority === "current") {
+    if (!answer.damaged && !view.damaged && (!answer.windowAuthority || answer.windowAuthority === "current")) {
       rememberStudioConversationSlice(conversationStoreRef.current!, {
         subject: conversationSubject,
         payload: { workspace: { id: answer.workspaceId } } as unknown as StudioSelectedWorkspacePayload,
@@ -284,20 +292,15 @@ export function useStudioConversationResourceOwner(input: {
     revision: displayedRevision || (shownConversationId ? conversationRevisions.get(shownConversationId) ?? null : null),
     onPage: rememberHistoryPage,
   })
-  const historyStatus = unconfirmedHistoryReport && unconfirmedHistoryReport === selectedBase?.conversationReport
-    && conversationHistoryLoad.status === "complete" ? "incomplete" : conversationHistoryLoad.status
+  const historyStatus = damaged || (unconfirmedHistoryReport && unconfirmedHistoryReport === selectedBase?.conversationReport
+    && conversationHistoryLoad.status === "complete") ? "incomplete" : conversationHistoryLoad.status
   /**
    * One ticket per conversation request, so a slice that arrives for a
    * conversation the reader has already left is dropped instead of published
    * (the model-authority ticket pattern from AgentChatContainer). A→B→A never
    * shows B's answer under A.
    */
-  type ConversationSliceResponse = {
-    ok: true
-    slice: StudioConversationPayloadSlice
-    revision: string
-    page?: { total: number; returned: number; olderRemaining: number; limit: number }
-  }
+  type ConversationSliceResponse = NonNullable<ReturnType<typeof readConversationSliceResponse>>
   // A read belongs to one mounted shell and one exact resource revision.
   // A null ticket belongs to a warming plan. Only a click can promote it.
   type SliceRead = { controller: AbortController; started: boolean; ticket: number | null; release?: () => void }
@@ -362,14 +365,14 @@ export function useStudioConversationResourceOwner(input: {
       // Remembered under the revision the SERVER answered with, not the one
       // the sidebar guessed: a thread that moved on between the click and the
       // answer must not be filed under the stale key.
-      rememberStudioConversationSlice(conversationStoreRef.current!, {
+      if (!result.damaged) rememberStudioConversationSlice(conversationStoreRef.current!, {
         subject: conversationSubject,
         payload: { workspace: { id: input.workspaceId } } as unknown as StudioSelectedWorkspacePayload,
         revision: result.revision || input.revision,
         slice: result.slice,
       })
       if (flight.ticket !== conversationRequestTicketRef.current) return
-      setPendingConversationSlice({ conversationId: input.conversationId, slice: result.slice, revision: result.revision || input.revision })
+      setPendingConversationSlice({ conversationId: input.conversationId, slice: result.slice, damaged: result.damaged, revision: result.revision || input.revision })
       setPendingConversationNavigation(null)
     }
     const read = () => {
@@ -378,9 +381,18 @@ export function useStudioConversationResourceOwner(input: {
         signal: controller.signal,
         cache: "no-store",
       }).then(async (response) => {
-        const result = await response.json()
-        if (!response.ok || !result.ok) throw createCodevalancheStudioRequestError(result, studioT("studio.conversation.openFailed"))
-        return result as ConversationSliceResponse
+        const raw: unknown = await response.json()
+        const result = readConversationSliceResponse(response.ok, raw, input, false, response.status)
+        if (!result) {
+          const fault = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null
+          const failure = {
+            code: fault && "code" in fault && typeof fault.code === "string" ? fault.code : undefined,
+            errorCode: fault && "errorCode" in fault && typeof fault.errorCode === "string" ? fault.errorCode : undefined,
+            error: fault && "error" in fault && typeof fault.error === "string" ? fault.error : undefined,
+          }
+          throw createCodevalancheStudioRequestError(failure, studioT("studio.conversation.openFailed"))
+        }
+        return result
       })
     }
     void (input.prefetch ? runCodevalancheStudioBackgroundRead(read, controller.signal) : read())

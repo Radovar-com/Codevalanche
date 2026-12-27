@@ -41,7 +41,7 @@ function readProject(workspaceId: string, caller?: AbortSignal) {
   return Promise.all([fetchCodevalancheStudioOwnerApprovals(workspaceId, signal).catch(() => null), fetchCodevalancheStudioOwnerCards(workspaceId, signal).catch(() => null)])
     .then(([approvals, cards]) => {
       if (signal.aborted || invalidated.has(workspaceId) || !watchers.has(workspaceId)) return
-      if (approvals && cards) failedReads.delete(workspaceId)
+      if (approvals && !approvals.incomplete && cards) failedReads.delete(workspaceId)
       else failedReads.add(workspaceId)
       getStateNotificationClient().reportRead("approvals", failedReads.size === 0)
       const answer = mergeCodevalancheStudioOwnerCopy(copies.get(workspaceId), approvals, cards)

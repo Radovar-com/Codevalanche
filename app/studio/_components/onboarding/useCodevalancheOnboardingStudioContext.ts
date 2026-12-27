@@ -1,4 +1,5 @@
 "use client"
+import { readProjectDirectory, readProjectList } from "../../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { useCallback, useEffect, useState } from "react"
@@ -17,7 +18,7 @@ import { codevalancheRoutePath } from "../../../../lib/generated/contracts/works
  *   - the project list from `GET /api/codevalanche/workspaces`, the same route the
  *     Studio's own list is built from;
  *   - the open project from the `workspaceId` search param, which is where the
- *     Studio itself reads it (`app/studio/page.tsx` takes it from searchParams);
+ *     Studio itself reads it (the Studio start-up takes it from searchParams);
  *   - the harness preference from the walk's own provider evidence, resolved
  *     inside the overlay.
  *
@@ -103,16 +104,16 @@ export function useCodevalancheOnboardingStudioContext(
           cache: "no-store",
           signal: controller.signal,
         })
-        const body = await response.json() as { ok?: boolean; workspaces?: unknown } | null
+        const projects = await readProjectList(response)
         if (controller.signal.aborted) return
-        if (!response.ok || !Array.isArray(body?.workspaces)) {
+        if (!projects) {
           setList("failed")
           return
         }
-        const read = withoutCodevalancheStudioRemovedWorkspaces(readCodevalancheOnboardingWorkspaces(body))
+        const read = withoutCodevalancheStudioRemovedWorkspaces(projects.workspaces)
         // A project adopted while the list was unread stays first.
         setWorkspaces((adopted) => [...adopted, ...read.filter((entry) => !adopted.some((own) => own.id === entry.id))])
-        setList("read")
+        setList(projects.incomplete ? "failed" : "read")
       } catch {
         if (!controller.signal.aborted) setList("failed")
       } finally {
@@ -144,27 +145,5 @@ function readCodevalancheOnboardingSelectedWorkspaceId(search: string): string |
 export function readCodevalancheOnboardingWorkspaces(
   payload: unknown,
 ): readonly CodevalancheOnboardingStudioWorkspace[] {
-  if (!payload || typeof payload !== "object") return []
-  const workspaces = (payload as { workspaces?: unknown }).workspaces
-  if (!Array.isArray(workspaces)) return []
-  return workspaces.flatMap((entry) => {
-    if (!entry || typeof entry !== "object") return []
-    const row = entry as {
-      id?: unknown
-      name?: unknown
-      rootDir?: unknown
-      reservedRole?: unknown
-      gitManagement?: unknown
-      slug?: unknown
-    }
-    if (typeof row.id !== "string" || !row.id.trim()) return []
-    return [{
-      id: row.id,
-      ...(typeof row.name === "string" ? { name: row.name } : {}),
-      ...(typeof row.rootDir === "string" ? { rootDir: row.rootDir } : {}),
-      ...(typeof row.reservedRole === "string" ? { reservedRole: row.reservedRole } : {}),
-      ...(typeof row.gitManagement === "string" ? { gitManagement: row.gitManagement } : {}),
-      ...(typeof row.slug === "string" ? { slug: row.slug } : {}),
-    }]
-  })
+  return readProjectDirectory(payload)?.workspaces ?? []
 }

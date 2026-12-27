@@ -23,6 +23,7 @@ import { describeContextPopoverLimitReset } from "../contextWindowPopoverModel.t
 
 import { classifyCodevalancheModelSelection } from "../../../../lib/ai/codevalancheProviderContracts.ts"
 import { resolveCodevalancheDesktopAiProviderBillingMode } from "../../../../lib/desktop/codevalancheDesktopProviderCatalog.ts"
+import { readCodevalancheLimitsUsageAnswer } from "../../../../lib/desktop/limits/index.ts"
 import { raiseCodevalancheLimitsNotices } from "./codevalancheLimitsNotices.ts"
 import { subscribeCodevalancheDesktopProviderRuntimeChanged } from "../../settings/_components/codevalancheDesktopProviderRuntimeEvents.ts"
 import { runAfterCodevalancheStudioBootAdmission } from "../../../../lib/ui/codevalancheStudioBackgroundReads.ts"
@@ -122,13 +123,13 @@ export function useCodevalancheDesktopUsageLimitWarning(input: UsageLimitSelecti
           waiting.signal,
         )
         if (!response.ok) return
-        const body = (await response.json()) as UsageLimitSnapshot & { codexResetCredits?: unknown }
-        if (cancelled) return
-        setUsage({ providers: body?.providers ?? {}, connections: body?.connections, defaultSourceBindings: body?.defaultSourceBindings })
+        const body = readCodevalancheLimitsUsageAnswer(await response.json())
+        if (cancelled || !body) return
+        setUsage({ providers: body.providers ?? {}, connections: body.connections, defaultSourceBindings: body.defaultSourceBindings })
         setNowMs(Date.now())
         // Astra 85: the same answer feeds the one-time limits notices.
         raiseCodevalancheLimitsNotices({
-          answer: body as Parameters<typeof raiseCodevalancheLimitsNotices>[0]["answer"],
+          answer: body,
           nowMs: Date.now(),
           translator: translatorRef.current,
           presentation: presentationRef.current,

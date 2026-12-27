@@ -1,3 +1,4 @@
+import { readFeedbackConfirmation } from "../../../../../lib/generated/contracts/feedback-receipt.ts"
 import { codevalancheRouteFetch } from "../../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import type { CodevalancheSettingsTranslationKey } from "../../../../../lib/localization/codevalancheSettingsLocaleKeys.ts"
 import { filterCodevalancheFeedbackText } from "../../../../../lib/codevalanche/accounts/codevalancheFeedbackSecretFilter.ts"
@@ -52,9 +53,10 @@ export async function sendCodevalancheAccountFeedback(input: {
   } catch {
     throw new CodevalancheFeedbackSendError("account_service_unavailable")
   }
-  const reply = await response.json().catch(() => null) as { ok?: unknown; reason?: unknown; delivery?: unknown } | null
-  if (!response.ok) throw new CodevalancheFeedbackSendError(typeof reply?.reason === "string" ? reply.reason : "account_service_unavailable", response.status)
-  if (reply?.ok !== true || reply.delivery !== "confirmed") throw new CodevalancheFeedbackSendError("account_signal_unconfirmed")
+  const receipt = readFeedbackConfirmation(await response.json().catch(() => null), response.ok)
+  if (receipt.kind === "refused") throw new CodevalancheFeedbackSendError(receipt.reason, response.status)
+  if (receipt.kind === "unavailable") throw new CodevalancheFeedbackSendError("account_service_unavailable", response.status)
+  if (receipt.kind === "invalid") throw new CodevalancheFeedbackSendError("account_signal_unconfirmed")
 }
 
 /**

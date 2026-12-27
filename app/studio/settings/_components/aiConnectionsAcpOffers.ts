@@ -3,8 +3,34 @@ import type { CodevalancheConfiguredConnection } from "../../../../lib/ai/codeva
 import type { AiConnectionsConnectValues, AiConnectionsOffer, AiConnectionsResult } from "./aiConnectionsUiContracts.ts"
 import { codevalancheExternalAgentRoute } from "../../../../lib/desktop/codevalancheDedicatedAcpAgent.ts"
 import { z } from "zod"
+import { Listing, Offer, OK } from "../../../../lib/generated/contracts/workspace-routes/acp-offers.ts"
 
-export const AiConnectionsDedicatedAcpOffersSchema = z.array(z.object({ id: z.enum(["grok-build", "opencode", "pi", "muse", "kimi-code", "antigravity"]), label: z.string().min(1).max(256), version: z.string().min(1).max(128), installed: z.literal(true).optional() }).strict()).max(16)
+// Keep the Studio allowlist, including the historical Muse identifier.
+const displayOffer = Offer.extend({
+  id: Offer.shape.id.pipe(z.enum(["grok-build", "opencode", "pi", "muse", "kimi-code", "antigravity"])),
+  label: Offer.shape.label.min(1).max(256),
+  version: Offer.shape.version.min(1).max(128),
+  installed: Offer.shape.installed.unwrap().pipe(z.literal(true)).optional(),
+})
+const maxOffers = 16
+const AiConnectionsDedicatedAcpOffersSchema = z.array(displayOffer).max(maxOffers)
+export type AiConnectionsDedicatedAcpOffers = z.output<typeof AiConnectionsDedicatedAcpOffersSchema>
+const absent = z.never().optional()
+const displayListing = Listing.extend({
+  agents: z.array(displayOffer.nullable().catch(null)).max(maxOffers),
+  error: absent, errorCode: absent, code: absent, errorInfo: absent, issues: absent,
+})
+
+export async function readDedicatedAcpOffers(response: Response) {
+  if (!response.ok || response.status !== OK) return null
+  const raw: unknown = await response.json()
+  const data = displayListing.safeParse(raw).data
+  if (data?.ok !== true) return null
+  // A damaged list is not an authoritative empty catalog. Keep good neighbours.
+  const rows = data.agents.filter(row => row !== null)
+  return data.agents.length && !rows.length ? null : rows
+}
+
 export type AiConnectionsDedicatedAgentId = z.infer<typeof AiConnectionsDedicatedAcpOffersSchema>[number]["id"]
 export const aiConnectionsDedicatedOfferId = (agentId: AiConnectionsDedicatedAgentId) => agentId === "grok-build" ? "agent:grok" : "agent:" + agentId
 

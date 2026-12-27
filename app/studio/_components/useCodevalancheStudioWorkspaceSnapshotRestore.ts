@@ -5,6 +5,9 @@ import { useEffect, useRef, useState } from "react"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { createCodevalancheStudioRequestError } from "./codevalancheStudioFailureMessage.ts" // #155 (b)
 import {
+  readSnapshotRestoreReply,
+  snapshotRestoreRequest,
+  isSnapshotReviewCode,
   CodevalancheWorkspaceSnapshotConflictAuthoritySchema,
   type CodevalancheWorkspaceSnapshotConflictAuthority,
 } from "@/lib/codevalanche/workspace/schemas/history.ts"
@@ -14,26 +17,6 @@ export type SnapshotRestoreFailure = {
   key: "studio.snapshot.filesChanged" | "studio.snapshot.restoreLatestFailed"
   refusal?: { code?: string; errorCode?: string; error?: string }
   fileChecks?: Array<{ path: string; verified: boolean }>
-}
-
-type SnapshotResult = {
-  recoveryReport?: {
-    operation?: string
-    result?: string
-    completedIntendedScope?: boolean
-    surfaces?: Array<{ surface?: string; state?: string }>
-  }
-  fileChecks?: SnapshotRestoreFailure["fileChecks"]
-}
-
-function verifiedRestore(result?: SnapshotResult) {
-  const report = result?.recoveryReport
-  const filesystem = Array.isArray(report?.surfaces)
-    ? report.surfaces.filter(surface => surface?.surface === "filesystem") : []
-  return report?.operation === "snapshot-restore" && report.result === "full"
-    && report.completedIntendedScope === true && filesystem.length === 1 && filesystem[0].state === "verified"
-    && (result?.fileChecks === undefined || (Array.isArray(result.fileChecks)
-      && result.fileChecks.every(file => file?.verified === true)))
 }
 
 export type CodevalancheStudioSnapshotRestoreReview = {
@@ -90,22 +73,12 @@ export function useCodevalancheStudioWorkspaceSnapshotRestore(input: {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "restore", ...(authority ? { reviewedConflictAuthority: authority } : {}) }),
+          body: JSON.stringify(snapshotRestoreRequest(authority)),
         },
       )
-      const payload = (await response.json().catch(() => ({}))) as {
-        ok?: boolean
-        code?: string
-        errorCode?: string
-        error?: string
-        conflict?: { code?: string; reviewedConflictAuthority?: unknown }
-        result?: SnapshotResult
-      }
+      const payload = readSnapshotRestoreReply(await response.json().catch(() => null))
       if (!isCurrent()) return
-      if (response.status === 409 && (
-        payload.conflict?.code === "snapshot_restore_conflicts_unreviewed" ||
-        payload.conflict?.code === "snapshot_restore_conflict_authority_stale"
-      )) {
+      if (response.status === 409 && payload.conflict && isSnapshotReviewCode(payload.conflict.code)) {
         const parsed = CodevalancheWorkspaceSnapshotConflictAuthoritySchema.safeParse(payload.conflict.reviewedConflictAuthority)
         if (parsed.success && parsed.data.workspaceId === input.workspaceId && parsed.data.snapshotId === snapshotId) {
           setView({
@@ -123,12 +96,10 @@ export function useCodevalancheStudioWorkspaceSnapshotRestore(input: {
           return
         }
       }
-      if ((response.ok && payload?.ok === true && !verifiedRestore(payload.result))
+      if ((response.ok && payload?.ok === true && !payload.result?.verified)
           || (payload?.result && (!response.ok || payload.ok !== true))) {
         const key = "studio.snapshot.restoreLatestFailed"
-        const checks = payload.result?.fileChecks
-        const fileChecks = Array.isArray(checks)
-          ? checks.filter(file => typeof file?.path === "string" && typeof file.verified === "boolean") : []
+        const fileChecks = payload.result?.fileChecks ?? []
         if (authority) {
           setView(previous => previous?.owner === owner ? { ...previous, error: { key, fileChecks } } : previous)
         } else {

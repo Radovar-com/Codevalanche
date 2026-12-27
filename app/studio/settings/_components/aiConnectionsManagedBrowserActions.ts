@@ -74,7 +74,10 @@ export function createAiConnectionsManagedBrowserActions(deps: Dependencies) {
       cancel: flow?.canCancel && !retryRequest ? cancel : undefined,
       reconcile: flow ? read : recoveringReservation ? recoverRequest : undefined, retryOwned: retry })
     const parse = (raw: unknown): FlowAnswer | null => {
-      if (kind === "login") { const result = CodevalancheConnectionLoginResultSchema.safeParse(raw); return result.success ? result.data : null }
+      if (kind === "login") {
+        const result = CodevalancheConnectionLoginResultSchema.safeParse(raw)
+        return result.success ? result.data : null
+      }
       const result = CodevalancheNativeSetupResultSchema.safeParse(raw)
       return result.success ? { ok: result.data.ok, flow: result.data.setup, error: result.data.error } : null
     }

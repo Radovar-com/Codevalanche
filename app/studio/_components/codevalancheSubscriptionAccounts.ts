@@ -1,3 +1,4 @@
+import type { DesktopUsage } from "../../../lib/generated/contracts/desktop-usage.ts"
 /**
  * codevalancheSubscriptionAccounts.ts
  *
@@ -23,6 +24,7 @@
  * filled in with someone else's numbers.
  */
 
+import type { UsageAnswer, UsagePart, UsageRow } from "../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 import type { ProviderRateLimitWindowSnapshot } from "../settings/_components/anthropicUsageCardModel.ts"
 import { projectCodevalancheProviderConnectionUsage } from "../settings/_components/providerConnectionUsageProjection.ts"
 import type { AntigravityQuotaSnapshot } from "./codevalancheAntigravityQuota.ts"
@@ -38,7 +40,7 @@ export type CodevalancheSubscriptionDriverId =
   (typeof CODEVALANCHE_SUBSCRIPTION_DRIVER_IDS)[CodevalancheSubscriptionProvider]
 
 /** The part of a usage row a ring reads. */
-type CodevalancheSubscriptionUsageRow = {
+type CodevalancheSubscriptionUsageRow = UsagePart<UsageRow, {
   readonly connectionId?: string | null
   readonly planTier?: string | null
   readonly rateLimitObservedAt?: number | null
@@ -49,15 +51,18 @@ type CodevalancheSubscriptionUsageRow = {
   readonly overageStatus?: unknown
   readonly overageResetsAt?: unknown
   readonly limitStatusObservedAt?: unknown
-}
+}>
 
 /** `GET /api/codevalanche-desktop/usage`, as far as a ring reads it. */
-export type CodevalancheSubscriptionUsagePayload = {
+export type CodevalancheSubscriptionUsagePayload = Partial<Pick<
+  DesktopUsage<CodevalancheSubscriptionUsageRow>, "codexResetCredits" | "providers" | "connections"
+>> & {
   readonly antigravityQuota?: AntigravityQuotaSnapshot | null
+} & UsagePart<UsageAnswer, {
   readonly codexResetCredits?: unknown
   readonly providers?: Readonly<Record<string, CodevalancheSubscriptionUsageRow | undefined>>
   readonly connections?: Readonly<Record<string, Readonly<Record<string, CodevalancheSubscriptionUsageRow | undefined>> | undefined>>
-}
+}>
 
 /** One provider's runtime status from the runtime inventory. */
 export type CodevalancheSubscriptionRuntimeStatus = {

@@ -34,6 +34,9 @@
 import { studioRequest } from "@/lib/client-runtime/studioRequest"
 import { observeCodevalancheAgentRunningWorkStream } from "../../../lib/agent/codevalancheAgentProtocolStreamClient.ts"
 import featureFlagDefaults from "../../../lib/desktop/codevalancheFeatureFlagDefaults.json" with { type: "json" }
+import type { AgentScreenData } from "../../../lib/agent/codevalancheAgentScreen.ts"
+import { liveStreamPolicy } from "../../../lib/agent/codevalancheLiveStream.ts"
+import { detailedRunningFrame, runningAnswer, runningPolicy } from "../../../lib/agent/codevalanchePassiveReads.ts"
 import { agentMessageRoutes } from "../../../lib/generated/contracts/agent-message/index.ts"
 import { codevalancheRunStreamSeats } from "../../../lib/client-runtime/codevalancheRunStreamSeats.ts"
 import { useCallback, useMemo, useSyncExternalStore } from "react"
@@ -59,7 +62,6 @@ import { isCodevalancheStudioConversationWorkingRun } from "./codevalancheStudio
 
 import type { CodevalancheRunningWorkItem } from "@/lib/agent/codevalancheAgentRunningWork.ts"
 import { hasCodevalancheAgentRunStatusCapability } from "@/lib/agent/codevalancheAgentRunStatusTable.ts"
-import type { WorkspaceCoordinatorSummaryHint } from "@/lib/codevalanche/workspace/workspaceCoordinatorSummary.ts"
 import { runAfterCodevalancheStudioBootAdmission } from "@/lib/ui/codevalancheStudioBackgroundReads"
 import { resolveCodevalancheRunningWorkPollMs } from "./codevalancheRunningWorkPresentation.ts"
 
@@ -68,7 +70,7 @@ const CODEVALANCHE_RUNNING_WORK_POLL_MS = 5000
 // The PC-native host owns this stream. Web Remote only exposes buffered reads.
 export const runningWorkStreamEnabled = featureFlagDefaults.agentLiveRunningWork === true
   && (globalThis as { codevalancheDesktop?: { enabled?: unknown } }).codevalancheDesktop?.enabled === true
-const RUNNING_WORK_RECONNECT_DELAY_MS = 5_000
+const RUNNING_WORK_RECONNECT_DELAY_MS = liveStreamPolicy.deadlines.reconnect.value
 
 /** The background notice's cadence: a count nobody is staring at. */
 export const CODEVALANCHE_RUNNING_WORK_NOTICE_POLL_MS = 15000
@@ -171,7 +173,12 @@ async function watchLiveRunningWork(owner: RunningWorkStreamOwner) {
     const result = await observeCodevalancheAgentRunningWorkStream({
       after: owner.cursor,
       signal: AbortSignal.any([owner.stop.signal, connection.signal]),
-      onFrame(frame) {
+      onFrame(received) {
+        if (!detailedRunningFrame(received)) return "resnapshot"
+        const frame: AgentScreenData<"live.stream"> = received
+        // A new native generation can begin on the same connection. The old
+        // attachment ignores foreign epochs. Ask for a new full image instead.
+        if (owner.receivedSnapshot && frame.epoch !== owner.cursor?.epoch) return "resnapshot"
         const previousItems = readCurrentRunningWorkSnapshot().items
         const verdict = attachment.apply(frame, Date.now())
         if (verdict === "needs-snapshot") return "resnapshot"
@@ -191,7 +198,7 @@ async function watchLiveRunningWork(owner: RunningWorkStreamOwner) {
     attachment.close()
     owner.connection = null
     if (owner.stop.signal.aborted || owner.scope !== notificationSessionScope()) return
-    if (result.kind === "unavailable" && (result.status === 401 || result.status === 403)) {
+    if (result.kind === "unavailable" && liveStreamPolicy.values.retire.some(status => status === result.status)) {
       publish({ ...EMPTY_STUDIO_RUNNING_WORK, sessionScope: owner.scope, error: `http_${result.status}` })
       return
     }
@@ -301,14 +308,6 @@ function loadRunningWork(fromNotification = false): Promise<void> {
   return read
 }
 
-type RunningWorkAnswer = {
-  ok?: boolean
-  serverNowMs?: number
-  runs?: CodevalancheRunningWorkItem[]
-  error?: string
-  coordinatorSummaryHint?: WorkspaceCoordinatorSummaryHint | null
-}
-
 async function readRunningWorkOnce(fromNotification: boolean, sessionScope: string | null) {
   inFlight = true
   const sessionRequest = beginCodevalancheSessionBoundRequest()
@@ -319,12 +318,14 @@ async function readRunningWorkOnce(fromNotification: boolean, sessionScope: stri
   try {
     // studioRequest's time limit matters here: `inFlight` gates every later
     // poll, so one request that never answered used to stop polling for good.
-    const result = await studioRequest<RunningWorkAnswer | null>(agentMessageRoutes["runs.running"].path, {
+    const result = await studioRequest<unknown>(agentMessageRoutes["runs.running"].path, {
+      method: agentMessageRoutes["runs.running"].method,
+      timeoutMs: runningPolicy.deadlines.clientAttempt.value,
       cache: "no-store",
       ...(etagAtStart ? { headers: { "if-none-match": etagAtStart } } : {}),
     })
     if (!mayCodevalancheSessionBoundRequestPublish(sessionRequest) || sessionScope !== notificationSessionScope()) return
-    if (result.status === 304) {
+    if (result.status === runningPolicy.unchanged && etagAtStart && result.response?.headers.get("etag") === etagAtStart) {
       // Nothing to publish: the items are unchanged, and the clock they are
       // rendered through is the one stored with the last body. A 304 with no
       // subscriber notification is the whole saving. Answer counters still
@@ -334,15 +335,29 @@ async function readRunningWorkOnce(fromNotification: boolean, sessionScope: stri
       notifyAnswer(readCurrentRunningWorkSnapshot().items)
       return
     }
-    const payload = (result.body ?? {}) as RunningWorkAnswer
-    if (!result.ok || payload.ok === false) {
+    const payload = runningAnswer(result.body, result.status)
+    if (!result.ok || !payload.ok) {
       // The last good list stays on screen. A poll that failed once is not
       // evidence that the runs stopped, and blanking the panel would say so.
       // The validator goes, though: the next attempt must ask for everything.
       lastEtag = null
       getStateNotificationClient().reportRead('running', false)
       const reason = !result.ok && result.failure !== "http" ? result.failure : `http_${result.status}`
-      publish({ ...readCurrentRunningWorkSnapshot(), sessionScope, error: payload.error || reason })
+      const snapshot = readCurrentRunningWorkSnapshot()
+      const current = snapshot.sessionScope === sessionScope ? snapshot : EMPTY_STUDIO_RUNNING_WORK
+      // Only a complete poll can evict a run, change its accepted facts or
+      // confirm absence to the sidebar. A damaged page may add new rows.
+      const partial = result.ok && !payload.ok && "partial" in payload ? (payload.partial ?? []) : []
+      const known = new Set(current.items.map(row => row.runId))
+      const additions = partial.filter(row => !known.has(row.runId))
+      const now = Date.now()
+      publish({
+        ...current, sessionScope,
+        items: additions.length ? [...current.items, ...additions] : current.items,
+        loaded: current.loaded || additions.length > 0,
+        clock: !current.loaded && additions.length ? { serverNowMs: now, fetchedAtClientMs: now } : current.clock,
+        error: (!result.ok && result.failure !== "http") ? reason : (!payload.ok && payload.error) || reason,
+      })
       return
     }
     const etag = result.response.headers.get("etag")
@@ -350,7 +365,7 @@ async function readRunningWorkOnce(fromNotification: boolean, sessionScope: stri
     lastEtag = etag
     getStateNotificationClient().reportRead('running', true)
     publish({
-      items: Array.isArray(payload.runs) ? payload.runs : [],
+      items: payload.runs,
       // The pair is set together on purpose: a serverNowMs kept next to a stale
       // arrival time is exactly the drift this is meant to remove.
       clock: {

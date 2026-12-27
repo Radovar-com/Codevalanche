@@ -4,6 +4,7 @@
 "use client"
 import { usePageCommentImages } from "./usePageCommentImages"
 import { openPageTurn } from "@/lib/desktop/codevalancheOpenPage.ts"
+import { isThreadActionReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { postStudioPage, readStudioPage } from "./codevalancheStudioPageRequests.ts"
 import { newPageRequestId } from "@/lib/desktop/codevalanchePageRequestId.ts"
@@ -26,7 +27,7 @@ import { translateCodevalancheStudio as t, useCodevalancheStudioLocalization } f
 import type { PagePick } from "@/lib/desktop/codevalanchePageFrameMessages.ts"
 import { relocatePageAnchor, type PageAnchor, type PageSnapshotElement } from "@/lib/desktop/codevalanchePageAnchors.ts"
 import { buildCodevalanchePageCommentDraft, buildCodevalanchePageCommentTurns, latestPageCommentText } from "@/lib/desktop/codevalanchePageCommentTurn.ts"
-import { placePageThreads, readPageThreads, unsentOpenPageThreads, type PageThread } from "@/lib/desktop/codevalanchePageThreads.ts"
+import { placePageThreads, readPageThreads, readThreadList, unsentOpenPageThreads, type PageThread } from "@/lib/desktop/codevalanchePageThreads.ts"
 import { CodevalancheStudioPageFrame, type PageFrameCommentEvent, type PageFrameControl } from "./CodevalancheStudioPageFrame.tsx"
 import { useStudioThreadTitle } from "./CodevalancheStudioArtifactsContext.tsx"
 import { artifactAgentLabel } from "./codevalancheStudioArtifactTargets.ts"
@@ -129,8 +130,10 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
     const response = await readStudioPage(workspaceId, query, signal)
     const body = await pageResult(response)
     // A refresh started before an acknowledged write must not erase the new pin.
-    if (before !== revision.current) return
-    if (!signal?.aborted) setThreads(readPageThreads(body.threads, doc.pageId))
+    if (before !== revision.current || signal?.aborted) return
+    const rows = readThreadList(body, doc.pageId, response.status)
+    if (!rows) throw Error()
+    setThreads(rows)
   }, [workspaceId, doc.pageId])
 
   useEffect(() => {
@@ -188,6 +191,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
     })
     const body = await pageResult(response)
     const updated = readPageThreads(body.threads, doc.pageId)
+    if (!isThreadActionReceipt(body, doc.pageId, request, updated, response.status)) throw Error()
     revision.current++
     setThreads(updated)
     return updated

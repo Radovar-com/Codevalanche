@@ -2,7 +2,7 @@ import { translateCodevalancheStudio as studioT } from "@/lib/localization/codev
 import { codevalancheStudioIgnoredFilesNotice } from "./codevalancheStudioActivityGitModel.ts"
 
 const PR_ERROR_KEYS = {
-  list: "studio.git.prError.list", detail: "studio.git.prError.detail", create: "studio.git.prError.create",
+  list: "studio.git.prError.list", detail: "studio.git.prError.detail", create: "studio.git.prError.create", generate: "studio.git.prTemplate.generationFailed",
   review: "studio.git.prError.review", watch: "studio.git.prError.watch", conversation: "studio.git.prError.conversation",
   warning: "studio.git.prError.warning", rollback: "studio.git.prError.restorePartial",
 } as const
@@ -30,6 +30,10 @@ export function describeCodevalancheStudioPrError(operation: keyof typeof PR_ERR
     case "watch_not_found":
     case "pull_request_not_found": return studioT("studio.git.prError.missing")
     case "pull_request_template_unreadable": return studioT("studio.git.prTemplate.unreadable")
+    // The branch to describe is missing; without a model, or with an empty answer, the typed text stays.
+    case "head_unready": return studioT("studio.git.pr.checkoutBranch")
+    case "model_not_configured":
+    case "model_empty_answer": return studioT("studio.git.prTemplate.generationFailed")
     case "ignored_files_in_the_way": return codevalancheStudioIgnoredFilesNotice(record.files) ?? studioT(PR_ERROR_KEYS[operation])
     case "status_stale":
     case "remote_conflict":

@@ -1,7 +1,8 @@
 "use client"
 
+import { HarnessTurnRequest, type HarnessTurn } from "../../../../lib/generated/contracts/workspace-routes/workspace-reads.ts"
 import { useEffect, useRef, useState } from "react"
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { requestCodevalancheRoute } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 /**
@@ -26,11 +27,9 @@ const AGENT_CHAT_HARNESS_TURN_POLL_MS = 5_000
 const AGENT_CHAT_HARNESS_TURN_STARTUP_RETRIES = 2
 const AGENT_CHAT_HARNESS_TURN_RETRY_MS = [AGENT_CHAT_HARNESS_TURN_POLL_MS, 10_000, 20_000, 30_000] as const
 
-type AgentChatHarnessTurnAnswer = {
-  readonly kept: boolean
-  readonly runId: string | null
-  readonly running: boolean
-}
+type AgentChatHarnessTurnAnswer = Readonly<Omit<HarnessTurn, "ok" | "dropped">>
+type Dropped = NonNullable<HarnessTurn["dropped"]>
+type LoadedDrop = Omit<Dropped, "reason"> & { reason: AgentChatDroppedWorkReason }
 
 /** Pure: what one answer asks the page to do. */
 function planAgentChatHarnessTurnAnswer(input: {
@@ -48,29 +47,16 @@ function planAgentChatHarnessTurnAnswer(input: {
 }
 
 function readAgentChatHarnessTurnAnswer(value: unknown): AgentChatHarnessTurnAnswer | null {
-  if (typeof value !== "object" || value === null) return null
-  const record = value as Record<string, unknown>
-  if (record.ok !== true) return null
-  return {
-    kept: record.kept === true,
-    runId: typeof record.runId === "string" && record.runId.trim() ? record.runId : null,
-    running: record.running === true,
-  }
+  if (typeof value !== "object" || value === null || !("ok" in value) || value.ok !== true) return null
+  if (!("kept" in value) || typeof value.kept !== "boolean" ||
+      !("running" in value) || typeof value.running !== "boolean") return null
+  const runId = "runId" in value ? value.runId : null
+  if (runId !== null && typeof runId !== "string") return null
+  return { kept: value.kept, runId: runId?.trim() ? runId : null, running: value.running }
 }
 
 /** #171: background work the app's last restart ended, for the conversation it was asked for. */
-export type AgentChatHarnessTurnDroppedWork = {
-  readonly conversationKey: string
-  readonly runId: string
-  readonly taskCount: number
-  readonly reason: AgentChatDroppedWorkReason
-  /** B-1 round 2: false when the app asked the process to stop but could not confirm it did. */
-  readonly closureConfirmed: boolean
-  /** S37-05: the work ended with an earlier app's process; nobody saw it close and nothing was asked to stop. */
-  readonly closureAssumed: boolean
-  /** "Reia singură" (16 Nov 2026): the app started the agent again by itself and told it what stopped. */
-  readonly resumed: boolean
-}
+export type AgentChatHarnessTurnDroppedWork = Readonly<LoadedDrop & { conversationKey: string }>
 
 /**
  * n10 M0-8: why kept background work was stopped (contract A-1). No reason (an older server) is the
@@ -81,14 +67,31 @@ export type AgentChatHarnessTurnDroppedWork = {
 const AGENT_CHAT_DROPPED_WORK_REASONS = ["process_ended", "account_changed", "credentials_missing", "account_unreadable", "access_revoked", "setup_changed", "stopped_on_error"] as const
 type AgentChatDroppedWorkReason = typeof AGENT_CHAT_DROPPED_WORK_REASONS[number] | "other"
 
-export function readAgentChatHarnessTurnDroppedWork(value: unknown): { runId: string; taskCount: number; reason: AgentChatDroppedWorkReason; closureConfirmed: boolean; closureAssumed: boolean; resumed: boolean } | null {
-  if (typeof value !== "object" || value === null || (value as Record<string, unknown>).ok !== true) return null
-  const dropped = (value as Record<string, unknown>).dropped
+export function readAgentChatHarnessTurnDroppedWork(value: unknown): LoadedDrop | null {
+  if (typeof value !== "object" || value === null || !("ok" in value) || value.ok !== true || !("dropped" in value)) return null
+  const dropped = value.dropped
   if (typeof dropped !== "object" || dropped === null) return null
-  const { runId, taskCount, reason, closureConfirmed, closureAssumed, resumed } = dropped as Record<string, unknown>
-  if (typeof runId !== "string" || !runId.trim() || !Number.isSafeInteger(taskCount) || (taskCount as number) <= 0) return null
+  const { runId, taskCount, reason, closureConfirmed, closureAssumed, resumed } = dropped as Partial<Record<keyof Dropped, unknown>>
+  if (typeof runId !== "string" || !runId.trim() || typeof taskCount !== "number" || !Number.isSafeInteger(taskCount) || taskCount <= 0) return null
   const known = AGENT_CHAT_DROPPED_WORK_REASONS.find(candidate => candidate === reason)
-  return { runId, taskCount: taskCount as number, reason: known ?? (reason === undefined || reason === null ? "process_ended" : "other"), closureConfirmed: closureConfirmed !== false, closureAssumed: closureAssumed === true, resumed: resumed === true }
+  return { runId, taskCount, reason: known ?? (reason === undefined || reason === null ? "process_ended" : "other"), closureConfirmed: closureConfirmed !== false, closureAssumed: closureAssumed === true, resumed: resumed === true }
+}
+
+async function readHarnessTurnResponse(response: Response) {
+  if (response.status === 405 || response.status === 501) return { kind: "unavailable" } as const
+  let body: unknown
+  try { body = await response.json() } catch { return { kind: "invalid" } as const }
+  if (!response.ok) {
+    if (typeof body !== "object" || !body || !("ok" in body) || body.ok !== false ||
+        !("error" in body) || typeof body.error !== "string") return { kind: "invalid" } as const
+    if (response.status === 404 && "code" in body &&
+        (body.code === "route_not_found" || body.code === "engine_route_not_found")) return { kind: "unavailable" } as const
+    return { kind: "refused", status: response.status } as const
+  }
+  if (response.status !== HarnessTurnRequest.status) return { kind: "invalid" } as const
+  const answer = readAgentChatHarnessTurnAnswer(body)
+  if (!answer) return { kind: "invalid" } as const
+  return { kind: "success", answer, dropped: readAgentChatHarnessTurnDroppedWork(body) } as const
 }
 
 export function useAgentChatHarnessTurnDiscovery(input: {
@@ -111,7 +114,7 @@ export function useAgentChatHarnessTurnDiscovery(input: {
     const seen = seenByConversation.get(input.conversationKey) ?? new Set<string>()
     seenByConversation.set(input.conversationKey, seen)
     const { workspaceId, conversationId, conversationKey } = input
-    const url = codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations/:param/harness-turn", workspaceId, conversationId)
+    const url = codevalancheRoutePath(HarnessTurnRequest.path, workspaceId, conversationId)
     let cancelled = false
     const lifetime = new AbortController()
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -141,24 +144,21 @@ export function useAgentChatHarnessTurnDiscovery(input: {
         return
       }
       pausedWhileHidden = false
-      let answer: AgentChatHarnessTurnAnswer | null = null
-      let dropped: ReturnType<typeof readAgentChatHarnessTurnDroppedWork> = null
+      let outcome: Awaited<ReturnType<typeof readHarnessTurnResponse>> | { kind: "transport" }
       try {
         // N26 (13 Oct 2026): low, so the first ask, made as the container mounts,
         // does not take a connection ahead of the first prompt's permission request.
         // What it finds was started outside this page and is already found on a 5 s cadence.
         const response = await requestCodevalancheRoute(url, {
           cache: "no-store", priority: "low", signal: lifetime.signal,
-          timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
+          method: HarnessTurnRequest.method, timeoutMs: HarnessTurnRequest.timeoutMs,
         })
-        const body: unknown = response.ok ? await response.json() : null
-        answer = readAgentChatHarnessTurnAnswer(body)
-        dropped = readAgentChatHarnessTurnDroppedWork(body)
+        outcome = await readHarnessTurnResponse(response)
       } catch {
-        answer = null
+        outcome = { kind: "transport" }
       }
       if (!isCurrent()) return
-      if (!answer) {
+      if (outcome.kind !== "success") {
         // A failed first read leaves presence unknown. Give it a bounded chance
         // to recover and keep observing a harness the server already confirmed.
         const mayRetryStartup = !hasAnswer && failures < AGENT_CHAT_HARNESS_TURN_STARTUP_RETRIES
@@ -167,6 +167,7 @@ export function useAgentChatHarnessTurnDiscovery(input: {
         }
         return
       }
+      const { answer, dropped } = outcome
       hasAnswer = true
       failures = 0
       knownKeptOrRunning = answer.kept || answer.running

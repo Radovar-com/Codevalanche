@@ -1,4 +1,5 @@
 "use client"
+import { readPageKeepReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import { comparableResults, resultFileUrl } from "./codevalancheStudioResultVersions.ts"
@@ -37,7 +38,7 @@ import {
   type CodevalancheStudioArtifactFilter,
 } from "./codevalancheStudioArtifactFilters.ts"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys.ts"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+import { producedAttachmentUrl } from "../../../lib/agent/codevalancheWorkspaceAttachments.ts"
 
 const ResultComparison = dynamic(() => import("./CodevalancheStudioResultComparison.tsx").then(module => module.CodevalancheStudioResultComparison), { ssr: false })
 
@@ -139,12 +140,12 @@ export function CodevalancheStudioArtifactsView(input: {
       const response = await postStudioPage({
         action: "keepAsPage", expectedWorkspaceId: state.workspaceId, path, requestId: request.id, ...(agentConversationId ? { agentConversationId } : {}),
       })
-      const body = await pageResult(response)
-      if (typeof body.pageId !== "string") throw Error()
+      const receipt = readPageKeepReceipt(await pageResult(response), state.workspaceId, response.status)
+      if (!receipt) throw Error()
       if (keeping.current === request) keeping.current = null
       if (placeRef.current !== place) return
       state.refresh()
-      state.openPageId(body.pageId, null)
+      state.openPageId(receipt.pageId, null)
     } catch (cause) { if (placeRef.current === place) setKeepError({ scope: place, key: pageFailureKey(cause, "studio.artifacts.error") }) }
   }
   const menu = (path: string, missing = false, origin?: WorkspaceArtifact) => <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={t("studio.artifacts.more")}><MoreHorizontal aria-hidden className="size-[var(--cv-icon)]" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
@@ -314,7 +315,7 @@ function ArtifactFallback(input: { onOpen?: () => void }) {
 /** The picture from the place of its record; one that no record names (a link in a message) from the thread's copy, or the project when it has none. */
 function imageUrl(workspaceId: string, path: string, modifiedAt: string | null, record: WorkspaceArtifact | undefined, agentConversationId: string | undefined): string {
   return record ? resultFileUrl(workspaceId, record, null, modifiedAt)
-    : `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments/produced", workspaceId)}?${new URLSearchParams({ path, v: modifiedAt ?? "", ...(agentConversationId ? { agentConversationId } : {}) })}`
+    : producedAttachmentUrl(workspaceId, path, { modifiedAt, agentConversationId })
 }
 
 function ArtifactImage(input: { title: string; url: string; onOpen?: () => void }) {

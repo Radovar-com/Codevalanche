@@ -1,3 +1,5 @@
+import { liveSettingApplied, readEffortReceipt, type LiveSettingApplied } from "../../../../lib/agent/codevalancheLiveControlReplies.ts"
+import { permissionPolicy, readPermissionReceipt, validPermissionInput } from "../../../../lib/agent/codevalancheRunPermission.ts"
 import type { CodevalancheNativePermission } from "@/lib/ai/codevalancheNativePermission"
 import { agentMessageRoutes, type AgentMessageRequests } from "../../../../lib/generated/contracts/agent-message/index.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
@@ -19,7 +21,7 @@ import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } fr
  * changes harness family. A failed request changes nothing but the note.
  */
 type AgentChatLiveSetting = "permission" | "effort" | "model"
-export type AgentChatLiveSettingOutcome = { readonly setting: AgentChatLiveSetting; readonly applied: "live" | "next_turn" }
+export type AgentChatLiveSettingOutcome = { readonly setting: AgentChatLiveSetting; readonly applied: LiveSettingApplied }
 type ShowSetting = (outcome: AgentChatLiveSettingOutcome) => void
 export type AgentChatLiveSettingReport = ShowSetting & { readonly reserve?: () => ShowSetting }
 type ModelBinding = {
@@ -40,25 +42,26 @@ function runSegment(runId: string | null | undefined): string | null {
 // answered left it unsettled forever. An unanswered change is reported as
 // "from the next message", the same as any answer that is not the door's
 // confirmed "live".
-function postToRun(url: string, body: unknown, fetchImpl?: typeof fetch): Promise<unknown> {
+function postToRun(runId: string, url: string, body: unknown, fetchImpl?: typeof fetch): ReturnType<typeof readEffortReceipt> {
   const init = { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
   return (fetchImpl ? fetchImpl(url, init) : requestCodevalancheRoute(url, { ...init, timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS }))
-    .then((response) => response.json()).catch(() => null)
-}
-
-/** "live" only for the door's own confirmed answer; anything else is the next message. */
-function readAgentChatLiveSettingApplied(answer: unknown): "live" | "next_turn" {
-  return typeof answer === "object" && answer !== null && (answer as { ok?: unknown }).ok === true
-    && (answer as { applied?: unknown }).applied === "live" ? "live" : "next_turn"
+    .then((response) => readEffortReceipt(response, runId)).catch(() => null)
 }
 
 export function sendAgentChatLiveNativePermission(input: {
   runId: string | null | undefined
   permission: CodevalancheNativePermission
   fetchImpl?: typeof fetch
-}): Promise<unknown> | null {
+}): ReturnType<typeof readPermissionReceipt> | null {
   const run = runSegment(input.runId)
-  return run ? postToRun(agentMessageRoutes["runs.permissionMode"].path(run), { permission: input.permission } satisfies AgentMessageRequests["runs.permissionMode"], input.fetchImpl) : null
+  if (!run) return null
+  const body = { permission: input.permission } satisfies AgentMessageRequests["runs.permissionMode"]
+  if (!validPermissionInput(run, body)) return null
+  const route = agentMessageRoutes["runs.permissionMode"]
+  const init = { method: route.method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
+  const pending = input.fetchImpl ? input.fetchImpl(route.path(run), init)
+    : requestCodevalancheRoute(route.path(run), { ...init, timeoutMs: permissionPolicy.deadlines.clientAttempt.value })
+  return pending.then(response => readPermissionReceipt(response, run)).catch(() => null)
 }
 
 export function sendAgentChatLiveEffort(input: {
@@ -68,18 +71,18 @@ export function sendAgentChatLiveEffort(input: {
   /** The binding the level was picked for: the run takes it only for its own model. */
   modelChoice: ModelBinding
   fetchImpl?: typeof fetch
-}): Promise<unknown> | null {
+}): ReturnType<typeof readEffortReceipt> | null {
   const choice = input.modelChoice
   const modelChoice = choice
     ? { connectionId: choice.connectionId ?? null, modelId: choice.modelId ?? null, harnessId: choice.harnessId ?? null, harnessConnectionId: choice.harnessConnectionId ?? null }
     : null
   const run = runSegment(input.runId)
-  return run ? postToRun(agentMessageRoutes["runs.effort"].path(run), { effort: input.effort, modelChoice } satisfies AgentMessageRequests["runs.effort"], input.fetchImpl) : null
+  return run ? postToRun(run, agentMessageRoutes["runs.effort"].path(run), { effort: input.effort, modelChoice } satisfies AgentMessageRequests["runs.effort"], input.fetchImpl) : null
 }
 
 function reportWhenAnswered(sent: Promise<unknown> | null, setting: AgentChatLiveSetting, report: AgentChatLiveSettingReport | undefined): void {
   const show = report?.reserve?.() ?? report
-  if (sent && show) void sent.then((answer) => show({ setting, applied: readAgentChatLiveSettingApplied(answer) }))
+  if (sent && show) void sent.then((answer) => show({ setting, applied: liveSettingApplied(answer) }))
 }
 
 

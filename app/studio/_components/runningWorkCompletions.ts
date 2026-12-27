@@ -11,8 +11,8 @@ type QueuedCompletion = Completion & { expected: number }
 const completionWindowMs = 400
 const pending = new Map<string, { events: QueuedCompletion[]; done: Promise<void> }>()
 
-function publish({ workspaceId, workspaceName, providerTaskId, conversationId }: Completion) {
-  return notifyCodevalancheDesktopEvent({
+async function publish({ workspaceId, workspaceName, providerTaskId, conversationId }: Completion) {
+  await notifyCodevalancheDesktopEvent({
     workspaceId, workspaceName, providerTaskId, conversationId, event: "finished", eventId: `codevalanche-run-completed:${providerTaskId}`,
   })
 }

@@ -6,7 +6,7 @@ import { ShieldBan, ShieldCheck } from "@/components/ui/icons"
 import {
   CODEVALANCHE_VOICE_MODEL_VARIANTS,
   createDefaultCodevalancheDesktopVoiceSettings,
-  type CodevalancheVoiceStatusPayload,
+  type VoiceSettingsStatus,
 } from "@/lib/desktop/voice/index.ts"
 import type { CodevalancheComputerUseApplicationRule } from "@/lib/desktop/codevalancheDesktopComputerUseProtocol"
 import {
@@ -175,7 +175,7 @@ function VoiceRepliesExample() {
 }
 
 function VoiceEngineExample() {
-  const status: CodevalancheVoiceStatusPayload = {
+  const status: VoiceSettingsStatus = {
     ok: true, available: false, engineLabel: null, engineKind: null, unavailableReason: null,
     variants: CODEVALANCHE_VOICE_MODEL_VARIANTS, installed: [], jobs: [], activeModelId: null, providerRouteAvailable: false,
   }

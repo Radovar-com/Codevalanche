@@ -1,5 +1,11 @@
 "use client"
 
+import { replyJson } from "./replyJson.ts"
+import { readGitChangesResult, readGitFileDiff, type GitCommitReceipt as CommitReceipt, type ReviewedHunk } from "../../../lib/codevalanche/workspace/git/readGitActions.ts"
+import { readGitActivityResult } from "../../../lib/codevalanche/workspace/git/readGitActivity.ts"
+import { readGitStatus } from "../../../lib/codevalanche/workspace/git/readGitStatus.ts"
+import { gitReadMethod, gitViews } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
+
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { AlertDialogSurface } from "@/components/ui/dialog"
 import { BusyIndicator, LoadingState, EmptyState, ErrorState } from "@/components/ui/screen-states"
@@ -83,17 +89,12 @@ const requestRouteWithin: typeof fetch = (route, init) =>
 // Keep the original zero-padding actions and inherited Git typography.
 const gitUrl = (workspaceId: string) => scopeCodevalancheAgentCopyUrl(codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId))
 const openPullRequestUrl = (workspaceId: string, branch: string) => scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/pull-requests", workspaceId)}?state=open&headRefName=${encodeURIComponent(branch)}&limit=1`)
-const changesUrl = (workspaceId: string) => scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=changes`)
+const changesUrl = (workspaceId: string) => scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=${gitViews.changes}`)
 const GIT_ACTION_CLASS = "cv-text-target whitespace-normal rounded-[var(--cv-radius-control)] text-[length:inherit] leading-[inherit] font-normal ui-hover-surface focus-visible:ring-inset focus-visible:ring-offset-0 disabled:pointer-events-auto"
-
-type CommitReceipt = { sha: string; message: string; committedPaths: string[] }
 
 // #191: `message` is always Codevalanche's own sentence; the server's code and words (git's output)
 // are `detail`, folded under Details.
 type PanelError = { code: string | null; message: string; detail?: string | null; repositoryRoot?: string }
-
-type DiffHunk = { index: number; header: string; added: number; deleted: number }
-
 
 /** Each group's name and its empty line, as sentences rather than Git's raw group word. */
 const CODEVALANCHE_STUDIO_GIT_GROUP_LABEL_KEYS: Record<CodevalancheStudioGitChangeGroup, CodevalancheStudioLocaleKey> = {
@@ -144,7 +145,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
     patch: string
     whitespaceControl: CodevalancheDiffWhitespaceControl | null
     defaultIgnoreWhitespace?: boolean
-    hunks: DiffHunk[]
+    hunks: ReviewedHunk[]
     hunksHidden: boolean
     binary: boolean
   } | null>(null)
@@ -211,15 +212,9 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
     try {
       const response = await request(
         changesUrl(workspaceId),
-        { method: "GET", cache: "no-store" },
+        { method: gitReadMethod, cache: "no-store" },
       )
-      const body = await response.json() as {
-        ok?: boolean
-        changes?: CodevalancheStudioGitChangesSnapshot
-        code?: string
-        error?: string
-        repositoryRoot?: string
-      }
+      const body = readGitStatus(await replyJson(response), response.status)
       if (seq !== requestSeq.current) return
       if (!response.ok || !body.ok || !body.changes) {
         // A read that failed leaves the last one on screen, with any edit still open in it.
@@ -298,13 +293,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
           body: JSON.stringify({ expectedRepositoryRoot: snapshot?.repositoryRoot, ...payload }),
         },
       )
-      const body = await response.json() as {
-        ok?: boolean
-        changes?: CodevalancheStudioGitChangesSnapshot
-        commit?: CommitReceipt
-        code?: string
-        error?: string
-      }
+      const body = readGitChangesResult(await replyJson(response), payload, snapshot, response.status)
       // Before the owner check: the commit was made even if the pane has closed since.
       if (response.ok && body.ok && payload.action === "commit") forgetCommitMessage(commitMessage)
       if (!activeOwner.current) return null
@@ -315,16 +304,18 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
           : body.code === "removed_file_on_disk" ? "studio.git.removedFileOnDisk"
           : body.code === "discard_conflict" ? "studio.git.discardConflict"
           : body.code === "discard_submodule" ? "studio.git.discardSubmodule" : null
+        // Git may have done it, but the answer cannot be read: not a refusal.
+        const unread = response.ok && !body.ok && body.kind === "invalid"
         const refusal: PanelError = {
           code: body.code ?? null,
-          message: studioT(notice ?? "studio.git.requestRefused"),
+          message: studioT(notice ?? (unread ? "studio.componentCopy.saveUnconfirmed" : "studio.git.requestRefused")),
           detail: notice ? null : joinCodevalancheFailureDetail(body.code, body.error),
         }
         // A stale refusal means the repository moved on, so re-read the truth
         // first — then restate the refusal. Setting it before the refresh would
         // let refresh() clear it, leaving the user with a panel that silently
         // changed under them and never said why.
-        if (body.code === "status_stale") await refresh()
+        if (unread || body.code === "status_stale") await refresh()
         if (!activeOwner.current) return null
         setError(refusal)
         return null
@@ -383,11 +374,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
         scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?${query.toString()}`),
         { method: "GET", cache: "no-store" },
       )
-      const body = await response.json() as {
-        ok?: boolean
-        diff?: { patch: string; whitespace?: { persistedDefault?: boolean }; whitespaceControl?: CodevalancheDiffWhitespaceControl; hunks?: DiffHunk[]; hunksShown?: boolean; binary?: boolean }
-        error?: string
-      }
+      const body = readGitFileDiff(await replyJson(response), response.status)
       if (!activeOwner.current || seq !== diffRequestSeq.current) return
       if (!response.ok || !body.ok || !body.diff) {
         setError({ code: null, message: studioT("studio.git.readDiffFailed"), detail: joinCodevalancheFailureDetail(body.error) })
@@ -463,9 +450,9 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
           body: JSON.stringify(buildCodevalancheStudioGitInitializeRequest()),
         },
       )
-      const body = await response.json().catch(() => null) as { ok?: boolean } | null
+      const body = readGitActivityResult(await replyJson(response), response.ok)
       if (!activeOwner.current) return
-      if (!response.ok || body?.ok !== true) {
+      if (!body.ok || !body.result.state.initialized) {
         setInitializePhase("failed")
         return
       }

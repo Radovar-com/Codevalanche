@@ -23,6 +23,10 @@
  * API credential happens to exist on the machine.
  */
 
+import {
+  isEmptyTranscript, isTranscriptionRecipient, isTranscriptionSuccess, readDictationRefusal,
+  readTranscript, readTranscriptionAvailability,
+} from "../../../lib/generated/contracts/workspace-routes/neural-replies.ts"
 import { requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { correctDictation, dictionaryScope, type DictionaryScope } from "./dictationWords.ts"
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -106,18 +110,19 @@ async function postCodevalancheVoiceTranscription(body: string, signal: AbortSig
  * is read by `read`, which returns that piece's result or throws; Stop between
  * two pieces sends no further piece.
  */
-async function sendCodevalancheVoicePieces<P, T>(
+async function sendCodevalancheVoicePieces<T>(
   fields: CodevalancheVoiceTranscribeFields,
   clip: { readonly wav: Uint8Array; readonly durationMs: number },
   signal: AbortSignal | undefined,
-  read: (response: Response, payload: P | null) => T,
+  read: (response: Response, payload: ReturnType<typeof readTranscript>, refusal: ReturnType<typeof readDictationRefusal>) => T,
 ): Promise<T[]> {
   const results: T[] = []
   for (const piece of splitCodevalancheVoiceWavForUpload(clip.wav, Math.round(clip.durationMs))) {
     signal?.throwIfAborted()
     const response = await postCodevalancheVoiceTranscription(buildCodevalancheVoiceTranscribeBody(fields, piece), signal)
-    const payload = (await response.json().catch(() => null)) as P | null
-    results.push(read(response, payload))
+    const raw: unknown = await response.json().catch(() => null)
+    const payload = isTranscriptionSuccess(response) ? readTranscript(raw) : null
+    results.push(read(response, payload, payload ? null : readDictationRefusal(response, raw)))
   }
   return results
 }
@@ -274,41 +279,21 @@ const CODEVALANCHE_VOICE_UNAVAILABLE_CODES: readonly CodevalancheVoiceUnavailabl
 
 /** Reduces the conversation-specific availability payload. */
 export function readCodevalancheVoiceTranscribeProbe(payload: unknown): CodevalancheVoiceEngineProbe {
-  const record = (payload ?? {}) as {
-    available?: unknown
-    label?: unknown
-    engine?: unknown
-    providerId?: unknown
-    reason?: unknown
-    reasonCode?: unknown
+  const unavailable: CodevalancheVoiceEngineProbe = {
+    available: false, label: null, engine: null, providerId: null,
+    reason: studioT("studio.voice.noSpeechEngine"), offerLocalInstall: false, reasonCode: null,
   }
-  if (record.available === true) {
-    return {
-      available: true,
-      label: typeof record.label === "string" ? record.label : null,
-      engine: record.engine === "provider" ? "provider" : "local",
-      providerId: typeof record.providerId === "string" ? record.providerId : null,
-      reason: "",
-      offerLocalInstall: false,
-      reasonCode: null,
-    }
+  const record = readTranscriptionAvailability(payload)
+  if (!record) return unavailable
+  if (record.available) {
+    return { ...record, reason: "", offerLocalInstall: false, reasonCode: null }
   }
-  const reasonCode = CODEVALANCHE_VOICE_UNAVAILABLE_CODES.includes(record.reasonCode as CodevalancheVoiceUnavailableCode)
-    ? record.reasonCode as CodevalancheVoiceUnavailableCode
-    : null
+  const reasonCode = CODEVALANCHE_VOICE_UNAVAILABLE_CODES.find(code => code === record.reasonCode) ?? null
+  if (record.reasonCode != null && reasonCode === null) return unavailable
   return {
-    available: false,
-    label: null,
-    engine: null,
-    providerId: null,
-    reason:
-      typeof record.reason === "string" && record.reason.length > 0
-        ? record.reason
-        : studioT("studio.voice.noSpeechEngine"),
-    // Only "this computer has no engine" is answered by the install
-    // invitation. A missing key or a model that OpenAI cannot serve is fixed in
-    // Settings > Voice, so the microphone says that instead (audit V-7). A
-    // reply from a build that sends no code keeps the old open door.
+    ...unavailable,
+    reason: record.reason || unavailable.reason,
+    // Preserve the installation invitation for a legacy unavailable reply without a reason code.
     offerLocalInstall: reasonCode === null || reasonCode === "no-local-engine",
     reasonCode,
   }
@@ -339,17 +324,10 @@ export function describeCodevalancheVoiceDestinationLabel(destination: Codevalan
 export function resolveCodevalancheVoiceProbeEngine(
   probe: CodevalancheVoiceEngineProbe,
 ): CodevalancheVoiceEngineResolution {
-  if (probe.available && probe.engine === "provider" && probe.providerId) {
-    return {
-      kind: "provider",
-      providerId: probe.providerId as Extract<
-        CodevalancheVoiceEngineResolution,
-        { kind: "provider" }
-      >["providerId"],
-      endpoint: "POST /v1/audio/transcriptions",
-    }
+  if (probe.available && probe.engine === "provider" && isTranscriptionRecipient(probe.providerId)) {
+    return { kind: "provider", providerId: probe.providerId, endpoint: "POST /v1/audio/transcriptions" }
   }
-  if (probe.available) return { kind: "local" }
+  if (probe.available && probe.engine === "local" && probe.providerId === null) return { kind: "local" }
   return {
     kind: "none",
     reason: "local-not-installed",
@@ -365,10 +343,10 @@ async function probeVoiceEngine(route: CodevalancheVoiceRoute, fallback: boolean
   const query = new URLSearchParams({ route, fallback: fallback ? "1" : "0", ...(fallback && fallbackTo ? { fallbackTo } : {}), ...(modelId !== undefined ? { modelId } : {}) })
   try {
     const response = await requestCodevalancheRoute(`${CODEVALANCHE_VOICE_TRANSCRIBE_ENDPOINT}?${query}`, { method: "GET", cache: "no-store" })
-    const payload = await response.json().catch(() => null)
-    const probe = readCodevalancheVoiceTranscribeProbe(response.ok ? payload : {
+    const payload: unknown = await response.json().catch(() => null)
+    const probe = readCodevalancheVoiceTranscribeProbe(isTranscriptionSuccess(response) ? payload : response.ok ? null : {
       available: false,
-      reason: String(payload?.error ?? studioT("studio.voice.checkEngineFailed")),
+      reason: readDictationRefusal(response, payload)?.error ?? studioT("studio.voice.checkEngineFailed"),
     })
     return () => resolveCodevalancheVoiceProbeEngine(probe)
   } catch {
@@ -525,15 +503,12 @@ export function useCodevalancheComposerVoiceDictation(
         extra,
       }
 
-      const replies = await sendCodevalancheVoicePieces(fields, clip, clip.signal, (response, payload: {
-        ok?: boolean; text?: string; detectedLanguage?: string | null; detectedLanguageConfidence?: number | null;
-        noSpeechProbability?: number | null; avgLogprob?: number | null; engine?: string; error?: string
-      } | null) => {
-        if (!response.ok || payload?.ok !== true || typeof payload.text !== "string") {
+      const replies = await sendCodevalancheVoicePieces(fields, clip, clip.signal, (response, payload, refusal) => {
+        if (!response.ok || !payload) {
           // The server's message is surfaced verbatim: it already names the
           // actionable cause ("add a key", "install the engine", "rate limited"),
           // and replacing it with a generic string here would throw that away.
-          throw createCodevalancheStudioRequestError(payload, studioT("studio.voice.transcribeFailed"))
+          throw createCodevalancheStudioRequestError(refusal, studioT("studio.voice.transcribeFailed"))
         }
         const text = localOnly ? joinCodevalancheVoiceTranscriptLines(payload.text) : payload.text
         return { text, detectedLanguage: payload.detectedLanguage ?? (localOnly ? languageTag : null),
@@ -594,15 +569,13 @@ export function useCodevalancheComposerVoiceDictation(
       )
       if (context) extra.contextPrompt = context
       const fields = { route, fallback: cloudFallback, fallbackTo: cloudFallbackTo, modelId, languageTag: request.languageTag, extra }
-      const replies = await sendCodevalancheVoicePieces(fields, request, request.signal, (response, payload: {
-        ok?: boolean; text?: string; detectedLanguage?: string | null; detectedLanguageConfidence?: number | null; error?: string; reason?: string
-      } | null): CodevalancheLiveDictationReply => {
-        if (response.ok && payload?.ok === true && typeof payload.text === "string") {
+      const replies = await sendCodevalancheVoicePieces(fields, request, request.signal, (response, payload, refusal): CodevalancheLiveDictationReply => {
+        if (response.ok && payload) {
           return { text: payload.text, detectedLanguage: payload.detectedLanguage ?? null, detectedLanguageConfidence: payload.detectedLanguageConfidence ?? null }
         }
         // A live clip that held no words is an empty phrase, not a failure.
-        if (payload?.reason === "empty") return { text: "", detectedLanguage: null }
-        throw createCodevalancheStudioRequestError(payload, studioT("studio.voice.transcribeFailed"))
+        if (isEmptyTranscript(refusal)) return { text: "", detectedLanguage: null }
+        throw createCodevalancheStudioRequestError(refusal, studioT("studio.voice.transcribeFailed"))
       })
       if (replies.length === 1) return replies[0]!
       const detected = replies.find((reply) => reply.detectedLanguage)
@@ -633,8 +606,8 @@ export function useCodevalancheComposerVoiceDictation(
     const languageTag = resolveCodevalancheVoiceDictationLanguageTag(dictationLanguage)
     const fields = { route: "local", fallback: false, modelId, languageTag }
     const startedAt = Date.now()
-    const decoded = await sendCodevalancheVoicePieces(fields, clip, clip.signal, (response, payload: { ok?: boolean } | null) =>
-      response.ok && payload?.ok === true)
+    const decoded = await sendCodevalancheVoicePieces(fields, clip, clip.signal, (response, payload) =>
+      response.ok && payload !== null)
     return decoded.every(Boolean) ? Date.now() - startedAt : null
   }, [dictationLanguage, modelId])
 

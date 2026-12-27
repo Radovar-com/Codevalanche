@@ -1,3 +1,4 @@
+import { readCreatedConversation } from "../../../../lib/generated/contracts/workspace-routes/chat-replies.ts"
 import { withoutCodevalancheStudioProjectFolders } from "../codevalancheStudioOwnFolderContext.ts"
 import { captureCodevalancheBrowserDraftMaterialization } from "../codevalancheStudioBrowserDraftMaterialization.ts"
 import { translateCodevalancheStudio as studioT, type CodevalancheStudioDisplayMessage } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
@@ -119,7 +120,8 @@ export async function materializeAgentChatDraftConversationForSubmit(
         }),
       },
     )
-    const payload = await response.json().catch(() => ({})) as CreateConversationResponse
+    const payload: CreateConversationResponse = readCreatedConversation(response.ok, await response.json().catch(() => null),
+      { workspaceId: input.workspaceId }, response.status)
     const conversationId = payload.conversation?.id
     if (!response.ok) {
       throw createCodevalancheStudioRequestError(payload, studioT("studio.conversation.createFailedStatus", { status: response.status }))

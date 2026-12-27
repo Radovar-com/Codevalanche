@@ -1,5 +1,6 @@
 "use client"
 
+import { readActivityInbox } from "./codevalancheStudioActivityReplies.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { Component, createRef, useEffect, useState, type ReactNode, type RefObject } from "react"
 import { useRouter } from "next/navigation"
@@ -50,16 +51,9 @@ export function CodevalancheStudioActivityInbox(input: {
         const response = await requestCodevalancheRoute(`${codevalancheRoutePath("/api/codevalanche/activity-inbox")}?${search.toString()}`, {
           cache: "no-store", signal: controller.signal,
         })
-        const payload = await response.json().catch(() => null) as
-          | ({ ok?: boolean } & Partial<CodevalancheActivityInboxReport>)
-          | null
-        if (cancelled || !response.ok || payload?.ok !== true || !Array.isArray(payload.items)) return
-        setReport({
-          items: payload.items,
-          unreadCount: typeof payload.unreadCount === "number" ? payload.unreadCount : 0,
-          generatedAt: typeof payload.generatedAt === "string" ? payload.generatedAt : new Date().toISOString(),
-          truncated: payload.truncated === true,
-        })
+        const payload = readActivityInbox(await response.json().catch(() => null), input.currentWorkspaceId, input.currentConversationId)
+        if (cancelled || !response.ok || !payload) return
+        setReport(payload)
         setReportContext(context)
       } catch {
         // An attention-only list has no failure placeholder; keep its last report.

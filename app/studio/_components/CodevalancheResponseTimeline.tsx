@@ -56,7 +56,7 @@ import {
 import { studioRequestAnchorId, studioRunDecisionRef } from "./codevalancheStudioRequestAnchor"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { agentMessageRoutes } from "@/lib/generated/contracts/agent-message/index.ts"
-import { readRecoveryStateAnswer, type RecoveryStateAnswer } from "@/lib/agent/codevalancheRunRecoveryRead"
+import { getRecoveryState, recoveryPolicy, type RecoveryStateAnswer } from "@/lib/agent/codevalancheRunRecoveryRead"
 
 /**
  * H112: a recovery choice answers `"did_not_start"` when it did not happen
@@ -210,26 +210,28 @@ export function CodevalancheResponseTimeline(input: {
   useEffect(() => {
     if (!interruptedRunId || !recoveryPartId || !recoveryReadKey) return
     let cancelled = false
+    let choicesWithheld = false
     const read = async () => {
       try {
-        const { path, method } = agentMessageRoutes["runs.recoveryState"]
-        const response = await requestCodevalancheRoute(path(interruptedRunId), { method, cache: "no-store" })
-        if (cancelled) return
-        if (response.status === 403) {
+        const answer = await getRecoveryState(interruptedRunId, agentMessageRoutes["runs.recoveryState"], requestCodevalancheRoute)
+        if (cancelled || answer.kind === "failed") return
+        if (answer.kind === "forbidden") {
+          choicesWithheld = true
           setRecoveryRead({ key: recoveryReadKey, choices: [] })
           return
         }
-        const payload = await response.json() as RecoveryStateAnswer
-        if (cancelled || !response.ok) return
-        const result = readRecoveryStateAnswer(payload)
-        if (!result) return
-        setRecoveryRead({ key: recoveryReadKey, choices: result.choices })
+        const { result } = answer
+        // An older reply can omit the list. Only an explicit list can reopen
+        // choices withdrawn during this poll.
+        if (result.choices !== undefined) choicesWithheld = result.choices.length === 0
+        setRecoveryRead({ key: recoveryReadKey, choices: choicesWithheld ? [] : result.choices })
         setRecoveryNoticePartId(current => result.outcomeUnknown
           ? `unknown:${recoveryPartId}`
-          : current === `unknown:${recoveryPartId}` ? null : current)
+          : current === `unknown:${recoveryPartId}` && (result.outcomeUnknown === false || result.choices === undefined)
+            ? null : current)
       } catch { return /* keep the last recovery state after a failed read */ }
     }
-    const cancelPoll = startVisibleCompletionScheduledBrowserPoll(read, 5_000)
+    const cancelPoll = startVisibleCompletionScheduledBrowserPoll(read, recoveryPolicy.deadlines.poll.value)
     return () => { cancelled = true; cancelPoll() }
   }, [interruptedRunId, recoveryPartId, recoveryReadKey])
   // Lane ST: the running turn's steps (or alone, when the status line stands

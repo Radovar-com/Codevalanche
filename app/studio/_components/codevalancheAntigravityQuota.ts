@@ -1,4 +1,5 @@
 import { isRecord } from "../../../lib/isRecord.ts"
+import type { UsageFields, UsageRow, UsageWindow } from "../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 
 export type AntigravityQuotaSnapshot = {
   readonly product: "antigravity"
@@ -24,15 +25,16 @@ function readTimestamp(value: unknown): string | null {
  * app never showed Antigravity (owner, 21 Nov 2026).
  */
 export function readAntigravityQuotaFromUsageRow(row: unknown): AntigravityQuotaSnapshot | null {
-  if (!isRecord(row) || !Array.isArray(row.rateLimitWindows)) return null
-  const observedMs = row.rateLimitObservedAt
+  if (!isRecord(row)) return null
+  const { rateLimitWindows, rateLimitObservedAt: observedMs }: UsageFields<UsageRow> = row
+  if (!Array.isArray(rateLimitWindows)) return null
   if (typeof observedMs !== "number" || !Number.isFinite(observedMs) || observedMs <= 0) return null
-  const buckets = row.rateLimitWindows.flatMap((window) => {
-    if (!isRecord(window) || typeof window.windowName !== "string") return []
-    const used = window.usedPercent
-    const resetsAt = window.resetsAt
+  const buckets = rateLimitWindows.flatMap((window: unknown) => {
+    if (!isRecord(window)) return []
+    const { windowName, usedPercent: used, resetsAt }: UsageFields<UsageWindow> = window
+    if (typeof windowName !== "string") return []
     return [{
-      id: window.windowName,
+      id: windowName,
       remainingFraction: typeof used === "number" && Number.isFinite(used) ? Math.min(1, Math.max(0, 1 - used / 100)) : null,
       resetAt: typeof resetsAt === "number" && Number.isFinite(resetsAt) && resetsAt > 0 ? new Date(resetsAt * 1000).toISOString() : null,
     }]

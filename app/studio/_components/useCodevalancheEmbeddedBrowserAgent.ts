@@ -1,11 +1,14 @@
 "use client"
 
+import { readBrowserAck } from "../../../lib/generated/contracts/browser-agent-replies.ts"
+import { BROWSER_TAB_HOLD, BROWSER_TAB_RELEASE } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { useEffect, useRef } from "react"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetch } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { studioRequest } from "../../../lib/client-runtime/studioRequest.ts"
 import { codevalancheHeldAsks, type CodevalancheHeldAsks } from "../../../lib/client-runtime/codevalancheHeldAsks.ts"
 import { openStateAnnouncements, type StateAnnouncements } from "../../../lib/desktop/notifications/stateAnnouncements.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+import { readEmbeddedBrowserCommands, type EmbeddedBrowserCommand } from "./embeddedBrowserCommands.ts"
 import { registerVisualProofBrowser } from "./codevalancheVisualProofClient.ts"
 import { codevalancheStudioBrowserAgentActivity } from "./codevalancheStudioBrowserAgentActivity.ts"
 import type { CodevalancheBrowserAction, CodevalancheBrowserToolResult } from "@/lib/desktop/codevalancheDesktopBrowserTools"
@@ -237,21 +240,21 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
   function syncHolds() {
     if (!registered || controller.signal.aborted) return
     const wanted = new Set(activity.getHeldTabs().filter(entry => entry.workspaceId === workspaceId).map(entry => entry.tabId))
-    for (const tabId of wanted) if (!postedHolds.has(tabId)) { postedHolds.add(tabId); sendHold("hold", tabId) }
-    for (const tabId of [...postedHolds]) if (!wanted.has(tabId)) { postedHolds.delete(tabId); sendHold("release", tabId) }
+    for (const tabId of wanted) if (!postedHolds.has(tabId)) { postedHolds.add(tabId); sendHold(BROWSER_TAB_HOLD, tabId) }
+    for (const tabId of [...postedHolds]) if (!wanted.has(tabId)) { postedHolds.delete(tabId); sendHold(BROWSER_TAB_RELEASE, tabId) }
   }
   // Only the server's yes makes a take-over or give-back true. A refused or
   // lost request is undone here, so the next activity change sends it again.
   const holdGenerations = new Map<string, number>()
-  function sendHold(action: "hold" | "release", tabId: string) {
+  function sendHold(action: typeof BROWSER_TAB_HOLD | typeof BROWSER_TAB_RELEASE, tabId: string) {
     const generation = (holdGenerations.get(tabId) ?? 0) + 1
     holdGenerations.set(tabId, generation)
     void post({ action, tabId })
-      .then(async response => response.ok && (await response.json().catch(() => null))?.ok === true)
+      .then(async response => response.ok && readBrowserAck(await response.json().catch(() => null)))
       .catch(() => false)
       .then(confirmed => {
         if (confirmed || controller.signal.aborted || holdGenerations.get(tabId) !== generation) return
-        if (action === "hold") postedHolds.delete(tabId)
+        if (action === BROWSER_TAB_HOLD) postedHolds.delete(tabId)
         else postedHolds.add(tabId)
       })
   }
@@ -307,7 +310,7 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
     let unhold = () => {}
     let holding = false
     const askedAt = Date.now()
-    let payload: { commands?: Array<{ id: string; workspaceId: string; runId?: string; request?: CodevalancheBrowserAction }> }
+    let commands: EmbeddedBrowserCommand[]
     try {
       if (announced?.healthy()) {
         await announced.next(CODEVALANCHE_EMBEDDED_BROWSER_QUIET_MS, held.signal)
@@ -330,7 +333,7 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
         return "failed"
       }
       if (!response.ok) return "failed"
-      payload = await response.response.json() as typeof payload
+      commands = readEmbeddedBrowserCommands(await response.response.json())
     } catch {
       return held.signal.aborted ? "let-go" : "failed"
     } finally {
@@ -339,14 +342,14 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
       unhold()
       controller.signal.removeEventListener("abort", letGo)
     }
-    const commands = Array.isArray(payload.commands) ? payload.commands : []
     for (const command of commands) {
       if (controller.signal.aborted || command.workspaceId !== workspaceId) break
       let result: CodevalancheBrowserToolResult
       let tabsOwner: string | undefined
       try {
         const startReply = await post({ action: "begin", commandId: command.id })
-        if (!startReply.ok || (await startReply.json() as { ok?: boolean }).ok !== true) continue
+        if (!startReply.ok) continue
+        if (!readBrowserAck(await startReply.json())) continue
         if (controller.signal.aborted) break
         const conversations = input.conversations?.()
         const conversationId = conversations && command.runId ? await conversations.of(command.runId) : undefined

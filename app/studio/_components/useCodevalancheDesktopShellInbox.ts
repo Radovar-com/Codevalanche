@@ -4,6 +4,7 @@ import { useEffect } from "react"
 
 import {
   CODEVALANCHE_DESKTOP_SHELL_INBOX_EVENT,
+  onDesktopInbox,
   drainCodevalancheDesktopShellInbox,
   type CodevalancheDesktopShellInboxMessage,
 } from "@/lib/desktop/codevalancheDesktopQuickAsk"
@@ -33,8 +34,9 @@ export function useCodevalancheDesktopShellInbox(handlerRef: {
         else handlerRef.current(message)
       }
     }
-    window.addEventListener(CODEVALANCHE_DESKTOP_SHELL_INBOX_EVENT, drain)
+    const onInbox = onDesktopInbox(drain)
+    window.addEventListener(CODEVALANCHE_DESKTOP_SHELL_INBOX_EVENT, onInbox)
     drain()
-    return () => window.removeEventListener(CODEVALANCHE_DESKTOP_SHELL_INBOX_EVENT, drain)
+    return () => window.removeEventListener(CODEVALANCHE_DESKTOP_SHELL_INBOX_EVENT, onInbox)
   }, [handlerRef])
 }

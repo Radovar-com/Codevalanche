@@ -62,7 +62,7 @@ export function readCodevalancheStudioUndoFiles(
 }
 
 /** The operation-undo plan shape the `agent-undo` GET returns. */
-export type CodevalancheStudioUndoPlanPayload = Readonly<{
+type CodevalancheStudioUndoPlanPayload = Readonly<{
   mode?: string
   reason?: string
   operationRunId?: string

@@ -10,6 +10,7 @@ import { isCodevalancheStudioIssueImportCommand } from './codevalancheStudioSlas
 import { resolveCodevalancheStudioGithubRecovery } from './codevalancheStudioGitPullRequestsModel.ts'
 import { githubTaskDraftStorageKey, readGithubTaskDraft, writeGithubTaskDraft, type GithubTaskDraftSubject } from './githubTaskDraftStorage.ts'
 import { githubTaskImportReplacesDraft } from './githubTaskComposerModel.ts'
+import { readGithubTaskReply } from './githubTaskReplies.ts'
 import { isCodevalancheKeyboardCompositionActive } from '@/lib/ui/keyboard-surface-context.ts'
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -114,11 +115,11 @@ export function useGithubTaskComposer(input: Input) {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: abort.signal, timeoutMs: CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS,
           body: JSON.stringify({ action: 'read', input: text }),
         })
-        const result = await response.json()
+        const result = readGithubTaskReply(await response.json())
         if (!current()) return
-        if (result.code === 'issue_project_mismatch') { setState({ owner, notice: copy.project }); return }
-        if (!response.ok || !result.ok || !result.task) { setState({ owner, notice: t(`studio.githubTask.${resolveCodevalancheStudioGithubRecovery(String(result.code))}`) }); return }
-        const task = result.task as GithubTaskImport
+        if (!result.task && result.code === 'issue_project_mismatch') { setState({ owner, notice: copy.project }); return }
+        if (!response.ok || !result.task) { setState({ owner, notice: t(`studio.githubTask.${resolveCodevalancheStudioGithubRecovery(result.task ? '' : result.code)}`) }); return }
+        const task = result.task
         let replacing: string | undefined
         if (github?.kind !== 'pr') {
           if (!matchesIssueRequest(text, task) || latest.current.restricted) { setState({ owner, notice: copy.project }); return }

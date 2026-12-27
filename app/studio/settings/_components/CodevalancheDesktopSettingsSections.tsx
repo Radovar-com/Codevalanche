@@ -37,7 +37,7 @@ import {
   type CodevalancheDesktopUpdateCommand,
   type CodevalancheDesktopUpdateState,
 } from "@/lib/desktop/codevalancheDesktopUpdateUiContract"
-import { planCodevalancheDesktopPoll } from "@/lib/desktop/codevalancheDesktopBackgroundActivityPolicy"
+import { planCodevalancheDesktopPoll } from "@/lib/desktop/codevalancheDesktopBackgroundActivityPolicy.ts"
 import {
   getCodevalancheDesktopUpdateStateOwner,
   type CodevalancheDesktopUpdateObservation,

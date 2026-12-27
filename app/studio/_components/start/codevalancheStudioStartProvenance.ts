@@ -7,6 +7,7 @@
  * builds it and the client card that renders it can use it.
  */
 
+import { truncateCodevalancheText } from "../../../../lib/codevalanche/text/codevalancheTextBoundary.ts"
 import type { ProjectIntake, SourceAuthorityAxis, SourceKind } from "@/lib/codevalanche/intake/index.ts"
 
 const CODEVALANCHE_STUDIO_START_PROVENANCE_INTENT_MAX_CHARS = 600
@@ -72,7 +73,7 @@ export function buildCodevalancheStudioStartProvenance(input: {
 
   return {
     intent: intent.length > CODEVALANCHE_STUDIO_START_PROVENANCE_INTENT_MAX_CHARS
-      ? `${intent.slice(0, CODEVALANCHE_STUDIO_START_PROVENANCE_INTENT_MAX_CHARS).trimEnd()}…`
+      ? `${truncateCodevalancheText(intent, CODEVALANCHE_STUDIO_START_PROVENANCE_INTENT_MAX_CHARS).trimEnd()}…`
       : intent,
     intakeMode: input.intake.intakeMode,
     sources,

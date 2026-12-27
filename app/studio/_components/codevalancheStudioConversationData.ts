@@ -15,6 +15,8 @@ import { studioRequest, type StudioRequestResult } from "../../../lib/client-run
 import {
   CONVERSATION_LIST_REVISION_HEADER, CONVERSATION_LIST_STORAGE_STAMP_HEADER, parseConversationListRevision, type VisibleReadConfirmation,
 } from "./boot/codevalancheStudioVisibleRead.ts"
+import { conversationEnvelope } from "../../../lib/generated/contracts/workspace-routes/conversation-http.ts"
+import { readSidebarConversations } from "../../../lib/codevalanche/workspace/readSidebarConversations.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
@@ -34,7 +36,7 @@ export function resolveCodevalancheStudioProjectLanding(
     .find((conversation) => !conversation.archived) || null
 }
 
-type CodevalancheWorkspaceConversationSearchReport = Pick<CodevalancheWorkspaceConversationReport, "entries">
+type ConversationEntriesReport = Pick<CodevalancheWorkspaceConversationReport, "entries">
 
 export type CodevalancheConversationSearchResult = {
   conversation: CodevalancheWorkspaceConversationSummary
@@ -49,7 +51,7 @@ export type CodevalancheConversationSearchResult = {
   matchedStep?: { runId: string; stepId: string }
 }
 
-export type CodevalancheWorkspaceConversationSearchReports = Record<string, CodevalancheWorkspaceConversationSearchReport>
+export type CodevalancheWorkspaceConversationSearchReports = Record<string, ConversationEntriesReport>
 
 type CodevalancheStudioConversationRequestErrorKind =
   | "authentication"
@@ -129,7 +131,7 @@ async function sendConversationMutation(input: {
     signal: input.signal,
   })
   const payload = await response.json().catch(() => ({}))
-  if (!response.ok) {
+  if (!response.ok || !conversationEnvelope("update", response.status, payload, ["conversation"])) {
     throw createCodevalancheStudioRequestError(payload, studioT("studio.conversation.updateFailed"))
   }
   if (typeof window !== "undefined") {
@@ -173,23 +175,28 @@ export async function fetchWorkspaceConversationList(input: {
   signal: AbortSignal
   /** Without it the archived ones are left out. */
   includeArchived?: boolean
+  /** The conversation whose absence the caller reads: a list without it that also has a row it could not read is refused. */
+  expecting?: string
 }): Promise<CodevalancheWorkspaceConversationSummary[]> {
   // studioRequest: a list read that never answers ends at the 15 s limit as a
   // refusal instead of leaving the tab or header waiting for good.
-  const result = await studioRequest<{
-    ok?: boolean
-    conversations?: CodevalancheWorkspaceConversationSummary[]
-    error?: string
-  }>(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", input.workspaceId) + (input.includeArchived ? "?archived=include" : ""), { signal: input.signal })
-  const payload = conversationReadBody(result)
-  if (!result.ok || !payload.ok || !Array.isArray(payload.conversations)) {
-    throw new CodevalancheStudioConversationRequestError({
+  const result = await studioRequest(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", input.workspaceId)
+    + (input.includeArchived ? "?archived=include" : ""), { signal: input.signal })
+  if (!result.ok && result.failure === "aborted") throw new DOMException("The operation was aborted.", "AbortError")
+  const page = readSidebarConversations(result.body, input.workspaceId, result)
+  if (!page.ok || page.nextCursor || (page.incomplete && (!page.conversations.length
+    || (input.expecting !== undefined && !page.conversations.some(row => row.id === input.expecting))))) {
+    const body = result.body
+    const reason = body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : undefined
+    const listFailure = !result.ok && (result.failure === "network" || result.failure === "timeout")
+      ? "unavailable" : page.ok ? "invalid" : page.kind
+    throw Object.assign(new CodevalancheStudioConversationRequestError({
       status: result.status ?? 0,
-      message: payload.error || studioT("studio.conversations.loadFailed"),
-      serverReason: payload.error, // Lot G — G1 (UI-14 part 2)
-    })
+      message: reason || studioT("studio.conversations.loadFailed"),
+      serverReason: reason,
+    }), { listFailure })
   }
-  return payload.conversations
+  return page.conversations
 }
 
 type WorkspaceConversationsForSearch = {
@@ -340,7 +347,7 @@ export async function fetchWorkspaceConversationBodySearch(
     const result = await studioRequest<WorkspaceSearchPageResponse>(`${buildWorkspaceConversationSearchApiPath(workspaceId)}?${searchParams.toString()}`, { signal: options.signal, timeoutMs: remaining() })
     remaining()
     const payload = conversationReadBody(result)
-    if (!result.ok || !payload.ok || !Array.isArray(payload.results)) {
+    if (!result.ok || !conversationEnvelope("find", result.status, payload, ["nextCursor", "totalMatches"]) || !Array.isArray(payload.results)) {
       throw Object.assign(createCodevalancheStudioRequestError(payload, studioT("studio.search.messagesFailed")), { status: result.status ?? 0 })
     }
     entries.push(...payload.results)

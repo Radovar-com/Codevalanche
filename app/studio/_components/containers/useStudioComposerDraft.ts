@@ -173,6 +173,12 @@ export function useStudioComposerDraft(input: {
     composerDraftRef.current = stored?.kind === "resolved" ? stored.draft : null
   }
 
+  /**
+   * The shared draft is this render's conversation's own. Drawing the next conversation hands the draft over
+   * before that conversation is on screen, so the conversation still shown can already have lost it.
+   */
+  const isComposerDraftScopeCurrent = () => activeScopeKeyRef.current === scopeKey
+
   function readScopedComposerDraft() {
     if (activeScopeKeyRef.current === scopeKey) return composerDraftRef.current
     const stored = readStoredComposerRunDraftState(
@@ -463,6 +469,8 @@ export function useStudioComposerDraft(input: {
 
   return {
     composerDraftRef,
+    isComposerDraftScopeCurrent,
+    readScopedComposerDraft,
     captureComposerDraftHydrationState,
     captureComposerDraftSubmissionState,
     takeMaterializedDraftEdit,

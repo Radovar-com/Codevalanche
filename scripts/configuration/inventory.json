@@ -10415,6 +10415,22 @@
       ]
     },
     {
+      "name": "CODEVALANCHE_MISSIONS_GENERATED_CASES",
+      "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
+      "secret": false,
+      "testOnly": true,
+      "status": "numai în teste",
+      "reads": [
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 107,
+          "key": "CODEVALANCHE_MISSIONS_GENERATED_CASES",
+          "kind": "read",
+          "fallback": null
+        }
+      ]
+    },
+    {
       "name": "CODEVALANCHE_MONITOR_READY",
       "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
       "secret": false,
@@ -11613,7 +11629,7 @@
       "reads": [
         {
           "file": "tests/chat/composer-send-stability-container-mounted.test.mts",
-          "line": 31,
+          "line": 32,
           "key": "CODEVALANCHE_SEND_STABILITY_BASELINE",
           "kind": "read",
           "fallback": null
@@ -16814,6 +16830,13 @@
           "line": 342,
           "key": "CV_TURN_PART",
           "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 104,
+          "key": "CV_TURN_PART",
+          "kind": "read",
           "fallback": null
         }
       ]
@@ -26234,14 +26257,14 @@
         },
         {
           "file": "scripts/rust-fleet-parts.mjs",
-          "line": 29,
+          "line": 66,
           "key": "LOCALAPPDATA",
           "kind": "read",
           "fallback": null
         },
         {
           "file": "scripts/rust-fleet-parts.mjs",
-          "line": 30,
+          "line": 67,
           "key": "LOCALAPPDATA",
           "kind": "read",
           "fallback": null
@@ -27775,14 +27798,14 @@
       "reads": [
         {
           "file": "tests/components/ui1141-session-recovery-notice-mounted.test.mts",
-          "line": 79,
+          "line": 80,
           "key": "NOTICE_SHOT",
           "kind": "read",
           "fallback": null
         },
         {
           "file": "tests/components/ui1141-session-recovery-notice-mounted.test.mts",
-          "line": 79,
+          "line": 80,
           "key": "NOTICE_SHOT",
           "kind": "read",
           "fallback": null
@@ -41120,17 +41143,17 @@
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 67,
+          "line": 70,
           "usage": "harness/test"
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 153,
+          "line": 195,
           "usage": "harness/test"
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 178,
+          "line": 220,
           "usage": "harness/test"
         },
         {
@@ -41452,7 +41475,7 @@
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 603,
+          "line": 645,
           "usage": "harness/test"
         },
         {
@@ -42342,7 +42365,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 511,
+          "line": 517,
           "usage": "CI"
         },
         {
@@ -71778,7 +71801,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 523,
+          "line": 529,
           "usage": "CI"
         },
         {
@@ -79669,7 +79692,7 @@
       "references": [
         {
           "file": "package-lock.json",
-          "line": 9143,
+          "line": 9130,
           "usage": "cod"
         },
         {

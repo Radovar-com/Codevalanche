@@ -174,6 +174,11 @@ export function createCodevalancheCodexSubagentFold(): CodevalancheCodexSubagent
       subagent.name = readAgentPathName(path)
       changed.add(threadId)
     }
+    const model = readString(item.model)
+    if (model && subagent.model !== model) {
+      subagent.model = model
+      changed.add(threadId)
+    }
     const kind = normalizeKey(readString(item.kind))
     // Engaged again after it ended: the new request is not named here, and the old report is not its answer.
     if (kind === "interacted" && subagent.status !== "running" && !subagent.messaged) {

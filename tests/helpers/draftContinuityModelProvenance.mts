@@ -34,6 +34,8 @@ export function draftContinuityModelProvenanceScope(): Record<string, unknown> {
     setSavedModelAnswer() {},
     readAgentChatSavedConversationModel,
     CodevalancheRunModelChoiceSchema,
+    // Words only the session record has (point 7): these scopes hold none.
+    restoreLaterSessionWords: async () => {},
     captureComposerDraftHydrationState: () => ({ isContentCurrent: () => true, isModelCurrent: () => true }),
   }
 }

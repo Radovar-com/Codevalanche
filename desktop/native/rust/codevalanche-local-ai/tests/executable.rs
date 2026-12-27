@@ -56,3 +56,26 @@ fn command_in_keeps_the_selected_program_environment_and_working_directory() -> 
     }
     Ok(())
 }
+
+#[cfg(windows)]
+#[test]
+fn a_run_of_the_npm_only_claude_keeps_instructions_of_several_lines() -> std::io::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let npm = dir.path().canonicalize()?;
+    let npm = std::path::PathBuf::from(npm.to_string_lossy().trim_start_matches(r"\\?\"));
+    let package = npm.join(r"node_modules\@anthropic-ai\claude-code");
+    fs::create_dir_all(&package)?;
+    fs::write(
+        package.join("package.json"),
+        r#"{"name":"@anthropic-ai/claude-code","version":"1.0.0","bin":{"claude":"cli.js"}}"#,
+    )?;
+    fs::write(package.join("cli.js"), "console.log(process.argv.at(-1))")?;
+    let shim = npm.join("claude.cmd");
+    fs::write(&shim, "@\"%~dp0\\node.exe\" \"%~dp0\\node_modules\\@anthropic-ai\\claude-code\\cli.js\" %*\r\n")?;
+    let env = std::env::vars().map(|(key, value)| (key.to_uppercase(), value)).collect();
+    let held = NativeExecutable::from_discovery(shim).expect("the npm shim is a Claude");
+    let instructions = "first line\nsecond \"line\"";
+    let output = held.run_command(&env).arg(instructions).output()?;
+    assert_eq!(String::from_utf8_lossy(&output.stdout).trim_end(), instructions);
+    Ok(())
+}

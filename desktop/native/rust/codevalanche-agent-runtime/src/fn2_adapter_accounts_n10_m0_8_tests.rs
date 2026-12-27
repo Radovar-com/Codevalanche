@@ -11,8 +11,14 @@ fn claude_home(dir: &Path) -> (std::path::PathBuf, BTreeMap<String, String>) {
     let env = BTreeMap::from([("CLAUDE_CONFIG_DIR".to_owned(), home.to_string_lossy().into_owned())]);
     (home, env)
 }
+/// Each write carries a later time than the one before, as in life: a fast disk
+/// gives two writes in the same tick one time, and these are of one length.
 fn state(home: &Path, account: &str, organization: &str, startups: u32) {
-    fs::write(home.join(".claude.json"), format!(r#"{{"numStartups":{startups},"projects":{{}},"oauthAccount":{{"accountUuid":"{account}","organizationUuid":"{organization}","emailAddress":"owner@example.com"}}}}"#)).unwrap();
+    static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let path = home.join(".claude.json");
+    fs::write(&path, format!(r#"{{"numStartups":{startups},"projects":{{}},"oauthAccount":{{"accountUuid":"{account}","organizationUuid":"{organization}","emailAddress":"owner@example.com"}}}}"#)).unwrap();
+    let written = std::time::SystemTime::now() + std::time::Duration::from_secs(WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+    fs::OpenOptions::new().write(true).open(&path).unwrap().set_times(fs::FileTimes::new().set_modified(written)).unwrap();
 }
 fn later(path: &Path) {
     let file = fs::OpenOptions::new().write(true).open(path).unwrap();

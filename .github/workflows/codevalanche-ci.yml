@@ -353,18 +353,18 @@ jobs:
   # workspace, and verifies every declared binary exists. No path filter may make a Rust
   # authority CI-dark again.
   rust-fleet:
-    name: rust-fleet (${{ matrix.part }} of 5)
+    name: rust-fleet (${{ matrix.part }} of 7)
     runs-on: windows-latest
     timeout-minutes: 180
     # One hosted machine needs more than two hours for the whole fleet. Every part builds the whole
     # fleet; the first runs the tests inside the libraries and programs, and the others share the test programs.
-    # Together the five parts run all of them.
+    # Together the seven parts run all of them.
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6, 7]
     env:
-      CODEVALANCHE_RUST_FLEET_PART: ${{ matrix.part }}/5
+      CODEVALANCHE_RUST_FLEET_PART: ${{ matrix.part }}/7
     steps:
       - name: Allow long paths on Windows
         if: runner.os == 'Windows'
@@ -412,6 +412,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "TEMP=$temp" >> $env:GITHUB_ENV
           "TMP=$temp" >> $env:GITHUB_ENV
+          # The same tests take up to four times longer on some machines. This says on which kind this part runs.
+          $file = [IO.File]::Create((Join-Path $temp "speed.probe"))
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          foreach ($save in 1..200) { $file.WriteByte(1); $file.Flush($true) }
+          "A save to this disk takes $([Math]::Round($watch.Elapsed.TotalMilliseconds / 200, 2)) ms."
+          $file.Dispose()
 
       # The app and the Rust tests start Windows PowerShell 5.1 for folder permissions. On the
       # runner image its assemblies are not precompiled, so every start re-compiled them (about

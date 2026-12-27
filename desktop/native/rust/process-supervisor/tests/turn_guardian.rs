@@ -279,6 +279,33 @@ fn observation_checks_the_exact_birth_and_never_confuses_a_reused_owner_pid() {
     );
 }
 
+/// 25 Dec 2026, a power cut while an agent worked: its guardian died with it, the attempt stayed armed, and every later
+/// message in that project was refused. Another boot proves the end; a dead guardian in this boot does not.
+#[test]
+fn an_attempt_cut_by_a_power_failure_is_closed_after_the_computer_starts_again() {
+    let this_boot = fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap();
+    for (boot, closed) in [("00000000-1111-4222-8333-444444444444", true), (this_boot.trim(), false), ("not-a-boot", false)] {
+        let fixture = Fixture::new();
+        let mut record = fixture.read(&fixture.record);
+        record["phase"] = json!("armed");
+        record["owner"] = json!({"pid":u32::MAX,"birth":format!("linux:{boot}:7")});
+        record["attempts"] = json!([{"attemptId":ATTEMPT,"processIdentity":IDENTITY,"pid":u32::MAX,"phase":"armed"}]);
+        fs::write(&fixture.record, serde_json::to_vec(&record).unwrap()).unwrap();
+        let query = fixture.base.join("observe.json");
+        fs::write(&query,serde_json::to_vec(&json!({"format":"codevalanche.agent-turn-guardian-observe/v1","stateBase":fixture.base.join("profile"),"workspaceRoot":fixture.root,"custody":{"turnId":"run-1","binding":fixture.binding(),"ticket":TICKET,"kind":"guardian"}})).unwrap()).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_codevalanche-process-supervisor"))
+            .args(["--agent-turn-observe", query.to_str().unwrap()])
+            .output()
+            .unwrap();
+        let seen: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(seen["ownerDead"], true, "{boot}");
+        assert_eq!(seen["proofToken"] == TICKET, closed, "{boot}: {seen}");
+        assert_eq!(fixture.proof.exists(), closed, "{boot}");
+        let kept = fixture.read(&fixture.record);
+        assert_eq!(kept["attempts"][0]["phase"], if closed { "closed" } else { "armed" }, "{boot}");
+    }
+}
+
 #[test]
 fn proof_storage_failure_does_not_change_the_official_target_result() {
     use std::os::unix::fs::PermissionsExt;

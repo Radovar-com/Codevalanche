@@ -108,6 +108,7 @@ for (const workspace of plan.workspaces) {
       })
       continue
     }
+    const started = Date.now()
     const result = spawnSync(cargo.path, [...buildPass.args], {
       cwd: workspaceDir,
       encoding: "utf8",
@@ -115,6 +116,7 @@ for (const workspace of plan.workspaces) {
       timeout: buildTimeoutMs,
     })
     const status = result.status === 0 ? "ok" : "FAILED"
+    if (fleetPart) console.error(`cargo ${buildPass.args.join(" ")}: ${Math.round((Date.now() - started) / 1000)}s`)
     buildPasses.push({
       kind: buildPass.kind,
       args: [...buildPass.args],
@@ -154,7 +156,7 @@ for (const workspace of plan.workspaces) {
   const testRuns = testPasses.map((passArgs) => spawnSync(cargo.path, [...passArgs], {
     cwd: workspaceDir,
     encoding: "utf8",
-    env: fleetPart ? rustFleetPassEnvironment(passArgs, testEnvironment) : testEnvironment,
+    env: fleetPart ? rustFleetPassEnvironment(passArgs, testEnvironment, fleetPart) : testEnvironment,
     windowsHide: true,
     // A cold release build of the whole workspace on a hosted Windows runner takes longer than 20 minutes.
     timeout: 100 * 60_000,

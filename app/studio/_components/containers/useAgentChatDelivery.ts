@@ -72,7 +72,7 @@ export function useAgentChatDelivery(
   } = access
   const {
     composerDraftRef, captureComposerDraftHydrationState, captureComposerDraftSubmissionState,
-    writeMaterializedComposerDraft, isMaterializedContentCurrent, restoreComposerDraftContent,
+    isComposerDraftScopeCurrent, readScopedComposerDraft, writeMaterializedComposerDraft, isMaterializedContentCurrent, restoreComposerDraftContent,
     buildComposerDraftFromCurrentChat, patchActiveComposerDraft, patchStoredComposerDraft,
     getActiveComposerDraftWorkspaceRevision, noteNewTaskBoxEdit, uploadTransientChatAttachmentFile,
   } = draftState
@@ -245,7 +245,7 @@ export function useAgentChatDelivery(
   const { clearSubmittedLocalChatAttachments, clearSubmittedComposerDraft, restoreSubmittedDraftToComposer, returnDetachedDraftToNewTask, showReturnedDraftsInNewTask, reconcileRestoredComposerAdmission } =
     createAgentChatSubmittedDraftLifecycleHandlers({
       input, getConversationChatState, dispatchChatActionForConversation, activeConversationKeyRef,
-      patchActiveComposerDraft, patchStoredComposerDraft, chatInputRef, composerDraftRef, isMaterializedContentCurrent,
+      patchActiveComposerDraft, patchStoredComposerDraft, chatInputRef, composerDraftRef, isMaterializedContentCurrent, isComposerDraftScopeCurrent,
       clearComposerReferencesForConversation, failedSendRetryMarkersRef, setSelectedChatModelReasoning, dispatch,
       hasSendLeavingNewTask: (draftConversationKey) => materializingDraftsRef.current.get(draftConversationKey) !== null,
     })
@@ -369,7 +369,7 @@ export function useAgentChatDelivery(
     activeStudioRunRegistry, desktopAgentProjection, readQueuedPrompts, queueHandOverChainRef,
     readLiveRunModelBinding: (runId) => runId === steerRunId ? steerBinding : undefined,
     failedSendRetryMarkersRef, resolveChatModelSelectionForSubmit, getActiveComposerDraftWorkspaceRevision,
-    composerDraftRef, queueFollowUpPrompt, readUnconfirmedFollowUp, primeSubmittedTurnAutoFollow,
+    composerDraftRef: { get current() { return readScopedComposerDraft() } }, queueFollowUpPrompt, readUnconfirmedFollowUp, primeSubmittedTurnAutoFollow,
     submitDraftAfterPermission, cancelSubmittedTurnAutoFollow, stopAgentRun: (target) => { void handleStopAgentRun(undefined, target) },
     hasPendingInitialStart: () => admissionCancelLatchRef.current.hasPendingInitialStart(activeConversationKey) || !!readPendingHandoffRunId(),
     agentChatRunActivity,

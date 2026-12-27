@@ -368,6 +368,8 @@ export function createAgentChatSteerUiRuntime(input: {
   return { submit, recover, letGo, dispose() {
     active = false
     leave()
-    if (storage instanceof IndexedDbSteerClientStorage) void storage.close().catch(() => undefined)
+    // A message on its way still has its answer to save: a refusal that cannot be saved reads as "maybe sent",
+    // and its words went neither to the queue nor back to the box. A send ends by itself (request and storage time out).
+    if (storage instanceof IndexedDbSteerClientStorage) void Promise.all(sending.values()).then(() => storage.close()).catch(() => undefined)
   } }
 }

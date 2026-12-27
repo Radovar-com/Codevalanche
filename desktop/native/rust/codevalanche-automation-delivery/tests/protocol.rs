@@ -6,13 +6,16 @@ use codevalanche_automation_delivery::{MAX_FRAME_BYTES, PROTOCOL_VERSION};
 use serde_json::{json, Value};
 
 fn temp_root() -> PathBuf {
+    // Two tests can ask in the same tick of the clock.
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let root = std::env::temp_dir().join(format!(
-        "codevalanche-automation-protocol-{}-{}",
+        "codevalanche-automation-protocol-{}-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
-            .as_nanos()
+            .as_nanos(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&root).unwrap();
     root

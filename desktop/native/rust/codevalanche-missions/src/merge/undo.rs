@@ -74,7 +74,7 @@ pub fn undo_merge(folder: &str, target: &str, before: &str, commit: &str, base: 
 
 /// One command of the offer, which the app computes by itself.
 fn look(dir: &Path, args: &[&str]) -> Result<String, (i32, String)> {
-    git(dir, args, Run::Look)
+    git(dir, args, Run::Read)
 }
 fn contains(dir: &Path, commit: &str, tip: &str) -> bool {
     look(dir, &["merge-base", "--is-ancestor", commit, tip]).is_ok()

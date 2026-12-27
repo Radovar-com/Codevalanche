@@ -96,9 +96,19 @@ pub(super) fn changes(w: &Path, mb: &str, worktree: bool) -> Result<Vec<Change>,
     Ok(list)
 }
 
-/// The content of `path` at `rev`, empty when it is not there.
-pub(super) fn blob_at(dir: &Path, rev: &str, path: &str) -> String {
-    git_run(dir, &["cat-file", "-p", &format!("{rev}:{path}")], None, Run::Read).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default()
+/// The content of a blob; `None` when it cannot be read.
+fn blob_text(dir: &Path, blob: &str) -> Option<String> {
+    git_run(dir, &["cat-file", "-p", blob], None, Run::Read).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
+/// The content of `path` at `rev`, empty when it is not there; `None` when it
+/// is there and cannot be read.
+fn blob_at(dir: &Path, rev: &str, path: &str) -> Option<String> {
+    match git(dir, &["ls-tree", "-z", "--full-tree", rev, "--", path], Run::Literal) {
+        Ok(entry) if entry.is_empty() => Some(String::new()),
+        Ok(_) => blob_text(dir, &format!("{rev}:{path}")),
+        Err(_) => None,
+    }
 }
 
 /// Whether the lines that differ between `old` and `new` name one of `keys`.
@@ -119,8 +129,10 @@ pub(super) fn hook_changes(w: &Path, mb: &str, list: &[Change], base: Option<&Va
         let name = file_name(&lower);
         let keyed = |file: &KeyFile| name == file.name && {
             let new = if change.deleted { String::new() } else { std::fs::read_to_string(w.join(&change.path)).unwrap_or_default() };
-            keys_changed(&blob_at(w, mb, &change.path), &new, &file.keys)
-                || change.blob.as_deref().is_some_and(|b| keys_changed(&blob_at(w, mb, &change.path), &String::from_utf8_lossy(&git_run(w, &["cat-file", "-p", b], None, Run::Read).unwrap_or_default()), &file.keys))
+            // What cannot be read counts as changed.
+            let old = blob_at(w, mb, &change.path);
+            let differs = |new: Option<String>| old.as_ref().zip(new).is_none_or(|(old, new)| keys_changed(old, &new, &file.keys));
+            differs(Some(new)) || change.blob.as_deref().is_some_and(|b| differs(blob_text(w, b)))
         };
         if hook_config(&change.path, now_path.as_deref()) || hook_config(&change.path, base_path.as_deref()) || keyed(&rules.package_json) || keyed(&rules.attributes) {
             found.push((change.path.clone(), "hooks"));
@@ -363,9 +375,16 @@ pub(super) fn held_in_history(w: &Path, mb: &str) -> Result<Vec<(String, &'stati
     let (mut small, mut large) = (Vec::new(), Vec::new());
     for line in String::from_utf8_lossy(&sizes).lines() {
         let parts: Vec<&str> = line.split(' ').collect();
-        if let [id, "blob", size] = parts[..] {
-            let size: u64 = size.parse().unwrap_or(0);
-            if size > rules.size_bytes { large.push(id.to_owned()) } else if size <= rules.secret_content.scan_bytes { small.push(id.to_owned()) }
+        match parts[..] {
+            [id, "blob", size] => {
+                let size: u64 = size.parse().unwrap_or(0);
+                if size > rules.size_bytes { large.push(id.to_owned()) } else if size <= rules.secret_content.scan_bytes { small.push(id.to_owned()) }
+            }
+            [id, "missing"] => {
+                let path = entries.iter().find(|(_, blob, _)| blob == id).map_or(id, |(path, ..)| path.as_str());
+                return Err(format!("The content of {path} in the branch history is not on this computer, so it could not be checked."));
+            }
+            _ => {}
         }
     }
     let mut content = Vec::new();
@@ -500,3 +519,7 @@ pub(super) fn put_hooks_back(w: &Path, x: &str, mb: &str, hooks: &[(String, &'st
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "step0_tests.rs"]
+mod step0_tests;

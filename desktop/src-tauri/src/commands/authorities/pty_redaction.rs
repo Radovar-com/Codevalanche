@@ -1,11 +1,9 @@
 //! Streaming secret redaction for interactive PTY output.
 //!
-//! A faithful port of the retired Node secret redactor. Parity with it is not
-//! a nice-to-have: it is asserted chunk by chunk against fixtures that the
-//! production Node redactor produced before it was deleted
-//! (`fixtures/pty-redaction/parity.json`), including the HOLD-BACK TIMING, not
-//! just the final bytes. The fixtures are the surviving authority; the
-//! generator itself was deleted on 2026-09-02 as duplicate-with-Rust.
+//! It began as a port of the retired Node secret redactor, whose cases stay as
+//! fixtures (`fixtures/pty-redaction/parity.json`): no secret of theirs may be
+//! published, however the chunks are split. Which keys count as secrets is the
+//! one shared list (`codevalanche-redaction`), not a list of this module's.
 //!
 //! Three properties are load-bearing, and the second is the one a naive port
 //! gets wrong:
@@ -40,7 +38,8 @@
 //! Law A4: the secret is never logged. A redaction event carries a shape id, a
 //! character count and a non-reversible fingerprint — never the value.
 
-use std::collections::BTreeMap;
+use codevalanche_redaction::Body;
+use std::{collections::BTreeMap, sync::LazyLock};
 
 use super::pty::{RedactedChunk, RedactionUnavailable, Redactor};
 
@@ -61,117 +60,63 @@ pub const MAX_HOLD_BACK_CHARS: usize = 512;
 /// whenever a prompt happened to end with the first character of a secret.
 pub const MIN_HOLD_BACK_CHARS: usize = 4;
 
-/// Shortest partial of a shape MARKER that triggers a hold-back. The
-/// one-character prefixes are `s`, `g`, `A` and `B`, so holding at k=1 would
-/// withhold the last character of any chunk ending in one of four very common
-/// letters.
-pub const MIN_MARKER_HOLD_BACK_CHARS: usize = 2;
-
 /// Written as numeric escapes, never as literal bytes. A control character
 /// typed into a source file lands on disk as a raw byte, survives review
 /// invisibly, and has twice silently changed the meaning of a matcher.
 const ESC: u16 = 0x001b;
 const BEL: u16 = 0x0007;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 enum Charset {
-    Alnum,
-    AlnumUnderscore,
-    AlnumDashUnderscore,
+    Vendor(Body),
+    /// RFC 7235 token68, the characters a Bearer or Basic credential may use.
     Token68,
 }
 
 struct Shape {
     id: &'static str,
-    marker: &'static str,
+    marker: Vec<u16>,
     charset: Charset,
     min_token_length: usize,
+    max_token_length: usize,
 }
 
 /// High-confidence secret SHAPES, for values Codevalanche does not hold and so
-/// cannot enumerate.
+/// cannot enumerate: the vendor keys of the one shared list
+/// (`contracts/redaction/shapes.json`), and the two HTTP credentials.
 ///
 /// The marker is deliberately KEPT in the output and only the token body is
 /// replaced: `sk-` and `Bearer ` are public constants that identify what was
 /// suppressed, they reveal nothing, and leaving them makes the line readable
 /// instead of a wall of placeholders.
-const SHAPES: &[Shape] = &[
-    Shape {
-        id: "openai_style_key",
-        marker: "sk-",
-        charset: Charset::AlnumDashUnderscore,
-        min_token_length: 16,
-    },
-    Shape {
-        id: "github_pat_fine",
-        marker: "github_pat_",
-        charset: Charset::AlnumUnderscore,
-        min_token_length: 20,
-    },
-    Shape {
-        id: "github_pat",
-        marker: "ghp_",
-        charset: Charset::Alnum,
-        min_token_length: 20,
-    },
-    Shape {
-        id: "github_oauth",
-        marker: "gho_",
-        charset: Charset::Alnum,
-        min_token_length: 20,
-    },
-    Shape {
-        id: "github_user",
-        marker: "ghu_",
-        charset: Charset::Alnum,
-        min_token_length: 20,
-    },
-    Shape {
-        id: "github_server",
-        marker: "ghs_",
-        charset: Charset::Alnum,
-        min_token_length: 20,
-    },
-    Shape {
-        id: "github_refresh",
-        marker: "ghr_",
-        charset: Charset::Alnum,
-        min_token_length: 20,
-    },
-    Shape {
-        id: "google_api_key",
-        marker: "AIza",
-        charset: Charset::AlnumDashUnderscore,
-        min_token_length: 30,
-    },
-    Shape {
-        id: "bearer_token",
-        marker: "Bearer ",
+static SHAPES: LazyLock<Vec<Shape>> = LazyLock::new(|| {
+    let vendor = codevalanche_redaction::TERMINAL_SHAPES.iter().map(|shape| Shape {
+        id: shape.name,
+        marker: units(shape.prefix),
+        charset: Charset::Vendor(shape.body),
+        min_token_length: shape.min,
+        max_token_length: shape.max.unwrap_or(usize::MAX),
+    });
+    let http = [("bearer_token", "Bearer "), ("basic_credential", "Basic ")].map(|(id, marker)| Shape {
+        id,
+        marker: units(marker),
         charset: Charset::Token68,
         min_token_length: 16,
-    },
-    // RV2b r9 N3: the shapes the other surfaces already mask (codevalanche
-    // redaction, the terminal selection, the updater diagnostics).
-    Shape {
-        id: "basic_credential",
-        marker: "Basic ",
-        charset: Charset::Token68,
-        min_token_length: 16,
-    },
-    Shape {
-        id: "xai_key",
-        marker: "xai-",
-        charset: Charset::AlnumDashUnderscore,
-        min_token_length: 20,
-    },
-    Shape { id: "slack_bot", marker: "xoxb-", charset: Charset::AlnumDashUnderscore, min_token_length: 10 },
-    Shape { id: "slack_user", marker: "xoxp-", charset: Charset::AlnumDashUnderscore, min_token_length: 10 },
-    Shape { id: "slack_app", marker: "xoxa-", charset: Charset::AlnumDashUnderscore, min_token_length: 10 },
-    Shape { id: "slack_refresh", marker: "xoxr-", charset: Charset::AlnumDashUnderscore, min_token_length: 10 },
-    Shape { id: "slack_session", marker: "xoxs-", charset: Charset::AlnumDashUnderscore, min_token_length: 10 },
-    Shape { id: "slack_config", marker: "xoxe-", charset: Charset::AlnumDashUnderscore, min_token_length: 10 },
-    Shape { id: "slack_org", marker: "xoxo-", charset: Charset::AlnumDashUnderscore, min_token_length: 10 },
-];
+        max_token_length: usize::MAX,
+    });
+    vendor.chain(http).collect()
+});
+
+impl Shape {
+    /// Where the token body that starts at `from` ends, as far as `text` goes.
+    fn body_end(&self, text: &[u16], from: usize) -> usize {
+        let limit = from.saturating_add(self.max_token_length).min(text.len());
+        text[from..limit]
+            .iter()
+            .position(|unit| !is_token_character(self.charset, *unit))
+            .map_or(limit, |length| from + length)
+    }
+}
 
 /// Env var names whose VALUE is a provider credential. Mirrors
 /// `CODEVALANCHE_DESKTOP_SECRET_PROVIDER_ENV_VARS` in `secrets-ipc.cjs`.
@@ -318,20 +263,11 @@ fn ends_with(haystack: &[u16], needle: &[u16]) -> bool {
     needle.len() <= haystack.len() && &haystack[haystack.len() - needle.len()..] == needle
 }
 
-fn is_ascii_alphanumeric(code: u16) -> bool {
-    (48..=57).contains(&code) || (65..=90).contains(&code) || (97..=122).contains(&code)
-}
-
 fn is_token_character(charset: Charset, code: u16) -> bool {
-    if is_ascii_alphanumeric(code) {
-        return true;
-    }
+    let Some(character) = char::from_u32(u32::from(code)) else { return false };
     match charset {
-        Charset::Alnum => false,
-        Charset::AlnumUnderscore => code == 95,
-        Charset::AlnumDashUnderscore => code == 95 || code == 45,
-        // RFC 7235 token68, the character set a Bearer credential may use.
-        Charset::Token68 => matches!(code, 45 | 46 | 95 | 126 | 43 | 47 | 61),
+        Charset::Vendor(body) => body.accepts(character),
+        Charset::Token68 => character.is_ascii_alphanumeric() || "-._~+/=".contains(character),
     }
 }
 
@@ -500,15 +436,12 @@ fn find_literal_matches(projection: &[u16], secrets: &[Secret]) -> Vec<Match> {
 
 fn find_shape_matches(projection: &[u16]) -> Vec<Match> {
     let mut matches = Vec::new();
-    for shape in SHAPES {
-        let marker = units(shape.marker);
+    for shape in SHAPES.iter() {
+        let marker = &shape.marker;
         let mut from = 0;
-        while let Some(at) = index_of(projection, &marker, from) {
+        while let Some(at) = index_of(projection, marker, from) {
             let body_start = at + marker.len();
-            let mut end = body_start;
-            while end < projection.len() && is_token_character(shape.charset, projection[end]) {
-                end += 1;
-            }
+            let end = shape.body_end(projection, body_start);
             if end - body_start >= shape.min_token_length {
                 matches.push(Match {
                     start: at,
@@ -700,28 +633,18 @@ fn compute_hold_back(text: &[u16], secrets: &[Secret]) -> usize {
         }
     }
 
-    // A shape whose marker has arrived but whose body may still be growing, or a
-    // marker that is itself only half here.
-    for shape in SHAPES {
-        let marker = units(shape.marker);
-        let mut k = marker.len().saturating_sub(1).min(limit);
-        while k >= MIN_MARKER_HOLD_BACK_CHARS {
-            if ends_with(text, &marker[..k]) {
-                if k > plain_hold {
-                    plain_hold = k;
-                }
-                break;
-            }
-            k -= 1;
-        }
+    // A shape whose marker has arrived but whose body may still be growing. Half
+    // a marker is not held: a marker stays visible anyway, the text already shown
+    // is still matched, and a held letter is one the person typed and cannot see
+    // (`gh` showed only `g` until the next key).
+    for shape in SHAPES.iter() {
+        let marker = &shape.marker;
         let mut search_from = text.len() as isize;
-        while let Some(at) = last_index_of(text, &marker, search_from - 1) {
+        while let Some(at) = last_index_of(text, marker, search_from - 1) {
             let at_usize = at as usize;
-            let mut end = at_usize + marker.len();
-            while end < text.len() && is_token_character(shape.charset, text[end]) {
-                end += 1;
-            }
-            if end == text.len() {
+            let body_start = at_usize + marker.len();
+            let end = shape.body_end(text, body_start);
+            if end == text.len() && end - body_start < shape.max_token_length {
                 let candidate = text.len() - at_usize;
                 if candidate <= MAX_HOLD_BACK_CHARS && candidate > plain_hold {
                     plain_hold = candidate;

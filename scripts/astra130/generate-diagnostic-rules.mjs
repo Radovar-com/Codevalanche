@@ -78,6 +78,12 @@ if (!argument || check) {
   const catalog = JSON.parse(fs.readFileSync(new URL("../../contracts/redaction/shapes.json", import.meta.url), "utf8"))
   const native = catalog.shapes.filter((shape) => shape.native)
     .map((shape) => shape.native === true ? shape : { ...shape, ...shape.native })
+  // The live terminal masks every native shape, with its own bounds where it names them.
+  const bounds = new Map(catalog.terminal.bounds.map(({ shape, ...own }) => [shape, own]))
+  const terminal = catalog.shapes
+    .filter((shape) => shape.native || bounds.has(shape.name))
+    .map((shape) => ({ ...(native.find(({ name }) => name === shape.name) ?? shape), ...bounds.get(shape.name) }))
+  if ([...bounds.keys()].some((name) => !terminal.some((shape) => shape.name === name))) throw new Error("Unknown terminal redaction shape")
   const stream = catalog.shapes.filter((shape) => shape.stream)
     .map(({ name, prefix, stream }) => ({ name, prefix, ...stream }))
     .sort((a, b) => a.prefix.length - b.prefix.length)
@@ -100,6 +106,9 @@ if (!argument || check) {
     "",
     "/// Ordinary native masking and token checks.",
     rustTable("SHAPES", native),
+    "",
+    "/// What the live terminal masks: the same shapes, with the terminal's own bounds.",
+    rustTable("TERMINAL_SHAPES", terminal),
     "",
     "/// Historical stream thresholds, applied before ordinary shapes.",
     rustTable("STREAM_OVERRIDES", stream),

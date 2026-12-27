@@ -1,5 +1,5 @@
 {
-  "about": "Vendor credential shapes shared by Codevalanche redactors. A shape is a literal prefix followed by a body. The strict mode uses strictMin and strictBody when present, with no upper bound. The native redactors take the shapes marked native: true as they are, or with the bounds given there.",
+  "about": "Vendor credential shapes shared by Codevalanche redactors. A shape is a literal prefix followed by a body. The strict mode uses strictMin and strictBody when present, with no upper bound. The native redactors take the shapes marked native: true as they are, or with the bounds given there. The live terminal takes the native shapes too, with its own bounds from terminal.bounds.",
   "bodyClasses": {
     "word": "[A-Za-z0-9_]",
     "wordDash": "[A-Za-z0-9_-]",
@@ -72,6 +72,13 @@
       "min": 10,
       "shapes": ["slack-bot", "slack-app", "slack-user", "slack-refresh", "slack-legacy", "slack-config", "slack-org"]
     }
+  },
+  "terminal": {
+    "bounds": [
+      {"shape": "openai-legacy-key", "min": 16},
+      {"shape": "google-api-key", "min": 30},
+      {"shape": "xai-key", "min": 20, "body": "wordDash"}
+    ]
   },
   "shapes": [
     { "name": "github-fine-grained-pat", "prefix": "github_pat_", "body": "word", "min": 20, "max": null, "strictMin": 16, "native": true },

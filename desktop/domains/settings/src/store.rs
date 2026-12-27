@@ -195,7 +195,7 @@ impl SettingsStore {
             Err(e) => {
                 let missing = e.kind() == io::ErrorKind::NotFound;
                 let mut settings = if missing {
-                    default_settings()
+                    self.settings_without_a_file()
                 } else {
                     self.settings_without_a_readable_file()
                 };

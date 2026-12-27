@@ -311,8 +311,8 @@ fn configured() -> &'static Mutex<Option<BTreeMap<String, String>>> {
 }
 
 /// `readCodevalancheDesktopBrowserSettings`: a missing file reads as the
-/// defaults. A file that cannot be read keeps the Ask or Block read earlier,
-/// and asks when there is none ([`settings::SettingsStore::website_choice`]).
+/// defaults, except for an Ask or Block read earlier. A file that cannot be
+/// read keeps that one too, and asks when there is none ([`settings::SettingsStore::website_choice`]).
 fn read_browser_settings() -> Value {
     let values = configured().lock().unwrap_or_else(|p| p.into_inner()).clone();
     let mut environment = settings::SettingsEnvironment { platform: std::env::consts::OS.into(), ..Default::default() };

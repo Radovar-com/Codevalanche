@@ -1,3 +1,4 @@
+import type { BrowserActivity, NativeActivity } from "../../generated/contracts/activity-session.ts"
 import type { CodevalancheStudioLocaleKey } from "../../localization/codevalancheStudioLocaleKeys.ts"
 
 export const CODEVALANCHE_WORKSPACE_COMPUTER_USE_SESSION_TTL_MS = 10 * 60_000
@@ -78,16 +79,9 @@ export type CodevalancheWorkspaceComputerUseTool =
   | "browser_navigate"
   | "browser_history"
 
-export type CodevalancheWorkspaceBrowserComputerUseSession = Readonly<{
-  sessionId: string
-  workspaceId: string
+type CodevalancheWorkspaceBrowserComputerUseActivity = BrowserActivity & Readonly<{
   status: "active"
-  url: string
-  title: string
-  screenshotPath: string | null
   lastTool: CodevalancheWorkspaceComputerUseTool
-  startedAt: string
-  updatedAt: string
 }>
 
 export type CodevalancheWorkspaceNativeComputerUseStatus =
@@ -111,29 +105,22 @@ export type CodevalancheWorkspaceComputerUsePendingDecision = Readonly<{
   answerIn?: "conversation"
 }>
 
-export type CodevalancheWorkspaceNativeComputerUseSession = Readonly<{
-  sessionId: string
-  workspaceId: string
+export type CodevalancheWorkspaceNativeComputerUseActivity = NativeActivity<
+  CodevalancheWorkspaceComputerUseActionDescriptor,
+  CodevalancheWorkspaceComputerUsePendingDecision
+> & Readonly<{
   source: "native"
   status: CodevalancheWorkspaceNativeComputerUseStatus
   url: "http://127.0.0.1/studio/computer-use-pip"
-  title: string
   lastTool: "computer_use_native"
-  app: Readonly<{ id: string; displayName: string }>
   controlTier: "full" | "view_only" | "click_only" | "denied"
-  target: Readonly<{ id: string; title: string | null }> | null
-  action: CodevalancheWorkspaceComputerUseActionDescriptor | null
-  pendingDecision: CodevalancheWorkspaceComputerUsePendingDecision | null
-  failure: string | null
-  startedAt: string
-  updatedAt: string
 }>
 
-export type CodevalancheWorkspaceComputerUseSession =
-  | CodevalancheWorkspaceBrowserComputerUseSession
-  | CodevalancheWorkspaceNativeComputerUseSession
+type CodevalancheWorkspaceComputerUseActivity =
+  | CodevalancheWorkspaceBrowserComputerUseActivity
+  | CodevalancheWorkspaceNativeComputerUseActivity
 
-const sessions = new Map<string, CodevalancheWorkspaceComputerUseSession>()
+const sessions = new Map<string, CodevalancheWorkspaceComputerUseActivity>()
 
 export function recordCodevalancheWorkspaceComputerUseSession(input: {
   workspaceId: string
@@ -142,7 +129,7 @@ export function recordCodevalancheWorkspaceComputerUseSession(input: {
   title?: string | null
   screenshotPath?: string | null
   nowMs?: number
-}): CodevalancheWorkspaceBrowserComputerUseSession {
+}): CodevalancheWorkspaceBrowserComputerUseActivity {
   const workspaceId = input.workspaceId.trim()
   if (!workspaceId || workspaceId.length > 160) throw new Error("computer_use_workspace_invalid")
   const parsedUrl = new URL(input.url)
@@ -174,7 +161,7 @@ export function recordCodevalancheWorkspaceNativeComputerUseSession(input: {
   status: CodevalancheWorkspaceNativeComputerUseStatus
   appId: string
   appDisplayName: string
-  controlTier: CodevalancheWorkspaceNativeComputerUseSession["controlTier"]
+  controlTier: CodevalancheWorkspaceNativeComputerUseActivity["controlTier"]
   targetId: string | null
   targetTitle: string | null
   action: CodevalancheWorkspaceComputerUseActionDescriptor | null
@@ -185,7 +172,7 @@ export function recordCodevalancheWorkspaceNativeComputerUseSession(input: {
   }> | null
   failure: string | null
   nowMs?: number
-}): CodevalancheWorkspaceNativeComputerUseSession {
+}): CodevalancheWorkspaceNativeComputerUseActivity {
   const workspaceId = boundedIdentifier(input.workspaceId, 160, "computer_use_workspace_invalid")
   const sessionId = boundedIdentifier(input.sessionId, 240, "computer_use_session_invalid")
   const appId = boundedIdentifier(input.appId, 256, "computer_use_app_invalid")
@@ -207,7 +194,7 @@ export function recordCodevalancheWorkspaceNativeComputerUseSession(input: {
         ...(input.pendingDecision.answerIn === "conversation" ? { answerIn: "conversation" as const } : {}),
       })
     : null
-  const session: CodevalancheWorkspaceNativeComputerUseSession = Object.freeze({
+  const session: CodevalancheWorkspaceNativeComputerUseActivity = Object.freeze({
     sessionId,
     workspaceId,
     source: "native",
@@ -242,7 +229,7 @@ export function settleCodevalancheWorkspaceComputerUseDecision(input: {
   nowMs?: number
 }): Readonly<{
   ok: true
-  session: CodevalancheWorkspaceNativeComputerUseSession
+  session: CodevalancheWorkspaceNativeComputerUseActivity
 }> | Readonly<{
   ok: false
   error: "computer_use_decision_stale"
@@ -256,7 +243,7 @@ export function settleCodevalancheWorkspaceComputerUseDecision(input: {
     return { ok: false, error: "computer_use_decision_stale" }
   }
   const now = new Date(input.nowMs ?? Date.now()).toISOString()
-  const next: CodevalancheWorkspaceNativeComputerUseSession = Object.freeze({
+  const next: CodevalancheWorkspaceNativeComputerUseActivity = Object.freeze({
     ...session,
     status: input.decision === "deny"
       ? "stopped"
@@ -275,7 +262,7 @@ export function settleCodevalancheWorkspaceComputerUseDecision(input: {
 export function readCodevalancheWorkspaceComputerUseSession(
   workspaceId: string,
   nowMs = Date.now(),
-): CodevalancheWorkspaceComputerUseSession | null {
+): CodevalancheWorkspaceComputerUseActivity | null {
   const session = sessions.get(workspaceId)
   if (!session) return null
   // A question still waiting for the person never ages out: the native
@@ -291,7 +278,7 @@ export function readCodevalancheWorkspaceComputerUseSession(
   return session
 }
 
-function isWaitingForTheirAnswer(session: CodevalancheWorkspaceComputerUseSession): boolean {
+function isWaitingForTheirAnswer(session: CodevalancheWorkspaceComputerUseActivity): boolean {
   return "source" in session
     && session.source === "native"
     && session.pendingDecision !== null

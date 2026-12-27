@@ -21,12 +21,10 @@ import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { CodevalancheDesktopComputerUseSettings } from
   "@/lib/desktop/codevalancheDesktopSettings.ts"
-import type {
-  CodevalancheComputerUseApplication,
-  CodevalancheComputerUseApplicationRule,
-  CodevalancheComputerUseCapabilitySnapshot,
-  CodevalancheComputerUseSession,
-} from "@/lib/desktop/codevalancheDesktopComputerUseProtocol.ts"
+import type { CodevalancheComputerUseApplicationRule } from "@/lib/desktop/codevalancheDesktopComputerUseProtocol.ts"
+import { readComputerStop, readPermissionSettingsOpened } from "@/lib/generated/contracts/computer-display-results.ts"
+import { readRuleRevoked, readRuleUpserted } from "@/lib/generated/contracts/computer-rule-display.ts"
+import { readComputerUseStatus } from "@/lib/generated/contracts/computer-status-display.ts"
 import { CODEVALANCHE_COMPUTER_USE_UNAVAILABLE_CAPABILITIES } from
   "@/lib/desktop/codevalancheDesktopComputerUseProtocol.ts"
 import {
@@ -52,27 +50,12 @@ import {
 } from "./codevalancheDesktopComputerUseSettingsModel.ts"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
 
-type ComputerUseBridgeSnapshot = Readonly<{
-  ok: boolean
-  capabilities: CodevalancheComputerUseCapabilitySnapshot
-  activeSession: CodevalancheComputerUseSession | null
-  rules: readonly CodevalancheComputerUseApplicationRule[]
-  apps: readonly CodevalancheComputerUseApplication[]
-}>
-
 type ComputerUseSettingsBridge = Readonly<{
-  computerUseStatus: () => Promise<ComputerUseBridgeSnapshot>
-  computerUseOpenPermissionSettings: (
-    permission: "screen_recording" | "accessibility",
-  ) => Promise<{ ok: boolean; error?: string | null }>
-  computerUseUpsertRule: (input: {
-    appId: string
-    decision: "deny"
-  }) => Promise<{ ok: boolean; error?: string | null }>
-  computerUseRevokeRule: (
-    grantId: string,
-  ) => Promise<{ ok: boolean; error?: string | null }>
-  computerUseStop: () => Promise<{ ok: boolean; error?: string | null }>
+  computerUseStatus: () => Promise<unknown>
+  computerUseOpenPermissionSettings: (permission: "screen_recording" | "accessibility") => Promise<unknown>
+  computerUseUpsertRule: (input: { appId: string; decision: "deny" }) => Promise<unknown>
+  computerUseRevokeRule: (grantId: string) => Promise<unknown>
+  computerUseStop: () => Promise<unknown>
 }>
 
 const CODEVALANCHE_COMPUTER_USE_SETTINGS_TEST_ID =
@@ -86,8 +69,10 @@ export function CodevalancheDesktopSettingsComputerUseSection(input: {
   onRetry?: () => void
   onChange: (next: CodevalancheDesktopComputerUseSettings) => void
 }) {
-  const [authority, setAuthority] = useState<CodevalancheDesktopComputerUseAuthorityView>({
+  const [authority, setAuthority] = useState<ReturnType<typeof computerUseAuthorityFrom>>({
     capabilities: CODEVALANCHE_COMPUTER_USE_UNAVAILABLE_CAPABILITIES,
+    // Kept apart from its details, so Stop stays when those cannot be read.
+    sessionRunning: false,
     activeSession: null,
     rules: [],
     apps: [],
@@ -112,9 +97,9 @@ export function CodevalancheDesktopSettingsComputerUseSection(input: {
       return
     }
     try {
-      const snapshot = await bridge.computerUseStatus()
+      const snapshot = readComputerUseStatus(await bridge.computerUseStatus())
       setAuthority(computerUseAuthorityFrom(snapshot))
-      setActionError(snapshot?.ok ? null : createCodevalancheSettingsMessage("settings.computerUse.authorityUnavailable"))
+      setActionError(statusProblem(snapshot))
     } catch {
       setActionError(createCodevalancheSettingsMessage("settings.computerUse.statusUnreadable"))
     } finally {
@@ -135,10 +120,11 @@ export function CodevalancheDesktopSettingsComputerUseSection(input: {
       setLoading(false)
       return
     }
-    void nextBridge.computerUseStatus().then((snapshot) => {
+    void nextBridge.computerUseStatus().then((answer) => {
       if (!active) return
+      const snapshot = readComputerUseStatus(answer)
       setAuthority(computerUseAuthorityFrom(snapshot))
-      setActionError(snapshot?.ok ? null : createCodevalancheSettingsMessage("settings.computerUse.authorityUnavailable"))
+      setActionError(statusProblem(snapshot))
     }).catch(() => {
       if (active) {
         setActionError(createCodevalancheSettingsMessage("settings.computerUse.statusUnreadable"))
@@ -160,28 +146,28 @@ export function CodevalancheDesktopSettingsComputerUseSection(input: {
 
   async function openPermission(permission: "screen_recording" | "accessibility") {
     if (!bridge) return
-    const result = await bridge.computerUseOpenPermissionSettings(permission)
+    const result = readPermissionSettingsOpened(await bridge.computerUseOpenPermissionSettings(permission))
     setActionError(result.ok ? null : createCodevalancheSettingsMessage(codevalancheComputerUseActionFailureKey(result.error, "settings.computerUse.permissionPageOpenFailed")))
     if (result.ok) await refresh()
   }
 
   async function revoke(rule: CodevalancheComputerUseApplicationRule) {
     if (!bridge) return
-    const result = await bridge.computerUseRevokeRule(rule.grantId)
+    const result = readRuleRevoked(await bridge.computerUseRevokeRule(rule.grantId))
     setActionError(result.ok ? null : createCodevalancheSettingsMessage(codevalancheComputerUseActionFailureKey(result.error, "settings.computerUse.ruleRemoveFailed")))
     if (result.ok) await refresh()
   }
 
   async function deny(appId: string) {
     if (!bridge) return
-    const result = await bridge.computerUseUpsertRule({ appId, decision: "deny" })
+    const result = readRuleUpserted(await bridge.computerUseUpsertRule({ appId, decision: "deny" }))
     setActionError(result.ok ? null : createCodevalancheSettingsMessage(codevalancheComputerUseActionFailureKey(result.error, "settings.computerUse.appDenyFailed")))
     if (result.ok) await refresh()
   }
 
   async function stopSession() {
     if (!bridge) return
-    const result = await bridge.computerUseStop()
+    const result = readComputerStop(await bridge.computerUseStop())
     setActionError(result.ok ? null : createCodevalancheSettingsMessage(codevalancheComputerUseActionFailureKey(result.error, "settings.computerUse.stopFailed")))
     if (result.ok) await refresh()
   }
@@ -249,12 +235,12 @@ export function CodevalancheDesktopSettingsComputerUseSection(input: {
         </div>
       ) : null}
 
-      {view.activeSession ? (
+      {authority.sessionRunning ? (
         <div className="flex items-center justify-between gap-4 rounded-[var(--cv-radius-panel)] border border-[var(--cv-warning)] bg-[color-mix(in_srgb,var(--cv-warning)_8%,var(--cv-surface))] px-4 py-3">
           <div className="min-w-0">
             <div className={SETTINGS_ROW_LABEL_CLASS}>{settingsT("settings.computerUse.active")}</div>
             <p className="mt-1 truncate text-platform-caption text-[var(--cv-fg-muted)]">
-              {view.activeSession.target.title || settingsT("settings.computerUse.approvedApplication")}
+              {view.activeSession?.target.title || settingsT("settings.computerUse.approvedApplication")}
             </p>
           </div>
           <Button variant="destructive" size="sm" onClick={() => void stopSession()} disabled={!bridge}>
@@ -431,17 +417,20 @@ function computerUseControlTierLabel(tier: CodevalancheComputerUseApplicationRul
  *  no capabilities, rules or apps; passing it on as-is made the page throw and
  *  the whole window showed "This page couldn't load". Anything missing reads
  *  as "unavailable", and the error line under the title says why. */
-function computerUseAuthorityFrom(snapshot: unknown): CodevalancheDesktopComputerUseAuthorityView {
-  const value = snapshot && typeof snapshot === "object" ? snapshot as Partial<ComputerUseBridgeSnapshot> : {}
-  const capabilities = value.capabilities && typeof value.capabilities === "object"
-    ? value.capabilities
-    : CODEVALANCHE_COMPUTER_USE_UNAVAILABLE_CAPABILITIES
+function computerUseAuthorityFrom(snapshot: ReturnType<typeof readComputerUseStatus>): CodevalancheDesktopComputerUseAuthorityView & { sessionRunning: boolean } {
+  const value = snapshot?.ok ? snapshot : null
   return {
-    capabilities,
-    activeSession: value.activeSession && typeof value.activeSession === "object" ? value.activeSession : null,
-    rules: Array.isArray(value.rules) ? value.rules : [],
-    apps: Array.isArray(value.apps) ? value.apps : [],
+    capabilities: value?.capabilities ?? CODEVALANCHE_COMPUTER_USE_UNAVAILABLE_CAPABILITIES,
+    sessionRunning: value?.sessionRunning ?? false,
+    activeSession: value?.activeSession ?? null,
+    rules: value?.rules ?? [],
+    apps: value?.apps ?? [],
   }
+}
+
+function statusProblem(snapshot: ReturnType<typeof readComputerUseStatus>): CodevalancheSettingsMessage | null {
+  if (snapshot?.ok && !snapshot.partial) return null
+  return createCodevalancheSettingsMessage(snapshot && !snapshot.ok ? "settings.computerUse.authorityUnavailable" : "settings.computerUse.statusUnreadable")
 }
 
 function readComputerUseBridge(): ComputerUseSettingsBridge | null {

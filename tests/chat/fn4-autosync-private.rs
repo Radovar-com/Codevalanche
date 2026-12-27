@@ -384,6 +384,11 @@ fn native_filesystem_events_resume_after_failed_watch_recovery() {
         service.tick();
         let deadline = Instant::now() + Duration::from_secs(2);
         while count.load(Ordering::Acquire) == before && Instant::now() < deadline {
+            // A second event of the same edit may arrive late and move the import three seconds on.
+            if let Some(due) = service.inner.state.lock().unwrap().timers.get_mut("codex") {
+                *due = Instant::now();
+            }
+            service.tick();
             thread::sleep(Duration::from_millis(1));
         }
         assert!(count.load(Ordering::Acquire) > before);

@@ -1415,8 +1415,8 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | yasna | 0.6.0 | MIT OR Apache-2.0 |
 | yoke | 0.8.4 | Unicode-3.0 |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
-| zbus | 5.19.0 | MIT |
-| zbus_macros | 5.19.0 | MIT |
+| zbus | 5.19.1 | MIT |
+| zbus_macros | 5.19.1 | MIT |
 | zbus_names | 4.3.4 | MIT |
 | zcheapstr | 1.1.0 | MIT |
 | zerocopy | 0.8.56 | BSD-2-Clause OR Apache-2.0 OR MIT |

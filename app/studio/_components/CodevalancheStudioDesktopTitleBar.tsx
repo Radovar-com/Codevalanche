@@ -1,6 +1,5 @@
 "use client"
 
-import { invokeCaptionAction } from "../../../lib/generated/contracts/desktop-host/index.ts"
 import { FullscreenLayer } from "@/components/ui/dialog"
 
 import { DialogSurface } from "@/components/ui/dialog"

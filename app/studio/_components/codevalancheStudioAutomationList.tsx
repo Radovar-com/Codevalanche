@@ -1,4 +1,4 @@
-import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { describeSchedule } from "@/lib/desktop/codevalancheDesktopAutomationSchedule.ts"
 import { useId } from "react"
 import { Play, Square, Trash2 } from "@/components/ui/icons"

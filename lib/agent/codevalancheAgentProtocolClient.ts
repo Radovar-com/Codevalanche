@@ -3,7 +3,6 @@ import { agentMessageRoutes, type AgentMessageRequests } from "../generated/cont
 import type { AgentMessageResponses } from "./codevalancheAgentMessage.generated.ts"
 import { choicePrompt, choiceRefusal, choiceResult, commandAnswer, commandRefusal, executePolicy, finishRefusal, toolRefusal } from "./codevalancheRunCommands.generated.ts"
 import { historyPolicy, historyQuery, isConfirmedStart, lookupSendReceipt, receivedSendReceipt, type RunHistoryAnswer, type SendReceiptTarget } from "./codevalancheProtocolReads.ts"
-import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
 import { eventReadPolicy, validEventReply, eventCursorRefusal, eventPageRefusal, eventDetailRefusal, eventIdRefusal } from "./codevalancheEventReads.ts"
 import { eventDetailPath, eventDetailQuery, eventDetailRoute } from "./codevalancheEventDetail.ts"
 import { codevalancheRouteFetch, codevalancheRouteFetchWithin } from "../client-runtime/codevalancheRouteRequest.ts"

@@ -9,7 +9,7 @@ import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type Keyboard
 import type { ArcadeStage } from "../../api.ts"
 import { gameCopy, gameLocale } from "../../gameLocale.ts"
 import { strings } from "./copy.ts"
-import { aimAt, allowance, begin, center, clamp, fresh, limit, origin, play, restore, save, stages, type GroveCampaign } from "./grove.ts"
+import { aimAt, allowance, begin, center, clamp, limit, origin, play, restore, save, stages, type GroveCampaign } from "./grove.ts"
 import { Forest, Orb } from "./Forest.tsx"
 import styles from "./card.module.css"
 

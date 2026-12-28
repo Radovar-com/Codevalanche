@@ -456,7 +456,6 @@ export function CodevalancheStudioShell({
   )
 
   function handleCodevalancheDesktopMenuAction(action: CodevalancheStudioDesktopMenuAction | string) {
-    const currentWorkspace = studioStateRef.current.selectedWorkspace
     // Terminal, Files, Browser and side-panel commands; they first close a board that would hide the pane.
     if (runCodevalancheStudioPaneMenuAction(action, panes, !!homeBoard, closeCodevalancheStudioHomeBoard)) return
     switch (action) {

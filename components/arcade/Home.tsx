@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import type { ArcadeTitleId } from "./api.ts"
 import { cover, order } from "./catalog"

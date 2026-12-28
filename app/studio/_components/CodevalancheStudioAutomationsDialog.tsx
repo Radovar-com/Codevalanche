@@ -61,7 +61,6 @@ import { CODEVALANCHE_STUDIO_OPEN_SETUP_GUIDE_EVENT } from "./codevalancheStudio
 import {
   cancelCodevalancheStudioAutomationRun,
   createCodevalancheStudioAutomation,
-  codevalancheStudioAutomationCopy,
   deleteCodevalancheStudioAutomation,
   describeCodevalancheStudioAutomationRunNowError,
   describeCodevalancheStudioAutomationSaveError,

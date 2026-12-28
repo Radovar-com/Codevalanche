@@ -11,7 +11,7 @@ import { Gate, Special, Spirit, Twilight } from "./art.tsx"
 import { directions, lit, solve, won, type PolesDirection } from "./logic.ts"
 import { levels } from "./levels.ts"
 import { Undo, undoShortcut } from "../../Undo.tsx"
-import { fresh, move, moveLimit, replay, restore, score, undoLast, type PolesProgress } from "./progress.ts"
+import { move, moveLimit, replay, restore, score, undoLast, type PolesProgress } from "./progress.ts"
 import css from "./poles.module.css"
 
 const arrows = ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"]

@@ -1,6 +1,6 @@
 import {
   isProjectSuccess, isProjectSettingsSuccess, readProjectSettingsState, readProjectSettingsChange, projectSettingsAcknowledged,
-  type ProjectAutonomyMode, type ProjectBoundary, type ProjectCheck, type ProjectConfiguration,
+  type ProjectBoundary, type ProjectCheck, type ProjectConfiguration,
   type ProjectLifecycle, type ProjectOfferedAction, type ProjectSettingsPatch,
 } from "../../../lib/generated/contracts/workspace-routes/project-settings.ts"
 import { projectCommandMethod, projectCommandPath, readProjectTaskRequest, readProjectTaskReply, readManualCommand, projectCommandAcknowledgement, readProjectCommandBody } from "../../../lib/generated/contracts/workspace-routes/project-commands.ts"

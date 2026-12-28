@@ -28,7 +28,7 @@ import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRoute
 import { readGuestAdmitted } from "../../lib/generated/contracts/session-display.ts"
 import { codevalancheRoutePath } from "../../lib/generated/contracts/workspace-routes/index.ts"
 
-import { isAccountState, type AccountCapabilities, type AccountState } from "../../lib/generated/contracts/account-state-view.ts"
+import { isAccountState, type AccountState } from "../../lib/generated/contracts/account-state-view.ts"
 import type { EntryMode as CodevalancheAccountAuthMode } from "../../lib/generated/contracts/entry-modes.ts"
 type CodevalancheAccountBroker = "google" | "apple" | "github"
 type CodevalancheAccountAuthResult = { ok?: boolean; state?: AccountState; error?: string }

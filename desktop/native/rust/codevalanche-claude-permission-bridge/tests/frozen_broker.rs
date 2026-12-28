@@ -136,8 +136,10 @@ fn play(scenario: &Value) -> Value {
     let unavailable = rest(err).iter().any(|line| line.contains("unavailable"));
     drop(server);
     if cfg!(windows) {
-        // The recording was made on Linux, without the name added above.
-        stdout.iter_mut().for_each(|line| *line = line.replace(",\"SYSTEMROOT\"", ""));
+        // The recording was made on Linux, without the name added above. Windows reads names in any
+        // case, and some machines spell these two as `Path` and `SystemRoot`.
+        let as_recorded = |line: &String| line.replace("\"Path\"", "\"PATH\"").replace(",\"SystemRoot\"", "").replace(",\"SYSTEMROOT\"", "");
+        stdout.iter_mut().for_each(|line| *line = as_recorded(line));
     }
     json!({"stdout":stdout,"exitCode":code,"unavailable":unavailable,"requests":requests(&log)})
 }

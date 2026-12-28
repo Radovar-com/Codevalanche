@@ -57,6 +57,11 @@ mod verification_replay {
     include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/adapters/l7c-connections-verification.rs"));
 }
 
+#[cfg(all(test, feature = "local-ai"))]
+mod providers_replay {
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/adapters/l7c-connections-providers.rs"));
+}
+
 #[cfg(all(test, unix, feature = "local-ai"))]
 mod guard_replay {
     use super::guard::RunGuard;

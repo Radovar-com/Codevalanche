@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { getEnvironment } from '../../lib/config/environment.ts'
 import { compilatorRustLocal } from './rustc-local.mjs'
+import { rustEnvironment } from '../rust-toolchain.mjs'
 import { materializeGitTree } from './snapshot-git.mjs'
 
 const bazaInghetata = 'ce8a6d083db9b3c6bedd362cfc5e878e4129d364'
@@ -192,7 +193,7 @@ export function probaRegresie(repo, args) {
   }
   const testBytes = git(repo, ['cat-file', 'blob', obiectGit(repo, candidateRef, test)])
   const testSha256 = createHash('sha256').update(testBytes).digest('hex')
-  const compiler = rust && !cargo ? compilatorRustLocal(repo) : undefined
+  const compiler = rust && !cargo ? compilatorRustLocal(repo, rustEnvironment()) : undefined
   const parent = realpathSync(tmpdir())
   const temp = mkdtempSync(path.join(parent, 'cv-proba-regresie-'))
   const snapshots = {}

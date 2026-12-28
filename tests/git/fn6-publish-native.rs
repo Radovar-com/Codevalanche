@@ -592,7 +592,7 @@ mod flows {
     #[test]
     fn pages_token_length_counts_code_points_like_the_incumbent_zod_schema() {
         // zod 4 measures `.length(64)` in code points
-        // (scripts/fn3/zod-length-oracle.mts): 32 emoji are 64 UTF-16 units
+        // (the retired zod-length oracle): 32 emoji are 64 UTF-16 units
         // but fail the schema, so the prepared token is never read and stays
         // usable.
         let f = fixture();
@@ -671,16 +671,54 @@ mod flows {
             "destinationChanged"
         )
     }
+    fn pages_status(f: &F) -> Value {
+        let req = Request::new("GET", "http://localhost/api/codevalanche/workspaces/cws_manifest_fixture/publish?expectedWorkspaceId=cws_manifest_fixture", BTreeMap::new(), vec![]).unwrap();
+        let params = Params { workspace_id: Some("cws_manifest_fixture".into()), number: None };
+        let response = f.service.handle(&f.ctx, &req, &params);
+        assert_eq!(response.status, 200, "{}", response.body);
+        response.body
+    }
+    /// The panel shows Publish only from "available"; an undeclared key passes the writer
+    /// unchanged, so the real document must hold every name the panel reads, and no other.
+    #[test]
+    fn pages_status_uses_only_the_names_the_panel_reads() {
+        let f = fixture();
+        let names = |value: Value| value.as_object().unwrap().keys().cloned().collect::<std::collections::BTreeSet<_>>();
+        let expected = |list: &[&str]| list.iter().map(|s| s.to_string()).collect();
+        assert_eq!(names(pages_status(&f)), expected(&["available", "kind", "ok", "published", "workspaceId"]));
+        let p = prepare(&f);
+        assert_eq!(publish(&f, &p).status, 200);
+        assert_eq!(
+            names(pages_status(&f)),
+            expected(&["available", "kind", "ok", "pending", "published", "repo", "url", "visibility", "workspaceId"])
+        );
+        std::fs::remove_file(f.root.join("index.html")).unwrap();
+        assert_eq!(names(pages_status(&f)), expected(&["available", "ok", "workspaceId"]));
+    }
+    /// The same for the two answers behind Publish: the plan shown before it, and the result.
+    #[test]
+    fn pages_plan_and_result_hold_only_declared_names() {
+        let f = fixture();
+        let sorted = |value: &Value| {
+            let mut list: Vec<_> = value.as_object().unwrap().keys().cloned().collect();
+            list.sort();
+            list.join(" ")
+        };
+        let p = prepare(&f);
+        assert_eq!(sorted(&p), "build expires ok repo site token update visibility workspaceId");
+        assert_eq!(sorted(&p["site"]), "command kind output");
+        assert_eq!((&p["update"], p["expires"].is_u64()), (&json!(false), true));
+        let done = publish(&f, &p);
+        assert_eq!(done.status, 200);
+        assert_eq!(sorted(&done.body), "ok pending published repo url visibility workspaceId");
+        assert_eq!(prepare(&f)["update"], json!(true));
+    }
     #[test]
     fn pages_status_says_why_the_published_site_could_not_be_checked() {
         let f = fixture();
         let p = prepare(&f);
         assert_eq!(publish(&f, &p).status, 200);
-        let status = || {
-            let req = Request::new("GET", "http://localhost/api/codevalanche/workspaces/cws_manifest_fixture/publish?expectedWorkspaceId=cws_manifest_fixture", BTreeMap::new(), vec![]).unwrap();
-            let params = Params { workspace_id: Some("cws_manifest_fixture".into()), number: None };
-            f.service.handle(&f.ctx, &req, &params).body
-        };
+        let status = || pages_status(&f);
         assert_eq!(status()["code"], Value::Null);
         // Refused, unreachable, and a site GitHub no longer has.
         for (http, code) in [(403, "rights"), (502, "githubFailed"), (404, "deployFailed")] {
@@ -1022,9 +1060,9 @@ mod flows {
             .connect(&f.ctx, TOKEN, &AtomicBool::new(false))
             .unwrap();
         assert_eq!(
-            f.vercel
+            json!(f.vercel
                 .resources(&f.ctx, Some("owner"), &AtomicBool::new(false))
-                .unwrap(),
+                .unwrap()),
             json!({"scopes":["owner","first-team","later-team"],"projects":["site"]})
         );
         let teams = requests_of(&f, "GET", "/v2/teams");
@@ -1034,8 +1072,9 @@ mod flows {
         assert_eq!(
             f.vercel
                 .resources(&f.ctx, Some("first-team"), &AtomicBool::new(false))
-                .unwrap()["projects"],
-            json!(["site"])
+                .unwrap()
+                .projects,
+            ["site"]
         );
         assert_eq!(
             requests_of(&f, "GET", "/v9/projects").last().unwrap().query(),

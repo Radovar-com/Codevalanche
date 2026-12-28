@@ -38,10 +38,7 @@
  * on a wrong number here. `DEEPSEEK_*_MAX_OUTPUT_TOKENS` is only ever used to
  * REFUSE an over-large request before a socket opens, so a ceiling set too low
  * produces a typed local refusal rather than a surprise bill, and a context
- * window is display metadata. The wire-shape assumptions that could actually
- * corrupt a turn live in `deepseekCapabilitySpi.ts`, and each one is written to
- * accept both the DeepSeek spelling and the OpenAI-compatible spelling so a
- * dialect drift degrades to "unknown", never to zero. See the header there.
+ * window is display metadata.
  */
 
 /** Codevalanche's qualified selection ids. Always `deepseek:`-prefixed. */
@@ -49,8 +46,8 @@ export const DEEPSEEK_FLASH_MODEL_ID = "deepseek:deepseek-flash"
 export const DEEPSEEK_V4_PRO_MODEL_ID = "deepseek:deepseek-v4-pro"
 
 /** The ids sent as `model` on the wire. */
-export const DEEPSEEK_FLASH_API_MODEL_ID = "deepseek-flash"
-export const DEEPSEEK_V4_PRO_API_MODEL_ID = "deepseek-v4-pro"
+const DEEPSEEK_FLASH_API_MODEL_ID = "deepseek-flash"
+const DEEPSEEK_V4_PRO_API_MODEL_ID = "deepseek-v4-pro"
 
 /** Picker labels. */
 const DEEPSEEK_FLASH_DISPLAY_NAME = "DeepSeek Flash"
@@ -98,7 +95,7 @@ export const DEEPSEEK_LEGACY_MODEL_IDS = Object.freeze(
  * runtime sniff so that a model added later must state its own answer, instead
  * of inheriting a reasoning story nobody checked.
  */
-export type DeepSeekModelDefinition = {
+type DeepSeekModelDefinition = {
   /** Codevalanche's qualified selection id. */
   readonly modelId: string
   /** The id that travels as `model` on the wire. */

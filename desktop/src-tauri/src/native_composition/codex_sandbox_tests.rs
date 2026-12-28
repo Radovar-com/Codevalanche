@@ -1,4 +1,4 @@
-//! Replays Node's Codex elevated Windows sandbox (`scripts/fn7/sandbox-oracle.mts`)
+//! Replays Node's Codex elevated Windows sandbox (the retired sandbox oracle)
 //! through FN-7's sandbox domain and this owner's run half, then drives the
 //! real adapter session against a fake `codex app-server`.
 use super::*;
@@ -741,4 +741,12 @@ fn codex_auxiliary_sandbox_rejects_a_writable_windows_setup_junction() {
     let validation = process::validate_codex_auxiliary_home(&app_data, &home);
     std::fs::remove_dir(link).unwrap();
     assert!(validation.is_err());
+}
+
+#[test]
+fn a_home_that_is_not_ready_or_cannot_be_asked_changes_nothing() {
+    let home = Path::new("/fixture/run");
+    assert_eq!(resolve_thread_config(None, true, home, &|_| Ok(false)), None);
+    assert_eq!(resolve_thread_config(None, true, home, &|_| Err("spawn failed".into())), None);
+    assert_eq!(resolve_thread_config(None, false, home, &|_| panic!("only Windows has this sandbox")), None);
 }

@@ -10,7 +10,7 @@
 //! must not make the next 100 ms of listening fail. The speaker model ships
 //! inside the installer with the natural voice; where it is absent (a voice
 //! downloaded by an older version) the answer is 404 and the page stops asking.
-use super::{contract::parse_activity, failure, fs, response, text, VoiceConfig};
+use super::{contract::parse_activity, fs, text, VoiceConfig};
 use crate::{
     http::{Request, Response},
     Context, Error, Result,
@@ -21,7 +21,8 @@ use codevalanche_voice::{
     runtime::OrtRuntime,
     speaker::{SpeakerModel, SPEAKER_MAX_SAMPLES},
 };
-use serde_json::{json, Value};
+use serde_json::Value;
+use super::replies::{Ack, Activity, Failure, Flag, Focus, Print, Score, Silent};
 use std::{
     collections::{BTreeMap, VecDeque},
     sync::{
@@ -114,7 +115,7 @@ impl NeuralHost {
             }
         }
     }
-    pub fn close(&self, ctx: &Context, id: &str) -> Result<Value> {
+    pub fn close(&self, ctx: &Context, id: &str) -> Result<Activity> {
         let mut streams = lock(&self.inner.streams);
         if let Some(stream) = streams.get(id) {
             if stream.actor
@@ -128,7 +129,7 @@ impl NeuralHost {
             stream.epoch.fetch_add(1, Ordering::AcqRel);
         }
         streams.remove(id);
-        Ok(json!({"ok":true}))
+        Ok(Activity::Close(Ack { ok: Flag }))
     }
     fn current(&self, id: &str, stream: &Arc<Stream>, epoch: u64) -> bool {
         stream.epoch.load(Ordering::Acquire) == epoch
@@ -136,7 +137,7 @@ impl NeuralHost {
                 .get(id)
                 .is_some_and(|s| Arc::ptr_eq(s, stream))
     }
-    pub fn analyze(&self, ctx: &Context, request: &Value) -> Result<Value> {
+    pub fn analyze(&self, ctx: &Context, request: &Value) -> Result<Activity> {
         self.sweep();
         self.start_timer();
         let id = text(request, "sessionId");
@@ -238,7 +239,7 @@ impl NeuralHost {
             stream
                 .last_used
                 .store((self.inner.config.clock)(), Ordering::Release);
-            Ok(json!({"ok":true,"sequence":sequence,"probability":probability}))
+            Ok(Activity::Analyze(Score { ok: Flag, sequence, probability }))
         })();
         if result.is_err() {
             let mut streams = lock(&self.inner.streams);
@@ -253,8 +254,8 @@ impl NeuralHost {
     /// embedding, how much speech it stands on and how loud that speech was,
     /// or `null` when there was too little speech to say (or the stream is new
     /// and has heard nothing).
-    pub fn voiceprint(&self, ctx: &Context, request: &Value) -> Result<Value> {
-        const NOTHING: fn() -> Value = || json!({"ok":true,"speechMs":0,"embedding":null});
+    pub fn voiceprint(&self, ctx: &Context, request: &Value) -> Result<Activity> {
+        const NOTHING: fn() -> Activity = || Activity::Silent(Silent { ok: Flag, speech_ms: 0, embedding: () });
         if self.inner.speaker_absent.load(Ordering::Acquire) {
             return Err(err("voiceprint_unavailable"));
         }
@@ -302,7 +303,7 @@ impl NeuralHost {
             .map_err(|_| err("neural_activity_unavailable"))?;
         Ok(match print {
             Some(print) => {
-                json!({"ok":true,"speechMs":print.speech_ms,"level":print.level,"embedding":print.embedding})
+                Activity::Print(Print { ok: Flag, speech_ms: print.speech_ms, level: print.level, embedding: print.embedding })
             }
             None => NOTHING(),
         })
@@ -326,30 +327,30 @@ impl NeuralHost {
         if request.method != "POST" {
             return Err(Error::new(405, "", "Method not allowed."));
         }
-        const CACHE: &str = "no-store, max-age=0";
+        let failure = |message: &str, status| Activity::Failed(Failure::new(message)).send(status);
         if request
             .header("content-length")
             .and_then(|s| s.parse::<u64>().ok())
             .is_some_and(|n| n > 9000)
         {
-            return failure("neural_activity_invalid_input", 413, CACHE);
+            return failure("neural_activity_invalid_input", 413);
         }
         if request.body.is_empty() || request.body.len() > 9000 {
-            return failure("neural_activity_invalid_input", 400, CACHE);
+            return failure("neural_activity_invalid_input", 400);
         }
         let parsed = serde_json::from_slice::<Value>(request.body)
             .ok()
             .map(|v| parse_activity(&v))
             .unwrap_or(Value::Null);
         if parsed.is_null() {
-            return failure("neural_activity_invalid_input", 400, CACHE);
+            return failure("neural_activity_invalid_input", 400);
         }
         if parsed["action"] == "mediaFocus" {
             #[cfg(windows)]
             let supported = super::media_focus::set(ctx, text(&parsed, "sessionId"), parsed["active"] == true);
             #[cfg(not(windows))]
             let supported = false;
-            return response(&json!({"ok":true,"supported":supported}), 200, CACHE);
+            return Activity::Focus(Focus { ok: Flag, supported }).send(200);
         }
         let result = if parsed["action"] == "close" {
             self.close(ctx, text(&parsed, "sessionId"))
@@ -359,8 +360,8 @@ impl NeuralHost {
             self.analyze(ctx, &parsed)
         };
         match result {
-            Ok(value) => response(&value, 200, CACHE),
-            Err(error) => failure(&error.message, error.status, CACHE),
+            Ok(value) => value.send(200),
+            Err(error) => failure(&error.message, error.status),
         }
     }
 }

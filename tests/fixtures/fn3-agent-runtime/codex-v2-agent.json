@@ -64,7 +64,19 @@
      "durationMs": null,
      "error": null
     }
-   }
+   },
+   "kept": [
+    {
+     "format": "codevalanche.codex_subagent_thread_event.v1",
+     "threadId": "child",
+     "method": "turn/started",
+     "turn": {
+      "id": "turn_2",
+      "status": "inProgress",
+      "durationMs": null
+     }
+    }
+   ]
   },
   {
    "method": "thread/tokenUsage/updated",
@@ -118,7 +130,28 @@
     "threadId": "child",
     "turnId": "turn_2",
     "startedAtMs": 1798230153147
-   }
+   },
+   "kept": [
+    {
+     "format": "codevalanche.codex_subagent_thread_event.v1",
+     "threadId": "child",
+     "method": "item/started",
+     "turnId": "turn_2",
+     "item": {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_local_3",
+      "text": "",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1798230153147,
+      "completedAtMs": null
+     },
+     "startedAtMs": 1798230153147
+    }
+   ]
   },
   {
    "method": "item/completed",
@@ -139,7 +172,28 @@
     "turnId": "turn_2",
     "contentTokenCount": null,
     "completedAtMs": 1798230153147
-   }
+   },
+   "kept": [
+    {
+     "format": "codevalanche.codex_subagent_thread_event.v1",
+     "threadId": "child",
+     "method": "item/completed",
+     "turnId": "turn_2",
+     "item": {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_local_3",
+      "text": "first result passed",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1798230153147,
+      "completedAtMs": 1798230153147
+     },
+     "completedAtMs": 1798230153147
+    }
+   ]
   },
   {
    "method": "thread/tokenUsage/updated",
@@ -151,7 +205,20 @@
       "totalTokens": 31
      }
     }
-   }
+   },
+   "kept": [
+    {
+     "format": "codevalanche.codex_subagent_thread_event.v1",
+     "threadId": "child",
+     "method": "thread/tokenUsage/updated",
+     "turnId": "turn_2",
+     "tokenUsage": {
+      "total": {
+       "totalTokens": 31
+      }
+     }
+    }
+   ]
   },
   {
    "method": "item/started",
@@ -182,7 +249,20 @@
      "durationMs": 37,
      "error": null
     }
-   }
+   },
+   "kept": [
+    {
+     "format": "codevalanche.codex_subagent_thread_event.v1",
+     "threadId": "child",
+     "method": "turn/completed",
+     "turn": {
+      "id": "turn_2",
+      "status": "completed",
+      "durationMs": 37
+     },
+     "error": null
+    }
+   ]
   },
   {
    "method": "item/completed",
@@ -288,7 +368,19 @@
      "durationMs": null,
      "error": null
     }
-   }
+   },
+   "kept": [
+    {
+     "format": "codevalanche.codex_subagent_thread_event.v1",
+     "threadId": "child",
+     "method": "turn/started",
+     "turn": {
+      "id": "turn_3",
+      "status": "inProgress",
+      "durationMs": null
+     }
+    }
+   ]
   },
   {
    "method": "thread/tokenUsage/updated",
@@ -342,7 +434,28 @@
     "threadId": "child",
     "turnId": "turn_3",
     "startedAtMs": 1798230153471
-   }
+   },
+   "kept": [
+    {
+     "format": "codevalanche.codex_subagent_thread_event.v1",
+     "threadId": "child",
+     "method": "item/started",
+     "turnId": "turn_3",
+     "item": {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_local_6",
+      "text": "",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1798230153471,
+      "completedAtMs": null
+     },
+     "startedAtMs": 1798230153471
+    }
+   ]
   },
   {
    "method": "item/completed",
@@ -363,7 +476,28 @@
     "turnId": "turn_3",
     "contentTokenCount": null,
     "completedAtMs": 1798230153471
-   }
+   },
+   "kept": [
+    {
+     "format": "codevalanche.codex_subagent_thread_event.v1",
+     "threadId": "child",
+     "method": "item/completed",
+     "turnId": "turn_3",
+     "item": {
+      "type": "agentMessage",
+      "moderation": null,
+      "id": "msg_local_6",
+      "text": "second result failed",
+      "phase": "final_answer",
+      "memoryCitation": null,
+      "delivery": null,
+      "questions": null,
+      "startedAtMs": 1798230153471,
+      "completedAtMs": 1798230153471
+     },
+     "completedAtMs": 1798230153471
+    }
+   ]
   },
   {
    "method": "thread/tokenUsage/updated",
@@ -375,7 +509,20 @@
       "totalTokens": 62
      }
     }
-   }
+   },
+   "kept": [
+    {
+     "format": "codevalanche.codex_subagent_thread_event.v1",
+     "threadId": "child",
+     "method": "thread/tokenUsage/updated",
+     "turnId": "turn_3",
+     "tokenUsage": {
+      "total": {
+       "totalTokens": 62
+      }
+     }
+    }
+   ]
   },
   {
    "method": "item/started",
@@ -406,7 +553,20 @@
      "durationMs": 206,
      "error": null
     }
-   }
+   },
+   "kept": [
+    {
+     "format": "codevalanche.codex_subagent_thread_event.v1",
+     "threadId": "child",
+     "method": "turn/completed",
+     "turn": {
+      "id": "turn_3",
+      "status": "completed",
+      "durationMs": 206
+     },
+     "error": null
+    }
+   ]
   },
   {
    "method": "item/completed",

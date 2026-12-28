@@ -4,9 +4,9 @@
 #[path = "support/actors.rs"]
 mod support;
 use codevalanche_agent_runtime::{
-    actors::{self, ActorOutcome, ControlCommand, ControlReply},
+    actors::{self, ActorEventSink, ActorOutcome, ControlCommand, ControlReply},
     ports::*,
-    AgentResult,
+    AgentError, AgentResult,
 };
 use serde_json::{json, Value};
 use std::{
@@ -62,7 +62,23 @@ struct Run {
     admissions: Arc<AtomicUsize>,
     launches: Arc<AtomicUsize>,
 }
+/// The journal refuses the delivery record, as with a full disk.
+struct RefusedAck(Arc<support::Sink>);
+impl ActorEventSink for RefusedAck {
+    fn result(&self, result: actors::ActorResult) -> AgentResult<()> {
+        self.0.result(result)
+    }
+    fn commit(&self, event: Value) -> AgentResult<()> {
+        if event["kind"] == "steer_ack" {
+            return Err(AgentError::new(500, "publish_failed", "publish failed"));
+        }
+        self.0.commit(event)
+    }
+}
 fn start(mode: &str) -> Run {
+    start_with(mode, |sink| sink)
+}
+fn start_with(mode: &str, journal: impl FnOnce(Arc<support::Sink>) -> Arc<dyn ActorEventSink>) -> Run {
     let temp = support::temporary();
     let (runner, _, release) = support::runner();
     release.send(true).unwrap();
@@ -82,6 +98,7 @@ fn start(mode: &str) -> Run {
         final_gate.to_string_lossy().into_owned(),
     );
     let mut resources = support::resources(temp.path(), runner, sink.clone());
+    resources.sink = journal(sink.clone());
     let admissions = Arc::new(AtomicUsize::new(0));
     let launches = Arc::new(AtomicUsize::new(0));
     resources.model = Arc::new(SteerModel {
@@ -453,4 +470,20 @@ fn stop_can_end_foreground_while_a_background_replay_is_pending() {
             .count(),
         1
     );
+}
+
+/// `publication-failed`: the words reached Claude, but the journal did not take
+/// the record. The person is never told the message was not delivered, and it is
+/// never sent a second time.
+#[test]
+fn a_delivered_follow_up_the_journal_refused_is_unknown_and_sent_once() {
+    let run = start_with("replay", |sink| Arc::new(RefusedAck(sink)));
+    wait_initial(&run);
+    assert_eq!(steer(&run, Some("m1")), ControlReply::Indeterminate);
+    let completion = run.actor.completion.recv_timeout(Duration::from_secs(15)).unwrap();
+    assert!(completion.closure_confirmed, "{completion:?}");
+    assert!(completion.failure.is_some(), "{completion:?}");
+    let sent = std::fs::read_to_string(&run.log).unwrap();
+    assert_eq!(sent.matches("hello").count(), 1, "{sent}");
+    assert!(!events(&run).iter().any(|e| e["kind"] == "steer_picked_up"));
 }

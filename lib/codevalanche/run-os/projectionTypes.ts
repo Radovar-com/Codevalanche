@@ -150,7 +150,7 @@ export type CodevalancheRunProjectedMessagePart = {
   metadata: Record<string, string | number | boolean | null>
 }
 
-export type CodevalancheRunDroppedProjectionEvent = {
+export type CodevalancheRunDroppedEvent = {
   runId: string
   seq: number
   kind: string
@@ -180,6 +180,6 @@ export type CodevalancheRunCurrentViewModelProjection = {
   questions: CodevalancheRunProjectedQuestion[]
   errors: CodevalancheRunProjectedError[]
   messageParts: CodevalancheRunProjectedMessagePart[]
-  droppedEvents: CodevalancheRunDroppedProjectionEvent[]
+  droppedEvents: CodevalancheRunDroppedEvent[]
   lifecycle?: CodevalancheRunProjectedLifecycle
 }

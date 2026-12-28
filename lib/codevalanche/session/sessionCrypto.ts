@@ -1,4 +1,5 @@
 import * as crypto from "node:crypto"
+import { isRecord } from "../../isRecord.ts"
 import { SessionConfigError } from "./sessionErrors.ts"
 import {
   ensureCodevalancheSessionRevocationStoreIntegrity,
@@ -178,6 +179,10 @@ function isCodevalancheSessionEnvelope(value: CodevalancheSessionTokenPayload): 
     typeof value === "object" &&
     "claims" in value &&
     "jti" in value &&
-    typeof (value as { jti?: unknown }).jti === "string",
+    typeof (value as { jti?: unknown }).jti === "string" &&
+    isRecord(value.claims) &&
+    typeof value.claims.tenantId === "string" &&
+    typeof value.claims.userId === "string" &&
+    typeof value.claims.expiresAt === "string",
   )
 }

@@ -30,7 +30,8 @@ test("usage summary, cleanup totals and cancellation even when no alternative is
         if(path==="/api/codevalanche-desktop/settings") return Response.json({ok:true,settings:{}})
         if(path==="/api/codevalanche-desktop/agent/runs/paused/events" && init.method==="GET")
           return Response.json({ok:true,runId:"paused",state:{runId:"paused",workspace:{id:"project",conversationId:"chat"},
-            status:"running",toolCalls:[{status:"resolved",output:{}}],pendingApprovalIds:[]}})
+            status:"running",toolCalls:[{status:"resolved",output:{}}],pendingApprovalIds:[],
+            permissionSnapshot:[],effectivePermissions:[],planProposals:[],evidence:[],claimWaivers:[],externalDiffDecisions:[],degradedEvents:[]}})
         if(path!=="/api/codevalanche-desktop/agent/runs/paused/cancel" || init.method!=="POST")
           throw Error("Unexpected request")
         const {id,...command}=JSON.parse(init.body)
@@ -77,6 +78,7 @@ test("early compact is opt in, once, only between requests at the reported thres
     entry:`
       import React from "react"
       import {createRoot} from "react-dom/client"
+      import {TooltipProvider} from "@/components/ui/tooltip"
       import {ContextWindowMeter} from "@/app/studio/_components/ContextWindowMeter"
       import {useCodevalancheStudioCompaction} from "@/app/studio/_components/useCodevalancheStudioCompaction"
       const catalog={status:"ready",harnessId:"codex",provenance:{kind:"codex-pinned"},commands:[{name:"compact",delivery:{kind:"native"}}]}
@@ -95,7 +97,7 @@ test("early compact is opt in, once, only between requests at the reported thres
           kind:"retained_context",precision:"exact",source:"provider_reported",selectedModelId:"M",connectionId:"A",
           activeContextTokens:progress,effectiveWindowTokens:1200,autoCompactThresholdTokens:1000}} compaction={compaction}/>
       }
-      createRoot(document.getElementById("root")).render(<Screen/>)
+      createRoot(document.getElementById("root")).render(<TooltipProvider><Screen/></TooltipProvider>)
       window.__ready=true
     `
   })

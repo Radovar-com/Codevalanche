@@ -291,6 +291,18 @@ pub(super) fn resolve_spec(ctx: Option<&Context>, v: &Value, now: i64) -> Result
     )
 }
 
+/// The name of a saved model. One saved without it is named by its repository
+/// and variant, so that it stays in the list and can be removed.
+pub(super) fn saved_label(spec: &Value) -> String {
+    let text = |key: &str| spec[key].as_str().map(crate::trim_ecma).filter(|s| !s.is_empty());
+    if let Some(name) = text("displayName") {
+        return name.to_owned();
+    }
+    let repo = text("repoId").map(|repo| repo.rsplit('/').next().unwrap_or(repo));
+    let named = [repo, text("quant")].into_iter().flatten().collect::<Vec<_>>().join(" ");
+    if repo.is_some() { named } else { text("tag").or_else(|| text("modelId")).unwrap_or_default().to_owned() }
+}
+
 #[cfg(test)]
 mod reasoning_channel_tests {
     use super::*;

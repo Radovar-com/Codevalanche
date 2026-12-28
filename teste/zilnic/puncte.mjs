@@ -381,6 +381,58 @@ async function actualizarePeste(_, { exe, precedenta, profilNou, pastreaza }) {
   } finally { await aplicatie.inchide() }
 }
 
+const FORME_VECHI = path.join(import.meta.dirname, '../../tests/fixtures/old-data/profile.json')
+const scrieForma = (rand, forma) => { Object.assign(rand, forma.set); for (const camp of forma.remove ?? []) delete rand[camp] }
+
+/**
+ * Proiectul făcut din fereastră, fără descriere, și toate formele rămase pe disc de la versiuni vechi, puse într-un
+ * profil adevărat și deschise pe rând. O singură valoare goală pe care ecranul nu o primea a ascuns o dată toate proiectele.
+ */
+async function profilVechi(_, { exe, profilNou, pastreaza }) {
+  const aplicatie = await profilNou('vechi'), forme = JSON.parse(readFileSync(FORME_VECHI, 'utf8'))
+  try {
+    const d = new Drum(aplicatie, null)
+    await aplicatie.porneste(exe)
+    await d.intraCaGuest()
+    await d.opresteMascota()
+    await d.proiectDinFereastra('Fara descriere')
+    await d.alege('Haiku 4.5')
+    await d.trimite('salut GOL-1')
+    await d.asteaptaRaspuns('Am primit GOL-1')
+
+    const vechi = []
+    for (const [i, forma] of [...forme.projects.map(una => ({ ...una, din: 'workspace.json' })), ...forme.projectModels.map(una => ({ ...una, din: 'studio-preferences.json' }))].entries()) {
+      const proiect = await d.proiect(`vechi-${i}`)
+      vechi.push({ forma, conversatie: await d.conversatie(proiect, `Vechi ${i}`) })
+    }
+    const deBaza = vechi[0].conversatie.proiect
+    for (const [i, forma] of forme.conversations.entries()) vechi.push({ forma: { ...forma, din: 'conversations.json' }, conversatie: await d.conversatie(deBaza, `Veche ${i}`) })
+    await aplicatie.opreste()
+
+    for (const { forma, conversatie } of vechi) {
+      const fisier = path.join(aplicatie.live, 'projects', 'local-dev', conversatie.proiect.id, '.creator', forma.din)
+      const salvat = existsSync(fisier) ? JSON.parse(readFileSync(fisier, 'utf8')) : { schemaVersion: 1, workspaceId: conversatie.proiect.id, updatedAt: '2026-06-01T10:00:00.000Z' }
+      if (forma.din === 'studio-preferences.json') salvat.studioModelPreference = forma.value
+      else scrieForma(forma.din === 'conversations.json' ? salvat.conversations.find(una => una.id === conversatie.id) : salvat, forma)
+      writeFileSync(fisier, JSON.stringify(salvat))
+    }
+
+    await aplicatie.porneste(exe)
+    await d.p.asteapta(() => d.p.loc('[data-testid=project-tab-app-menu]'), 'aplicația pe un profil vechi')
+    for (const [i, { forma, conversatie }] of vechi.entries()) {
+      const spune = cauza => { throw new Error(`„${forma.case}” (${forma.din}): ${cauza.message}`) }
+      await d.deschide(conversatie).catch(spune)
+      await d.alege('Haiku 4.5').catch(spune)
+      await d.trimite(`salut VECHE-${i}.`)
+      await d.asteaptaRaspuns(`Am primit VECHE-${i}`).catch(spune)
+    }
+    return `proiectul făcut din fereastră fără descriere merge, iar cele ${vechi.length} forme vechi se deschid și răspund`
+  } catch (cauza) {
+    await pastreaza(aplicatie, 'vechi-profil')
+    throw cauza
+  } finally { await aplicatie.inchide() }
+}
+
 /** „Automatic”: modelul îl alege CLI-ul. Al doilea mesaj continuă aceeași sesiune, nu una nouă căreia i se povestește conversația. */
 async function automatContinua(_, unelte) {
   return peAutomat('automat', unelte, async (d, raft) => {
@@ -524,6 +576,7 @@ const PUNCTE = [
   // Funcția intră după 1.1.91; punctul se aprinde singur odată cu codul ei.
   { id: 'card', nume: 'Clicul pe un card local pornește proiectul', probeaza: cardLocal, cereFisierul: 'app/studio/_components/codevalancheStudioLaunchServers.ts' },
   { id: 'actualizare', nume: 'Actualizarea peste versiunea dinainte păstrează datele', probeaza: actualizarePeste },
+  { id: 'vechi', nume: 'Proiectul fără descriere și datele versiunilor vechi se deschid', probeaza: profilVechi },
   // La urmă: închide aplicația celorlalte puncte, ca să nu măsoare și munca ei.
   { id: 'viteza', nume: 'Nimic nu merge mai încet decât în versiunea dinainte', probeaza: viteza },
 ]

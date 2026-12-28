@@ -1,6 +1,4 @@
-//! The Projects native route behind the proxy (FN-1), moved here from the
-//! standalone `tests/rust/fn1-ingress` harness once the proxy it compiled
-//! needed the whole shell.
+//! The Projects native route behind the proxy (FN-1).
 use crate::{
     native_route_extensions::{artifact_versions, projects::{self, ProjectsIngress}},
     proxy::http_ingress::{

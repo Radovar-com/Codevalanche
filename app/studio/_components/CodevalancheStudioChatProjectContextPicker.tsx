@@ -1,6 +1,7 @@
 "use client"
+import { replyJson } from "./replyJson.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
-import { folderGroupHeadingKey, type CodevalancheFolderGroupKind } from "@/lib/localization/codevalancheFolderGroupHeading"
+import { folderGroupHeadingKey } from "@/lib/localization/codevalancheFolderGroupHeading"
 import { createCodevalancheStudioMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import { presentCodevalancheFailure } from "@/lib/agent/codevalancheUserFacingFailure"
@@ -31,6 +32,7 @@ import {
   toCodevalancheProjectPickerEntry,
   type CodevalancheProjectPickerEntry,
 } from "./codevalancheStudioProjectPickerModel"
+import { folderListingRequest, readFolderListing, type FolderListing } from "../../../lib/codevalanche/workspace/readFolderListing.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 const PROJECT_CONTEXT_ICON_CLASS = "size-[var(--cv-icon)] shrink-0 text-[var(--cv-fg-muted)]"
@@ -114,19 +116,9 @@ function readProjectContextListHeight(node: HTMLDivElement) {
   )
 }
 
-type CodevalancheFolderListingResponse = {
-  ok?: boolean
-  path?: string
-  parentPath?: string | null
-  /** Which machine the list is on; the heading is worded here, in the UI language. */
-  groupKind?: CodevalancheFolderGroupKind
-  entries?: ReadonlyArray<{ name: string; path: string; isGitRepository: boolean }>
-  message?: string
-}
-
-type CodevalancheFolderListingState = { listing: CodevalancheFolderListingResponse | null } & (
+type CodevalancheFolderListingState = { listing: FolderListing | null } & (
   | { status: "idle" | "loading" }
-  | { status: "failed"; error: CodevalancheStudioDisplayMessage }
+  | { status: "failed" | "refused" | "malformed" | "unavailable"; error: CodevalancheStudioDisplayMessage }
 )
 
 /**
@@ -146,16 +138,23 @@ function useCodevalancheFolderListing(open: boolean) {
     requestIdRef.current = requestId
     setState(({ listing }) => ({ status: "loading", listing }))
     try {
-      const query = target ? `?path=${encodeURIComponent(target)}` : ""
-      const response = await requestCodevalancheRoute(`${codevalancheRoutePath("/api/codevalanche-desktop/folders")}${query}`, { cache: "no-store" })
-      const payload = (await response.json()) as CodevalancheFolderListingResponse
+      const request = folderListingRequest(target)
+      if (!request) {
+        const error = createCodevalancheStudioMessage("studio.core.thoseFoldersCouldNotBeRead")
+        setState(({ listing }) => ({ status: "refused", listing, error }))
+        return
+      }
+      const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche-desktop/folders") + request.query,
+        { method: request.method, cache: "no-store" })
+      const raw: unknown = await replyJson(response)
       // A stale response must never overwrite a newer one: the user can walk
       // two directories deep faster than a slow volume answers.
       if (requestIdRef.current !== requestId) return
-      if (!response.ok || payload.ok !== true) {
+      const payload = readFolderListing(raw, response.status)
+      if (!payload.ok) {
         // #191: the server's `message` is the folded detail, never the sentence.
         const error = displayCodevalancheStudioFailure(presentCodevalancheFailure(payload.message, studioT("studio.core.thoseFoldersCouldNotBeRead")))
-        setState(({ listing }) => ({ status: "failed", listing, error }))
+        setState(({ listing }) => ({ status: payload.kind, listing, error }))
         return
       }
       setState({ status: "idle", listing: payload })
@@ -175,7 +174,8 @@ function useCodevalancheFolderListing(open: boolean) {
     path: state.listing?.path ?? null,
     listing: state.listing,
     isLoading: state.status === "loading",
-    error: state.status === "failed" ? state.error : null,
+    error: "error" in state ? state.error : null,
+    failure: "error" in state ? state.status : undefined,
     navigate: load,
   }
 }
@@ -420,13 +420,18 @@ export function CodevalancheStudioChatProjectContextPicker(input: {
             ) : null}
           </div>
 
+          {folders.listing?.incomplete && !folders.isLoading && !folders.error ? (
+            <div role="status" className="px-2 py-2 text-platform-caption text-[var(--cv-fg-muted)]">
+              {studioT("studio.core.thoseFoldersCouldNotBeRead")}
+            </div>
+          ) : null}
           {folders.isLoading ? (
             <div className="flex items-center gap-2 px-2 py-2 text-platform-caption text-[var(--cv-fg-muted)]">
               <Spinner size="sm" />
               {studioT("studio.core.readingFolders")}
             </div>
           ) : folders.error ? (
-            <div role="alert" className="px-2 py-2 text-platform-caption text-[var(--cv-fg-muted)]">
+            <div role="alert" data-folder-failure={folders.failure} className="px-2 py-2 text-platform-caption text-[var(--cv-fg-muted)]">
               <CodevalancheStudioDisplayMessageText message={folders.error} />
             </div>
           ) : offerableFolders.length === 0 ? (

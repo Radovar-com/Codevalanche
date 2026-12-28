@@ -1,6 +1,6 @@
 //! What the app router answers when a route is asked with a method it does not
 //! export: the rules of `autoImplementMethods` and `resolveHandler`, pinned by
-//! `scripts/fn7/next-method-errors-oracle.mts` against Next's own code.
+//! the retired next-method-errors oracle against Next's own code.
 //!
 //! A method outside the seven the router knows is a 400 with no body; an
 //! exported method is served; HEAD is served as the route's GET when only GET

@@ -1,3 +1,6 @@
+import { readAccountOverview } from '../../generated/contracts/account-links.ts'
+import type { EventAcknowledgement } from '../../generated/contracts/event-receipt.ts'
+import { FeedbackReceipt } from '../../generated/contracts/feedback-receipt.ts'
 import { beginCodevalancheSessionBoundRequest, mayCodevalancheSessionBoundRequestPublish, getCodevalancheSessionSnapshot, subscribeToCodevalancheSession, type CodevalancheSessionBoundRequest } from './codevalancheSessionStore.ts'
 import { accountUserIdOf } from './codevalancheAccountSession.ts'
 import { announceCodevalancheDurableRendererPreference } from '../../ui/codevalancheDurableRendererPreferenceEvents.ts'
@@ -70,6 +73,8 @@ function captureViewEpoch(): number {
 function current(context: DesktopAccountSignalContext): boolean { observeView();const snapshot=getCodevalancheSessionSnapshot();return isDesktopAccountSignalsEnabled()&&context.viewEpoch===viewEpoch&&snapshot.authorized&&accountUserIdOf(snapshot.session)===context.userId&&snapshot.session?.identitySource==='supabase-account'&&snapshot.session?.sourceVersion===context.sourceVersion&&mayCodevalancheSessionBoundRequestPublish(context.identity) }
 export const isDesktopAccountSignalContextCurrent = current
 const expected = (context: DesktopAccountSignalContext) => ({ userId: context.userId, sessionId: context.sessionId })
+/** The confirmation both account routes write; a rename in Rust stops the type check here. */
+const CONFIRMED = 'ok' satisfies keyof EventAcknowledgement & keyof typeof FeedbackReceipt.shape
 async function request(path: string, body: unknown, fetcher: typeof fetch, timeoutMs = 8_000, signal?: AbortSignal, valid:()=>boolean=()=>true): Promise<Record<string, unknown>> {
   if(!valid())throw Error('account_signal_context_changed')
   const timeout = AbortSignal.timeout(timeoutMs)
@@ -80,7 +85,7 @@ async function request(path: string, body: unknown, fetcher: typeof fetch, timeo
     retryAfterMs: [429,503].includes(response.status) ? parseAccountRetryAfter(response.headers?.get('retry-after') ?? null) : undefined })
   const reply = await response.json()
   if(!valid())throw Error('account_signal_context_changed')
-  if (!reply || typeof reply !== 'object' || Array.isArray(reply) || reply.ok !== true) throw new Error('account_signal_unconfirmed')
+  if (!reply || typeof reply !== 'object' || Array.isArray(reply) || reply[CONFIRMED] !== true) throw new Error('account_signal_unconfirmed')
   return reply
 }
 let consentRevision=0
@@ -127,11 +132,10 @@ async function readDesktopAccountSignalContextResult(expectedUserId: string, fet
     // selection alone cannot activate signals; no separate renderer flag exists.
     if (!unchanged()) return { state: 'stale' }
     if (body?.ok === true && typeof body.backend === 'string' && body.backend !== 'supabase') return refused('unconfigured')
-    if (body?.ok !== true || body.backend !== 'supabase' || !body.user || !body.principal
-      || !uuid(body.principal.sessionId) || typeof body.analyticsConsent !== 'boolean'
-      || !(body.consentGeneration===null||(Number.isSafeInteger(body.consentGeneration)&&body.consentGeneration>=1))) return { state: 'retryable' }
-    if (body.user.id !== expectedUserId || body.principal.userId !== expectedUserId) return refused('auth-refused')
-    return { state: 'ready', context: Object.freeze({ userId: expectedUserId, sessionId: body.principal.sessionId, sourceVersion, viewEpoch: capturedViewEpoch, analyticsConsent: body.analyticsConsent, consentGeneration: body.consentGeneration, identity: Object.freeze(identity) }) }
+    const account = readAccountOverview(body)
+    if (!account || !uuid(account.principal.sessionId) || account.consentGeneration === 0) return { state: 'retryable' }
+    if (account.user.id !== expectedUserId || account.principal.userId !== expectedUserId) return refused('auth-refused')
+    return { state: 'ready', context: Object.freeze({ userId: expectedUserId, sessionId: account.principal.sessionId, sourceVersion, viewEpoch: capturedViewEpoch, analyticsConsent: account.analyticsConsent, consentGeneration: account.consentGeneration, identity: Object.freeze(identity) }) }
   } catch { return { state: unchanged() ? 'retryable' : 'stale' } }
 }
 export function readDesktopAccountSignalConsent(storage: DesktopAnalyticsStorage): boolean {
@@ -228,6 +232,6 @@ export async function flushDesktopAccountSignalActivity(storage: DesktopAnalytic
 export async function sendDesktopAccountSignalFeedback(context: DesktopAccountSignalContext, input: { description: string; category: string; consent: boolean }, fetcher: typeof fetch = fetch): Promise<string | null> {
   if (!current(context) || input.consent !== true || !input.description.trim() || input.description.length > 4000) throw new Error('account_signal_refused')
   const reply = await request(codevalancheRoutePath("/api/codevalanche/accounts/feedback"), { expectedIdentity: expected(context), description: filterCodevalancheFeedbackText(input.description, 4000), category: input.category, consent: true }, fetcher,8000,undefined,()=>current(context))
-  if (!current(context) || reply.backend !== 'supabase' || reply.delivery !== 'confirmed' || reply.id !== null) throw new Error('account_signal_unconfirmed')
+  if (!current(context) || !FeedbackReceipt.safeParse(reply).success) throw new Error('account_signal_unconfirmed')
   return null // The common service confirms delivery without a reference ID.
 }

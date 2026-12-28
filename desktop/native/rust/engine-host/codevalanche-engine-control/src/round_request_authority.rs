@@ -30,7 +30,7 @@ pub(crate) fn unsupported_inference_route(request:&tiny_http::Request)->bool{
     // The Round-only raw hook runs BEFORE this guard. Keep raw paths denied
     // here so omitting the owner glue cannot silently enter a legacy handler.
     present && !crate::facade_anthropic::round_authority::supports_path(path)
-        && matches!(path,"/v1/messages"|"/v1/messages/count_tokens"|"/v1/chat/completions"|"/api/chat"|"/api/generate")
+        && matches!(path,"/v1/messages"|"/v1/messages/count_tokens"|"/v1/chat/completions"|"/api/generate")
 }
 
 pub(crate) fn claim(state:&Arc<AppState>,entry:&CatalogEntry,binding:&str,acquisition:&str,token:&str,

@@ -215,9 +215,6 @@ const turnLedgerCanonical = "desktop/native/rust/codevalanche-conversations/src/
 const turnStatusCopies = [
   "desktop/native/rust/codevalanche-conversations/src/messages/mod.rs",
   "desktop/native/rust/codevalanche-conversations/src/messages/runtime.rs",
-  "lib/codevalanche/workspace/conversationTurnLedgerContract.ts",
-  "lib/codevalanche/workspace/workspaceConversationMessages.ts",
-  "lib/codevalanche/workspace/workspaceAgentToolResultTypes.ts",
 ]
 export function turnStatusVocabulary(text = read(turnLedgerCanonical)) {
   const block = text.split("if ![")[1]?.split('.any(|s| raw.get("terminalStatus")')[0] ?? ""

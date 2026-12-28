@@ -17,7 +17,7 @@ test("library shows measured memory, planned context, refusal and safe unload on
   const blocked = models.find(m => m.role === "quick")!
   const running = models.find(m => m.role === "architect")!
   const payload = {
-    ok: true, jobs: [], status: { available: true, catalog: [{ models }], installedModels: models.map(m => ({ name: m.tag })) },
+    ok: true, jobs: [], status: { available: true, catalog: [{ models }], installedModels: models.map(m => ({ name: m.tag })), installedModelIds: models.map(m => m.modelId) },
     hardware: { totalRamBytes: 64000000000, availableRamBytes: 2000000000, agentModels: [] },
     modelContexts: [
       { modelId: coder.modelId, source: "load_plan", effectiveContextTokens: 8192, modelMaximumContextTokens: 262144 },

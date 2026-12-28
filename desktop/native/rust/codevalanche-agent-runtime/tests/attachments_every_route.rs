@@ -78,3 +78,24 @@ fn gemini_reads_a_mentioned_path_back_exactly() {
         assert_eq!(gemini_path("/home/ana maria/x (1).png"), r"/home/ana\ maria/x\ \(1\).png");
     }
 }
+
+/// One text item: the person's words, then the files by path in their order; then the native items.
+#[test]
+fn codex_reads_the_persons_words_then_each_files_path_once_and_nothing_of_the_app() {
+    let mut spaced = attachment("document", "notes.md", "text/markdown");
+    spaced.workspace_relative_path = "C:/My Docs/notes.md".into();
+    let files = [attachment("image", "shot.png", "image/png"), attachment("document", "marker.txt", "text/plain"), spaced];
+    let path = |index: usize| files[index].absolute_path.clone();
+    let marker = ".creator/chat-attachments/native/run/marker.txt";
+    assert_eq!(codex_input("Compare them", None, &files), serde_json::json!([
+        {"type":"text","text":format!("Compare them\n\n{marker} \"C:/My Docs/notes.md\""),"text_elements":[]},
+        {"type":"localImage","path":path(0)},
+        {"type":"mention","name":"marker.txt","path":path(1)},
+        {"type":"mention","name":"notes.md","path":path(2)},
+    ]));
+    assert_eq!(codex_input("", None, &files[..1]), serde_json::json!([{"type":"localImage","path":path(0)}]));
+    assert_eq!(codex_input("", None, &files[1..2]), serde_json::json!([
+        {"type":"text","text":marker,"text_elements":[]}, {"type":"mention","name":"marker.txt","path":path(1)},
+    ]));
+    assert_eq!(codex_input("", None, &[]), serde_json::json!([]));
+}

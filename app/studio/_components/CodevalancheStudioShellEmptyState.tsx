@@ -20,7 +20,8 @@ import { CodevalancheStudioSidebarResizeHandle } from "./CodevalancheStudioSideb
 import { CODEVALANCHE_STUDIO_PANEL_MOTION_CLASS, getCodevalancheStudioPanelPresence } from "./codevalancheStudioPanelMotion"
 import { resolveTasksHomeWorkspace } from "./codevalancheStudioSidebarOrganizerModel"
 import type { CodevalancheStudioShellProps as ShellProps } from "./codevalancheStudioShellProps"
-import { CODEVALANCHE_STUDIO_BOARD_SLOT_ID, useCodevalancheStudioHomeBoards } from "./codevalancheStudioHomeBoardsStore"
+import { CodevalancheStudioBoardSlot } from "./CodevalancheStudioBoardFrame"
+import { useCodevalancheStudioHomeBoards } from "./codevalancheStudioHomeBoardsStore"
 import { openCodevalancheStudioNewProject } from "./codevalancheStudioNewProjectDoor"
 
 const SettingsLoadingOpenContext = createContext<Pick<CodevalancheStudioSettingsDialogProps, "open" | "onOpenChange" | "returnFocusRef"> | null>(null)
@@ -203,8 +204,11 @@ export function CodevalancheStudioShellEmptyState(input: Props) {
       isConversationSidebarPresent,
     )
 
-    // The boards are drawn from the sidebar's data, as over a conversation.
-    const boardCoversStart = folderMissing && framed && !!homeBoard && !!mountedRailWorkspace
+    // The boards are drawn from the sidebar's data, as over a conversation. They
+    // also open over the plain start screen, where a profile with no project
+    // yet meets the sidebar's "Projects" for the first time.
+    const boardsAllowed = !missingIdentity || folderMissing
+    const boardCoversStart = boardsAllowed && framed && !!homeBoard && !!mountedRailWorkspace
 
     return (
       <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--codevalanche-studio-app-bg)]">
@@ -270,15 +274,18 @@ export function CodevalancheStudioShellEmptyState(input: Props) {
             data-cv-frame-zone={framed ? "lead" : undefined}
             className={[
               "min-h-0 min-w-0",
-              folderMissing ? "relative" : "",
+              boardsAllowed ? "relative" : "",
               framed ? "cv-frame-start-screen" : "",
               showStartRail ? framed ? "border-s border-[var(--codevalanche-studio-frame-hairline)]" : "border-s border-[var(--cv-border-strong)]" : "",
             ].join(" ").trim()}
           >
-            {folderMissing ? <div id={CODEVALANCHE_STUDIO_BOARD_SLOT_ID} className="contents" /> : null}
-            {boardCoversStart ? null : <CodevalancheStudioPanelBoundary name="start" resetKey={missingIdentity ? `${missingIdentity.kind}:${missingIdentity.id}` : startRailWorkspace?.id}>
-              {startScreen}
-            </CodevalancheStudioPanelBoundary>}
+            {boardsAllowed ? <CodevalancheStudioBoardSlot open={boardCoversStart} /> : null}
+            {/* Hidden, not removed: words typed on the start screen are still there when the board closes. */}
+            {boardCoversStart && folderMissing ? null : <div className="h-full min-h-0" hidden={boardCoversStart}>
+              <CodevalancheStudioPanelBoundary name="start" resetKey={missingIdentity ? `${missingIdentity.kind}:${missingIdentity.id}` : startRailWorkspace?.id}>
+                {startScreen}
+              </CodevalancheStudioPanelBoundary>
+            </div>}
           </div>
         </CodevalancheStudioShellLayoutFrame>
         {settingsDialog}

@@ -1,5 +1,6 @@
 "use client"
 
+import { readResponseBody } from "../../../../lib/client-runtime/codevalancheResponseBody.ts"
 import { useEffect, useReducer, useRef } from "react"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { localizeCodevalancheFailure } from "@/lib/localization/codevalancheLocalizedFailure.ts"
@@ -13,7 +14,7 @@ import {
   studioReducer,
 } from "@/app/studio/_state/studioReducer"
 import type { CodevalancheStudioPreviewStartApproval } from "@/lib/codevalanche/studio/codevalancheStudioTechnicalApprovals.ts"
-import type { CodevalancheWorkspacePreviewSession } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
+import { readWorkspacePreviewReply, type CodevalancheWorkspacePreviewSession } from "../../../../lib/codevalanche/workspace/schemas/preview.ts"
 import { waitForCodevalancheWorkspaceBrowserPreviewReady } from "./codevalancheWorkspaceBrowserPreviewClient"
 import { subscribeCodevalancheStudioPreviewControllerRefresh } from "../codevalancheStudioWorkspacePreviewRefresh"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
@@ -182,7 +183,7 @@ export function usePreviewController(input: PreviewControllerInput) {
           `${path}?${CODEVALANCHE_WORKSPACE_AUTHORITY_FIELD}=${encodeURIComponent(workspaceId)}`,
           { method, cache: "no-store", signal: workspaceAbortRef.current?.signal },
         )
-        const sessionPayload = await readJsonResponse(sessionResponse)
+        const sessionPayload = readWorkspacePreviewReply(await readResponseBody(sessionResponse), workspaceId)
         if (!sessionResponse.ok || !sessionPayload?.session) {
           throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.previewStatusReadFailed, sessionPayload?.error || studioT("studio.previewPanel.statusReadFailed"))
         }
@@ -263,7 +264,7 @@ export function usePreviewController(input: PreviewControllerInput) {
           }),
         },
       )
-      const payload = await readJsonResponse(response)
+      const payload = readWorkspacePreviewReply(await readResponseBody(response), workspaceId)
       if (!response.ok || !payload?.session) {
         throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.previewActionFailed, payload?.error || studioT(action === "start" ? "studio.previewPanel.startFailed" : "studio.previewPanel.stopFailed"))
       }
@@ -322,14 +323,4 @@ export function usePreviewController(input: PreviewControllerInput) {
     onStopPreview: () => handlePreviewAction("stop"),
     onRefreshPreview: () => studioDispatch({ type: "preview/incrementRefreshKey" }),
   }
-}
-
-async function readJsonResponse(
-  response: Response,
-): Promise<{ error?: string; session?: CodevalancheWorkspacePreviewSession } & Record<string, unknown>> {
-  const text = await response.text()
-  if (!text.trim()) {
-    return {}
-  }
-  return JSON.parse(text) as { error?: string; session?: CodevalancheWorkspacePreviewSession } & Record<string, unknown>
 }

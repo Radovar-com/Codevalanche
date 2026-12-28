@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Sizi bekliyor",
   "desktop.terminal.stale": "Güncel değil: yakın zamanda sinyal yok",
   "desktop.terminal.stopping": "Durduruluyor",
-  "desktop.terminal.unknown": "Durum kullanılamıyor"
+  "desktop.terminal.unknown": "Durum kullanılamıyor",
+  "desktop.tray.background": "Ajanlarınız hâlâ çalışıyor. Codevalanche’ı sistem tepsisinden açın."
 }

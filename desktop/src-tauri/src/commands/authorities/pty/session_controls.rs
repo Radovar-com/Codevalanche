@@ -73,8 +73,8 @@ impl PtyAuthorityImpl {
             .and_then(Value::as_str)
             .unwrap_or_default();
         let encoded = base64::engine::general_purpose::STANDARD.encode(data.as_bytes());
-        json!({
-            "ok": self.control(session_id, json!({ "type": "write", "id": 0, "dataBase64": encoded }))
+        Writer::<wire::Write>::send(wire::WriteAck {
+            ok: self.control(session_id, json!({ "type": "write", "id": 0, "dataBase64": encoded })),
         })
     }
 
@@ -91,7 +91,7 @@ impl PtyAuthorityImpl {
             session_id,
             json!({ "type": "resize", "id": 0, "cols": cols, "rows": rows }),
         );
-        json!({ "ok": ok, "cols": cols, "rows": rows })
+        Writer::<wire::Resize>::send(wire::ResizeAck { ok, cols, rows })
     }
 
     /// Ctrl+C, and the escalation behind it.
@@ -118,11 +118,11 @@ impl PtyAuthorityImpl {
             .and_then(Value::as_str)
             .unwrap_or_default();
         let step = self.record_interrupt(session_id);
-        json!({
-            "ok": self.control(session_id, interrupt_frame(step)),
+        Writer::<wire::Interrupt>::send(wire::InterruptAck {
+            ok: self.control(session_id, interrupt_frame(step)),
             // What this press ASKED for. The host still refuses the kill when
             // another command runs by now.
-            "escalated": step == InterruptStep::Escalate,
+            escalated: step == InterruptStep::Escalate,
         })
     }
 
@@ -169,12 +169,9 @@ impl PtyAuthorityImpl {
             if let Some(Some(host)) = pending {
                 host.terminate(std::time::Duration::from_secs(1));
             }
-            return json!({
-                "ok": true,
-                "cancelledBeforeSpawn": cancelled_before_spawn,
-                "sessionId": session_id,
-                "closed": false,
-                "reason": "unknown_session",
+            return Writer::<wire::Close>::send(wire::Missing {
+                ok: Yes, cancelled_before_spawn, session_id: &session_id,
+                closed: No, reason: wire::Unknown,
             });
         };
         if let Ok(mut runtime) = session.runtime.lock() {
@@ -198,12 +195,9 @@ impl PtyAuthorityImpl {
         if let Some(settlement) = settlement {
             Self::emit_settlement(&self.config.frame_sink, settlement);
         }
-        json!({
-            "ok": true,
-            "cancelledBeforeSpawn": had_plan,
-            "sessionId": session_id,
-            "closed": true,
-            "pid": pid,
+        Writer::<wire::Close>::send(wire::Closed {
+            ok: Yes, cancelled_before_spawn: had_plan,
+            session_id: &session_id, closed: Yes, pid,
         })
     }
 
@@ -213,29 +207,19 @@ impl PtyAuthorityImpl {
             return;
         };
         let exit = runtime.exit.clone();
-        state.ended.push_back(json!({
-            "sessionId": session_id,
-            "state": "ended",
-            // Frozen at creation, carried through death unchanged.
-            "owner": session.plan.owner,
-            "shell": session.plan.shell,
-            "cwd": session.plan.cwd,
-            "workspaceRoot": session.plan.workspace_root,
-            "workspaceId": session.plan.workspace_id,
-            // The pid it HAD. Never presented as live — the state says otherwise.
-            "pid": session.pid,
-            "startedAt": session.started_at,
-            "endedAt": exit.as_ref().map(|exit| exit.ended_at.clone()),
-            "exitCode": exit.as_ref().and_then(|exit| exit.exit_code),
-            "signal": Value::Null,
-            "closedByUser": exit.as_ref().is_some_and(|exit| exit.closed_by_user),
-            "producedBytes": runtime.replay.produced_bytes,
-            "totalDrops": {
-                "droppedBytes": runtime.dropped_bytes,
-                "droppedChunks": runtime.dropped_chunks,
+        state.ended.push_back(json!(wire::Ended {
+            session_id, state: wire::EndedState, owner: wire::Stamp(&session.plan.owner),
+            shell: wire::Shell(&session.plan.shell), cwd: &session.plan.cwd,
+            workspace_root: &session.plan.workspace_root, workspace_id: session.plan.workspace_id.as_deref(),
+            pid: session.pid, started_at: &session.started_at,
+            ended_at: exit.as_ref().map(|exit| exit.ended_at.as_str()),
+            exit_code: exit.as_ref().and_then(|exit| exit.exit_code),
+            signal: (), closed_by_user: exit.as_ref().is_some_and(|exit| exit.closed_by_user),
+            produced_bytes: runtime.replay.produced_bytes,
+            total_drops: wire::Drops {
+                dropped_bytes: runtime.dropped_bytes, dropped_chunks: runtime.dropped_chunks,
             },
-            "redactedSpans": runtime.redacted_spans,
-            "nativeOperationResults": [],
+            redacted_spans: runtime.redacted_spans, native_operation_results: [],
         }));
         // Oldest first: the exit nobody is waiting to hear about is the oldest.
         while state.ended.len() > MAX_ENDED_SESSIONS {
@@ -247,36 +231,25 @@ impl PtyAuthorityImpl {
         let Ok(state) = self.state.lock() else {
             return failure("codevalanche_pty_start_failed");
         };
-        let sessions: Vec<Value> = state
-            .sessions
-            .iter()
-            .filter_map(|(session_id, session)| {
-                let runtime = session.runtime.lock().ok()?;
-                Some(json!({
-                    "sessionId": session_id,
-                    "pid": session.pid,
-                    "cwd": session.plan.cwd,
-                    "workspaceRoot": session.plan.workspace_root,
-                    // The project it was opened in (ui-1141); null for one opened without.
-                    "workspaceId": session.plan.workspace_id,
-                    "shell": session.plan.shell,
-                    "owner": session.plan.owner,
-                    "startedAt": session.started_at,
-                    "scrollbackBytes": runtime.replay.retained_bytes(),
-                    "producedBytes": runtime.replay.produced_bytes,
-                    "retainedFromOffset": runtime.replay.retained_from_offset,
-                    "totalDrops": {
-                        "droppedBytes": runtime.dropped_bytes,
-                        "droppedChunks": runtime.dropped_chunks,
-                    },
-                    "redactedSpans": runtime.redacted_spans,
-                    "nativeOperationResults": [],
-                    "redactionFingerprints": [],
-                    "redactionFailedBytes": runtime.redaction_failed_bytes,
-                }))
+        let sessions = state.sessions.iter().filter_map(|(session_id, session)| {
+            let runtime = session.runtime.lock().ok()?;
+            Some(wire::Live {
+                session_id, pid: session.pid, cwd: &session.plan.cwd,
+                workspace_root: &session.plan.workspace_root, workspace_id: session.plan.workspace_id.as_deref(),
+                shell: wire::Shell(&session.plan.shell), owner: wire::Stamp(&session.plan.owner),
+                started_at: &session.started_at,
+                scrollback_bytes: runtime.replay.retained_bytes(), produced_bytes: runtime.replay.produced_bytes,
+                retained_from_offset: runtime.replay.retained_from_offset,
+                total_drops: wire::Drops {
+                    dropped_bytes: runtime.dropped_bytes, dropped_chunks: runtime.dropped_chunks,
+                },
+                redacted_spans: runtime.redacted_spans, native_operation_results: [],
+                redaction_fingerprints: [], redaction_failed_bytes: runtime.redaction_failed_bytes,
             })
-            .collect();
-        json!({ "ok": true, "sessions": sessions, "ended": state.ended.iter().cloned().collect::<Vec<_>>(), "supportsBoundedReplay": true })
+        }).collect();
+        Writer::<wire::List>::send(wire::Directory {
+            ok: Yes, sessions, ended: wire::EndedRows(&state.ended), supports_bounded_replay: Yes,
+        })
     }
 
     fn replay_refusal(
@@ -452,10 +425,12 @@ impl PtyAuthorityImpl {
                 },
                 Err(_) => ReplayLog::unknown_session(from_offset),
             };
-            return json!({ "ok": true, "replay": resolved.to_value() });
+            return Writer::<wire::Replay>::send(wire::Replayed { ok: Yes, replay: resolved });
         }
         if max_bytes.is_some() {
-            return json!({ "ok": true, "replay": ReplayLog::unknown_session(from_offset).to_value() });
+            return Writer::<wire::Replay>::send(wire::Replayed {
+                ok: Yes, replay: ReplayLog::unknown_session(from_offset),
+            });
         }
         let ended = state
             .ended
@@ -464,6 +439,6 @@ impl PtyAuthorityImpl {
             .cloned();
         drop(state);
         let resolved = self.replay_ended(ended.as_ref(), session_id, from_offset);
-        json!({ "ok": true, "replay": resolved.to_value() })
+        Writer::<wire::Replay>::send(wire::Replayed { ok: Yes, replay: resolved })
     }
 }

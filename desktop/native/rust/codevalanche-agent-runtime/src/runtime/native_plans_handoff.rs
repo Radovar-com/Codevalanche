@@ -94,6 +94,11 @@ pub(super) fn build(
             limits,
         )?)
     };
+    if !i.answer && i.history["compactResume"] == true
+        && built.as_ref().is_none_or(|built| text(&built["context"]).is_empty())
+    {
+        return Err(fail("conversation_history_unavailable"));
+    }
     if let Some(built) = built.as_mut() {
         if !i.history["materialIssues"].is_null() && built.get("materialIssues").is_none() {
             if let Some(issues) = i.history["materialIssues"]

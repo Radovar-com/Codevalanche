@@ -26,11 +26,8 @@ import test from "node:test"
 import { studioRunsPath, studioSendFrame, studioSendReceipt, studioSendResponse } from "./_helpers/codevalancheStudioSendFixture.mts"
 
 import { isAbortError } from "../lib/ai/abort.ts"
-import type { CodevalancheAgentEvent, CodevalancheAgentProviderResult } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
-import {
-  createCodevalancheAgentRunOwner,
-  createInMemoryCodevalancheAgentEventStore,
-} from "../lib/agent/codevalancheAgentRunOwner.ts"
+import type { CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { recordedRunJournal, recordedRunState } from "./_helpers/recordedRunStates.mts"
 import { startCodevalancheAgentStudioExternalRun } from "../lib/agent/codevalancheAgentStudioClient.ts"
 import type { CodevalancheAgentStudioProjection } from "../lib/agent/codevalancheAgentStudioProjection.ts"
 import { runAgentChatDesktopProtocolLifecycle } from "../app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts"
@@ -51,43 +48,14 @@ registerRepositoryImportResolution()
 const RUN_ID = "run_1"
 const ANSWER = "The tests pass."
 
-/** A real run: its state while it works, and its finished state with the answer. */
-async function realRun() {
-  const store = createInMemoryCodevalancheAgentEventStore()
-  let finish!: (result: CodevalancheAgentProviderResult) => void
-  let tick = 0
-  const owner = createCodevalancheAgentRunOwner({
-    store,
-    providers: {
-      "external-agent": {
-        id: "external-agent",
-        transport: "in_process",
-        execute: () => new Promise<CodevalancheAgentProviderResult>((resolve) => { finish = resolve }),
-      },
-    },
-    now: () => `2026-09-26T02:00:${String(tick++).padStart(2, "0")}.000Z`,
-    newId: (prefix) => (prefix === "run" ? RUN_ID : `${prefix}_1`),
-    runtimeIdentity: { ownerId: "codevalanche-agent-run-owner", runtimeInstanceId: "11111111-1111-4111-8111-111111111111" },
-  })
-  owner.startRun({
-    actor: { id: "local-user", kind: "local_user" },
-    workspace: { id: "workspace_1", rootRef: "local:C:/repo", conversationId: "cwc_transport" },
-    engine: { selectedModelId: "codex:gpt-5", source: "manual" },
-    permissionMode: "ask",
-    permissionSnapshot: [{ scope: "fs.read", grant: "auto", boundary: "run" }],
-  })
-  owner.requestTool({
-    capabilityId: "external_agent.run", providerId: "external-agent", toolCallId: `external_${RUN_ID}`,
-    toolInput: { workspaceRoot: "C:/repo", prompt: "Run the tests.", selectedModelId: "codex:gpt-5" },
-  })
-  const running = owner.runNextActions()
-  await new Promise((resolve) => setImmediate(resolve))
-  const workingEvents = store.list(RUN_ID)
-  const workingState = owner.replay()
-  finish({ ok: true, output: { worktreePath: "C:/repo", exitCode: 0, diffArtifact: null, evidenceCount: 0, assistantMessage: ANSWER } })
-  await running
-  owner.finishRun()
-  return { workingEvents, workingState, finishedEvents: store.list(RUN_ID), finishedState: owner.replay() }
+/** A run as the engine wrote it: its state while it works, and its finished state with the answer. */
+function recordedRun() {
+  const finishedEvents = recordedRunJournal("a run that answers")
+  const workingEvents = finishedEvents.slice(0, 3)
+  return {
+    workingEvents, workingState: recordedRunState(workingEvents),
+    finishedEvents, finishedState: recordedRunState(finishedEvents),
+  }
 }
 
 type StreamEnd = "stays_open" | "connection_dropped" | "service_restarting_503" | "run_refused_403" | "gap_left_open"
@@ -96,7 +64,7 @@ type StreamEnd = "stays_open" | "connection_dropped" | "service_restarting_503" 
  * The background service as the window reaches it: the run starts, its stream
  * ends as `end` says, and the run's log cannot be read until `serviceBack()`.
  */
-function service(run: Awaited<ReturnType<typeof realRun>>, end: StreamEnd) {
+function service(run: ReturnType<typeof recordedRun>, end: StreamEnd) {
   let up = false
   let letGo = 0
   let working = false
@@ -158,7 +126,7 @@ function service(run: Awaited<ReturnType<typeof realRun>>, end: StreamEnd) {
       return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } })
     }
     if (paused && init?.method === "POST") {
-      return json({ requestId: "next", ok: false, runId: RUN_ID, error: "subscription_quota_exhausted", quotaCheckpoint: {
+      return json({ requestId: "next", ok: false, runId: RUN_ID, error: "subscription_quota_exhausted", state: run.workingState, quotaCheckpoint: {
         checkpointId: "csq_1234567890abcdef1234567890abcdef12345678", status: "paused_quota", provider: "anthropic-cli",
         modelId: "claude:claude-sonnet-5", authRoute: "claude_subscription", resetAt: "2026-12-23T10:00:00.000Z",
         rateLimitType: "five_hour", resumePolicy: "redispatch_same_request", physicalAttemptCount: 1,
@@ -257,7 +225,7 @@ async function until(check: () => boolean, ms: number) {
 }
 
 test("a connection dropped mid-run is not a failure: the turn stays, the prompt stays sent, and the run is followed to its answer", async (t) => {
-  const run = await realRun()
+  const run = recordedRun()
   const net = service(run, "connection_dropped")
   const studio = turn(t, net.fetchImpl as never)
   await until(() => net.requests.includes(`POST ${studioRunsPath}`), 2_000)
@@ -281,7 +249,7 @@ test("a connection dropped mid-run is not a failure: the turn stays, the prompt 
 })
 
 test("a service restarting (503 on the run stream) is reconnecting, not a failed run", async (t) => {
-  const run = await realRun()
+  const run = recordedRun()
   const net = service(run, "service_restarting_503")
   const studio = turn(t, net.fetchImpl as never)
   await until(() => net.requests.includes(`POST ${studioRunsPath}`), 2_000)
@@ -302,7 +270,7 @@ test("a service restarting (503 on the run stream) is reconnecting, not a failed
 // ui-1145 (owner, 9 Nov 2026): the run has an id, so the server keeps its
 // prompt in the conversation; putting it back in the composer showed it twice.
 test("a refusal that is about the run itself (403) is still said, and the prompt stays in the conversation only", async (t) => {
-  const run = await realRun()
+  const run = recordedRun()
   const net = service(run, "run_refused_403")
   const studio = turn(t, net.fetchImpl as never)
   await studio.running
@@ -311,7 +279,7 @@ test("a refusal that is about the run itself (403) is still said, and the prompt
 })
 
 test("the Studio client answers a lost connection with the run's id and no invented status", async () => {
-  const run = await realRun()
+  const run = recordedRun()
   const net = service(run, "connection_dropped")
   const result = await startCodevalancheAgentStudioExternalRun({
     workspaceRoot: "C:/repo", prompt: "Run the tests.", conversationId: "cwc_transport", selectedModelId: "codex:gpt-5",
@@ -332,7 +300,7 @@ test("the Studio client answers a lost connection with the run's id and no inven
  * Send started a second run.
  */
 test("a stream whose hole the run's log could not close is a lost connection: the prompt stays sent and the run is followed to its answer", async (t) => {
-  const run = await realRun()
+  const run = recordedRun()
   assert.ok(run.workingEvents.length >= 3, "the fixture streams a hole between two events")
   const net = service(run, "gap_left_open")
   const studio = turn(t, net.fetchImpl as never)
@@ -354,7 +322,7 @@ test("a stream whose hole the run's log could not close is a lost connection: th
 })
 
 test("the Studio client answers an unclosable hole with the run's id and no invented status", async () => {
-  const run = await realRun()
+  const run = recordedRun()
   const net = service(run, "gap_left_open")
   const result = await startCodevalancheAgentStudioExternalRun({
     workspaceRoot: "C:/repo", prompt: "Run the tests.", conversationId: "cwc_transport", selectedModelId: "codex:gpt-5",
@@ -390,7 +358,7 @@ async function settle() {
 }
 
 test("a conversation left while its agent works gives its connection back, and the run's end is known at once", async (t) => {
-  const run = await realRun()
+  const run = recordedRun()
   const net = service(run, "stays_open")
   net.answerWorking()
   const window = offScreen()
@@ -424,7 +392,7 @@ test("a conversation left while its agent works gives its connection back, and t
 })
 
 test("a Stop reaches a run that is followed off screen", async (t) => {
-  const run = await realRun()
+  const run = recordedRun()
   const net = service(run, "stays_open")
   net.answerWorking()
   const window = offScreen()
@@ -439,7 +407,7 @@ test("a Stop reaches a run that is followed off screen", async (t) => {
 })
 
 test("a usage limit reached off screen is said, and the run is not followed forever", async (t) => {
-  const run = await realRun()
+  const run = recordedRun()
   const net = service(run, "stays_open")
   net.answerWorking()
   const window = offScreen()

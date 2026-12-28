@@ -5,7 +5,7 @@ import { isatty } from "node:tty"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { createConversation, type Conversation } from "./conversations.mts"
-import { DEFAULT_BANK, readBank, writeBank } from "./replay-bank.mts"
+import { DEFAULT_BANK, prepareEngine, readBank, writeBank } from "./replay-bank.mts"
 
 const ALLOWED_KEYS = new Set(`type subtype method params id itemId item_id threadId thread_id turnId turn_id session_id sessionId tool_use_id parent_tool_use_id message content role model modelId name input text delta result output is_error stop_reason stop_sequence usage input_tokens output_tokens cache_creation_input_tokens cache_read_input_tokens event content_block index partial_json tool_calls function arguments item command status exitCode exit_code aggregatedOutput stdout stderr error code retryable messageId format schema harnessId eventType raw done rate_limit_info rateLimits primary secondary usedPercent windowDurationMins resetsAt resets_at rateLimitType isUsingOverage utilization unifiedWindows five_hour seven_day duration_ms duration_api_ms num_turns total_cost_usd permission_denials tools assistantMessage chunk capabilityId providerId toolCallId payload kind v seq ts payloadV runId actor workspace permissionSnapshot engine source selectedModelId modelChoice connectionId driverId harnessConnectionId workspaceId conversationId rootRef createdAt startedAt reason stdoutLine checkpointId`.split(/\s+/u))
 const NUMERIC_KEYS = new Set("seq v payloadV input_tokens output_tokens cache_creation_input_tokens cache_read_input_tokens index code exitCode exit_code usedPercent windowDurationMins resetsAt resets_at utilization duration_ms duration_api_ms num_turns total_cost_usd".split(" "))
@@ -156,6 +156,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       if (reported.exitCode !== 0) throw new Error("official_cli_version_probe_failed")
       version = reported.stdout.match(/\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.-]+)?/u)?.[0] ?? ""
       const commandArgs = provider === "claude" ? ["--print", "--verbose", "--output-format", "stream-json", prompt] : ["exec", "--json", ...(provider === "local" ? ["--oss"] : []), prompt]
+      prepareEngine()
       captured = await capture(command, commandArgs, true)
       text = captured.stdout
     }

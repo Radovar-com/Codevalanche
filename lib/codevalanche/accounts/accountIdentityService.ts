@@ -67,8 +67,10 @@ function createAccountIdentityAdminRequest() {
   }
  }
 }
+// Keycloak timestamps are milliseconds, not seconds.
+const iso=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<8.64e15?new Date(v).toISOString():null
 export function projectIdentityUser(u:Json) {
- return {id:u.id,email:u.email || null,emailVerified:u.emailVerified===true,displayName:[u.firstName,u.lastName].filter(Boolean).join(' ') || u.username || '',status:u.enabled!==true?'suspended':u.emailVerified===true?'active':'pending_verification',createdAt:typeof u.createdTimestamp==='number'?new Date(u.createdTimestamp).toISOString():null,lastSeenAt:null}
+ return {id:u.id,email:u.email || null,emailVerified:u.emailVerified===true,displayName:[u.firstName,u.lastName].filter(Boolean).join(' ') || u.username || '',status:u.enabled!==true?'suspended':u.emailVerified===true?'active':'pending_verification',createdAt:iso(u.createdTimestamp),lastSeenAt:null}
 }
 function identityClientLabel(id:string):string {
  if(id==='creator-web-test'||id==='codevalanche-web')return 'Codevalanche Web'
@@ -77,7 +79,5 @@ function identityClientLabel(id:string):string {
  return id
 }
 export function projectIdentityDevice(s:Json) {
- // Keycloak UserSessionRepresentation timestamps are milliseconds, not seconds.
- const iso=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>0&&v<8.64e15?new Date(v).toISOString():null
  return {id:s.id,platform:'unknown',displayName:Object.values(s.clients||{}).map(id=>identityClientLabel(String(id))).join(', ')||'Signed-in session',lastSeenAt:iso(s.lastAccess),startedAt:iso(s.start)}
 }

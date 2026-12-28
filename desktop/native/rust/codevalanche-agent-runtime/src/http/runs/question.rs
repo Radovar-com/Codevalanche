@@ -1,6 +1,10 @@
 //! An ordinary question and an elicitation share the run's answer route.
+#[cfg(test)]
+use super::action_reply::mutations::{choose, Source};
 use super::{
-    service::{encoded, reply, RunsService},
+    action_contract::{ActionContract, ACTION_SUCCESS_STATUS},
+    action_reply::{Flag, Question, Writer},
+    service::RunsService,
     unwaited_approval::LateAnswer,
 };
 use crate::{
@@ -10,45 +14,65 @@ use crate::{
     AgentContext, AgentResult,
 };
 use codevalanche_agent_control::questions;
-use serde_json::{json, Value};
-use wire::{AnswerEnvelope, Handoff, QuestionFailure, QuestionReceipt, QuestionRequest};
+#[cfg(test)]
+use serde_json::json;
+use serde_json::Value;
+use wire::{Carried, Details, QuestionRequest, Recorded, Refused};
+
+#[cfg(test)]
+pub(super) type QuestionSample = wire::Recorded<'static>;
+type Reply = Writer<Question>;
 
 mod contract;
 mod wire;
 #[cfg(test)]
 mod tests;
 
-pub(super) fn operation_contract() -> Value {
+pub(super) fn operation_contract() -> ActionContract {
     contract::operation()
 }
 
 fn answered(request_id: &str, run_id: &str, state: &WireProjection) -> AgentResult<AgentResponse> {
-    let receipt = QuestionReceipt { request_id: Some(request_id), ok: true, run_id };
-    encoded(200, json!(receipt), Some(state), &[], false)
+    let receipt = Recorded { request_id, ok: Flag::<true>, run_id };
+    Reply::send_state(ACTION_SUCCESS_STATUS, receipt, Some(state))
 }
 
 fn carried(run_id: &str, next_run_id: &str) -> AgentResponse {
-    let answer = AnswerEnvelope {
-        receipt: QuestionReceipt { request_id: None, ok: true, run_id },
-        outcome: Handoff { delivered: false, resumed: true, next_run_id },
+    let receipt = Carried {
+        ok: Flag::<true>, run_id, delivered: Flag::<false>, resumed: Flag::<true>, next_run_id,
     };
-    reply(200, json!(answer), false)
+    Reply::send(ACTION_SUCCESS_STATUS, receipt)
 }
 
 fn refused(request_id: &str, run_id: &str, error: &str) -> AgentResponse {
-    let failure = AnswerEnvelope {
-        receipt: QuestionReceipt { request_id: Some(request_id), ok: false, run_id },
-        outcome: QuestionFailure { error, details: None::<&Value> },
-    };
-    reply(200, json!(failure), false)
+    let refusal = Refused { request_id, ok: Flag::<false>, run_id, error, details: None };
+    Reply::send(200, refusal)
 }
 
 fn form_refusal(request_id: &str, run_id: &str, error: &crate::AgentError) -> AgentResponse {
-    let failure = AnswerEnvelope {
-        receipt: QuestionReceipt { request_id: Some(request_id), ok: false, run_id },
-        outcome: QuestionFailure { error: &error.code, details: Some(error.details.as_ref()) },
+    let code = error.code.as_str();
+    #[cfg(test)]
+    let code = choose(Source::MessageAsCode, code, error.message.as_str());
+    let refusal = Refused {
+        request_id, ok: Flag::<false>, run_id, error: code,
+        details: Some(Details::read(error.details.as_ref())),
     };
-    reply(error.status, json!(failure), false)
+    Reply::send(error.status, refusal)
+}
+
+#[cfg(test)]
+pub(in crate::http::runs) fn emission_samples() -> Vec<AgentResponse> {
+    let mut state = WireProjection::empty();
+    std::sync::Arc::make_mut(&mut state.state)["runId"] = json!("run_1");
+    let mut invalid = crate::AgentError::new(400, forms::CONTENT_INVALID, "invalid field");
+    invalid.details = Some(json!({"field":"n","rule":"required"}));
+    vec![
+        answered("req_1", "run_1", &state).expect("recorded question"),
+        carried("run_1", "run_2"),
+        refused("req_1", "run_1", questions::ALREADY_SETTLED),
+        form_refusal("req_1", "run_1", &forms::closed()),
+        form_refusal("req_1", "run_1", &invalid),
+    ]
 }
 
 impl RunsService {

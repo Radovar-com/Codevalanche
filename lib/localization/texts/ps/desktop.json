@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "ستاسو انتظار دی",
   "desktop.terminal.stale": "زوړ — وروستی سیګنال نشته",
   "desktop.terminal.stopping": "درېږي",
-  "desktop.terminal.unknown": "حالت شتون نه لري"
+  "desktop.terminal.unknown": "حالت شتون نه لري",
+  "desktop.tray.background": "ستاسو اجنټان لا هم کار کوي. Codevalanche د سیسټم له ټرې څخه پرانیزئ."
 }

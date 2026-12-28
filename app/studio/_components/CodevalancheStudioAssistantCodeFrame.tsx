@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Check, CodeXml, Copy, WrapText } from "@/components/ui/icons"
 
 import { Button } from "@/components/ui/button"
@@ -43,11 +43,18 @@ export function CodevalancheStudioAssistantCodeFrame(input: {
   const [wrapped, setWrapped] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const copiedResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => {
-    copyAttemptRef.current++
-    if (copiedResetTimerRef.current) clearTimeout(copiedResetTimerRef.current)
-  }, [])
+  useLayoutEffect(() => {
+    // A streaming block can grow before the clipboard confirms its old contents.
+    setCopyStatus("idle")
+    return () => {
+      copyAttemptRef.current++
+      if (copiedResetTimerRef.current) clearTimeout(copiedResetTimerRef.current)
+    }
+  }, [input.copyText])
   const foldable = input.lineCount > CODEVALANCHE_ASSISTANT_CODE_COLLAPSE_LINES
+  // Keep short commands beside the tools. For multiline output, give every
+  // line the full reading width without inventing a language label.
+  const toolsAbove = !input.language && input.lineCount > 1
 
   async function handleCopy() {
     if (!input.copyText.trim()) return
@@ -63,7 +70,9 @@ export function CodevalancheStudioAssistantCodeFrame(input: {
   return (
     <span
       dir="ltr"
-      className="cv-response-block cv-agent-code-block"
+      className={`cv-response-block cv-agent-code-block${toolsAbove
+        ? " [&>.cv-agent-code]:!col-span-full [&>.cv-agent-code]:!row-start-2 [&>.cv-agent-code]:!pt-0 [&>.cv-agent-code]:!pe-[var(--cv-chat-card-pad-x)]"
+        : ""}`}
       data-wrapped={wrapped ? "true" : "false"}
       data-folded={foldable && !expanded ? "true" : "false"}
     >

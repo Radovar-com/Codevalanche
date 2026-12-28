@@ -35,7 +35,7 @@ impl std::fmt::Display for RequestId {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "contract-schema", derive(schemars::JsonSchema))]
 #[serde(rename_all = "camelCase")]
-pub struct WireDiffOptions {
+pub struct WireDiffPresentation {
     pub context_lines: usize,
     pub ignore_trailing_whitespace: bool,
     pub ignore_whitespace_runs: bool,
@@ -46,7 +46,7 @@ pub struct WireDiffOptions {
     pub patience: bool,
 }
 
-impl Default for WireDiffOptions {
+impl Default for WireDiffPresentation {
     fn default() -> Self {
         Self {
             context_lines: 3,
@@ -248,7 +248,7 @@ pub enum HostRequest {
         old: String,
         new: String,
         #[serde(default)]
-        options: WireDiffOptions,
+        options: WireDiffPresentation,
     },
     /// Diff two documents and return the unified-diff text.
     TextFormatPatch {
@@ -257,7 +257,7 @@ pub enum HostRequest {
         old: String,
         new: String,
         #[serde(default)]
-        options: WireDiffOptions,
+        options: WireDiffPresentation,
     },
     /// Apply a unified diff to an in-memory document.
     TextApplyPatch {
@@ -700,7 +700,7 @@ impl HostRequest {
 /// A request on the wire.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct RequestEnvelope {
+pub struct HostRequestFrame {
     pub id: RequestId,
     #[serde(flatten)]
     pub request: HostRequest,

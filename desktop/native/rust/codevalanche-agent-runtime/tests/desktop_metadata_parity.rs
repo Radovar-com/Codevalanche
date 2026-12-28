@@ -283,3 +283,6 @@ fn the_placement_view_lists_workspaces_with_their_repo_key_and_reads_no_conversa
     let full = body(&service.handle(&fx.ctx, &live()));
     assert!(full["conversations"].is_array() && facts.reads.load(Ordering::SeqCst) > 0, "{full}");
 }
+
+#[path = "desktop_metadata_parity/frozen.rs"]
+mod frozen_answers;

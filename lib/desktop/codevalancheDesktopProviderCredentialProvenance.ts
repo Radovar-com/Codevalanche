@@ -91,13 +91,6 @@ export function markCodevalancheDesktopAppProvidedCredential(environment: Codeva
   environment[CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA_ENV] = JSON.stringify(delta)
 }
 
-/** A real copy of an environment keeps the custody of the one it was copied from. */
-export function inheritCodevalancheDesktopProviderCredentialCustody<T extends object>(source: object, target: T): T {
-  const custody = custodies.get(source)
-  if (custody) custodies.set(target, custody)
-  return target
-}
-
 /**
  * At a subscription child's boundary: an app-owned `envVar` is removed in
  * every spelling, and the user's own original, if the app overwrote one, is

@@ -20,13 +20,3 @@ export function readCodevalancheAgentDefaultRunSelection(input: unknown): Codeva
   return parsed
 }
 
-export function normalizeCodevalancheAgentExternalRunSelection(input: unknown): CodevalancheAgentRunSelection {
-  const nativeDefault = readCodevalancheAgentDefaultRunSelection(input)
-  if (nativeDefault) return { modelChoice: nativeDefault }
-  const value = input as { selectedModelId?: unknown }
-  // Exact provider input predates modelChoice and keeps its replay bytes;
-  // the complete exact binding already travels in the trusted policy copy.
-  return {
-    selectedModelId: value.selectedModelId ? String(value.selectedModelId) : "",
-  }
-}

@@ -339,12 +339,6 @@ export function getChatModelIntelligenceSet(
   return new Set(getChatModelAvailableIntelligence(model))
 }
 
-export function getChatModelHasReasoningControls(
-  model: CodevalancheChatModelPolicyOption | null | undefined,
-): boolean {
-  return getChatModelAvailableIntelligence(model).length > 0
-}
-
 export function getChatModelRequestReasoningEffort(
   model: CodevalancheChatModelPolicyOption | null | undefined,
   requested: ChatModelIntelligenceLevel | null | undefined,

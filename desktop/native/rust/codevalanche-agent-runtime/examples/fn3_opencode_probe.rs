@@ -187,6 +187,12 @@ fn main() {
     let script: Value = script_path.and_then(|path| std::fs::read_to_string(path).ok()).and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_else(|| json!({}));
     let log_path = std::env::var_os("FN3_FIXTURE_LOG");
     let log = log_path.as_ref().map(|path| Mutex::new(scratch_append(path).unwrap()));
+    // The servers it was given, for a run that gives any.
+    if let Some(content) = std::env::var("OPENCODE_CONFIG_CONTENT").ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).filter(|content| !content["mcp"].is_null()) {
+        if let Some(log) = &log {
+            writeln!(log.lock().unwrap(), "{}", json!({"configured": content})).unwrap();
+        }
+    }
     let stop_marker = log_path.clone().map(|p| std::path::PathBuf::from(p).with_extension("stop"));
     let state = Arc::new(State {
         script,

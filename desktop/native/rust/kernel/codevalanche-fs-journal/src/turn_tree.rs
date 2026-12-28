@@ -154,11 +154,11 @@ pub(crate) fn capture_fs_with_budget_status(
     deadline: Option<Instant>,
 ) -> (FsResult<(Tree, Volatile)>, bool) {
     let (result, exhausted) = capture_scoped_with_budget_status(filesystem, blobs, limits, deadline, &[], true);
-    (result.map(|(tree, volatile, _)| (tree, volatile)), exhausted)
+    (result.map(|(tree, volatile, _, _)| (tree, volatile)), exhausted)
 }
-/// n10-G2b: the tree of `scope` only (contents, for undo), and the stamps of
-/// every other file (to see what changed elsewhere). An empty scope is the
-/// whole folder, exactly as before, with no stamps.
+/// Contents, busy paths, outside stamps and the names skipped by ignore rules.
+pub(crate) type Capture = (Tree, Volatile, Stamps, Volatile);
+/// n10-G2b: capture contents inside `scope` and only stamps outside. Empty scope covers all.
 pub(crate) fn capture_scoped_with_budget_status(
     filesystem: &WorkspaceFs,
     blobs: &BlobStore,
@@ -166,17 +166,18 @@ pub(crate) fn capture_scoped_with_budget_status(
     deadline: Option<Instant>,
     scope: &[PathBuf],
     watch_outside: bool,
-) -> (FsResult<(Tree, Volatile, Stamps)>, bool) {
+) -> (FsResult<Capture>, bool) {
     let bytes = match blobs.size_bytes() { Ok(bytes) => bytes, Err(error) => return (Err(error), false) };
     let mut tree = Tree::new();
     let mut stamps = Stamps::new();
     let mut visited = 0;
     let mut budget = CaptureBudget { remaining: limits.max_blob_store_bytes.saturating_sub(bytes), disk_exhausted: false, deadline, volatile: Volatile::new(), stop: None };
-    let mut walker = Walker { filesystem, blobs, limits, scope, watch_outside, visited: &mut visited, budget: &mut budget, tree: &mut tree, stamps: &mut stamps, files: Vec::new() };
+    let mut walker = Walker { filesystem, blobs, limits, scope, watch_outside, visited: &mut visited, budget: &mut budget, tree: &mut tree, stamps: &mut stamps, files: Vec::new(), ignored: Volatile::new() };
     let result = walker.walk(Path::new(""), &[]);
     let files = std::mem::take(&mut walker.files);
+    let ignored = walker.ignored;
     let result = result.and_then(|()| files::read_files(filesystem, blobs, limits, &files, &mut budget, &mut tree));
-    (result.map(|()| (tree, budget.volatile, stamps)), budget.disk_exhausted)
+    (result.map(|()| (tree, budget.volatile, stamps, ignored)), budget.disk_exhausted)
 }
 
 /// The files a turn would copy, or none when they are too many or too large.
@@ -191,7 +192,7 @@ pub(crate) fn files_to_prepare(
     let (mut tree, mut stamps, mut visited) = (Tree::new(), Stamps::new(), 0);
     let deadline = Some(Instant::now() + TURN_BEGIN_CAPTURE_LIMIT);
     let mut budget = CaptureBudget { remaining: 0, disk_exhausted: false, deadline, volatile: Volatile::new(), stop: Some(stop.clone()) };
-    let mut walker = Walker { filesystem, blobs, limits, scope: &[], watch_outside: true, visited: &mut visited, budget: &mut budget, tree: &mut tree, stamps: &mut stamps, files: Vec::new() };
+    let mut walker = Walker { filesystem, blobs, limits, scope: &[], watch_outside: true, visited: &mut visited, budget: &mut budget, tree: &mut tree, stamps: &mut stamps, files: Vec::new(), ignored: Volatile::new() };
     walker.walk(Path::new(""), &[])?;
     let files = std::mem::take(&mut walker.files);
     if files.len() > most_files {
@@ -318,8 +319,7 @@ struct Walker<'a> {
     blobs: &'a BlobStore,
     limits: &'a FsLimits,
     scope: &'a [PathBuf],
-    /// n11696: false walks outside the zone only through the zone's own
-    /// folders and stamps nothing there.
+    /// n11696: false visits only ancestors outside the zone and records no stamps.
     watch_outside: bool,
     visited: &'a mut usize,
     budget: &'a mut CaptureBudget,
@@ -327,6 +327,7 @@ struct Walker<'a> {
     stamps: &'a mut Stamps,
     /// The files of the snapshot, read once the walk has found them all.
     files: Vec<PathBuf>,
+    ignored: Volatile,
 }
 
 impl Walker<'_> {
@@ -365,11 +366,12 @@ impl Walker<'_> {
                     .find(|rule| (!rule.directory_only || is_directory) && rule.glob.is_match(&text))
                     .is_some_and(|rule| !rule.negated)
             };
-            // A plain file of a whole folder is only listed here: `read_files` asks for its size
-            // and time, and leaves it out if something else took its place meanwhile.
+            // `read_files` checks each listed file's size and time and excludes replacements.
             if plain && self.scope.is_empty() {
                 if !ignored(false) {
                     self.files.push(child);
+                } else {
+                    self.ignored.insert(child);
                 }
                 continue;
             }
@@ -385,6 +387,9 @@ impl Walker<'_> {
             }
             let is_directory = meta.kind == FileKind::Directory;
             if ignored(is_directory) {
+                if in_scope(&child, self.scope) || is_directory && self.scope.iter().any(|zone| path_starts_with(zone, &child)) {
+                    self.ignored.insert(child);
+                }
                 continue;
             }
             // n10-G2b: outside the zone, a file is only stamped and a folder

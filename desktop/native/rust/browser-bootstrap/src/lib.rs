@@ -288,3 +288,6 @@ fn provenance(w: &Value) -> Value {
     };
     json!({"intent":short,"intakeMode":mode,"sources":sources,"authority":[{"axis":"visual","sourceLabel":visual},{"axis":"layout","sourceLabel":visual},{"axis":"interaction","sourceLabel":if has("demo"){"Selected demo reference"}else{"Current user prompt"}},{"axis":"copy","sourceLabel":"Current user prompt"}]})
 }
+#[cfg(test)]
+#[path = "provenance_tests.rs"]
+mod provenance_tests;

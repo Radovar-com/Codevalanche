@@ -13,11 +13,8 @@ import test from "node:test"
 
 import "./helpers/codevalancheLocalizationTestBundles.mts"
 
-import {
-  createEmptyCodevalancheAgentRunState,
-  reduceCodevalancheAgentRunState,
-  type CodevalancheAgentEvent,
-} from "../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { engineRunState } from "./_helpers/engineRunStates.mts"
+import type { CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
 import { buildCodevalancheAgentStudioProjection } from "../lib/agent/codevalancheAgentStudioProjection.ts"
 import {
   CODEVALANCHE_PREVIEW_START_APPROVAL_LABEL,
@@ -50,9 +47,7 @@ function approvalPart(scope: string, nativeRequest: Record<string, unknown>, rea
     event(4, "approval.requested", { approvalId: "native_codex_run_preview_1", scope, ...(reason ? { reason } : {}), nativeRequest,
       grant: "ask", boundary: "provider", toolCallId: "external_run_preview" }),
   ]
-  let state = createEmptyCodevalancheAgentRunState()
-  for (const next of events) state = reduceCodevalancheAgentRunState(state, next)
-  const projection = buildCodevalancheAgentStudioProjection({ state, events })
+  const projection = buildCodevalancheAgentStudioProjection({ state: engineRunState(events), events })
   const parts = buildCodevalancheResponseTimelineParts({ projection, runningElapsedMs: 1_000, showLiveStatus: true,
     runningReviewCompare: null, workspaceRevisionNotice: null } as never)
   const row = parts.find((part) => part.kind === "approval")

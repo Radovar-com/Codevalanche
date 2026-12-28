@@ -16,7 +16,7 @@ test("instructions being written stay, with the cursor, while an agent works and
         if(!url.includes('view=memory'))return Response.json({ok:false,error:'native_request_timeout'},{status:503});
         window.__reads++;if(window.__gate)await window.__gate.promise;
         if(window.__refuse)return Response.json({ok:false,error:'unauthorized'},{status:401});
-        return Response.json({ok:true,view:{instructions:{text:url.includes('w2')?'Second project':text,revision,maxChars:8000},index:null,topics:[],limits:{fileBytes:262144,entries:200}}})};
+        return Response.json({ok:true,view:{instructions:{text:url.includes('w2')?'Second project':text,revision,maxChars:12000},index:null,topics:[],limits:{fileBytes:262144,entries:200}}})};
       function App(){const [state,set]=React.useState({beat:0,workspaceId:'w1'});
         window.__beat=()=>flushSync(()=>set(now=>({...now,beat:now.beat+1})));window.__open=workspaceId=>flushSync(()=>set(now=>({...now,workspaceId})));
         return <Context key={state.workspaceId} workspaceId={state.workspaceId} conversationId="c1"/>}

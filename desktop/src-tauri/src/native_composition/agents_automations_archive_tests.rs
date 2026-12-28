@@ -1,4 +1,4 @@
-//! Replays Node's beat archive pass (`scripts/fn7/automation-archive-oracle.mts`)
+//! Replays Node's beat archive pass (the retired automation-archive oracle)
 //! over a real FN-4 conversation store.
 use super::*;
 use codevalanche_conversations::archive::{Admission, ArchiveSettings, AutomationRun};

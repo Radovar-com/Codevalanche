@@ -7,10 +7,11 @@ const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta
 const quoted = (text: string | undefined, quote: string) =>
   [...(text ?? "").matchAll(new RegExp(`${quote}([^${quote}]+)${quote}`, "gu"))].map((match) => match[1])
 
-/** The app keeps its lists to itself; they are read from its source, like the shell's and the table's. */
-const catalog = read("lib/codevalanche/errorReports/codevalancheErrorReportCatalog.ts")
-const listed = (name: string) => quoted(catalog.match(new RegExp(`const CODEVALANCHE_ERROR_REPORT_${name} = \\[([^\\]]*)\\]`, "u"))?.[1], '"')
-const page = { code: listed("CODES"), screen: listed("SCREENS"), step: listed("STEPS"), ai: listed("AI_KINDS") }
+import {
+  CODEVALANCHE_ERROR_REPORT_CODES as code, CODEVALANCHE_ERROR_REPORT_SCREENS as screen,
+  CODEVALANCHE_ERROR_REPORT_STEPS as step, CODEVALANCHE_ERROR_REPORT_AI_KINDS as ai,
+} from "../../lib/generated/contracts/workspace-routes/report-fields.ts"
+const page = { code, screen, step, ai }
 
 test("the service takes exactly the lists the app builds a report from", () => {
   for (const list of Object.values(page)) assert.ok(list.length > 0)

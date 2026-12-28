@@ -19,7 +19,7 @@ use codevalanche_phone_bridge::policy::dispatch::{BoxFuture, Engine, EngineError
 use http_body_util::{BodyExt, Full};
 use hyper::Request;
 use hyper_util::rt::TokioIo;
-use listener_support::{client_tls_config, lan_interfaces, mint, reserve_port};
+use listener_support::{client_tls_config, lan_interfaces, mint, reserve_port, shell_validators};
 use rustls::pki_types::ServerName;
 use serde_json::{json, Value};
 
@@ -213,6 +213,7 @@ async fn start_bridge_with(
 
 async fn pair(runtime: &BridgeRuntime, port: u16) -> Phone {
     let opened = runtime.open_pairing().await;
+    assert!(shell_validators::pairing_ok(opened.as_object().unwrap()), "the shell refuses {opened}");
     assert_eq!(opened["ok"], true, "{opened}");
     let code = opened["code"].as_str().unwrap().to_owned();
     let health = exchange(port, unsigned("GET", "/health", "")).await;
@@ -290,6 +291,7 @@ async fn a_phone_pairs_reads_starts_a_run_follows_it_is_refused_a_replay_and_los
     assert_eq!(own.status, 200, "{}", own.text);
     assert_eq!(own.json()["entries"].as_array().unwrap().len(), 2);
     let read_audit = runtime.read_audit(Some(json!(10))).await;
+    assert!(shell_validators::audit_ok(read_audit.as_object().unwrap()), "the shell refuses {read_audit}");
     assert_eq!(read_audit["total"], 3);
 
     // A stream the phone holds open while it is revoked ends at once.
@@ -404,6 +406,7 @@ async fn a_relay_that_cannot_connect_leaves_lan_pairing_as_it_was() {
     assert!(bridge_dir.join("companion-relay-owner.json").is_file());
     assert!(bridge_dir.join("companion-relay-epochs.sqlite").is_file());
     let opened = runtime.open_pairing().await;
+    assert!(shell_validators::pairing_ok(opened.as_object().unwrap()), "the shell refuses {opened}");
     assert_eq!(opened["ok"], true, "{opened}");
     let qr: Value = serde_json::from_str(opened["qrPayload"].as_str().unwrap()).unwrap();
     assert!(qr.get("relay").is_none(), "{qr}");

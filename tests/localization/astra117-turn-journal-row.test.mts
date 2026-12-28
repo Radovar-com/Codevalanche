@@ -5,6 +5,7 @@ import { build } from "esbuild"
 import { chromium, type Page } from "@playwright/test"
 import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
+import { scriptLiteral } from "../_helpers/scriptLiteral.mts"
 
 const turn = { id: "raw-run-id-hidden", status: "complete", createdAtMs: 1, updatedAtMs: 2, changes: [
   { path: "imagine binară.bin", kind: "modified" }, { path: "fișier nou.txt", kind: "created" }, { path: "mutat.txt", kind: "renamed", fromPath: "vechi.txt" },
@@ -13,7 +14,7 @@ const turn = { id: "raw-run-id-hidden", status: "complete", createdAtMs: 1, upda
 async function mount(t: { after: (fn: () => Promise<void>) => void }, persisted: unknown = turn, running = false, options: { secondRow?: boolean; locale?: "en" | "ro"; readStatus?: number; controlledClock?: boolean; summary?: unknown; undoBlockedByOverlap?: boolean; commandsWithoutUndo?: boolean; undoUnavailable?: string; needsRestore?: boolean; posted?: (body: unknown) => { status?: number; json: unknown } } = {}): Promise<Page> {
   const locale = options.locale ?? "en"
   const messages = locale === "ro" ? CODEVALANCHE_STUDIO_MESSAGES_RO : CODEVALANCHE_STUDIO_MESSAGES_EN
-  const bundle = await build({ stdin: { contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';globalThis.__journalFlush=()=>flushSync(()=>{});import {CodevalancheStudioAgentTurnJournalRow} from './app/studio/_components/CodevalancheStudioAgentTurnJournalRow.tsx';import {TimelineSurface} from './app/studio/_components/CodevalancheResponseTimelinePrimitives.tsx';createRoot(document.getElementById('root')).render(<><div data-testid="shared-timeline-reference"><TimelineSurface tone="neutral" align="center"><span>Reference</span></TimelineSurface></div><CodevalancheStudioAgentTurnJournalRow workspaceId="w" runId="selected-run" running={${JSON.stringify(running)}}>{available => available ? null : <button>Legacy undo</button>}</CodevalancheStudioAgentTurnJournalRow>{${!!options.secondRow} && <CodevalancheStudioAgentTurnJournalRow workspaceId="w" runId="other-run" />}</>);`, resolveDir: process.cwd(), loader: "tsx" }, bundle: true, charset: "utf8", write: false, format: "iife", jsx: "automatic", plugins: [{ name: "fixture-localization", setup(build) {
+  const bundle = await build({ stdin: { contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';globalThis.__journalFlush=()=>flushSync(()=>{});import {CodevalancheStudioAgentTurnJournalRow} from './app/studio/_components/CodevalancheStudioAgentTurnJournalRow.tsx';import {TimelineSurface} from './app/studio/_components/CodevalancheResponseTimelinePrimitives.tsx';createRoot(document.getElementById('root')).render(<><div data-testid="shared-timeline-reference"><TimelineSurface tone="neutral" align="center"><span>Reference</span></TimelineSurface></div><CodevalancheStudioAgentTurnJournalRow workspaceId="w" runId="selected-run" running={${scriptLiteral(running)}}>{available => available ? null : <button>Legacy undo</button>}</CodevalancheStudioAgentTurnJournalRow>{${!!options.secondRow} && <CodevalancheStudioAgentTurnJournalRow workspaceId="w" runId="other-run" />}</>);`, resolveDir: process.cwd(), loader: "tsx" }, bundle: true, charset: "utf8", write: false, format: "iife", jsx: "automatic", plugins: [{ name: "fixture-localization", setup(build) {
     build.onLoad({ filter: /agentTurnJournalClient\.ts$/ }, async args => {
       const source = (await readFile(args.path, "utf8")).replace("export async function readAgentTurnJournal(", "async function readAgentTurnJournalOriginal(")
       assert.ok(source.includes("async function readAgentTurnJournalOriginal("))
@@ -28,7 +29,7 @@ async function mount(t: { after: (fn: () => Promise<void>) => void }, persisted:
       ` }
     })
     build.onResolve({ filter: /codevalancheStudioLocalization/ }, () => ({ path: "localization", namespace: "fixture" }))
-    build.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: `const messages=${JSON.stringify(messages)};export const translateCodevalancheStudio=(key,values={})=>{let text=messages[key]??key;if(typeof text==='object')text=text[new Intl.PluralRules(${JSON.stringify(locale)}).select(Number(values.count??0))]??text.other;return String(text).replace(/\\{(\\w+)\\}/g,(_,name)=>String(values[name]??'{'+name+'}'))};export const useCodevalancheStudioLocalization=()=>({translator:{formattingLocale:${JSON.stringify(locale)}},t:translateCodevalancheStudio});` }))
+    build.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: `const messages=${scriptLiteral(messages)};export const translateCodevalancheStudio=(key,values={})=>{let text=messages[key]??key;if(typeof text==='object')text=text[new Intl.PluralRules(${scriptLiteral(locale)}).select(Number(values.count??0))]??text.other;return String(text).replace(/\\{(\\w+)\\}/g,(_,name)=>String(values[name]??'{'+name+'}'))};export const useCodevalancheStudioLocalization=()=>({translator:{formattingLocale:${scriptLiteral(locale)}},t:translateCodevalancheStudio});` }))
   }}] })
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] })
   t.after(() => browser.close())
@@ -339,7 +340,7 @@ test("selective Undo reads paths only on demand and submits only the checked ind
   const modal = page.getByRole("alertdialog")
   await modal.getByRole("checkbox").first().waitFor()
   assert.equal(await modal.getByRole("checkbox").count(), 3)
-  assert.equal(await modal.getByRole("button", { name:"Undo selected changes" }).count(),0)
+  assert.equal(await modal.getByRole("button", { name:/Undo selected changes/u }).isDisabled(), true)
   await modal.getByRole("checkbox").first().check()
   await page.keyboard.press("Escape")
   assert.equal(posts.length,0)

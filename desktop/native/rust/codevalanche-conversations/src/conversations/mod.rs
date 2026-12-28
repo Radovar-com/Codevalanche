@@ -121,7 +121,7 @@ struct Document {
 /// The summary's zod schema: string limits count code points.
 fn normalize(mut row: Summary) -> Result<Summary> {
     if row.id.is_empty()
-        || row.id.chars().count() > 96
+        || row.id.encode_utf16().count() > crate::imports::wire::CHAT_UTF16
         || row.workspace_id.is_empty()
         || row.title.is_empty()
         || row.title.code_points() > 120
@@ -408,6 +408,7 @@ pub fn create_raw(ctx: &Context, wid: &str, source: &str) -> Result<String> {
             "projectlessTask",
             "sideChat",
             "forkedAt",
+            "compactResume",
             "modelPreference",
             "coordinator",
         ]
@@ -547,11 +548,10 @@ fn build(ctx: &Context, wid: &str, id: String, title: JsString, input: &Value) -
         unknown: Vec::new(),
     })
 }
-fn derive_id(wid: &str, key: &JsString) -> String {
-    format!(
-        "cwc_idem_{}",
-        &messages::journal::hash(format!("{wid}\0{}", key.trim().to_utf8_lossy()))[..48]
-    )
+pub const RESUME_PREFIX: &str = "cwc_resume_";
+fn derive_id(wid: &str, key: &JsString, resume: bool) -> String {
+    let prefix = if resume { RESUME_PREFIX } else { "cwc_idem_" };
+    format!("{prefix}{}", &messages::journal::hash(format!("{wid}\0{}", key.trim().to_utf8_lossy()))[..48])
 }
 pub fn create(ctx: &Context, wid: &str, input: &Value) -> Result<Value> {
     let title = JsString::from(input["title"].as_str().unwrap_or(""));
@@ -591,7 +591,7 @@ fn create_typed(
     };
     let id = key.filter(|s| !s.trim().is_empty()).map_or_else(
         || format!("cwc_{}", ctx.next_id()),
-        |key| derive_id(wid, key),
+        |key| derive_id(wid, key, input["compactResume"] == true),
     );
     messages::assert_visible(&root, &id)?;
     let mut row = build(ctx, wid, id.clone(), title, input)?;
@@ -680,6 +680,7 @@ fn update_inner(
     list_revision: Option<&str>,
 ) -> Result<(Summary, Option<ListReadConfirmation>)> {
     let root = ctx.metadata_root(wid, "workspace.read")?;
+    archived_with_project::refuse_without_project(ctx, wid, input)?;
     let marks_read = input["readAt"].is_string()
         && [
             "title",
@@ -940,9 +941,8 @@ pub fn page(
             if v["v"] != 1
                 || !matches!(v["p"].as_u64(), Some(0 | 1))
                 || v["u"].as_str().is_none_or(|s| s.is_empty() || s.len() > 64)
-                || v["i"]
-                    .as_str()
-                    .is_none_or(|s| s.is_empty() || s.encode_utf16().count() > 96)
+                || v["i"].as_str()
+                    .is_none_or(|s| s.is_empty() || s.encode_utf16().count() > crate::imports::wire::CHAT_UTF16)
             {
                 return Err(messages::fail("conversation_page_cursor_invalid"));
             }

@@ -182,3 +182,7 @@ impl Default for Parser {
         Self::new()
     }
 }
+
+#[cfg(test)]
+#[path = "sse_tests.rs"]
+mod tests;

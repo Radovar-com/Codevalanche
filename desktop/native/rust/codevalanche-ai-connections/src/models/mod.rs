@@ -24,8 +24,10 @@ mod codex_metadata_source_tests;
 pub(crate) mod codex_lists_agree_test;
 mod native_pair;
 mod native_protocol;
+mod picker_display;
 mod projection;
 mod resource;
+mod status_counts;
 pub mod zcode;
 pub use local_launch::{activation_refusal, local_server_launch, provider_activation, LocalLaunch, Refusal as LocalRefusal};
 /// The route that answers with every model the chat offers.
@@ -474,7 +476,7 @@ impl ModelsService {
                             }
                     })
             });
-            let mut response = json!({"providers":rows});
+            let mut response = status_counts::reply(rows);
             if let Some(id) = scoped {
                 response["verification"] = json!({"providerId":id,"source":if settings.ready{"runtime-provider-status"}else{"settings-authority"},"observedAt":crate::accounts::iso(ctx.now_ms),"durationMs":0,"error":null});
             }
@@ -490,9 +492,7 @@ impl ModelsService {
             None,
         );
         if changed
-            || payload["providerCatalogs"]
-                .as_array()
-                .is_some_and(|rows| rows.iter().any(|r| r["state"] == "loading"))
+            || still_reading(&payload)
             || payload["degraded"] == true && payload["source"] == "fallback"
             || lacks_own_local_engine(&payload)
         {
@@ -501,6 +501,13 @@ impl ModelsService {
         let selection = driver.filter(|_| deferred.is_some()).map(str::to_owned);
         Ok((payload, selection))
     }
+}
+/// A local engine has not answered yet: its first read is on the way, or a read that renews
+/// an older list (`stale`, with no error). Its models are missing here, not gone.
+fn still_reading(payload: &Value) -> bool {
+    payload["providerCatalogs"].as_array().is_some_and(|rows| {
+        rows.iter().any(|row| row["state"] == "loading" || row["state"] == "stale" && row["error"].is_null())
+    })
 }
 /// `codevalancheDesktopModelsAnswerLacksOwnLocalEngine` (1.1.20): a failed read
 /// of the engine the app starts itself (`creator-local` in `error`, or `stale`
@@ -513,6 +520,13 @@ pub(crate) fn lacks_own_local_engine(payload: &Value) -> bool {
                 && (row["state"] == "error" || row["state"] == "stale" && row["error"].as_str().is_some_and(|e| !e.is_empty()))
         })
     })
+}
+/// The answer lists the other providers whole; the app's own engine is the one read left to repeat.
+pub(crate) fn lacks_only_own_local_engine(payload: &Value) -> bool {
+    lacks_own_local_engine(payload)
+        && payload["models"].as_array().is_some_and(|rows| !rows.is_empty())
+        && !still_reading(payload)
+        && !(payload["source"] == "fallback" && payload["codexModelDiscovery"]["state"] == "fallback")
 }
 fn unsupported() -> Response {
     Response::json(
@@ -536,3 +550,5 @@ pub(crate) fn settings_value(ctx: &Context) -> Value {
 }
 #[cfg(all(test, feature = "connections"))]
 mod metadata_tests;
+#[cfg(test)]
+mod own_engine_tests;

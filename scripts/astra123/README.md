@@ -2,7 +2,7 @@
 
 The committed bank contains **330 semi-synthetic conversations**, not real model recordings. It combines statically extracted CLI frames, deterministically reconstructed dynamic fixture expressions, facade-request message structures, and generated cases using the native event shapes already read by the application. `bank/sources.json` distinguishes original frame hashes, reconstructed frame hashes, and excluded schema/helper metadata. Executable fixture expressions are never evaluated.
 
-Each conversation preserves its native input frames and durable journal. Every journal prefix has independent SHA-256 references for the canonical state, Studio projection, tool steps and Run-OS projection. The public snapshot establishes independent references for the exported examples. Capture checks every library blob against the first commit in the full public history. `verify` only reads references and fails on any changed prefix or digest. The bank is not an execution of the real providers and does not prove every runtime branch in an arbitrary test program.
+Each conversation preserves its native input frames and durable journal. Every journal prefix has independent SHA-256 references for the canonical state, Studio projection, tool steps and Run-OS projection. The public snapshot establishes independent references for the exported examples. Capture checks every library blob against the first commit in the full public history. `verify` asks the Rust engine for the state after every prefix (`codevalanche-agent-runtime/examples/chat_replay_states.rs`, run with cargo), builds the projection and the steps from it, and fails on any changed prefix or digest; it never writes references. The bank is not an execution of the real providers and does not prove every runtime branch in an arbitrary test program.
 
 ```sh
 npm run chat:replay:verify
@@ -41,6 +41,6 @@ Use `--bank DIRECTORY` for a separate bank. The recorder keeps stdout only in me
 
 Node does not expose the sender of a SIGINT. Consequently, sending SIGINT only to the recorder's PID while it is attached to a controlling terminal does not forward another signal to the CLI; use terminal Ctrl+C for that interactive case. The recorder waits for the official CLI to close and does not force-kill it or its descendants. These signal cases were verified with a fake CLI on Linux, including a real PTY; native Windows and macOS signal handling is NERULAT.
 
-Each new recording explicitly labels its reference origin as the current product at recording time; the initial semi-synthetic corpus keeps the fixed baseline receipt.
+Each new recording explicitly labels its reference origin as the current product at recording time; the initial semi-synthetic corpus keeps the fixed baseline receipt. Recording takes the run state from the Rust engine, so it needs the repository's Rust toolchain.
 
 Linux command and fake-process checks were run. Real Windows and macOS runs remain **NERULAT**; use the same verification and recording commands after installing Node 24.24.0, dependencies and the official CLI on that machine.

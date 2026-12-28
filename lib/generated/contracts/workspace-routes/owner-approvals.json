@@ -1,0 +1,207 @@
+{
+  "method": "GET",
+  "path": "/api/codevalanche/workspaces/:param/projects/approvals",
+  "action": "workspace.read",
+  "policy": {
+    "request": {
+      "path": "workspaceId",
+      "reject": [
+        "/",
+        "\\"
+      ]
+    },
+    "response": {
+      "status": 200,
+      "failureStatuses": [
+        400,
+        401,
+        409
+      ],
+      "units": {
+        "atMs": "epochMilliseconds",
+        "timeoutSec": "seconds"
+      },
+      "fields": [
+        "ok",
+        "openActions",
+        "ownerQuestions",
+        "checkRequests",
+        "routineProposals",
+        "startPlan"
+      ],
+      "openActions": [
+        "actionId",
+        "kind",
+        "target",
+        "action",
+        "state",
+        "from"
+      ],
+      "actionStates": [
+        "pending",
+        "unknown"
+      ],
+      "actionKinds": {
+        "push": "git_push",
+        "raw": "git_raw",
+        "command": "harness_command"
+      },
+      "origin": [
+        "coordinator",
+        "title"
+      ],
+      "question": [
+        "requestId",
+        "question",
+        "options",
+        "recommended",
+        "state",
+        "atMs"
+      ],
+      "option": [
+        "label",
+        "consequence"
+      ],
+      "check": [
+        "id",
+        "command",
+        "cwd",
+        "timeoutSec",
+        "proposedProtectedPaths",
+        "agentId",
+        "atMs"
+      ],
+      "setup": "setup",
+      "routine": [
+        "requestId",
+        "title",
+        "prompt",
+        "schedule",
+        "state",
+        "atMs"
+      ],
+      "presets": [
+        "hourly",
+        "daily",
+        "weekdays",
+        "weekly"
+      ],
+      "schedule": [
+        "preset",
+        "time",
+        "weekday"
+      ],
+      "open": "open",
+      "plan": [
+        "planId",
+        "state",
+        "atMs",
+        "parts",
+        "chosen"
+      ],
+      "planStates": [
+        "open",
+        "starting"
+      ],
+      "part": [
+        "title",
+        "instructions",
+        "result",
+        "check",
+        "model",
+        "modelName",
+        "effort",
+        "steps",
+        "after"
+      ],
+      "choice": [
+        "part",
+        "model",
+        "effort",
+        "agent",
+        "agentTitle",
+        "after"
+      ],
+      "after": [
+        "part",
+        "agent",
+        "title"
+      ],
+      "refusal": [
+        "ok",
+        "error",
+        "message",
+        "reason",
+        "stillRunning",
+        "current"
+      ],
+      "admissionRefusal": [
+        "ok",
+        "error",
+        "code"
+      ]
+    },
+    "errors": [
+      "missions_unavailable",
+      "missions_store_failed",
+      "workspace_not_found",
+      "tenant_not_allowed"
+    ],
+    "limits": {
+      "minOptions": {
+        "value": 2,
+        "unit": "items"
+      },
+      "maxOptions": {
+        "value": 4,
+        "unit": "items"
+      },
+      "question": {
+        "value": 1000,
+        "unit": "unicodeScalars"
+      },
+      "label": {
+        "value": 40,
+        "unit": "unicodeScalars"
+      },
+      "consequence": {
+        "value": 200,
+        "unit": "unicodeScalars"
+      },
+      "title": {
+        "value": 120,
+        "unit": "unicodeScalars"
+      },
+      "prompt": {
+        "value": 2000000,
+        "unit": "unicodeScalars"
+      },
+      "firstDay": {
+        "value": 1,
+        "unit": "weekday"
+      },
+      "lastDay": {
+        "value": 7,
+        "unit": "weekday"
+      },
+      "hourExclusive": {
+        "value": 24,
+        "unit": "hours"
+      },
+      "minuteExclusive": {
+        "value": 60,
+        "unit": "minutes"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "attempt": {
+        "value": 15000,
+        "unit": "ms"
+      }
+    }
+  }
+}

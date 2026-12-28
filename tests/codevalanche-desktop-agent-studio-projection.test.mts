@@ -14,16 +14,16 @@ import {
 import { describeCodevalancheRunFileSafety } from "../app/studio/_components/codevalancheResponseTimelineModel.ts"
 import { formatCodevalancheAgentUserFacingError } from "../lib/agent/codevalancheAgentErrorPresentation.ts"
 import { buildCodevalancheRecoveryReport } from "../lib/codevalanche/workspace/recoveryReport.ts"
-import {
-  createEmptyCodevalancheAgentRunState,
-  replayCodevalancheAgentRun,
-  type CodevalancheAgentEvent,
-  type CodevalancheAgentRunState,
+import type {
+  CodevalancheAgentEvent,
+  CodevalancheAgentRunState,
 } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { createEmptyCodevalancheChatKernelState } from "../lib/agent/codevalancheAgentRunStateHelpers.ts"
+import { engineRunState } from "./_helpers/engineRunStates.mts"
 
 test("interrupted recovery projection exposes the confirmed and uncertain actions without calling it failed", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_recovery",
     status: "interrupted",
     recovery: {
@@ -44,7 +44,7 @@ test("interrupted recovery projection exposes the confirmed and uncertain action
 
 test("buildCodevalancheAgentStudioProjection reports pending remote execute approval", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "waiting_approval",
     pendingApprovalIds: ["approval_remote_execute_1"],
@@ -75,7 +75,7 @@ test("buildCodevalancheAgentStudioProjection reports pending remote execute appr
 test("buildCodevalancheAgentStudioProjection exposes an exact redacted MCP approval", () => {
   const riskKey = `mcp.call:v1:${"a".repeat(64)}`
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_mcp_1",
     status: "waiting_approval",
     pendingApprovalIds: ["approval_plugin_execute_1"],
@@ -129,7 +129,7 @@ test("buildCodevalancheAgentStudioProjection exposes an exact redacted MCP appro
 
 test("buildCodevalancheAgentStudioProjection exposes the latest sanitized plan proposal", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "waiting_approval",
     pendingApprovalIds: ["approval_remote_execute_1"],
@@ -271,7 +271,7 @@ test("native attachment delivery evidence projects usage without content leakage
 test("proof card treats claim waiver as replayed policy, not pure verification", () => {
   const proofCard = buildCodevalancheAgentStudioProofCard({
     state: {
-      ...createEmptyCodevalancheAgentRunState(),
+      ...createEmptyCodevalancheChatKernelState(),
       runId: "run_waiver",
       status: "finished",
       claimWaivers: [{
@@ -304,7 +304,7 @@ test("buildCodevalancheAgentStudioProjection exposes sanitized CodevalancheRun m
       chunk: "OPENAI_API_KEY=sk-secret123456",
     }),
   ]
-  const projection = buildCodevalancheAgentStudioProjection({ state: replayCodevalancheAgentRun(events), events })
+  const projection = buildCodevalancheAgentStudioProjection({ state: engineRunState(events), events })
 
   assert.deepEqual(projection.messageParts.map((part) => part.kind), ["text", "tool_call"])
   assert.equal(projection.messageParts[1]?.title, "terminal.exec")
@@ -349,7 +349,7 @@ test("buildCodevalancheAgentStudioProjection keeps the latest truthful state for
     }),
   ]
 
-  const projection = buildCodevalancheAgentStudioProjection({ state: replayCodevalancheAgentRun(events), events })
+  const projection = buildCodevalancheAgentStudioProjection({ state: engineRunState(events), events })
 
   assert.deepEqual(projection.childActivities, [{
     format: "codevalanche.child_activity.v1",
@@ -577,7 +577,7 @@ test("buildCodevalancheAgentStudioTimeline and history surface engine cost postu
   const timeline = buildCodevalancheAgentStudioTimeline(events)
   const history = historyFromJournal(events)
   const proofCard = buildCodevalancheAgentStudioProofCard({
-    state: replayCodevalancheAgentRun(events),
+    state: engineRunState(events),
   })
 
   assert.equal(
@@ -830,7 +830,7 @@ test("buildCodevalancheAgentStudioRunHistory includes proof and engine metadata 
 
 test("buildCodevalancheAgentStudioProjection avoids confident finished summary without proof", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "finished",
   }
@@ -844,7 +844,7 @@ test("buildCodevalancheAgentStudioProjection avoids confident finished summary w
 
 test("buildCodevalancheAgentStudioProjection reports verified proof in finished summary", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "finished",
     toolCalls: [
@@ -930,7 +930,7 @@ test("buildCodevalancheAgentStudioProjection keeps external diff decision promin
     event("run_1", 6, "run.finished", { reason: "external_diff_applied" }),
   ]
 
-  const projection = buildCodevalancheAgentStudioProjection({ state: replayCodevalancheAgentRun(events), events })
+  const projection = buildCodevalancheAgentStudioProjection({ state: engineRunState(events), events })
 
   assert.equal(projection.status, "external_diff_decided")
   assert.equal(projection.summary, "Proposed changes were applied to the workspace.")
@@ -946,7 +946,7 @@ test("buildCodevalancheAgentStudioProjection keeps external diff decision promin
 
 test("buildCodevalancheAgentStudioProjection keeps unresolved external diff prominent after run.finished", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "finished",
     toolCalls: [
@@ -985,7 +985,7 @@ test("buildCodevalancheAgentStudioProjection keeps unresolved external diff prom
 
 test("buildCodevalancheAgentStudioProjection maps resolved external diff to UI-safe preview", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "running",
     engine: { selectedModelId: "creator-local:llama3", source: "manual" },
@@ -1034,7 +1034,7 @@ test("buildCodevalancheAgentStudioProjection maps resolved external diff to UI-s
 
 test("buildCodevalancheAgentStudioProjection does not verify a partial external diff proof", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "running",
     toolCalls: [
@@ -1084,7 +1084,7 @@ test("buildCodevalancheAgentStudioProjection does not verify a partial external 
 
 test("buildCodevalancheAgentStudioProjection exposes Codex SDK run metadata", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "finished",
     engine: {
@@ -1236,7 +1236,7 @@ test("buildCodevalancheAgentStudioProjection exposes Codex SDK run metadata", ()
 
 test("proof card separates selected and executed external-agent model identity", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_claude",
     status: "finished",
     engine: {
@@ -1287,7 +1287,7 @@ test("proof card separates selected and executed external-agent model identity",
  */
 function identityClaimForManifest(manifest: Record<string, unknown>) {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_identity",
     status: "finished",
     engine: { selectedModelId: "codex:gpt-5.6-sol", source: "manual" },
@@ -1372,7 +1372,7 @@ test("buildCodevalancheAgentStudioProjection bounds long external diff preview",
     ...Array.from({ length: 70 }, (_, index) => (index % 2 === 0 ? `-old ${index}` : `+new ${index}`)),
   ].join("\n")
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "running",
     toolCalls: [
@@ -1407,7 +1407,7 @@ test("buildCodevalancheAgentStudioProjection bounds long external diff preview",
 
 test("buildCodevalancheAgentStudioProjection maps recorded external diff decision", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "running",
     toolCalls: [
@@ -1461,7 +1461,7 @@ test("buildCodevalancheAgentStudioProjection maps recorded external diff decisio
 
 test("buildCodevalancheAgentStudioProjection summarizes rejected diff as discarded sandbox", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "running",
     externalDiffDecisions: [
@@ -1517,7 +1517,7 @@ test("buildCodevalancheAgentStudioProjection summarizes rejected diff as discard
 
 test("buildCodevalancheAgentStudioProofCard verifies diff evidence and terminal verification", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "finished",
     toolCalls: [
@@ -1573,7 +1573,7 @@ test("buildCodevalancheAgentStudioProofCard verifies diff evidence and terminal 
 
 test("buildCodevalancheAgentStudioProjection verifies an external diff from exact verification metadata", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "finished",
     toolCalls: [
@@ -1627,7 +1627,7 @@ test("buildCodevalancheAgentStudioProjection verifies an external diff from exac
 
 test("buildCodevalancheAgentStudioProjection accepts bound native Codex verification without a duplicate terminal call", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_native",
     status: "finished",
     toolCalls: [{
@@ -1877,7 +1877,7 @@ test("buildCodevalancheAgentStudioProjection reports bound native command eviden
 
 test("buildCodevalancheAgentStudioProjection rejects native Codex verification whose file changes do not bind the diff", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_native_wrong_path",
     status: "finished",
     toolCalls: [{
@@ -1979,7 +1979,7 @@ test("buildCodevalancheAgentStudioProjection rejects native Codex verification w
 
 test("buildCodevalancheAgentStudioProjection keeps verified diff readiness after a later unexecuted verify attempt", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "failed",
     failedReason: "terminal_command_requires_approval",
@@ -2086,7 +2086,7 @@ test("buildCodevalancheAgentStudioProjection keeps verified diff readiness after
 
 test("buildCodevalancheAgentStudioProjection does not mark apply-ready without external diff verification metadata", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "finished",
     toolCalls: [
@@ -2134,7 +2134,7 @@ test("buildCodevalancheAgentStudioProjection does not mark apply-ready without e
 
 test("buildCodevalancheAgentStudioProofCard does not verify a diff with an unrelated terminal command", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "finished",
     toolCalls: [
@@ -2183,7 +2183,7 @@ test("buildCodevalancheAgentStudioProofCard does not verify a diff with an unrel
 
 test("buildCodevalancheAgentStudioProofCard marks failed verification and redacts secrets", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "running",
     toolCalls: [
@@ -2214,7 +2214,7 @@ test("buildCodevalancheAgentStudioProofCard marks failed verification and redact
 
 test("buildCodevalancheAgentStudioProofCard prioritizes failed and unverified claims before verified claims", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "finished",
     engine: { selectedModelId: "creator-local:llama3", source: "manual" },
@@ -2276,7 +2276,7 @@ test("buildCodevalancheAgentStudioProofCard prioritizes failed and unverified cl
 
 test("buildCodevalancheAgentStudioProjection reports running external agent", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "running",
     toolCalls: [
@@ -2302,7 +2302,7 @@ test("buildCodevalancheAgentStudioProjection reports running external agent", ()
 
 test("buildCodevalancheAgentStudioProjection explains cancel waiting on a safe boundary", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "cancel_requested",
     cancelRequested: true,
@@ -2330,7 +2330,7 @@ test("buildCodevalancheAgentStudioProjection explains cancel waiting on a safe b
 
 test("buildCodevalancheAgentStudioProjection explains non-cancelable active tools honestly", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "cancel_requested",
     cancelRequested: true,
@@ -2356,7 +2356,7 @@ test("buildCodevalancheAgentStudioProjection explains non-cancelable active tool
 
 test("buildCodevalancheAgentStudioProjection explains cancel with pending diff review as discard flow", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "cancel_requested",
     cancelRequested: true,
@@ -2408,7 +2408,7 @@ test("buildCodevalancheAgentStudioProjection explains cancel with pending diff r
 
 test("buildCodevalancheAgentStudioProjection reports cancelled as completed stop boundary", () => {
   const state: CodevalancheAgentRunState = {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_1",
     status: "cancelled",
   }
@@ -2897,7 +2897,7 @@ function nativeFullProjectionState(
 ): CodevalancheAgentRunState {
   const workspaceId = `workspace_${runId}`
   return {
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId,
     status: "finished",
     workspace: {
@@ -3020,7 +3020,7 @@ test("live defect 3: what the guard saw a run delete or empty reaches the projec
 // binding it was started with; the projection hands that driver to the UI.
 test("the projection names the provider the RUN was bound to, from its own record", () => {
   const runningWith = (engine: CodevalancheAgentRunState["engine"]): CodevalancheAgentRunState => ({
-    ...createEmptyCodevalancheAgentRunState(),
+    ...createEmptyCodevalancheChatKernelState(),
     runId: "run_identity",
     status: "running",
     engine,
@@ -3059,6 +3059,6 @@ function historyFromJournal(
 ) {
   return buildCodevalancheAgentStudioRunHistory(events, {
     ...input,
-    readStateAtHead: (runId) => replayCodevalancheAgentRun(events.filter((event) => event.runId === runId)),
+    readStateAtHead: (runId) => engineRunState(events.filter((event) => event.runId === runId)),
   })
 }

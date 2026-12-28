@@ -143,31 +143,18 @@ fn summary_keyset_paging_and_optimistic_archive_conflict() {
 }
 #[test]
 fn summary_defaults_match_actual_typescript_schema() {
-    let (t, c, w) = setup();
+    let (_t, c, w) = setup();
     let created = conversations::create(&c, &w, &json!({})).unwrap();
-    let raw = json!({"id":created["id"],"workspaceId":w,"title":"New conversation","createdAt":c.projects.now,"updatedAt":c.projects.now});
-    let file = t.path().join("input.json");
-    std::fs::write(
-        &file,
-        serde_json::to_vec(&json!({"summaryRaw":raw})).unwrap(),
-    )
-    .unwrap();
-    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let out = std::process::Command::new(std::env::var_os("FN4_NODE_EXECUTABLE").unwrap())
-        .current_dir(repo)
-        .args([
-            "--experimental-transform-types",
-            "tests/chat/fn4-messages-oracle.mjs",
-        ])
-        .arg(file)
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let expected: Value = serde_json::from_slice(&out.stdout).unwrap();
+    // What the Node schema filled in for a row with only its required fields.
+    let expected = json!({
+        "id":created["id"],"workspaceId":w,"title":"New conversation","pinned":false,"archived":false,
+        "createdAt":c.projects.now,"updatedAt":c.projects.now,
+        "lastRunId":null,"lastActivityId":null,"lastActivityOrder":null,"lastRunFailed":false,"readAt":null,
+        "modelId":null,"reasoningEffort":null,"permissionMode":null,"automationProvenance":null,
+        "internalVoiceParentConversationId":null,"archiveRecord":null,"projectlessTaskBinding":null,
+        "deletedAt":null,"forkedFromConversationId":null,"forkedFromRunId":null,"forkedFromMessageId":null,
+        "forkedAt":null,"titleSource":"default",
+    });
     assert_eq!(created, expected);
 }
 
@@ -247,4 +234,21 @@ fn raw_patch_preserves_existing_utf16_title_and_accepts_a_raw_utf16_rename() {
     )
     .unwrap();
     assert!(disk.contains(r#""title": "New\udfff""#));
+}
+
+/// Older versions took a project off the list and kept its chats on disk; an archived one cannot
+/// come back into a project that is not there.
+#[test]
+fn an_archived_chat_stays_archived_once_its_project_left_the_list() {
+    let (_t, c, w) = setup();
+    let id = conversations::create(&c, &w, &json!({"title":"Preserved"})).unwrap()["id"].as_str().unwrap().to_owned();
+    conversations::update(&c, &w, &id, &json!({"archived":true})).unwrap();
+    let ledger = c.creator_root(&w, "workspace.read").unwrap().join("conversations.json");
+    let before = std::fs::read(&ledger).unwrap();
+    let marker = json!({"workspaceId":w,"tenantId":"local-dev","removedAt":"2026-08-28T10:00:00.000Z",
+        "removedBy":"local-user","note":"Project files are preserved on disk."});
+    std::fs::write(c.projects.workspace_dir(&w).unwrap().join("registry-removed.json"), marker.to_string()).unwrap();
+    let refused = conversations::update(&c, &w, &id, &json!({"archived":false})).unwrap_err();
+    assert_eq!((refused.status, refused.code.as_str()), (409, "archive_project_removed"));
+    assert_eq!(std::fs::read(&ledger).unwrap(), before);
 }

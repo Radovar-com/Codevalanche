@@ -16,5 +16,7 @@ fn a_permission_preview_that_is_cut_says_so() {
         long.ends_with('…'),
         "the end of the command is missing and nothing says so"
     );
+    assert_eq!(long.encode_utf16().count(), 2001, "one huge input cannot push the decision off the card");
+    assert!(long.starts_with("echo aaa"));
     assert_eq!(ask("npm test"), "npm test");
 }

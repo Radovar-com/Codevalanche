@@ -864,55 +864,6 @@ impl RuntimeStore {
             })
             .unwrap_or_default())
     }
-    /// Every committed event, runs in first-seen order (retired runs too, as
-    /// Node's `listImmutable()`); for the checkpoint receipts.
-    pub fn list_all_events_for_wire(&self) -> AgentResult<Vec<kernel::WireEvent>> {
-        self.list_events_for_wire_where(|_, _| true)
-    }
-    /// The committed events of the runs `select` picks from each run's
-    /// summary (`run_summary_scopes`) and whether it is a control stream, runs
-    /// in first-seen order. Owner, 8 Nov 2026 (1.1.36 at 4 GB): history that
-    /// is not held is read for this answer only, never kept in the index, and
-    /// only for the picked runs.
-    pub fn list_events_for_wire_where(
-        &self,
-        select: impl Fn(&Value, bool) -> bool,
-    ) -> AgentResult<Vec<kernel::WireEvent>> {
-        let index = self.lock()?;
-        let shadows = self.legacy.shadows()?;
-        let picked = index.runs.iter().filter(|(_, run)| select(&run.summary, run.control)).collect::<Vec<_>>();
-        let unloaded = picked
-            .iter()
-            .filter(|(_, run)| !run.history_loaded)
-            .map(|(id, _)| id.clone())
-            .collect::<std::collections::HashSet<_>>();
-        let mut histories = HashMap::<String, Vec<Value>>::new();
-        if !unloaded.is_empty() {
-            self.require_verified()?;
-            let writer = self.writer.as_ref().ok_or_else(unsigned_mutation)?;
-            let events = writer
-                .exclusive(move |journal| journal.verified_events_of(&unloaded))
-                .map_err(AgentError::from)?
-                .map_err(AgentError::from)?;
-            for event in events {
-                let run_id = event["runId"].as_str().ok_or_else(unknown)?.to_owned();
-                histories.entry(run_id).or_default().push(event);
-            }
-        }
-        let mut wire = Vec::new();
-        for (id, run) in picked {
-            if run.history_loaded {
-                wire.extend(run.events.iter().map(|event| kernel::WireEvent::new(event.clone(), shadows.clone())));
-                continue;
-            }
-            let events = histories.remove(id).unwrap_or_default();
-            if events.len() != run.event_count {
-                return Err(unknown());
-            }
-            wire.extend(events.into_iter().map(|event| kernel::WireEvent::new(event, shadows.clone())));
-        }
-        Ok(wire)
-    }
     /// Each named run's committed events, folded by `fold` into what the
     /// caller keeps, in one verified read for the runs whose history is not
     /// held. A run is handed over as soon as its last event is read and its
@@ -924,25 +875,25 @@ impl RuntimeStore {
     pub fn fold_runs_for_wire<T: Send + 'static>(
         &self,
         ids: &std::collections::HashSet<String>,
-        fold: impl Fn(&str, Vec<kernel::WireEvent>) -> T + Send + 'static,
+        fold: impl Fn(&str, Vec<kernel::WireEvent>) -> T + Send + Sync + 'static,
     ) -> AgentResult<HashMap<String, T>> {
         let index = self.lock()?;
         let shadows = self.legacy.shadows()?;
-        let mut answer = HashMap::new();
+        let (mut answer, mut loaded) = (HashMap::new(), Vec::new());
         let mut expected = HashMap::<String, usize>::new();
         for id in ids {
             let Some(run) = index.positions.get(id).map(|i| &index.runs[*i].1) else {
                 continue;
             };
             if run.history_loaded {
-                let events = run.events.iter().map(|e| kernel::WireEvent::new(e.clone(), shadows.clone())).collect();
-                answer.insert(id.clone(), fold(id, events));
+                loaded.push((id, &run.events));
             } else if run.event_count == 0 {
                 answer.insert(id.clone(), fold(id, Vec::new()));
             } else {
                 expected.insert(id.clone(), run.event_count);
             }
         }
+        answer.extend(window::fold_loaded(&loaded, &shadows, &fold));
         // Owner, 9 Nov 2026 (1.1.40): the first list after a restart folded
         // every run while holding the store, 18.8 s in which no agent, list or
         // read could move. The counts are fixed now; a run that moves on while

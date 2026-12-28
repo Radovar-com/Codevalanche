@@ -17,7 +17,7 @@
 //!   [`Settlement::from_receipt`].
 //!
 //! The vectors are Node's own answers
-//! (`scripts/fn7/thread-retention-oracle.mts`, `tests/fixtures/fn7-automations/thread-retention-node.json`).
+//! (the retired thread-retention oracle, `tests/fixtures/fn7-automations/thread-retention-node.json`).
 //!
 //! Not ported: the worktree half of the policy and the interval scheduler
 //! (`createCodevalancheWorkspaceThreadRetentionSchedule`): neither has a

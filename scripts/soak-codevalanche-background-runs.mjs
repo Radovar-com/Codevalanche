@@ -112,6 +112,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { rustEnvironment } from './rust-toolchain.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..');
@@ -202,6 +203,7 @@ function runLoggedProcess(command, commandArgs, cwd, logPath) {
     log.write(`$ ${command} ${commandArgs.join(' ')}\n`);
     const child = spawn(command, commandArgs, {
       cwd,
+      env: rustEnvironment(),
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     });

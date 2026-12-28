@@ -1,0 +1,317 @@
+/** Presentation-only readers for the official Codex CLI app-server protocol. */
+
+import { readFileSync } from "node:fs"
+import { isRecord } from "../../lib/isRecord.ts"
+
+export class CodevalancheDesktopCodexCliAppServerContractError extends Error {
+  readonly code: "account_unavailable" | "invalid_protocol"
+
+  constructor(code: CodevalancheDesktopCodexCliAppServerContractError["code"], message: string) {
+    super(message)
+    this.name = "CodevalancheDesktopCodexCliAppServerContractError"
+    this.code = code
+  }
+}
+
+type CodevalancheDesktopCodexCliAccountState = {
+  readonly authenticated: boolean
+  readonly authMode: "chatgpt" | "api_key" | null
+}
+
+export function buildCodevalancheDesktopCodexCliAppServerArgs(): readonly string[] {
+  return ["app-server", "--stdio"]
+}
+
+/**
+ * The pinned official Codex CLI build this contract is written against.
+ *
+ * ONE value, one name. The pin belongs to the BINARY
+ * (`codevalancheDesktopCodexCliCliPin.ts` owns it and the per-target SHA-256 that
+ * actually enforces it); this module only re-publishes it under the name the
+ * app-server surface refers to it by, which `codevalancheDesktopCliVersionPolicy.ts`
+ * already documents. Declaring a second literal here would let the two drift
+ * and make the hash pin a lie.
+ */
+export { CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION as CODEVALANCHE_DESKTOP_CODEX_CLI_APP_SERVER_CLI_VERSION }
+  from "./codevalancheDesktopCodexCliIdentity.ts"
+
+/**
+ * The exact `initialize` params Codevalanche sends the official app-server.
+ *
+ * This existed as a verbatim copy in three call sites — the run turn and both
+ * discovery seams — with the client version hand-copied from package.json. A
+ * version bump silently made Codevalanche introduce itself to the Codex CLI under a
+ * stale name, and no test could see it because no site read a shared value.
+ * The version is read from package.json at module load so there is one source.
+ */
+export const CODEVALANCHE_DESKTOP_CODEX_CLI_APP_SERVER_CLIENT_INFO = {
+  name: "codevalanche",
+  title: "Codevalanche",
+  version: readCodevalancheClientVersion(),
+} as const
+
+/** The client capabilities Codevalanche declares. Experimental API on, attestation off. */
+export const CODEVALANCHE_DESKTOP_CODEX_CLI_APP_SERVER_CAPABILITIES = {
+  experimentalApi: true,
+  requestAttestation: false,
+} as const
+
+/** `initialize` params, built once so the three call sites cannot drift apart. */
+export function buildCodevalancheDesktopCodexCliAppServerInitializeParams(): {
+  readonly clientInfo: typeof CODEVALANCHE_DESKTOP_CODEX_CLI_APP_SERVER_CLIENT_INFO
+  readonly capabilities: typeof CODEVALANCHE_DESKTOP_CODEX_CLI_APP_SERVER_CAPABILITIES
+} {
+  return {
+    clientInfo: CODEVALANCHE_DESKTOP_CODEX_CLI_APP_SERVER_CLIENT_INFO,
+    capabilities: CODEVALANCHE_DESKTOP_CODEX_CLI_APP_SERVER_CAPABILITIES,
+  }
+}
+
+const UNKNOWN_CLIENT_VERSION = "0.0.0-unknown"
+
+/**
+ * The Codevalanche client version handed to the Codex CLI. Read from package.json so
+ * the handshake cannot go stale behind a version bump.
+ */
+function readCodevalancheClientVersion(): string {
+  try {
+    const url = new URL("../../package.json", import.meta.url)
+    const raw = readFileSync(url, "utf8")
+    const parsed: unknown = JSON.parse(raw)
+    if (isRecord(parsed) && typeof parsed.version === "string" && parsed.version.trim()) {
+      return parsed.version.trim()
+    }
+    return UNKNOWN_CLIENT_VERSION
+  } catch {
+    // A client version is not worth refusing a run over.
+    return UNKNOWN_CLIENT_VERSION
+  }
+}
+
+export function readCodevalancheDesktopCodexCliAccountState(
+  result: unknown,
+): CodevalancheDesktopCodexCliAccountState {
+  if (!isRecord(result)) throw invalidProtocolError()
+  if (result.account === null) return { authenticated: false, authMode: null }
+  if (!isRecord(result.account)) throw invalidProtocolError()
+  if (result.account.type === "chatgpt") return { authenticated: true, authMode: "chatgpt" }
+  if (result.account.type === "apiKey") return { authenticated: true, authMode: "api_key" }
+  throw invalidProtocolError()
+}
+
+export const CODEVALANCHE_DESKTOP_CODEX_MODEL_LIST_MAX_PAGES = 10
+
+type CodevalancheDesktopCodexModelListEntry = {
+  readonly id: string
+  readonly displayName: string | null
+  readonly supportedReasoningEfforts: readonly string[]
+  readonly defaultReasoningEffort: string | null
+  readonly nativeFastMode?: import("../../lib/ai/codevalancheComposerFastModeCapability.ts").CodevalancheNativeFastModeCapability
+}
+
+export type CodevalancheDesktopCodexModelListPage = {
+  readonly entries: readonly CodevalancheDesktopCodexModelListEntry[]
+  readonly droppedEntryCount: number
+  readonly nextCursor: string | null
+}
+
+export function readCodevalancheDesktopCodexModelListPage(
+  result: unknown,
+): CodevalancheDesktopCodexModelListPage {
+  const rawModels = Array.isArray(result)
+    ? result
+    : isRecord(result) && Array.isArray(result.models)
+      ? result.models
+      : isRecord(result) && Array.isArray(result.data)
+        ? result.data
+        : null
+  if (rawModels === null) throw invalidProtocolError()
+  const entries: CodevalancheDesktopCodexModelListEntry[] = []
+  let droppedEntryCount = 0
+  for (const raw of rawModels) {
+    const entry = readModelListEntry(raw)
+    if (entry) entries.push(entry)
+    else droppedEntryCount += 1
+  }
+  return {
+    entries,
+    droppedEntryCount,
+    nextCursor: Array.isArray(result) ? null : readCursor(result as Record<string, unknown>),
+  }
+}
+
+function readModelListEntry(value: unknown): CodevalancheDesktopCodexModelListEntry | null {
+  if (!isRecord(value)) return null
+  const id = typeof value.id === "string"
+    ? value.id
+    : typeof value.model === "string"
+      ? value.model
+      : null
+  if (!id || id.trim() !== id) return null
+  const displayName = typeof value.displayName === "string" && value.displayName.trim()
+    ? value.displayName
+    : typeof value.display_name === "string" && value.display_name.trim()
+      ? value.display_name
+      : null
+  const rawEfforts = Array.isArray(value.supportedReasoningEfforts)
+    ? value.supportedReasoningEfforts
+    : Array.isArray(value.supported_reasoning_efforts)
+      ? value.supported_reasoning_efforts
+      : []
+  const supportedReasoningEfforts = rawEfforts.flatMap((entry) => {
+    if (typeof entry === "string" && entry.trim()) return [entry.trim()]
+    if (isRecord(entry) && typeof entry.reasoningEffort === "string" && entry.reasoningEffort.trim()) {
+      return [entry.reasoningEffort.trim()]
+    }
+    return []
+  })
+  const rawDefault = value.defaultReasoningEffort ?? value.default_reasoning_effort
+  const defaultReasoningEffort = typeof rawDefault === "string" && rawDefault.trim()
+    ? rawDefault.trim()
+    : null
+  const nativeFastMode = readNativeFastModeCapability(value.nativeFastMode ?? value.native_fast_mode)
+    ?? readNativeServiceTierFastModeCapability(value)
+  return {
+    id,
+    displayName,
+    supportedReasoningEfforts,
+    defaultReasoningEffort,
+    ...(nativeFastMode ? { nativeFastMode } : {}),
+  }
+}
+
+function readNativeFastModeCapability(
+  value: unknown,
+): CodevalancheDesktopCodexModelListEntry["nativeFastMode"] {
+  if (!isRecord(value)) return undefined
+  const parameterName = value.parameterName ?? value.parameter_name
+  const parameterValue = value.parameterValue ?? value.parameter_value
+  if (
+    typeof parameterName !== "string"
+    || parameterName.trim().length === 0
+    || parameterName.length > 128
+    || typeof parameterValue !== "string"
+    || parameterValue.trim().length === 0
+    || parameterValue.length > 256
+  ) return undefined
+  const rawEfforts = value.supportedEffortsWhenEnabled ?? value.supported_efforts_when_enabled
+  const supportedEffortsWhenEnabled = Array.isArray(rawEfforts)
+    ? rawEfforts.filter((effort): effort is string => (
+        typeof effort === "string" && effort.trim().length > 0 && effort === effort.trim()
+      ))
+    : undefined
+  const rawDefault = value.defaultEffortWhenEnabled ?? value.default_effort_when_enabled
+  const defaultEffortWhenEnabled = typeof rawDefault === "string"
+    && rawDefault.trim().length > 0
+    && rawDefault === rawDefault.trim()
+    ? rawDefault
+    : undefined
+  const description = typeof value.description === "string"
+    && value.description.trim().length > 0
+    && value.description.length <= 2_048
+    ? value.description
+    : undefined
+  return {
+    parameterName,
+    parameterValue,
+    ...(supportedEffortsWhenEnabled ? { supportedEffortsWhenEnabled } : {}),
+    ...(defaultEffortWhenEnabled ? { defaultEffortWhenEnabled } : {}),
+    ...(description ? { description } : {}),
+  }
+}
+
+type CodevalancheDesktopCodexPermissionProfile = {
+  readonly id: string
+  readonly description: string | null
+  readonly allowed: boolean
+}
+
+export type CodevalancheDesktopCodexPermissionProfileListPage = {
+  readonly entries: readonly CodevalancheDesktopCodexPermissionProfile[]
+  readonly droppedEntryCount: number
+  readonly nextCursor: string | null
+}
+
+export function readCodevalancheDesktopCodexPermissionProfileListPage(
+  result: unknown,
+): CodevalancheDesktopCodexPermissionProfileListPage {
+  if (!isRecord(result) || !Array.isArray(result.data)) throw invalidProtocolError()
+  const entries: CodevalancheDesktopCodexPermissionProfile[] = []
+  let droppedEntryCount = 0
+  for (const value of result.data) {
+    if (!isRecord(value)
+      || typeof value.id !== "string"
+      || value.id.length === 0
+      || value.id.length > 256
+      || value.id !== value.id.trim()
+      || (value.description !== null && typeof value.description !== "string")
+      || typeof value.allowed !== "boolean") {
+      droppedEntryCount += 1
+      continue
+    }
+    entries.push({ id: value.id, description: value.description, allowed: value.allowed })
+  }
+  return { entries, droppedEntryCount, nextCursor: readCursor(result) }
+}
+
+/**
+ * The speeds Codex offers for a model: its `serviceTiers`, exactly as declared
+ * (same rule as `speed_tiers` in codevalanche-ai-connections). Codex's own
+ * picker reads only that list; `additionalSpeedTiers` is deprecated in the
+ * app-server schema. The account's live catalog already leaves out a speed the
+ * plan does not have. "Fast" stays the primary value.
+ */
+function readNativeServiceTierFastModeCapability(
+  value: Record<string, unknown>,
+): CodevalancheDesktopCodexModelListEntry["nativeFastMode"] {
+  const rawServiceTiers = value.serviceTiers ?? value.service_tiers
+  if (!Array.isArray(rawServiceTiers)) return undefined
+  const tiers: { value: string; name: string; description?: string }[] = []
+  for (const rawTier of rawServiceTiers) {
+    if (!isRecord(rawTier)) continue
+    const { id, name, description } = rawTier
+    if (
+      typeof id !== "string"
+      || id.length === 0
+      || id !== id.trim()
+      || id.length > 256
+      || id === "default"
+      || typeof name !== "string"
+      || name.trim().length === 0
+      || name.length > 128
+      || tiers.some((tier) => tier.value === id)
+    ) continue
+    tiers.push({
+      value: id,
+      name: name.trim(),
+      ...(typeof description === "string" && description.trim().length > 0 && description.length <= 2_048
+        ? { description }
+        : {}),
+    })
+  }
+  const primary = tiers.find((tier) => tier.name.toLowerCase() === "fast") ?? tiers[0]
+  if (!primary) return undefined
+  return {
+    // TurnStartParams uses serviceTierForTurn, not the API's snake_case
+    // service_tier. A turn-only tier cannot leak into later turns.
+    parameterName: "serviceTierForTurn",
+    parameterValue: primary.value,
+    ...(primary.description ? { description: primary.description } : {}),
+    tiers,
+  }
+}
+
+function readCursor(value: Record<string, unknown>): string | null {
+  const raw = value.nextCursor ?? value.next_cursor
+  if (raw === undefined || raw === null) return null
+  if (typeof raw !== "string" || !raw) throw invalidProtocolError()
+  return raw
+}
+
+function invalidProtocolError() {
+  return new CodevalancheDesktopCodexCliAppServerContractError(
+    "invalid_protocol",
+    "Codex CLI returned an invalid app-server protocol response.",
+  )
+}
+

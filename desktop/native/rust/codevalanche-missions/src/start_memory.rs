@@ -299,7 +299,7 @@ impl Missions {
         }
         let settings = self.project_of(&agent.workspace_id)?.settings;
         let source = if settings.agent_targets.contains_key(&agent.agent_id) { "agent" }
-            else if settings.agent_default_target.is_some() { "project" }
+            else if settings.agents_target().is_some() { "project" }
             else { "coordinator" };
         self.store.add_turn_fact(run_id, SOURCE_FACT, json!(source))
     }

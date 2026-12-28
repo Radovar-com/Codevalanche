@@ -1,4 +1,4 @@
-//! Replays scripts/fn3/claude-failure-oracle.mts: the incumbent's Claude CLI
+//! Replays the retired claude-failure oracle: the incumbent's Claude CLI
 //! failure classifier, the #152 cold start, the F3/F4 filing, the N1-02 lost
 //! session, the Q83 provider ending, the CLI's own failure words, the stderr
 //! tail, the whole settled-child verdict and the Q53 sign-in refusal record

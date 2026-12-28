@@ -8,7 +8,7 @@ import { CodevalancheStudioPdfPreview } from "./CodevalancheStudioPdfPreview"
 import { Download, Minus, Plus, X } from "@/components/ui/icons"
 import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
-import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { translateCodevalancheStudio as studioT, formatCodevalancheStudioNumber } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import type { CodevalancheStudioChatMessageAttachment } from "@/app/studio/_components/CodevalancheStudioChatTimeline"
 import { isInlineTextStudioChatDocumentMimeType } from "./containers/studioChatAttachmentModel"
 import {
@@ -20,7 +20,7 @@ import {
 const PREVIEW_ACTION_CLASS = "inline-flex h-[var(--cv-control-lg)] w-11 items-center justify-center rounded-full bg-[var(--cv-surface)] text-[var(--codevalanche-neutral-900)] shadow-lg transition ui-hover-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--codevalanche-teal)]/30"
 
 export function CodevalancheStudioChatAttachmentPreviewDialog(input: {
-  attachment: CodevalancheStudioChatMessageAttachment & { previewText?: string | null }
+  attachment: CodevalancheStudioChatMessageAttachment & { previewText?: string | null; largePaste?: { charCount: number } | null }
   zoom: number
   zoomPercent: number
   onClose: () => void
@@ -32,6 +32,7 @@ export function CodevalancheStudioChatAttachmentPreviewDialog(input: {
     isInlineTextStudioChatDocumentMimeType(input.attachment.mimeType)
     ? input.attachment.previewText ?? null
     : null
+  const sourceLength = input.attachment.largePaste?.charCount
   const svgImage = ["image/svg+xml", "application/svg+xml"].includes(input.attachment.mimeType)
   const pdfPreview = input.attachment.kind === "document" && input.attachment.mimeType === "application/pdf"
 
@@ -69,13 +70,16 @@ export function CodevalancheStudioChatAttachmentPreviewDialog(input: {
         </Button>
       </div>
 
-      <div className="flex h-full w-full flex-col items-center justify-center gap-4 overflow-auto p-6 sm:p-8">
+      <div
+        className={"flex h-full w-full flex-col gap-4 overflow-auto p-6 sm:p-8 " + (input.attachment.kind === "image"
+          ? "[align-items:safe_center] [justify-content:safe_center]" : "items-center justify-center")}
+      >
         {input.attachment.kind === "image" || svgImage ? (
           <img
             src={input.attachment.previewUrl || undefined}
             alt={input.attachment.fileName}
-            className="cv-attachment-preview-image max-h-[var(--cv-size-chat-attachment-preview-dialog-max-h)] max-w-[var(--cv-size-chat-attachment-preview-dialog-max-w)] rounded-[var(--cv-radius-panel)] object-contain shadow-2xl"
-            style={{ transform: `scale(${input.zoom})` }}
+            className={(input.attachment.kind === "image" ? "shrink-0 " : "") + "cv-attachment-preview-image max-h-[var(--cv-size-chat-attachment-preview-dialog-max-h)] max-w-[var(--cv-size-chat-attachment-preview-dialog-max-w)] rounded-[var(--cv-radius-panel)] object-contain shadow-2xl"}
+            style={input.attachment.kind === "image" ? { zoom: input.zoom } : undefined}
             onClick={(event) => event.stopPropagation()}
           />
         ) : pdfPreview && input.attachment.previewUrl ? (
@@ -90,6 +94,11 @@ export function CodevalancheStudioChatAttachmentPreviewDialog(input: {
           </pre>
         ) : null}
 
+        {inlineText !== null && sourceLength !== undefined && sourceLength > inlineText.length ? (
+          <span className="shrink-0 text-platform-caption tabular-nums" onClick={(event) => event.stopPropagation()}>
+            {studioT("studio.message.visualPreview")} · <bdi dir="ltr">{formatCodevalancheStudioNumber(inlineText.length)} / {formatCodevalancheStudioNumber(sourceLength)}</bdi>
+          </span>
+        ) : null}
         {input.caption ? (
           <div className="max-w-[var(--cv-size-chat-attachment-preview-dialog-max-w-compact)] rounded-[var(--cv-radius-panel)] bg-[var(--cv-surface)] px-4 py-3 text-[var(--cv-fg)] shadow-xl" onClick={(event) => event.stopPropagation()}>
             {input.caption}
@@ -101,31 +110,37 @@ export function CodevalancheStudioChatAttachmentPreviewDialog(input: {
         className="absolute bottom-5 left-1/2 z-[var(--cv-layer-attachment-content)] flex -translate-x-1/2 items-center gap-2 rounded-full bg-[var(--cv-surface)] p-1 text-[var(--codevalanche-neutral-900)] shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
-        {input.zoom > ATTACHMENT_PREVIEW_MIN_ZOOM ? <Button
+        <Button
           variant="unstyled"
           size="unstyled"
           type="button"
-          onClick={() => input.onAdjustZoom(-ATTACHMENT_PREVIEW_ZOOM_STEP)}
-          className="inline-flex h-[var(--cv-control-md)] w-9 items-center justify-center rounded-full bg-[var(--cv-surface-raised)] text-[var(--codevalanche-neutral-700)] transition ui-hover-surface disabled:opacity-40"
+          aria-disabled={input.zoom <= ATTACHMENT_PREVIEW_MIN_ZOOM}
+          onClick={() => {
+            if (input.zoom > ATTACHMENT_PREVIEW_MIN_ZOOM) input.onAdjustZoom(-ATTACHMENT_PREVIEW_ZOOM_STEP)
+          }}
+          className="inline-flex h-[var(--cv-control-md)] w-9 items-center justify-center rounded-full bg-[var(--cv-surface-raised)] text-[var(--codevalanche-neutral-700)] transition ui-hover-surface aria-disabled:cursor-default aria-disabled:opacity-40"
           aria-label={studioT("studio.attachment.zoomOut")}
           title={studioT("studio.attachment.zoomOut")}
         >
           <Minus aria-hidden="true" className="size-[var(--cv-icon)]" />
-        </Button> : null}
+        </Button>
         <output aria-live="polite" aria-atomic="true" className="min-w-14 px-2 text-center text-platform-caption font-medium">
           <span key={input.zoomPercent} className="cv-value cv-value-proportional">{input.zoomPercent}%</span>
         </output>
-        {input.zoom < ATTACHMENT_PREVIEW_MAX_ZOOM ? <Button
+        <Button
           variant="unstyled"
           size="unstyled"
           type="button"
-          onClick={() => input.onAdjustZoom(ATTACHMENT_PREVIEW_ZOOM_STEP)}
-          className="inline-flex h-[var(--cv-control-md)] w-9 items-center justify-center rounded-full bg-[var(--cv-surface-raised)] text-[var(--codevalanche-neutral-700)] transition ui-hover-surface disabled:opacity-40"
+          aria-disabled={input.zoom >= ATTACHMENT_PREVIEW_MAX_ZOOM}
+          onClick={() => {
+            if (input.zoom < ATTACHMENT_PREVIEW_MAX_ZOOM) input.onAdjustZoom(ATTACHMENT_PREVIEW_ZOOM_STEP)
+          }}
+          className="inline-flex h-[var(--cv-control-md)] w-9 items-center justify-center rounded-full bg-[var(--cv-surface-raised)] text-[var(--codevalanche-neutral-700)] transition ui-hover-surface aria-disabled:cursor-default aria-disabled:opacity-40"
           aria-label={studioT("studio.attachment.zoomIn")}
           title={studioT("studio.attachment.zoomIn")}
         >
           <Plus aria-hidden="true" className="size-[var(--cv-icon)]" />
-        </Button> : null}
+        </Button>
       </div>}
     </FullscreenLayer></DialogSurface>
   )

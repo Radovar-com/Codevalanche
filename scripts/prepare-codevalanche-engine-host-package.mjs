@@ -49,6 +49,7 @@ import path from "node:path"
 import process from "node:process"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-cargo-target.mjs"
+import { rustEnvironment } from "./rust-toolchain.mjs"
 
 import {
   CODEVALANCHE_LLAMA_SERVER_LICENCE_TEXT,
@@ -57,8 +58,8 @@ import {
 import {
   CodevalancheLlamaServerPackageVerificationError,
   assertCodevalancheLlamaServerPackage,
-} from "../lib/desktop/codevalancheDesktopLlamaServerPackageVerification.ts"
-import { codevalancheLlamaServerDistributionDescriptor } from "../lib/desktop/codevalancheDesktopLlamaServerDistribution.ts"
+} from "../tools/runtime-packs/codevalancheDesktopLlamaServerPackageVerification.ts"
+import { codevalancheLlamaServerDistributionDescriptor } from "../tools/runtime-packs/codevalancheDesktopLlamaServerDistribution.ts"
 
 // Cargo names a binary bare everywhere except Windows. This suffix applies to
 // FIRST-PARTY crates only -- the ones this repository compiles. A vendored
@@ -188,21 +189,6 @@ export const CODEVALANCHE_CLAUDE_PERMISSION_BRIDGE_PACKAGE = Object.freeze({
   cargoArguments: Object.freeze(["--locked", "--bin", "codevalanche-claude-permission-bridge"]),
   licence: "First-party Codevalanche Rust source; statically linked third-party crates"
     + " (serde_json, rand, tempfile, windows-sys) are MIT OR Apache-2.0.",
-})
-
-// The vendored llama-server (llama.cpp b12977, Windows x64 Vulkan). Not built
-// here — acquired with pinned provenance by scripts/fetch-llama-server-binary.mjs
-// and staged as a multi-file package (exe + every required DLL + the MIT
-// licence text). Ships to resources/runtime/llama-server/, the packaged path
-// lib/desktop/codevalancheDesktopLlamaServerBinaryResolution.ts resolves.
-export const CODEVALANCHE_LLAMA_SERVER_PACKAGE = Object.freeze({
-  schema: "codevalanche.llama-server.package@2",
-  exeFile: "llama-server.exe",
-  manifestFile: "codevalanche-llama-server-package.json",
-  outputDirectoryName: "llama-server-package",
-  licenceFile: "LICENSE-llama.cpp.txt",
-  licence: "MIT (llama.cpp release b12977, Windows x64 Vulkan release binaries;"
-    + " github.com/ggml-org/llama.cpp).",
 })
 
 function fail(code) {
@@ -688,7 +674,7 @@ function readRustcVersion(cargo) {
   // still comes from the SYSROOT compiler below, never from the shim.
   const cargoDir = path.dirname(cargo)
   const shim = cargoDir === "." ? `rustc${EXE}` : path.join(cargoDir, `rustc${EXE}`)
-  const sysroot = spawnSync(shim, ["--print", "sysroot"], { encoding: "utf8", windowsHide: true })
+  const sysroot = spawnSync(shim, ["--print", "sysroot"], { env: rustEnvironment(), encoding: "utf8", windowsHide: true })
   if (sysroot.error || sysroot.status !== 0) fail("rustc_sysroot_failed")
   const rustc = path.join(String(sysroot.stdout ?? "").trim(), "bin", `rustc${EXE}`)
   if (!existsSync(rustc)) fail("rustc_missing")

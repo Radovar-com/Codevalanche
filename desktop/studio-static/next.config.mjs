@@ -28,6 +28,11 @@ export default {
         test: /[\\/]zod[\\/]v4[\\/]locales[\\/]index\.js$/u,
         loader: path.join(root, 'scripts/astra129/browser-zod-languages.cjs'),
       })
+      config.module.rules.push({
+        test: /[\\/]lib[\\/]localization[\\/]texts[\\/][^\\/]+[\\/](?:app|projects|settings|studio)\.json$/u,
+        type: 'javascript/auto',
+        loader: path.join(root, 'scripts/astra129/browser-texts.cjs'),
+      })
     }
     config.resolve.alias['zod$'] = path.join(root, 'desktop/studio-static/components/staticStudioZodRuntime.ts')
     if (config.cache?.type === 'filesystem') {

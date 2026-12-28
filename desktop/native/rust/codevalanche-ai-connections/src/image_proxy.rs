@@ -16,9 +16,20 @@ use std::{
 
 pub const MAX_BYTES: usize = 8 * 1024 * 1024;
 pub const TIMEOUT_MS: u64 = 10_000;
+pub const MAX_REDIRECTS: usize = 3;
+pub const MAX_URL_CHARACTERS: usize = 2048;
+
+mod media {
+    pub const PNG: &str = "image/png";
+    pub const JPEG: &str = "image/jpeg";
+    pub const GIF: &str = "image/gif";
+    pub const WEBP: &str = "image/webp";
+    pub const AVIF: &str = "image/avif";
+}
+
 pub fn normalize_url(raw: &str) -> Option<String> {
     let raw = crate::trim_ecma(raw);
-    if raw.is_empty() || raw.encode_utf16().count() > 2048 {
+    if raw.is_empty() || raw.encode_utf16().count() > MAX_URL_CHARACTERS {
         return None;
     }
     let mut url = url::Url::parse(raw).ok()?;
@@ -37,16 +48,16 @@ pub fn normalize_url(raw: &str) -> Option<String> {
 }
 pub fn sniff_type(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-        return Some("image/png");
+        return Some(media::PNG);
     }
     if bytes.starts_with(b"\xff\xd8\xff") {
-        return Some("image/jpeg");
+        return Some(media::JPEG);
     }
     if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
-        return Some("image/gif");
+        return Some(media::GIF);
     }
     if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
-        return Some("image/webp");
+        return Some(media::WEBP);
     }
     if bytes.get(4..8) == Some(b"ftyp") {
         let size = u32::from_be_bytes(bytes.get(..4)?.try_into().ok()?) as usize;
@@ -55,7 +66,7 @@ pub fn sniff_type(bytes: &[u8]) -> Option<&'static str> {
             if offset != 12
                 && matches!(bytes.get(offset..offset + 4), Some(b"avif") | Some(b"avis"))
             {
-                return Some("image/avif");
+                return Some(media::AVIF);
             }
         }
     }
@@ -267,7 +278,7 @@ impl ImageProxy {
     }
     fn fetch_uncached(&self, ctx: &Context, initial: &str, deadline: Instant) -> Response {
         let mut url = initial.to_owned();
-        for redirects in 0..=3 {
+        for redirects in 0..=MAX_REDIRECTS {
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
                 return refusal(504, "timeout");
@@ -307,7 +318,7 @@ impl ImageProxy {
             if matches!(response.status, 301 | 302 | 303 | 307 | 308)
                 && response.headers.contains_key("location")
             {
-                if redirects == 3 {
+                if redirects == MAX_REDIRECTS {
                     return refusal(502, "upstream_failed");
                 }
                 let next = response

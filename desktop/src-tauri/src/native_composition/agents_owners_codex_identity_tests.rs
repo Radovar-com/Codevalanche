@@ -1,7 +1,4 @@
-//! The Codex subscription identity against Node's own
-//! `deriveCodevalancheDesktopCodexRuntimeIdentity`
-//! (`scripts/fn3/codex-subscription-identity-oracle.mts`, run live when
-//! CODEVALANCHE_TEST_NODE names a Node with the repository's dependencies).
+//! The Codex subscription identity: its scope and its refusals.
 use super::*;
 use base64::Engine;
 
@@ -88,4 +85,31 @@ fn refusals_match_the_incumbent() {
         let path = linked.path().join("home").to_string_lossy().into_owned();
         assert_eq!(code(subscription_identity(&path, "m", NOW)), "codex_runtime_identity_auth_invalid");
     }
+}
+
+/// A sign-in file that is a link, has a second name, is empty or is larger
+/// than 1 MiB is not the person's own file: the run gets no account from it.
+#[cfg(unix)]
+#[test]
+fn a_linked_empty_or_oversized_sign_in_file_is_refused() {
+    let good = auth(NOW / 1000 + 3600);
+    let refused = |dir: &tempfile::TempDir| code(subscription_identity(&dir.path().to_string_lossy(), "m", NOW));
+    let padded = |bytes: usize| format!("{good}{}", " ".repeat(bytes - good.len()));
+
+    let linked = home(&good);
+    let file = linked.path().join("auth.json");
+    std::fs::rename(&file, linked.path().join("real.json")).unwrap();
+    std::os::unix::fs::symlink(linked.path().join("real.json"), &file).unwrap();
+    assert_eq!(refused(&linked), "codex_runtime_identity_auth_invalid");
+
+    let twice = home(&good);
+    let second = twice.path().join("second.json");
+    std::fs::hard_link(twice.path().join("auth.json"), &second).unwrap();
+    assert_eq!(refused(&twice), "codex_runtime_identity_auth_invalid");
+    std::fs::remove_file(&second).unwrap();
+    assert_eq!(refused(&twice), "", "the same file with one name is accepted");
+
+    assert_eq!(refused(&home("")), "codex_runtime_identity_auth_invalid");
+    assert_eq!(refused(&home(&padded(1024 * 1024))), "", "the limit itself is accepted");
+    assert_eq!(refused(&home(&padded(1024 * 1024 + 1))), "codex_runtime_identity_auth_invalid");
 }

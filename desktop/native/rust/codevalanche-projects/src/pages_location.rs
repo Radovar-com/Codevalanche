@@ -75,6 +75,10 @@ pub(super) fn storage_root(
 
 pub(super) fn open_store(ctx: &ProjectsContext, id: &str) -> ProjectsResult<Option<PathBuf>> {
     let workspace = scope(ctx, id, "workspace.read")?;
+    open_authorized(ctx, id, workspace)
+}
+
+pub(super) fn open_authorized(ctx: &ProjectsContext, id: &str, workspace: PathBuf) -> ProjectsResult<Option<PathBuf>> {
     if !workspace.try_exists()? {
         return Ok(None);
     }

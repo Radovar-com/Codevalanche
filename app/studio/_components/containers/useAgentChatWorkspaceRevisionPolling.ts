@@ -1,10 +1,12 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { backgroundDemandHeaders, backgroundRetryMs } from "../../../../lib/client-runtime/backgroundDemand.ts"
 import { studioRequest } from "../../../../lib/client-runtime/studioRequest.ts"
 import type { CodevalancheWorkspaceAgentCoordinationDecision } from "../../../../lib/codevalanche/workspace/workspaceRevision.ts"
 import { getStateNotificationClient } from "../../../../lib/desktop/notifications/stateNotificationClient.ts"
 import { scheduleQuietStateRead } from "../../../../lib/desktop/notifications/observeStateWithQuietFallback.ts"
+import { coordinationRead, readCoordination } from "../../../../lib/generated/contracts/workspace-routes/agent-coordination.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 type WorkspaceRevisionObservation = {
@@ -50,6 +52,7 @@ export function startAgentChatWorkspaceRevisionPolling(input: RevisionPollingInp
   let notificationTimer: ReturnType<typeof setTimeout> | null = null
   let lastReadAt = Number.NEGATIVE_INFINITY
   let inFlight = false
+  let focusedDuringRead = false
   let invalidatedDuringRead = false
   let notificationQueued = false
 
@@ -63,46 +66,52 @@ export function startAgentChatWorkspaceRevisionPolling(input: RevisionPollingInp
     cancelFallback = undefined
   }
 
-  function armFallback() {
+  function armFallback(delayMs = WORKSPACE_REVISION_FALLBACK_MS) {
     if (cancelFallback || inFlight || controller.signal.aborted || !isVisible()) return
     cancelFallback = scheduleFallback(() => {
       cancelFallback = undefined
-      checkWhenVisible()
-    }, WORKSPACE_REVISION_FALLBACK_MS)
+      void check(true)
+    }, delayMs)
   }
 
-  async function check() {
+  async function check(background = false) {
     if (!isVisible() || controller.signal.aborted || inFlight) return
     clearNotificationTimer()
     stopFallback()
     inFlight = true
+    focusedDuringRead = false
     lastReadAt = Date.now()
+    let retryMs: number | undefined
     try {
-      const query = new URLSearchParams({ workspaceRevision: input.baselineRevision })
-      if (input.selectedPath) query.set("selectedPath", input.selectedPath)
-      const route = codevalancheRoutePath("/api/codevalanche/workspaces/:param/agent-coordination", input.workspaceId)
-      const response = await studioRequest<Partial<WorkspaceRevisionObservation> | null>(
+      const query = new URLSearchParams({ [coordinationRead.baseline]: input.baselineRevision })
+      if (input.selectedPath) query.set(coordinationRead.selected, input.selectedPath)
+      const route = codevalancheRoutePath(coordinationRead.path, input.workspaceId)
+      const response = await studioRequest(
         `${route}?${query.toString()}`,
-        { cache: "no-store", signal: controller.signal, fetchImpl: input.fetchImpl },
+        { method: coordinationRead.method, cache: "no-store", signal: controller.signal, fetchImpl: input.fetchImpl,
+          ...(background ? { headers: backgroundDemandHeaders } : {}) },
       )
-      if (!response.ok) return
-      const payload = response.body
-      if (controller.signal.aborted || !payload
-        || typeof payload.workspaceRevision !== "string" || !payload.workspaceRevision
-        || typeof payload.workspaceUpdatedAt !== "string" || !payload.workspaceUpdatedAt) return
-      input.onResponse(input.baselineRevision, payload as WorkspaceRevisionObservation)
-    } catch {
+      if (controller.signal.aborted) return
+      if (background) retryMs = backgroundRetryMs(response.response)
       // Advisory only. Submit/write admission still enforces the actual revision.
+      const payload = readCoordination(response, input.baselineRevision)
+      if (!payload.ok) return
+      input.onResponse(input.baselineRevision, payload)
     } finally {
       inFlight = false
-      if (invalidatedDuringRead) {
+      if (focusedDuringRead && retryMs !== undefined) {
+        // A passive refusal has no fresh revision for the returning editor.
+        invalidatedDuringRead = false
+        void check()
+      } else if (invalidatedDuringRead) {
         invalidatedDuringRead = false
         checkOnNotification()
       }
-      armFallback()
+      armFallback(retryMs)
     }
   }
   function checkWhenVisible() {
+    if (inFlight) { focusedDuringRead = true; return }
     void check()
   }
 

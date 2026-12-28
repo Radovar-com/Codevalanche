@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Sizi gözləyir",
   "desktop.terminal.stale": "Köhnəlib — son siqnal yoxdur",
   "desktop.terminal.stopping": "Dayanır",
-  "desktop.terminal.unknown": "Vəziyyət əlçatan deyil"
+  "desktop.terminal.unknown": "Vəziyyət əlçatan deyil",
+  "desktop.tray.background": "Agentləriniz hələ işləyir. Codevalanche-ı sistem treyindən açın."
 }

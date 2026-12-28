@@ -44,7 +44,9 @@ test("changed stream frames update only the affected agent and visible project f
         const threads=Array.from({length:n},(_,i)=>({conversationId:'c'+i,title:'Agent '+i}))
         window.coordinator={workspaceId:'p',overview:{tasks:[],threads}}
         flushSync(()=>root.render(<><Bar/>{threads.map(({conversationId:id})=><Agent key={id} id={id}/>)}</>))
-        return threads.map(({conversationId},i)=>({runId:'r'+i,conversationId,workspaceId:'p',status:'running',liveness:'live',currentStepTitle:'Start',lastSeq:1}))
+        return threads.map(({conversationId},i)=>({runId:'r'+i,conversationId,workspaceId:'p',status:'running',liveness:'live',currentStepTitle:'Start',lastSeq:1,
+          origin:'conversation',automationId:null,summary:'',workspaceRoot:null,workspaceRootRef:null,engineLabel:null,startedAt:null,elapsedMs:null,lastEventAgeMs:null,
+          rescuedByWorkerLease:false,needsAttention:null,attentionId:null,currentActivity:null,activeChildCount:0,childCount:0,cancelRequested:false,lastTs:'2026-11-01T00:00:00.000Z'}))
       }
       window.measure=n=>{
         const rows=mount(n)

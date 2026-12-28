@@ -1,6 +1,7 @@
 @import "./studio-sidebar-cards.css";
 @import "./studio-project-tabs.css";
 @import "./studio-frame.css";
+@import "./studio-creative-dock.css";
 @import "./studio-artifacts.css";
 @import "./disclosure-chevron.css";
 @import "./studio-home-boards.css";
@@ -68,6 +69,18 @@
   border: 0;
   background: transparent;
 }
+.cv-composer-context-row .cv-composer-dictation-controls:has(> button) {
+  background: var(--cv-surface-hover);
+  box-shadow: 0 0 0 1px var(--cv-border-subtle);
+}
+.cv-composer-context-row .cv-voice-mic-on {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cv-voice-user) 12%, transparent);
+  border-color: color-mix(in srgb, var(--cv-voice-user) 38%, transparent);
+}
+.cv-composer-context-row .cv-voice-mic-on:hover {
+  background: color-mix(in srgb, var(--cv-voice-user) 21%, transparent);
+}
 .cv-composer-context-row .cv-composer-dictation-controls > button {
   min-inline-size: var(--cv-control-sm);
   flex: 0 0 var(--cv-control-sm);
@@ -77,13 +90,86 @@
 .cv-composer-context-row .cv-composer-dictation-status {
   position: absolute;
   inset-block-start: calc(100% + var(--cv-space-1));
-  inset-inline: var(--cv-space-1);
+  inset-inline-start: calc(var(--cv-control-md) + var(--cv-space-2));
+  max-inline-size: calc(100% - var(--cv-control-md) - var(--cv-space-4));
   min-block-size: var(--cv-control-md);
-  padding-inline: var(--cv-space-2);
+  gap: var(--cv-space-2);
   overflow-wrap: anywhere;
-  border: 1px solid var(--cv-border-subtle);
-  border-radius: var(--cv-radius-control);
-  background: var(--cv-surface-raised);
+}
+.cv-composer-context-row .cv-composer-dictation-controls > .cv-dictation-stop {
+  min-block-size: var(--cv-control-sm);
+  block-size: var(--cv-control-sm);
+  background: color-mix(in srgb, var(--cv-danger) 16%, transparent);
+}
+.cv-composer-context-row .cv-dictation-stop:hover {
+  background: color-mix(in srgb, var(--cv-danger) 25%, transparent);
+}
+.cv-composer-dictation-controls > button:focus-visible {
+  outline: 2px solid var(--cv-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* A narrow voice slot has room for dismiss, but only two or three letters of
+   the cause. Give the message the width of the run bar in that case. */
+*:has(> .cv-composer-context-row .cv-dictation-refusal) {
+  container: voice-refusal / inline-size;
+}
+@container voice-refusal (max-width: 34rem) {
+  .cv-composer-context-row {
+    position: relative;
+    margin-block-end: var(--cv-control-sm);
+  }
+  /* The cause now has its own line. Keep only the dismiss target in
+     the button row so a refusal does not squeeze the selected model. */
+  .cv-composer-context-row:has(.cv-dictation-refusal) {
+    column-gap: 0;
+    padding-inline-end: 0;
+  }
+  .cv-composer-voice-slot:has(.cv-dictation-refusal) {
+    grid-auto-columns: var(--cv-control-sm);
+    column-gap: 0;
+    margin-inline-end: calc(var(--cv-space-1) - var(--codevalanche-density-control-gap));
+  }
+  .cv-dictation-refusal > span {
+    position: absolute;
+    inset-block-start: calc(100% + var(--cv-space-1));
+    inset-inline: var(--cv-space-2);
+  }
+}
+
+/* Resizing the open menu can leave :hover on the row formerly under the
+   pointer. Radix keeps the actual highlighted item until the pointer moves. */
+.cv-voice-menu:has(.cv-menu-item[data-highlighted]) .cv-menu-item:hover:not([data-highlighted], [data-state="checked"]) {
+  background-color: transparent;
+}
+
+/* Studio hides native scrollbars. The local layers cover each shadow
+   when that end of the language list is in view. Keep the text untouched. */
+.cv-voice-languages {
+  --cv-voice-edge: color-mix(in srgb, var(--cv-fg) 15%, transparent);
+  background:
+    linear-gradient(var(--cv-surface) 50%, transparent) center top / 100% 1rem no-repeat local,
+    linear-gradient(transparent, var(--cv-surface) 50%) center bottom / 100% 1rem no-repeat local,
+    linear-gradient(var(--cv-voice-edge), transparent) center top / 100% 0.375rem no-repeat scroll,
+    linear-gradient(transparent, var(--cv-voice-edge)) center bottom / 100% 0.375rem no-repeat scroll;
+}
+
+/* Beside the agent's stop button, name the session this button ends. */
+.cv-voice-live.cv-voice-live-dual[data-face="stop"] {
+  width: max-content;
+  max-width: 11rem;
+  height: auto;
+  min-height: var(--cv-control-md);
+}
+.cv-voice-live-dual[data-face="stop"] .cv-voice-live-face[data-shown="true"] {
+  position: relative;
+  display: flex;
+}
+.cv-voice-live-dual[data-face="stop"] .cv-voice-pill {
+  min-height: var(--cv-control-md);
+  padding-inline: var(--cv-space-3);
+  overflow-wrap: anywhere;
 }
 
 /* THE VOICE SPHERE (owner-approved interface, 23 Oct 2026). Deep blue at the

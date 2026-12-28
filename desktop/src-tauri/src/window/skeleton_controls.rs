@@ -13,9 +13,9 @@ fn is_skeleton_caption_caller(label: &str, url: &tauri::Url) -> bool {
 }
 
 pub(super) fn authorize_window_caption<R: Runtime>(window: &WebviewWindow<R>) -> Result<(), &'static str> {
-    let url = window.url().map_err(|_| "unauthorized_sender")?;
+    let url = window.url().map_err(|_| crate::host_bridge::UNAUTHORIZED)?;
     if is_skeleton_caption_caller(window.label(), &url) { return Ok(()) }
-    let state = window.try_state::<crate::commands::ShellState>().ok_or("unauthorized_sender")?;
+    let state = window.try_state::<crate::commands::ShellState>().ok_or(crate::host_bridge::UNAUTHORIZED)?;
     crate::host_bridge::authorize_studio_caller(window, &state)
 }
 

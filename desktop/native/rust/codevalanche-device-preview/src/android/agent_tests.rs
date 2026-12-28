@@ -187,11 +187,33 @@ fn the_device_files_are_the_ones_avdmanager_writes_for_a_pixel_8() {
 }
 
 #[test]
+fn the_sdk_android_studio_keeps_on_linux_is_found() {
+    use crate::android::sdk::{detect, realpath, DetectOptions};
+    let dir = tempfile::tempdir().unwrap();
+    let studio = dir.path().join("Android").join("Sdk");
+    fakes::write_sdk(&studio, &[IMAGE]);
+    let options = DetectOptions { windows: cfg!(windows), home: dir.path().to_path_buf(), ..Default::default() };
+    let found = detect(&options);
+    if cfg!(target_os = "linux") {
+        assert_eq!(found.unwrap().root, realpath(&studio).unwrap().to_string_lossy());
+    } else {
+        assert!(found.is_none(), "this folder is Android Studio's only on Linux");
+    }
+}
+
+#[test]
 fn an_android_studio_sdk_with_a_play_store_image_is_used_when_the_pane_has_none() {
     use crate::android::sdk::{detect, DetectOptions};
     let dir = tempfile::tempdir().unwrap();
     let own = dir.path().join("own");
-    let studio = dir.path().join("Local").join("Android").join("Sdk");
+    // Where Android Studio keeps its SDK: under LOCALAPPDATA on Windows, under the home elsewhere.
+    let studio = if cfg!(windows) {
+        dir.path().join("Local").join("Android").join("Sdk")
+    } else if cfg!(target_os = "linux") {
+        dir.path().join("home").join("Android").join("Sdk")
+    } else {
+        dir.path().join("home").join("Library").join("Android").join("sdk")
+    };
     fakes::write_sdk(&own, &[]);
     fakes::write_sdk(&studio, &["android-34;google_apis_playstore;x86_64", "android-35;google_apis;arm64-v8a"]);
     let options = |explicit: &Path| DetectOptions {

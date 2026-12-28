@@ -100,7 +100,7 @@ export function cleanRecipeText(value: string): string {
     .replace(/\u001b[@-Z\\-_]/gu, "")
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/gu, "")
 }
-export function parseRecipeFile(text: string): Recipe[] {
+function readRecipeFile(text: string): { version: number; rows: unknown[] } {
   if (new TextEncoder().encode(text).length > RECIPE_FILE_LIMIT)
     throw new RecipeError("size")
   let parsed: unknown
@@ -114,9 +114,11 @@ export function parseRecipeFile(text: string): Recipe[] {
   if (doc.version !== 1 && doc.version !== 2) throw new RecipeError("version")
   if (!Array.isArray(doc.recipes) || doc.recipes.length > RECIPE_LIMIT)
     throw new RecipeError("size")
-  const recipes = doc.recipes.map((item) =>
-    validateRecipe(item, doc.version as number),
-  )
+  return { version: doc.version, rows: doc.recipes }
+}
+export function parseRecipeFile(text: string): Recipe[] {
+  const { version, rows } = readRecipeFile(text)
+  const recipes = rows.map((item) => validateRecipe(item, version))
   if (new Set(recipes.map((item) => item.id)).size !== recipes.length)
     return invalid()
   const commands = recipes.flatMap((recipe) =>
@@ -134,11 +136,41 @@ export function exportRecipeFile(recipes: readonly Recipe[]): string {
   parseRecipeFile(text)
   return text
 }
+/** Saved recipes this version reads, and the rows it does not: those stay stored, untouched. */
+function readStoredRecipes(raw: string) {
+  const { version, rows } = readRecipeFile(raw)
+  const recipes: Recipe[] = []
+  const unread: unknown[] = []
+  for (const row of rows) {
+    try {
+      const recipe = validateRecipe(row, version)
+      if (recipes.some((item) => item.id === recipe.id ||
+          (recipe.command !== undefined && item.command === recipe.command))) invalid()
+      recipes.push(recipe)
+    } catch {
+      unread.push(row)
+    }
+  }
+  return { version, recipes, unread }
+}
+function unreadRows(storage: RecipeStorage): unknown[] {
+  try {
+    const raw = storage.getItem(RECIPE_STORAGE_KEY)
+    return raw === null ? [] : readStoredRecipes(raw).unread
+  } catch {
+    return []
+  }
+}
 export function saveRecipes(
   storage: RecipeStorage,
   recipes: readonly Recipe[],
 ): void {
-  const text = exportRecipeFile(recipes)
+  let text = exportRecipeFile(recipes)
+  const unread = unreadRows(storage)
+  if (unread.length) {
+    text = JSON.stringify({ format: "codevalanche-recipes", version: 2, recipes: [...recipes, ...unread] }, null, 2)
+    readRecipeFile(text)
+  }
   try {
     storage.setItem(RECIPE_STORAGE_KEY, text)
   } catch {
@@ -159,9 +191,9 @@ export function loadRecipes(
     saveRecipes(storage, starters)
     return [...starters]
   }
-  const recipes = parseRecipeFile(raw)
-  if ((JSON.parse(raw) as { version: number }).version === 1)
-    saveRecipes(storage, recipes)
+  const { version, recipes, unread } = readStoredRecipes(raw)
+  if (unread.length && !recipes.length) return invalid()
+  if (version === 1) saveRecipes(storage, recipes)
   return recipes
 }
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { readCreatedConversation } from "../../../../lib/generated/contracts/workspace-routes/chat-replies.ts"
 import { withoutCodevalancheStudioProjectFolders } from "../codevalancheStudioOwnFolderContext.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
@@ -74,8 +75,9 @@ export function useAgentChatHandoffControl(ports: {
       try {
         const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", input.selectedWorkspace.id), {
           method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(title ? { title } : {}) })
-        const payload = await response.json().catch(() => ({})) as { conversation?: { id?: unknown } }
-        const conversationId = typeof payload.conversation?.id === "string" ? payload.conversation.id.trim() : ""
+        const payload = readCreatedConversation(response.ok, await response.json().catch(() => null),
+          { workspaceId: input.selectedWorkspace.id, exclude: input.conversationId })
+        const conversationId = payload.conversation?.id
         if (!response.ok || !conversationId) return false
         writeStoredComposerRunDraftState(input.composerDraftStorageSubject, input.selectedWorkspace.id, conversationId, buildStudioChatComposerRunDraft({
           body, attachments: [], attachmentBatchId: buildStudioChatAttachmentBatchId(),

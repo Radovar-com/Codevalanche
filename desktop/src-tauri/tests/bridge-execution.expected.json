@@ -61,6 +61,7 @@
     "pty.start",
     "pty.subscribe",
     "pty.write",
+    "realBrowserControl",
     "remotePcs.answerApproval",
     "remotePcs.answerQuestion",
     "remotePcs.check",
@@ -94,7 +95,6 @@
     "updates.installAndRestart",
     "updates.installOnQuit",
     "updates.observeRestart",
-    "updates.onEvent",
     "updates.openStagedInstaller",
     "userBrowser.agent",
     "userBrowser.closeTab",
@@ -163,6 +163,20 @@
           "url": "https://example.com/",
           "sessionId": "sess-1",
           "updatedAt": 1700000000000
+        }
+      }
+    },
+    "realBrowserControl": {
+      "command": "real_browser_control",
+      "args": {
+        "request": {
+          "op": "status",
+          "subject": {
+            "tenantId": "t-1",
+            "userId": "u-1"
+          },
+          "workspaceId": "ws-1",
+          "conversationId": "conv-1"
         }
       }
     },
@@ -964,11 +978,6 @@
       "channel": "codevalanche-desktop:account-auth-event",
       "unsubscribeIsFunction": true,
       "callbackReceived": "[{\"signedIn\":true}]"
-    },
-    "updates.onEvent": {
-      "channel": "codevalanche-desktop:update-event",
-      "unsubscribeIsFunction": true,
-      "callbackReceived": "[{\"status\":\"available\"}]"
     },
     "pty.subscribe": {
       "channel": "codevalanche-desktop:pty-event",

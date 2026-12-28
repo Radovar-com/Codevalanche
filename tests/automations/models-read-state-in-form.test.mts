@@ -14,7 +14,7 @@ test("the automation form says that no AI is connected only when the model list 
       createRoot(document.querySelector("main")).render(<CodevalancheStudioAutomationsDialog
         workspaces={[{ id: "w1", name: "Fixture", rootDir: "C:/fixture" }]} selectedWorkspaceId="w1" open onOpenChange={() => {}} />)
     ` },
-    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic", format: "iife",
+    bundle: true, loader: { ".css": "empty", ".module.css": "empty" }, charset: "utf8", write: false, platform: "browser", jsx: "automatic", format: "iife",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })

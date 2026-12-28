@@ -26,7 +26,7 @@ async function mount(t: TestContext) {
     stubsByModule: { "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB }, entry }))
   page.setDefaultTimeout(10_000)
   const run = (name: string, value?: unknown) => page.evaluate(([name, value]) => { (window as any)[name as string](value) }, [name, value] as const)
-  const answer = (rows: unknown) => page.evaluate(rows => { (window as any).__answer = rows }, rows as any)
+  const answer = (rows: unknown) => page.evaluate(rows => { (window as any).__answer = rows }, (rows as object[]).map(row => ({ title: "Import", updatedAt: "2026-12-23T10:00:00.000Z", ...row })))
   const read = <T,>(name: string) => page.evaluate(name => (window as any)[name], name) as Promise<T>
   const shows = (text: string) => page.getByText(text, { exact: true }).waitFor()
   const listsRead = (count: number) => page.waitForFunction(count => (window as any).__lists.length >= count, count)
@@ -45,6 +45,11 @@ test("a change in another window: the project's list decides, and a list that ca
   await run("__elsewhere"); await listsRead(2)
   await settled(page)
   await shows("w1:Import:pane")
+  // One row could not be read: the list cannot say that this thread is gone.
+  await answer([{ id: "chat-a", updatedAt: 7 }, { id: "chat-b" }])
+  await run("__elsewhere"); await listsRead(3)
+  await settled(page)
+  await shows("w1:Import:pane")
   await answer([{ id: "chat-b" }])
   await run("__elsewhere")
   await shows("w1:gone Import:pane")
@@ -52,7 +57,8 @@ test("a change in another window: the project's list decides, and a list that ca
 
 test("a thread archived in another window leaves the panel too", async t => {
   const { run, answer, shows } = await mount(t)
-  await answer([{ id: "chat-a", archived: true }])
+  // Another row that cannot be read does not hide what this one says.
+  await answer([{ id: "chat-a", archived: true }, { id: "chat-b", updatedAt: 7 }])
   await run("__elsewhere")
   await shows("w1:gone Import:pane")
 })

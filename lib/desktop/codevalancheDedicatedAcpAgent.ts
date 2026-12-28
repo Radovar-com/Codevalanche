@@ -1,6 +1,7 @@
+import { agentRoutes, otherAgentRoute } from "../generated/contracts/agent-tables.ts"
 import type { CodevalancheDedicatedAgentArtifact } from "./codevalancheDedicatedAgentInstall.ts"
 
-export type CodevalancheDedicatedAcpAgent = { id: "grok-build" | "opencode" | "muse" | "kimi-code" | "antigravity"; label: string; artifact: CodevalancheDedicatedAgentArtifact }
+type CodevalancheDedicatedAcpAgent = { id: "grok-build" | "opencode" | "muse" | "kimi-code" | "antigravity"; label: string; artifact: CodevalancheDedicatedAgentArtifact }
   | { id: "pi"; label: string; package: string; version: string }
 const grok: CodevalancheDedicatedAcpAgent = {
   id: "grok-build", label: "Grok Build", artifact: {
@@ -73,8 +74,5 @@ function codevalancheUserAntigravityInstallation(installation: Record<string, un
 
 /** One source of descriptive driver identity for the existing external-agent instance owner. */
 export function codevalancheExternalAgentRoute(agentId: string) {
-  return agentId === "dedicated:pi" ? { driverId: "pi" as const, harnessId: "pi" as const, protocol: "pi_rpc" as const }
-    : agentId === "dedicated:muse" ? { driverId: "muse" as const, harnessId: "muse" as const, protocol: "muse_msp" as const }
-    : agentId === "dedicated:opencode" ? { driverId: "opencode" as const, harnessId: "opencode" as const, protocol: "opencode_http" as const }
-      : { driverId: "acp" as const, harnessId: "acp" as const, protocol: "acp" as const }
+  return Object.hasOwn(agentRoutes, agentId) ? agentRoutes[agentId as keyof typeof agentRoutes] : otherAgentRoute
 }

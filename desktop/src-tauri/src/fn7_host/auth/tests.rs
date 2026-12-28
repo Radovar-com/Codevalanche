@@ -711,7 +711,7 @@ fn an_online_account_is_admitted_from_the_shells_custody() {
     for forged in [cookie("forged", "user-4"), cookie(&reference, "user-5")] {
         assert_eq!(session::admit_with(&profile.verifier(), &forged, cookies::now_ms(), None, Some(&custody)), Admission::Relay("online_session_unverified"));
     }
-    // Past the window: answered at once, rechecked once (stale while revalidate).
+    // Past the window the reader waits for a single shared check.
     at.store(1_015_001f64.to_bits(), Ordering::SeqCst);
     assert!(matches!(session::admit_with(&profile.verifier(), &token, cookies::now_ms(), None, Some(&custody)), Admission::Admit(_)));
     assert_eq!(service.0.load(Ordering::SeqCst), 2);

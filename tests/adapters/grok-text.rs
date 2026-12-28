@@ -69,14 +69,31 @@ fn the_route_does_not_retry_a_grok_call_and_names_a_total_deadline() {
         let calls = *transport.calls.lock().unwrap();
         (result, calls)
     };
+    let failure_of = |result: Result<TextResult, RouteError>| match result {
+        Err(RouteError::Provider(failure)) => failure,
+        other => panic!("{other:?}"),
+    };
     // A server error is the answer: the reference's row bypasses the retry policy.
     let (result, calls) = run(vec![Ok((500, "boom".into())), Ok((200, ok.clone()))]);
-    assert!(matches!(result, Err(RouteError::Text(TextError::Code(message))) if message == "grok_http_error: Responses request failed with status 500."));
+    let failure = failure_of(result);
+    assert_eq!(failure.message, "grok_http_error: Responses request failed with status 500.");
+    assert_eq!((failure.code, failure.status, failure.failure_class, failure.retryable), ("grok_http_error", Some(500), "provider_5xx", true));
     assert_eq!(calls, 1);
     // The total deadline before the headers reads as the reference's own timeout.
     let (result, _) = run(vec![Err(TransportError::Timeout)]);
-    assert!(matches!(result, Err(RouteError::Text(TextError::Code(message))) if message == "grok_timeout: Responses response headers deadline exceeded."));
+    let failure = failure_of(result);
+    assert_eq!(failure.message, "grok_timeout: Responses response headers deadline exceeded.");
+    assert_eq!((failure.code, failure.failure_class, failure.retryable), ("grok_timeout", "network_timeout", true));
+    // A key that the provider repeats is not shown.
+    let key = fixture["keys"]["live"].as_str().unwrap();
+    let (result, _) = run(vec![Ok((200, json!({"model": key, "output_text": "fine"}).to_string()))]);
+    assert_eq!(failure_of(result).message, "grok_terminal_model_mismatch: Terminal model \"[redacted]\" differs from selected model \"grok:grok-4.5\".");
     // And a call that goes through answers once.
     let (result, calls) = run(vec![Ok((200, ok))]);
     assert_eq!((result.unwrap().text, calls), ("fine".to_owned(), 1));
+}
+
+#[test]
+fn every_frozen_exchange_is_answered_the_same() {
+    text_replay::replay(FIXTURE, text_replay::single(FIXTURE, "XAI_API_KEY"));
 }

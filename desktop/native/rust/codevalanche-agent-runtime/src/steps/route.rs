@@ -1,10 +1,17 @@
 //! `app/api/codevalanche-desktop/agent/runs/[runId]/steps/route.ts` after the
 //! run authorization (which the runs service applies first).
-use super::js;
+use super::{js, wire};
 use super::state::fold_steps;
 use super::transcripts::{StepsFor, TranscriptFold};
 use crate::http::runs::edge;
 use serde_json::{json, Map, Value};
+
+const CHILD_KEY: &str = "subagent";
+const CHILDREN_KEY: &str = "subagents";
+const SUMMARY: &str = "summary";
+const SUCCESS: u16 = 200;
+const NOT_FOUND: u16 = 404;
+const SUBAGENT_ID_UTF16: usize = 200;
 
 /// `foldCodevalancheAgentRunSteps(events)`.
 pub fn fold_run_steps(events: &[Value]) -> Result<Value, String> {
@@ -12,6 +19,9 @@ pub fn fold_run_steps(events: &[Value]) -> Result<Value, String> {
 }
 /// `foldCodevalancheAgentSubagentTranscript(events, childId)`.
 pub fn fold_subagent_transcript(events: &[Value], child_id: &str) -> Result<Option<Value>, String> {
+    transcript(events, child_id).map(|row| row.map(|item| json!(item)))
+}
+fn transcript(events: &[Value], child_id: &str) -> Result<Option<wire::Transcript>, String> {
     let mut fold = TranscriptFold::new(StepsFor::Only(child_id.to_string()));
     for event in super::by_seq(events) {
         fold.accept(event)?;
@@ -20,6 +30,9 @@ pub fn fold_subagent_transcript(events: &[Value], child_id: &str) -> Result<Opti
 }
 /// `foldCodevalancheAgentSubagentSummaries(events)`.
 pub fn fold_subagent_summaries(events: &[Value]) -> Result<Vec<Value>, String> {
+    summaries(events).map(|rows| rows.into_iter().map(|item| json!(item)).collect())
+}
+fn summaries(events: &[Value]) -> Result<Vec<wire::Summary>, String> {
     let mut fold = TranscriptFold::new(StepsFor::None);
     for event in super::by_seq(events) {
         fold.accept(event)?;
@@ -35,7 +48,7 @@ pub fn answer(events: &[Value], run_id: &str, pairs: &[(String, String)]) -> (u1
 fn answer_history(events: &[Value], run_id: &str, pairs: &[(String, String)], details_expired: bool) -> (u16, String) {
     let encode = |status: u16, body: Value| (status, js::encode_lone_surrogates(js::stringify(&body)));
     if events.is_empty() {
-        return encode(404, json!({"ok":false,"error":"run_not_found"}));
+        return encode(NOT_FOUND, json!(wire::Reply::Refused { ok: false, error: "run_not_found" }));
     }
     // `searchParamsInput`: the first value of every key.
     let mut input = Map::new();
@@ -50,29 +63,29 @@ fn answer_history(events: &[Value], run_id: &str, pairs: &[(String, String)], de
     }
     let result = (|| -> Result<(u16, Value), String> {
         let subagent = input
-            .get("subagent")
+            .get(CHILD_KEY)
             .and_then(Value::as_str)
-            .map(|s| js::uprefix(js::trim(s), 200))
+            .map(|s| js::uprefix(js::trim(s), SUBAGENT_ID_UTF16))
             .unwrap_or_default();
         if !subagent.is_empty() {
-            return Ok(match fold_subagent_transcript(events, &subagent)? {
-                Some(transcript) => (200, json!({"ok":true,"runId":run_id,"transcript":transcript})),
-                None => (404, json!({"ok":false,"error":"subagent_not_found"})),
+            return Ok(match transcript(events, &subagent)? {
+                Some(transcript) => (SUCCESS, json!(wire::Reply::Transcript { ok: true, run_id, transcript })),
+                None => (NOT_FOUND, json!(wire::Reply::Refused { ok: false, error: "subagent_not_found" })),
             });
         }
-        if input.get("subagents").and_then(Value::as_str) == Some("summary") {
-            let subagents = fold_subagent_summaries(events)?;
-            return Ok((200, json!({"ok":true,"runId":run_id,"subagents":subagents})));
+        if input.get(CHILDREN_KEY).and_then(Value::as_str) == Some(SUMMARY) {
+            let subagents = summaries(events)?;
+            return Ok((SUCCESS, json!(wire::Reply::Children { ok: true, run_id, subagents })));
         }
-        let mut steps = fold_run_steps(events)?;
+        let mut steps = super::state::fold_snapshot(events, None)?;
         if details_expired {
-            steps["detailsExpired"] = json!(true);
+            steps.expired = Some(true);
         }
-        Ok((200, json!({"ok":true,"runId":run_id,"steps":steps})))
+        Ok((SUCCESS, json!(wire::Reply::Steps { ok: true, run_id, steps })))
     })();
     match result {
         Ok((status, body)) => encode(status, body),
-        Err(message) => encode(500, json!({"ok":false,"error":message})),
+        Err(message) => encode(500, json!(wire::Reply::Refused { ok: false, error: &message })),
     }
 }
 
@@ -190,5 +203,19 @@ pub(crate) fn respond(
             ("content-type".into(), "application/json".into()),
         ]),
         body: body.into_bytes(),
+    })
+}
+
+#[cfg(test)]
+pub(crate) fn contract() -> Value {
+    use wire::Shape;
+    let route = crate::http::routes::ROUTES.iter().find(|r| r.path.ends_with("/steps")).unwrap();
+    json!({
+        "request": {
+            "method":route.methods[0].0, "path":route.path.replace("[runId]",":param"),
+            "timeoutMs":15000, "status":SUCCESS, "notFound":NOT_FOUND,
+            "child":CHILD_KEY, "children":CHILDREN_KEY, "summary":SUMMARY,
+        },
+        "snapshot":wire::Snapshot::shape(), "summary":wire::Summary::shape()
     })
 }

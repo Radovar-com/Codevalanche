@@ -1,12 +1,11 @@
 //! The `ios-preview` route's answers (Node: `.../workspaces/[workspaceId]/ios-preview/route.ts`).
 use super::{
-    controller::Frame,
     request,
     service::{Previews, Source},
     simulator::Status,
     IosError,
 };
-use crate::{js, ordered::Json};
+use crate::{js, preview_replies as reply};
 
 pub struct Answer {
     pub status: u16,
@@ -15,17 +14,18 @@ pub struct Answer {
     pub no_store: bool,
 }
 
-fn json(status: u16, body: Json, no_store: bool) -> Answer {
-    Answer { status, body: body.render(), no_store }
-}
-
 fn failure(status: u16, code: &str) -> Answer {
-    json(status, Json::object().with("ok", false).with("error", code), false)
+    reply::ios_error(status, code)
 }
 
-/// `GET`: the simulator's status.
+/// GET only serializes the supplied snapshot.
 pub fn status(status: &Status) -> Answer {
-    Answer { status: 200, body: status.json(), no_store: true }
+    reply::devices(status)
+}
+
+/// The public shell has no simulator. It always sets no-store on both replies.
+pub fn excluded(post: bool) -> Answer {
+    if post { Answer { no_store: true, ..failure(409, "ios_preview_unavailable") } } else { status(&Status::default()) }
 }
 
 /// `IOS_PREVIEW_ERROR_STATUS`.
@@ -38,24 +38,6 @@ fn error_status(code: &str) -> Option<u16> {
         "ios_preview_capacity" => 503,
         _ => return None,
     })
-}
-
-fn frame_json(frame: &Frame) -> Json {
-    let selection = Json::object()
-        .with("model", frame.selection.model.as_str())
-        .with("orientation", frame.selection.orientation.name())
-        .with("theme", frame.selection.theme.name());
-    let mut out = Json::object()
-        .with("observationId", frame.observation_id.as_str())
-        .with("image", frame.image.as_str())
-        .with("width", u64::from(frame.width))
-        .with("height", u64::from(frame.height))
-        .with("selection", selection)
-        .with("capturedAt", frame.captured_at);
-    if let Some(active) = frame.agent_active {
-        out.set("agentActive", active);
-    }
-    out
 }
 
 /// `new URL(req.url).searchParams.get("expectedWorkspaceId")`.
@@ -84,19 +66,20 @@ pub fn post(previews: &Previews, post: &Post<'_>) -> Answer {
     let body = match js::parse_body(post.body) {
         Ok(body) => body,
         Err(js::JsonFailure::Range) => return failure(400, "ios_action_invalid"),
-        Err(js::JsonFailure::Syntax) => {
-            let issue = Json::object().with("code", "invalid_json").with("path", Json::Array(Vec::new())).with("message", "Request body is not valid JSON.");
-            return json(400, Json::object().with("ok", false).with("error", "ios_action_invalid").with("issues", Json::Array(vec![issue])), false);
-        }
+        Err(js::JsonFailure::Syntax) => return reply::ios_invalid(),
     };
     let Some(action) = request::parse(&body) else { return failure(400, "ios_action_invalid") };
     let authorized = || !post.aborted;
     match previews.run(post.workspace_id, post.tenant_id, post.user_id, &action, &authorized, Source::Human) {
-        Ok(frame) => json(200, Json::object().with("ok", true).with("workspaceId", post.workspace_id).with("frame", frame_json(&frame)), true),
-        Err(IosError(message)) => {
-            // The pane needs the real reason: a stale observation or bad coordinates is not "preview unavailable".
-            let code = if error_status(&message).is_some() { message.as_str() } else { "ios_preview_unavailable" };
-            failure(error_status(code).unwrap_or(409), code)
-        }
+        Ok(frame) => reply::frame(post.workspace_id, &frame),
+        Err(IosError(message)) => response_error(&message),
+    }
+}
+
+pub(crate) fn response_error(message: &str) -> Answer {
+    // Preserve the known reason, including a stale observation.
+    match error_status(message) {
+        Some(status) => failure(status, message),
+        None => failure(409, "ios_preview_unavailable"),
     }
 }

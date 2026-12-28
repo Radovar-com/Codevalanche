@@ -137,3 +137,39 @@ fn legacy_fallback_pickup_also_invalidates_the_older_result() {
     feed(&mut collector, result());
     assert!(collector.release_background_hold().is_some());
 }
+
+/// Where Claude does not replay messages, "read" is shown only once the main
+/// turn answers after the write; a subagent's words never prove it.
+#[test]
+fn a_message_reads_as_read_only_after_the_main_turns_own_next_answer() {
+    const SESSION: &str = "11111111-1111-4111-8111-111111111111";
+    let run = || {
+        let mut c = Collector::new(json!({}));
+        c.set_turn_result_policy(|_| codevalanche_claude_adapter::TurnVerdict::Continue);
+        let seen = Rc::new(RefCell::new(Vec::<Value>::new()));
+        let sink = seen.clone();
+        c.set_steer_pickup_handler(move |pickup| sink.borrow_mut().push(pickup));
+        feed(&mut c, json!({"type":"system","subtype":"init","session_id":SESSION,"model":"fixture-model"}));
+        (c, seen)
+    };
+    let (mut c, seen) = run();
+    feed(&mut c, json!({"type":"assistant","message":{"id":"tool","model":"fixture-model","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls"}}]}}));
+    assert_eq!(c.active_turn_id(), format!("{SESSION}#1"));
+    c.note_steer_delivered("m-1", None);
+    assert!(seen.borrow().is_empty(), "written is not read");
+    feed(&mut c, json!({"type":"assistant","parent_tool_use_id":"t1","message":{"id":"child","model":"fixture-model","content":[{"type":"text","text":"child"}]}}));
+    assert!(seen.borrow().is_empty(), "a subagent does not answer for the main turn");
+    feed(&mut c, assistant("answer"));
+    feed(&mut c, result());
+    assert_eq!(*seen.borrow(), [json!({"messageId":"m-1","deliveredTurnId":format!("{SESSION}#1"),"turnId":format!("{SESSION}#1"),"sameTurn":true,"outputsAfterDelivery":1})]);
+    assert_eq!(c.active_turn_id(), format!("{SESSION}#2"));
+
+    let (mut c, seen) = run();
+    feed(&mut c, assistant("last answer"));
+    c.note_steer_delivered("m-late", None);
+    feed(&mut c, result());
+    assert!(seen.borrow().is_empty(), "a turn that wrote nothing after the message has not read it");
+    feed(&mut c, assistant("next turn"));
+    let pickup = seen.borrow()[0].clone();
+    assert_eq!((&pickup["sameTurn"], &pickup["deliveredTurnId"], &pickup["turnId"]), (&json!(false), &json!(format!("{SESSION}#1")), &json!(format!("{SESSION}#2"))));
+}

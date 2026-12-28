@@ -1,7 +1,7 @@
 "use client"
+import { readProjectChatRemoval } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import type { CodevalancheStudioConversationSidebarProps, CodevalancheStudioOverlay, CodevalancheStudioSimpleOverlay } from "./codevalancheStudioConversationSidebarProps"
 import { clearStudioComposerDraftState } from "./containers/studioComposerDraftContinuityActions.ts"
-
 import { followCodevalancheStudioProjectPins } from "./codevalancheStudioProjectPins.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react"
@@ -19,6 +19,7 @@ import { CodevalancheStudioSidebarOverlays } from "./CodevalancheStudioSidebarOv
 import { CodevalancheStudioSidebarListsView } from "./CodevalancheStudioSidebarListsView"
 import { CodevalancheStudioGuestProjectsRow } from "./CodevalancheStudioGuestProjectsRow"
 import { CodevalancheStudioProfileLists } from "./CodevalancheStudioLocalProfiles"
+import { mayLeaveStudioConversation } from "./codevalancheStudioLeaveConversation.ts"
 import { createCodevalancheStudioSidebarProjectActions } from "./codevalancheStudioSidebarProjectActions"
 import {
   CodevalancheStudioServerRefusalError,
@@ -46,7 +47,7 @@ import { useCodevalancheStudioSidebarUnreadRefresh } from "./useCodevalancheStud
 import { useCodevalancheStudioSidebarManualOrder } from "./useCodevalancheStudioSidebarManualOrder"
 import { useCodevalancheStudioSidebarProjectExpansion } from "./useCodevalancheStudioSidebarProjectExpansion"
 import { buildCodevalancheStudioSidebarReorderableConversations, buildCodevalancheStudioSidebarReorderableProjects, orderCodevalancheStudioSidebarProjectConversations } from "./codevalancheStudioSidebarManualOrder.ts"
-import { CodevalancheStudioSidebarHeader, CodevalancheStudioSidebarRailFrame } from "./CodevalancheStudioConversationSidebarButtons"
+import { CodevalancheStudioSidebarHeader, CodevalancheStudioSidebarRailFrame, CodevalancheStudioSidebarWithoutRail } from "./CodevalancheStudioConversationSidebarButtons"
 import { useCodevalancheStudioNewBarEnabled } from "./CodevalancheStudioProjectTabBar"
 import { takeCodevalancheStudioSearchRequest } from "./codevalancheStudioSearchRequest"
 import { closeCodevalancheStudioHomeBoard, leaveCodevalancheStudioBoardProject, noteCodevalancheStudioBoardSelection, openCodevalancheStudioBoardProject, revealCodevalancheStudioTaskStart, useCodevalancheStudioHomeBoards } from "./codevalancheStudioHomeBoardsStore.ts"
@@ -403,7 +404,7 @@ export function CodevalancheStudioConversationSidebar({
    * creates one the old way and lands on it.
    */
   async function handleStartNewTask(options: { readonly inTasks?: boolean } = {}) {
-    if (isCreating || isCreatingIndividualTask) return
+    if (isCreating || isCreatingIndividualTask || !mayLeaveStudioConversation()) return
     setProjectActionError(null)
     setIsArchivedOpen(false)
     // Q47: a selected PROJECT is where the new task starts (the composer's
@@ -521,8 +522,8 @@ export function CodevalancheStudioConversationSidebar({
     setProjectActionError(null)
     try {
       const response = await requestCodevalancheRoute(buildWorkspaceConversationApiPath(entry.workspace.id, entry.conversation.id), { method: "DELETE" })
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; error?: string }
-      if (!response.ok || payload.ok === false) throw new CodevalancheStudioServerRefusalError("chat_delete_refused", payload.error)
+      const payload = await readProjectChatRemoval(response, { workspaceId: entry.workspace.id, conversationId: entry.conversation.id })
+      if (!payload.ok) throw new CodevalancheStudioServerRefusalError("chat_delete_refused", payload.error)
       forgetDeletedConversationComposerDrafts(entry.workspace.id, entry.conversation.id)
       setArchivedPendingDelete(null)
       setOrganizerRefreshNonce((nonce) => nonce + 1)
@@ -549,6 +550,7 @@ export function CodevalancheStudioConversationSidebar({
     }
     const landing = resolveCodevalancheStudioProjectLanding(knownConversations)
     const conversationId = landing?.id || DRAFT_WORKSPACE_CONVERSATION_ID
+    if ((workspaceId !== selectedWorkspace.id || conversationId !== selectedConversationId) && !mayLeaveStudioConversation()) return
     const href = landing ? buildStudioConversationHref(workspaceId, conversationId) : `${buildStudioConversationHref(workspaceId, conversationId)}&projectScoped=1`
     onNavigateWorkspace?.({ workspaceId, workspaceName: workspace.name, conversationId, conversationTitle: landing?.title || studioT("studio.core.newConversation") })
     router.push(href)
@@ -646,7 +648,6 @@ export function CodevalancheStudioConversationSidebar({
     })
   }
 
-
   function handleCreateConversationLinkClick(event: MouseEvent<HTMLAnchorElement>, workspaceId: string) {
     event.stopPropagation()
     if (newConversationPointerActivationRef.current === workspaceId) {
@@ -658,8 +659,7 @@ export function CodevalancheStudioConversationSidebar({
     // included) is the same in-app move as the pointer, never a full page load.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    if (isCreating) return
-    startProjectConversation(workspaceId, event.currentTarget.getAttribute("href") || buildStudioConversationHref(workspaceId, DRAFT_WORKSPACE_CONVERSATION_ID))
+    if (!isCreating && mayLeaveStudioConversation()) startProjectConversation(workspaceId, event.currentTarget.getAttribute("href") || buildStudioConversationHref(workspaceId, DRAFT_WORKSPACE_CONVERSATION_ID))
   }
 
   function handleCreateConversationPointerDown(event: ReactPointerEvent<HTMLAnchorElement>, workspaceId: string, href: string) {
@@ -669,8 +669,7 @@ export function CodevalancheStudioConversationSidebar({
     event.preventDefault()
     event.stopPropagation()
     newConversationPointerActivationRef.current = workspaceId
-    if (isCreating) return
-    startProjectConversation(workspaceId, href)
+    if (!isCreating && mayLeaveStudioConversation()) startProjectConversation(workspaceId, href)
   }
 
   function startProjectConversation(workspaceId: string, href: string) {
@@ -789,7 +788,7 @@ export function CodevalancheStudioConversationSidebar({
       }} />
     </nav>
   )
-  if (!navigationRail) return sidebar
+  if (!navigationRail) return <CodevalancheStudioSidebarWithoutRail>{sidebar}</CodevalancheStudioSidebarWithoutRail>
   return <CodevalancheStudioSidebarRailFrame
     contextHidden={navigationRail.contextHidden} homeBoard={homeBoard}
     projectWorkspaces={projectWorkspaces} orderedWorkspaces={orderedWorkspaces} pinnedProjectIds={pinnedProjectIds}

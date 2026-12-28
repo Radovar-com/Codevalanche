@@ -1,3 +1,4 @@
+import { isRecord } from "../../../lib/isRecord.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
@@ -42,8 +43,9 @@ import type {
   CodevalancheStudioLocaleKey,
   CodevalancheStudioMessage,
 } from "@/lib/localization/codevalancheStudioLocalization"
-import type { AgentMessageResponses } from "../../../lib/agent/codevalancheAgentMessage.generated.ts"
+import { recordRestart, withdrawRestart } from "../../../lib/generated/contracts/agent-message/restart-receipts.ts"
 import { canStopCodevalancheRunningWorkItem } from "./codevalancheRunningWorkPresentation.ts"
+import { desktopRestartOutcomes, readDesktopRestartAnswer } from "../../../lib/generated/contracts/desktop-host/index.ts"
 import { agentMessageRoutes, type AgentMessageRequests } from "../../../lib/generated/contracts/agent-message/index.ts"
 
 /** The Running route. The same answer the Running panel lists. */
@@ -137,6 +139,9 @@ function say(
  */
 export type CodevalancheRestartGateVerdict = "clear" | "confirmed" | "declined"
 
+const isReadableRunningRow = (value: unknown): value is CodevalancheRunningWorkItem =>
+  isRecord(value) && typeof value.liveness === "string" && typeof value.status === "string"
+
 /** A run a restart would stop: vouched for by the server, and working or waiting for the person. */
 function isCodevalancheRunARestartWouldStop(item: CodevalancheRunningWorkItem): boolean {
   return item.liveness === "live" && canStopCodevalancheRunningWorkItem(item)
@@ -172,9 +177,11 @@ export async function readCodevalancheRunsARestartWouldStop(input: {
       ...(controller ? { signal: controller.signal } : {}),
     })
     if (!response.ok) return { known: false }
-    const payload = await response.json() as { ok?: unknown; runs?: unknown } | null
-    if (!payload || payload.ok === false || !Array.isArray(payload.runs)) return { known: false }
-    return { known: true, count: countCodevalancheRunsARestartWouldStop(payload.runs as CodevalancheRunningWorkItem[]) }
+    const payload: unknown = await response.json()
+    if (!isRecord(payload) || payload.ok === false || !Array.isArray(payload.runs)) return { known: false }
+    // A row that cannot be read may be work a restart would stop: the person is asked.
+    if (!payload.runs.every(isReadableRunningRow)) return { known: false }
+    return { known: true, count: countCodevalancheRunsARestartWouldStop(payload.runs) }
   } catch {
     return { known: false }
   } finally {
@@ -306,15 +313,8 @@ export async function runCodevalancheRestartGate(input: {
  */
 export const CODEVALANCHE_RESTART_INTENT_ROUTE = agentMessageRoutes["runs.restartIntent"].path
 
-/**
- * How long the record may hold up the restart the person asked for. The
- * sidecar answers it from memory; a sidecar that cannot answer in this time is
- * not one whose runs can be told apart any more, and the restart goes ahead.
- */
-const CODEVALANCHE_RESTART_INTENT_RECORD_TIMEOUT_MS = 3_000
-
 /** What a confirmed restart does to the runs: an update or Restart Sidecar. */
-export type CodevalancheRestartIntentReason = "update" | "service"
+export type CodevalancheRestartIntentReason = AgentMessageRequests["runs.restartIntent"]["reason"]
 
 /**
  * H104 — A RUN THE PERSON AGREED TO INTERRUPT IS INTERRUPTED, NOT FAILED.
@@ -366,36 +366,20 @@ export async function recordCodevalancheRestartIntent(input: {
   const fetchImpl = input.fetchImpl ?? requestRouteWithin
   if (typeof fetchImpl !== "function") return false
   try {
-    const response = await fetchImpl(CODEVALANCHE_RESTART_INTENT_ROUTE, {
-      method: agentMessageRoutes["runs.restartIntent"].method,
-      cache: "no-store",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ reason: input.reason } satisfies AgentMessageRequests["runs.restartIntent"]),
-      ...(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-        ? { signal: AbortSignal.timeout(CODEVALANCHE_RESTART_INTENT_RECORD_TIMEOUT_MS) }
-        : {}),
-    })
-    if (!response.ok) return false
-    const payload = await response.json().catch(() => null) as AgentMessageResponses["runs.restartIntent"] | null
-    return payload?.ok === true
+    return (await recordRestart(fetchImpl, { reason: input.reason })).kind === "recorded"
   } catch {
     return false
   }
 }
 
-export async function withdrawCodevalancheRestartIntent(input: { fetchImpl?: typeof fetch } = {}): Promise<void> {
+export async function withdrawCodevalancheRestartIntent(input: { fetchImpl?: typeof fetch } = {}) {
   const fetchImpl = input.fetchImpl ?? requestRouteWithin
-  if (typeof fetchImpl !== "function") return
+  if (typeof fetchImpl !== "function") return { kind: "unavailable" } as const
   try {
-    await fetchImpl(agentMessageRoutes["runs.restartIntent.withdraw"].path, {
-      method: agentMessageRoutes["runs.restartIntent.withdraw"].method,
-      cache: "no-store",
-      ...(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-        ? { signal: AbortSignal.timeout(CODEVALANCHE_RESTART_INTENT_RECORD_TIMEOUT_MS) }
-        : {}),
-    })
+    return await withdrawRestart(fetchImpl)
   } catch {
     // A record that could not be withdrawn lapses on its own on the sidecar.
+    return { kind: "unavailable" } as const
   }
 }
 
@@ -411,14 +395,8 @@ export type CodevalancheSidecarRestartFollowUp =
  * back, a refusal, a malformed answer — needs nothing from the person.
  */
 export function resolveCodevalancheSidecarRestartAnswer(answer: unknown): CodevalancheSidecarRestartFollowUp {
-  if (!answer || typeof answer !== "object") return { kind: "done" }
-  const record = answer as { ok?: unknown; outcome?: unknown; confirmation?: unknown }
-  if (
-    record.ok === true
-    && record.outcome === "already-running"
-    && typeof record.confirmation === "string"
-    && /^[a-f0-9]{32}$/u.test(record.confirmation)
-  ) {
+  const record = readDesktopRestartAnswer(answer)
+  if (record?.ok && "confirmation" in record && Object.hasOwn(record, "confirmation")) {
     return { kind: "ask", confirmation: record.confirmation }
   }
   return { kind: "done" }
@@ -430,7 +408,6 @@ export function resolveCodevalancheSidecarRestartAnswer(answer: unknown): Codeva
  * other answer — a refusal, a malformed answer — means it did not restart.
  */
 export function isCodevalancheSidecarRestartAccepted(answer: unknown): boolean {
-  if (!answer || typeof answer !== "object") return false
-  const record = answer as { ok?: unknown; outcome?: unknown }
-  return record.ok === true && record.outcome === "accepted"
+  const record = readDesktopRestartAnswer(answer)
+  return record?.ok === true && record.outcome === desktopRestartOutcomes.Accepted
 }

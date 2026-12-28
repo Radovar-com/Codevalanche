@@ -1,12 +1,9 @@
 // Replays tests/fixtures/fn7-l7c/next-method-errors-node.json, written by
-// scripts/fn7/next-method-errors-oracle.mts from Next's real method rules.
+// the retired next-method-errors oracle from Next's real method rules.
 use super::{resolve, Verdict};
 use serde_json::Value;
 
-const FIXTURE: &str = include_str!(concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../../../tests/fixtures/fn7-l7c/next-method-errors-node.json"
-));
+const FIXTURE: &str = include_str!("../fixtures/fn7-l7c/next-method-errors-node.json");
 
 #[test]
 fn every_method_on_every_export_set_is_answered_as_the_router_does() {

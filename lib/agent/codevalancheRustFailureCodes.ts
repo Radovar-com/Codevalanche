@@ -49,7 +49,7 @@ export const CODEVALANCHE_RUST_FAILURE_CODE_ENTRIES: readonly Entry[] = [
   // The managed local engine and the local servers (`provider_routes/engine.rs`, `local_launch.rs`, `codex_budget.rs`).
   ...codes("studio.runStatus.failureProviderUnavailable", ["local_server_endpoint_unavailable", "local_server_unavailable"]),
   ...codes("studio.runStatus.failureLocalEngine", [
-    "local_engine_model_load_failed", "local_engine_model_start_failed", "local_engine_upstream_failed", "claude_cli_local_engine_refused",
+    "local_engine_model_load_failed", "local_engine_model_start_failed", "local_engine_upstream_failed", "local_engine_instance_changed", "claude_cli_local_engine_refused",
     "codevalanche_llama_server_executable_missing", "invalid_base_url",
   ]),
   ...codes("studio.runStatus.failureStoppedOrTimedOut", ["local_engine_model_wait_aborted", "local_engine_model_load_timeout", "local_server_timeout"]),

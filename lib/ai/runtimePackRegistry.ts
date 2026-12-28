@@ -48,7 +48,7 @@ import {
  * capability, never a broken one.
  */
 
-export type CodevalancheRuntimePackResolution = {
+type CodevalancheRuntimePackResolution = {
   readonly descriptor: CodevalancheRuntimePackDescriptor
   readonly payloadRoot: string
   readonly entrypointPath: string
@@ -120,38 +120,6 @@ export function resolveCodevalancheRuntimePackById(
 ): CodevalancheRuntimePackResolution | null {
   const located = locateCodevalancheRuntimePack(packId, overrides)
   return located ? resolveVerifiedCodevalancheRuntimePackSource(located.source, located.input) : null
-}
-
-/**
- * #167: verifies the pack `resolveCodevalancheRuntimePackById` would resolve
- * with the same overrides, WITHOUT holding the event loop, and records it as
- * verified for this process exactly as that resolution would: the next
- * resolution of the same bytes then only repeats its cheap per-call checks.
- *
- * The first resolution of an activated Codex pack used to be ~3.1 s of
- * synchronous work in the sidecar (0.2.9273, a copy of the owner's r8 pack):
- * 2.7 s waiting on powershell.exe for the Authenticode signature of the 333 MB
- * codex.exe, and ~0.35 s hashing the 457 MB payload. Its first caller is the
- * runtime inventory the first settings read warms, so it landed in the middle
- * of the first /studio document. Here the same reads run asynchronously: the
- * payload in 1 MiB reads with the same identity fence, and the same
- * PowerShell probe as a child process the loop does not wait on.
- *
- * Resolves true when the pack is verified (now or before), false otherwise;
- * never rejects. A refusal records nothing, so the next resolution decides
- * again, synchronously, exactly as it did before. Concurrent calls for the
- * same bytes share one verification.
- */
-export function prepareCodevalancheRuntimePackById(
-  packId: string,
-  overrides?: CodevalancheRuntimePackResolutionOverrides,
-): Promise<boolean> {
-  try {
-    const located = locateCodevalancheRuntimePack(packId, overrides)
-    return located ? prepareVerifiedCodevalancheRuntimePackSource(located.source, located.input) : Promise.resolve(false)
-  } catch {
-    return Promise.resolve(false)
-  }
 }
 
 function locateCodevalancheRuntimePack(

@@ -1,0 +1,54 @@
+{
+  "method": "GET",
+  "path": "/api/codevalanche-desktop/agent/runs/{runId}",
+  "action": "agent.run",
+  "response": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "runId": {
+        "type": "string"
+      },
+      "state": {},
+      "error": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ok"
+    ]
+  },
+  "policy": {
+    "errors": [
+      "run_id_invalid",
+      "codevalanche_agent_run_workspace_not_authorized",
+      "run_not_found"
+    ],
+    "limits": {
+      "runId": {
+        "value": 512,
+        "unit": "unicodeScalars"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "inspection": {
+        "value": 35000,
+        "unit": "ms"
+      },
+      "review": {
+        "value": 60000,
+        "unit": "ms"
+      },
+      "notice": {
+        "value": 15000,
+        "unit": "ms"
+      }
+    }
+  }
+}

@@ -16,12 +16,14 @@ import { ArrowLeft } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import type { AgentState } from "@/components/ui/status"
 import { CodevalancheStudioPaneConversationPicker } from "./CodevalancheStudioPaneConversationPicker"
+import type { CodevalancheStudioActivityLedgerUnread } from "./codevalancheStudioShellProps"
 import type { CodevalancheStudioTaskOrderRow } from "./codevalancheStudioTaskOrder.ts"
 import { ErrorBanner } from "@/app/_components/ErrorBanner"
 import { Banner } from "@/components/ui/banner"
 import { describeCodevalancheStudioFailureText } from "./codevalancheStudioFailureMessage"
 import { CodevalancheStudioDisplayMessageText, CodevalancheStudioFailureText, isCodevalancheStudioDeletedProjectNotice } from "./CodevalancheStudioFailureText"
 import { CodevalancheConversationOptionsMenu } from "@/app/studio/_components/CodevalancheConversationOptionsMenu"
+import { CodevalancheStudioProjectKindMenu } from "./CodevalancheStudioProjectTools"
 import { StudioProjectContextIndicator } from "@/app/studio/_components/StudioProjectContextIndicator"
 import { CodevalancheStudioWorkspaceDurabilityBanner, type WorkspaceRecoveryControls } from "@/app/studio/_components/CodevalancheStudioWorkspaceDurabilityBanner"
 import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
@@ -58,6 +60,7 @@ export function CodevalancheStudioShellChatHeader(input: ChatNotices & {
   conversationId: string
   report: CodevalancheWorkspaceConversationReport | null
   activityLedgerReport: CodevalancheWorkspaceActivityLedgerReport | null
+  activityLedgerUnread?: CodevalancheStudioActivityLedgerUnread | null
   conversationTransientStates: Record<string, StudioConversationTransientState>
   previewSession: CodevalancheWorkspacePreviewSession | null
   onTitleDraftChange: (value: string) => void
@@ -126,6 +129,7 @@ export function CodevalancheStudioShellChatHeader(input: ChatNotices & {
       titleSlot={picker ?? undefined}
       titleActions={<>
           {picker ? null : optionsMenu()}
+          <CodevalancheStudioProjectKindMenu workspaceId={input.selectedWorkspace.id} />
           <StudioProjectContextIndicator projectContext={input.projectContext} />
         </>} controls={<>
           {/* Handoff, one icon just before Activity (owner, 8 Nov 2026). */}
@@ -139,6 +143,7 @@ export function CodevalancheStudioShellChatHeader(input: ChatNotices & {
             open={input.isPinnedSummaryActive}
             report={input.report}
             activityLedgerReport={input.activityLedgerReport}
+            activityLedgerUnread={input.activityLedgerUnread}
             conversationSummaries={input.conversationSummaries}
             conversationTransientStates={input.conversationTransientStates}
             previewSession={input.previewSession}

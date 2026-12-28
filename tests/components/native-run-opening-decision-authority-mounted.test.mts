@@ -15,7 +15,7 @@ import { createAgentChatDesktopRunControlActions } from "@/app/studio/_component
 import { resolveAgentChatRunActivity } from "@/app/studio/_components/containers/agentChatRunActivity"
 import { applyAgentChatDesktopProtocolStreamEvent, createAgentChatHarnessTelemetry } from "@/app/studio/_components/containers/agentChatRunEventHandlers"
 import { createInitialStudioState, studioReducer } from "@/app/studio/_state/studioReducer"
-import { replayCodevalancheAgentRunState } from "@/lib/agent/codevalancheAgentRunStateReducer"
+import { windowRunState as replayCodevalancheAgentRunState } from "@/tests/_helpers/windowRunStates"
 import { buildCodevalancheAgentRunEventsPage } from "@/lib/agent/codevalancheAgentRunEventsPage"
 
 const runId = "native-question-after-open"

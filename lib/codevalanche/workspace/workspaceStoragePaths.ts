@@ -1,22 +1,13 @@
 import { getEnvironment } from '../../config/environment.ts'
-import fs from "node:fs/promises"
 import path from "node:path"
-import { isCodevalancheWorkspaceResourceId } from "./workspacePathPolicyShared.ts"
 import { CodevalancheWorkspaceAuthError } from "./workspaceTenantContext.ts"
 
-export function getWorkspaceStorageRoot() {
+function getWorkspaceStorageRoot() {
   const override = getEnvironment().CODEVALANCHE_WORKSPACE_ROOT?.trim()
   if (override) {
     return path.resolve(/* turbopackIgnore: true */ override)
   }
   return path.join(/* turbopackIgnore: true */ process.cwd(), ".creator-workspaces")
-}
-
-export async function ensureWorkspaceStorageRoot() {
-  await fs.mkdir(
-    /* turbopackIgnore: true */ getWorkspaceStorageRoot(),
-    { recursive: true },
-  )
 }
 
 export function getTenantStorageRoot(tenantId: string) {
@@ -52,27 +43,6 @@ function assertCodevalancheTenantStorageSegment(tenantId: string) {
   if (!isCodevalancheTenantStorageSegment(tenantId)) {
     throw new CodevalancheWorkspaceAuthError("Tenant is not allowed.", 403)
   }
-}
-
-export function getTenantWorkspaceDirectory(tenantId: string, workspaceId: string) {
-  if (!isCodevalancheWorkspaceResourceId(workspaceId)) {
-    throw new CodevalancheWorkspaceAuthError("Workspace not found.", 404)
-  }
-  return path.join(
-    /* turbopackIgnore: true */ getTenantStorageRoot(tenantId),
-    workspaceId,
-  )
-}
-
-export function getNestedTenantWorkspaceDirectory(tenantId: string, workspaceId: string) {
-  if (!isCodevalancheWorkspaceResourceId(workspaceId)) {
-    throw new CodevalancheWorkspaceAuthError("Workspace not found.", 404)
-  }
-  return path.join(
-    /* turbopackIgnore: true */ getTenantStorageRoot(tenantId),
-    tenantId,
-    workspaceId,
-  )
 }
 
 function isTenantScopedWorkspaceStorageRoot(storageRoot: string, tenantId: string) {

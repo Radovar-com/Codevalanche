@@ -1,7 +1,9 @@
+import { mayLeaveStudioConversation } from "../codevalancheStudioLeaveConversation.ts"
 import { clearStudioComposerDraftState } from "./studioComposerDraftContinuityActions.ts"
 import type { CodevalancheWorkspaceAgentLoopRun, CodevalancheWorkspaceManifest } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import { buildCodevalancheWorkspaceRevisionToken } from "@/lib/codevalanche/workspace/workspaceRevision.ts"
 import { DRAFT_WORKSPACE_CONVERSATION_ID } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
+import { readCreatedConversation } from "../../../../lib/generated/contracts/workspace-routes/chat-replies.ts"
 import { codevalancheForkWorkspaceConversationRequest } from "@/lib/generated/contracts/workspace-routes/index.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest.ts"
 import { translateCodevalancheStudio as studioT, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
@@ -45,6 +47,7 @@ export function createAgentChatConversationActions(ports: ConversationActionPort
     if (!modelAuthorityTicket) return
     const selectedModelId = chat.selectedChatModelId
     if (!selectedModelId) { input.setError(studioT("studio.composer.submit.chooseModelAgain")); return }
+    if (!mayLeaveStudioConversation()) return
     await submitAgentChatBranchPrompt({
       ...inputMessage,
       selectedWorkspaceId: input.selectedWorkspace.id,
@@ -78,19 +81,13 @@ export function createAgentChatConversationActions(ports: ConversationActionPort
           }),
         })
         requireAuthority()
-        const payload = await response.json().catch((error: unknown) => {
+        const body: unknown = await response.json().catch((error: unknown) => {
           if (error instanceof Error && "code" in error && error.code === "native_request_timeout") throw error
           return {}
-        }) as {
-          conversation?: {
-            id?: string
-            modelId?: string | null
-            modelPreference?: unknown
-            reasoningEffort?: ChatModelIntelligenceLevel | null
-          }
-          error?: string
-        }
+        })
         requireAuthority()
+        const payload = readCreatedConversation(response.ok, body,
+          { workspaceId: forkInput.workspaceId, source: forkInput.conversationId }, response.status)
         const conversationId = payload?.conversation?.id
         if (!response.ok || !conversationId) {
           throw createCodevalancheStudioRequestError(payload, studioT("studio.branch.createFailed"))

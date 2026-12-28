@@ -8,7 +8,7 @@ export const CODEVALANCHE_STUDIO_BOARD_SLOT_ID = "codevalanche-studio-board-slot
  * the "Bara nouă" switch is on. Per window and gone with it: the conversation
  * under the board stays the app's own selection.
  */
-export type CodevalancheStudioHomeBoard = "projects" | "conversations" | "pages" | "open" | "automations"
+export type CodevalancheStudioHomeBoard = "projects" | "conversations" | "pages" | "open" | "arcade" | "automations"
 export type CodevalancheStudioHomeBoardsState = {
   readonly board: CodevalancheStudioHomeBoard | null
   readonly projectId: string | null
@@ -30,7 +30,7 @@ function read(): CodevalancheStudioHomeBoardsState {
     current = {
       // Missions became Projects (11 Nov 2026): a window that had the old Missions board open gets Projects.
       board: parsed?.board === "missions" ? "projects"
-        : parsed?.board === "projects" || parsed?.board === "conversations" || parsed?.board === "pages" || parsed?.board === "open" || parsed?.board === "automations" ? parsed.board : null,
+        : parsed?.board === "projects" || parsed?.board === "conversations" || parsed?.board === "pages" || parsed?.board === "open" || parsed?.board === "arcade" || parsed?.board === "automations" ? parsed.board : null,
       projectId: typeof parsed?.projectId === "string" ? parsed.projectId : null,
     }
     if (current.board) boardSelectionSearch = window.location.search
@@ -47,7 +47,16 @@ function write(next: CodevalancheStudioHomeBoardsState) {
   for (const listener of listeners) listener()
 }
 
+/** Counts the presses that ask for a board, so a board already on screen can go back to its first page. */
+const presses = new Map<CodevalancheStudioHomeBoard, number>()
+
 export const showCodevalancheStudioHomeBoard = (board: CodevalancheStudioHomeBoard) => {
+  presses.set(board, (presses.get(board) ?? 0) + 1)
+  if (read().board === board) for (const listener of listeners) listener()
+  returnToCodevalancheStudioHomeBoard(board)
+}
+/** Brings a board back where it was left, without asking for its first page. */
+export const returnToCodevalancheStudioHomeBoard = (board: CodevalancheStudioHomeBoard) => {
   // Keep the route this gesture covered. Its late props must not reopen the
   // project; a subsequent explicit route is a new navigation and still wins.
   boardSelectionSearch = window.location.search
@@ -96,4 +105,8 @@ export function useCodevalancheStudioClosedProject(workspaceId: string | null): 
 
 export function useCodevalancheStudioHomeBoards(): CodevalancheStudioHomeBoardsState {
   return useSyncExternalStore(subscribe, read, () => EMPTY)
+}
+
+export function useCodevalancheStudioHomeBoardPresses(board: CodevalancheStudioHomeBoard): number {
+  return useSyncExternalStore(subscribe, () => presses.get(board) ?? 0, () => 0)
 }

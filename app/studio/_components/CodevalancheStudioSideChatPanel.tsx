@@ -1,7 +1,10 @@
 "use client"
 
+import { CodevalancheStudioSideChatFrame } from "./CodevalancheStudioSideChatFrame"
+
 import { useRef, useState } from "react"
 
+import { SimpleTooltip, TooltipProvider } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import { LoadingState, ErrorState } from "@/components/ui/screen-states"
 
@@ -22,7 +25,7 @@ import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/
 import type { CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheWorkspaceConversationEntry } from "@/lib/codevalanche/workspace/schemas/delivery.ts"
 import { displayCodevalancheStudioConversationTitle, displayCodevalancheStudioSideChatTitle } from "@/app/studio/_components/codevalancheStudioConversationTitleDisplay"
-import { buildCodevalancheStudioSideChatAnswerForMain, buildCodevalancheStudioSideChatMainUpdate } from "@/app/studio/_components/codevalancheStudioSideChatBridge"
+import { buildCodevalancheStudioSideChatAnswerForMain, buildCodevalancheStudioSideChatMainUpdate, latestSideChatAnswer } from "@/app/studio/_components/codevalancheStudioSideChatBridge"
 import { useAppIconBadgeCurrentConversation } from "@/app/studio/_components/CodevalancheAppIconBadge"
 import type { CodevalancheSideChatParentModel } from "./codevalancheStudioSideChatModelRecovery"
 
@@ -69,7 +72,11 @@ export function CodevalancheStudioSideChatPanel(input: {
   const { controller } = input
   // The side chat's own composer, as its container hands it over (text in, never sent).
   const addToSideComposerRef = useRef<((text: string) => void) | null>(null)
-  const [bridgeNotice, setBridgeNotice] = useState<string | null>(null)
+  const [bridgeNotice, setBridgeNotice] = useState<{
+    workspace: string
+    conversation: string
+    missing: "update" | "answer"
+  } | null>(null)
   // The tab on screen is read like the conversation beside it: its own reply leaves no badge behind.
   useAppIconBadgeCurrentConversation(input.selectedWorkspace.id, controller.conversationId, "side-chat")
   const record = input.conversations?.find((conversation) => conversation.id === controller.conversationId)
@@ -81,34 +88,44 @@ export function CodevalancheStudioSideChatPanel(input: {
   const copied = Boolean(record?.sideChat && record.forkedFromConversationId)
   const sourceTitle = source ? codevalancheStudioSideChatSourceTitle(source) : ""
 
+  const mainUpdate = () => buildCodevalancheStudioSideChatMainUpdate({
+    mainTitle: sourceTitle, entries: input.mainEntries ?? [], since: record?.forkedAt ?? null,
+  })
+  const sideAnswer = () => buildCodevalancheStudioSideChatAnswerForMain({
+    sideChatConversationId: controller.conversationId,
+    sideChatTitle: record ? displayCodevalancheStudioSideChatTitle(record.title) : studioT("studio.panes.sideChat"),
+    entries: controller.report?.entries ?? [],
+  })
+  // Discard stale advice before painting a different tab or a newly available turn.
+  if (bridgeNotice && (
+    bridgeNotice.workspace !== input.selectedWorkspace.id || bridgeNotice.conversation !== controller.conversationId ||
+    (bridgeNotice.missing === "update" ? !copied || !source || !input.mainEntries || mainUpdate() : !input.onAddToMainComposer || sideAnswer())
+  )) setBridgeNotice(null)
+
   if (!controller.conversationId) {
     return <CodevalancheStudioSideChatPending error={controller.error} onRetry={controller.activate} />
   }
+  const conversation = controller.conversationId
 
   return (
-    <div
-      data-testid="codevalanche-studio-side-chat"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
-    >
-      {controller.error ? <ErrorState presentation="panel" message={controller.error} retryLabel={studioT("studio.core.tryAgain")} onRetry={controller.activate} /> : null}
+    <CodevalancheStudioSideChatFrame testId="codevalanche-studio-side-chat">
+      {controller.error ? <ErrorState presentation="panel" message={controller.error} retryLabel={studioT("studio.core.retry")} onRetry={controller.activate} /> : null}
       {copied || input.onAddToMainComposer ? (
         <CodevalancheStudioSideChatBridgeControls
+          answerMissing={Boolean(input.onAddToMainComposer) && !latestSideChatAnswer(controller.report?.entries ?? [], conversation)}
           sourceTitle={copied ? sourceTitle : ""}
           forkedAt={copied ? record?.forkedAt ?? null : null}
-          notice={bridgeNotice}
+          notice={!bridgeNotice ? null : bridgeNotice.missing === "answer"
+            ? studioT("studio.panes.sideChat.nothingToSend") : studioT("studio.panes.sideChat.mainUpdateNone")}
           onReadMain={copied && source && input.mainEntries ? () => {
-            const text = buildCodevalancheStudioSideChatMainUpdate({ mainTitle: sourceTitle, entries: input.mainEntries ?? [], since: record?.forkedAt ?? null })
-            if (!text) { setBridgeNotice(studioT("studio.panes.sideChat.mainUpdateNone")); return }
+            const text = mainUpdate()
+            if (!text) { setBridgeNotice({ workspace: input.selectedWorkspace.id, conversation, missing: "update" }); return }
             setBridgeNotice(null)
             addToSideComposerRef.current?.(text)
           } : undefined}
           onSendToMain={input.onAddToMainComposer ? () => {
-            const text = buildCodevalancheStudioSideChatAnswerForMain({
-              sideChatConversationId: controller.conversationId,
-              sideChatTitle: record ? displayCodevalancheStudioSideChatTitle(record.title) : studioT("studio.panes.sideChat"),
-              entries: controller.report?.entries ?? [],
-            })
-            if (!text) { setBridgeNotice(studioT("studio.panes.sideChat.nothingToSend")); return }
+            const text = sideAnswer()
+            if (!text) { setBridgeNotice({ workspace: input.selectedWorkspace.id, conversation, missing: "answer" }); return }
             setBridgeNotice(null)
             input.onAddToMainComposer?.(text)
           } : undefined} />
@@ -150,7 +167,7 @@ export function CodevalancheStudioSideChatPanel(input: {
         }}
       </AgentChatContainer>
       </CodevalancheStudioCompanionSuppressedContext.Provider>
-    </div>
+    </CodevalancheStudioSideChatFrame>
   )
 }
 
@@ -159,13 +176,14 @@ export function CodevalancheStudioSideChatBridgeControls(input: {
   forkedAt: string | null
   notice: string | null
   onReadMain?: () => void
+  answerMissing?: boolean
   onSendToMain?: () => void
 }) {
   const hasCopyNote = Boolean(input.sourceTitle || input.forkedAt)
   return <div data-testid="codevalanche-studio-side-chat-copy" className="mx-3 mt-2 flex flex-col gap-1">
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] px-3 py-2">
       {hasCopyNote ? (
-        <p className="min-w-0 flex-1 text-platform-caption text-[var(--cv-fg-secondary)]">
+        <p className="min-w-0 grow basis-72 max-h-[var(--cv-size-wrapped-note-max-h)] overflow-y-auto [overflow-wrap:anywhere] text-platform-caption text-[var(--cv-fg-secondary)]">
           {codevalancheStudioSideChatCopyNote({ sourceTitle: input.sourceTitle, forkedAt: input.forkedAt })}
         </p>
       ) : (
@@ -176,8 +194,15 @@ export function CodevalancheStudioSideChatBridgeControls(input: {
       <div className="flex flex-wrap items-center gap-2">
         {input.onReadMain ? <Button type="button" size="xs" variant="outline" data-testid="codevalanche-studio-side-chat-read-main"
           onClick={input.onReadMain}>{studioT("studio.panes.sideChat.readMain")}</Button> : null}
-        {input.onSendToMain ? <Button type="button" size="xs" variant="outline" data-testid="codevalanche-studio-side-chat-send-main"
-          onClick={input.onSendToMain}>{studioT("studio.panes.sideChat.sendToMain")}</Button> : null}
+        {input.onSendToMain ? (
+          <TooltipProvider>
+            <SimpleTooltip label={studioT("studio.panes.sideChat.nothingToSend")} suppressed={!input.answerMissing || !!input.notice}
+              contentClassName="data-[state=closed]:hidden" side="bottom">
+              <Button type="button" size="xs" variant="outline" data-testid="codevalanche-studio-side-chat-send-main"
+                onClick={input.onSendToMain}>{studioT("studio.panes.sideChat.sendToMain")}</Button>
+            </SimpleTooltip>
+          </TooltipProvider>
+        ) : null}
       </div>
     </div>
     {input.notice ? <p role="status" className="px-1 text-platform-caption text-[var(--cv-fg-muted)]">{input.notice}</p> : null}
@@ -186,7 +211,12 @@ export function CodevalancheStudioSideChatBridgeControls(input: {
 
 export function CodevalancheStudioSideChatPending({ error, onRetry }: { error?: string | null; onRetry: () => void }) {
   return error
-    ? <ErrorState presentation="panel" message={error} retryLabel={studioT("studio.core.tryAgain")} onRetry={onRetry} testId="codevalanche-studio-side-chat-error" />
+    ? <ErrorState presentation="panel" message={error} retryLabel={studioT("studio.core.retry")} onRetry={() => {
+        // Retry disappears while reading. Return the keyboard to this pane's selected tab before the request.
+        const pane = document.activeElement?.closest("[data-screen-error]")?.closest('[data-codevalanche-pane="chat"]')
+        pane?.querySelector<HTMLElement>('.cv-studio-panel-header [role="tab"][aria-selected="true"]')?.focus({ preventScroll: true })
+        onRetry()
+      }} testId="codevalanche-studio-side-chat-error" />
     : <LoadingState label={studioT("studio.sideChat.opening")} testId="codevalanche-studio-side-chat-loading" className="flex-1 px-6 py-6" />
 }
 

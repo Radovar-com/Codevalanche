@@ -68,6 +68,12 @@ export async function buildWebRemote({ entry = path.join(here, 'browserEntry.tsx
   const deps = path.join(sourceRoot, 'node_modules'), oldTools = path.join(sourceRoot, 'scripts/browser-remote')
   const bundled = require('next/dist/compiled/webpack/webpack.js'), webpack = bundled.webpack
   const aliases = { '@': sourceRoot, 'next/navigation$': path.join(sourceRoot, 'lib/browser-remote/browserRemoteNextNavigation.tsx'), 'next/link$': path.join(sourceRoot, 'lib/browser-remote/BrowserRemoteLink.tsx'), 'next/image$': path.join(sourceRoot, 'lib/browser-remote/BrowserRemoteImage.tsx') }
+  // The games are a desktop feature: the phone page shows a game as its text and builds none of the game code.
+  const desktopOnly = {
+    CodevalancheArcadeGate: new URL('../lib/browser-remote/BrowserRemoteArcadeGate.tsx', import.meta.url),
+    CodevalancheArcadeMessage: new URL('../lib/browser-remote/BrowserRemoteArcadeMessage.tsx', import.meta.url),
+  }
+  const withoutGames = Object.entries(desktopOnly).map(([name, file]) => new webpack.NormalModuleReplacementPlugin(new RegExp(`/${name}$`), fileURLToPath(file)))
   const compiler = webpack({
     mode: 'production', target: ['web', 'es2022'], context: sourceRoot, entry, cache: false, devtool: false, node: false,
     output: { path: output, filename: 'assets/web-remote.[contenthash:16].js', chunkFilename: 'assets/chunk.[contenthash:16].js', publicPath: '/', clean: false },
@@ -76,7 +82,7 @@ export async function buildWebRemote({ entry = path.join(here, 'browserEntry.tsx
       { test: /\.(tsx?|mts)$/, exclude: /node_modules/, use: [{ loader: path.join(oldTools, 'typescript-loader.cjs'), options: { typescriptPath: path.join(deps, 'typescript/lib/typescript.js') } }] },
       { test: /\.css$/, use: [{ loader: path.join(oldTools, 'css-asset-loader.cjs'), options: { canonicalCssPath: path.join(sourceRoot, 'app/globals.css'), canonicalCssCompiled: true } }] },
     ] },
-    plugins: [new webpack.DefinePlugin(defaults), new BrowserBoundaryPlugin()], optimization: { minimize: true, minimizer: [new MinifyPlugin(webpack)] }, performance: { hints: false },
+    plugins: [new webpack.DefinePlugin(defaults), new BrowserBoundaryPlugin(), ...withoutGames], optimization: { minimize: true, minimizer: [new MinifyPlugin(webpack)] }, performance: { hints: false },
   })
   let stats
   try { stats = await new Promise((resolve, reject) => compiler.run((error, result) => error ? reject(error) : resolve(result))) }

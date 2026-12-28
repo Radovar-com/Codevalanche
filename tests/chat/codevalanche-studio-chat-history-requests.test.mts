@@ -29,6 +29,11 @@ const entry: StudioChatRunLocalEntry = {
 const otherEntry = { ...entry, body: "Another conversation" }
 const messages = [{ ...entry }]
 
+/** What the engine really answers: the rows it kept, or how many it removed. */
+const appended = (conversationId: string) =>
+  Response.json({ ok: true, messages: [{ ...entry, conversationId }] }, { status: 201 })
+const removed = () => Response.json({ ok: true, removedCount: 1 })
+
 function useStorage(t: TestContext) {
   const values = new Map<string, string>()
   const previous = Object.getOwnPropertyDescriptor(globalThis, "window")
@@ -77,7 +82,7 @@ test("the two history writes use the generated path and method through the canon
     assert.ok(init?.signal instanceof AbortSignal)
     assert.equal(new Headers(init.headers).get("Content-Type"), "application/json")
     calls.push([path, init.method, JSON.parse(init.body as string)])
-    return new Response(null, { status: 204 })
+    return calls.length === 1 ? appended(conversationA) : removed()
   })
   const history: typeof import("../../app/studio/_components/containers/studioChatLocalEntriesStorage.ts") = await import(client.href)
   assert.equal(await history.persistStudioChatLocalEntries(workspace, conversationA, [entry]), true)
@@ -96,7 +101,7 @@ test("reopening retries only the pending conversation and clears it after accept
   t.mock.method(globalThis, "fetch", async (path: string, init?: RequestInit) => {
     calls.push([path, init?.method, JSON.parse(init?.body as string)])
     if (calls.length === 1) throw new TypeError("synthetic disconnect")
-    return new Response(null, { status: calls.length === 2 ? 204 : 403 })
+    return calls.length === 2 ? appended(conversationA) : new Response(null, { status: 403 })
   })
 
   assert.equal(await persistStudioChatLocalEntries(workspace, conversationA, [entry]), false)

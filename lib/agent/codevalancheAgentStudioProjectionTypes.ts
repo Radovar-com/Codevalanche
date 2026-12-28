@@ -1,6 +1,7 @@
 import type { CodevalancheAgentStudioProjectionStatus } from "../generated/contracts/agent-message/index.ts"
 import type { CodevalancheConversationTask } from "./codevalancheConversationTasks.ts"
 import type { GithubTaskTarget } from "../codevalanche/workspace/git/githubTaskInput.ts"
+export type { GithubTaskTarget }
 import type { CodevalancheNativeFinalAnswer } from "./codevalancheAgentRunAnswerText.ts"
 import type { VercelResultView } from "../desktop/codevalancheDesktopVercelViewTypes.ts"
 import type {
@@ -336,12 +337,6 @@ export type CodevalancheAgentStudioProjection = {
    * the Codex driver).
    */
   runProviderDriverId?: CodevalancheProviderDriverId
-  /**
-   * Tipar 8: the folder THIS RUN's agent is launched in, as its request named
-   * it (`external_agent.run` input `workspaceRoot`, else the run's local
-   * workspace). Shown before the agent's first command; absent when unknown.
-   */
-  runFolder?: string
   /**
    * Tipar 3: how far the person's message has gone, each step read from the
    * run's own journal: the app received it (the agent's launch is recorded),

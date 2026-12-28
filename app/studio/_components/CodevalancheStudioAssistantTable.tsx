@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import { Check, Copy, Maximize2 } from "@/components/ui/icons"
 
@@ -13,6 +13,12 @@ const COPIED_FEEDBACK_MS = 1_600
 function cellText(cell: HTMLTableCellElement): string {
   // A line break inside a cell holds no text of its own: without a space its two lines become one word or number.
   const copy = cell.cloneNode(true) as HTMLTableCellElement
+  // KaTeX renders the same value in MathML, a TeX annotation and visual spans.
+  // Keep the source once for both clipboard formats, without changing the displayed cell.
+  for (const formula of copy.querySelectorAll(".katex")) {
+    const source = formula.querySelector('annotation[encoding="application/x-tex"]')?.textContent
+    if (source) formula.replaceWith(source)
+  }
   for (const line of copy.querySelectorAll("br")) line.replaceWith(" ")
   return (copy.textContent ?? "").replace(/\s+/gu, " ").trim()
 }
@@ -47,8 +53,10 @@ function serializeCodevalancheAssistantTable(table: HTMLTableElement): { markdow
   return { markdown, html }
 }
 
-async function writeTableToClipboard(table: HTMLTableElement): Promise<void> {
-  const { markdown, html } = serializeCodevalancheAssistantTable(table)
+// Each answer may contain several tables sharing one clipboard. Keep no cell contents here.
+const latestTableCopy = new WeakMap<Document, symbol>()
+
+async function writeTableToClipboard({ markdown, html }: ReturnType<typeof serializeCodevalancheAssistantTable>, isCurrent: () => boolean): Promise<void> {
   const clipboard = navigator.clipboard
   if (!clipboard) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.clipboardUnavailable, "no clipboard")
   if (typeof ClipboardItem === "function" && typeof clipboard.write === "function") {
@@ -59,43 +67,110 @@ async function writeTableToClipboard(table: HTMLTableElement): Promise<void> {
       })])
       return
     } catch {
-      // Some hosts refuse rich clipboard writes; the markdown alone still helps.
+      // A late refusal must not overwrite a newer copy with this older snapshot.
+      if (!isCurrent()) return
     }
   }
   await clipboard.writeText(markdown)
 }
 
-/**
- * A table in an answer ("like Codex", owner 13 Oct 2026). It keeps scrolling
- * sideways inside its own box -- and that box takes keyboard focus for it.
- * Over its header row, revealed on hover or focus and always shown on touch,
- * sit Copy (markdown + HTML) and Expand, which opens the same table in a
- * near-full-window dialog with its own scrolling, Escape to close, and focus
- * held inside and handed back.
- */
+// The same cells stay mounted across resizes. Visual labels are generated from
+// the headings, so links, emphasis, math and the two clipboard formats survive.
+const CARD_LAYOUT = [
+  "data-[cards]:!border-transparent data-[cards]:!rounded-none data-[cards]:[&_table]:block",
+  "data-[cards]:[&_thead]:sr-only data-[cards]:[&_tbody]:grid data-[cards]:[&_tbody]:grid-cols-1",
+  "data-[cards=pair]:[&_tbody]:grid-cols-2 data-[cards]:[&_tbody]:gap-2",
+  "data-[cards]:[&_tbody_tr]:block data-[cards]:[&_tbody_tr]:min-w-0 data-[cards]:[&_tbody_tr]:p-3",
+  "data-[cards]:[&_tbody_tr]:rounded-[var(--cv-chat-radius)] data-[cards]:[&_tbody_tr]:!border",
+  "data-[cards]:[&_tbody_tr]:border-[var(--cv-border-subtle)] data-[cards]:[&_tbody_tr]:bg-[var(--cv-chat-surface)]",
+  "data-[cards]:[&_td]:block data-[cards]:[&_td]:!p-0 data-[cards]:[&_td]:!border-0 data-[cards]:[&_td]:!text-start",
+  "data-[cards]:[&_td]:[overflow-wrap:anywhere] data-[cards]:[&_td]:text-platform-body",
+  "data-[cards]:[&_td:first-child]:font-semibold data-[cards]:[&_td:first-child]:mb-1",
+  "data-[cards]:[&_td[data-field]]:before:content-[attr(data-field)] data-[cards]:[&_td[data-field]]:before:me-1",
+  "data-[cards]:[&_td[data-field]]:before:text-platform-caption data-[cards]:[&_td[data-field]]:before:text-[var(--cv-fg-muted)]",
+].join(" ")
+
+function TableGrid({ children, source }: { children: ReactNode; source?: RefObject<HTMLTableElement | null> }) {
+  useLayoutEffect(() => {
+    // Only the inline grid adapts. Expand keeps every column in a scrollable table.
+    const table = source?.current
+    const box = table?.parentElement
+    if (!table || !box) return
+    const head = table.tHead?.rows[0]
+    const rows = table.tBodies[0]?.rows
+    if (!head || !rows?.length) { delete box.dataset.cards; return }
+    const headings = Array.from(head.cells, cellText)
+    let width = 0
+    const layout = () => {
+      if (!box.clientWidth || box.clientWidth === width) return
+      width = box.clientWidth
+      // Measure as a table, never as the cards from the previous width.
+      delete box.dataset.cards
+      if (table.scrollWidth <= width) return
+      const em = parseFloat(getComputedStyle(table).fontSize)
+      for (const row of rows) {
+        for (const cell of row.cells) {
+          const label = headings[cell.cellIndex]
+          if (cell.cellIndex && label) cell.dataset.field = label
+          else delete cell.dataset.field
+        }
+      }
+      box.dataset.cards = rows.length > 1 && width >= 34 * em ? "pair" : "single"
+    }
+    layout()
+    const observer = new ResizeObserver(layout)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [children, source])
+
+  return <div className={`cv-agent-table ${source ? "" : "cv-agent-table-dialog-scroll"} ${CARD_LAYOUT}`}
+    tabIndex={0} role="group" aria-label={studioT("studio.message.table.region")}>
+    <table ref={source} className="cv-agent-table-grid [word-break:normal] [overflow-wrap:normal]">{children}</table>
+  </div>
+}
+
 export function CodevalancheStudioAssistantTable({ children }: { children?: ReactNode }) {
   const tableRef = useRef<HTMLTableElement | null>(null)
   const expandRef = useRef<HTMLButtonElement | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [copyStatus, setCopyStatus] = useState<"idle" | { copiedHtml: string } | "failed">("idle")
+  const copied = typeof copyStatus === "object"
   const copiedResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // The same answer can gain rows before or after a clipboard confirmation.
+  // Compare only while showing a check. A new React tree can still carry the same cells.
+  useLayoutEffect(() => {
+    const table = tableRef.current
+    if (!table || typeof copyStatus !== "object") return
+    if (serializeCodevalancheAssistantTable(table).html !== copyStatus.copiedHtml) setCopyStatus("idle")
+  }, [children, copyStatus])
   useEffect(() => () => {
     if (copiedResetTimerRef.current) clearTimeout(copiedResetTimerRef.current)
   }, [])
 
-  function handleCopy() {
+  async function handleCopy() {
     const table = tableRef.current
     if (!table) return
-    void writeTableToClipboard(table).then(() => {
-      setCopied(true)
-      if (copiedResetTimerRef.current) clearTimeout(copiedResetTimerRef.current)
-      copiedResetTimerRef.current = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS)
-    }, () => undefined)
+    const attempt = Symbol()
+    latestTableCopy.set(table.ownerDocument, attempt)
+    const isCurrent = () => tableRef.current === table && latestTableCopy.get(table.ownerDocument) === attempt
+    if (copiedResetTimerRef.current) clearTimeout(copiedResetTimerRef.current)
+    setCopyStatus("idle")
+    let snapshot: ReturnType<typeof serializeCodevalancheAssistantTable>
+    try {
+      snapshot = serializeCodevalancheAssistantTable(table)
+      await writeTableToClipboard(snapshot, isCurrent)
+    } catch {
+      if (isCurrent()) setCopyStatus("failed")
+      return
+    }
+    if (!isCurrent()) return
+    setCopyStatus({ copiedHtml: snapshot.html })
+    copiedResetTimerRef.current = setTimeout(() => setCopyStatus("idle"), COPIED_FEEDBACK_MS)
   }
 
   return (
     <Dialog>
       <div className="cv-response-block cv-agent-table-frame">
-        <div className="cv-agent-table-actions" data-copied={copied ? "true" : "false"}>
+        <div className="cv-agent-table-actions !static ms-auto mb-1 !flex w-fit !opacity-100" data-copied={copied ? "true" : "false"}>
           <Button
             variant="unstyled"
             size="unstyled"
@@ -121,9 +196,10 @@ export function CodevalancheStudioAssistantTable({ children }: { children?: Reac
             </Button>
           </DialogTrigger>
         </div>
-        <div className="cv-agent-table" tabIndex={0} role="group" aria-label={studioT("studio.message.table.region")}>
-          <table ref={tableRef} className="cv-agent-table-grid">{children}</table>
-        </div>
+        <TableGrid source={tableRef}>{children}</TableGrid>
+        {copyStatus === "failed" ? (
+          <div role="status" className="mt-1 text-platform-body">{studioT("studio.artifacts.copyFailed")}</div>
+        ) : null}
         <DialogContent
           closeLabel={studioT("studio.core.close")}
           className="cv-agent-table-dialog flex max-h-[var(--cv-size-assistant-markdown-media-max-h)] w-[var(--cv-size-assistant-table-w)] max-w-[var(--cv-size-assistant-table-max-w)] flex-col gap-2 p-3 pt-[calc(var(--cv-space-8)+var(--cv-space-3))] sm:max-w-[var(--cv-size-assistant-table-max-w)]"
@@ -134,9 +210,7 @@ export function CodevalancheStudioAssistantTable({ children }: { children?: Reac
           }}
         >
           <DialogTitle className="sr-only">{studioT("studio.message.table.region")}</DialogTitle>
-          <div className="cv-agent-table cv-agent-table-dialog-scroll" tabIndex={0} role="group" aria-label={studioT("studio.message.table.region")}>
-            <table className="cv-agent-table-grid">{children}</table>
-          </div>
+          <TableGrid>{children}</TableGrid>
         </DialogContent>
       </div>
     </Dialog>

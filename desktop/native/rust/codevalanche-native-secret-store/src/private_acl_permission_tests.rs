@@ -222,3 +222,23 @@ fn an_already_owned_directory_and_file_are_secured_without_write_owner() {
         );
     }
 }
+
+#[test]
+fn a_folder_and_a_file_past_260_characters_are_made_private_and_stay_usable() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = (0..6).fold(dir.path().to_path_buf(), |path, part| {
+        path.join(format!("segment-{part}-{}", "x".repeat(35)))
+    });
+    assert!(root.as_os_str().len() > 260);
+    std::fs::create_dir_all(&root).unwrap();
+    let file = root.join("private.json");
+    std::fs::write(&file, "synthetic").unwrap();
+    let sid = CurrentUserSid::open().unwrap();
+    for (path, directory) in [(&root, true), (&file, false)] {
+        let secured = secure_private_path(path, directory).unwrap();
+        assert!(is_owner_only(&secured, &sid.text, directory));
+        let observed = inspect_path(path).unwrap();
+        assert!(is_owner_only(&observed, &sid.text, directory));
+    }
+    assert_eq!(std::fs::read(&file).unwrap(), b"synthetic");
+}

@@ -169,6 +169,13 @@ impl TurnStore {
             return Ok(PathRestore::ChangedSince);
         }
         let node = snapshot.before.get(&rel).cloned();
+        // Removing the new name of a move alone would lose the file. Only a
+        // recorded creation can be undone by removing just this one name.
+        if node.is_none() && current.is_some()
+            && !snapshot.record.changes.iter().any(|change| change.path == rel && change.kind == "created" && change.from_path.is_none())
+        {
+            return Ok(PathRestore::NoSnapshot);
+        }
         self.put_back(rel, current, node.as_ref(), &snapshot.before, restore_id, now_ms)
     }
 
@@ -217,6 +224,7 @@ impl TurnStore {
             after: Some(target.clone()),
             rekeyed_from: None,
             volatile: Volatile::new(),
+            ignored: Volatile::new(),
             shared: false,
             outside_before: Stamps::new(),
             outside_unwatched: false,

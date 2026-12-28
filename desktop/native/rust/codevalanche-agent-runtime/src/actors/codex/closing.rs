@@ -19,6 +19,26 @@ impl FailurePhase {
         }
     }
 }
+/// Protocol metadata only; never the vendor's raw response, account
+/// information, prompt or environment.
+pub(super) fn startup_failure_evidence(resources: &ActorResources, error: &codevalanche_codex_adapter::AdapterError) {
+    let bounded = |value: Option<&str>| value.map(|v| v.chars().take(96).collect::<String>());
+    let details = json!({
+        "code": error.code.chars().take(96).collect::<String>(),
+        "requestMethod": bounded(error.request_method.as_deref()),
+        "startupPhase": bounded(error.startup_phase.as_deref()),
+        "protocolErrorCode": error.protocol_error_code,
+        "requestErrorKind": bounded(error.request_error_kind.as_deref()),
+    });
+    resources.model.trace("native.startup_failed", details.clone());
+    let mut diagnostic = details;
+    diagnostic["format"] = json!("codevalanche.codex_startup_failure.v1");
+    // The official route has no model trace engine. The run sink
+    // binds this safe metadata to its current tool identity.
+    let _ = resources.sink.commit(json!({"kind":"evidence","entry":{
+        "kind":"diagnostic", "content":diagnostic.to_string()
+    }}));
+}
 pub(super) fn failure_diagnostic(resources: &ActorResources, phase: FailurePhase, cleanup: bool, code: &str) {
     // Local machine codes only. Never persist a provider message, launch
     // material, path or credential accidentally returned as an actor failure.

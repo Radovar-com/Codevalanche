@@ -1,8 +1,8 @@
 [
   {
     "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx",
-    "by": "Astra 91: Local models rebuilt to the approved mockup; Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (20 commituri, 2026-10-22 … 2026-12-10: 2382f69ef6, 45fba668b9, 8c079c5f66, d2604d2007, 5b76fc4b18, 5dcca2c71d, 83b8bd6dda, 4ab1cfb6d9, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83 — Pin reviewed local model download controls approved 24 Dec 2026",
-    "sha256": "88b13a99f9e9b91076bfedc3868dbfa6b7200a03c6c970951410c0bd10d2b651"
+    "by": "Astra 91: Local models rebuilt to the approved mockup; Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (20 commituri, 2026-10-22 … 2026-12-10: 2382f69ef6, 45fba668b9, 8c079c5f66, d2604d2007, 5b76fc4b18, 5dcca2c71d, 83b8bd6dda, 4ab1cfb6d9, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83 — Pin reviewed local model download controls approved 24 Dec 2026 — A model version that cannot be verified is explained instead of offered for download, approved 27 Dec 2026",
+    "sha256": "5f753b1017ce9cf12214c526dc4ea93d6cf2eacc5c3d137d087069dd3123ee64"
   },
   {
     "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiImportedModelRow.tsx",
@@ -221,8 +221,8 @@
   },
   {
     "file": "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
-    "by": "Ghid de pornire 1.1.69.1 (mandat owner, 14 nov 2026: „aprob vreau asta implementat pentru next version”): viteză, designul final al ghidului pe componentele din librărie, pagina din Settings în stilul Settings; octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (6 commituri, 2026-11-05 … 2026-11-27: 53c6757905, 522c2fdfa0, 96ad9cac6e, cae5eb97d6, a1ec56a5bc, f2d093ae63); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
-    "sha256": "e467b9ed353d762db5b4a2ab94bfe3773294d0a8ea0377c2b2952f260ca901a4"
+    "by": "Ghid de pornire 1.1.69.1 (mandat owner, 14 nov 2026: „aprob vreau asta implementat pentru next version”): viteză, designul final al ghidului pe componentele din librărie, pagina din Settings în stilul Settings; octeții acelei schimbări; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (6 commituri, 2026-11-05 … 2026-11-27: 53c6757905, 522c2fdfa0, 96ad9cac6e, cae5eb97d6, a1ec56a5bc, f2d093ae63); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83 — The guide says the first task is ready only when it can start, approved 27 Dec 2026",
+    "sha256": "91be2dc1c18469f07271e8deb98cf1eb5cb0295298ce8e922796a91f6c4f51d9"
   },
   {
     "file": "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx",

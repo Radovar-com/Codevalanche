@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Aguardando sua resposta",
   "desktop.terminal.stale": "Sem sinal recente",
   "desktop.terminal.stopping": "Parando",
-  "desktop.terminal.unknown": "Estado indisponível"
+  "desktop.terminal.unknown": "Estado indisponível",
+  "desktop.tray.background": "Seus agentes ainda estão trabalhando. Abra o Codevalanche pela bandeja do sistema."
 }

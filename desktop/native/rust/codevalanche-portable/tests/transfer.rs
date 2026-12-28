@@ -142,7 +142,17 @@ fn restored_project_must_not_export_a_permanently_deleted_chat() {
     let keep = turns(live["id"].as_str().unwrap(), Domains::Canonical);
     fs::create_dir_all(keep.parent().unwrap()).unwrap();
     fs::write(&keep, json!({"body":"KEEP_TURN_EXAMPLE"}).to_string()).unwrap();
+    // An older version stopped between the two names of a publication; no conversation was opened since.
+    let staged = keep.with_file_name("turns.jsonl.4242.migration.tmp");
+    fs::hard_link(&keep, &staged).unwrap();
+    let other = keep.with_file_name("turns.jsonl.copy");
+    fs::hard_link(&keep, &other).unwrap();
     let clean = tmp.path().join("clean");
+    assert!(!command("--profile-export", &source, &clean), "a name that no publication made stays refused");
+    fs::rename(&staged, tmp.path().join("elsewhere")).unwrap();
+    assert!(!command("--profile-export", &source, &clean));
+    fs::rename(tmp.path().join("elsewhere"), &staged).unwrap();
+    fs::remove_file(&other).unwrap();
     assert!(command("--profile-export", &source, &clean));
     let bytes = fs::read(&clean).unwrap();
     let raw = String::from_utf8_lossy(&bytes);
@@ -150,7 +160,8 @@ fn restored_project_must_not_export_a_permanently_deleted_chat() {
         !raw.contains("PRIVATE_TURN_EXAMPLE"),
         "deleted turn history exported"
     );
-    assert!(raw.contains("KEEP_TURN_EXAMPLE"));
+    assert_eq!(raw.matches("KEEP_TURN_EXAMPLE").count(), 1);
+    assert!(staged.exists(), "the copy leaves its source as it is");
     assert!(turns(cid, Domains::Legacy).is_file());
     assert!(turns(cid, Domains::Canonical).is_file());
     let dest = tmp.path().join("destination");

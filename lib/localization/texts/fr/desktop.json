@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "En attente de vous",
   "desktop.terminal.stale": "Aucun signal récent",
   "desktop.terminal.stopping": "Arrêt en cours",
-  "desktop.terminal.unknown": "État indisponible"
+  "desktop.terminal.unknown": "État indisponible",
+  "desktop.tray.background": "Vos agents travaillent encore. Ouvrez Codevalanche depuis la zone de notification."
 }

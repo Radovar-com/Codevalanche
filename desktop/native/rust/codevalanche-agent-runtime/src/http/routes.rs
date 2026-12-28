@@ -1,4 +1,4 @@
-pub use codevalanche_projects::http::RouteDefinition;
+pub use codevalanche_projects::http::{listed_path, RouteDefinition};
 use std::collections::BTreeMap;
 include!("bindings.rs");
 pub struct RouteMatch<'a> {

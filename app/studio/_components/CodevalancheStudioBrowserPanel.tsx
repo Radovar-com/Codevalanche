@@ -1,14 +1,16 @@
 "use client"
 
+import { SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT, SCREENSHOT_TYPE } from "../../../lib/generated/contracts/browser-screenshot.ts"
 import { CODEVALANCHE_BROWSER_NAV_BUTTON_CLASS } from "./CodevalancheStudioBrowserPanelOverlays"
 import { PageAnnotationRecheck } from "./PageAnnotationRecheck"
 import { buildCodevalancheUserBrowserTabCapture } from "@/lib/codevalanche/browser/codevalancheUserBrowserFloatingCover.ts"
 import { CODEVALANCHE_STUDIO_BROWSER_ANNOTATE_EVENT } from "./codevalancheStudioBrowserAnnotateShortcut.ts"
 import { CodevalancheStudioPublish } from "./CodevalancheStudioPublish"
+import dynamic from "next/dynamic"
 
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization.ts"
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import type { AgentChatContainerRenderProps } from "@/app/studio/_components/containers/AgentChatContainer"
 import { InspectorContainer } from "@/app/studio/_components/containers/InspectorContainer"
 import { isRefusedAgentChatPreviewEvidenceSubmission, readAgentChatPreviewEvidenceRefusalMessage } from "@/app/studio/_components/containers/agentChatPreviewEvidenceSubmission.ts"
@@ -68,6 +70,8 @@ import { useCodevalancheStudioBrowserAgentStrip } from "./codevalancheStudioBrow
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
+const BrowserRecording = dynamic(() => import("./CodevalancheStudioBrowserRecording"), { ssr: false })
+
 /**
  * Owner decision 2026-08-10: the browser has NO preview-lifecycle concept.
  * There are no start/stop props, no permission-grant plumbing, no restart
@@ -79,6 +83,10 @@ export type CodevalancheStudioBrowserPanelProps = {
   selectedWorkspaceRoot?: string
   /** Owner, 12 Oct 2026: the open tabs are the conversation's; kept under this key (absent: the project). */
   tabsScopeKey?: string
+  recordingScope?: string
+  recordingModel?: import("../../../lib/ai/codevalancheProviderContracts").CodevalancheRunModelChoice | null
+  recordingHidden?: boolean
+  onKeepRecording?: (keep: boolean) => void
   /** The conversation the tabs are; only addresses for it (or for none) are taken. */
   conversationId?: string | null
   onOpenBrowserAgent?: (activity: CodevalancheBrowserAgentActivity) => void
@@ -125,6 +133,9 @@ function CodevalancheStudioBrowserWorkspacePanel(
   },
 ) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
+  const [recordingView, setRecordingView] = useState<"page" | "editing">("page")
+  const editingRecording = recordingView === "editing"
+  const setEditingRecording = useCallback((on: boolean) => setRecordingView(on ? "editing" : "page"), [])
   // The native annotation dock never has an iframe; the container's iframe
   // ref is a preview-transport concern and stays empty for it.
   const nativeInspectorIframeRef = useRef<HTMLIFrameElement | null>(null)
@@ -558,8 +569,8 @@ function CodevalancheStudioBrowserWorkspacePanel(
         body: JSON.stringify({
           url: activeBrowserUrl,
           workspaceId: input.selectedWorkspaceId,
-          width: 1440,
-          height: 960,
+          width: SCREENSHOT_WIDTH,
+          height: SCREENSHOT_HEIGHT,
         }),
       })
       if (!response.ok) {
@@ -568,7 +579,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
         return
       }
       const blob = await requireCodevalancheStudioBrowserScreenshotBlob(await response.blob())
-      const file = new File([blob], "codevalanche-local-browser-screenshot.png", { type: "image/png" })
+      const file = new File([blob], "codevalanche-local-browser-screenshot.png", { type: SCREENSHOT_TYPE })
       screenshotReadyToSend = true
       const verdict = await input.onSubmitPreviewEvidencePrompt(
         [
@@ -777,7 +788,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
     : activeTab?.kind === "preview" && nav.previewHistory.index >= 0 && nav.previewHistory.index < nav.previewHistory.length - 1
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[var(--cv-bg)]">
+    <div className="flex h-full min-h-0 flex-col bg-[var(--cv-bg)]" aria-hidden={editingRecording || undefined}>
       <CodevalancheStudioBrowserTabStrip
         tabs={browserAgent.tabs}
         activeTabId={tabsState.activeTabId}
@@ -828,6 +839,9 @@ function CodevalancheStudioBrowserWorkspacePanel(
         onShowHistory={() => toggleDataPanel("history")}
         onShowDownloads={() => toggleDataPanel("downloads")}
       />
+      {input.recordingScope && <BrowserRecording key={input.recordingScope} scope={input.recordingScope}
+        modelChoice={input.recordingModel} hidden={input.recordingHidden} onKeep={input.onKeepRecording}
+        project={input.selectedWorkspaceName} onEditing={setEditingRecording} />}
       {activeTab?.kind === "preview" ? <CodevalancheStudioPublish workspaceId={input.selectedWorkspaceId} /> : null}
       {pendingConsents.map((request) => (
         <CodevalancheStudioBrowserConsentBanner

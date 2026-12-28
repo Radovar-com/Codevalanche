@@ -1,3 +1,5 @@
+import type { GithubImportView } from "../../../lib/generated/contracts/github-import.ts"
+import { readCreatedProject, readProjectChatRename } from "../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { createCodevalancheStudioWorkspaceOnce } from "./codevalancheStudioWorkspaceCreateOnce.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
@@ -5,6 +7,10 @@ import { createCodevalancheStudioRequestError, presentCodevalancheStudioFailure 
 import { CodevalancheReadableError } from "../../../lib/agent/codevalancheUserFacingFailure.ts"
 import { useRouter } from "next/navigation"
 import { useEffect, useState, type Dispatch, type RefObject, type SetStateAction } from "react"
+import { clearStudioComposerDraftState } from "./containers/studioComposerDraftContinuityActions.ts"
+import { dispatchCodevalancheStudioNewChatRequested } from "./codevalancheStudioNewChatEvent.ts"
+import { mayLeaveStudioConversation } from "./codevalancheStudioLeaveConversation.ts"
+import { followCodevalancheStudioRequestLink } from "./codevalancheStudioRequestAnchor.ts"
 import { closeCodevalancheStudioHomeBoard, openCodevalancheStudioBoardProject } from "./codevalancheStudioHomeBoardsStore.ts"
 import type { CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import {
@@ -55,6 +61,7 @@ type Input = {
   setConversationTitleDraft: Dispatch<SetStateAction<string>>
   setIsEditingConversationTitle: Dispatch<SetStateAction<boolean>>
   setIsSavingConversationTitle: Dispatch<SetStateAction<boolean>>
+  composerDraftStorageSubject: Parameters<typeof clearStudioComposerDraftState>[0]
 }
 
 // Previous/next chat (Ctrl+Shift+[ / ]) walks the chats the list shows: archived and deleted ones are skipped, and
@@ -107,7 +114,8 @@ export function createCodevalancheStudioShellActions(input: Input) {
     setIsSavingConversationTitle,
   } = input
   async function handleOpenFolderFromMenu() {
-    if (isOpeningLocalWorkspaceFolder) return
+    // Asked before the folder is chosen: a "no" after it would leave an empty project behind.
+    if (isOpeningLocalWorkspaceFolder || !mayLeaveStudioConversation()) return
     setError(null)
     setIsOpeningLocalWorkspaceFolder(true)
     try {
@@ -146,11 +154,8 @@ export function createCodevalancheStudioShellActions(input: Input) {
         brief: "",
         rootDir: result.path,
       })
-      const payload = (await response.json().catch(() => ({}))) as {
-        workspace?: { id?: string }
-        error?: string
-      }
-      if (!response.ok || !payload.workspace?.id) {
+      const payload = await readCreatedProject(response)
+      if (!payload.ok) {
         throw createCodevalancheStudioRequestError(payload, studioT("studio.shell.createWorkspaceFailed"))
       }
       const createdWorkspaceId = payload.workspace.id
@@ -171,7 +176,7 @@ export function createCodevalancheStudioShellActions(input: Input) {
   }
 
   async function handleGithubProjectImport(source: string) {
-    if (isImportingGithubProject) return
+    if (isImportingGithubProject || !mayLeaveStudioConversation()) return
     setError(null)
     setIsImportingGithubProject(true)
     try {
@@ -194,11 +199,8 @@ export function createCodevalancheStudioShellActions(input: Input) {
           startRequestId,
         }),
       })
-      const payload = (await response.json().catch(() => ({}))) as {
-        workspace?: { id?: string; name?: string }
-        error?: string
-      }
-      if (!response.ok || !payload.workspace?.id) {
+      const payload = await readCreatedProject(response) satisfies GithubImportView
+      if (!payload.ok) {
         throw createCodevalancheStudioRequestError(payload, studioT("studio.shell.cloneFailed"))
       }
       const workspaceId = payload.workspace.id
@@ -217,12 +219,38 @@ export function createCodevalancheStudioShellActions(input: Input) {
     }
   }
 
+  /** New conversation, from the menu, its shortcut, the palette or the tray. */
+  function startNewConversation() {
+    const workspaceId = studioStateRef.current.selectedWorkspace?.id
+    if (!workspaceId || !mayLeaveStudioConversation()) return
+    closeCodevalancheStudioHomeBoard()
+    clearStudioComposerDraftState(input.composerDraftStorageSubject, workspaceId, DRAFT_WORKSPACE_CONVERSATION_ID)
+    dispatchCodevalancheStudioNewChatRequested(workspaceId)
+    router.push(`/studio?workspaceId=${encodeURIComponent(workspaceId)}&conversationId=${encodeURIComponent(DRAFT_WORKSPACE_CONVERSATION_ID)}`)
+  }
+
+  /** Back and Forward, from the menu or its shortcut: they usually land in another conversation. */
+  function moveThroughHistory(direction: "back" | "forward") {
+    if (mayLeaveStudioConversation()) router[direction]()
+  }
+
+  /** A link from a notification or the tray. */
+  function openDesktopLink(href: string) {
+    const target = new URL(href, window.location.origin).searchParams
+    const { selectedWorkspace: open, selectedConversationId } = studioStateRef.current
+    const shown = target.get("workspaceId") === open?.id && target.get("conversationId") === selectedConversationId
+    if (!shown && !mayLeaveStudioConversation()) return
+    router.push(href)
+    // The link shows its question also when its conversation is already on screen (no new page, no hash event).
+    followCodevalancheStudioRequestLink(href)
+  }
+
   function navigateConversation(direction: "prev" | "next") {
     const currentWorkspace = studioStateRef.current.selectedWorkspace
     const target = pickCodevalancheStudioAdjacentConversation(
       studioStateRef.current.conversationSummaries, studioStateRef.current.selectedConversationId, direction,
       currentWorkspace ? readCodevalancheStudioSidebarShownOrder(readShownSidebarRows(), currentWorkspace.id) : [])
-    if (!target || !currentWorkspace) return
+    if (!target || !currentWorkspace || !mayLeaveStudioConversation()) return
     // The next/previous chat is shown, not hidden under a board that still covers the conversation.
     closeCodevalancheStudioHomeBoard()
     setPendingConversationNavigation({ workspaceId: currentWorkspace.id, conversationId: target.id, title: target.title })
@@ -254,11 +282,11 @@ export function createCodevalancheStudioShellActions(input: Input) {
           body: JSON.stringify({ title: nextTitle }),
         },
       )
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; error?: string }
-      if (!response.ok || payload.ok === false) {
+      const payload = await readProjectChatRename(response, selectedWorkspace.id, selectedConversation.id, nextTitle)
+      if (!payload.ok) {
         throw createCodevalancheStudioRequestError(payload, studioT("studio.shell.renameFailed"))
       }
-      setConversationTitleDraft(nextTitle)
+      setConversationTitleDraft(payload.title)
       setIsEditingConversationTitle(false)
       router.refresh()
     } catch (error) {
@@ -268,7 +296,7 @@ export function createCodevalancheStudioShellActions(input: Input) {
     }
   }
 
-  return { handleOpenFolderFromMenu, handleGithubProjectImport, navigateConversation, saveConversationTitle }
+  return { handleOpenFolderFromMenu, handleGithubProjectImport, startNewConversation, moveThroughHistory, openDesktopLink, navigateConversation, saveConversationTitle }
 }
 
 export function useCodevalancheStudioStartScreenRail(input: {

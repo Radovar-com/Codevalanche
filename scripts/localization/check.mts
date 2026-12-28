@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import { gzipSync } from "node:zlib"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { CODEVALANCHE_UI_LOCALE_TAGS as tags } from "../../lib/localization/codevalancheLocaleCatalog.ts"
-import { TERMINAL_ENTRY, inspectResources, inspectUsage, inspectRustCopy, compareExceptions, type Finding } from "./audit.mts"
+import { inspectResources, inspectUsage, inspectRustCopy, compareExceptions, type Finding } from "./audit.mts"
 import { scanUiCopy } from "./ui-copy.mts"
 import type { CodevalancheLocaleBundle } from "../../lib/localization/codevalancheLocaleBundleContract.ts"
 import { AREAS, areaOf, readTexts } from "../texts/store.mjs"
@@ -55,10 +55,7 @@ export async function collectAudit(root: string) {
     const json=JSON.stringify(bundle.messages)
     sizes[tag]={sourceBytes:AREAS.reduce((sum,area)=>sum+fs.statSync(path.join(root,`lib/localization/texts/${tag}/${area}.json`)).size,0),jsonBytes:Buffer.byteLength(json),gzipJsonBytes:gzipSync(json,{level:9}).length}
   }
-  const terminalKeys = sources[TERMINAL_ENTRY]
-    ? Object.keys(JSON.parse(fs.readFileSync(path.join(root, "lib/desktop/terminal/messages.json"), "utf8")).en)
-    : undefined
-  const findings: Finding[] = [...inspectResources(definitions,bundles),...inspectUsage(definitions,sources,terminalKeys)].map(f=>({...f,...(f.file?{}:location(f.key,f.locale))}))
+  const findings: Finding[] = [...inspectResources(definitions,bundles),...inspectUsage(definitions,sources)].map(f=>({...f,...(f.file?{}:location(f.key,f.locale))}))
   const ui = collectUiFindings(root, files, sources)
   findings.push(...ui, ...inspectRustCopy(root))
   const en=bundles.find(b=>b.locale==="en")!

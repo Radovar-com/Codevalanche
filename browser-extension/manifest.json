@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Codevalanche",
+  "version": "0.1.0",
+  "minimum_chrome_version": "125",
+  "default_locale": "en",
+  "description": "__MSG_description__",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAn4Qb3wOdUgnKbREMc2nn8Cl4uLnOPBAYNaBpVIJ8LiGiDRZp/o32e4sepk7ys9925fRKdTDzc5FkeKtawURQJzvFCYnkcyjEcB0DEjCjH7Mm1B+9q7zUBvjCQmPruOfyVPWpkca5T4kOhJQHYLr4i04DKHfwFKjLN2rNiE+4m+oVg/FEcVwmKvWp/h+Mj2Ekfw11TxNPZ1CMC2SFjYi1X1F3atpShznghyoBBKqF5SnxazzlFpAH7rbskFPLK0kBbr+g0uXaJa+aP26hRBuVFo64/uhhWTajfsbqUaI/HHWnzZE7K6tix8iwgFVwIzeh4aIj7ZmN9eDtNEVIFw9yawIDAQAB",
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Codevalanche",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png",
+      "128": "icon-128.png"
+    }
+  },
+  "incognito": "not_allowed",
+  "permissions": [
+    "nativeMessaging",
+    "debugger",
+    "scripting",
+    "tabGroups",
+    "storage",
+    "alarms",
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  }
+}

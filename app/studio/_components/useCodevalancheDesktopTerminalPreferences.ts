@@ -36,12 +36,8 @@ export type CodevalancheDesktopTerminalPreferences = {
   readonly updateDisplay: (change: Partial<CodevalancheDesktopTerminalDisplaySettings>) => void
   /** The last display change applies here but could not be saved. */
   readonly displaySaveFailed: boolean
-  /**
-   * The list of installed shells did not come back (28 Nov 2026): the engine
-   * did not answer in time (`timeout`) or could not be reached. The terminal
-   * still opens on Auto; the surface says so and offers Retry.
-   */
-  readonly shellsReadFailure: "timeout" | "unreachable" | null
+  /** A failed read leaves Auto available while the terminal offers Retry. */
+  readonly shellsReadFailure: ReturnType<typeof useCodevalancheDesktopDetectedShells>["failure"] | "timeout"
   /** Reads the installed shells again. */
   readonly retryShells: () => void
 }

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Изчаква вас",
   "desktop.terminal.stale": "Остаряло – няма скорошен сигнал",
   "desktop.terminal.stopping": "Спиране",
-  "desktop.terminal.unknown": "Състоянието не е достъпно"
+  "desktop.terminal.unknown": "Състоянието не е достъпно",
+  "desktop.tray.background": "Вашите агенти все още работят. Отворете Codevalanche от системната област."
 }

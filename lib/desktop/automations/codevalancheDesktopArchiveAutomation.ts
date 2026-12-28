@@ -1,62 +1,10 @@
 /**
- * Deciding what auto-archive may touch, and proving what it refused.
+ * The archive plan as the engine sends it, and what the Studio does with it.
  *
- * ACTIVITY IS SOMETHING THAT WAS PERSISTED. A conversation's inactivity clock is
- * read from `lastActivityOrder`, which the workspace ledger writes only when a
- * message or a run is persisted (`workspaceConversationActivity.ts` builds it as
- * `${iso}|${phase}|${activityId}`). It is deliberately NOT read from
- * `updatedAt`, and that is the single most important line in this file:
- * `updateWorkspaceConversation` stamps `updatedAt = now` on every edit (a
- * rename, a pin), none of which is activity. Until 2026-10-07 it also stamped
- * it on the `readAt` write that happens when somebody merely OPENS a
- * conversation; opening now moves `readAt` alone. Reading `updatedAt` would let
- * edits that are not activity -- and, before that date, every glance at an old
- * thread -- silently reset the archive clock: the user would tidy their history
- * once and quietly postpone the sweep by another week, with nothing on screen to
- * explain it. `tests/codevalanche-desktop-archive-automation.test.mts` pins
- * exactly that: a conversation read, or edited, a second ago stays eligible.
- *
- * EVERY REFUSAL IS A VALUE. A candidate that is not swept comes back with the
- * reason it was not, rather than simply being absent. The sweep summary can then
- * say "12 archived, 3 skipped because a run is still going" instead of leaving
- * the user to work out why a conversation they expected to move did not.
- *
- * THE ENGINE IS PURE. It reads candidates and returns a plan. It performs no
- * archive of its own: applying the plan goes through the existing conversation
- * mutation authority, one row at a time, each carrying the `expectedUpdatedAt`
- * fence so a plan built a minute ago cannot overwrite a message written since.
+ * The engine alone decides what a sweep may touch and names the reason for every
+ * conversation it refused (`archive/sweep.rs`): activity is what was persisted,
+ * never `updatedAt`. Here a plan is only shown, confirmed and summed up.
  */
-
-import type { CodevalancheAutomationThreadOwnership } from "./codevalancheDesktopAutomationVisibility.ts"
-import type { CodevalancheDesktopArchiveSettings } from "../settings/index.ts"
-
-export type CodevalancheArchiveCandidate = {
-  readonly workspaceId: string
-  readonly workspaceName: string
-  readonly workspaceRootDir: string
-  readonly conversationId: string
-  readonly title: string
-  readonly pinned: boolean
-  readonly archived: boolean
-  readonly deletedAt: string | null
-  /** `${iso}|${phase}|${activityId}`, or null when nothing was ever persisted. */
-  readonly lastActivityOrder: string | null
-  readonly lastActivityId: string | null
-  readonly readAt: string | null
-  readonly createdAt: string
-  /** Optimistic-concurrency fence carried into the mutation authority. */
-  readonly updatedAt: string
-  /** True while an agent run is in flight in this thread. */
-  readonly hasActiveRun: boolean
-  /** True while a question or a diff approval is waiting on the user. */
-  readonly hasPendingDecision: boolean
-  /** True while the thread's prompt queue holds a row: waiting, paused, or claimed by a run. */
-  readonly hasQueuedPrompts: boolean
-  /** Whether an automation, or a person, owns this thread. */
-  readonly ownership: CodevalancheAutomationThreadOwnership
-  /** True when the thread lives in an app-managed projectless-task workspace. */
-  readonly projectless: boolean
-}
 
 /**
  * Ordered most-specific first, and the ORDER IS THE CONTRACT: a pinned
@@ -102,109 +50,6 @@ export type CodevalancheArchiveSweepPlan = {
   readonly skipped: readonly CodevalancheArchiveSkip[]
   /** The exact number a first-enable confirmation must show. */
   readonly eligibleCount: number
-}
-
-const CODEVALANCHE_ARCHIVE_DAY_MS = 24 * 60 * 60 * 1_000
-
-/**
- * The instant this conversation last did something that was WRITTEN DOWN.
- *
- * `lastActivityOrder` first, because that field exists for exactly this purpose
- * and moves only for a persisted message or run. `createdAt` is the fallback for
- * a thread that has never carried one — a conversation somebody opened and never
- * wrote in is inactive from the moment it was made, which is the honest reading.
- * `updatedAt` is never consulted; see the module comment.
- */
-function resolveCodevalancheConversationActivityAt(
-  candidate: Pick<CodevalancheArchiveCandidate, "lastActivityOrder" | "createdAt">,
-): string | null {
-  const order = candidate.lastActivityOrder?.trim()
-  if (order) {
-    const iso = order.split("|")[0] ?? ""
-    const parsed = Date.parse(iso)
-    if (Number.isFinite(parsed)) return new Date(parsed).toISOString()
-  }
-  const created = Date.parse(candidate.createdAt)
-  return Number.isFinite(created) ? new Date(created).toISOString() : null
-}
-
-/**
- * Unread means "activity arrived and nobody has looked at it yet".
- *
- * Shared with `isWorkspaceConversationUnread`, restated here against the
- * candidate shape so the engine has no dependency on the ledger module.
- */
-function isCandidateUnread(candidate: CodevalancheArchiveCandidate): boolean {
-  return Boolean(candidate.lastActivityId) && candidate.readAt === null
-}
-
-function describeCodevalancheArchiveSkip(
-  candidate: CodevalancheArchiveCandidate,
-  input: { readonly nowMs: number; readonly thresholdDays: number },
-): CodevalancheArchiveSkipReason | null {
-  if (candidate.archived) return "already_archived"
-  if (candidate.deletedAt) return "deleted"
-  if (candidate.hasActiveRun) return "active_run"
-  if (candidate.hasPendingDecision) return "pending_decision"
-  // A queued prompt is a decision too: archiving hid it from the queue wakeup
-  // until an unarchive started it unasked (candidate j, 10 Oct 2026).
-  if (candidate.hasQueuedPrompts) return "queued_prompts"
-  if (isCandidateUnread(candidate)) return "unread"
-  if (candidate.pinned) return "pinned"
-  // Automation and heartbeat-owned threads are the automation's record of what
-  // it did. Sweeping them would edit that record on a schedule the user set for
-  // their own conversations, and the run history would develop holes nobody
-  // asked for. A `dedicated` thread is excluded for the opposite reason: the
-  // user works in it themselves.
-  if (candidate.ownership.kind !== "none") return "automation_owned"
-  const lastActivityAt = resolveCodevalancheConversationActivityAt(candidate)
-  if (lastActivityAt === null) return "not_inactive_long_enough"
-  const idleMs = input.nowMs - Date.parse(lastActivityAt)
-  if (!(idleMs >= input.thresholdDays * CODEVALANCHE_ARCHIVE_DAY_MS)) return "not_inactive_long_enough"
-  return null
-}
-
-export function buildCodevalancheArchiveSweepPlan(input: {
-  readonly candidates: readonly CodevalancheArchiveCandidate[]
-  readonly settings: CodevalancheDesktopArchiveSettings
-  readonly nowMs: number
-}): CodevalancheArchiveSweepPlan {
-  const evaluatedAt = new Date(input.nowMs).toISOString()
-  const thresholdDays = input.settings.archiveAfterDays
-  // The toggle is checked HERE and not by the caller: a plan built while
-  // auto-archive is off must be empty, so that a UI which forgot to check
-  // cannot present a count for a sweep the user never enabled.
-  if (!input.settings.autoArchiveInactiveConversations) {
-    return { evaluatedAt, thresholdDays, eligible: [], skipped: [], eligibleCount: 0 }
-  }
-
-  const eligible: CodevalancheArchiveSweepEntry[] = []
-  const skipped: CodevalancheArchiveSkip[] = []
-  for (const candidate of input.candidates) {
-    const reason = describeCodevalancheArchiveSkip(candidate, { nowMs: input.nowMs, thresholdDays })
-    if (reason !== null) {
-      skipped.push({
-        workspaceId: candidate.workspaceId,
-        conversationId: candidate.conversationId,
-        title: candidate.title,
-        reason,
-      })
-      continue
-    }
-    const lastActivityAt = resolveCodevalancheConversationActivityAt(candidate)!
-    eligible.push({
-      workspaceId: candidate.workspaceId,
-      workspaceName: candidate.workspaceName,
-      workspaceRootDir: candidate.workspaceRootDir,
-      conversationId: candidate.conversationId,
-      title: candidate.title,
-      projectless: candidate.projectless,
-      lastActivityAt,
-      inactiveDays: Math.floor((input.nowMs - Date.parse(lastActivityAt)) / CODEVALANCHE_ARCHIVE_DAY_MS),
-      expectedUpdatedAt: candidate.updatedAt,
-    })
-  }
-  return { evaluatedAt, thresholdDays, eligible, skipped, eligibleCount: eligible.length }
 }
 
 // ---------------------------------------------------------------------------

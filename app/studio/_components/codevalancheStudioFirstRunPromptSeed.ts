@@ -33,10 +33,15 @@
  * exactly, so "seeded" means the composer will actually find it.
  */
 
-import { armCodevalancheStudioComposerSendOnOpen, isSameCodevalancheStudioFirstRunModelBinding, type CodevalancheStudioFirstRunModelBinding } from "./codevalancheStudioComposerFirstRun.ts"
+import {
+  armCodevalancheStudioComposerSendOnOpen, CODEVALANCHE_STUDIO_COMPOSER_SUBMIT_AFTER_ADOPT_KEY,
+  isSameCodevalancheStudioFirstRunModelBinding, pendingCodevalancheStudioComposerSendOnOpen,
+  type CodevalancheStudioFirstRunModelBinding,
+} from "./codevalancheStudioComposerFirstRun.ts"
 import { buildStudioChatAttachmentBatchId } from "./containers/studioChatAttachmentModel.ts"
 import {
   buildStudioChatComposerDraft,
+  patchStudioChatComposerDraft,
   readStoredComposerDraftState,
   writeStoredComposerDraftState,
   type StudioComposerDraftStorageSubject,
@@ -59,18 +64,37 @@ export function seedCodevalancheStudioFirstRunComposerDraft(input: {
    * `codevalancheStudioComposerFirstRun.ts`.
    */
   sendOnOpen?: boolean
+  /** Quick Ask can reach New task while its composer is off screen. */
+  quickAsk?: boolean
   modelBinding?: CodevalancheStudioFirstRunModelBinding
 }): CodevalancheStudioFirstRunPromptSeedResult {
   // A prompt of nothing but whitespace is not a request; that is the ONLY
   // question a trimmed copy is asked, and the copy is discarded here.
   if (input.prompt.trim().length === 0) return { ok: false, reason: "empty_prompt" }
 
+  const waiting = input.modelBinding || input.quickAsk
+    ? readStoredComposerDraftState(input.subject, input.workspaceId, input.conversationId, "") : null
+  // A submitted message keeps its own identity. The setup guide cannot replace an unsent draft either.
+  if (waiting?.pendingAdmissionKey) return { ok: false, reason: "not_persisted" }
+  const existing = waiting && (waiting.body.length || waiting.attachments.length || waiting.references?.length)
+    ? waiting : null
+  if (existing && input.modelBinding) return { ok: false, reason: "not_persisted" }
+  const body = existing?.body ? `${existing.body}\n\n${input.prompt}` : input.prompt
+  if (existing) {
+    // An older request may have the same words but did not include these files.
+    const storage = readSessionStorage()
+    const pending = storage && pendingCodevalancheStudioComposerSendOnOpen(storage, CODEVALANCHE_STUDIO_COMPOSER_SUBMIT_AFTER_ADOPT_KEY)
+    if (pending?.token.workspaceId === input.workspaceId && pending.token.conversationId === input.conversationId) pending.consume()
+  }
+
   writeStoredComposerDraftState(
     input.subject,
     input.workspaceId,
     input.conversationId,
-    buildStudioChatComposerDraft({
-      body: input.prompt,
+    existing ? patchStudioChatComposerDraft({
+      draft: existing, patch: { body, contentIntent: globalThis.crypto.randomUUID() },
+    }) : buildStudioChatComposerDraft({
+      body,
       attachments: [],
       attachmentBatchId: buildStudioChatAttachmentBatchId(),
       // A workspace created seconds ago has no revision the start screen can
@@ -90,11 +114,11 @@ export function seedCodevalancheStudioFirstRunComposerDraft(input: {
     input.conversationId,
     "",
   )
-  if (!restored || restored.body !== input.prompt) return { ok: false, reason: "not_persisted" }
+  if (!restored || restored.body !== body) return { ok: false, reason: "not_persisted" }
   if (input.modelBinding && (!restored.modelChoice || !isSameCodevalancheStudioFirstRunModelBinding({ modelId: input.modelBinding.modelId, modelChoice: input.modelBinding.modelChoice }, {
     modelId: restored.modelId, modelChoice: restored.modelChoice,
   }))) return { ok: false, reason: "not_persisted" }
-  if (input.sendOnOpen) {
+  if (input.sendOnOpen && !existing) {
     armCodevalancheStudioComposerSendOnOpen({
       storage: readSessionStorage(),
       workspaceId: input.workspaceId,

@@ -14,25 +14,21 @@
             "properties": {
               "title": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 120,
                 "description": "Visible to owner."
               },
               "instructions": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 20000,
                 "description": "Complete task."
               },
               "model": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 200,
                 "description": "missions_list_models ID/name. Defaults to yours."
               },
               "effort": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 64,
                 "description": "Only with model. Defaults to its effort."
               },
@@ -41,7 +37,6 @@
                 "maxItems": 12,
                 "items": {
                   "type": "string",
-                  "minLength": 1,
                   "maxLength": 160
                 },
                 "description": "Checklist."
@@ -82,7 +77,6 @@
                 "maxItems": 10,
                 "items": {
                   "type": "string",
-                  "minLength": 1,
                   "maxLength": 300
                 },
                 "description": "Prerequisite IDs or same-call titles. Requires verified delivery. No cycles or failed starts."
@@ -93,14 +87,12 @@
                 "maxItems": 20,
                 "items": {
                   "type": "string",
-                  "minLength": 1,
                   "maxLength": 260
                 },
                 "description": "Project-relative paths, no wildcards. Default all. Disjoint zones may share. Outside edits reported."
               },
               "repo": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 1000,
                 "description": "Path/name for worktree isolation. Default owner's choice. Ambiguity returns options."
               },
@@ -147,13 +139,11 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300,
           "description": "ID or chat link."
         },
         "message": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 20000
         },
         "mode": {
@@ -173,7 +163,6 @@
           "maxItems": 12,
           "items": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 160
           },
           "description": "Replace checklist, retaining ticks."
@@ -215,7 +204,6 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300,
           "description": "ID, chat link or ownerTask conversationId/title."
         },
@@ -256,7 +244,6 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300,
           "description": "ID or chat link."
         }
@@ -281,7 +268,6 @@
       "properties": {
         "note": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 4000
         },
         "file": {
@@ -345,7 +331,6 @@
           "maxItems": 50,
           "items": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 300
           },
           "description": "IDs or chat links."
@@ -375,7 +360,6 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300,
           "description": "ID or chat link."
         },
@@ -405,13 +389,11 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300,
           "description": "ID or chat link."
         },
         "title": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 120
         }
       },
@@ -458,7 +440,6 @@
           "maxItems": 20,
           "items": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 300
           },
           "description": "Chat links for completion/failure alerts."
@@ -468,7 +449,6 @@
           "maxItems": 20,
           "items": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 300
           },
           "description": "Chat links."
@@ -491,7 +471,6 @@
       "properties": {
         "cursor": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 200,
           "description": "nextCursor or omit to start."
         }
@@ -513,7 +492,6 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300,
           "description": "ID or chat link."
         },
@@ -544,7 +522,6 @@
         },
         "covers": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 4000,
           "description": "On pass: what was proved."
         },
@@ -564,25 +541,21 @@
             },
             "checkId": {
               "type": "string",
-              "minLength": 1,
               "description": "Approved check."
             },
             "command": {
               "type": "string",
-              "minLength": 1,
               "description": "Windows uses Git Bash or cmd. Invoke PowerShell explicitly."
             },
             "protectedPaths": {
               "type": "array",
               "items": {
-                "type": "string",
-                "minLength": 1
+                "type": "string"
               },
               "description": "Test inputs. End folders in /."
             },
             "cwd": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
             "timeoutSec": {
               "type": "integer",
@@ -590,8 +563,7 @@
               "maximum": 86400
             },
             "verifier": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
             "compare": {
               "type": "string",
@@ -637,13 +609,11 @@
       "properties": {
         "wrong": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 500,
           "description": "Exact old line."
         },
         "correction": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 500,
           "description": "One sentence."
         }
@@ -684,7 +654,6 @@
       "properties": {
         "question": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 1000,
           "description": "Owner's wording."
         },
@@ -697,12 +666,10 @@
             "properties": {
               "label": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 40
               },
               "consequence": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 200,
                 "description": "One sentence."
               }
@@ -742,8 +709,7 @@
       "type": "object",
       "properties": {
         "agent": {
-          "type": "string",
-          "minLength": 1
+          "type": "string"
         },
         "afterTurn": {
           "type": "integer",
@@ -799,12 +765,10 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300
         },
         "model": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 200,
           "description": "Different missions_list_models entry."
         },
@@ -841,7 +805,6 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300,
           "description": "ID or chat link."
         },
@@ -853,7 +816,6 @@
         },
         "path": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 260,
           "description": "Project-relative."
         }
@@ -880,12 +842,10 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300
         },
         "title": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 200
         },
         "body": {
@@ -915,7 +875,6 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300
         }
       },
@@ -939,12 +898,10 @@
       "properties": {
         "title": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 120
         },
         "prompt": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 2000000,
           "description": "Exact owner-facing instructions."
         },
@@ -1088,7 +1045,6 @@
       "properties": {
         "agent": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 300,
           "description": "ID or chat link."
         },
@@ -1102,14 +1058,12 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "minLength": 1,
                   "maxLength": 300
                 },
                 "maxItems": 20
               },
               "text": {
                 "type": "string",
-                "minLength": 1,
                 "maxLength": 4000
               }
             },
@@ -1121,6 +1075,34 @@
         "agent",
         "answers"
       ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "missions_message_project",
+    "description": "Ask or tell another of the owner's projects. No arguments lists them. The owner allows the first message on a card. The answer starts a turn.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "description": "Name or ID."
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "reply_to": {
+          "type": "string",
+          "description": "Message ID you answer."
+        }
+      },
       "additionalProperties": false
     },
     "annotations": {

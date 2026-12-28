@@ -7,10 +7,12 @@ use crate::model::Agent;
 use crate::{MissionsResult, MissionsStore};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// `missions_watch_state` keys; older builds ignore them.
 const CURRENT: &str = "request";
+const ORIGIN: &str = "request-message:";
+const INBOX: &str = "request-inbox:";
 const OF: &str = "request-of:";
 /// One row per coordinator turn: who opened it (`owner`, `app`), and when.
 pub(crate) const TURN: &str = "coordinator-turn:";
@@ -64,7 +66,105 @@ pub(crate) fn told_requests<'a>(kinds: impl IntoIterator<Item = &'a str>, of: &'
     kinds.into_iter().filter_map(|kind| of.get(kind.rsplit(':').next().unwrap_or_default())).collect()
 }
 
+/// Keep the request key beside the immutable inbox id. Discarding a queue replaces its delivery tag.
+pub(crate) fn bind_inbox(conn: &Connection, now: i64, workspace: &str, id: i64, intent: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT OR IGNORE INTO missions_watch_state(workspace_id,key,value,updated_at_ms)
+         SELECT workspace_id,?2,value,?3 FROM missions_watch_state WHERE workspace_id=?1 AND key=?4",
+        params![workspace,format!("{INBOX}{id}"),now,format!("{ORIGIN}{intent}")],
+    )?;
+    Ok(())
+}
+
+#[derive(Default)]
+struct Messages {
+    origins: HashMap<String, Vec<Value>>,
+    // The highest outstanding state wins when the coordinator sent several instructions to one thread.
+    receipts: BTreeMap<String, BTreeMap<String, Receipt>>,
+}
+
+#[derive(Clone, Copy, PartialOrd, Ord, PartialEq, Eq)]
+enum Receipt { Received, Queued, Unconfirmed, Failed }
+
+impl Messages {
+    fn counts(&self) -> Value {
+        Value::Array(self.receipts.iter().map(|(request, agents)| {
+            let received = agents.values().filter(|state| **state == Receipt::Received).count();
+            let recipients: Vec<_> = agents.iter().map(|(id, state)| {
+                let name = match state {
+                    Receipt::Received => "received", Receipt::Queued => "queued",
+                    Receipt::Unconfirmed => "unconfirmed", Receipt::Failed => "failed",
+                };
+                json!({"agentId":id, "state":name})
+            }).collect();
+            json!({"requestId":request, "recipients":recipients, "received":received, "total":agents.len()})
+        }).collect())
+    }
+}
+
 impl MissionsStore {
+    /// Persist the exact tool identity before dispatch. A replay keeps the first binding.
+    /// Only a matching inbox receipt can expose a link, never a failed attempt alone.
+    fn assign_message(&self, workspace: &str, agent: &str, request: &str, identity: &str) -> MissionsResult<Option<String>> {
+        let intent = crate::steering::message_intent(workspace, agent, identity);
+        let (ws, agent, request) = (workspace.to_owned(), agent.to_owned(), request.to_owned());
+        self.transaction(move |conn, now| {
+            let before = of_agent(conn, &ws, &agent)?;
+            works_for(conn, now, &ws, &agent, &request)?;
+            conn.execute("INSERT OR IGNORE INTO missions_watch_state(workspace_id,key,value,updated_at_ms) VALUES(?1,?2,?3,?4)",
+                params![ws, format!("{ORIGIN}{intent}"), request, now])?;
+            Ok(before)
+        })
+    }
+
+    /// Only owner turns recorded in this workspace have a destination. Read ids, never the chat bodies.
+    /// A steer belongs to its own call, not necessarily to the request that started the running turn.
+    fn request_origins(&self, workspace: &str) -> MissionsResult<Messages> {
+        let ws = workspace.to_owned();
+        self.read(move |conn| {
+            let mut result = Messages::default();
+            let mut turns = conn.prepare(
+                "SELECT t.agent_id,t.run_id,substr(o.key,length(?2)+1) FROM missions_turns t
+                 JOIN missions_watch_state o ON o.workspace_id=t.workspace_id AND o.key=?2||json_extract(t.facts_json,'$.request')
+                 WHERE t.workspace_id=?1 AND o.value='owner' AND t.origin='coordinator' ORDER BY t.turn_no")?;
+            let mut rows = turns.query(params![ws, TURN])?;
+            while let Some(row) = rows.next()? {
+                let (agent, run, request): (String, String, String) = (row.get(0)?, row.get(1)?, row.get(2)?);
+                result.origins.entry(agent).or_default().push(json!({"run":run,"requestId":request}));
+            }
+            let mut messages = conn.prepare(
+                "SELECT i.recipient,i.id,coalesce(i.delivered_run_id,''),substr(o.key,length(?3)+1),i.delivered_at_ms IS NOT NULL
+                 FROM missions_inbox i
+                 LEFT JOIN missions_watch_state bound ON bound.workspace_id=i.workspace_id AND bound.key=?4||i.id
+                 LEFT JOIN missions_watch_state initial ON initial.workspace_id=i.workspace_id AND initial.key=?2||substr(i.delivered_run_id,-64)
+                 JOIN missions_watch_state o ON o.workspace_id=i.workspace_id AND o.key=?3||coalesce(bound.value,initial.value) AND o.value='owner'
+                 WHERE i.workspace_id=?1 AND i.kind IN ('queue','correction') ORDER BY i.id")?;
+            let mut rows = messages.query(params![ws, ORIGIN, TURN, INBOX])?;
+            while let Some(row) = rows.next()? {
+                let (agent, id, receipt, request, handled): (String, i64, String, String, bool) =
+                    (row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?);
+                let mut origin = None;
+                let state = if let Some(sent) = receipt.strip_prefix("missions-steer:accepted:") {
+                    origin = Some(format!("missions-delivered:{sent}"));
+                    Receipt::Received
+                } else if let Some(delivery) = receipt.strip_prefix("missions-steer:refused:") {
+                    origin = Some(format!("missions-queued:{id}"));
+                    if !handled { Receipt::Queued }
+                    else if delivery.starts_with("next:") { Receipt::Unconfirmed }
+                    else { Receipt::Received }
+                } else if receipt == "discarded" || receipt.starts_with("missions-steer:obsolete:") {
+                    Receipt::Failed
+                } else { Receipt::Unconfirmed };
+                if let Some(key) = origin {
+                    result.origins.entry(agent.clone()).or_default().push(json!({"row":key,"requestId":request}));
+                }
+                result.receipts.entry(request).or_default().entry(agent)
+                    .and_modify(|before| *before = (*before).max(state)).or_insert(state);
+            }
+            Ok(result)
+        })
+    }
+
     /// The owner's latest turn; `None` before the first recorded one. It may have started nothing: see `request_at_work`.
     pub fn current_request(&self, workspace: &str) -> MissionsResult<Option<String>> {
         self.watch_value(workspace, CURRENT)
@@ -154,9 +254,16 @@ impl Missions {
     /// The overview's tasks say which request each works for, and which one is current.
     pub fn mark_requests(&self, workspace: &str, view: &mut Value) {
         let of = self.store.requests_by_agent(workspace).unwrap_or_default();
+        let mut messages = self.store.request_origins(workspace).unwrap_or_default();
+        view["messageReceipts"] = messages.counts();
         view["currentRequestId"] = json!(self.store.request_at_work(workspace).ok().flatten());
         for task in view["tasks"].as_array_mut().into_iter().flatten() {
             task["requestId"] = json!(task["assignmentId"].as_str().and_then(|id| of.get(id)));
+            if let Some(values) = task["assignmentId"].as_str().and_then(|id| messages.origins.remove(id)) {
+                task["requestOrigins"] = Value::Array(values);
+            } else if let Some(object) = task.as_object_mut() {
+                object.remove("requestOrigins");
+            }
         }
     }
 
@@ -201,14 +308,13 @@ impl Missions {
     /// goes first, so work that starts is never outside its request; words
     /// that did not go put it back.
     pub(crate) fn under_request<T>(
-        &self, workspace: &str, run: Option<&str>, agent: &str,
+        &self, workspace: &str, run: Option<&str>, agent: &str, identity: &str,
         send: impl FnOnce() -> MissionsResult<T>, went: impl FnOnce(&T) -> bool,
     ) -> MissionsResult<T> {
         let mark = match run {
             Some(run) => match (self.resolve(workspace, agent), self.request_of_run(workspace, run)?) {
                 (Ok(agent), Some(request)) => {
-                    let before = self.store.requests_by_agent(workspace)?.remove(&agent.agent_id);
-                    self.store.set_request_of(workspace, &agent.agent_id, Some(&request))?;
+                    let before = self.store.assign_message(workspace, &agent.agent_id, &request, identity)?;
                     Some((agent.agent_id, before))
                 }
                 _ => None,

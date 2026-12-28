@@ -7,7 +7,7 @@ import type {
   AiUsageRunSeal,
   AiUsageStatus,
   AiUsageSurface,
-} from "./types.ts"
+} from "./typesRuntime.ts"
 
 export type AiUsageQueryFilter = {
   from?: string

@@ -7,6 +7,9 @@
 
 use serde_json::Value;
 
+#[path = "tab_reply.rs"]
+pub(crate) mod tab_reply;
+
 use super::validation::{bool_field, bounded_string, enum_field, exact_object, integer_in, Checked, Refusal};
 
 pub const PATHS: &[&str] = &[
@@ -41,6 +44,7 @@ const MAX_CUTOUTS: usize = 16;
 const MAX_CUTOUT_RADIUS: i64 = 64;
 /// The annotation overlay is ~60 KiB of page script; one message script rides
 /// on top of it. A megabyte leaves room without accepting arbitrary bulk.
+const OVERLAY_FIELDS: &[&str] = &["tabId", "script"];
 const MAX_SCRIPT: usize = 1_048_576;
 /// Lot E — E5 (Q89): the longest base64 a tab's screenshot may carry, the
 /// base64 of the 1.5 MiB PNG budget (`window/user_browser_screenshot.rs`). The
@@ -339,8 +343,7 @@ pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
         "userBrowser.createTab" => {
             let object = exact_object(
                 request,
-                &["workspaceId", "tabId", "url", "bounds", "visible"],
-                &["owner"],
+                tab_reply::CREATE.required, tab_reply::CREATE.optional,
                 WORKSPACE_ID_INVALID,
             )?;
             validate_owner(object)?;
@@ -357,40 +360,40 @@ pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
             Ok(())
         }
         "userBrowser.navigateTab" => {
-            let object = exact_object(request, &["tabId", "url"], &[], TAB_ID_INVALID)?;
+            let object = exact_object(request, tab_reply::NAVIGATE.required, tab_reply::NAVIGATE.optional, TAB_ID_INVALID)?;
             validate_tab_id(bounded_string(object, "tabId", MAX_TAB_ID, TAB_ID_INVALID)?)?;
             validate_url(bounded_string(object, "url", MAX_URL, URL_DENIED)?)
         }
         "userBrowser.traverseHistory" => {
-            let object = exact_object(request, &["tabId", "direction"], &[], TAB_ID_INVALID)?;
+            let object = exact_object(request, tab_reply::TRAVERSE.required, tab_reply::TRAVERSE.optional, TAB_ID_INVALID)?;
             validate_tab_id(bounded_string(object, "tabId", MAX_TAB_ID, TAB_ID_INVALID)?)?;
             let direction = bounded_string(object, "direction", 7, RESULT_INVALID)?;
             matches!(direction, "back" | "forward").then_some(()).ok_or(Refusal(RESULT_INVALID))
         }
         "userBrowser.setTabBounds" => {
-            let object = exact_object(request, &["tabId", "bounds"], &[], TAB_ID_INVALID)?;
+            let object = exact_object(request, tab_reply::BOUNDS.required, tab_reply::BOUNDS.optional, TAB_ID_INVALID)?;
             validate_tab_id(bounded_string(object, "tabId", MAX_TAB_ID, TAB_ID_INVALID)?)?;
             validate_bounds(object.get("bounds").ok_or(Refusal(BOUNDS_INVALID))?)
         }
         "userBrowser.setTabCutouts" => {
-            let object = exact_object(request, &["tabId", "cutouts"], &[], TAB_ID_INVALID)?;
+            let object = exact_object(request, tab_reply::CUTOUTS.required, tab_reply::CUTOUTS.optional, TAB_ID_INVALID)?;
             validate_tab_id(bounded_string(object, "tabId", MAX_TAB_ID, TAB_ID_INVALID)?)?;
             let cutouts = object.get("cutouts").and_then(Value::as_array).ok_or(Refusal(BOUNDS_INVALID))?;
             if cutouts.len() > MAX_CUTOUTS { return Err(Refusal(BOUNDS_INVALID)); }
             cutouts.iter().try_for_each(validate_cutout)
         }
         "userBrowser.setTabVisibility" => {
-            let object = exact_object(request, &["tabId", "visible"], &[], TAB_ID_INVALID)?;
+            let object = exact_object(request, tab_reply::VISIBLE.required, tab_reply::VISIBLE.optional, TAB_ID_INVALID)?;
             validate_tab_id(bounded_string(object, "tabId", MAX_TAB_ID, TAB_ID_INVALID)?)?;
             bool_field(object, "visible", TAB_ID_INVALID)?;
             Ok(())
         }
         "userBrowser.closeTab" => {
-            let object = exact_object(request, &["tabId"], &[], TAB_ID_INVALID)?;
+            let object = exact_object(request, tab_reply::CLOSE.required, tab_reply::CLOSE.optional, TAB_ID_INVALID)?;
             validate_tab_id(bounded_string(object, "tabId", MAX_TAB_ID, TAB_ID_INVALID)?)
         }
         "userBrowser.evalScript" => {
-            let object = exact_object(request, &["tabId", "script"], &[], TAB_ID_INVALID)?;
+            let object = exact_object(request, OVERLAY_FIELDS, &[], TAB_ID_INVALID)?;
             validate_tab_id(bounded_string(object, "tabId", MAX_TAB_ID, TAB_ID_INVALID)?)?;
             bounded_string(object, "script", MAX_SCRIPT, RESULT_INVALID)?;
             Ok(())
@@ -401,18 +404,7 @@ pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
 }
 
 fn is_lifecycle_error(value: &str) -> bool {
-    matches!(
-        value,
-        "unauthorized_sender"
-            | "host_authority_unavailable"
-            | "user_browser_workspace_id_invalid"
-            | "user_browser_tab_id_invalid"
-            | "user_browser_url_denied"
-            | "user_browser_bounds_invalid"
-            | "user_browser_tab_already_exists"
-            | "user_browser_tab_not_found"
-            | "user_browser_operation_failed"
-    )
+    tab_reply::TabError::accepts(value)
 }
 
 /// Lot E — E5 (Q89): `{ mimeType: "image/png", dataBase64 }` and nothing else,
@@ -742,6 +734,7 @@ mod tests {
 
     #[test]
     fn lifecycle_requests_are_exact_tab_scoped_values() {
+        println!("\nCV_TAB_REPLIES {}", tab_reply::contract());
         assert!(validate_request("userBrowser.createTab", &create_request()).is_ok());
         assert!(validate_request(
             "userBrowser.navigateTab",

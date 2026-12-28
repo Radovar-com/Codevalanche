@@ -1,5 +1,7 @@
 "use client"
 
+import { SuggestedTasks, useSuggestedTaskChat } from "../CodevalancheSuggestedTasks"
+import { SuggestedPromptContext } from "../SuggestedPromptContext"
 import { memo, useInsertionEffect, useRef, useState } from "react"
 import { renderCodevalancheStudioConversationTurn } from "../codevalancheStudioChatTranscriptRow"
 import type { CodevalancheStudioChatPanelProps } from "../codevalancheStudioChatPanelProps"
@@ -14,7 +16,6 @@ import { useCodevalancheChatNewMarkerState } from "./useCodevalancheChatNewMarke
 import { readCodevalancheAgentReportTurn, type CodevalancheStudioAgentReport } from "./codevalancheAgentReportTurns"
 import { CodevalancheStudioAgentReportsGroup } from "../CodevalancheStudioAgentReportsGroup"
 import { CodevalancheStudioToAgentLine } from "../CodevalancheStudioToAgentLine"
-import { CodevalancheRunFolderLine } from "../CodevalancheRunFolderLine"
 import { useCodevalancheStudioCoordinator } from "../codevalancheStudioCoordinatorContext.tsx"
 import { isCodevalancheStudioCoordinatorQuietRow } from "../codevalancheStudioCoordinatorChatForms.ts"
 import { projectCodevalancheStudioPeerMessagePresentation } from "../codevalancheStudioPeerMessagePresentation"
@@ -114,12 +115,13 @@ export function CodevalancheStudioTranscriptTurnRows({
   turns,
   transcriptOriginLabelByEntryId,
   transcriptOriginPresentation,
-  liveRunFolder = null,
+  suggestedRun,
+  includeFirstPrompt,
   ...options
 }: ListOptions & ForkMaps & {
   turns: readonly Turn[]
-  /** Maintainer, 5 Dec 2026: the live run's "Working in" line, drawn above its answer's first piece (`turnId`), where the run began. */
-  liveRunFolder?: { readonly turnId: string; readonly id: string; readonly path: string } | null
+  suggestedRun?: string | null
+  includeFirstPrompt?: boolean
 }) {
   const latest = useRef(options)
   useInsertionEffect(() => {
@@ -182,6 +184,14 @@ export function CodevalancheStudioTranscriptTurnRows({
     if (reports) rows.push(<CodevalancheStudioAgentReportsGroup key={`agent-reports-${reports.key}`} reports={reports.items} />)
     reports = null
   }
+  const taskChat = useSuggestedTaskChat()
+  const firstPrompt = includeFirstPrompt && taskChat ? turns.findIndex(turn => turn.role === "user") : -1
+  const suggestions = new Map<string, number>()
+  if (suggestedRun !== undefined) {
+    turns.forEach((turn, index) => {
+      if (turn.role === "assistant" && turn.runId && turn.terminalVerdict === "success") suggestions.set(turn.runId, index)
+    })
+  }
   const keys = codevalancheTranscriptTurnRenderKeys(turns)
   const answeredBelow = markCodevalancheTranscriptTurnsAnsweredBelow(turns)
   const continuations = resolveCodevalancheStudioSteerContinuations(turns)
@@ -225,9 +235,6 @@ export function CodevalancheStudioTranscriptTurnRows({
         continue
       }
     }
-    if (liveRunFolder && turn.id === liveRunFolder.turnId) {
-      rows.push(<CodevalancheRunFolderLine key={`run-folder-${liveRunFolder.id}`} path={liveRunFolder.path} />)
-    }
     const serverEntry = turn.serverEntry
     const localEntry = turn.localEntry
     const runId = serverEntry
@@ -242,7 +249,7 @@ export function CodevalancheStudioTranscriptTurnRows({
     } else if (!serverEntry && localEntry && localEntry.role === "user" && localEntry.runId) {
       rowAttachmentDeliveryRun = desktopRunsByScope.get(localEntry.runId) ?? null
     }
-    rows.push(
+    const row = (
       <CodevalancheStudioTranscriptTurnRow
         key={keys[index]}
         turn={turn}
@@ -256,8 +263,14 @@ export function CodevalancheStudioTranscriptTurnRows({
         rowWorkspaceRun={rowWorkspaceRun}
         rowDesktopRun={rowDesktopRun}
         rowAttachmentDeliveryRun={rowAttachmentDeliveryRun}
-      />,
+      />
     )
+    rows.push(index === firstPrompt
+      ? <SuggestedPromptContext.Provider key={keys[index]} value>{row}</SuggestedPromptContext.Provider>
+      : row)
+    if (turn.runId && suggestions.get(turn.runId) === index) {
+      rows.push(<SuggestedTasks key={"suggestion:" + turn.runId} runId={turn.runId} historical={turn.runId !== suggestedRun} />)
+    }
   }
   flushReports()
   return rows

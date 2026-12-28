@@ -2,12 +2,6 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import test from "node:test"
 
-test("R3 removes the TypeScript recursive staging sweep authority", async () => {
-  const service = await readFile("lib/desktop/updates/codevalancheDesktopUpdateService.ts", "utf8")
-  assert.doesNotMatch(service, /readdir|sweepCodevalancheDesktopUpdateStagingResidue|rm\([^\n]*recursive:\s*true/u)
-  assert.match(service, /clearCodevalancheRustSha512Staging/u)
-})
-
 test("the Rust clear operation addresses only the expected digest partial and destination", async () => {
   const rust = await readFile(
     "desktop/native/rust/downloader/codevalanche-downloader/src/lib.rs",

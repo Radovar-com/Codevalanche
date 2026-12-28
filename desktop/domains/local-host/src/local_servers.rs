@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+mod reply;
+
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, Serialize)]
@@ -554,6 +556,12 @@ impl LocalServersDomain<'_> {
                 inventory.servers.extend(agent);
             }
         }
+        Self::reply(inventory, launch_servers)
+    }
+
+    fn reply(inventory: Inventory, launch_servers: Option<Vec<LaunchServer>>) -> crate::HttpReply {
+        // Keep the original flattened Serde form as the byte-for-byte oracle.
+        #[cfg(test)]
         #[derive(Serialize)]
         struct Payload {
             #[serde(flatten)]
@@ -561,14 +569,13 @@ impl LocalServersDomain<'_> {
             #[serde(rename = "launchServers", skip_serializing_if = "Option::is_none")]
             launch_servers: Option<Vec<LaunchServer>>,
         }
-        crate::HttpReply::raw_json(
-            200,
-            serde_json::to_string(&Payload {
-                inventory,
-                launch_servers,
-            })
-            .expect("serializable local servers"),
-        )
+        let response = reply::send(&inventory, launch_servers.as_deref());
+        #[cfg(test)]
+        if !reply::mutating() {
+            let original = serde_json::to_vec(&Payload { inventory, launch_servers }).unwrap();
+            assert_eq!(response.body_bytes(), original);
+        }
+        response
     }
 }
 

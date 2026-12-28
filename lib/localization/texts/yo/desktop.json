@@ -2,7 +2,7 @@
   "desktop.contract.incompatible": "Ẹ̀yà fèrèsé Studio yìí kò bá ẹ̀ńjìnnì mu. Tún Codevalanche bẹ̀rẹ̀.",
   "desktop.tray.open": "Ṣí Codevalanche",
   "desktop.tray.newConversation": "Ìbánisọ̀rọ̀ tuntun",
-  "desktop.tray.quickAsk": "Quick Ask",
+  "desktop.tray.quickAsk": "Ìbéèrè kíákíá",
   "desktop.tray.quit": "Jáde nínú Codevalanche",
   "desktop.tray.working": "Aṣojú ń ṣiṣẹ́",
   "desktop.fatal.heading": "Kò ṣeé ṣe fún Codevalanche láti parí ìbẹ̀rẹ̀",
@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Ó ń dúró dè ọ́",
   "desktop.terminal.stale": "Ó ti pẹ́ — kò sí sígínà àìpẹ́",
   "desktop.terminal.stopping": "Ń dúró",
-  "desktop.terminal.unknown": "Ipò kò sí"
+  "desktop.terminal.unknown": "Ipò kò sí",
+  "desktop.tray.background": "Àwọn aṣojú rẹ ṣì ń ṣiṣẹ́. Ṣí Codevalanche láti inú system tray."
 }

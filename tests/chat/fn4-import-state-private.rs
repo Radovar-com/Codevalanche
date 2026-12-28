@@ -80,3 +80,43 @@ fn s6_a_state_from_a_newer_build_or_without_its_copy_is_not_written_over() {
     // A save that changes nothing touches nothing.
     assert!(store.transaction_optional(|_| Ok(((), false))).is_ok());
 }
+// A file another program holds for a moment is not an empty state: the import stops before it
+// starts, so it neither imports everything a second time nor replaces what is known.
+#[test]
+fn a_state_that_cannot_be_read_for_a_moment_is_not_replaced_by_an_empty_one() {
+    let root = std::env::var_os("FN4_TEST_ROOT").expect("FN4_TEST_ROOT required");
+    let dir = tempfile::tempdir_in(root).unwrap();
+    let store = StateStore::new(dir.path());
+    store.transaction(|s| { s.workspaces.insert("codex:general".into(), "imported".into()); Ok(()) }).unwrap();
+    let known = std::fs::read_to_string(&store.path).unwrap();
+    // A folder in its place cannot be read; the file is back while the import runs.
+    let held = dir.path().join("held");
+    std::fs::rename(&store.path, &held).unwrap();
+    std::fs::create_dir(&store.path).unwrap();
+    let answer = store.transaction(|s| {
+        std::fs::remove_dir(&store.path)?;
+        std::fs::rename(&held, &store.path)?;
+        s.autosync.enabled = true;
+        Ok(())
+    });
+    assert!(answer.is_err(), "the import ran as if nothing had ever been imported");
+    std::fs::remove_dir(&store.path).unwrap();
+    std::fs::rename(&held, &store.path).unwrap();
+    assert_eq!(std::fs::read_to_string(&store.path).unwrap(), known);
+    assert_eq!(store.load().workspaces.len(), 1);
+}
+#[test]
+fn a_record_with_an_impossible_generation_or_identity_is_left_out_alone() {
+    let root = std::env::var_os("FN4_TEST_ROOT").expect("FN4_TEST_ROOT required");
+    let dir = tempfile::tempdir_in(root).unwrap();
+    let store = StateStore::new(dir.path());
+    let record = |field: &str, value: u64| serde_json::json!({"sourceId":"codex","externalId":"a","workspaceId":"workspace","conversationId":"c","importedExternalIds":[],"updatedAt":"now",field:value});
+    for (field, kept, refused) in [("generation", 1, 0), ("identityVersion", 2, 1)] {
+        let raw = serde_json::json!({"version":1,"autosync":{"enabled":false,"updatedAt":null},"sources":{},"conversations":{"codex:kept":record(field, kept),"codex:refused":record(field, refused)},"workspaces":{},"history":[]});
+        std::fs::write(&store.path, raw.to_string()).unwrap();
+        let (state, left_out) = store.load_checked();
+        assert!(left_out, "{field}");
+        assert_eq!(state.conversations.len(), 1, "{field}");
+        assert_eq!(state.conversations.keys().next(), Some(&"codex:kept".into()), "{field}");
+    }
+}

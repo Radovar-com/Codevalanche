@@ -131,3 +131,41 @@ fn the_deferred_limit_counts_labels_and_separators_but_excludes_the_prompt() {
     assert_eq!(answer_text(&request, "ask").unwrap_err(), "ask_answer_invalid");
     assert!(valid_answers(&request["questions"], &request["answers"]));
 }
+
+/// The card and the answer that comes after its turn read the same identity.
+#[test]
+fn a_card_and_its_late_answer_accept_the_same_request_id() {
+    let questions = json!([{"id":"q","prompt":"Pick","options":[{"id":"a","label":"A"}]}]);
+    let admitted = |id: &str| normalize(&json!({"requestId":id,"questions":questions}), "t", "fixture", "2026-01-01T00:00:00.000Z").map(|card| card["requestId"].clone());
+    let answered = |id: &str| answer_text(&json!({"requestId":id,"questions":questions,"answers":{"q":{"selectedOptionIds":["a"]}}}), "fixture");
+    let longest = format!("Q_9-{}", "x".repeat(MAX_ID_ASCII_BYTES - 4));
+    assert_eq!(admitted(&longest).unwrap(), longest);
+    assert_eq!(answered(&longest).unwrap(), "Pick: A");
+    assert_eq!(answered(&format!(" {longest} ")).unwrap(), "Pick: A");
+    assert_eq!(admitted(" q ").unwrap_err(), "ask_user_question_request_invalid");
+    for id in ["", &format!("{longest}x"), "q.a", "q a", "é"] {
+        assert_eq!(admitted(id).unwrap_err(), "ask_user_question_request_invalid", "{id}");
+        assert_eq!(answered(id).unwrap_err(), "fixture_identity_invalid", "{id}");
+    }
+}
+
+#[test]
+fn a_full_card_is_admitted_unchanged_and_all_of_it_can_be_answered() {
+    let question = |id: String, options: usize| {
+        let mut question = card(options)["questions"][0].clone();
+        question["id"] = json!(id);
+        question["multiSelect"] = json!(true);
+        question
+    };
+    let questions: Vec<_> = (0..4).map(|n| question(format!("q{n}"), MAX_OPTIONS)).collect();
+    let admit = |questions: &[Value]| normalize(&json!({"requestId": "ask", "questions": questions}), "tool", "provider", NOW);
+    assert_eq!(admit(&questions).unwrap()["questions"], json!(questions));
+    let one_more = [questions.clone(), vec![question("extra".into(), MAX_OPTIONS)]].concat();
+    assert_eq!(admit(&one_more).unwrap_err(), "ask_user_question_request_invalid");
+    assert_eq!(admit(&[question("extra".into(), MAX_OPTIONS + 1)]).unwrap_err(), "ask_user_question_request_invalid");
+
+    let every: Vec<_> = (0..MAX_OPTIONS).rev().map(|n| format!("o{n}")).collect();
+    let answers: serde_json::Map<_, _> =
+        (0..4).map(|n| (format!("q{n}"), json!({"selectedOptionIds": every, "freeText": "Other"}))).collect();
+    assert!(valid_answers(&json!(questions), &Value::Object(answers)));
+}

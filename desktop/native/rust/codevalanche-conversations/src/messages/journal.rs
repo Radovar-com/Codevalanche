@@ -947,22 +947,11 @@ fn plan(selected: &[Row], next: Vec<Message>) -> (Vec<Operation>, Vec<Message>) 
     }
     (ops, survivors.into_iter().map(|(_, m)| m).collect())
 }
+#[path = "publication.rs"]
+mod publication;
+pub use publication::publication_revisions;
 pub fn heads(root: &Path, wid: &str, store: &str) -> Result<Vec<Head>> {
-    let directory = path(
-        root,
-        &format!(".creator/conversation-messages-v2/{store}"),
-        false,
-    )?;
-    let entries = match std::fs::read_dir(directory) {
-        Ok(e) => e,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(e.into()),
-    };
-    let mut names = entries
-        .map(|r| r.map(|e| e.file_name().to_string_lossy().into_owned()))
-        .collect::<std::io::Result<Vec<_>>>()?;
-    names.retain(|s| valid_key(s));
-    names.sort();
+    let names = publication::index_keys(path(root, &format!(".creator/conversation-messages-v2/{store}"), false)?)?;
     let mut result = Vec::new();
     for name in names {
         let h: Option<Head> = read(&path(

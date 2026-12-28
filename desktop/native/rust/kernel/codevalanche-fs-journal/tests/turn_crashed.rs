@@ -152,6 +152,24 @@ fn an_old_file_moved_in_after_the_crash_stays() {
 }
 
 #[test]
+fn a_document_prepared_during_the_turn_but_saved_over_an_existing_file_after_it_stays() {
+    let f = F::crashed();
+    let draft = f.base.join("draft.txt");
+    fs::write(&draft, "saved by the editor\r\n").unwrap();
+    tick();
+    let last_sign = now();
+    tick();
+    fs::rename(draft, f.at("other.txt")).unwrap();
+    let turn = f.restore(Some(last_sign));
+    assert_eq!(f.text("other.txt").as_deref(), Some("saved by the editor\r\n"));
+    assert!(turn.kept.contains(&PathBuf::from("other.txt")));
+    assert_eq!(f.text("agent.txt").as_deref(), Some("before"));
+    f.store.redo("crashed", now()).unwrap();
+    assert_eq!(f.text("other.txt").as_deref(), Some("saved by the editor\r\n"));
+    assert_eq!(f.text("agent.txt").as_deref(), Some("agent"));
+}
+
+#[test]
 fn without_a_sure_time_nothing_is_taken_back() {
     // Nobody can say when the agent was last heard, or the clock went back since.
     for sign in [None, Some(now() + 3_600_000)] {

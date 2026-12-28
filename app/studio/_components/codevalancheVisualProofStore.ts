@@ -20,7 +20,9 @@ async function records<T>(mode: IDBTransactionMode, operation: (store: IDBObject
   try {
     return await new Promise((resolve, reject) => {
       const transaction = db.transaction("proofs", mode)
-      const request = operation(transaction.objectStore("proofs"))
+      let request: IDBRequest<T>
+      try { request = operation(transaction.objectStore("proofs")) }
+      catch (error) { transaction.abort(); reject(error); return }
       transaction.oncomplete = () => resolve(request.result)
       transaction.onerror = () => reject(transaction.error)
       transaction.onabort = () => reject(transaction.error)
@@ -40,8 +42,15 @@ export async function previousVisualProof(workspaceId: string, conversationId: s
     .sort((a, b) => (b.capturedAt ?? "").localeCompare(a.capturedAt ?? ""))[0]
 }
 /** A tombstone prevents a deleted capture from being recreated on transcript refresh. */
-export async function deleteVisualProof(record: VisualProofRecord): Promise<void> {
-  await saveVisualProof({ key: record.key, workspaceId: record.workspaceId, conversationId: record.conversationId, runId: record.runId, status: "deleted" })
+export async function deleteVisualProof(record: VisualProofRecord, before?: VisualProofRecord | null): Promise<void> {
+  // A comparison is one deletion. A failed write must leave both captures intact.
+  await records("readwrite", store => {
+    const remove = ({ key, workspaceId, conversationId, runId }: VisualProofRecord) =>
+      store.put({ key, workspaceId, conversationId, runId, status: "deleted" })
+    if (before) remove(before)
+    return remove(record)
+  })
+  window.dispatchEvent(new Event(VISUAL_PROOF_CHANGED))
 }
 export function visualProofEnabled(workspaceId: string): boolean {
   try { return localStorage.getItem(`visual-proof:${workspaceId}`) !== "off" } catch { return false }

@@ -1,4 +1,5 @@
 "use client"
+import { ARCADE_NAME } from "@/lib/localization/arcade/names.ts"
 import { RotateCcw, X } from "@/components/ui/icons"
 import { MenuSurface } from "@/components/ui/dropdown-menu"
 
@@ -97,6 +98,7 @@ const t = (key: string, values?: Record<string, string | number>) =>
 export const COMPANION_PET_RENDER_SIZE = 56
 
 export type CodevalancheStudioCompanionPetProps = {
+  readonly onOpenArcade?: (() => void) | null
   readonly companion: CodevalancheDesktopCompanionSettings
   readonly isRunningAgent: boolean
   readonly status: CompanionRunStatus
@@ -456,6 +458,7 @@ export function CodevalancheStudioCompanionPet(props: CodevalancheStudioCompanio
         <button
           type="button"
           data-testid="codevalanche-companion-poke"
+          aria-keyshortcuts={props.onOpenArcade ? "Enter" : undefined}
           data-companion-dragging={drag.dragging ? "true" : "false"}
           aria-label={t("studio.companion.aria.pet", { name: petName })}
           // The label stays "click to poke" — that is what a click does. How to
@@ -481,6 +484,13 @@ export function CodevalancheStudioCompanionPet(props: CodevalancheStudioCompanio
             poke()
           }}
           onKeyDown={(event) => {
+            if (props.onOpenArcade && event.key === "Enter" && !event.nativeEvent.isComposing
+              && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+              event.preventDefault()
+              event.stopPropagation()
+              if (!event.repeat) props.onOpenArcade()
+              return
+            }
             if (props.onHide && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
               event.preventDefault()
               event.stopPropagation()
@@ -499,7 +509,8 @@ export function CodevalancheStudioCompanionPet(props: CodevalancheStudioCompanio
             event.preventDefault()
             event.stopPropagation()
           }}
-          onDoubleClick={() => setPlayOpen(true)}
+          // Until Arcade is ready the pet keeps its own five games.
+          onDoubleClick={() => props.onOpenArcade ? props.onOpenArcade() : setPlayOpen(true)}
         >
           <CodevalancheStudioCompanionSprite
             petId={petId}
@@ -530,6 +541,16 @@ export function CodevalancheStudioCompanionPet(props: CodevalancheStudioCompanio
           className={`pointer-events-auto absolute z-10 w-max max-w-[calc(100vw-2rem)] rounded-lg border border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)] p-1 shadow-lg ${openUp ? "bottom-full mb-2" : "top-full mt-2"} ${edge === "right" ? "right-0" : "left-0"}`}
           onContextMenu={(event) => event.preventDefault()}
         >
+          {props.onOpenArcade && <Button variant="native" size="unstyled" type="button" role="menuitem"
+            data-testid="companion-open-arcade"
+            className="flex h-[var(--cv-control-md)] w-full items-center rounded-md px-3 text-platform-caption hover:bg-[var(--ui-bg-surface-hover)]"
+            onClick={() => {
+              setContextOpen(false)
+              props.onOpenArcade?.()
+            }}>{t("studio.companion.aria.play", { name: petName })} · {ARCADE_NAME}</Button>}
+          {props.onOpenArcade !== undefined && position.mode === "free" && <Button variant="native" size="unstyled" type="button"
+            role="menuitem" className="flex h-[var(--cv-control-md)] w-full items-center rounded-md px-3 text-platform-caption hover:bg-[var(--ui-bg-surface-hover)]"
+            onClick={() => { setContextOpen(false); drag.reset() }}>{t("studio.companion.resetPosition")}</Button>}
           <Button variant="native" size="unstyled"
             ref={hideButton}
             type="button"

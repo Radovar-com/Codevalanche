@@ -5,6 +5,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { rustEnvironment } from '../rust-toolchain.mjs'
 
 const root = path.resolve(import.meta.dirname, '../..')
 const outputDir = 'lib/generated/contracts/automation-delivery'
@@ -74,7 +75,7 @@ export function generate(check = false, { timeout = 180000, offline = false } = 
       'test', '--no-run', '--message-format=json', ...(offline ? ['--offline'] : []), '--locked',
       '--manifest-path', 'desktop/native/rust/Cargo.toml', '-p', 'codevalanche-automation-delivery',
       '--features', 'contract-schema', '--test', 'contract_schema_export',
-    ], { cwd: root, encoding: 'utf8', timeout: 180_000, maxBuffer: 16 << 20 })
+    ], { cwd: root, env: rustEnvironment(), encoding: 'utf8', timeout: 180_000, maxBuffer: 16 << 20 })
     if (build.status !== 0) throw new Error(`Rust schema build NERULAT/FAIL: ${build.error?.message ?? build.stderr}`)
     const run = spawnSync(schemaExecutable(build.stdout), ['--test-threads=1'], {
       cwd: path.join(root, 'desktop/native/rust/codevalanche-automation-delivery'),

@@ -34,12 +34,10 @@ test("dropping a method on a surviving Rust path is detected", () => {
 })
 
 test("a missing or retyped field in the Rust queued reply breaks the generated reader", () => {
-  const missing = mutate("runtime/queued_steer.rs", '            "messageId": self.message_id,\n', "")
-  assert.doesNotMatch(missing, /"runs.queuedSteer".*"messageId"/)
-  assert.notEqual(missing, read(output))
-  const wrong = mutate("runtime/queued_steer.rs", "pub message_id: Option<String>", "pub message_id: Value")
-  assert.match(wrong, /"runs.queuedSteer".*"messageId": unknown/)
-  assert.notEqual(wrong, read(output))
+  const missing = '            message_id: self.message_id,\n'
+  assert.throws(() => mutate("runtime/queued_steer.rs", missing, ""), /queued steer receipt/u)
+  const field = "pub message_id: Option<String>"
+  assert.throws(() => mutate("runtime/queued_steer.rs", field, "pub message_id: Value"), /queued steer type/u)
 })
 
 test("the agent binds 27 screen reads without importing the client from the generated contract", () => {

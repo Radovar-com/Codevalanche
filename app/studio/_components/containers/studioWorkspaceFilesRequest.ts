@@ -2,6 +2,8 @@ import type { CodevalancheStudioShellProps, CodevalancheStudioResolvedWorkspaceF
 import { StudioReadFailure } from "../boot/codevalancheStudioReadRecovery.ts"
 
 const STUDIO_FILES_FAILURE_KEY = "studio.files.loadProjectFilesFailed"
+/** The files are there; the saved changes of the last run beside them cannot be read. */
+export const STUDIO_REVIEW_FAILURE_KEY = "studio.runCard.changes.inspectUnavailable"
 const SNAPSHOT_ID_FAILURE_KEY = "studio.snapshot.invalidId"
 const SNAPSHOT_RECORD_FAILURE_KEY = "studio.snapshot.invalidRecord"
 
@@ -14,7 +16,7 @@ export function studioWorkspaceFilesFailureKey(error: unknown) {
 }
 
 export function isStudioWorkspaceFilesFailureKey(key: string) {
-  return key === STUDIO_FILES_FAILURE_KEY || key === SNAPSHOT_ID_FAILURE_KEY || key === SNAPSHOT_RECORD_FAILURE_KEY
+  return key === STUDIO_FILES_FAILURE_KEY || key === STUDIO_REVIEW_FAILURE_KEY || key === SNAPSHOT_ID_FAILURE_KEY || key === SNAPSHOT_RECORD_FAILURE_KEY
 }
 
 /**

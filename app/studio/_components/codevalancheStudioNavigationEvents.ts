@@ -6,6 +6,9 @@ export const CODEVALANCHE_STUDIO_OPEN_SETTINGS_EVENT = "codevalanche-studio-open
 export const CODEVALANCHE_STUDIO_CLOSE_SETTINGS_EVENT = "codevalanche-studio-close-settings"
 export type CodevalancheStudioOpenSettingsDetail = { readonly section?: string }
 
+/** /fast, sent to the composer's effort button: `detail.enabled` picks the primary faster speed or Standard. */
+export const CODEVALANCHE_COMPOSER_FAST_COMMAND_EVENT = "codevalanche-composer-fast-command"
+
 export const CODEVALANCHE_ONBOARDING_OPEN_EVENT = "codevalanche-studio-open-setup-guide"
 export const CODEVALANCHE_STUDIO_OPEN_SETUP_GUIDE_EVENT = CODEVALANCHE_ONBOARDING_OPEN_EVENT
 /** A named slide opens directly; returnToSettings restores Setup Guide after pausing. */

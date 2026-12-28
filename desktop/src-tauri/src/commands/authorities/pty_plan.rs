@@ -47,6 +47,9 @@ use std::path::{Component, Path, PathBuf};
 
 use serde::Serialize;
 
+#[path = "pty/fields.rs"]
+pub mod fields;
+
 /// The entire set of shells an interactive session may launch. A request naming
 /// anything else is refused rather than normalised into a default.
 pub const SUPPORTED_SHELLS: &[&str] = &["powershell", "cmd", "git-bash", "zsh", "bash"];

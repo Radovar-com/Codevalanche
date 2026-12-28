@@ -44,7 +44,7 @@ import {
 // artifact URL with, and encodes the file name identically. Spelling the URL
 // again here is how a capture ends up vouching for an object the user never
 // fetches — the two differ only in the raw/resolve segment.
-import { buildHuggingFaceLfsPointerUrl } from "../lib/desktop/local-models/codevalancheDesktopManagedLocalEngineHttp.ts"
+import { buildHuggingFaceLfsPointerUrl } from "../tools/runtime-packs/codevalancheDesktopManagedLocalEngineHttp.ts"
 
 /** A Git-LFS pointer is ~130 bytes. 64 KiB is generous and still not a model. */
 const MAX_POINTER_BYTES = 64 * 1024

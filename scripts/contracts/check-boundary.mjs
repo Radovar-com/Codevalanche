@@ -5,7 +5,7 @@
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { performance } from "node:perf_hooks"
-import { ts, access, cast, unwrap, boundaryModel, clientFile, pilot, routesFile, repliesFile, digest } from "./boundary-program.mjs"
+import { ts, access, cast, unwrap, parentFunction, boundaryModel, clientFile, pilot, routesFile, repliesFile, digest } from "./boundary-program.mjs"
 import { boundarySymbols } from "./boundary-symbols.mjs"
 import { classifyRead, followReads } from "./boundary-flow.mjs"
 import { boundaryShapes } from "./boundary-shapes.mjs"
@@ -139,7 +139,113 @@ function observe(model, api) {
   return { actions, manual, reads, routes, ambiguities, rawCasts }
 }
 
+// Keep the direct budget independent of symbol resolution. The inventory
+// supplies its existing symbols for local aliases. Flow owns read totals.
+function jsonRead(node, model) {
+  if (!cast(node) && !(model && ts.isSatisfiesExpression(node))) return
+  if (node.type.kind === ts.SyntaxKind.UnknownKeyword) return
+  let alias = false
+  let value = unwrap(node.expression)
+  for (;;) {
+    if (model && ts.isIdentifier(value)) {
+      const key = model.symbol(value)
+      const decl = key?.valueDeclaration
+      if (!decl || !ts.isVariableDeclaration(decl) || !ts.isIdentifier(decl.name)
+        || key.declarations?.length !== 1 || decl.getSourceFile() !== node.getSourceFile()) return
+      const writes = model.writes.get(key) ?? []
+      const source = writes.length === 0 ? decl.initializer :
+        !decl.initializer && writes.length === 1 ? writes[0] : undefined
+      // Moving strictly backwards also terminates cycles and skips later writes.
+      if (!source || source.end > value.pos) return
+      alias = true
+      value = unwrap(source)
+      continue
+    }
+    if (!ts.isCallExpression(value)) return
+    const callee = unwrap(value.expression)
+    if (!access(callee)) return
+    if (alias && ts.isElementAccessExpression(callee) && !ts.isStringLiteralLike(callee.argumentExpression)) return
+    const name = ts.isPropertyAccessExpression(callee) ? callee.name.text : callee.argumentExpression.text
+    if (name === "json") {
+      if (value.arguments.length || (!alias && !cast(node))) return
+      return { read: value, alias }
+    }
+    if (name !== "catch" && name !== "finally") return
+    value = unwrap(callee.expression)
+  }
+}
+
+export function directJsonCast(node) {
+  return !!jsonRead(node)
+}
+
+// Count a typed destination even when the source has type any and there is no
+// explicit assertion. Stop at a decoder call or a cast already counted above.
+function jsonDestination(call, model) {
+  if (!ts.isCallExpression(call) || call.arguments.length) return false
+  const property = node => ts.isPropertyAccessExpression(node) ? node.name.text :
+    ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : null
+  if (property(unwrap(call.expression)) !== "json") return false
+  let value = call
+  while (value.parent) {
+    const owner = value.parent
+    if (ts.isParenthesizedExpression(owner) || ts.isAwaitExpression(owner) || ts.isNonNullExpression(owner)) {
+      value = owner
+      continue
+    }
+    if (access(owner) && owner.expression === value && ["catch", "finally"].includes(property(owner))
+      && ts.isCallExpression(owner.parent) && owner.parent.expression === owner) {
+      value = owner.parent
+      continue
+    }
+    if (model) {
+      // A raw value can reach the same destination through either branch.
+      if ((ts.isConditionalExpression(owner) && owner.condition !== value) ||
+        (ts.isBinaryExpression(owner) && [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(owner.operatorToken.kind))) {
+        value = owner
+        continue
+      }
+      if (!ts.isBinaryExpression(owner) || owner.right !== value ||
+          owner.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return false
+      const type = model.checker.getTypeAtLocation(owner.left)
+      if (type.flags & ts.TypeFlags.Unknown) return false
+      const result = model.checker.getPromisedTypeOfPromise(type)
+      return !result || !(result.flags & ts.TypeFlags.Unknown)
+    }
+    const type = ts.isReturnStatement(owner) ? parentFunction(owner)?.type :
+      ts.isVariableDeclaration(owner) && owner.initializer === value || ts.isSatisfiesExpression(owner) ||
+      ts.isArrowFunction(owner) && owner.body === value ? owner.type : undefined
+    if (!type || type.kind === ts.SyntaxKind.UnknownKeyword) return false
+    return !(ts.isTypeReferenceNode(type) && type.typeName.getText() === "Promise" &&
+      type.typeArguments?.length === 1 && type.typeArguments[0].kind === ts.SyntaxKind.UnknownKeyword)
+  }
+  return false
+}
+
+function typedJsonRead(call) {
+  return jsonDestination(call)
+}
+
 function reportFor(model) {
+  const assignedJsonReads = model.calls.filter(call => jsonDestination(call, model)).map(model.pos)
+  const typedJsonReads = model.calls.filter(typedJsonRead).map(model.pos)
+  const directJsonAssertions = [], aliasedJsonAssertions = []
+  for (const node of model.casts) {
+    const origin = jsonRead(node, model)
+    if (!origin) continue
+    if (!origin.alias) {
+      directJsonAssertions.push(model.pos(node))
+      continue
+    }
+    // A type guard may have narrowed this particular use. An unchecked any
+    // would also be assignable to the target, so never accept it as proof.
+    const actual = model.checker.getTypeAtLocation(node.expression)
+    const expected = model.checker.getTypeFromTypeNode(node.type)
+    if (expected.flags & ts.TypeFlags.Unknown) continue
+    if (!((actual.flags | expected.flags) & (ts.TypeFlags.Any | ts.TypeFlags.Unknown))
+      && model.checker.isTypeAssignableTo(actual, expected)) continue
+    aliasedJsonAssertions.push({ ...model.pos(node), read: model.pos(origin.read) })
+  }
   const api = boundarySymbols(model)
   const observed = observe(model, api)
   const { actions, manual, routes, reads, ambiguities, rawCasts } = observed
@@ -188,6 +294,9 @@ function reportFor(model) {
   ]
   const allProblems = [
     ...pilotProblems,
+    ...status("json-alias-assertion", aliasedJsonAssertions.length),
+    ...status("json-typed-read", typedJsonReads.length),
+    ...status("json-assigned-read", assignedJsonReads.length),
     ...status("all-reads", unsafe.length), ...status("all-manual", manual.length), ...status("all-shapes", copies.length),
     ...status("all-unknown-types", unresolved.length), ...status("all-routes", routes.length),
   ]
@@ -204,13 +313,15 @@ function reportFor(model) {
       problems: allProblems, readers: counts(reads), bySource: summary(reads.map(item => item.source)),
       byVerdict: summary(reads.map(item => item.classification)), assumptions: counts(assumptions),
       jsonAssumptions: counts(assumptions.filter(item => item.source === "json")),
+      typedJsonReads: counts(typedJsonReads), assignedJsonReads: counts(assignedJsonReads),
+      directJsonAssertions: counts(directJsonAssertions), aliasedJsonAssertions: counts(aliasedJsonAssertions),
       firstUseAssertion: counts(direct), assignableDuplicates: counts(candidates),
       unassignedReads: counts(unsafe.filter(item => !item.ids.length)), transport: counts(manual),
       unresolvedTransport: counts(manual.filter(item => item.unresolved)), byTransport: summary(manual.map(item => item.kind)),
       duplicateCandidates: counts(copies), distinctShapes: knownShapes, unresolvedTypes: unresolved.length,
     },
     pilot: { operations: actionStats, problems: pilotProblems },
-    ...observed, contract, compilerIssues: model.issues, duplicateCandidates: copies, unresolvedTypes: unresolved,
+    ...observed, typedJsonReads, assignedJsonReads, directJsonAssertions, aliasedJsonAssertions, contract, compilerIssues: model.issues, duplicateCandidates: copies, unresolvedTypes: unresolved,
   }
 }
 

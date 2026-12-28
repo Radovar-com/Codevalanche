@@ -69,7 +69,7 @@ type QueueDoor = (reason: AgentChatFollowUpQueueReason, message: string, fastMod
  * `unconfirmedDraft`: the exact draft of a bubble nobody could confirm, asked about again.
  * `takeOffScreen`: its "sending" bubble stands until its queued row, or its returned words, take its place.
  */
-type SentEarlier = { stopsAtSend: number; fileIds?: readonly string[]; references?: readonly string[]; draftId?: string; unconfirmedDraft?: StudioChatRunPromptDraft; takeOffScreen?: () => void }
+type SentEarlier = { stopsAtSend: number; keepBox?: boolean; composerBody?: string; fileIds?: readonly string[]; references?: readonly string[]; draftId?: string; unconfirmedDraft?: StudioChatRunPromptDraft; takeOffScreen?: () => void }
 type FollowUpPorts = {
   input: { conversationId: string }
   activeConversationKey: string
@@ -136,10 +136,14 @@ export function createAgentChatFollowUpQueueActions(callerPorts: FollowUpPorts) 
     // holds meanwhile belongs to the edited row.
     // RETIRED HERE: any send while a row was edited, so Send again on another message rewrote that row.
     const editsQueuedRow = !sent && isEditingQueuedPrompt()
-    const boxIsAnotherRows = !!sent && isEditingQueuedPrompt()
+    // A spoken turn owns no part of the box and still passes the normal
+    // capacity and deduplication gates (a draftId would mean a retry).
+    const boxIsAnotherRows = sent?.keepBox || (!!sent && isEditingQueuedPrompt())
     const body = buildGithubTaskSubmission(message, githubTaskContext).body
     // A bubble's message, or a refused start's, brings its own identity and files; any other is the box's.
-    const isBoxMessage = !sent?.draftId && !ownAttachments
+    // A live send already left the box. Even identical words typed since belong to a new draft.
+    const fromLiveSend = Boolean(sent?.takeOffScreen)
+    const isBoxMessage = !sent?.draftId && !ownAttachments && !fromLiveSend
     // The message nobody could confirm, still in the box as it was: send THAT draft again.
     // RETIRED HERE: matched by its words alone, so the same words with another file sent the first file again.
     const unconfirmed = isBoxMessage ? readUnconfirmedDraftInBox() : sent?.unconfirmedDraft
@@ -155,11 +159,11 @@ export function createAgentChatFollowUpQueueActions(callerPorts: FollowUpPorts) 
     const handOverKey = activeConversationKey
     const chatAtHandOver = getConversationChatState(handOverKey)
     const referencesAtHandOver = boxIsAnotherRows ? [] : [...chatAtHandOver.composerReferences]
-    const attachmentIdsAtHandOver = new Set(boxIsAnotherRows ? [] : chatAtHandOver.pendingChatAttachments.map(file => file.localId))
+    const attachmentIdsAtHandOver = new Set(boxIsAnotherRows ? [] : sent?.fileIds ?? chatAtHandOver.pendingChatAttachments.map(file => file.localId))
     // A replay sends the original payload; newer selections stay in the box.
     const handedOverReferences = reuseDraft && !editsQueuedRow
       ? [...(reuseDraft.references ?? [])]
-      : [...(sent?.references ?? boxed?.references ?? referencesAtHandOver)]
+      : [...(sent?.references ?? boxed?.references ?? (fromLiveSend ? [] : referencesAtHandOver))]
     const releaseSubmissionHandover = holdAgentChatSubmissionHandover(isSubmittingRef.current, handOverKey)
     // Q60 (lane MB): hand-overs of one conversation go in the order they were
     // sent, one after another, so each message is its own row in its place.
@@ -173,9 +177,10 @@ export function createAgentChatFollowUpQueueActions(callerPorts: FollowUpPorts) 
     const boxAtHandOver = activeConversationKeyRef.current === handOverKey
       ? chatInputRef.current?.value ?? getConversationChatState(handOverKey).agentPrompt
       : getConversationChatState(handOverKey).agentPrompt
-    // The box holds the person's words; `message` may carry the Figma block the agent receives after them.
-    if (!isEditingQueuedPrompt() && !sent?.draftId
-      && (boxAtHandOver === message || boxAtHandOver.trimEnd() === (ports.readPersonWords?.(message) ?? message))) {
+    // Keep the person's own words separate from the page or Figma context the agent receives.
+    const composerBody = sent?.composerBody ?? ports.readPersonWords?.(message) ?? message
+    if (!sent?.keepBox && !isEditingQueuedPrompt() && !sent?.draftId && !fromLiveSend
+      && (boxAtHandOver === message || boxAtHandOver === composerBody || boxAtHandOver.trimEnd() === composerBody)) {
       const retainedReferences = referencesAtHandOver.filter(reference => !handedOverReferences.includes(reference))
       dispatchChatActionForConversation(handOverKey, { type: "chat/setPrompt", prompt: "" })
       dispatchChatActionForConversation(handOverKey, { type: "chat/setComposerReferences", references: retainedReferences })
@@ -196,7 +201,7 @@ export function createAgentChatFollowUpQueueActions(callerPorts: FollowUpPorts) 
       stoppedSinceSent = !editsQueuedRow && readAgentChatPersonStops(handOverKey) !== stopsAtSend
       queued = !stoppedSinceSent && await handleQueueAgentPrompt(fastModeSubmission, message, capturedAt, {
         dispatchAfterAdmission: action => dispatchChatActionForConversation(handOverKey, action),
-        sourceIsVisible: () => activeConversationKeyRef.current === handOverKey,
+        sourceIsVisible: () => !sent?.keepBox && !fromLiveSend && activeConversationKeyRef.current === handOverKey,
         ...(sendPermission !== undefined ? { nativePermission: sendPermission } : {}),
         executionContext,
         ...(readyIntent ? { startupSteer: readyIntent } : {}),
@@ -213,7 +218,7 @@ export function createAgentChatFollowUpQueueActions(callerPorts: FollowUpPorts) 
         ...(sent?.draftId || boxIsAnotherRows ? { boxIsNewer: true } : {}),
         stopsAtSend,
         githubTaskContext,
-        composerBody: ports.readPersonWords?.(message) ?? message,
+        composerBody,
         onAdmitted: (draftId: string) => {
           sent?.takeOffScreen?.()
           if (retryOf && reason === "retry_first") admitted.draftId = draftId
@@ -230,16 +235,18 @@ export function createAgentChatFollowUpQueueActions(callerPorts: FollowUpPorts) 
       if (!reservedHandover) handover.finish()
       releaseSubmissionHandover()
     }
-    // The files still in the box that belong to this message, never those added for the next one.
+    // Once offered to the queue, the message owns its files even if the person replaces them in the box.
     const ownFiles = new Set(sent?.fileIds ?? attachmentIdsAtHandOver)
     const draftId = attempted.draft?.id ?? draftIdAsked
     const send: AgentChatLostFollowUpSend = { sentMessage: message, reason, retryOf, fastModeSubmission, capturedAt, executionContext, githubTaskContext, nativePermission: sendPermission,
+      ...(sent?.composerBody !== undefined ? { composerBody } : {}),
       ...(draftId ? { draftId } : {}),
-      attachments: exactAttachments ?? getConversationChatState(handOverKey).pendingChatAttachments.filter(file => ownFiles.has(file.localId)) }
+      attachments: exactAttachments ?? attempted.draft?.attachments
+        ?? getConversationChatState(handOverKey).pendingChatAttachments.filter(file => ownFiles.has(file.localId)) }
     if (stoppedSinceSent) {
       // Stop ended the turn this message was sent into. In an empty queue nothing
       // would hold it, so it would start by itself: it goes back to the person.
-      returnToPerson(handOverKey, input.conversationId, send, handedOverReferences)
+      returnToPerson(handOverKey, input.conversationId, send, handedOverReferences, sent?.keepBox)
       return "refused"
     }
     if (queued) {
@@ -293,7 +300,7 @@ export function createAgentChatFollowUpQueueActions(callerPorts: FollowUpPorts) 
       // The same words sent alone are what lets the queue answer from its record,
       // so beside newer typing they stand as their own message.
       if (message.trim()) {
-        returnToPerson(handOverKey, input.conversationId, { ...send, attachments: send.attachments ?? attempted.draft?.attachments, unconfirmed: true, unconfirmedDraft: attempted.draft ?? undefined }, handedOverReferences)
+        returnToPerson(handOverKey, input.conversationId, { ...send, unconfirmed: true, unconfirmedDraft: attempted.draft ?? undefined }, handedOverReferences, sent?.keepBox)
         setStudioFeedbackToast({ kind: "error", message: CODEVALANCHE_STUDIO_COMPOSER_FOLLOW_UP_UNCONFIRMED_NOTICE })
       }
       return "refused"
@@ -303,19 +310,10 @@ export function createAgentChatFollowUpQueueActions(callerPorts: FollowUpPorts) 
     // the box and its newer typing are left alone and nothing pops up.
     standAgentChatFollowUpApart({
       conversationKey: activeConversationKey,
-      words: ports.readPersonWords?.(message) ?? message,
-      send: { ...send, references: sent?.references },
+      words: composerBody,
+      send: { ...send, references: handedOverReferences },
       releaseFiles: (localIds) => releaseBoxFiles(activeConversationKey, input.conversationId, localIds),
     })
-    // The bubble shows the words only; the references handed over with them
-    // go back beside whatever the box holds now, so Send again (or the next
-    // message) still carries them instead of dropping them.
-    // Those a bubble already kept stay with it.
-    if (!sent?.references && handedOverReferences.length > 0) {
-      const references = [...new Set([...getConversationChatState(activeConversationKey).composerReferences, ...handedOverReferences])]
-      dispatchChatActionForConversation(activeConversationKey, { type: "chat/setComposerReferences", references })
-      patchActiveComposerDraft({ references, pendingAdmissionKey: undefined })
-    }
     return "refused"
   }
   // Send again on a lost bubble goes through THIS render's door, the latest one.
@@ -332,7 +330,11 @@ export function createAgentChatFollowUpQueueActions(callerPorts: FollowUpPorts) 
     return queueFollowUpPrompt(steerInto ? "run_live" : send.reason as AgentChatFollowUpQueueReason, send.sentMessage,
       send.fastModeSubmission as CodevalancheComposerFastModeSubmission | null, send.capturedAt,
       send.executionContext as StudioChatPromptDraft["executionContext"], send.githubTaskContext, send.nativePermission,
-      steerInto ? { runId: steerInto, messageId: buildStudioChatPromptDraftId(), origin: "new" } : undefined, send.attachments, undefined, { stopsAtSend: readAgentChatPersonStops(activeConversationKey), draftId: send.draftId, unconfirmedDraft: send.unconfirmedDraft, references: send.references })
+      steerInto ? { runId: steerInto, messageId: buildStudioChatPromptDraftId(), origin: "new" } : undefined, send.attachments, undefined, {
+        stopsAtSend: readAgentChatPersonStops(activeConversationKey), draftId: send.draftId, unconfirmedDraft: send.unconfirmedDraft,
+        // Older bubbles had no reference list. The open draft cannot supply it.
+        references: send.references ?? [], composerBody: send.composerBody,
+      })
   })
   function releaseBoxFiles(conversationKey: string, conversationId: string, localIds: string[]) {
     const inBox = getConversationChatState(conversationKey).pendingChatAttachments
@@ -346,16 +348,16 @@ export function createAgentChatFollowUpQueueActions(callerPorts: FollowUpPorts) 
    * The unsent message goes back to its own conversation: into its empty box, or
    * beside newer typing as its own bubble (agentChatReturnedFollowUp.ts).
    */
-  function returnToPerson(conversationKey: string, conversationId: string, send: AgentChatLostFollowUpSend, references: readonly string[] = []) {
+  function returnToPerson(conversationKey: string, conversationId: string, send: AgentChatLostFollowUpSend, references: readonly string[] = [], keepBox = false) {
     const chat = getConversationChatState(conversationKey)
     // The person's own words come back, never the Figma block sent after them.
-    const words = ports.readPersonWords?.(send.sentMessage) ?? send.sentMessage
+    const words = send.composerBody ?? ports.readPersonWords?.(send.sentMessage) ?? send.sentMessage
     // A bubble keeps its references with it: in the box they would join another message.
     let standsInBox = false
     returnAgentChatFollowUp({
       conversationKey, words, send: { ...send, references },
       // Beside an open edit it stands apart, also when that box is empty: the box saves the edited row.
-      boxIsTaken: activeConversationKeyRef.current === conversationKey && isEditingQueuedPrompt(),
+      boxIsTaken: keepBox || (activeConversationKeyRef.current === conversationKey && isEditingQueuedPrompt()),
       box: activeConversationKeyRef.current === conversationKey ? chatInputRef.current?.value ?? chat.agentPrompt : chat.agentPrompt,
       boxFiles: chat.pendingChatAttachments.map((file) => file.localId),
       putInBox: (body) => {

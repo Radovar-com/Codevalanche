@@ -3,7 +3,7 @@ use super::js::{self, LT, WS};
 use super::text::{self, RootPattern};
 use super::LIMITS;
 use regex::Regex;
-use serde_json::{json, Value};
+use super::wire;
 use std::sync::LazyLock;
 
 /// Word characters of an `iu` pattern: ASCII plus the two characters that
@@ -211,7 +211,7 @@ impl OutputBuffer {
         }
     }
     /// `presentOutput`: `{lines, omittedLineCount, omitted}` or null.
-    pub(crate) fn present(&self, root: Option<&RootPattern>) -> Option<Value> {
+    pub(crate) fn present(&self, root: Option<&RootPattern>) -> Option<wire::Lines> {
         let mut lines = self.lines.clone();
         let mut omitted = self.omitted;
         if !self.partial.is_empty() {
@@ -241,11 +241,11 @@ impl OutputBuffer {
             .iter()
             .map(|l| text::redact(&text::strip_root(l, root)))
             .collect();
-        Some(json!({
-            "lines": lines,
-            "omittedLineCount": omitted,
-            "omitted": if self.mode == Mode::Tail { "before" } else { "after" },
-        }))
+        Some(wire::Lines {
+            lines,
+            omitted_line_count: omitted,
+            omitted: if self.mode == Mode::Tail { "before" } else { "after" },
+        })
     }
     pub(crate) fn has_text(&self) -> bool {
         !self.lines.is_empty() || !self.partial.is_empty()

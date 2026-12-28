@@ -102,7 +102,7 @@ bound to, and the local engine itself.
 | `muse` | not offered | — | No permission modes of its own: the route answers `providerSupported: false` and the picker shows no control. |
 | `acp` | not offered | — | No permission modes of its own: the route answers `providerSupported: false` and the picker shows no control. |
 | `zcode` | executes | `tests/codevalanche-desktop-zcode-native-harness.test.mts` | Discovered live; §3 names the ids and the runtime contract. |
-| `claude-code` | executes | `tests/codevalanche-desktop-claude-permission-bridge-reuse.test.mts` | Discovered live; §3 names the ids and the runtime contract. |
+| `claude-code` | executes | `desktop/native/rust/codevalanche-cli-discovery/src/lib_tests.rs` | Discovered live; §3 names the ids and the runtime contract. |
 | `claude-code-local` | executes | `tests/agents/codevalanche-desktop-local-permission-catalog.test.mts` | Discovered live; §3 names the ids and the runtime contract. |
 | `codex` | executes | `tests/chat/codevalanche-studio-permission-mode-precedence.test.mts` | Discovered live; §3 names the ids and the runtime contract. |
 | `codex-local` | executes | `tests/agents/codevalanche-desktop-local-permission-catalog.test.mts` | Discovered live; §3 names the ids and the runtime contract. |
@@ -197,10 +197,10 @@ bound to, and the local engine itself.
 | `muse` | not offered | — | Its executor never names `computerUseHost`, so the capability cannot be passed to it and a call has nothing to reach. |
 | `acp` | not offered | — | Its executor never names `computerUseHost`, so the capability cannot be passed to it and a call has nothing to reach. |
 | `zcode` | not offered | — | Its executor never names `computerUseHost`, so the capability cannot be passed to it and a call has nothing to reach. |
-| `claude-code` | executes | `tests/agents/codevalanche-desktop-computer-use-harness.test.mts` | Its executor names `computerUseHost`, so the composition root can hand it the verified host; the permission bridge sets `CODEVALANCHE_COMPUTER_USE_ENABLED`. |
-| `claude-code-local` | executes | `tests/agents/codevalanche-desktop-computer-use-harness.test.mts` | Its executor names `computerUseHost`, so the composition root can hand it the verified host; the permission bridge sets `CODEVALANCHE_COMPUTER_USE_ENABLED`. |
-| `codex` | executes | `tests/adapters/codevalanche-desktop-computer-use-authority.test.mts` | Its executor names `computerUseHost`, so the composition root can hand it the verified host; the permission bridge sets `CODEVALANCHE_COMPUTER_USE_ENABLED`. |
-| `codex-local` | executes | `tests/adapters/codevalanche-desktop-computer-use-authority.test.mts` | Its executor names `computerUseHost`, so the composition root can hand it the verified host; the permission bridge sets `CODEVALANCHE_COMPUTER_USE_ENABLED`. |
+| `claude-code` | executes | `desktop/src-tauri/src/native_composition/agents_tools_computer_tests.rs` | Its executor names `computerUseHost`, so the composition root can hand it the verified host; the permission bridge sets `CODEVALANCHE_COMPUTER_USE_ENABLED`. |
+| `claude-code-local` | executes | `desktop/src-tauri/src/native_composition/agents_tools_computer_tests.rs` | Its executor names `computerUseHost`, so the composition root can hand it the verified host; the permission bridge sets `CODEVALANCHE_COMPUTER_USE_ENABLED`. |
+| `codex` | executes | `desktop/src-tauri/src/native_composition/agents_tools_computer_tests.rs` | Its executor names `computerUseHost`, so the composition root can hand it the verified host; the permission bridge sets `CODEVALANCHE_COMPUTER_USE_ENABLED`. |
+| `codex-local` | executes | `desktop/src-tauri/src/native_composition/agents_tools_computer_tests.rs` | Its executor names `computerUseHost`, so the composition root can hand it the verified host; the permission bridge sets `CODEVALANCHE_COMPUTER_USE_ENABLED`. |
 | `gemini-cli` | not offered | — | Its executor never names `computerUseHost`, so the capability cannot be passed to it and a call has nothing to reach. |
 | `grok` | hidden | — | The harness is `integration_blocked`, so nothing under it is offered. |
 | `deepseek-harness-local` | hidden | — | The harness is `development_only`, so nothing under it is offered in an installed build. |
@@ -452,14 +452,14 @@ follows the process that will run the turn, not the model's driver — so
 
 ## 4. Tool policy categories
 
-`CODEVALANCHE_TOOL_POLICY_DESCRIPTORS` is **build-wide, not per harness**.
-Its only consumer is `lib/agent/codevalancheAgentToolPolicyResolver.ts`,
-which branches on the permission mode and the environment and never on a
-harness id, so this is one table for every surface in §1.
-`availableByDefault` is what decides whether a category is offered at all
+**This table is a record of the old TypeScript agent runtime, which has been
+removed.** The Rust engine does not read it. In that runtime
+`CODEVALANCHE_TOOL_POLICY_DESCRIPTORS` was build-wide, not per harness: it
+branched on the permission mode and the environment, never on a harness id.
+`availableByDefault` decided whether a category was offered at all
 (`environment.available ?? descriptor.availableByDefault`).
 
-**These rows govern Codevalanche's OWN in-house agent tool runtime, not a
+**These rows governed Codevalanche's OWN in-house agent tool runtime, not a
 native harness.** The `computer-use` row below reads "not implemented in
 this build" and that is true of the in-house runtime; the harness-side
 Computer Use path in §2 is a different, live subsystem with its own host,
@@ -510,7 +510,7 @@ driven.
 | `executability` | `gemini-cli` | `tests/agents/codevalanche-desktop-harness-executability-authority.test.mts` | harness-agnostic authority | — |
 | `executability` | `local-engine` | `tests/agents/codevalanche-desktop-harness-executability-authority.test.mts` | harness-agnostic authority | — |
 | `permission.catalogue` | `zcode` | `tests/codevalanche-desktop-zcode-native-harness.test.mts` | this surface | — |
-| `permission.catalogue` | `claude-code` | `tests/codevalanche-desktop-claude-permission-bridge-reuse.test.mts` | this surface | `startup-permission-send-path-proof.json` |
+| `permission.catalogue` | `claude-code` | `desktop/native/rust/codevalanche-cli-discovery/src/lib_tests.rs` | this surface | `startup-permission-send-path-proof.json` |
 | `permission.catalogue` | `claude-code-local` | `tests/agents/codevalanche-desktop-local-permission-catalog.test.mts` | this surface | `startup-permission-cache-review.md` |
 | `permission.catalogue` | `codex` | `tests/chat/codevalanche-studio-permission-mode-precedence.test.mts` | this surface | `permission-renderer-final-tests.log` |
 | `permission.catalogue` | `codex-local` | `tests/agents/codevalanche-desktop-local-permission-catalog.test.mts` | this surface | — |
@@ -527,10 +527,10 @@ driven.
 | `terminal` | `codex` | `tests/agents/codevalanche-desktop-codex-cli-execution-boundary.test.mts` | this surface | — |
 | `terminal` | `codex-local` | `tests/local-models/codevalanche-desktop-codex-local-engine-route.test.mts` | this surface | — |
 | `terminal` | `gemini-cli` | `tests/codevalanche-desktop-gemini-cli-harness.test.mts` | this surface | — |
-| `computer-use` | `claude-code` | `tests/agents/codevalanche-desktop-computer-use-harness.test.mts` | this surface | `computer-use-session-reuse-review.md` |
-| `computer-use` | `claude-code-local` | `tests/agents/codevalanche-desktop-computer-use-harness.test.mts` | this surface | — |
-| `computer-use` | `codex` | `tests/adapters/codevalanche-desktop-computer-use-authority.test.mts` | this surface | — |
-| `computer-use` | `codex-local` | `tests/adapters/codevalanche-desktop-computer-use-authority.test.mts` | this surface | — |
+| `computer-use` | `claude-code` | `desktop/src-tauri/src/native_composition/agents_tools_computer_tests.rs` | this surface | `computer-use-session-reuse-review.md` |
+| `computer-use` | `claude-code-local` | `desktop/src-tauri/src/native_composition/agents_tools_computer_tests.rs` | this surface | — |
+| `computer-use` | `codex` | `desktop/src-tauri/src/native_composition/agents_tools_computer_tests.rs` | this surface | — |
+| `computer-use` | `codex-local` | `desktop/src-tauri/src/native_composition/agents_tools_computer_tests.rs` | this surface | — |
 | `browser-agent` | `claude-code` | `tests/plugins/codevalanche-desktop-browser-mcp-tools.test.mts` | this surface | — |
 | `browser-agent` | `claude-code-local` | `tests/plugins/codevalanche-desktop-browser-mcp-tools.test.mts` | this surface | — |
 | `browser-agent` | `codex` | `tests/plugins/codevalanche-desktop-browser-mcp-tools.test.mts` | this surface | — |

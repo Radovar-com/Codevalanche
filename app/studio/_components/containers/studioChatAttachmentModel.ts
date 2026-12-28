@@ -10,27 +10,24 @@ import { StudioContainerError } from "./studioContainerErrors.ts"
  * the module stays importable under the Node test runner.
  */
 
-import type { StudioChatPendingAttachment } from "@/app/studio/_state/studioReducer"
+import type { StudioChatEntryAttachmentSummary, StudioChatPendingAttachment } from "@/app/studio/_state/studioReducer"
 import type { CodevalancheWorkspaceAgentLoopRun } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import type { CodevalancheWorkspaceConversationEntry } from "../../../../lib/codevalanche/workspace/schemas/delivery.ts"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys.ts"
 import { CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT } from "../../../../lib/codevalanche/workspace/schemas/shared.ts"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
+import { attachmentPolicy } from "../../../../lib/agent/codevalancheChatAttachments.ts"
+import { workspaceAttachmentUrl } from "../../../../lib/agent/codevalancheWorkspaceAttachments.ts"
 
-export type StoredStudioChatAttachmentSummary = {
+export type KeptChatAttachment = Omit<StudioChatEntryAttachmentSummary, "id" | "batchId"> & {
   id?: string | null
   batchId?: string | null
-  fileName: string
-  mimeType: string
-  sizeBytes: number
-  kind: "image" | "document"
 }
 
 // One cap, one source. fc8d7c1e5 raised the shared chat attachment cap and
 // this composer copy stayed at 8, so the picker refused files that storage,
 // the native execution door and the durable queue all accept.
 export const STUDIO_CHAT_ATTACHMENT_MAX_COUNT = CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT
-export const STUDIO_CHAT_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
+export const STUDIO_CHAT_ATTACHMENT_MAX_BYTES = attachmentPolicy.upload.limits.file.value
 export const STUDIO_CHAT_ATTACHMENT_MAX_BYTES_LABEL = "10 MB"
 export const STUDIO_CHAT_TEXT_ATTACHMENT_PROMPT_PREVIEW_MAX_CHARS = 12_000
 const STUDIO_CHAT_IMAGE_MAX_EDGE_PX = 2048
@@ -86,7 +83,7 @@ export function isOversizedNonImageStudioChatAttachment(file: File) {
   return Boolean(mimeType && !STUDIO_CHAT_IMAGE_MIME_TYPES.has(mimeType) && file.size > STUDIO_CHAT_ATTACHMENT_MAX_BYTES)
 }
 
-export function getFileExtension(fileName: string) {
+function getFileExtension(fileName: string) {
   return /\.[^.]+$/.exec(fileName.trim().toLowerCase())?.[0] || ""
 }
 
@@ -309,11 +306,11 @@ export function mapRunAttachmentsToPendingAttachments(
   run: CodevalancheWorkspaceAgentLoopRun,
   workspaceId: string,
 ): StudioChatPendingAttachment[] {
-  return mapStoredChatAttachmentsToPendingAttachments(run.attachments, workspaceId)
+  return mapStoredChatAttachmentsToPendingAttachments(run.attachments ?? [], workspaceId)
 }
 
 export function mapStoredChatAttachmentsToPendingAttachments(
-  attachments: readonly StoredStudioChatAttachmentSummary[],
+  attachments: readonly KeptChatAttachment[],
   workspaceId: string,
 ): StudioChatPendingAttachment[] {
   return attachments.flatMap((attachment) => attachment.id && attachment.batchId ? [{
@@ -359,7 +356,7 @@ export function buildStoredChatAttachmentPreviewUrl(workspaceId: string, attachm
   if (!workspaceId || !attachmentId) {
     return null
   }
-  return `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments", workspaceId)}?attachmentId=${encodeURIComponent(attachmentId)}`
+  return workspaceAttachmentUrl(workspaceId, attachmentId)
 }
 
 function readFileAsDataUrl(file: File, mimeType?: string) {

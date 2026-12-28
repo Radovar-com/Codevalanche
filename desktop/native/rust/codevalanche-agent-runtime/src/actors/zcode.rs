@@ -6,7 +6,9 @@
 //! the prompt, wait for the turn's terminal event, read the answer.
 mod handshake;
 mod interactions;
+mod outcome;
 use interactions::{allow_always_rules, approval_scope, permission_response, Interaction, Kind};
+use outcome::assistant_text;
 pub use interactions::{question_card, question_response};
 
 use super::{controls::*, *};
@@ -111,34 +113,6 @@ fn text(value: &Value) -> Option<&str> {
     value.as_str().filter(|s| !s.trim().is_empty())
 }
 
-/// `assistantText`: the current turn's answer in a session snapshot.
-fn assistant_text(snapshot: &Value, baseline: &HashSet<String>, user_message_id: Option<&str>) -> String {
-    let Some(messages) = snapshot["messages"].as_array() else { return String::new() };
-    for message in messages.iter().rev() {
-        if message["role"] != "assistant" && message["info"]["role"] != "assistant" {
-            continue;
-        }
-        let info = &message["info"];
-        let Some(id) = info["messageId"].as_str() else { continue };
-        if baseline.contains(id) || user_message_id.is_some_and(|u| info["parentMessageId"] != u) {
-            continue;
-        }
-        if let Some(content) = message["content"].as_str() {
-            return content.to_owned();
-        }
-        let parts = message["parts"].as_array().or_else(|| message["content"].as_array());
-        let joined: String = parts
-            .into_iter()
-            .flatten()
-            .map(|p| if p["type"] == "text" { p["text"].as_str().unwrap_or("") } else { "" })
-            .collect();
-        if !joined.is_empty() {
-            return joined;
-        }
-    }
-    String::new()
-}
-
 /// `describeTurnFailure`: ZCode's own words for why a turn ended.
 fn describe_turn_failure(payload: &Value) -> (String, String) {
     let error = &payload["error"];
@@ -198,6 +172,8 @@ struct Live<'a> {
     purposes: HashMap<u64, Purpose>,
     session_id: Option<String>,
     snapshot: Value,
+    /// The adopting run's tools server, once a later turn took this session.
+    tools: Option<super::mcp::McpOwner>,
     baseline: HashSet<String>,
     admitted: bool,
     admission_deadline: Option<Instant>,
@@ -509,7 +485,8 @@ impl<'a> Live<'a> {
                 }
                 false => shown["reason"] = json!(reason),
             }
-            self.commit(json!({"kind":"native_request","id":id,"method":method,"params":shown,"card":{"scope":scope,"nativeRequest":card}}))?;
+            let reaction = self.run.mcp.is_some() && crate::runtime::reaction_requests::zcode_asks_for_it(super::acp_connection::MCP_SERVER_NAME, &params);
+            self.commit(json!({"kind":"native_request","id":id,"method":method,"params":shown,"appReaction":reaction,"card":{"scope":scope,"nativeRequest":card}}))?;
             self.by_event.insert(id.to_string(), (false, request_id.clone()));
             self.approvals.insert(request_id, Interaction { kind: Kind::Permission { options, allow_always: offer.is_some() }, latest_id: id, response: None, withdrawn: false });
             return Ok(());
@@ -770,6 +747,7 @@ impl<'a> Live<'a> {
         self.user_message = None;
         self.final_read = None;
         self.pending_question = None;
+        super::mcp::McpOwner::hand_over(self.run.mcp.as_ref(), &mut self.tools, turn.mcp);
         let sid = self.session().to_owned();
         if self.run.admitted.extra.is_some() {
             self.main(Step::Read, "session/read", json!({"sessionId": sid}))?;
@@ -907,6 +885,7 @@ pub fn spawn(resources: ActorResources, config: ZCodeRun, capacity: usize) -> Ru
                 purposes: HashMap::new(),
                 session_id: None,
                 snapshot: json!({}),
+                tools: None,
                 baseline: HashSet::new(),
                 admitted: false,
                 admission_deadline: None,

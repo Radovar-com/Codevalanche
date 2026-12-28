@@ -16,7 +16,7 @@ export type {
   CodevalancheRunAdapterDefaults,
   CodevalancheRunCurrentEventLike,
   CodevalancheRunCurrentViewModelProjection,
-  CodevalancheRunDroppedProjectionEvent,
+  CodevalancheRunDroppedEvent,
   CodevalancheRunProjectedApproval,
   CodevalancheRunProjectedError,
   CodevalancheRunProjectedMessage,

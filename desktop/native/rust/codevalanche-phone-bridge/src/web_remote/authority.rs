@@ -776,6 +776,12 @@ impl Authority {
         }
     }
 
+    /// Scheduling only. Unlike a snapshot this does not evaluate the owner
+    /// gate, expire sessions or call any relay hooks.
+    pub(crate) fn session_busy(&self) -> bool {
+        self.inner.try_lock().map_or(true, |inner| inner.enabled)
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         self.with(|inner, fx| {
             if inner.enabled {

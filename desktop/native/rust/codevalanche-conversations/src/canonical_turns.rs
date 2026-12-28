@@ -16,7 +16,7 @@ mod journal;
 #[path = "canonical_turns_migration.rs"]
 mod migration;
 pub use journal::{parse_journal, Journal};
-pub use migration::{publish_legacy, MigrationOutcome};
+pub use migration::{is_stage, publish_legacy, MigrationOutcome};
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Identity {

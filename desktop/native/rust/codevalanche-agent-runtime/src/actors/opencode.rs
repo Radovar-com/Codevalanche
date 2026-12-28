@@ -28,6 +28,8 @@ pub struct OpenCodeRun {
     pub run_id: String,
     /// `executeStreaming(request, owner, canAsk)`: a run the person cannot answer.
     pub can_ask: bool,
+    /// The app's reaction tool (`dedicated::reactions`), and the run's side of it.
+    pub reactions: Option<super::mcp::McpOwner>,
 }
 
 impl OpenCodeRun {
@@ -143,6 +145,8 @@ enum Card {
 
 struct Live<'a> {
     run: &'a OpenCodeRun,
+    /// The reaction tool of the turn that runs now, when it is not the first.
+    reactions: Option<super::mcp::McpOwner>,
     /// B2-stop4: the run whose turn this is (a later run takes the held CLI).
     resources: ActorResources,
     checks: super::idle_check::IdleCheck,
@@ -413,6 +417,7 @@ impl<'a> Live<'a> {
         if self.stopped {
             self.client().resume_after_stop();
         }
+        super::mcp::McpOwner::hand_over(self.run.reactions.as_ref(), &mut self.reactions, turn.mcp);
         self.turn = Some((prompt.to_owned(), run_id.to_owned()));
         if let Some(client) = self.client.as_mut() {
             client.usage.forget();
@@ -579,12 +584,14 @@ pub fn spawn(resources: ActorResources, config: OpenCodeRun, capacity: usize) ->
             resources.assert_current().map_err(|e| fail(e.code))?;
             // n10 NATIV / B2-stop2: Stop is the session's own stop; the
             // runner ends the Job only on close, owned or not.
-            let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
+            let overlay = config.reactions.as_ref().and_then(|tool| crate::dedicated::reactions::opencode(&admitted.environment, tool.server()));
+            let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: overlay.as_ref(), helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
                 .map_err(|e| fail(e.code))?;
             let process = cli.start(&resources, "opencode", &mut closure).map_err(|_| fail("opencode_process_failed"))?;
             let (tx, rx) = http::reply_channel();
             let mut live = Live {
                 run: &config,
+                reactions: None,
                 resources: resources.share(),
                 checks: Default::default(),
                 turn: None,

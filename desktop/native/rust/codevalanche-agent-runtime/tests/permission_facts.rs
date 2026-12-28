@@ -1,9 +1,9 @@
 //! The native permission facts (`NativeOtherPermissionFacts`) against Node's
 //! real code:
-//! - `gemini-approval-settings-node.json` (scripts/fn3/gemini-approval-settings-oracle.mts):
+//! - `gemini-approval-settings-node.json` (the retired gemini-approval-settings oracle):
 //!   `readCodevalancheDesktopGeminiCliApprovalSettings` over 49 synthetic
 //!   homes/workspaces, rebuilt here and replayed through `gemini_settings::read`;
-//! - `permissions-facts-route-node.json` (scripts/fn3/permissions-facts-route-oracle.mts):
+//! - `permissions-facts-route-node.json` (the retired permissions-facts-route oracle):
 //!   the incumbent `GET permissions` route answering from its facts (ZCode
 //!   readiness, the catalogue harness door, Gemini with no CLI and with a
 //!   synthetic CLI, `part=harness-mode`), replayed through the native

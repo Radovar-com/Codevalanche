@@ -34,7 +34,7 @@
  * no `node:fs`, no store imports. The sidebar imports it directly.
  */
 
-export const CODEVALANCHE_WORKSPACE_RESERVED_ROLES = ["tasks_home", "projectless_task"] as const
+const CODEVALANCHE_WORKSPACE_RESERVED_ROLES = ["tasks_home", "projectless_task"] as const
 
 export type CodevalancheWorkspaceReservedRole = (typeof CODEVALANCHE_WORKSPACE_RESERVED_ROLES)[number]
 

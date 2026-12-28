@@ -49,6 +49,7 @@ import { CODEVALANCHE_DESKTOP_AGENT_PROCESS_HOST_FILE_NAME } from "../../codeval
 import { CODEVALANCHE_DESKTOP_CLAUDE_PERMISSION_BRIDGE_FILE_NAME } from "../../codevalanche-desktop-claude-permission-bridge.mjs"
 import { isCodevalancheElfFile } from "../../codevalanche-desktop-elf.mjs"
 import { codevalancheVcRuntimeDestinations } from "../../codevalanche-desktop-vc-runtime.mjs"
+import { rustEnvironment } from "../../rust-toolchain.mjs"
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url))
 const defaultRepoRoot = path.resolve(moduleDir, "..", "..", "..")
@@ -1358,8 +1359,9 @@ export async function collectCodevalancheDesktopThirdPartyNotices({
     }
   }
 
-  const rust = await readRustToolchain({ repoRoot, runCommand, env })
-  const context = { repoRoot, policy, runCommand, env, rust, warnings }
+  const pinned = rustEnvironment(env)
+  const rust = await readRustToolchain({ repoRoot, runCommand, env: pinned })
+  const context = { repoRoot, policy, runCommand, env: pinned, rust, warnings }
   const cargo = await collectCargoComponents(registry, context)
   collectRustStandardLibrary(registry, context)
   const npmLock = shipsNpm ? readNpmLock(repoRoot) : null

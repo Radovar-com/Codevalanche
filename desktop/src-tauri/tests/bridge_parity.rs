@@ -135,8 +135,8 @@ fn every_subscription_uses_the_channel_unsubscribe_and_delivery_the_fixture_pins
     );
     assert_eq!(
         actual["subscriptions"].as_object().map(|map| map.len()),
-        Some(9),
-        "all nine subscriptions must be exercised (eight DesktopHost ones and PC resources)"
+        Some(8),
+        "all eight subscriptions must be exercised (seven DesktopHost ones and PC resources)"
     );
 }
 
@@ -180,8 +180,8 @@ fn the_bridge_offers_developer_tools_exactly_when_the_build_has_them() {
 #[test]
 fn the_bridge_surface_is_the_methods_the_fixture_pins() {
     // The method NAMES and nesting. The contract snapshot (via `command_wiring`
-    // and the `census` module) pins the 82 DesktopHost methods; this pins that
-    // bridge shape plus the five native Computer Use settings methods.
+    // and the `census` module) pins the 104 DesktopHost methods; this pins that
+    // bridge shape plus five Computer Use methods and the browser control.
     let actual = bridge_execution();
     assert_eq!(
         actual["methodNames"],
@@ -191,7 +191,7 @@ fn the_bridge_surface_is_the_methods_the_fixture_pins() {
     assert_eq!(
         actual["methodNames"].as_array().map(|names| names.len()),
         Some(109),
-        "the bridge no longer exposes 104 DesktopHost methods plus 5 Computer Use methods"
+        "the bridge no longer exposes 103 DesktopHost methods plus 5 Computer Use methods and one browser control"
     );
     // Owner, 11 Oct 2026: no revert anywhere, neither for a CLI nor for the app.
     for retired in ["cliUpdates.revert", "updates.rollbackInfo", "updates.rollbackInstall"] {

@@ -6,7 +6,8 @@ import { observeAgentChatWatchedRun, readAgentChatWatchedRun } from "../app/stud
 import { agentMessageRoutes } from "../lib/generated/contracts/agent-message/index.ts"
 import { createCodevalancheAgentStudioRunEventLedger } from "../lib/agent/codevalancheAgentStudioRunLedger.ts"
 import { buildCodevalancheAgentRunEventsPage } from "../lib/agent/codevalancheAgentRunEventsPage.ts"
-import { createEmptyCodevalancheAgentRunState, type CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
+import type { CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS } from "../lib/client-runtime/codevalancheRouteRequest.ts"
 
 const runId = "run_observer_reader_cleanup"

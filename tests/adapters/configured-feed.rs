@@ -1,5 +1,5 @@
 // Replays tests/fixtures/fn3-agent-runtime/configured-feed-node.json, which
-// scripts/fn3/configured-feed-oracle.mts wrote by running Node's real
+// the retired configured-feed oracle wrote by running Node's real
 // `withCodevalancheDesktopConfiguredConnections` (feed, projection and the real
 // zod contract) over a real profile folder, a real runtime authority fed by
 // private frames and the real scoped catalog resource. A case is a list of

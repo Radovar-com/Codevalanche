@@ -4,14 +4,14 @@ import {mountMotionRegression} from '../_helpers/codevalancheMotionRegression.mt
 import {CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB} from '../_helpers/codevalancheChromiumComponentBundle.mts'
 
 // Carbon composer bottom bar (Maintainer, 25 Nov 2026: "de ce nu bagam si selectorul"):
-// Fast is a labelled pill on the effort header's line, and a permission's check
+// Fast is a bolt at the end of the effort header's line (27 Dec 2026, a labelled pill before), and a permission's check
 // sits right after the name it confirms, never in a column of its own.
 const common={
   'lib/localization/codevalancheStudioLocalization':CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
   'lib/localization/codevalancheLocalizationRuntime':'exports.useCodevalancheTextDirection=()=>document.documentElement.dir||"ltr";exports.readCodevalancheTextDirection=()=>document.documentElement.dir||"ltr";',
 }
 
-test('Carbon effort: Fast is a labelled pill on the same line as the effort level, inside the panel',async t=>{
+test('Carbon effort: Fast is a bolt on the same line as the effort level, inside the panel',async t=>{
   const {page}=await mountMotionRegression(t,{stubsByModule:common,entry:`import React from 'react';import {createRoot} from 'react-dom/client';import {CodevalancheStudioEffortPicker as Picker} from '@/app/studio/_components/CodevalancheStudioEffortPicker';
   function Probe(){const[level,setLevel]=React.useState('medium'),[fast,setFast]=React.useState(false);return <div data-studio-viewport style={{padding:'360px 40px 40px 300px'}}><div style={{position:'relative',display:'inline-block'}}><Picker levels={['low','medium','high']} selected={level} model={null} onSelect={setLevel} fastMode={{available:true,bindingKey:'b',capability:{parameterName:'serviceTierForTurn',parameterValue:'priority'}}} fastModeEnabled={fast} onFastModeChange={setFast}/></div></div>};createRoot(document.getElementById('root')).render(<Probe/>);window.__ready=true;`})
   await page.getByTestId('codevalanche-effort-picker').click()
@@ -21,7 +21,9 @@ test('Carbon effort: Fast is a labelled pill on the same line as the effort leve
   assert.equal(await range.getAttribute('data-slot'),'range','reasoning uses the shared input without an extra wrapper')
   assert.equal(await range.getAttribute('type'),'range')
   const pill=page.getByTestId('codevalanche-fast-mode-toggle')
-  assert.equal((await pill.innerText()).trim(),'Fast','the pill names Fast in words, not a bare bolt')
+  assert.equal((await pill.innerText()).trim(),'')
+  assert.equal(await pill.getAttribute('aria-label'),'Fast mode','the bolt has a name for a screen reader')
+  assert.equal(await pill.getAttribute('title'),'Fast mode','and on hover')
   const geometry=await page.evaluate(()=>{
     const panel=document.querySelector('[data-testid="codevalanche-effort-picker-panel"]')!.getBoundingClientRect()
     const pill=document.querySelector('[data-testid="codevalanche-fast-mode-toggle"]')!.getBoundingClientRect()
@@ -33,7 +35,7 @@ test('Carbon effort: Fast is a labelled pill on the same line as the effort leve
   assert.ok(geometry.level,'the level read-out is in the header')
   assert.ok(Math.abs(geometry.level!.cy-geometry.pill.cy)<=4,`Fast and the level share one line (${geometry.level!.cy} vs ${geometry.pill.cy})`)
   assert.ok(geometry.pill.l>=geometry.level!.r,'Fast comes after the level, never over it')
-  assert.ok(geometry.pill.l>=geometry.panel.l&&geometry.pill.r<=geometry.panel.r&&geometry.pill.t>=geometry.panel.t&&geometry.pill.b<=geometry.panel.b,'the pill stays inside the panel')
+  assert.ok(geometry.pill.l>=geometry.panel.l&&geometry.pill.r<=geometry.panel.r&&geometry.pill.t>=geometry.panel.t&&geometry.pill.b<=geometry.panel.b,'the bolt stays inside the panel')
   await pill.click()
   assert.equal(await pill.getAttribute('aria-checked'),'true')
 })

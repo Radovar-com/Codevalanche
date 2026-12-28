@@ -19,6 +19,8 @@ use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
+include!("activity_wire_constants.generated.rs");
+
 pub const DEFAULT_MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SAFE_ID: u64 = 9_007_199_254_740_991;
 
@@ -650,15 +652,13 @@ pub fn build_permission_response(
 /// so a step is named by its place. None for any other update, an empty or
 /// overlong list, or an entry the protocol does not describe.
 pub fn plan_envelope(update: &Value, updated_at: &str) -> Option<Value> {
-    const MAX_STEPS: usize = 60;
-    const MAX_TITLE_UNITS: usize = 200;
     let entries = match update.get("sessionUpdate").and_then(Value::as_str)? {
         "plan" => update.get("entries"),
         "plan_update" => update.get("plan").and_then(|plan| plan.get("entries")),
         _ => None,
     }?
     .as_array()?;
-    if entries.is_empty() || entries.len() > MAX_STEPS {
+    if entries.is_empty() || entries.len() > AGENT_PLAN_MAX_STEPS {
         return None;
     }
     let mut steps = Vec::with_capacity(entries.len());
@@ -677,7 +677,7 @@ pub fn plan_envelope(update: &Value, updated_at: &str) -> Option<Value> {
         }
         // The chat counts UTF-16 units and drops a plan with a longer title.
         let mut units = 0;
-        let title: String = title.chars().take_while(|c| { units += c.len_utf16(); units <= MAX_TITLE_UNITS }).collect();
+        let title: String = title.chars().take_while(|c| { units += c.len_utf16(); units <= AGENT_PLAN_STEP_TITLE_UTF16 }).collect();
         steps.push(serde_json::json!({"id": id, "title": title, "state": state}));
     }
     Some(serde_json::json!({

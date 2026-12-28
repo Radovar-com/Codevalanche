@@ -90,8 +90,8 @@ test("Astra123 recorder preserves provider failure, cancellation and incomplete 
     const directory = mkdtempSync(path.join(tmpdir(), "astra123-outcome-"))
     try {
       const conversation = await recordConversation({ bank: directory, provider, frames: [...frames], officialCliVersion: "1.2.3", attestation: "official-cli-human-login" })
-      const { replayCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateReducer.ts")
-      assert.equal(replayCodevalancheAgentRunState(conversation.events).status, expected)
+      const { recordedRunState } = await import("../_helpers/recordedRunStates.mts")
+      assert.equal(recordedRunState(conversation.events).status, expected)
       assert.ok(!JSON.stringify(conversation).includes("Fixture complete."))
     } finally { rmSync(directory, { recursive: true, force: true }) }
   }

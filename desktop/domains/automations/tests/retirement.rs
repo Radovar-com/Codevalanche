@@ -1,4 +1,4 @@
-//! Replays Node's stale-authority pass (`scripts/fn7/stale-authority-oracle.mts`):
+//! Replays Node's stale-authority pass (the retired stale-authority oracle):
 //! the census over real registry folders, the verdict of each scheduler entry,
 //! and the retirements asked of the host.
 use codevalanche_automations_domain::retirement::*;

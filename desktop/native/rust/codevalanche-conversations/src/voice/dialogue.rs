@@ -1,5 +1,6 @@
 //! Voice transactions delegate durable run and control admission to the runtime.
-use super::{failure, fs, response, text, VoiceConfig, VoiceOwners};
+use super::{fs, text, VoiceConfig, VoiceOwners};
+use super::replies::{BadBody, Dialogue, Failure, Flag, Issue};
 use crate::{
     conversations,
     http::{Request, Response},
@@ -201,16 +202,18 @@ pub fn handle(
     let body = match serde_json::from_slice::<Value>(request.body) {
         Ok(body) if body.is_object() => body,
         _ => {
-            return response(
-                &json!({"ok":false,"error":"Invalid request body","issues":[{"code":"invalid_json","path":[],"message":"Request body is not valid JSON."}]}),
-                400,
-                "no-store",
-            )
+            return Dialogue::Invalid(BadBody {
+                ok: Flag, error: "Invalid request body".into(),
+                issues: vec![Issue {
+                    code: "invalid_json".into(), path: vec![],
+                    message: "Request body is not valid JSON.".into(),
+                }],
+            }).send(400)
         }
     };
     if !["prepare", "complete", "heard", "close", "worker-update"].contains(&text(&body, "action"))
     {
-        return failure("voice_dialogue_action_invalid", 400, "no-store");
+        return Dialogue::Failed(Failure::new("voice_dialogue_action_invalid")).send(400);
     }
     let mut host = NativeDialogueHost {
         ctx,
@@ -219,7 +222,7 @@ pub fn handle(
         current: Value::Null,
     };
     match dialogue::handle(&mut host, &body, cancelled) {
-        Ok(value) => response(&value, 200, "no-store"),
-        Err(e) => failure(&e.message, e.status, "no-store"),
+        Ok(value) => Dialogue::success(value)?.send(200),
+        Err(e) => Dialogue::Failed(Failure::new(&e.message)).send(e.status),
     }
 }

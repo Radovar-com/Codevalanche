@@ -23,24 +23,24 @@ before(async () => {
         import {useCodevalancheStudioPtySessions} from "@/app/studio/_components/useCodevalancheStudioPtySessions"
         import {fetchCodevalancheDesktopSettings,saveCodevalancheDesktopSettings} from "@/lib/desktop/settings/codevalancheDesktopSettingsClient"
         import {patchCodevalancheSettingsGroup} from "@/app/studio/settings/_components/codevalancheSettingsSchema"
-        const owner={kind:"user",seam:"user_terminal_ui",agentId:null,agentLabel:null,agentRunId:null}
+        import * as ptyFacts from "@/tests/_helpers/codevalanchePtyReplies.ts"
         const plans=[], live=[], forbidden=[], listeners=new Set()
         Object.assign(window,{plans,live,forbidden,emit:event=>listeners.forEach(on=>on(event)),codevalancheDesktop:{platform:"win32",pty:{
           async plan(request) {
             plans.push(request)
             const sessionId="s"+plans.length
             if (window.hold) await new Promise(resolve => window.resume=resolve)
-            return {ok:true,sessionId,plan:{...request,shell:request.shell??"powershell",cwd:request.workspaceRoot,owner,risk:window.block?"blocked":"allow"}}
+            return {ok:true,sessionId,plan:ptyFacts.plan(request,window.block)}
           },
           async start({sessionId}) {
             const request=plans[Number(sessionId.slice(1))-1]
-            const record={...request,shell:request.shell??"powershell",cwd:request.workspaceRoot,owner,sessionId,pid:1000+plans.length,startedAt:"2026-01-01T00:00:00Z"}
+            const record=ptyFacts.live(sessionId,request)
             live.push(record)
-            return {ok:true,...record}
+            return ptyFacts.start(sessionId)
           },
-          async list(){return {ok:true,sessions:[...live],ended:[]}},
-          subscribe(on){listeners.add(on);return ()=>listeners.delete(on)}, async resize(){return {ok:true}},
-          async replay(){return {ok:true,replay:{data:"",fromOffset:0,toOffset:0,truncated:false}}},
+          async list(){return {ok:true,sessions:[...live],ended:[],supportsBoundedReplay:true}},
+          subscribe(on){listeners.add(on);return ()=>listeners.delete(on)}, async resize(id,cols,rows){return {ok:true,cols,rows}},
+          async replay(id,from){return ptyFacts.replay(from,"")},
           async write(){forbidden.push("write")},async close(){forbidden.push("close")},async interrupt(){forbidden.push("interrupt")}
         }}})
 
@@ -275,8 +275,8 @@ test("the state of an ended shell sits under its output, never over it", async t
   const output = page.getByTestId("codevalanche-studio-pty-viewport")
   await expect(state).toHaveCount(0)
   const running = await output.boundingBox()
-  await page.evaluate("emit({type:'exit',sessionId:'s1',exitCode:130,signal:null,endedAt:'2026-01-01T00:01:00Z'})")
-  await expect(state).toHaveText("Ended") // Never the exit code itself.
+  await page.evaluate("emit({type:'exit',sessionId:'s1',exitCode:130,signal:null,endedAt:'2026-01-01T00:01:00.000Z',closedByUser:false,totalDrops:{droppedBytes:0,droppedChunks:0},redactedSpans:0,nativeOperationResults:[],redactionFailedBytes:0})")
+  await expect(state).toHaveText("Ended · Exit code 130")
   const [ended, label] = [await output.boundingBox(), await state.boundingBox()]
   assert.ok(running && ended && label && ended.height > 200)
   assert.ok(label.y >= ended.y + ended.height, `the label (${label.y}) starts under the output (${ended.y + ended.height})`)

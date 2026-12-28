@@ -15,7 +15,7 @@ import path from "node:path"
 import { spawnSync } from "node:child_process"
 import { test } from "node:test"
 import { CODEVALANCHE_HARNESS_MANIFEST_DOMAIN, CODEVALANCHE_HARNESS_MANIFEST_URL } from "../../lib/desktop/codevalancheDesktopHarnessManifest.ts"
-import { createCodevalancheHarnessManifestStore } from "../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts"
+import { createCodevalancheHarnessManifestStore } from "../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts"
 
 const pins = JSON.parse(fs.readFileSync(new URL("../../desktop/native/rust/codevalanche-cli-update/qualified-cli-pins.json", import.meta.url), "utf8"))
 const key = crypto.generateKeyPairSync("ed25519"), pem = key.publicKey.export({ type: "spki", format: "pem" }).toString()

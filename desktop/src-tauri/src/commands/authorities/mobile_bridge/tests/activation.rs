@@ -435,7 +435,7 @@ fn a_double_enable_produces_one_host_and_disable_leaves_none() {
     assert_eq!(second, json!({ "ok": true, "accessEnabled": true }));
 
     let state = wait_for_ready(&authority);
-    assert_eq!(state["status"], json!("ready"), "{state}");
+    assert_eq!(state["status"], json!("ready"));
     assert_eq!(state["accessEnabled"], json!(true));
     let lease = authority.host_lease().expect("a host after enable");
 
@@ -530,7 +530,7 @@ fn a_start_cancelled_mid_flight_installs_nothing_and_leaves_no_process() {
         "a cancelled start installed its helper anyway"
     );
     let state = authority.invoke("mobileBridge.getState", &Value::Null);
-    assert_eq!(state["status"], json!("disabled"), "{state}");
+    assert_eq!(state["status"], json!("disabled"));
     assert!(
         std::net::TcpStream::connect(("127.0.0.1", port)).is_err(),
         "a cancelled start bound the bridge port anyway"

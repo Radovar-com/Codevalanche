@@ -1,7 +1,7 @@
 /** An app-server `AskForApproval`: a named policy, or `{ granular: {...} }`. */
-export type CodexApprovalPolicyValue = string | Readonly<Record<string, unknown>>
+type CodexApprovalPolicyValue = string | Readonly<Record<string, unknown>>
 
-export type CodexApprovalSettingsOverride = {
+type CodexApprovalSettingsOverride = {
   readonly approvalPolicy?: CodexApprovalPolicyValue
   readonly approvalsReviewer?: string
 }
@@ -30,7 +30,7 @@ const CODEX_BUILT_IN_APPROVAL_SETTINGS: ReadonlyMap<string, CodexApprovalSetting
   [":danger-full-access", Object.freeze({ approvalPolicy: "never", approvalsReviewer: "user" })],
 ])
 
-export function resolveCodexAskForApprovalSettings(profileId: string): CodexApprovalSettingsOverride | null {
+function resolveCodexAskForApprovalSettings(profileId: string): CodexApprovalSettingsOverride | null {
   return CODEX_BUILT_IN_APPROVAL_SETTINGS.get(profileId) ?? null
 }
 

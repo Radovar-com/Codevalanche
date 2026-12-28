@@ -233,3 +233,25 @@
     --cv-stagger: 0ms;
   }
 }
+
+/* Sizes with one role each. */
+:root {
+  --cv-size-android-screen-max-h: min(60vh, max(160px, 100cqh - 2 * var(--cv-control-md) - 3rem));
+  --cv-size-local-server-label-max-w: 40%;
+  --cv-size-local-servers-home-max-w: calc(var(--cv-size-dialog-roomy) + 4rem);
+  --cv-size-wrapped-note-max-h: 4lh;
+  --cv-size-repository-tab-min-h: 1.65em;
+  --cv-size-settings-no-match-max-h: 35%;
+  --cv-size-missing-project-action-max-w: 60%;
+  --cv-size-suggested-task-state-max-w: 42%;
+  --cv-size-custody-max-h: 60dvh;
+  --cv-size-custody-columns: fit-content(35%) 1fr;
+  --cv-size-pages-source-max-w: calc(100vw - 2rem);
+  --cv-size-recording-stop: calc(var(--cv-u) * 10);
+  --cv-radius-recording-stop: calc(var(--cv-u) * 2);
+  --cv-size-voice-menu-w: min(calc(var(--cv-u) * 312), calc(100vw - var(--cv-space-8)));
+  --cv-size-voice-languages-max-h: min(10rem, 28vh);
+  --cv-size-voice-sample-min-w: calc(var(--cv-u) * 80);
+  --cv-rows-content-footer: minmax(0, 1fr) auto;
+  --cv-rows-header-content: auto minmax(0, 1fr);
+}

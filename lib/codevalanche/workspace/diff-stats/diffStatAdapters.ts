@@ -1,10 +1,14 @@
-import type { CodevalancheGitDiffFileTotal } from "../git/gitStatusDiffTotals.ts"
 import type { CodevalancheDiffStatEntry } from "./diffStatTypes.ts"
 import type { CodevalanchePullRequestFileStat } from "../git/prReadModel.ts"
 
 /** Numstat already supplies canonical Git paths and the rename destination. */
 export function adaptCodevalancheGitDiffStatEntries(
-  files: readonly CodevalancheGitDiffFileTotal[],
+  files: readonly (Pick<CodevalancheDiffStatEntry, "path" | "originPath"> & {
+    /** `null` for a binary file, where Git counts no lines. */
+    readonly added: number | null
+    readonly deleted: number | null
+    readonly binary: boolean
+  })[],
   comparison: "staged" | "unstaged",
 ): readonly CodevalancheDiffStatEntry[] {
   return files.map((file) => {

@@ -39,6 +39,61 @@ fn snapshots_are_scoped_to_the_active_tenant() {
     assert_eq!(store.load()["state"], "recovered");
 }
 #[test]
+fn a_damaged_session_opens_the_one_before_it_and_two_damaged_ones_are_never_called_empty() {
+    let (_dir, ctx) = setup();
+    let store = recovery::RecoveryStore::new(&ctx);
+    let first = fixture()["normalize"][6]["input"].clone();
+    let mut second = first.clone();
+    second["revision"] = json!(first["revision"].as_u64().unwrap() + 1);
+    assert_eq!(store.save(&first)["state"], "saved");
+    assert_eq!(store.save(&second)["state"], "saved");
+    assert_eq!(store.load()["source"], "current");
+    let current = store.directory().join("current.json");
+    let mut changed: serde_json::Value = serde_json::from_slice(&std::fs::read(&current).unwrap()).unwrap();
+    changed["snapshot"]["revision"] = json!(99);
+    std::fs::write(&current, changed.to_string()).unwrap();
+    let loaded = store.load();
+    assert_eq!(loaded["state"], "recovered");
+    assert_eq!(loaded["reason"], "current_checksum_mismatch");
+    assert_eq!(loaded["snapshot"]["revision"], first["revision"]);
+    std::fs::write(store.directory().join("previous.json"), "{").unwrap();
+    assert_eq!(store.load()["state"], "corrupt");
+    std::fs::remove_dir_all(store.directory()).unwrap();
+    assert_eq!(store.load(), json!({"state":"empty"}));
+}
+/// The newest record is lost, so the person was shown the one before it: a late save older
+/// than that one, or one from another window that never saw it, does not replace it.
+#[test]
+fn an_older_save_does_not_replace_the_session_that_was_recovered() {
+    for lost in ["damaged", "missing"] {
+        let (_dir, ctx) = setup();
+        let store = recovery::RecoveryStore::new(&ctx);
+        let at = |revision: u64| {
+            let mut one = fixture()["normalize"][6]["input"].clone();
+            one["revision"] = json!(revision);
+            one
+        };
+        assert_eq!(store.save(&at(9))["state"], "saved");
+        assert_eq!(store.save(&at(10))["state"], "saved");
+        let current = store.directory().join("current.json");
+        if lost == "damaged" {
+            std::fs::write(&current, "{").unwrap();
+        } else {
+            std::fs::remove_file(&current).unwrap();
+        }
+        assert_eq!(store.load()["snapshot"]["revision"], 9, "{lost}");
+        let late = store.save(&at(8));
+        assert_eq!(late["state"], "stale", "{lost}: {late}");
+        assert_eq!(late["stored"]["revision"], 9);
+        let mut other = at(20);
+        other["writerId"] = json!("another-window");
+        assert_eq!(store.save(&other)["state"], "conflict", "{lost}");
+        assert_eq!(store.load()["snapshot"]["revision"], 9, "{lost}");
+        assert_eq!(store.save(&at(11))["state"], "saved", "{lost}");
+        assert_eq!(store.load()["snapshot"]["revision"], 11, "{lost}");
+    }
+}
+#[test]
 fn recovery_checksums_use_sorted_keys_with_utf8_payloads() {
     assert_eq!(
         recovery::canonical_json(&json!({"z":1,"a":{"z":2,"a":"Ș"}})),

@@ -42,6 +42,13 @@ export const CODEVALANCHE_SETTINGS_GROUPS = {
     systemNotifications: "settings.surface.systemNotifications",
     phoneNotifications: "settings.surface.phoneNotifications",
     sound: "settings.surface.sound",
+    soundWatchedOnly: "settings.surface.soundWatchedOnly",
+    soundFinished: "settings.surface.soundFinished",
+    soundDecision: "settings.surface.soundDecision",
+    soundBlocked: "settings.surface.soundBlocked",
+    soundMission: "settings.surface.soundMission",
+    soundLaunch: "settings.surface.soundLaunch",
+    soundVolume: "settings.surface.soundVolume",
     hideSensitiveDetails: "settings.surface.hideSensitiveDetails",
   }),
   composer: group("general", normalizeCodevalancheDesktopComposerSettings, {

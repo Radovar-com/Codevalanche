@@ -55,7 +55,7 @@ fn held_call_keeps_the_captured_run_when_parked_immediately_after_routing() {
 /// run (codevalanche_react, 23 Dec 2026), so every catalog tool is called here.
 #[test]
 fn every_offered_tool_reaches_the_run_that_offered_it() {
-    let extras = ["CODEVALANCHE_BROWSER_SCREENSHOT_ENABLED", "CODEVALANCHE_VERCEL_PUBLISH_ENABLED", "CODEVALANCHE_MONITOR_TOOLS_ENABLED"];
+    let extras = ["CODEVALANCHE_BROWSER_SCREENSHOT_ENABLED", "CODEVALANCHE_VERCEL_PUBLISH_ENABLED", "CODEVALANCHE_MONITOR_TOOLS_ENABLED", "CODEVALANCHE_TASK_SUGGESTIONS_ENABLED"];
     let flags: Vec<&str> = crate::GROUPS.iter().map(|(_, _, flag)| *flag).chain(extras).collect();
     let env = flags.iter().map(|flag| (flag.to_string(), "1".to_string())).collect();
     let session = crate::BridgeSession::new(&env);

@@ -19,6 +19,7 @@ use std::{
 };
 use tokio::{net::TcpStream, runtime::Runtime};
 
+pub(crate) const MAX_FRAME_DIMENSION: u32 = 8192;
 const MAX_MESSAGE: usize = 16 * 1024 * 1024;
 const SERVICE: &str = "android.emulation.control.EmulatorController";
 const PACKAGE: &str = "android.emulation.control";
@@ -35,7 +36,7 @@ fn frame_from(message: &Map<String, Value>) -> Result<Frame> {
     let (Some(width), Some(height)) = (pick("width"), pick("height")) else { return Err(transport()) };
     let image = message.get("image").and_then(Value::as_str).and_then(|text| base64::engine::general_purpose::STANDARD.decode(text).ok());
     let Some(image) = image.filter(|image| !image.is_empty() && image.len() <= MAX_MESSAGE && image.starts_with(&[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) else { return Err(transport()) };
-    let valid = |v: f64| v.fract() == 0.0 && (1.0..=8192.0).contains(&v);
+    let valid = |v: f64| v.fract() == 0.0 && (1.0..=f64::from(MAX_FRAME_DIMENSION)).contains(&v);
     if !valid(width) || !valid(height) {
         return Err(transport());
     }

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "ඔබ වෙනුවෙන් රැඳී සිටී",
   "desktop.terminal.stale": "යල් පැන ඇත — මෑත සංඥාවක් නැත",
   "desktop.terminal.stopping": "නවත්වමින්",
-  "desktop.terminal.unknown": "තත්වය නොමැත"
+  "desktop.terminal.unknown": "තත්වය නොමැත",
+  "desktop.tray.background": "ඔබේ ඒජන්තවරු තවමත් වැඩ කරති. පද්ධති තැටියෙන් Codevalanche විවෘත කරන්න."
 }

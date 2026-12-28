@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "तपाईंलाई पर्खिँदै",
   "desktop.terminal.stale": "पुरानो — हालको कुनै सङ्केत छैन",
   "desktop.terminal.stopping": "रोकिँदै",
-  "desktop.terminal.unknown": "अवस्था उपलब्ध छैन"
+  "desktop.terminal.unknown": "अवस्था उपलब्ध छैन",
+  "desktop.tray.background": "तपाईंका एजेन्टहरू अझै काम गरिरहेका छन्। सिस्टम ट्रेबाट Codevalanche खोल्नुहोस्।"
 }

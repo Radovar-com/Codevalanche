@@ -1,0 +1,28 @@
+owners! {
+    typed {
+        "workspaces.close" => runs::workspace_close::operation_contract,
+        "runs.start" => runs::start::contract::operation_contract,
+        "admissions.receipt" => runs::admission_receipt::contract::operation_contract,
+        "runs.steer" => runs::controls::steer_contract::operation_contract,
+        "runs.permissionMode" => runs::controls::permission_contract::operation_contract,
+        "runs.input" => runs::service::input_contract::operation_contract,
+        "runs.execute" => runs::execution::run_contract::operation_contract,
+        "runs.recover" => runs::recover::choice_contract::operation_contract,
+        "runs.recoveryState" => runs::recover::read::operation_contract,
+        "runs.read" => runs::service::state_contract::operation_contract,
+        "runs.running" => runs::listing::running_contract::operation_contract,
+        "runs.events" => runs::reads::contract::operation_contract,
+        "live.stream" => runs::listing::live_contract::operation_contract,
+        "runs.events.detail" => runs::reads::detail_contract::operation_contract,
+        "runs.observe" => runs::observation::contract::operation_contract,
+        "runs.execute.stream" => runs::execution::stream_contract::operation_contract,
+        "runs.queuedSteer" => runs::queued_steer::contract::operation_contract,
+        "runs.list" => runs::listing::history_contract::operation_contract,
+        "runs.request" => runs::service::request_contract::operation_contract,
+        "promptQueue.tick" => runs::prompt_queue_tick::contract::operation_contract,
+        "chatAttachments.read" => metadata::attachments::read_contract::operation_contract,
+        "chatAttachments.upload" => metadata::attachments::upload_contract::operation_contract,
+        "promptQueue.read" => runs::prompt_queue::read::operation_contract,
+        "promptQueue.intent" => runs::prompt_queue::intent::operation_contract,
+    }
+}

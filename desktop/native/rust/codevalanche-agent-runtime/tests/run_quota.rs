@@ -219,6 +219,23 @@ fn quota_lock_publishes_node_owner_directory() {
     assert!(!lock.exists());
 }
 
+/// A lock folder that could not be deleted when it was released (another program still has a
+/// file in it) does not keep this process out until the app restarts; one still held does.
+#[test]
+fn a_lock_left_behind_by_its_own_release_can_be_taken_again() {
+    let (_temp, metadata, _authority) = fixture("paused");
+    let lock = metadata
+        .join("subscription-quota/locks")
+        .join(format!("{ID}.lock"));
+    let guard = quota::QuotaLock::take(&lock).unwrap();
+    assert!(quota::QuotaLock::take(&lock).is_err(), "still held by this process");
+    fs::write(lock.join("in-use"), b"x").unwrap();
+    drop(guard);
+    assert!(lock.exists(), "the folder could not be deleted");
+    drop(quota::QuotaLock::take(&lock).expect("its owner has let it go"));
+    assert!(!lock.exists());
+}
+
 #[test]
 fn claim_start_resume_complete_is_durable_and_prevents_duplicate_claim() {
     let (_temp, metadata, authority) = fixture("paused");

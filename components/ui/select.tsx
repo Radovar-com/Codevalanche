@@ -123,8 +123,12 @@ function SelectContent({
   sideOffset = 6,
   style,
   onAnimationEnd,
+  container,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
+}: React.ComponentProps<typeof SelectPrimitive.Content> & {
+  /** Where the list mounts. A native modal <dialog> hides the page behind it, so its lists mount inside. */
+  container?: HTMLElement | null
+}) {
   const styleNonce = useCodevalancheStyleNonce()
   const motion = React.useContext(SelectMotionContext)
   const contentRef = React.useRef<HTMLDivElement>(null)
@@ -139,7 +143,7 @@ function SelectContent({
     if (!motion?.open && contentRef.current && getComputedStyle(contentRef.current).animationName !== 'cv-presence-close') motion?.finishExit()
   }, [motion?.open, motion?.finishExit])
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(

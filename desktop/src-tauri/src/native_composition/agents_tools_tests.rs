@@ -59,7 +59,7 @@ fn the_summaries_are_the_catalogs_for_every_tool_it_shortens() {
 }
 
 /// L4b: the Supabase tools lead the Codex offer, disclosed with the rest
-/// (scripts/fn3/tools-offer-supabase-oracle.mts →
+/// (recorded in
 /// tests/fixtures/fn3-agent-runtime/tools/offer-supabase-node.json).
 
 #[test]
@@ -157,7 +157,7 @@ fn codex_lazy_tools_belong_only_to_the_coordinator() {
 /// and every wake paid for the other 29.
 #[test]
 fn the_coordinator_starts_light_with_its_missions_tools_only_and_an_agent_keeps_every_tool() {
-    let everything = Offer { browser: Some(true), preview: Some(true), peer: true, wake: Some(true), supabase: true, computer: true, automation: true, missions: true, android: true, pages: true, reactions: true };
+    let everything = Offer { browser: Some(true), user_browser: None, preview: Some(true), peer: true, wake: Some(true), supabase: true, computer: true, automation: true, missions: true, android: true, pages: true, reactions: true, suggest_tasks: true };
     let coordinator = everything.for_coordinator();
     assert_eq!(coordinator, Offer { missions: true, ..Offer::default() });
     let names = |offer: Offer| -> Vec<String> { offered_mcp(offer).iter().filter_map(|tool| tool["name"].as_str().map(str::to_owned)).collect() };
@@ -244,8 +244,8 @@ fn account_search_only_changes_loading_and_keeps_each_filtered_schema() {
     let model = "gpt-6.3-astra";
     let cli = Some("0.177.3");
     let full = Offer {
-        pages: true, browser: Some(true), computer: true, automation: true, wake: Some(true),
-        preview: Some(true), android: true, peer: true, supabase: true, missions: false, reactions: true,
+        pages: true, browser: Some(true), user_browser: None, computer: true, automation: true, wake: Some(true),
+        preview: Some(true), android: true, peer: true, supabase: true, missions: false, reactions: true, suggest_tasks: true,
     };
     for offer in [full, Offer { browser: Some(false), preview: Some(false), wake: Some(false), ..full },
         Offer::default(), Offer { pages: true, ..Offer::default() }]
@@ -310,4 +310,24 @@ fn account_search_only_changes_loading_and_keeps_each_filtered_schema() {
     call["namespace"] = json!("studio_browser");
     call["arguments"] = Value::Null;
     assert!(!progressive::valid_call(&call, || full));
+}
+
+/// Which of the app's tools a Gemini run is handed, against the removed TypeScript's recorded answers. A switch the
+/// recording wrote as "0" is simply absent today; both read as off.
+#[test]
+fn gemini_is_handed_the_recorded_tools() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../../tests/fixtures/fn3-agent-runtime/gemini-bridge-offer-node.json")).unwrap();
+    let env = ToolEnv::default();
+    for case in fixture["cases"].as_array().unwrap() {
+        let all = Offer {
+            peer: case["peer"] == true, wake: case["wake"].as_bool(), browser: Some(true), preview: Some(true),
+            supabase: true, computer: true, android: true, automation: true, ..Offer::default()
+        };
+        let offer = Harness::Gemini.narrow(all);
+        assert_eq!(json!(!offer.is_empty()), case["bridged"], "{case}");
+        let flags = bridge_flags(&env, offer, Harness::Gemini, RunOptions::new(std::env::temp_dir(), PathBuf::from("/bridge"), "run_x")).flags;
+        let on = |flags: Vec<(&str, &str)>| flags.into_iter().filter(|(_, on)| *on == "1").map(|(name, _)| name.to_owned()).collect::<std::collections::BTreeSet<_>>();
+        let recorded = case["flags"].as_object().unwrap().iter().map(|(name, on)| (name.as_str(), on.as_str().unwrap())).collect();
+        assert_eq!(on(flags.iter().map(|(name, on)| (name.as_str(), on.as_str())).collect()), on(recorded), "{case}");
+    }
 }

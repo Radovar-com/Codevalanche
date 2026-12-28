@@ -98,7 +98,11 @@ export function codevalancheSessionUnavailableRetryDelayMs(attempt: number): num
   return steps[Math.min(Math.max(0, Math.trunc(attempt)), steps.length - 1)]!
 }
 
-export type CodevalancheSession = {
+import { MODES, isAccountState } from "../../generated/contracts/account-state-view.ts"
+import type { SessionDisplay } from "../../generated/contracts/session-display.ts"
+
+// The existing client narrows the identity fields supplied by different providers.
+export type CodevalancheSession = SessionDisplay & {
   tenantId: string
   userId: string
   /** The account itself, when its session opens the projects already on this computer. */
@@ -109,14 +113,6 @@ export type CodevalancheSession = {
   avatarUrl: string | null
   authProvider: string
   identitySource: string
-  entitlementsSource: string
-  sourceVersion: string | null
-  globalRoles: string[]
-  projectRoles: Record<string, string[]>
-  apps: string[]
-  requestId: string
-  identityAdapter: string
-  enterpriseRequired: boolean
   /** Nobody else has used this computer. Absent when the shell cannot tell. */
   soleLocalIdentity?: boolean
   /** Guest has work here that this account's list does not show; `wasOpen` when the account used to open it. */
@@ -196,6 +192,16 @@ const INITIAL_SNAPSHOT: CodevalancheSessionSnapshot = {
   sessionGeneration: 0,
 }
 
+const PROFILE_TEXT_FIELDS = ["accountUserId", "accountTenantId", "displayName", "email", "avatarUrl",
+  "authProvider", "identitySource", "identityAdapter", "sourceVersion"] as const satisfies readonly (keyof CodevalancheSession)[]
+
+/** A profile field that is not text is shown as missing; the signed-in identity stays. */
+function withReadableProfile(session: object): object {
+  const damaged = Object.entries(session).filter(([field, value]) =>
+    PROFILE_TEXT_FIELDS.some((name) => name === field) && value != null && typeof value !== "string")
+  return damaged.length === 0 ? session : { ...session, ...Object.fromEntries(damaged.map(([field]) => [field, null])) }
+}
+
 export function parseCodevalancheSessionClientResponse(
   status: number,
   payload: unknown,
@@ -226,7 +232,7 @@ export function parseCodevalancheSessionClientResponse(
     && session && typeof session === "object" && !Array.isArray(session)
     && "tenantId" in session && typeof session.tenantId === "string" && session.tenantId.trim()
     && "userId" in session && typeof session.userId === "string" && session.userId.trim()) {
-    return { session: record.session as CodevalancheSession, error: null, kind: null, outcome: "valid", named: true }
+    return { session: withReadableProfile(session) as CodevalancheSession, error: null, kind: null, outcome: "valid", named: true }
   }
   const reasons = Array.isArray(record?.reasons)
     ? record.reasons.filter((reason): reason is string => typeof reason === "string")
@@ -306,6 +312,8 @@ type StoreState = {
   listeners: Set<Listener>
   scopeListeners: Set<Listener>
   pending: AbortController | null
+  /** Survives a superseding read or a failed reconnect until a session lands. */
+  reconnectPending: boolean
   /** Monotonic per READ; only the newest read may publish. */
   readGeneration: number
   /** Consecutive 401/403 reads behind an identity that is still on screen. */
@@ -333,6 +341,7 @@ function state(): StoreState {
     listeners: new Set(),
     scopeListeners: new Set(),
     pending: null,
+    reconnectPending: false,
     readGeneration: 0,
     authRefusals: 0,
     authRefusalAtMs: Number.NEGATIVE_INFINITY,
@@ -478,11 +487,13 @@ export async function refreshCodevalancheSession(
       cache: "no-store",
       credentials: "same-origin",
       signal: controller.signal,
+      ...(store.reconnectPending ? { headers: { "x-codevalanche-demand": "reconnect" } } : {}),
     })
     const data = await res.json().catch(() => null)
     if (!isCurrent()) return
     const parsed = parseCodevalancheSessionClientResponse(res.status, data)
     if (parsed.session !== null) {
+      store.reconnectPending = false
       store.authRefusals = 0
       store.authRefusalAtMs = Number.NEGATIVE_INFINITY
       store.signOutAnnounced = false
@@ -662,6 +673,8 @@ function applyShellRestoring(restoring: boolean): void {
   }
 }
 
+const interactiveModes: ReadonlySet<string | null | undefined> = new Set(MODES)
+
 function attach(): void {
   const store = state()
   if (store.detach || typeof window === "undefined") return
@@ -673,27 +686,31 @@ function attach(): void {
   const refresh = (info?: { readonly signal?: AbortSignal }): Promise<void> =>
     refreshCodevalancheSession(info?.signal ? { signal: info.signal } : {})
   const host = window as Window & { codevalancheDesktop?: { accountAuth?: {
-    onState?: (callback: (state: { phase?: string; mode?: string | null }) => void) => (() => void)
+    onState?: (callback: (state: unknown) => void) => (() => void)
   } } }
   let unsubscribe: (() => void) | undefined
   try {
-    unsubscribe = host.codevalancheDesktop?.accountAuth?.onState?.((frame) => {
+    unsubscribe = host.codevalancheDesktop?.accountAuth?.onState?.((state) => {
+      const frame = isAccountState(state) ? state : null
       // Cancel keeps its interactive mode; logout still publishes idle/null.
       // Both recheck the session, but only logout consumes refusal tolerance.
       const cancelledLogin = frame?.phase === "idle"
-        && ["signin", "signup", "google", "apple", "github"].includes(frame.mode ?? "")
+        && interactiveModes.has(frame.mode)
       if (frame?.phase === "restoring") applyShellRestoring(true)
       if (frame?.phase === "idle" || frame?.phase === "error") {
         applyShellRestoring(false)
         // A failed interactive login does not prove the previous session ended.
         const interactiveFailure = frame.phase === "error"
-          && ["signin", "signup", "google", "apple", "github"].includes(frame.mode ?? "")
+          && interactiveModes.has(frame.mode)
         if (!interactiveFailure && !cancelledLogin) announceCodevalancheSessionSignOut()
       }
       if (frame?.phase === "success") applyShellRestoring(false)
       if (frame?.phase === "success" || frame?.phase === "idle" || frame?.phase === "error") void refresh()
     })
-  } catch { /* The wake signal still recovers when an older host cannot subscribe. */ }
+  } catch {
+    // The wake signal still recovers when an older host cannot subscribe.
+    unsubscribe = undefined
+  }
   // THE WAKE, NOT THE EVENT (plan P3, criterion 1).
   //
   // This was `window.addEventListener("focus", refresh)`, which made the store
@@ -713,11 +730,29 @@ function attach(): void {
   // The signal the wake hands this listener is chained onto the read's own
   // controller inside `refreshCodevalancheSession`, so a read this wake started
   // is cancellable by the wake as well as by its own deadline.
-  const unsubscribeWake = subscribeToCodevalancheWake(
-    (info) => refresh(info),
-    { priority: "session" },
-  )
+  let disconnected = host.navigator?.onLine === false
+  const offline = () => { disconnected = true }
+  const reconnect = () => {
+    disconnected = false
+    store.reconnectPending = true
+  }
+  const unsubscribeWake = subscribeToCodevalancheWake(info => {
+    if (info.reason === "online" || (disconnected && host.navigator?.onLine !== false)) reconnect()
+    return refresh(info)
+  }, { priority: "session" })
+  // Focus can win the shared wake while the adapter is still down. The
+  // next online event then falls inside the wake's coalescing interval.
+  // Run after the shared listener, only if it missed a real transition.
+  const online = () => {
+    if (!disconnected) return
+    reconnect()
+    void refresh()
+  }
+  host.addEventListener("offline", offline)
+  host.addEventListener("online", online)
   store.detach = () => {
+    host.removeEventListener("offline", offline)
+    host.removeEventListener("online", online)
     unsubscribeWake()
     unsubscribe?.()
   }

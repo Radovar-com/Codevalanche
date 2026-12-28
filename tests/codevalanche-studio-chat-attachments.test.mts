@@ -21,10 +21,6 @@ import {
   STUDIO_SMART_LARGE_PASTE_MIN_CHARS,
 } from "../app/studio/_components/smartLargePaste.ts"
 import {
-  CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MIME_EXTENSIONS,
-  CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MIME_TYPES,
-} from "../lib/codevalanche/workspace/workspaceChatAttachments.ts"
-import {
   createInitialStudioState,
   selectStudioChatState,
   studioReducer,
@@ -32,8 +28,7 @@ import {
 } from "../app/studio/_state/studioReducer.ts"
 import { selectAgentChatRunRoute } from "../app/studio/_components/containers/agentChatRunRouteSelection.ts"
 import { supportsStudioChatAttachmentsModel } from "../app/studio/_components/containers/studioChatModelRouting.ts"
-import { supportsTextModelMultipartInput } from "../lib/ai/textModels.ts"
-import { resolveTextModelCapabilityProfile } from "../lib/ai/providers/capabilities.ts"
+import { textModelReadsImages } from "../lib/ai/providers/capabilities.ts"
 // Lot E — E1 (R2 Phase 0): container slices found by name.
 import { sliceSourceFunction } from "./helpers/agentChatContainerSources.mts"
 import { codevalancheNativeButtonModuleMap } from "./_helpers/codevalancheNativeButtonModuleMap.mts"
@@ -226,7 +221,7 @@ test("ready documents preview through the authorized route and text renders with
       homesRef: { current: new Map() },
       removedInBatch: () => ({ attachmentIds: new Set<string>() }),
       removedInBatchRef: { current: new Map() },
-      codevalancheRoutePath,
+      uploadWorkspaceAttachment: (await import("../lib/agent/codevalancheWorkspaceAttachments.ts")).uploadWorkspaceAttachment,
       localizeStudioChatAttachmentError,
       requestRouteWithin: async (route: string, init: RequestInit) => {
         assert.equal(route, "/api/codevalanche/workspaces/workspace/chat-attachments")
@@ -596,14 +591,12 @@ test("unknown binaries, archives, and legacy formats stay rejected", () => {
   assert.match(said("raw.bin"), /code and data text files/i, "the generic message names the supported textual family")
 })
 
-test("client extension allowlist mirrors the server MIME/extension matrix", () => {
+test("client extension allowlist mirrors the server MIME/extension matrix", async () => {
+  // The engine takes exactly these: chat_attachment_uploads.rs reads the same file.
+  const accepted = JSON.parse(await fs.readFile("tests/fixtures/contracts/chat-attachment-types.json", "utf8")) as Record<string, string[]>
   for (const [extension, mimeType] of STUDIO_CHAT_ATTACHMENT_EXTENSION_MIME_TYPES) {
-    assert.ok(
-      (CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MIME_TYPES as readonly string[]).includes(mimeType),
-      `server accepts MIME ${mimeType} for client extension ${extension}`,
-    )
-    const acceptedExtensions = CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MIME_EXTENSIONS[mimeType]
-    assert.ok(acceptedExtensions, `server has an extension policy for ${mimeType}`)
+    const acceptedExtensions = accepted[mimeType]
+    assert.ok(acceptedExtensions, `server accepts MIME ${mimeType} for client extension ${extension}`)
     assert.ok(
       acceptedExtensions!.includes(extension.slice(1)),
       `server accepts extension ${extension} for ${mimeType}`,
@@ -641,7 +634,8 @@ test("composer and hook wire large paste recovery through the rejection callback
   const panelSource = readCodevalancheStudioChatPanelSource()
   const hookSource = await fs.readFile("app/studio/_components/containers/useStudioChatAttachments.ts", "utf8")
 
-  assert.match(panelSource, /buildStudioLargePasteRecoveryPrompt/, "panel restores the pasted text on failure")
+  const insertionSource = await fs.readFile("app/studio/_components/useComposerTextInsertion.ts", "utf8")
+  assert.match(insertionSource, /buildStudioLargePasteRecoveryPrompt/, "panel restores the pasted text on failure")
   assert.match(panelSource, /onRejected/, "panel passes a rejection callback for large paste")
   assert.match(hookSource, /onRejected/, "hook exposes per-file rejection")
   assert.match(hookSource, /removeFailedUpload/, "hook can remove a failed large-paste chip instead of stranding it")
@@ -742,12 +736,7 @@ test("text-provider multipart capability stays distinct from desktop attachment 
     "zai-plan:glm-5.2",
   ]) {
     assert.equal(
-      supportsTextModelMultipartInput(modelId),
-      false,
-      `${modelId} must not claim native multipart text input`,
-    )
-    assert.equal(
-      resolveTextModelCapabilityProfile(modelId).nativeMultipartInput,
+      textModelReadsImages(modelId),
       false,
       `${modelId} capability profile remains the transport authority`,
     )
@@ -755,7 +744,7 @@ test("text-provider multipart capability stays distinct from desktop attachment 
 
   // Models that genuinely accept multipart input keep passing the same gate.
   for (const modelId of ["openai:gpt-5.5", "gemini:gemini-3.1-pro"]) {
-    assert.equal(supportsTextModelMultipartInput(modelId), true, `${modelId} still passes the loop gate`)
+    assert.equal(textModelReadsImages(modelId), true, `${modelId} accepts multipart input`)
   }
 })
 
@@ -817,12 +806,13 @@ test("the upload client reads the server's failure classification and keeps no s
     "utf8",
   )
 
+  // The answer is read by the client generated from the engine's contract.
   assert.match(
     hookSource,
-    /import type \{\s*CodevalancheWorkspaceChatAttachmentErrorCode,?\s*\} from "@\/lib\/codevalanche\/workspace\/workspaceChatAttachments\.ts"/,
-    "the client types its code field from the server's union",
+    /import \{ uploadWorkspaceAttachment \} from "[./]+\/lib\/agent\/codevalancheWorkspaceAttachments\.ts"/,
+    "the hook reads the answer through the generated client",
   )
-  assert.match(hookSource, /code\?: CodevalancheWorkspaceChatAttachmentErrorCode/)
+  assert.doesNotMatch(hookSource, /\.json\(\)/, "the hook does not decode an answer by hand")
   assert.doesNotMatch(
     hookSource,
     /"attachment_mime_extension_mismatch"/,
@@ -831,7 +821,7 @@ test("the upload client reads the server's failure classification and keeps no s
   assert.match(
     hookSource,
     // FN limits: a rate-limit answer is presented from its errorInfo; any other server message passes through unchanged.
-    /throw new (?:Error\(|StudioContainerError\([^,]+, )localizeStudioChatAttachmentError\(payload\.error \|\| studioT\("studio\.attachment\.uploadFailed"\), payload\.errorInfo\)\)/,
+    /throw new (?:Error\(|StudioContainerError\([^,]+, )localizeStudioChatAttachmentError\(payload\.error \|\| studioT\("studio\.attachment\.uploadFailed"\), payload\.errorInfo, payload\.code\)\)/,
     "the server's message is what the chip ends up showing",
   )
 })

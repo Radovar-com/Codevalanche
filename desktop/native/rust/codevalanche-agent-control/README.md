@@ -70,10 +70,7 @@ timestamps); permissive legacy `Date.parse` spellings are not supported.
 
 The integration tests pin Stop preservation, ownership refusals, question
 identity and one-shot delivery, exact steer body hashes, and post-publication
-commit failures. The differential test that compared synthetic inputs from
-`tests/fixtures/fn3b-control/replays.json` against the TypeScript reducer was
-retired with the Node agent routes; the replays remain as fixtures. No real
-sessions or application profiles are used.
+commit failures. No real sessions or application profiles are used.
 
 From the repository root in PowerShell, check at least 8 GiB free before every
 Cargo build, and use the external target:

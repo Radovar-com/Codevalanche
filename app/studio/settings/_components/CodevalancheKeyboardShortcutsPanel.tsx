@@ -4,7 +4,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { EmptyState, InlineError } from "@/components/ui/screen-states"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { shortcutMessages } from "@/lib/localization/codevalancheShortcutMessages"
 import { shortcutPaletteSearchTerms } from "../../_components/codevalancheStudioCommandPaletteModel"
 import { RotateCcw, Trash2, Warning } from "@/components/ui/icons"
@@ -112,6 +112,7 @@ export function CodevalancheKeyboardShortcutsPanel(input: {
     readonly onChange: (next: CodevalancheDesktopQuickAskSettings) => void
   }
 } = {}) {
+  const search = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState("")
   const [saveFailed, setSaveFailed] = useState(false)
   const [platform, setPlatform] = useState<CodevalancheKeyboardPlatform>("other")
@@ -256,6 +257,7 @@ export function CodevalancheKeyboardShortcutsPanel(input: {
           Settings panel so it does not draw a dark strip around the field. */}
       <div className="sticky top-0 z-20 -mx-1 bg-[var(--cv-surface)] px-1 py-2">
         <SearchField
+          ref={search}
           size="sm"
           value={query}
           aria-label={settingsT("settings.shortcuts.searchKeyboardShortcuts")}
@@ -266,7 +268,10 @@ export function CodevalancheKeyboardShortcutsPanel(input: {
       </div>
 
       {groups.length === 0 ? (
-        <EmptyState message={settingsT("settings.shortcuts.noShortcutMatchesThatSearch")} actionLabel={settingsT("common.back")} onAction={() => setQuery("")} />
+        <EmptyState message={settingsT("settings.shortcuts.noShortcutMatchesThatSearch")} actionLabel={settingsT("common.back")} onAction={() => {
+          setQuery("")
+          search.current?.focus()
+        }} />
       ) : (
         groups.map((group) => (
           <section

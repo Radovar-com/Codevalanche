@@ -1,13 +1,15 @@
 //! `/api/codevalanche-desktop/disk-cleanup` answered by the process's one
 //! cleanup owner (`fn7_host::cleanup`), the same service its schedule runs.
 //! Without that owner the row is absent and Node keeps the route.
+use crate::commands::shell_reply::Refused;
 use crate::fn7_host::cleanup;
 use crate::proxy::{
     cookies,
     http_ingress::extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse},
 };
 use codevalanche_desktop_host_domain::cleanup::CleanupService;
-use serde_json::{json, Value};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::{collections::HashMap, sync::Arc};
 
 pub const PATH: &str = "/api/codevalanche-desktop/disk-cleanup";
@@ -24,7 +26,86 @@ pub struct DiskCleanupRoute {
     pub service: Arc<CleanupService>,
 }
 
-fn json_answer(status: u16, body: Value, no_store: bool) -> ExtensionResponse {
+const READ_OK: u16 = 200;
+const READ_FAILED: u16 = 500;
+const TRANSPORT_FAILED: &str = "native_small_tools_transport_failed";
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupRow {
+    pub id: String,
+    pub max_bytes: u64,
+    pub max_age_days: u32,
+    pub bytes_before: u64,
+    pub bytes_after: u64,
+    pub files: usize,
+    pub removed_files: usize,
+    pub removed_bytes: u64,
+    pub kept_recent: usize,
+    pub kept_in_use: usize,
+    pub failed: usize,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupReport {
+    pub ran_at_ms: f64,
+    pub duration_ms: u64,
+    pub dry_run: bool,
+    pub truncated: bool,
+    pub categories: Vec<CleanupRow>,
+}
+
+#[derive(Serialize)]
+pub struct CleanupDisabled {
+    pub ok: bool,
+    pub enabled: bool,
+}
+
+#[derive(Serialize)]
+pub struct CleanupEnabled {
+    pub ok: bool,
+    pub enabled: bool,
+    pub usage: CleanupReport,
+    pub last: Option<CleanupReport>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupErrorCard {
+    pub code: String,
+    pub support_code: String,
+    pub message_key: String,
+    pub retryable: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupUnread {
+    pub ok: bool,
+    pub error: String,
+    pub error_info: CleanupErrorCard,
+}
+
+const RUN_ACTION: &str = "run";
+const RUN_OK: u16 = 200;
+const RUN_BAD_REQUEST: u16 = 400;
+const RUN_UNAVAILABLE: u16 = 409;
+const UNSUPPORTED_ACTION: &str = "unsupported_action";
+const UNAVAILABLE: &str = "unavailable";
+
+#[derive(Deserialize, Serialize)]
+pub struct CleanupRequest {
+    pub action: String,
+}
+
+#[derive(Serialize)]
+pub struct CleanupResult {
+    pub ok: bool,
+    pub report: CleanupReport,
+}
+
+fn json_answer(status: u16, body: impl Serialize, no_store: bool) -> ExtensionResponse {
     let mut headers = vec![("content-type".to_owned(), "application/json".to_owned())];
     if no_store {
         headers.push(("cache-control".into(), "no-store".into()));
@@ -40,34 +121,56 @@ impl DiskCleanupRoute {
     /// Node's `getDiskCleanupState`.
     pub fn get(&self, now_ms: i64) -> ExtensionResponse {
         if !self.service.enabled() {
-            return json_answer(200, json!({"ok":true,"enabled":false}), false);
+            return json_answer(READ_OK, CleanupDisabled { ok: true, enabled: false }, false);
         }
-        let Some(usage) = self.service.usage(now_ms) else {
-            // `nativeSmallToolsHttp`: the in-process core failed to answer.
-            let code = "native_small_tools_transport_failed";
+        let Some(usage) = self.service.usage(now_ms).and_then(|v| serde_json::from_value(v).ok()) else {
             return json_answer(
-                500,
-                json!({"ok":false,"error":code,"errorInfo":{"code":code,"supportCode":"CV-ACTION-001","messageKey":"studio.failure.generic","retryable":true}}),
+                READ_FAILED,
+                CleanupUnread {
+                    ok: false,
+                    error: TRANSPORT_FAILED.into(),
+                    error_info: CleanupErrorCard {
+                        code: TRANSPORT_FAILED.into(),
+                        support_code: "CV-ACTION-001".into(),
+                        message_key: "studio.failure.generic".into(),
+                        retryable: true,
+                    },
+                },
                 true,
             );
         };
         json_answer(
-            200,
-            json!({"ok":true,"enabled":true,"usage":usage,"last":self.service.last_report()}),
+            READ_OK,
+            CleanupEnabled {
+                ok: true,
+                enabled: true,
+                usage,
+                last: self.service.last_report().and_then(|v| serde_json::from_value(v).ok()),
+            },
             false,
         )
     }
     /// Node's `postDiskCleanupRun`.
     pub fn post(&self, body: &[u8], now_ms: i64) -> ExtensionResponse {
+        // Keep object-only requests, extension fields and the previous duplicate-key rule.
         let action = serde_json::from_slice::<Value>(body)
             .ok()
-            .and_then(|body| body.get("action").cloned());
-        if action.as_ref().and_then(Value::as_str) != Some("run") {
-            return json_answer(400, json!({"ok":false,"error":"unsupported_action"}), false);
+            .filter(Value::is_object)
+            .and_then(|value| serde_json::from_value::<CleanupRequest>(value).ok());
+        if action.as_ref().map(|request| request.action.as_str()) != Some(RUN_ACTION) {
+            return json_answer(
+                RUN_BAD_REQUEST,
+                Refused::new(UNSUPPORTED_ACTION),
+                false,
+            );
         }
-        match self.service.run_now(now_ms) {
-            Some(report) => json_answer(200, json!({"ok":true,"report":report}), false),
-            None => json_answer(409, json!({"ok":false,"error":"unavailable"}), false),
+        match self.service.run_now(now_ms).and_then(|v| serde_json::from_value(v).ok()) {
+            Some(report) => json_answer(RUN_OK, CleanupResult { ok: true, report }, false),
+            None => json_answer(
+                RUN_UNAVAILABLE,
+                Refused::new(UNAVAILABLE),
+                false,
+            ),
         }
     }
 }

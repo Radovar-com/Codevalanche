@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import test from "node:test"
 import { codevalancheRoutePath } from "../../lib/generated/contracts/workspace-routes/index.ts"
+import { readConversationHistoryResponse } from "../../lib/generated/contracts/workspace-routes/conversation-report.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
 import { loadCodevalancheLocaleBundle } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 
@@ -53,7 +54,7 @@ test("actual side chat report callback hides API text, keeps its own load recove
   const requests: { path: string; method: string }[] = []
   t.mock.method(globalThis, "fetch", () => assert.fail("Side Chat must use the injected request port"))
   t.mock.method(console, "warn", () => {})
-  const fn = new Function("codevalancheRoutePath", "requestCodevalancheRoute", "setError", "studioT", `${js}; return callback`)(
+  const fn = new Function("codevalancheRoutePath", "requestCodevalancheRoute", "setError", "studioT", "readConversationHistoryResponse", "resolveGenerationRef", `${js}; return callback`)(
     codevalancheRoutePath,
     async (path: string, init?: RequestInit) => {
       requests.push({ path, method: init?.method ?? "GET" })
@@ -61,6 +62,8 @@ test("actual side chat report callback hides API text, keeps its own load recove
     },
     (value: string) => notices.push(value),
     (key: string) => bundle.messages[key],
+    readConversationHistoryResponse,
+    { current: 0 },
   )
   assert.equal(await fn("w/a", "c#b"), "failed")
   assert.deepEqual(requests, [{ path: "/api/codevalanche/workspaces/w%2Fa/conversations/c%23b/report", method: "GET" }])

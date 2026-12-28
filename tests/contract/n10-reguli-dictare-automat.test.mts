@@ -11,7 +11,6 @@ import {
   CODEVALANCHE_VOICE_DEFAULT_DICTATION_LANGUAGE, CODEVALANCHE_VOICE_DICTATION_LANGUAGE_AUTO, CODEVALANCHE_VOICE_DICTATION_LANGUAGES,
   parseCodevalancheVoiceDictationLanguage, resolveCodevalancheVoiceDictationLanguageChoice, resolveCodevalancheVoiceDictationLanguageTag,
 } from "../../lib/codevalanche/voice/codevalancheVoiceTranscriptionContract.ts"
-import { transcribeWithCodevalancheVoiceOpenAiCompatible } from "../../lib/codevalanche/voice/codevalancheVoiceOpenAiCompatibleTranscriber.ts"
 import {
   createDefaultCodevalancheDesktopVoiceSettings, normalizeCodevalancheDesktopVoiceSettings,
 } from "../../lib/desktop/voice/codevalancheDesktopVoiceSettings.ts"
@@ -41,21 +40,6 @@ test("n10_reguli: nimic ales înseamnă Automat, la fel în toate cele 18 limbi 
   assert.equal(normalizeCodevalancheDesktopVoiceSettings({ dictationLanguage: "ro", dictationLanguageChosen: true }).dictationLanguage, "ro")
   assert.equal(CODEVALANCHE_VOICE_DICTATION_LANGUAGES.length, 17)
   for (const { value } of CODEVALANCHE_VOICE_DICTATION_LANGUAGES) assert.equal(parseCodevalancheVoiceDictationLanguage(value), value)
-})
-
-test("n10_reguli: cu Automat, motorul local e rugat să detecteze, iar unul găzduit nu primește nicio limbă", async () => {
-  const sent = async (baseUrl: string, languageTag: string | null) => {
-    let form: FormData | null = null
-    await transcribeWithCodevalancheVoiceOpenAiCompatible(
-      { baseUrl, model: "whisper", apiKey: baseUrl.startsWith("https") ? "k" : null, label: "dictation" },
-      { clip: { wav: new Uint8Array(44) }, languageTag } as never,
-      (async (_url: string, init: { body: FormData }) => { form = init.body; return new Response(JSON.stringify({ text: "gata" }), { headers: { "content-type": "application/json" } }) }) as never,
-    )
-    return (form as FormData | null)?.get("language") ?? null
-  }
-  assert.equal(await sent("http://127.0.0.1:41000/v1", null), "auto")
-  assert.equal(await sent("https://api.groq.com/openai/v1", null), null)
-  assert.equal(await sent("http://127.0.0.1:41000/v1", "ro-RO"), "ro", "only a picked language is ever sent")
 })
 
 // Every place a dictation request or the speech engine's command line names a language. A literal

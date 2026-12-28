@@ -338,52 +338,34 @@ fn junction_adoption_and_deletion_targets_are_refused() {
 }
 
 #[test]
-fn native_settings_writer_waits_for_retained_node_lock_and_preserves_acl() {
-    use std::io::{BufRead, BufReader};
-    use std::time::Instant;
+fn native_settings_writer_waits_for_another_programs_lock_and_preserves_acl() {
+    use std::{sync::mpsc, time::Duration};
     let (_t, c) = fixture();
     fs::create_dir_all(&c.profile_dir).unwrap();
     fs::write(c.profile_dir.join("settings.json"),serde_json::to_vec(&json!({"schemaVersion":"1.0.0","providers":[],"projects":{"lastAddProjectDirectory":""},"sentinel":"keep"})).unwrap()).unwrap();
-    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let script = "import {pathToFileURL} from 'node:url';const {withCodevalancheDesktopSettingsWriteLock}=await import(pathToFileURL(process.argv[1]));await withCodevalancheDesktopSettingsWriteLock(process.argv[2],async()=>{console.log('HELD');await new Promise(r=>setTimeout(r,600));});";
-    let mut command = std::process::Command::new(support::pinned_node(&repo));
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x08000000);
-    }
-    let mut child = command
-        .current_dir(&repo)
-        .arg("--input-type=module")
-        .arg("-e")
-        .arg(script)
-        .arg(repo.join("compat/motor-node/workspace-activity-git/codevalancheDesktopSettingsApiContract.mts"))
-        .arg(c.profile_dir.join("settings.json"))
-        .env(
-            "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH",
-            // FN1_KERNEL_HOST_PATH names a built native host where the Windows
-            // shared target layout is absent (Linux, macOS).
-            std::env::var_os("FN1_KERNEL_HOST_PATH").unwrap_or_else(|| {
-                r"C:\Users\dev\Desktop\SampleApp\_cargo-target-fn\release\codevalanche-native-host.exe".into()
-            }),
-        )
-        .env("CODEVALANCHE_WORKSPACE_ROOT", &c.storage_root)
-        .env("CODEVALANCHE_DESKTOP_USER_DATA_DIR", &c.profile_dir)
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut stdout = BufReader::new(child.stdout.take().unwrap());
-    let mut line = String::new();
-    stdout.read_line(&mut line).unwrap();
-    assert_eq!(line.trim(), "HELD");
-    let start = Instant::now();
-    codevalanche_projects::preferences::remember(&c, &c.home_dir.join("project")).unwrap();
-    assert!(
-        start.elapsed().as_millis() >= 450,
-        "shared Settings lock did not wait"
-    );
-    assert!(child.wait().unwrap().success());
+    // Every version of the app holds the settings the same way: a folder beside the file.
+    let held = c.profile_dir.join("settings.json.write.lock");
+    fs::create_dir(&held).unwrap();
+    // On Windows a live holder also keeps that folder open; one nobody has open was left by a crash.
+    let holder = {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+        fs::OpenOptions::new().read(true).share_mode(3).custom_flags(FILE_FLAG_BACKUP_SEMANTICS).open(&held).unwrap()
+    };
+    let (send, saved) = mpsc::channel();
+    std::thread::scope(|scope| {
+        scope.spawn(|| send.send(codevalanche_projects::preferences::remember(&c, &c.home_dir.join("project"))).unwrap());
+        assert!(
+            saved.recv_timeout(Duration::from_millis(450)).is_err(),
+            "shared Settings lock did not wait"
+        );
+        let untouched: Value =
+            serde_json::from_slice(&fs::read(c.profile_dir.join("settings.json")).unwrap()).unwrap();
+        assert_eq!(untouched["projects"]["lastAddProjectDirectory"], "");
+        drop(holder);
+        let _ = fs::remove_dir(&held);
+        saved.recv_timeout(Duration::from_secs(30)).expect("the save goes on once the lock is free").unwrap();
+    });
     let after: Value =
         serde_json::from_slice(&fs::read(c.profile_dir.join("settings.json")).unwrap()).unwrap();
     assert_eq!(after["sentinel"], "keep");

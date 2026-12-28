@@ -1,5 +1,6 @@
 "use client"
 
+import { isUserBrowserEvent } from "@/lib/generated/contracts/user-browser-event/index.ts"
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 
 import { Button } from "@/components/ui/button"
@@ -10,6 +11,7 @@ import { translateCodevalancheStudio as studioT } from "@/lib/localization/codev
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { Warning, ArrowLeft, ArrowRight, Camera, Crop, ExternalLink, Earth as Globe2, MousePointer2, RefreshCw, RotateCw } from "@/components/ui/icons"
 import { Spinner } from "@/app/_components/Spinner"
+import { BusyIndicator } from "@/components/ui/screen-states"
 import { InspectorContainer } from "@/app/studio/_components/containers/InspectorContainer"
 import type {
   CodevalancheDesktopUserBrowserBridge,
@@ -144,27 +146,28 @@ export function CodevalancheStudioBrowserToolbar(input: {
   }, [input.showSuggestions, input.suggestions])
   return (
     <>
-    <div ref={toolbarRef} data-testid="codevalanche-browser-toolbar" className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] px-3 py-2">
-      {input.canGoBack ? <Button variant="native" size="unstyled"
-        type="button"
-        onClick={input.onBack}
-
-        className={BROWSER_NAV_BUTTON_CLASS}
-        aria-label={studioT("studio.remaining.back")}
-        title={studioT("studio.remaining.back")}
-      >
-        <ArrowLeft className="size-[var(--cv-icon)] rtl:rotate-180" />
-      </Button> : null}
-      {input.canGoForward ? <Button variant="native" size="unstyled"
-        type="button"
-        onClick={input.onForward}
-
-        className={BROWSER_NAV_BUTTON_CLASS}
-        aria-label={studioT("studio.remaining.forward")}
-        title={studioT("studio.remaining.forward")}
-      >
-        <ArrowRight className="size-[var(--cv-icon)] rtl:rotate-180" />
-      </Button> : null}
+    <div ref={toolbarRef} data-testid="codevalanche-browser-toolbar" className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-2 border-b border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] px-2 py-2">
+      {/* Keep each direction under its own pointer target even at the ends of the history. */}
+      {input.canGoBack || input.canGoForward ? <div className="grid w-16 shrink-0 grid-cols-2">
+        {input.canGoBack ? <Button variant="native" size="unstyled"
+          type="button"
+          onClick={input.onBack}
+          className={BROWSER_NAV_BUTTON_CLASS}
+          aria-label={studioT("studio.remaining.back")}
+          title={studioT("studio.remaining.back")}
+        >
+          <ArrowLeft className="size-[var(--cv-icon)] rtl:rotate-180" />
+        </Button> : null}
+        {input.canGoForward ? <Button variant="native" size="unstyled"
+          type="button"
+          onClick={input.onForward}
+          className={BROWSER_NAV_BUTTON_CLASS + " col-start-2"}
+          aria-label={studioT("studio.remaining.forward")}
+          title={studioT("studio.remaining.forward")}
+        >
+          <ArrowRight className="size-[var(--cv-icon)] rtl:rotate-180" />
+        </Button> : null}
+      </div> : null}
       {input.canReload ? <Button variant="native" size="unstyled"
         type="button"
         onClick={() => input.onReload(false)}
@@ -226,7 +229,11 @@ export function CodevalancheStudioBrowserToolbar(input: {
         className={BROWSER_ACTION_BUTTON_CLASS}
       >
         <Camera className="size-[var(--cv-icon)]" />
-      </Button> : ((input.isCapturingScreenshot) ? <span role="status" >{studioT("studio.core.loading")}</span> : null)}
+      </Button> : input.isCapturingScreenshot ? (
+        <span role="status" className="grid h-8 w-8 place-items-center text-[var(--cv-fg-secondary)]">
+          <Spinner size="sm" /><span className="sr-only">{studioT("studio.core.loading")}</span>
+        </span>
+      ) : null}
       {input.annotationCheck}
       <Button variant="native" size="unstyled"
         type="button"
@@ -393,7 +400,7 @@ export function CodevalancheStudioBrowserViewportToolbar(input: {
           title={input.captureBlockedReason || studioT("studio.remaining.captureThisViewport")}
           className={`inline-flex h-[var(--cv-control-sm)] items-center gap-2 rounded-[var(--cv-radius-control)] px-2 text-platform-caption font-medium ${BROWSER_IDLE_CONTROL_CLASS} disabled:opacity-40`}
         >
-          {input.isCapturing ? <Spinner size="sm" /> : <Crop className="size-[var(--cv-icon)]" />}
+          {input.isCapturing ? <BusyIndicator decorative size="sm" /> : <Crop className="size-[var(--cv-icon)]" />}
           {studioT("studio.remaining.capture")}
         </Button> : ((input.isCapturing) ? <span role="status" data-testid="codevalanche-preview-viewport-capture">{studioT("studio.core.loading")}</span> : null)}
       </div>
@@ -592,7 +599,7 @@ export function useCodevalancheUserBrowserEventSubscription(
   latestOnEventRef.current = onEvent
   useEffect(() => {
     if (!bridge) return
-    return bridge.onUserBrowserEvent((event) => latestOnEventRef.current(event))
+    return bridge.onUserBrowserEvent((event) => { if (isUserBrowserEvent(event)) latestOnEventRef.current(event) })
   }, [bridge, workspaceId])
 }
 

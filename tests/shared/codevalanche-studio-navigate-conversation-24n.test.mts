@@ -2,6 +2,7 @@ import "../_helpers/codevalancheTestSandboxIsolate.mts"
 import "../_helpers/repair-r09/L2/_loader/register.mts"
 import "../helpers/codevalancheLocalizationTestBundles.mts"
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
 import test, { mock } from "node:test"
 
 // Neon P2 (24 Nov 2026): Ctrl+Shift+[ / ] stepped onto archived and deleted chats, did nothing from a new draft,
@@ -9,7 +10,7 @@ import test, { mock } from "node:test"
 const storage = new Map<string, string>()
 ;(globalThis as { window?: unknown }).window = {
   sessionStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value) },
-  location: { search: "" },
+  location: { search: "", origin: "https://studio.test" },
 }
 mock.module("next/navigation", { exports: { useRouter: () => ({}), usePathname: () => "/studio", useSearchParams: () => new URLSearchParams() } })
 const { createCodevalancheStudioShellActions, pickCodevalancheStudioAdjacentConversation } = await import("../../app/studio/_components/codevalancheStudioShellActions.ts")
@@ -52,6 +53,107 @@ test("stepping to another chat closes the board that covers the conversation", (
   actions.navigateConversation("next")
   assert.deepEqual(pushed, ["/studio?workspaceId=w1&conversationId=b"])
   assert.equal(JSON.parse(storage.get("codevalanche-studio:home-boards:v1") ?? "{}").board, null)
+})
+
+test("a new conversation, previous/next and opening a folder wait for the answer about unfinished work, with the board out of the way", async () => {
+  const { registerStudioMixProtection } = await import("../../app/studio/_components/codevalancheStudioMixProtection.ts")
+  let asked = 0, unfinished = true
+  const done: string[] = []
+  const release = registerStudioMixProtection(() => unfinished ? "Discard edits?" : null, () => { asked += 1; return true })
+  const desktop = globalThis as { codevalancheDesktop?: unknown }
+  desktop.codevalancheDesktop = { pickWorkspaceFolder: async () => { done.push("picker"); return { ok: true, canceled: true } } }
+  const actions = createCodevalancheStudioShellActions({
+    studioStateRef: { current: { selectedWorkspace: { id: "w1" }, selectedConversationId: "a", conversationSummaries: rows, workspaces: [] } },
+    setPendingConversationNavigation: () => {}, setError: () => {}, setIsOpeningLocalWorkspaceFolder: () => {},
+    router: { push: () => void done.push("went") },
+  } as never)
+  try {
+    for (const leave of [() => actions.startNewConversation(), () => actions.navigateConversation("next"), () => actions.navigateConversation("prev"), () => actions.handleOpenFolderFromMenu()]) {
+      boards.showCodevalancheStudioHomeBoard("conversations")
+      await leave()
+      assert.equal(JSON.parse(storage.get("codevalanche-studio:home-boards:v1") ?? "{}").board, null)
+    }
+    assert.deepEqual([asked, done], [4, []])
+    unfinished = false
+    actions.navigateConversation("next")
+    await actions.handleOpenFolderFromMenu()
+    assert.deepEqual([asked, done], [4, ["went", "picker"]])
+  } finally {
+    release()
+    delete desktop.codevalancheDesktop
+  }
+})
+
+test("a GitHub import asks before its folder is chosen, then opens the project it made", async () => {
+  const { registerStudioMixProtection } = await import("../../app/studio/_components/codevalancheStudioMixProtection.ts")
+  let asked = 0, unfinished = true
+  const done: string[] = []
+  const release = registerStudioMixProtection(() => unfinished ? "Discard edits?" : null, () => { asked += 1; return true })
+  const desktop = globalThis as { codevalancheDesktop?: unknown }, realFetch = globalThis.fetch
+  desktop.codevalancheDesktop = { pickGithubImportFolder: async () => { done.push("picker"); return { ok: true, canceled: false, path: "C:\\work", pickerProof: "p." + "s".repeat(43) } } }
+  globalThis.fetch = (async () => { done.push("import"); return Response.json({ ok: true, workspace: { id: "w9", name: "Repo" } }) }) as typeof fetch
+  const actions = createCodevalancheStudioShellActions({
+    studioStateRef: { current: { workspaces: [] } }, setError: (error: unknown) => { if (error) done.push("error") },
+    setIsImportingGithubProject: () => {}, setPendingWorkspaceNavigation: () => {},
+    router: { push: (url: string) => void done.push(url), refresh: () => {} },
+  } as never)
+  try {
+    await actions.handleGithubProjectImport("https://github.com/example/repo")
+    assert.deepEqual([asked, done], [1, []])
+    unfinished = false
+    await actions.handleGithubProjectImport("https://github.com/example/repo")
+    assert.deepEqual([asked, done], [1, ["picker", "import", "/studio?workspaceId=w9&conversationId=draft-new"]])
+  } finally {
+    release()
+    globalThis.fetch = realFetch
+    delete desktop.codevalancheDesktop
+  }
+})
+
+test("Back and Forward in the menu wait for the answer about unfinished work, with the board out of the way", async () => {
+  const { registerStudioMixProtection } = await import("../../app/studio/_components/codevalancheStudioMixProtection.ts")
+  let asked = 0, unfinished = true
+  const went: string[] = []
+  const release = registerStudioMixProtection(() => unfinished ? "Discard edits?" : null, () => { asked += 1; return true })
+  const { moveThroughHistory } = createCodevalancheStudioShellActions({ router: { back: () => void went.push("back"), forward: () => void went.push("forward") } } as never)
+  try {
+    for (const direction of ["back", "forward"] as const) {
+      boards.showCodevalancheStudioHomeBoard("pages")
+      moveThroughHistory(direction)
+      assert.equal(JSON.parse(storage.get("codevalanche-studio:home-boards:v1") ?? "{}").board, null)
+    }
+    assert.deepEqual([asked, went], [2, []])
+    unfinished = false
+    moveThroughHistory("back")
+    moveThroughHistory("forward")
+    assert.deepEqual([asked, went], [2, ["back", "forward"]])
+  } finally {
+    release()
+  }
+  // The menu has no other way back.
+  assert.doesNotMatch(await readFile(new URL("../../app/studio/_components/CodevalancheStudioShell.tsx", import.meta.url), "utf8"), /router\.(?:back|forward)\(/)
+})
+
+test("a link from a notification asks unless its conversation is already open", async () => {
+  const { registerStudioMixProtection } = await import("../../app/studio/_components/codevalancheStudioMixProtection.ts")
+  let asked = 0, unfinished = true
+  const went: string[] = []
+  const release = registerStudioMixProtection(() => unfinished ? "Discard edits?" : null, () => { asked += 1; return true })
+  const { openDesktopLink } = createCodevalancheStudioShellActions({
+    studioStateRef: { current: { selectedWorkspace: { id: "w1" }, selectedConversationId: "a" } }, router: { push: (href: string) => void went.push(href) },
+  } as never)
+  const here = "/studio?workspaceId=w1&conversationId=a", there = "/studio?workspaceId=w1&conversationId=b"
+  try {
+    openDesktopLink(there)
+    openDesktopLink("/studio?workspaceId=w2&conversationId=a")
+    assert.deepEqual([asked, went], [2, []])
+    openDesktopLink(here)
+    unfinished = false
+    openDesktopLink(there)
+    assert.deepEqual([asked, went], [2, [here, there]])
+  } finally {
+    release()
+  }
 })
 
 test("previous/next walks the chats in the order the sidebar shows them, without the ones it hides", () => {

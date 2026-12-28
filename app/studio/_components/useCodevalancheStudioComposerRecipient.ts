@@ -1,5 +1,6 @@
 "use client"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
+import { useStudioThreadTitle } from "./CodevalancheStudioArtifactsContext.tsx"
 import { useCodevalancheStudioAgentWindowCoordinator } from "./CodevalancheStudioAgentWindowCoordinator.tsx"
 
 /**
@@ -8,8 +9,10 @@ import { useCodevalancheStudioAgentWindowCoordinator } from "./CodevalancheStudi
  */
 export function useCodevalancheStudioComposerRecipient(workspaceId: string | null, conversationId: string | null): string | null {
   const project = useCodevalancheStudioAgentWindowCoordinator()
+  const titleOf = useStudioThreadTitle()
   if (!project || !conversationId || project.workspaceId !== workspaceId) return null
   if (project.conversationId === conversationId) return studioT("studio.coordinator.coordinatorPlaceholder")
-  const title = project.overview?.tasks?.find(task => task.conversationId === conversationId)?.title?.trim()
+  const task = project.overview?.tasks?.find(task => task.conversationId === conversationId)
+  const title = task && (titleOf(conversationId)?.trim() || task.title?.trim())
   return title ? studioT("studio.coordinator.team.replyIn", { title }) : null
 }

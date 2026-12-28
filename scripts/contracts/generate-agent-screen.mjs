@@ -13,21 +13,25 @@ const quote = JSON.stringify
 
 function queueOutcome(source) {
   const definition = /pub struct QueuedSteerOutcome \{([^}]*)\}/.exec(source)?.[1]
-  const reply = /impl QueuedSteerOutcome \{\s*pub fn route_body[^{}]+\{\s*json!\(\{([^}]+)\}\)/.exec(source)?.[1]
-  if (!definition || !reply) throw new Error("Missing queued steer result")
-  const types = new Map([...definition.matchAll(/pub (\w+): ([^,]+),/g)].map(([, field, type]) => [field, type]))
+  const reply = /impl QueuedSteerOutcome \{\s*pub fn route_body[^{}]+\{\s*json!\(QueuedSteerReply \{([^}]+)\}\)/.exec(source)?.[1]
+  const receipt = /#\[serde\(rename_all = "camelCase"\)\]\s*pub struct QueuedSteerReply \{([^}]*)\}/.exec(source)?.[1]
+  if (!definition || !reply || !receipt) throw new Error("Missing queued steer result")
+  const members = text => new Map([...text.matchAll(/pub (\w+): ([^,]+),/g)].map(([, field, type]) => [field, type]))
+  const types = members(definition), written = members(receipt)
   const scalar = new Map([["String", "string"], ["Option<String>", "string | null"], ["Value", "unknown"]])
   const fields = reply.trim().split("\n").map(line => {
-    const member = /^\s*"(\w+)": self\.(\w+)(.*),$/.exec(line)
+    const member = /^\s*(\w+): self\.(\w+)(.*),$/.exec(line)
     if (!member || !types.has(member[2])) throw new Error("Unsupported queued steer expression " + line)
     const [, name, key, expression] = member
     const comparison = /^(?: == "\w+")(?: \|\| self\.\w+ == "\w+")*$/.test(expression)
     const field = types.get(key)
     const scalarType = field === "Value" && key === "snapshot" ? 'AgentScreenSources["snapshot"]' : scalar.get(field)
     const type = comparison ? "boolean" : !expression && scalarType
+    if (written.get(name) !== (comparison ? "bool" : field)) throw new Error("Unknown queued steer type " + line)
     if (!type) throw new Error("Unknown queued steer type " + line)
-    return quote(name) + ": " + type
+    return quote(name.replace(/_(\w)/g, (_, letter) => letter.toUpperCase())) + ": " + type
   })
+  if (fields.length !== written.size) throw new Error("Unsupported queued steer receipt")
   return "{ " + fields.join("; ") + " }"
 }
 

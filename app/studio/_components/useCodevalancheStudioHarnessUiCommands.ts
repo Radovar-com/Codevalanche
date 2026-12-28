@@ -5,7 +5,7 @@ import { isDraftWorkspaceConversationId } from "@/lib/codevalanche/workspace/wor
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
 import { downloadConversationTransfer } from "./CodevalancheConversationTransfer"
-import { CODEVALANCHE_STUDIO_OPEN_SETTINGS_EVENT } from "./codevalancheStudioNavigationEvents"
+import { CODEVALANCHE_COMPOSER_FAST_COMMAND_EVENT, CODEVALANCHE_STUDIO_OPEN_SETTINGS_EVENT } from "./codevalancheStudioNavigationEvents"
 import { resolveCodevalancheStudioUiCommandLimit } from "./codevalancheStudioUiCommandDecisions"
 import { resolveCodevalancheStudioCopyableAnswer } from "./codevalancheStudioCopyableAnswer"
 import { resolveCodevalancheStudioTypedModelOption } from "./codevalancheStudioSlashCommands"
@@ -82,16 +82,8 @@ export function useCodevalancheStudioHarnessUiCommands({
     else if (target === "permissions" || target === "effort" || target === "cwd" || target === "worktree") harnessCommandButton(target)?.click()
     else if (target === "fast") {
       if (/^(on|off)$/iu.test(args) && /^on$/iu.test(args) === fastModeEnabled) return true
-      // One declared speed is the pill; several are a list, where /fast picks Fast or goes back to Standard.
-      const speedSelector = `button[data-testid="codevalanche-fast-mode-toggle"],button[data-fast-command="${fastModeEnabled ? "off" : "on"}"]`
-      if (!composerFormRef.current?.querySelector(speedSelector)) {
-        harnessCommandButton("effort")?.click()
-        await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()))
-      }
-      if (currentCommandBindingRef.current !== commandBinding) return false
-      const toggle = composerFormRef.current?.querySelector<HTMLButtonElement>(speedSelector)
-      if (!toggle || toggle.disabled) return false
-      toggle.click()
+      // The effort control owns the speed; its bolt can be a switch or a menu, so the command asks the control itself.
+      harnessCommandButton("effort")?.dispatchEvent(new CustomEvent(CODEVALANCHE_COMPOSER_FAST_COMMAND_EVENT, { detail: { enabled: !fastModeEnabled } }))
     } else if (target === "diff") input.onReviewRunningChanges()
     else if (target === "new-task" && input.selectedWorkspace) await input.onCreateConversationInWorkspace(input.selectedWorkspace.id)
     else if (target === "settings") window.dispatchEvent(new CustomEvent(CODEVALANCHE_STUDIO_OPEN_SETTINGS_EVENT))

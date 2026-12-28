@@ -358,7 +358,7 @@ export function renderJournalScenario(scenario: JournalScenario): RenderedJourna
     const scope = approvalScopeForCapability(capability)
     if (scope && step.approval !== "none" && !repeatOf) {
       approvalCounter += 1
-      const approvalId = `approval_${scope.replace(".", "_")}_${approvalCounter}`
+      const approvalId = `approval_${scope.replaceAll(".", "_")}_${approvalCounter}`
       const requestPayload: CodevalancheAgentApprovalPayload = {
         approvalId,
         scope,

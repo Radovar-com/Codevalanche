@@ -4,8 +4,7 @@
 use codevalanche_claude_adapter::Collector;
 use serde_json::{json, Value};
 
-const CHILD_READER: &str = include_str!("../../../../../lib/agent/codevalancheAgentChildActivityEnvelope.ts");
-const PLAN_READER: &str = include_str!("../../../../../lib/agent/codevalancheAgentPlanEnvelope.ts");
+const READER: &str = include_str!("../../../../../lib/generated/contracts/wire-constants/wire-constants.ts");
 
 fn limit(source: &str, name: &str) -> usize {
     let start = source.find(&format!("export const {name} = ")).expect(name) + format!("export const {name} = ").len();
@@ -34,13 +33,14 @@ fn child_result(report: &str) -> Value {
 
 #[test]
 fn a_long_subagent_report_with_an_emoji_keeps_its_end() {
-    let max = limit(CHILD_READER, "CHILD_ACTIVITY_RESULT_PREVIEW_MAX");
+    let max = limit(READER, "CHILD_ACTIVITY_RESULT_PREVIEW_MAX");
     // The emoji takes two units; here it also falls exactly on the cut.
-    for before in [3, max - 1] {
+    for before in [3, max - 2, max - 1] {
         let report = format!("{}\u{1F534}{}", "a".repeat(before), "b".repeat(max));
         let end = child_result(&report);
         assert_eq!(end["status"], "finished");
         assert!(units(&end["resultPreview"]) <= max, "{} > {max}", units(&end["resultPreview"]));
+        assert_eq!(units(&end["resultPreview"]), if before == max - 1 { max - 1 } else { max });
         assert!(report.starts_with(end["resultPreview"].as_str().unwrap()), "a cut emoji is left out, not broken");
     }
     // A report that fits is kept whole.
@@ -49,7 +49,7 @@ fn a_long_subagent_report_with_an_emoji_keeps_its_end() {
 
 #[test]
 fn a_subagent_step_with_emojis_stays_within_the_reader() {
-    let max = limit(CHILD_READER, "CHILD_ACTIVITY_DETAIL_MAX");
+    let max = limit(READER, "CHILD_ACTIVITY_DETAIL_MAX");
     let session = "11111111-1111-4111-8111-111111111111";
     let mut collector = Collector::new(json!({}));
     collector.ingest_stdout(&format!("{}\n", json!({"type":"system","subtype":"init","session_id":session,"model":"fixture-model"})));
@@ -62,7 +62,7 @@ fn a_subagent_step_with_emojis_stays_within_the_reader() {
 
 #[test]
 fn a_long_tool_name_or_command_keeps_the_activity_line() {
-    let (name_max, target_max) = (limit(PLAN_READER, "AGENT_PLAN_ACTIVITY_TOOL_NAME_MAX"), limit(PLAN_READER, "AGENT_PLAN_ACTIVITY_TARGET_MAX"));
+    let (name_max, target_max) = (limit(READER, "AGENT_PLAN_ACTIVITY_TOOL_NAME_MAX"), limit(READER, "AGENT_PLAN_ACTIVITY_TARGET_MAX"));
     let mut collector = Collector::new(json!({}));
     let name = format!("mcp__{}__{}", "server".repeat(8), "action".repeat(8));
     assert!(name.len() > name_max);
@@ -70,6 +70,7 @@ fn a_long_tool_name_or_command_keeps_the_activity_line() {
     let activity = written(&collector, "codevalanche.agent_plan.v1").pop().expect("the activity")["activity"].clone();
     assert!(name.starts_with(activity["toolName"].as_str().unwrap()));
     assert!(units(&activity["toolName"]) <= name_max, "{} > {name_max}", units(&activity["toolName"]));
+    assert_eq!(units(&activity["target"]), 160);
     assert!(units(&activity["target"]) <= target_max, "{} > {target_max}", units(&activity["target"]));
     // An ordinary call is shown as it is.
     let mut plain = Collector::new(json!({}));

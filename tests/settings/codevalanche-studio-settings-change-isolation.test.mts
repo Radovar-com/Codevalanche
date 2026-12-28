@@ -3,7 +3,7 @@ import fs from "node:fs/promises"
 import test from "node:test"
 import ts from "typescript"
 import { createCodevalancheDesktopSettingsReader } from "../../lib/desktop/settings/codevalancheDesktopSettingsReadOrder.ts"
-import { createDefaultCodevalancheDesktopSettings, normalizeCodevalancheDesktopComposerSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
+import { createDefaultCodevalancheDesktopSettings, mergeCodevalancheDesktopSettingsBackup, normalizeCodevalancheDesktopComposerSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
 import type { CodevalancheDesktopSettingsClientResult } from "../../lib/desktop/settings/codevalancheDesktopSettingsClient.ts"
 
 async function loadHandler(file: string, name: string, bindings: Record<string, unknown>) {
@@ -208,7 +208,6 @@ test("the dialog publishes whether the actual saved provider settings changed", 
 })
 
 test("real preference PUTs pass through the source dialog publisher and trigger no fresh model discovery", async () => {
-  const { executeCodevalancheDesktopSettingsPut } = await import("../../compat/motor-node/workspace-activity-git/codevalancheDesktopSettingsApiContract.mts")
   const { buildCodevalancheDesktopModelAuthoritySignature } = await import("../../lib/desktop/codevalancheDesktopModelAuthoritySignature.ts")
   const baseSettings = createDefaultCodevalancheDesktopSettings()
   const preferences = [
@@ -217,7 +216,6 @@ test("real preference PUTs pass through the source dialog publisher and trigger 
     { localization: { ...baseSettings.localization, language: "ro" } },
   ]
   for (const preference of preferences) {
-    let document = JSON.stringify(baseSettings)
     let freshLoads = 0
     const reload = await loadHandler("app/studio/_components/containers/useAgentChatModelCatalog.ts", "reloadDesktopModels", {
       readCodevalancheDesktopModeFromGlobal: () => ({ enabled: true }),
@@ -227,12 +225,7 @@ test("real preference PUTs pass through the source dialog publisher and trigger 
       modelDiscovery: { invalidateModelAuthority: () => {} }, setModelAuthoritySettingsRevision: () => {},
       loadCodevalancheChatModels: async (options?: { fresh?: boolean }) => { if (options?.fresh) freshLoads++ },
     })
-    const saved = await executeCodevalancheDesktopSettingsPut({
-      env: { CODEVALANCHE_DESKTOP_SETTINGS_PATH: "C:/fixture/settings.json" },
-      readText: async () => document, writeText: async (_path, next) => { document = next },
-      body: { ...baseSettings, ...preference }, withWriteLock: async run => run(),
-    })
-    assert.equal(saved.ok, true)
+    const saved = { ok: true, settings: mergeCodevalancheDesktopSettingsBackup(baseSettings, { ...baseSettings, ...preference } as typeof baseSettings) }
     const publish = await loadHandler("app/studio/_components/CodevalancheStudioSettingsDialog.tsx", "publishCodevalancheDesktopSettingsChanged", {
       desktopSettingsResult: { ok: true, settings: baseSettings }, latestDesktopSettingsResultRef: { current: saved },
       buildCodevalancheDesktopModelAuthoritySignature, settingsWriteScopeRef: { current: { profileKey: "fixture", generation: 1 } },

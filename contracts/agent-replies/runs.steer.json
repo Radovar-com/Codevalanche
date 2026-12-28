@@ -1,0 +1,143 @@
+{
+  "method": "POST",
+  "path": "/api/codevalanche-desktop/agent/runs/{runId}/steer",
+  "action": "agent.run",
+  "nativeSchema": "SteerBodySchema",
+  "request": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "message": {
+        "type": "string",
+        "maxLength": 4000000
+      },
+      "workspaceId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 512
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "conversationId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 512
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "modelId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 512
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "messageId": {
+        "type": "string",
+        "maxLength": 512
+      },
+      "materials": {
+        "type": "array",
+        "items": {
+          "not": {}
+        }
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "deliver",
+          "reconcile"
+        ]
+      }
+    },
+    "additionalProperties": {}
+  },
+  "studio": {
+    "fields": {
+      "materials": {
+        "type": "array",
+        "items": {}
+      },
+      "mode": {
+        "const": "now"
+      }
+    },
+    "required": [
+      "message",
+      "messageId",
+      "action",
+      "materials"
+    ]
+  },
+  "response": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "runId": {
+        "type": "string"
+      },
+      "error": {
+        "type": "string"
+      },
+      "messageId": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "receipt": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "ok",
+      "runId"
+    ]
+  },
+  "policy": {
+    "limits": {
+      "message": {
+        "value": 4000000,
+        "unit": "unicodeScalars"
+      },
+      "messageId": {
+        "value": 512,
+        "unit": "unicodeScalars"
+      }
+    },
+    "errors": [
+      "steer_message_required",
+      "steer_message_identity_required",
+      "steer_action_invalid",
+      "steer_materials_unsupported"
+    ],
+    "values": {
+      "nativeIntent": "^[A-Za-z0-9_-]{1,200}$",
+      "messagePrefix": "desktop-run-steer:"
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": 20000,
+        "unit": "ms"
+      }
+    }
+  }
+}

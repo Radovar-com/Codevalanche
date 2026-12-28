@@ -5,6 +5,7 @@
 //! `rate_limit_event` but filed it nowhere, so the page kept the last
 //! Node-era reading.
 use super::{accounts, fn2, Provider};
+use crate::ports::{BoundUsage, ModelChoice};
 use serde_json::Value;
 
 fn now_ms() -> i64 {
@@ -52,4 +53,20 @@ pub(super) fn record_claude(
             ..Default::default()
         },
     )
+}
+
+/// The stored reading of the account `context` is signed in with. `physical` is
+/// the account's own connection id, where a named account's row is filed; the
+/// provider row belongs to the default account only.
+pub(super) fn bound(context: &fn2::Context, choice: &ModelChoice, physical: Option<&str>) -> BoundUsage {
+    let usage = fn2::usage::read_bound_snapshot(context);
+    let driver = &choice.driver_id;
+    [Some(choice.connection_id.as_str()), physical]
+        .into_iter()
+        .flatten()
+        .find_map(|id| usage.get(&format!("{driver}@{id}")))
+        .or_else(|| usage.get(driver))
+        .map(fn2::json_compat::to_host)
+        .filter(|row| !row.is_null())
+        .map_or(BoundUsage::Unknown, BoundUsage::Observed)
 }

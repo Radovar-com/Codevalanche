@@ -50,6 +50,9 @@ mod install_on_quit;
 #[path = "update_install_on_quit_tests.rs"]
 mod install_on_quit_tests;
 
+#[path = "update_display.rs"] mod display;
+#[path = "update_outcome_view.rs"] mod outcome_view;
+
 // DOWNLOAD_ROUTE (the sidecar's route) is generated from CODEVALANCHE_DESKTOP_UPDATE_ENDPOINT;
 // generate-wire-constants.mjs refuses it unless app/<route>/route.ts exists.
 include!("update_wire_constants.generated.rs");
@@ -364,15 +367,15 @@ impl UpdateAuthorityImpl {
     fn get_state(&self) -> Value {
         let response = match request_json(&self.config.proxy_origin, DOWNLOAD_ROUTE, None, None) {
             Ok(response) => response,
-            Err(error) => return failure(error.code()),
+            Err(error) => return display::refused(error.code()),
         };
         let Some(state) = response.body.as_ref().and_then(|body| body.get("state")) else {
-            return failure("update_check_response_invalid");
+            return display::refused("update_check_response_invalid");
         };
-        json!(self.project_state(state))
+        self.project_state(state)
     }
 
-    fn project_state(&self, state: &Value) -> BTreeMap<String, Value> {
+    fn project_state(&self, state: &Value) -> Value {
         let text = |key: &str| {
             state
                 .get(key)
@@ -419,34 +422,29 @@ impl UpdateAuthorityImpl {
                 reported
             }
         };
-        let mut projected = BTreeMap::new();
-        projected.insert("status".to_owned(), json!(status));
-        projected.insert("currentVersion".to_owned(), json!(current_version));
-        projected.insert("latestVersion".to_owned(), json!(text("latestVersion")));
-        projected.insert("percent".to_owned(), json!(percent));
-        // The failure code is the only message the sidecar carries, and it is a
-        // code rather than prose — which is what the contract bounds.
-        projected.insert("message".to_owned(), json!(text("failureCode")));
-        projected.insert(
-            "enabled".to_owned(),
-            json!(state
-                .get("enabled")
-                .and_then(Value::as_bool)
-                .unwrap_or(false)),
-        );
-        // The sidecar state carries no release metadata; the contract's fields
-        // stay empty rather than being invented from the version string.
-        projected.insert("releaseNotes".to_owned(), json!(""));
-        projected.insert("releaseName".to_owned(), json!(""));
-        projected.insert("releaseDate".to_owned(), json!(""));
-        projected.insert("updateMode".to_owned(), json!("optional"));
-        projected.insert("minimumSupportedVersion".to_owned(), json!(""));
-        let last_install = super::install_rollback_recovery::last_install_state(
+        let notice = super::install_rollback_recovery::last_install_state(
             &self.config.user_data_path,
             &self.config.current_version,
         );
-        projected.insert("lastInstall".to_owned(), last_install);
-        projected
+        let last_install = match serde_json::from_value(notice) {
+            Ok(record) => record,
+            Err(_) => return display::refused("update_check_response_invalid"),
+        };
+        json!(display::UpdateDisplay {
+            current_version,
+            enabled: state.get("enabled").and_then(Value::as_bool).unwrap_or(false),
+            last_install,
+            latest_version: text("latestVersion"),
+            message: text("failureCode"),
+            minimum_supported_version: String::new(),
+            percent,
+            // The sidecar carries no release metadata.
+            release_date: String::new(),
+            release_name: String::new(),
+            release_notes: String::new(),
+            status,
+            update_mode: "optional".to_owned(),
+        })
     }
 
     /// Runs one `check` and reports the candidate answer.
@@ -1070,14 +1068,13 @@ impl UpdateAuthorityImpl {
                 expires_at_ms: issued_at + OBSERVATION_TTL.as_millis(),
             },
         );
-        json!({
-            "schema": crate::commands::update::RESTART_ACTIVITY_SCHEMA,
-            "nonce": nonce,
-            "fingerprint": fingerprint,
-            "version": version,
-            "rollback": rollback,
-            "activeTaskCount": snapshot.get("activeTaskCount").cloned().unwrap_or(json!(0)),
-            "observedAtMs": issued_at as u64,
+        json!(outcome_view::RestartObservation {
+            schema: crate::commands::update::RESTART_ACTIVITY_SCHEMA,
+            nonce: &nonce, fingerprint: &fingerprint,
+            version,
+            rollback,
+            active_task_count: snapshot.get("activeTaskCount").cloned().unwrap_or(json!(0)),
+            observed_at_ms: issued_at as u64,
         })
     }
 
@@ -1097,7 +1094,10 @@ impl UpdateAuthorityImpl {
         let Some(count) = snapshot["activeTaskCount"].as_u64().and_then(|count|count.checked_add(global))
             .filter(|count|*count<=9_007_199_254_740_991) else { return failure(idle::UNKNOWN); };
         snapshot["activeTaskCount"] = json!(count);
-        json!({ "ok": true, "observation": self.issue_observation(version, rollback, &snapshot) })
+        json!(outcome_view::ObserveResult {
+            ok: true,
+            observation: self.issue_observation(version, rollback, &snapshot),
+        })
     }
 
     /// Whether a restart may proceed. Ported from `authorizeRestart`.

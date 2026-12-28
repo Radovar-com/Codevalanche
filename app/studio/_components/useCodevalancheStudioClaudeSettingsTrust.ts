@@ -1,5 +1,8 @@
 "use client"
 
+import { z } from "zod"
+import { folderTrust } from "../../../lib/generated/contracts/folder-trust-view.ts"
+import { readFields } from "../../../lib/core/keepExtras.ts"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys.ts"
@@ -14,14 +17,18 @@ import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspac
  * never in the folder. Without an answer, the server runs Claude without the
  * folder's settings.
  */
-export type CodevalancheClaudeFolderTrustState = "trusted" | "declined" | "unknown"
+export type CodevalancheClaudeFolderTrustState = z.infer<typeof folderTrust>["state"]
 
 const apiPath = (workspaceId: string) => codevalancheRoutePath("/api/codevalanche/workspaces/:param/claude-settings-trust", workspaceId)
+// Either field alone still says the answer.
+const answer = readFields(folderTrust, {
+  ok: z.literal(true),
+  trusted: folderTrust.shape.trusted.optional().catch(undefined),
+  state: folderTrust.shape.state.optional().catch(undefined),
+})
 const readState = (body: unknown): CodevalancheClaudeFolderTrustState | null => {
-  const value = body && typeof body === "object" ? (body as Record<string, unknown>) : null
-  if (value?.ok !== true) return null
-  return value.state === "trusted" || value.state === "declined" || value.state === "unknown" ? value.state
-    : typeof value.trusted === "boolean" ? (value.trusted ? "trusted" : "declined") : null
+  const { state, trusted } = answer.safeParse(body).data ?? {}
+  return state ?? (trusted === undefined ? null : trusted ? "trusted" : "declined")
 }
 
 async function fetchCodevalancheClaudeFolderTrust(workspaceId: string, signal?: AbortSignal): Promise<CodevalancheClaudeFolderTrustState | null> {
@@ -53,7 +60,7 @@ async function saveCodevalancheClaudeFolderTrust(workspaceId: string, trusted: b
     })
     const body: unknown = await response.json().catch(() => null)
     const state = response.ok ? readState(body) : null
-    return state ?? { failure: codevalancheClaudeFolderTrustFailureKey(body && typeof body === "object" ? (body as Record<string, unknown>).error : null) }
+    return state ?? { failure: codevalancheClaudeFolderTrustFailureKey(body && typeof body === "object" && "error" in body ? body.error : null) }
   } catch {
     return { failure: codevalancheClaudeFolderTrustFailureKey(null) }
   }

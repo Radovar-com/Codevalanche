@@ -4,7 +4,7 @@ import test from "node:test"
 
 import { bindStudioFeedbackToastListener, type StudioFeedbackToastInput } from "../../app/_components/studioFeedbackToast.ts"
 import { requestCodevalancheAgentRunCancel } from "../../lib/agent/codevalancheAgentProtocolClient.ts"
-import { createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateReducer.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { agentMessageRoutes } from "../../lib/generated/contracts/agent-message/index.ts"
 import type { AgentMessageResponses } from "../../lib/agent/codevalancheAgentMessage.generated.ts"

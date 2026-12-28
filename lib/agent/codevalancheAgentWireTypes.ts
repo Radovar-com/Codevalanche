@@ -28,15 +28,15 @@ export type CodevalancheAgentPermissionScope =
   | "remote.execute"
   | "plugin.execute"
 
-export type CodevalancheAgentPermissionGrant = "ask" | "auto" | "batch" | "deny"
-export type CodevalancheAgentPermissionBoundary = "run" | "workspace" | "provider" | "global"
+type CodevalancheAgentPermissionGrant = "ask" | "auto" | "batch" | "deny"
+type CodevalancheAgentPermissionBoundary = "run" | "workspace" | "provider" | "global"
 export type CodevalancheAgentPermission = {
   scope: CodevalancheAgentPermissionScope
   grant: CodevalancheAgentPermissionGrant
   boundary: CodevalancheAgentPermissionBoundary
 }
 
-export type CodevalancheAgentFullAccessAuthority = {
+type CodevalancheAgentFullAccessAuthority = {
   kind: "codevalanche.studio.full-access-authority.v1"
   tenantId: string
   userId: string
@@ -46,22 +46,8 @@ export type CodevalancheAgentFullAccessAuthority = {
   derivation: CodevalancheVerificationDerivation
 }
 
-export type CodevalancheAgentCapabilityRisk = "low" | "medium" | "high" | "critical"
-export type CodevalancheAgentCancelPolicy = "reversible" | "boundary_only" | "non_cancelable_after_start"
+type CodevalancheAgentCancelPolicy = "reversible" | "boundary_only" | "non_cancelable_after_start"
 
-export type CodevalancheAgentCapability = {
-  id: string
-  v: number
-  inputSchema: unknown
-  outputSchema: unknown
-  risk: CodevalancheAgentCapabilityRisk
-  requires: CodevalancheAgentPermissionScope[]
-  cancelPolicy: CodevalancheAgentCancelPolicy
-  sandbox?: {
-    mode: "worktree"
-    required: boolean
-  }
-}
 export type CodevalancheAgentProviderTransport = "in_process" | "http" | "websocket" | "ssh" | "worker"
 
 export type CodevalancheAgentEngineKind = "auto" | "local" | "remote" | "unknown"
@@ -82,13 +68,12 @@ export type CodevalancheAgentEvent = {
 }
 
 /** Opaque native-harness effort identifier; Codevalanche never enumerates or substitutes it. */
-export type CodevalancheAgentReasoningEffort = string
 
 /** Codevalanche-internal local runtime containment; external harness policy is never carried here. */
 export type CodevalancheAgentRunStartedPayload = {
   admissionRequestId?: string
   admissionRequestHash?: string
-  nativeRunBinding?: import("./codevalancheAgentNativeSettlementContract.ts").CodevalancheAgentNativeRunBinding
+  nativeRunBinding?: import("../generated/contracts/agent-message/run-notices.ts").NativeRunBinding
   /** Opaque server-authored identity shared by the conversation's complete run tree. */
   correlationId?: string
   /** Server-authored parent lineage for native child runs. */
@@ -113,7 +98,7 @@ export type CodevalancheAgentRunStartedPayload = {
   } | null
   engine?: CodevalancheAgentRunSelection & {
     source: "manual" | "default" | "unknown"
-    reasoningEffort?: CodevalancheAgentReasoningEffort
+    reasoningEffort?: string
     providerId?: string
     engineKind?: CodevalancheAgentEngineKind
     costPosture?: CodevalancheAgentEngineCostPosture
@@ -148,39 +133,7 @@ export type CodevalancheAgentToolResolvedPayload = {
   operation?: CodevalancheAgentToolOperationEnvelope
 }
 
-export type CodevalancheAgentToolStartedPayload = {
-  toolCallId: string
-  capabilityId: string
-  providerId: string
-  startedAt: string
-  operation?: CodevalancheAgentToolOperationEnvelope
-}
-
-export type CodevalancheAgentToolProviderEnteredPayload = {
-  toolCallId: string
-  capabilityId: string
-  providerId: string
-  enteredAt: string
-  operation?: CodevalancheAgentToolOperationEnvelope
-}
-
-export type CodevalancheAgentToolOutputPayload = {
-  toolCallId: string
-  capabilityId: string
-  providerId: string
-  chunk: string
-  operation?: CodevalancheAgentToolOperationEnvelope
-}
-
-export type CodevalancheAgentToolExitedPayload = {
-  toolCallId: string
-  capabilityId: string
-  providerId: string
-  exitCode: number
-  operation?: CodevalancheAgentToolOperationEnvelope
-}
-
-export type CodevalancheAgentToolFailedPayload = {
+type CodevalancheAgentToolFailedPayload = {
   toolCallId: string
   capabilityId: string
   providerId: string
@@ -196,14 +149,14 @@ export type CodevalancheAgentToolFailedPayload = {
 }
 
 export type CodevalancheAgentRecoveryDecision = "continue" | "verify" | "repeat" | "stop"
-export type CodevalancheAgentRecoveryVerification = "required" | "inconclusive" | "confirmed_succeeded" | "confirmed_failed"
+type CodevalancheAgentRecoveryVerification = "required" | "inconclusive" | "confirmed_succeeded" | "confirmed_failed"
 /**
  * H112: what Verify found in the run's own record of the agent's steps (the
  * `codevalanche.agent_plan.v1` activity the harness published). Flat on
  * purpose: the run state is cloned shallowly. `lastStepKind` is the plan
  * activity kind; target and tool name are the raw values the harness wrote.
  */
-export type CodevalancheAgentRecoveryFinding = {
+type CodevalancheAgentRecoveryFinding = {
   /** False when this run left no record of its steps to check. */
   stepTrail: boolean
   lastStepKind: string | null
@@ -211,20 +164,6 @@ export type CodevalancheAgentRecoveryFinding = {
   lastStepToolName: string | null
   /** Null when no step had started. */
   lastStepFinished: boolean | null
-}
-export type CodevalancheAgentRecoveryDecisionPayload = {
-  decision: CodevalancheAgentRecoveryDecision
-  uncertainToolCallId: string
-  verification: CodevalancheAgentRecoveryVerification
-  /** Verify only: what the check found. */
-  finding?: CodevalancheAgentRecoveryFinding
-  /**
-   * Continue / Repeat of a native run only: the run that carries the choice.
-   * A native run cannot execute again after the process that owned it is gone
-   * (its backend operation is recovery-only), so the choice starts a new run in
-   * the same conversation and this run ends, pointing at it.
-   */
-  handoffRunId?: string
 }
 type CodevalancheAgentRecoveryProjection = {
   interruptedAt: string
@@ -324,7 +263,7 @@ export type CodevalancheAgentBudgetUpdatedPayload = {
 
 type CodevalancheAgentExternalDiffDecision = "approve" | "reject" | "cancel"
 
-export type CodevalancheAgentExternalDiffDecisionRequestedPayload = {
+type CodevalancheAgentExternalDiffDecisionRequestedPayload = {
   approvalId: string
   toolCallId: string
   artifactId: string
@@ -336,7 +275,7 @@ export type CodevalancheAgentExternalDiffDecisionRequestedPayload = {
   requestId?: string
 }
 
-export type CodevalancheAgentExternalDiffDecidedPayload = CodevalancheAgentExternalDiffDecisionRequestedPayload & {
+type CodevalancheAgentExternalDiffDecidedPayload = CodevalancheAgentExternalDiffDecisionRequestedPayload & {
   result: "applied" | "rejected" | "cancelled" | "blocked" | "failed"
   applied: boolean
   disposedSandbox: boolean
@@ -534,7 +473,7 @@ export type CodevalancheAgentRunState = {
 }
 
 /** One event the reducer could read the envelope of but not the meaning of. */
-export type CodevalancheAgentRunStateDegradation = {
+type CodevalancheAgentRunStateDegradation = {
   seq: number
   kind: string
   payloadV: number

@@ -1,7 +1,7 @@
 //! `zcodeSubscriptionContract.ts` and the Z.ai model capability table
 //! (`zaiModelReasoningContract.ts`): what a ZCode 0.16.x run is built from.
 //! Pure functions over their inputs, replayed against Node by
-//! `scripts/fn3/zcode-oracle.mts`.
+//! the retired zcode oracle.
 use serde_json::Value;
 pub use codevalanche_ai_connections::models::zcode::shared::{
     lists_models, listed_provider_config, personal_provider_config, personal_provider_config_path, version_supported, NATIVE_PROVIDER_ID,

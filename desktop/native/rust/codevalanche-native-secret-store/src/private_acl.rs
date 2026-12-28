@@ -197,10 +197,10 @@ pub fn secure_private_path(
 mod windows_impl {
     use super::{AclError, AclInspection, AclRule, CONTAINER_AND_OBJECT_INHERIT, FULL_CONTROL};
     use std::ffi::c_void;
-    use std::os::windows::ffi::OsStrExt;
+    use std::os::windows::{fs::OpenOptionsExt, io::IntoRawHandle};
     use std::path::Path;
 
-    use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE};
     use windows_sys::Win32::Security::Authorization::{
         ConvertSidToStringSidW, GetSecurityInfo, SetSecurityInfo, SE_FILE_OBJECT,
     };
@@ -212,10 +212,9 @@ mod windows_impl {
         PSID, SE_DACL_PROTECTED, TOKEN_QUERY, TOKEN_USER,
     };
     use windows_sys::Win32::Storage::FileSystem::{
-        CreateFileW, GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
-        FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
-        FILE_READ_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING, READ_CONTROL,
-        WRITE_DAC, WRITE_OWNER,
+        GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_REPARSE_POINT,
+        FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ, FILE_SHARE_WRITE, READ_CONTROL, WRITE_DAC, WRITE_OWNER,
     };
     use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -224,13 +223,6 @@ mod windows_impl {
     const INHERITED_ACE: u8 = 0x10;
     /// `AclSizeInformation`.
     const ACL_SIZE_INFORMATION_CLASS: i32 = 2;
-
-    fn wide(path: &Path) -> Vec<u16> {
-        path.as_os_str()
-            .encode_wide()
-            .chain(std::iter::once(0))
-            .collect()
-    }
 
     pub enum TargetAccess {
         Inspect,
@@ -244,60 +236,45 @@ mod windows_impl {
         directory: bool,
         access: TargetAccess,
     ) -> Result<(HANDLE, bool), AclError> {
-        let target = wide(path);
-        // SAFETY: the nul-terminated path and null security attributes are
-        // valid for the call; every successful handle is closed below or by the
-        // caller after the mutation/read-back transaction.
-        unsafe {
-            let flags = FILE_FLAG_OPEN_REPARSE_POINT
-                | if directory {
-                    FILE_FLAG_BACKUP_SEMANTICS
-                } else {
-                    0
-                };
-            let read_access = FILE_READ_ATTRIBUTES | READ_CONTROL;
-            let mut can_change_owner = matches!(access, TargetAccess::Protect);
-            let desired_access = if can_change_owner {
-                read_access | WRITE_DAC | WRITE_OWNER
+        let flags = FILE_FLAG_OPEN_REPARSE_POINT
+            | if directory {
+                FILE_FLAG_BACKUP_SEMANTICS
             } else {
-                read_access
+                0
             };
-            let mut handle = CreateFileW(
-                target.as_ptr(),
-                desired_access,
-                FILE_SHARE_READ | FILE_SHARE_WRITE,
-                std::ptr::null(),
-                OPEN_EXISTING,
-                flags,
-                std::ptr::null_mut(),
-            );
-            if handle == INVALID_HANDLE_VALUE
-                && can_change_owner
-                && std::io::Error::last_os_error().raw_os_error() == Some(5)
-            {
-                // An existing owner has implicit WRITE_DAC, not WRITE_OWNER.
-                // The returned handle is validated below; apply_owner_only
-                // verifies its exact owner before a DACL-only write.
-                can_change_owner = false;
-                handle = CreateFileW(
-                    target.as_ptr(),
-                    read_access | WRITE_DAC,
-                    FILE_SHARE_READ | FILE_SHARE_WRITE,
-                    std::ptr::null(),
-                    OPEN_EXISTING,
-                    flags,
-                    std::ptr::null_mut(),
-                );
-            }
-            if handle == INVALID_HANDLE_VALUE {
-                return Err(AclError::VerifyFailed);
-            }
-            if verify_private_target(handle, directory).is_err() {
-                CloseHandle(handle);
-                return Err(AclError::VerifyFailed);
-            }
-            Ok((handle, can_change_owner))
+        // Opened through the standard library, which also takes paths past 260 characters.
+        // Rename and deletion are denied while the handle is open.
+        let open = |access: u32| {
+            std::fs::OpenOptions::new()
+                .access_mode(access)
+                .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE)
+                .custom_flags(flags)
+                .open(path)
+        };
+        let read_access = FILE_READ_ATTRIBUTES | READ_CONTROL;
+        let mut can_change_owner = matches!(access, TargetAccess::Protect);
+        let mut opened = open(if can_change_owner {
+            read_access | WRITE_DAC | WRITE_OWNER
+        } else {
+            read_access
+        });
+        if can_change_owner && matches!(&opened, Err(error) if error.raw_os_error() == Some(5)) {
+            // An existing owner has implicit WRITE_DAC, not WRITE_OWNER.
+            // The returned handle is validated below; apply_owner_only
+            // verifies its exact owner before a DACL-only write.
+            can_change_owner = false;
+            opened = open(read_access | WRITE_DAC);
         }
+        let handle: HANDLE = opened
+            .map_err(|_| AclError::VerifyFailed)?
+            .into_raw_handle();
+        if verify_private_target(handle, directory).is_err() {
+            // SAFETY: the handle came from the file above, which gave up its ownership of it;
+            // nothing uses it after this. On success the caller closes it.
+            unsafe { CloseHandle(handle) };
+            return Err(AclError::VerifyFailed);
+        }
+        Ok((handle, can_change_owner))
     }
 
     /// Verifies object identity properties against the handle, so a pathname

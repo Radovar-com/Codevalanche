@@ -10,7 +10,7 @@ use aes_gcm::{Aes256Gcm, Nonce};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
 use hmac::{Hmac, Mac};
-use rand::RngCore;
+use rand::{Rng, RngCore};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -252,9 +252,7 @@ pub fn seal(d: &RelayDescriptor, sequence: u64, direction: Direction, request_id
 }
 
 pub(super) fn seal_peer(d: &super::peer::Peer, sequence: u64, direction: Direction, request_id: &str, payload: &Value) -> Result<Value, CryptoError> {
-    let mut nonce = [0u8; 12];
-    rand::rngs::OsRng.fill_bytes(&mut nonce);
-    seal_peer_with(d, sequence, direction, request_id, payload, &random_uuid(), nonce)
+    seal_peer_with(d, sequence, direction, request_id, payload, &random_uuid(), rand::rngs::OsRng.gen())
 }
 
 /// Seal with a caller-chosen frame id and nonce (public test vectors only).

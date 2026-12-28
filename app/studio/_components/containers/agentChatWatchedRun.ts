@@ -1,4 +1,4 @@
-import { NativeRunBindingSchema } from "../../../../lib/agent/codevalancheAgentNativeSettlementContract.ts"
+import { NativeAdmissionSchema } from "../../../../lib/agent/codevalancheAgentNativeSettlementContract.ts"
 import type { CodevalancheAgentApprovalPayload, CodevalancheAgentEvent, CodevalancheAgentRunStartedPayload } from "../../../../lib/agent/codevalancheAgentWireTypes.ts"
 import type { CodevalancheAgentStudioProjection } from "../../../../lib/agent/codevalancheAgentStudioProjectionTypes.ts"
 import { resolveAgentChatDesktopRunStartedAtMs } from "./agentChatDesktopRunReattachment.ts"
@@ -38,7 +38,7 @@ export function hasNativeWatchedTextSend(runId: string, start: CodevalancheAgent
   if (start?.kind !== "run.started" || start.runId !== runId || start.seq !== 1) return false
   const payload = start.payload as CodevalancheAgentRunStartedPayload | null
   if (payload?.studioTextSend !== true) return false
-  const binding = NativeRunBindingSchema.safeParse(payload.nativeRunBinding)
+  const binding = NativeAdmissionSchema.safeParse(payload.nativeRunBinding)
   return binding.success && binding.data.runId === runId
 }
 

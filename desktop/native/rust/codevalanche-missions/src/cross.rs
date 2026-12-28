@@ -74,7 +74,7 @@ pub fn model_name(id: &str) -> String {
 pub fn agent_model(project: &Project, agent_id: &str) -> Option<String> {
     let selected = |target: Option<&Value>| target.and_then(|t| t["selectedModelId"].as_str()).map(str::to_owned);
     selected(project.settings.agent_targets.get(agent_id))
-        .or_else(|| selected(project.settings.agent_default_target.as_ref()))
+        .or_else(|| selected(project.settings.agents_target().as_deref()))
         .or_else(|| selected(project.settings.coordinator_target.as_ref()))
         .or_else(|| project.model_id.clone())
 }

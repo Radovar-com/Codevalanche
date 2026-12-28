@@ -21,6 +21,9 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{atomic::AtomicBool, Arc};
 
+#[path = "support/old_data.rs"]
+mod old_data;
+
 fn refused(code: &str) -> codevalanche_conversations::Error {
     codevalanche_conversations::Error::new(503, code, "Not part of the shape contract.")
 }

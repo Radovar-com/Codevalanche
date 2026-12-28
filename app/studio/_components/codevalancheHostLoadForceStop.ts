@@ -24,9 +24,9 @@ import type { CodevalancheHostLoadStopTarget } from "./codevalancheHostLoadModel
 import type { CodevalancheHostLoadHeavyRun } from "./codevalancheHostLoadSource.ts"
 import { CODEVALANCHE_RUNNING_WORK_NOTICE_POLL_MS, useCodevalancheRunningWork } from "./useCodevalancheRunningWork.ts"
 
-export type CodevalancheHostLoadForceStopOutcome = "stopped" | "ended" | "stopping" | "unconfirmed" | "failed"
+type ForceStopEnd = "stopped" | "ended" | "stopping" | "unconfirmed" | "failed"
 
-export type CodevalancheHostLoadForceStop = (runId: string) => Promise<CodevalancheHostLoadForceStopOutcome>
+export type CodevalancheHostLoadForceStop = (runId: string) => Promise<ForceStopEnd>
 
 export const forceStopCodevalancheHostLoadRun: CodevalancheHostLoadForceStop = async (runId) => {
   // As at the composer's Stop: a message still on its way to this turn goes back to the person.

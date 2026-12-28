@@ -7,6 +7,7 @@ import { translateCodevalancheStudio as studioT } from "../../../lib/localizatio
 import { createCodevalancheStudioRequestError } from "./codevalancheStudioFailureMessage.ts" // #155 (b)
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { readSidebarConversations } from "../../../lib/codevalanche/workspace/readSidebarConversations.ts"
 import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { runCodevalancheStudioBackgroundRead } from "@/lib/ui/codevalancheStudioBackgroundReads"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
@@ -29,10 +30,11 @@ type ReadOwner = { controller: AbortController; generation: number; refresh: boo
  */
 export const CODEVALANCHE_STUDIO_SIDEBAR_CONVERSATIONS_PAGE_TIMEOUT_MS = 20_000
 
-type SidebarConversationsFetch = (url: string, init: { signal: AbortSignal }) => Promise<Pick<Response, "ok" | "json">>
+type SidebarConversationsFetch = (url: string, init: { signal: AbortSignal }) => Promise<Pick<Response, "ok" | "json"> & Partial<Pick<Response, "status">>>
 
 /** One page of a project's list, bounded in time; a timeout fails as "could not load", never hangs. */
 export async function fetchCodevalancheStudioSidebarConversationsPage(input: {
+  readonly workspaceId: string
   readonly fetch: SidebarConversationsFetch
   readonly url: string
   /** The read's own signal: a cancelled read is still a cancellation, not a failure. */
@@ -41,22 +43,26 @@ export async function fetchCodevalancheStudioSidebarConversationsPage(input: {
 }): Promise<SidebarConversationsPagePayload> {
   const timeout = AbortSignal.timeout(input.timeoutMs ?? CODEVALANCHE_STUDIO_SIDEBAR_CONVERSATIONS_PAGE_TIMEOUT_MS)
   const signal = AbortSignal.any([input.signal, timeout])
-  let response: Pick<Response, "ok" | "json">
-  let payload: Partial<SidebarConversationsPagePayload> & { ok?: boolean; error?: string }
+  let response: Pick<Response, "ok" | "json"> & Partial<Pick<Response, "status">>
+  let payload: unknown
   try {
     response = await input.fetch(input.url, { signal })
     payload = await response.json().catch((error: unknown) => {
       if (signal.aborted) throw error
       return {}
-    }) as typeof payload
+    })
   } catch (error) {
-    if (!input.signal.aborted && timeout.aborted) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.sidebarLoadChatsFailed, studioT("studio.sidebar.loadChatsFailed"))
-    throw error
+    if (input.signal.aborted) throw error
+    const failure = !timeout.aborted && error instanceof Error ? error
+      : new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.sidebarLoadChatsFailed, studioT("studio.sidebar.loadChatsFailed"))
+    throw Object.assign(failure, { listFailure: "unavailable" })
   }
-  if (!response.ok || !payload.ok || !Array.isArray(payload.conversations)) {
-    throw createCodevalancheStudioRequestError(payload, studioT("studio.sidebar.loadChatsFailed"))
+  const page = readSidebarConversations(payload, input.workspaceId, response)
+  if (!page.ok) {
+    throw Object.assign(createCodevalancheStudioRequestError(payload, studioT("studio.sidebar.loadChatsFailed")),
+      { listFailure: page.kind })
   }
-  return payload as SidebarConversationsPagePayload
+  return page
 }
 type Status = "idle" | "loading" | "ready" | "error"
 
@@ -122,12 +128,7 @@ export function forgetCodevalancheStudioSidebarConversations(): void {
  */
 const SIDEBAR_CONVERSATIONS_FIRST_PAGE_LIMIT = 200
 
-type SidebarConversationsPagePayload = {
-  conversations: CodevalancheWorkspaceConversationSummary[]
-  nextCursor?: string | null
-  totalCount?: number
-  paged?: boolean
-}
+type SidebarConversationsPagePayload = Extract<ReturnType<typeof readSidebarConversations>, { ok: true }>
 
 async function readCodevalancheStudioConversationListInPages(input: {
   /**
@@ -140,10 +141,18 @@ async function readCodevalancheStudioConversationListInPages(input: {
   signal?: AbortSignal
 }): Promise<CodevalancheWorkspaceConversationSummary[]> {
   const first = await input.fetchPage(`&limit=${SIDEBAR_CONVERSATIONS_FIRST_PAGE_LIMIT}`)
-  if (first.paged !== true || !first.nextCursor) return first.conversations
-  input.onFirstPage?.(first.conversations)
   input.signal?.throwIfAborted()
-  return (await input.fetchPage("")).conversations
+  if (!first.nextCursor && !first.incomplete) return first.conversations
+  if (first.conversations.length) input.onFirstPage?.(first.conversations)
+  input.signal?.throwIfAborted()
+  if (first.nextCursor) {
+    const full = await input.fetchPage("")
+    input.signal?.throwIfAborted()
+    if (!full.incomplete && !full.nextCursor) return full.conversations
+    if (full.conversations.length) input.onFirstPage?.(full.conversations)
+  }
+  throw Object.assign(new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.sidebarLoadChatsFailed, studioT("studio.sidebar.loadChatsFailed")),
+    { listFailure: "invalid" })
 }
 
 /** Each workspace owns its transport through body settlement, including abort. */
@@ -207,9 +216,11 @@ export function useCodevalancheStudioSidebarConversations(
       const current = () => state.mounted && state.generation === owner.generation
         && state.scope.has(workspaceId) && !owner.controller.signal.aborted
         && state.inFlight.get(workspaceId) === owner
+      let preview: CodevalancheWorkspaceConversationSummary[] | undefined
       void runCodevalancheStudioBackgroundRead(() => readCodevalancheStudioConversationListInPages({
         signal: owner.controller.signal,
         fetchPage: (pageQuery) => fetchCodevalancheStudioSidebarConversationsPage({
+          workspaceId,
           fetch: (url, init) => requestRouteWithin(url, init),
           url: `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", workspaceId)}?archived=include${pageQuery}`,
           signal: owner.controller.signal,
@@ -219,7 +230,10 @@ export function useCodevalancheStudioSidebarConversations(
         onFirstPage: (conversations) => {
           if (!current()) return
           state.partial.add(workspaceId)
-          setOrganizerConversations(previous => workspaceId in previous ? previous : { ...previous, [workspaceId]: conversations })
+          const prior = preview
+          preview = conversations
+          setOrganizerConversations(previous => workspaceId in previous && previous[workspaceId] !== prior
+            ? previous : { ...previous, [workspaceId]: conversations })
           publishStatus()
         },
       }), owner.controller.signal).then(conversations => {

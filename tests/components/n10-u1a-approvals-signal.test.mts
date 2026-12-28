@@ -42,6 +42,7 @@ async function fixture(t: any, withNotifications = false) {
       globalThis.routes=[];window.fetch=async(url)=>{const m=String(url).match(/workspaces\\/([^/]+)\\/projects\\/approvals$/);if(m){window.__reads.push(m[1]);return new Response(JSON.stringify(window.__approvals[m[1]]||{ok:true,openActions:[]}),{status:200,headers:{'content-type':'application/json'}})}
         const cards=String(url).match(/workspaces\\/([^/]+)\\/projects\\/owner-cards$/);
         if(cards && cards[1] === window.__failedCards) return Response.json({ok:false},{status:503});
+        if(cards) return Response.json({ok:true,cards:[]});
         return new Response(JSON.stringify({ok:true}),{status:200,headers:{'content-type':'application/json'}})};
       const workspaces=[{id:'a',name:'Alpha'},{id:'b',name:'Beta'}].map(row=>({...row,tenantId:'tenant',ownerId:'owner',rootDir:'C:/fixture/'+row.id,createdAt:'2026-11-01T00:00:00Z',updatedAt:'2026-11-01T00:00:00Z'}));
       // DECISIONS of Beta, while its left bar shows TASKS (not on screen): the count it would show.

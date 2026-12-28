@@ -15,10 +15,11 @@
 // drifting:
 //
 //   * STAGING LAYOUT (updates/, installer.part, download.json, update-audit.jsonl,
-//     rollback.json) is now carried by TWO live authorities that agree:
-//       - lib/desktop/updates/codevalancheDesktopUpdateService.ts  (the TS download engine)
-//       - desktop/src-tauri/src/commands/authorities/update_receipts.rs  (Rust)
-//     This module asserts its constants appear in both source files.
+//     rollback.json) is carried by the Rust owners that write and read it:
+//       - desktop/domains/updates/src/service.rs  (downloads and records)
+//       - desktop/src-tauri/src/commands/authorities/update_handoff.rs  (installs)
+//       - desktop/src-tauri/src/commands/authorities/update_receipts.rs  (receipts)
+//     This module asserts its constants appear in those source files.
 //
 //   * PUBLIC UPDATE RESPONSES are admitted verification or bounded errors in
 //     lib/desktop/host-contract/codevalancheDesktopHostUpdateSchemas.ts. Public
@@ -57,7 +58,8 @@ const ROLLBACK_RECORD_NAME = "rollback.json"
 // accepts (/S = NSIS silent; --force-run = relaunch after silent install).
 const SILENT_INSTALL_ARGS = Object.freeze(["/S", "--force-run"])
 
-const UPDATE_SERVICE_TS = "lib/desktop/updates/codevalancheDesktopUpdateService.ts"
+const UPDATE_SERVICE_RS = "desktop/domains/updates/src/service.rs"
+const UPDATE_HANDOFF_RS = "desktop/src-tauri/src/commands/authorities/update_handoff.rs"
 const UPDATE_RECEIPTS_RS = "desktop/src-tauri/src/commands/authorities/update_receipts.rs"
 const UPDATE_SCHEMAS_TS = "lib/desktop/host-contract/codevalancheDesktopHostUpdateSchemas.ts"
 const UPDATE_VERIFICATION_GATE_CJS = "lib/desktop/codevalancheDesktopUpdaterVerificationGate.cjs"
@@ -101,11 +103,16 @@ function assertContractStillBound() {
     )
   }
 
-  const serviceTs = readAuthority(UPDATE_SERVICE_TS)
-  assertContains(UPDATE_SERVICE_TS, serviceTs, [
-    `"${STAGING_DIR}"`,
-    `"${PART_NAME}"`,
-    `"${METADATA_NAME}"`,
+  const serviceRs = readAuthority(UPDATE_SERVICE_RS)
+  assertContains(UPDATE_SERVICE_RS, serviceRs, [
+    `let partial = dir.join("${PART_NAME}");`,
+    `.join("${METADATA_NAME}")`,
+  ])
+
+  const handoffRs = readAuthority(UPDATE_HANDOFF_RS)
+  assertContains(UPDATE_HANDOFF_RS, handoffRs, [
+    `STAGING_DIR: &str = "${STAGING_DIR}"`,
+    `METADATA_NAME: &str = "${METADATA_NAME}"`,
   ])
 
   const receiptsRs = readAuthority(UPDATE_RECEIPTS_RS)
@@ -126,7 +133,7 @@ function assertContractStillBound() {
     'checks.manifest_binding !== "pass"',
     'checks.version_anti_rollback !== "pass"',
     'checks.authenticode !== "pass"',
-    'const CodevalancheDesktopHostUpdateSimpleFailureSchema = exactRecord({\n  ok: z.literal(false),\n  error: boundedError,\n})',
+    'const CodevalancheDesktopHostUpdateSimpleFailureSchema = exactRecord({\n  ok: z.literal(false),\n  error: boundedError,\n} satisfies Members<DisplayRefusal>)',
   ])
 
   // Detailed private verifier refusals do not cross the public update door.
@@ -147,7 +154,7 @@ function assertContractStillBound() {
 
   return {
     boundTo: {
-      stagingLayout: [UPDATE_SERVICE_TS, UPDATE_RECEIPTS_RS],
+      stagingLayout: [UPDATE_SERVICE_RS, UPDATE_HANDOFF_RS, UPDATE_RECEIPTS_RS],
       updateResponses: UPDATE_SCHEMAS_TS,
       rollbackShape: UPDATE_VERIFICATION_GATE_CJS,
       silentArgv: INSTALLER_HOOKS_NSH,

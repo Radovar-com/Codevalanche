@@ -1,13 +1,39 @@
 use super::{
-    diagnostic_export_file::{write_new_zip, MAX_ZIP_BYTES},
+    shell_reply::{DiagnosticDialog, DialogFailed, DialogSaved, Flag},
+    diagnostic_export_file::{write_new_zip, MAX_ZIP_BYTES, MIN_ZIP_BYTES},
     ShellState,
 };
 use crate::host_bridge::authorize_studio_caller;
 use base64::Engine as _;
-use serde_json::{json, Value};
 use tauri::{Manager, State, WebviewWindow};
 
 pub const DIAGNOSTIC_EXPORT_COMMANDS: &[&str] = &["diagnostic_export_save"];
+
+const MAX_TITLE_BYTES: usize = 240;
+
+#[derive(Debug, serde::Serialize)]
+pub(crate) enum DiagnosticSaveError {
+    #[serde(rename = "unauthorized_sender")]
+    Unauthorized,
+    #[serde(rename = "diagnostic_zip_invalid")]
+    Invalid,
+    #[serde(rename = "diagnostic_save_failed")]
+    Failed,
+}
+
+#[derive(Debug, serde::Serialize)]
+#[serde(transparent)]
+pub struct DiagnosticSaveResult(serde_json::Value);
+
+impl DiagnosticSaveResult {
+    fn complete(cancelled: bool) -> Self {
+        Self(DiagnosticDialog::send(DialogSaved { ok: Flag, cancelled }))
+    }
+
+    fn refused(error: DiagnosticSaveError) -> Self {
+        Self(DiagnosticDialog::send(DialogFailed { ok: Flag, error }))
+    }
+}
 
 /// Local export with a native destination picker; no arbitrary path from IPC.
 #[tauri::command]
@@ -16,25 +42,25 @@ pub async fn diagnostic_export_save(
     state: State<'_, ShellState>,
     zip: String,
     title: String,
-) -> Result<Value, ()> {
+) -> Result<DiagnosticSaveResult, ()> {
     if authorize_studio_caller(&window, &state).is_err() {
-        return Ok(json!({ "ok": false, "error": "unauthorized_sender" }));
+        return Ok(DiagnosticSaveResult::refused(DiagnosticSaveError::Unauthorized));
     }
     if zip.len() > MAX_ZIP_BYTES.div_ceil(3) * 4
-        || title.len() > 240
+        || title.len() > MAX_TITLE_BYTES
         || title.chars().any(char::is_control)
     {
-        return Ok(json!({ "ok": false, "error": "diagnostic_zip_invalid" }));
+        return Ok(DiagnosticSaveResult::refused(DiagnosticSaveError::Invalid));
     }
     let bytes = match base64::engine::general_purpose::STANDARD.decode(zip) {
         Ok(bytes)
             if bytes.len() <= MAX_ZIP_BYTES
-                && bytes.len() >= 22
+                && bytes.len() >= MIN_ZIP_BYTES
                 && bytes.starts_with(b"PK\x03\x04") =>
         {
             bytes
         }
-        _ => return Ok(json!({ "ok": false, "error": "diagnostic_zip_invalid" })),
+        _ => return Ok(DiagnosticSaveResult::refused(DiagnosticSaveError::Invalid)),
     };
     let app = window.app_handle().clone();
     let now = time::OffsetDateTime::now_utc();
@@ -60,7 +86,7 @@ pub async fn diagnostic_export_save(
                 let dialog = dialog.set_parent(owner);
                 dialog.save_file()
             })
-            .ok_or("diagnostic_save_failed")?
+            .ok_or(DiagnosticSaveError::Failed)?
         };
         #[cfg(not(windows))]
         let selected = {
@@ -78,19 +104,41 @@ pub async fn diagnostic_export_save(
                     None => dialog,
                 };
             match dialog.blocking_save_file() {
-                Some(file) => Some(file.into_path().map_err(|_| "diagnostic_save_failed")?),
+                Some(file) => Some(file.into_path().map_err(|_| DiagnosticSaveError::Failed)?),
                 None => None,
             }
         };
         let Some(target) = selected else {
-            return Ok(json!({ "ok": true, "cancelled": true }));
+            return Ok(DiagnosticSaveResult::complete(true));
         };
-        write_new_zip(&target, &bytes).map_err(|_| "diagnostic_save_failed")?;
-        Ok::<Value, &str>(json!({ "ok": true, "cancelled": false }))
+        write_new_zip(&target, &bytes).map_err(|_| DiagnosticSaveError::Failed)?;
+        Ok::<DiagnosticSaveResult, DiagnosticSaveError>(DiagnosticSaveResult::complete(false))
     })
     .await;
     Ok(match result {
         Ok(Ok(value)) => value,
-        _ => json!({ "ok": false, "error": "diagnostic_save_failed" }),
+        _ => DiagnosticSaveResult::refused(DiagnosticSaveError::Failed),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{json, to_value};
+
+    #[test]
+    fn diagnostic_save_wire_preserves_the_three_dialog_outcomes() {
+        for cancelled in [false, true] {
+            let answer = DiagnosticSaveResult::complete(cancelled);
+            assert_eq!(to_value(answer).unwrap(), json!({"ok":true,"cancelled":cancelled}));
+        }
+        for (error, code) in [
+            (DiagnosticSaveError::Unauthorized, "unauthorized_sender"),
+            (DiagnosticSaveError::Invalid, "diagnostic_zip_invalid"),
+            (DiagnosticSaveError::Failed, "diagnostic_save_failed"),
+        ] {
+            let answer = DiagnosticSaveResult::refused(error);
+            assert_eq!(to_value(answer).unwrap(), json!({"ok":false,"error":code}));
+        }
+    }
 }

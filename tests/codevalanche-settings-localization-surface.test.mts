@@ -38,7 +38,6 @@ const SETTINGS_PRODUCTION_FILES = [
   "app/studio/_components/codevalancheDesktopSettingsPanelModel.ts",
   "app/studio/_components/codevalancheStudioProjectTabsStore.ts",
   "app/studio/_components/CodevalancheStudioSettingsDialog.tsx",
-  "app/studio/_components/CodevalancheStudioNativeDefaultModelOptions.tsx",
   "app/studio/settings/_components/AiProviderFamiliesSection.tsx",
   // The actual flat Connections center, its browser owners and presentation.
   "app/studio/settings/_components/AiConnectionActionConfirmation.tsx",
@@ -130,7 +129,6 @@ const SETTINGS_PRODUCTION_FILES = [
   "app/studio/settings/_components/CodevalancheDesktopAboutReleaseHistory.tsx",
   "app/studio/settings/_components/CodevalancheDesktopAboutLegal.tsx",
   "app/studio/settings/_components/codevalancheDesktopAuthOperation.ts",
-  "app/studio/settings/_components/codevalancheDesktopClaudeAccountSwitch.ts",
   // Request validation and lifecycle actions used by the CLI Settings panel.
   "app/studio/settings/_components/codevalancheDesktopCliMaintenanceActions.ts",
   "app/studio/settings/_components/codevalancheDesktopComputerUseSettingsModel.ts",
@@ -238,7 +236,9 @@ const SETTINGS_PRODUCTION_FILES = [
   "app/studio/settings/_components/feedback/CodevalancheProvideFeedbackPanel.tsx",
   "app/studio/settings/_components/providerConnectionUsageProjection.ts",
   "app/studio/settings/_components/providerFamilyReorder.ts",
+  "app/studio/settings/_components/ImportConversationSearch.tsx",
   "app/studio/settings/_components/ImportSourceLogo.tsx",
+  "app/studio/settings/_components/NotificationSounds.tsx",
   "app/studio/settings/_components/ProviderSubscriptionShared.tsx",
   // Lot D9: the shared models-authority snapshot hook the provider cards read.
   // It holds no copy.
@@ -297,6 +297,7 @@ const AUTHORITY_TECHNICAL_ALLOWLIST: ReadonlyArray<{
   reason: string
 }> = [
   { file: "lib/desktop/codevalancheDesktopLocalAiCatalog.ts", value: "Qwen3.8 27B", reason: "exact model display name from the signed catalog" },
+  { file: "lib/desktop/codevalancheDesktopLocalAiCatalog.ts", value: "Qwen3.5 9B", reason: "exact model display name from the signed catalog" },
   { file: "lib/desktop/codevalancheDesktopLocalAiCatalog.ts", value: "DeepSeek R1 Distill Qwen 14B", reason: "exact model display name" },
   { file: "lib/desktop/codevalancheDesktopLocalAiCatalog.ts", value: "Gemma 4 26B-A4B", reason: "exact model display name from the signed catalog" },
   { file: "lib/desktop/codevalancheDesktopLocalAiCatalog.ts", value: "LFM2.5 24B-A2B", reason: "exact model display name from the signed catalog" },
@@ -355,6 +356,7 @@ const SETTINGS_TECHNICAL_LITERAL_ALLOWLIST: ReadonlyArray<{
   { file: "app/studio/settings/_components/AiConnectionFields.tsx", value: "Groq", reason: "1.1.74.2: name of a provider or local server on its one-click preset button, rendered identically in every supported language." },
   { file: "app/studio/settings/_components/AiConnectionFields.tsx", value: "Together AI", reason: "1.1.74.2: name of a provider or local server on its one-click preset button, rendered identically in every supported language." },
   { file: "app/studio/settings/_components/AiConnectionFields.tsx", value: "Fireworks", reason: "1.1.74.2: name of a provider or local server on its one-click preset button, rendered identically in every supported language." },
+  { file: "app/studio/settings/_components/AiConnectionFields.tsx", value: "Ollama", reason: "1.1.74.2: name of a provider or local server on its one-click preset button, rendered identically in every supported language." },
   { file: "app/studio/settings/_components/AiConnectionFields.tsx", value: "LM Studio", reason: "1.1.74.2: name of a provider or local server on its one-click preset button, rendered identically in every supported language." },
   { file: "app/studio/settings/_components/AiConnectionFields.tsx", value: "vLLM", reason: "1.1.74.2: name of a provider or local server on its one-click preset button, rendered identically in every supported language." },
   { file: "app/studio/settings/_components/AiConnectionWizard.tsx", value: "sk-ant-…, sk-proj-…, AIza…", reason: "1.1.74.2: the paste field shows the beginnings of real key formats as its placeholder; key prefixes are the same in every language." },
@@ -555,8 +557,6 @@ function listSettingsSourcesOnDisk(root: string): string[] {
   visit(settingsRoot)
   found.push(
     "app/studio/_components/CodevalancheStudioSettingsDialog.tsx",
-    // The actual Studio picker shares the Settings Automatic/observed-model resources.
-    "app/studio/_components/CodevalancheStudioNativeDefaultModelOptions.tsx",
     "app/studio/_components/codevalancheDesktopSettingsPanelModel.ts",
     "app/studio/_components/codevalancheStudioProjectTabsStore.ts",
   )

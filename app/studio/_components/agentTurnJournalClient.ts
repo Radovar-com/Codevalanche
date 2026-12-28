@@ -1,7 +1,10 @@
+import { journalChange, journalConflict, prepareJournal, readRecheck, recheckJournal, validRevision, type JournalChange, type TurnRecheck, type UndoSelection } from "../../../lib/generated/contracts/workspace-routes/turn-changes.ts"
 import { isTurnChangeList, isTurnPath, type AgentTurnChange } from "../../../lib/contracts/workspace/agentTurnChanges.ts"
 import { runCodevalancheStudioPayloadRead } from "../../../lib/ui/codevalancheStudioBackgroundReads.ts"
 import { codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
+import { isTurnProof, type TurnProof } from "../../../lib/generated/contracts/workspace-routes/turn-proof.ts"
+import { turnStatuses } from "../../../lib/generated/contracts/workspace-routes/turn-journal.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends
@@ -10,7 +13,7 @@ const requestRouteWithin = codevalancheRouteFetchWithin()
 
 export type AgentTurnJournal = {
   id: string
-  status: "active" | "complete" | "undone" | "interrupted" | "unavailable"
+  status: typeof turnStatuses[number]
   createdAtMs: number
   updatedAtMs: number
   changes: AgentTurnChange[]
@@ -22,15 +25,37 @@ export type AgentTurnJournal = {
 }
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>
 
-function readTurn(value: unknown): AgentTurnJournal {
-  if (!value || typeof value !== "object") throw new CodevalancheStudioError("studio.turnJournal.unavailable")
-  const turn = value as AgentTurnJournal
-  if (typeof turn.id !== "string" || !["active", "complete", "undone", "interrupted", "unavailable"].includes(turn.status)
-    || !Number.isSafeInteger(turn.createdAtMs) || !Number.isSafeInteger(turn.updatedAtMs) || !isTurnChangeList(turn.changes)
+type JournalTarget = { workspaceId: string; runId: string }
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+const integer = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value)
+const optionalFlag = (value: unknown) => value === undefined || typeof value === "boolean"
+const isStatus = (value: unknown): value is AgentTurnJournal["status"] =>
+  turnStatuses.some(status => status === value)
+
+function confirmed(response: Response, body: unknown, target: JournalTarget): body is Record<string, unknown> {
+  return response.ok && (response.status === undefined || response.status === 200) && record(body) && body.ok === true
+    && (body.workspaceId === undefined || body.workspaceId === target.workspaceId)
+    && (body.runId === undefined || body.runId === target.runId)
+    && body.error == null && body[journalConflict.paths] === undefined && optionalFlag(body[journalConflict.working]) && body[journalConflict.working] !== true
+}
+
+function readTurn(turn: unknown): AgentTurnJournal {
+  if (!record(turn) || typeof turn.id !== "string" || !isStatus(turn.status)
+    || !integer(turn.createdAtMs) || !integer(turn.updatedAtMs) || !isTurnChangeList(turn.changes)
+    || !optionalFlag(turn.needsRestore)
     || (turn.undoneSelection !== undefined && (turn.status !== "undone" || !Array.isArray(turn.undoneSelection)
       || !turn.undoneSelection.length || !turn.undoneSelection.every(isTurnPath)))
     || (turn.kept !== undefined && (!Array.isArray(turn.kept) || !turn.kept.every(isTurnPath)))) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
-  return turn
+  if (turn.undoneSelection !== undefined) {
+    const paths = new Set(turn.changes.map(change => change.path))
+    if (!turn.undoneSelection.every(path => paths.delete(path))) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
+  }
+  // Project only turn fields. An unrelated counts property must not skip the local summary.
+  return { id: turn.id, status: turn.status, createdAtMs: turn.createdAtMs, updatedAtMs: turn.updatedAtMs,
+    changes: turn.changes, ...(turn.undoneSelection ? { undoneSelection: turn.undoneSelection } : {}),
+    ...(typeof turn.needsRestore === "boolean" ? { needsRestore: turn.needsRestore } : {}),
+    ...(turn.kept ? { kept: turn.kept } : {}) }
 }
 
 function endpoint(workspaceId: string) {
@@ -76,15 +101,14 @@ function readKept(value: unknown): { kept?: KeptFiles } {
   return { kept: { files: kept.files, total: kept.total } }
 }
 
-function readSummary(value: unknown, needsRestore: boolean): TurnSummary {
-  const summary = value as Partial<TurnSummary> | null
+function readSummary(summary: unknown, needsRestore: boolean): TurnSummary {
   const counts = emptyCounts()
-  if (!summary?.status || !["active", "complete", "undone", "interrupted", "unavailable"].includes(summary.status)
-    || !summary.counts) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
+  if (!record(summary) || !isStatus(summary.status) || !record(summary.counts)
+    || ![summary.canSelect, summary.partial, summary.tests].every(optionalFlag)) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
   let total = 0
   for (const kind of Object.keys(counts) as Array<keyof Counts>) {
     const n = summary.counts[kind]
-    if (!Number.isSafeInteger(n) || n < 0) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
+    if (!integer(n) || n < 0) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
     counts[kind] = n
     total += n
   }
@@ -124,7 +148,7 @@ function watchRead(key: string, flight: Flight, signal?: AbortSignal): Promise<T
   })
 }
 
-function sharedSummary(key: string, url: string, signal?: AbortSignal): Promise<TurnSummary | null> {
+function sharedSummary(key: string, url: string, target: JournalTarget, signal?: AbortSignal): Promise<TurnSummary | null> {
   signal?.throwIfAborted()
   const cached = settledTurns.get(key)
   if (cached) return Promise.resolve(cached)
@@ -132,7 +156,7 @@ function sharedSummary(key: string, url: string, signal?: AbortSignal): Promise<
   if (active) return watchRead(key, active, signal)
   const controller = new AbortController()
   const result = runCodevalancheStudioPayloadRead(async () => {
-    const turn = await loadJournal(url, requestRouteWithin, controller.signal, true)
+    const turn = await loadJournal(url, requestRouteWithin, controller.signal, true, target)
     controller.signal.throwIfAborted()
     const summary = turn && summarizeTurn(turn)
     if (summary?.status === "complete" && !summary.needsRestore) {
@@ -155,18 +179,21 @@ export class AgentTurnJournalNotReady extends Error {
 
 export async function readAgentTurnJournal(workspaceId: string, runId: string, fetcher: Fetch = requestRouteWithin, signal?: AbortSignal, view?: "summary"): Promise<AgentTurnJournal | TurnSummary | null> {
   const url = `${endpoint(workspaceId)}?runId=${encodeURIComponent(runId)}`
-  if (view === "summary" && fetcher === requestRouteWithin) return sharedSummary(keyFor(workspaceId, runId), url, signal)
-  return loadJournal(url, fetcher, signal, view === "summary")
+  if (view === "summary" && fetcher === requestRouteWithin) return sharedSummary(keyFor(workspaceId, runId), url, { workspaceId, runId }, signal)
+  return loadJournal(url, fetcher, signal, view === "summary", { workspaceId, runId })
 }
 
-async function loadJournal(url: string, fetcher: Fetch, signal: AbortSignal | undefined, summary: boolean) {
+async function loadJournal(url: string, fetcher: Fetch, signal: AbortSignal | undefined, summary: boolean, target: JournalTarget) {
   const response = await fetcher(summary ? url + "&view=summary" : url, { signal, cache: "no-store" })
   // 503: the journal's host is not bound yet; 409: it is busy saving a large folder. Both pass (more slowly for a large
   // folder). Round 4 (1.1.69.8): "Turn history unavailable" showed on Creator after the install restart.
   if (response.status === 503 || response.status === 409) throw new AgentTurnJournalNotReady()
   if (!response.ok) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
-  const value = await response.json()
-  if (value?.ok !== true) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
+  const value: unknown = await response.json()
+  if (!confirmed(response, value, target) || !optionalFlag(value.needsRestore)
+    || !optionalFlag(value.undoBlockedByOverlap) || !optionalFlag(value.commandsWithoutUndo)) {
+    throw new CodevalancheStudioError("studio.turnJournal.unavailable")
+  }
   if (summary && "summary" in value) {
     const result = value.summary === null ? null : readSummary(value.summary, value.needsRestore === true)
     // The second writer has no manifest. Absence or zero counts alone never imply overlap.
@@ -190,76 +217,46 @@ async function loadJournal(url: string, fetcher: Fetch, signal: AbortSignal | un
 }
 
 export type UndoChoices = Awaited<ReturnType<typeof readUndoChoices>>
-export type UndoSelection = { revision: string; indices: number[] }
+export type { UndoSelection }
 
 function validIndices(values: unknown, length: number): values is number[] {
   return Array.isArray(values) && values.every(n => Number.isSafeInteger(n) && n >= 0 && n < length)
     && new Set(values).size === values.length
 }
 
-function validRevision(value: unknown): value is string {
-  return typeof value === "string" && /^[a-f0-9]{64}$/iu.test(value)
-}
-
-export type TestLocation = { name: string; path: string; line: number } & (
-  | { kind: "moved"; fromPath: string; fromLine: number }
-  | { kind: "focused" | "removed" | "disabled" }
-)
-
-function isTestLocation(item: TestLocation) {
-  return item && isTurnPath(item.path) && Number.isSafeInteger(item.line) && item.line > 0
-    && typeof item.name === "string" && item.name.length <= 300 && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(item.name)
-    && (item.kind === "moved" ? isTurnPath(item.fromPath) && Number.isSafeInteger(item.fromLine) && item.fromLine > 0
-      : ["focused","removed","disabled"].includes(item.kind))
-}
-
-export type TurnProof = {
-  current: boolean | null
-  modifiedMs: number | null
-  createdAtMs: number
-  updatedAtMs: number
-  removed: string[]
-  disabled: string[]
-  details?: TestLocation[]
-  omitted?: number
-}
+export type { TurnProof } from "../../../lib/generated/contracts/workspace-routes/turn-proof.ts"
 
 export async function readTurnProof(workspaceId: string, conversationId: string, runId: string, signal: AbortSignal): Promise<TurnProof | null> {
   const query = new URLSearchParams({ runId, conversationId, view:"proof" })
   const response = await requestRouteWithin(endpoint(workspaceId) + "?" + query, { signal, cache:"no-store" })
-  const value = await response.json()
+  const value: unknown = await response.json()
   signal.throwIfAborted()
-  const proof = value?.proof
-  if (!response.ok || value?.ok !== true || value.runId !== runId || value.workspaceId !== workspaceId || !proof
-    || (proof.current !== null && typeof proof.current !== "boolean")
-    || !(proof.modifiedMs === null || Number.isSafeInteger(proof.modifiedMs))
-    || !Number.isSafeInteger(proof.createdAtMs) || !Number.isSafeInteger(proof.updatedAtMs)
-    || (proof.details !== undefined && (!Array.isArray(proof.details) || proof.details.length > 128 || !proof.details.every(isTestLocation)))
-    || (proof.omitted !== undefined && (!Number.isSafeInteger(proof.omitted) || proof.omitted < 0))
-    || !Array.isArray(proof.removed) || !proof.removed.every(isTurnPath)
-    || !Array.isArray(proof.disabled) || !proof.disabled.every(isTurnPath)) return null
-  return proof
+  if (!confirmed(response, value, { workspaceId, runId }) || value.runId !== runId || value.workspaceId !== workspaceId) return null
+  if (value.code != null || value.errorCode != null || value.errorInfo != null) return null
+  return isTurnProof(value.proof) ? value.proof : null
 }
 
-export type TurnRecheck = { fixed: boolean; name: string }
+export type { TurnRecheck }
 
 /** 1.1.89.3: the engine repeats this turn's own tests on copies of its old and new code, once, and keeps the answer. */
 export async function recheckTurn(workspaceId: string, runId: string, signal: AbortSignal): Promise<TurnRecheck | null> {
-  const response = await requestRouteWithin(endpoint(workspaceId), { method: "POST", signal,
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ runId, action: "recheck" }) })
-  const value = await response.json()
-  const found = value?.recheck
-  return response.ok && value?.ok === true && found && typeof found.fixed === "boolean"
-    && typeof found.name === "string" && found.name ? found : null
+  const init = recheckJournal(runId)
+  if (!init) return null
+  const response = await requestRouteWithin(endpoint(workspaceId), { ...init, signal })
+  const value: unknown = await response.json()
+  return confirmed(response, value, { workspaceId, runId }) ? readRecheck(value) : null
 }
 
 export async function readUndoChoices(workspaceId: string, runId: string, signal: AbortSignal) {
   const url = endpoint(workspaceId) + "?runId=" + encodeURIComponent(runId) + "&view=selection"
   const response = await requestRouteWithin(url, { signal, cache: "no-store" })
-  const value = await response.json()
+  const value: unknown = await response.json()
   signal.throwIfAborted()
-  const { revision, changes, selectable } = value?.selection ?? {}
-  if (!response.ok || value?.ok !== true || !validRevision(revision)
+  if (!confirmed(response, value, { workspaceId, runId }) || !record(value.selection)) {
+    throw new CodevalancheStudioError("studio.turnJournal.unavailable")
+  }
+  const { revision, changes, selectable } = value.selection
+  if (!validRevision(revision)
     || !isTurnChangeList(changes) || !validIndices(selectable, changes.length)) {
     throw new CodevalancheStudioError("studio.turnJournal.unavailable")
   }
@@ -268,10 +265,10 @@ export async function readUndoChoices(workspaceId: string, runId: string, signal
 
 /** The copies the folder's first turn needs are made while its message is written; the engine decides whether any are. */
 export function requestAgentTurnPreparation(workspaceId: string) {
-  return requestRouteWithin(endpoint(workspaceId), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "prepare" }) })
+  return requestRouteWithin(endpoint(workspaceId), prepareJournal())
 }
 
-export async function changeAgentTurnJournal(workspaceId: string, runId: string, action: "undo" | "redo" | "restore" | UndoSelection, fetcher: Fetch = requestRouteWithin): Promise<
+export async function changeAgentTurnJournal(workspaceId: string, runId: string, action: JournalChange | UndoSelection, fetcher: Fetch = requestRouteWithin): Promise<
   { ok: true; turn: AgentTurnJournal; conflicts?: string[] } | { ok: false; conflicts: string[]; agentWorking?: boolean }
 > {
   const key = keyFor(workspaceId, runId)
@@ -280,16 +277,28 @@ export async function changeAgentTurnJournal(workspaceId: string, runId: string,
     if (typeof action !== "string" && (!validRevision(action.revision) || !validIndices(action.indices, Number.MAX_SAFE_INTEGER) || !action.indices.length)) {
       throw new CodevalancheStudioError("studio.turnJournal.unavailable")
     }
-    const body = typeof action === "string" ? { runId, action } : {
-      runId, action: "undoSelected", revision: action.revision, indices: action.indices,
-    }
-    const response = await fetcher(endpoint(workspaceId), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-    const value = await response.json()
-    const conflicts: string[] = Array.isArray(value?.conflicts) ? value.conflicts.filter(isTurnPath) : []
+    const init = journalChange(runId, action)
+    if (!init) throw new CodevalancheStudioError("studio.turnJournal.unavailable")
+    const response = await fetcher(endpoint(workspaceId), init)
+    const value: unknown = await response.json()
     // A finished Undo names what the person saved while it ran, and it left alone.
-    if (response.ok && value?.ok === true) return { ok: true, turn: readTurn(value.turn), ...(conflicts.length ? { conflicts } : {}) }
-    return { ok: false, conflicts: response.status === 409 ? conflicts : [],
-      ...(response.status === 409 && value?.agentWorking === true ? { agentWorking: true } : {}) }
+    const { conflicts: left, ...receipt } = record(value) ? value : {}
+    if (confirmed(response, receipt, { workspaceId, runId })) {
+      if (left !== undefined && (!Array.isArray(left) || !left.every(isTurnPath))) return { ok: false, conflicts: [] }
+      const turn = readTurn(receipt.turn)
+      // A retry can finish an interrupted restore, even when the new action was Undo.
+      if (turn.status === "active" || turn.status === "unavailable") return { ok: false, conflicts: [] }
+      return { ok: true, turn, ...(left?.length ? { conflicts: left } : {}) }
+    }
+    if (response.status !== journalConflict.status || !record(value) || (value.ok !== undefined && value.ok !== false)
+      || (value.runId !== undefined && value.runId !== runId)
+      || (value.workspaceId !== undefined && value.workspaceId !== workspaceId)) {
+      return { ok: false, conflicts: [] }
+    }
+    const working = value[journalConflict.working], paths = value[journalConflict.paths]
+    if (!optionalFlag(working) || (working && paths !== undefined)) return { ok: false, conflicts: [] }
+    return { ok: false, conflicts: Array.isArray(paths) ? paths.filter(isTurnPath) : [],
+      ...(working ? { agentWorking: true } : {}) }
   } finally {
     invalidate(key)
   }

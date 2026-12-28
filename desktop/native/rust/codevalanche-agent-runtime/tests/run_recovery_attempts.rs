@@ -1,5 +1,5 @@
 // The recovery-attempt ledger and GET runs/[runId]/recover against the
-// retained Node owners (scripts/fn3/recovery-attempts-oracle.mts).
+// retained Node owners (the retired recovery-attempts oracle).
 #[allow(dead_code)]
 mod runtime_fixture {
     include!("support/run_runtime.rs");

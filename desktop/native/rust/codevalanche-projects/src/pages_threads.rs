@@ -45,11 +45,19 @@ pub struct Sent {
 }
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub struct AnchoredElement {
+    pub tag: String,
+    pub anchor: Anchor,
+}
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct Thread {
     pub id: String,
     pub page_id: String,
     pub tag: String,
     pub anchor: Anchor,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub additional_anchors: Vec<AnchoredElement>,
     pub status: String,
     pub resolved_by: Option<String>,
     pub sent: Option<Sent>,
@@ -161,6 +169,24 @@ fn tag(value: &Value) -> ProjectsResult<String> {
         .ok_or_else(bad_request)
 }
 
+// One comment must fit in one page turn (eight elements including its first).
+fn additional_anchors(request: &Value, first: &Anchor) -> ProjectsResult<Vec<AnchoredElement>> {
+    let Some(value) = request.get("additionalAnchors") else { return Ok(Vec::new()) };
+    let rows = value.as_array().filter(|rows| rows.len() < 8).ok_or_else(bad_anchor)?;
+    let mut targets: Vec<AnchoredElement> = Vec::new();
+    for row in rows {
+        let next = anchor(&row["anchor"], first.version)?;
+        if next.version != first.version || next.selector == first.selector
+            || targets.iter().any(|target| target.anchor.selector == next.selector)
+            || next.html_excerpt.starts_with("<!--cv-region ") || first.html_excerpt.starts_with("<!--cv-region ")
+        {
+            return Err(bad_anchor());
+        }
+        targets.push(AnchoredElement { tag: tag(row)?, anchor: next });
+    }
+    Ok(targets)
+}
+
 fn find<'a>(threads: &'a mut [Thread], id: &str) -> ProjectsResult<&'a mut Thread> {
     threads.iter_mut().find(|t| t.id == id).ok_or_else(missing)
 }
@@ -170,7 +196,10 @@ pub fn threads(ctx: &ProjectsContext, project: &str, page_id: &str) -> ProjectsR
     let root = open_store(ctx, project)?.ok_or_else(missing)?;
     let page = id(page_id)?;
     let saved = store::page(&root, project, page)?;
-    Ok(json!({"ok":true,"pageId":page,"latestVersion":saved.latest_version,"threads":load(&root, page)?}))
+    Ok(super::replies::ThreadList {
+        ok: super::replies::Yes, page_id: page, latest_version: saved.latest_version,
+        threads: load(&root, page)?,
+    }.body())
 }
 
 /// One action the person took in the app: create, reply, resolve, reopen, delete or mark as sent.
@@ -191,11 +220,13 @@ pub fn person_action(
             "create" => {
                 let thread_id = identifier(&request, "threadId")?;
                 let comment_id = identifier(&request, "commentId")?;
+                let first = anchor(&request["anchor"], saved.latest_version)?;
                 let fresh = Thread {
                     id: thread_id.clone(),
                     page_id: page.to_string(),
                     tag: tag(&request)?,
-                    anchor: anchor(&request["anchor"], saved.latest_version)?,
+                    additional_anchors: additional_anchors(&request, &first)?,
+                    anchor: first,
                     status: "open".into(),
                     resolved_by: None,
                     sent: None,
@@ -203,7 +234,9 @@ pub fn person_action(
                 };
                 if let Some(existing) = rows.iter().find(|t| t.id == thread_id) {
                     // The same request again after a lost answer; another thread under this id is refused.
-                    if existing.anchor != fresh.anchor || existing.comments[0].text != fresh.comments[0].text {
+                    if existing.anchor != fresh.anchor || existing.additional_anchors != fresh.additional_anchors
+                        || existing.comments.first().map(|comment| &comment.text) != Some(&fresh.comments[0].text)
+                    {
                         return Err(bad_request());
                     }
                 } else {
@@ -256,7 +289,9 @@ pub fn person_action(
             _ => return Err(bad_request()),
         }
         save(root, page, &rows)?;
-        Ok(json!({"ok":true,"pageId":page,"threads":rows}))
+        Ok(super::replies::ThreadAction {
+            ok: super::replies::Yes, page_id: page, threads: rows,
+        }.body())
     })?
     .ok_or_else(missing)
 }

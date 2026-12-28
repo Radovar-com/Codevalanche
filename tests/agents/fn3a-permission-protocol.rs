@@ -168,3 +168,21 @@ fn page_publish_stdio_lists_the_closed_schema_only_for_an_enabled_run() {
         assert_eq!(properties["summary"]["maxLength"], 200);
     }
 }
+
+/// #56: permissions are asked on stdio by Claude itself. With no app tool in
+/// the run the server lists nothing, and `approval_prompt` is unknown to it.
+#[test]
+fn a_run_without_app_tools_lists_none_and_has_no_permission_prompt() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_codevalanche-claude-permission-bridge"))
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let mut input = child.stdin.take().unwrap();
+    writeln!(input, "{}", json!({"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}})).unwrap();
+    writeln!(input, "{}", json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"approval_prompt","arguments":{"tool_name":"Write","input":{}}}})).unwrap();
+    drop(input);
+    let output = child.wait_with_output().unwrap();
+    let replies: Vec<serde_json::Value> = output.stdout.split(|b| *b == b'\n').filter(|l| !l.is_empty())
+        .map(|l| serde_json::from_slice(l).unwrap()).collect();
+    let of = |id: i64| replies.iter().find(|r| r["id"] == id).unwrap();
+    assert_eq!(of(1)["result"]["tools"], json!([]));
+    assert_eq!(of(2)["error"], json!({"code":-32602,"message":"Unknown Codevalanche MCP tool"}));
+}

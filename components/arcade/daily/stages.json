@@ -1,0 +1,5 @@
+[
+  {"version": 1, "title": "Luna", "mechanic": "collect", "theme": "forest", "avatar": "cat", "difficulty": 1, "turns": 22, "colors": ["#102d34", "#64ebbe", "#ffcf61"], "board": ["..*..#.", ".##..#.", "...!.*.", "#..@..#", ".*..!..", ".#..##.", "...*..."]},
+  {"version": 1, "title": "Orbit", "mechanic": "puzzle", "theme": "space", "avatar": "robot", "difficulty": 2, "turns": 12, "colors": ["#1e163b", "#bd9aff", "#8cfff3"], "board": ["..*...E", ".#..#..", "...#...", "..*...#", "#..#...", ".##..!.", "@..*..."]},
+  {"version": 1, "title": "Coral", "mechanic": "avoid", "theme": "ocean", "avatar": "fox", "difficulty": 3, "turns": 18, "colors": ["#132953", "#55ccff", "#ffdb76"], "board": ["..#...*", "...!.#.", ".#.....", "..#.!..", "!...#..", "..#..#.", "@......"]}
+]

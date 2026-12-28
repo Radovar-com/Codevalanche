@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Inakusubiri",
   "desktop.terminal.stale": "Imepitwa na wakati — hakuna ishara ya karibuni",
   "desktop.terminal.stopping": "Inasimama",
-  "desktop.terminal.unknown": "Hali haipatikani"
+  "desktop.terminal.unknown": "Hali haipatikani",
+  "desktop.tray.background": "Mawakala wako bado wanafanya kazi. Fungua Codevalanche kutoka kwenye trei ya mfumo."
 }

@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
-import type { ProjectsMemoryFile } from "@/lib/codevalanche/workspace/workspaceProjectsMemory"
+import type { ProjectsMemoryFile } from "@/lib/codevalanche/workspace/workspaceProjectsMemoryTypes"
 import { documentWithNotes, indexAfterMove, proposeMemoryMove } from "@/lib/projects/codevalancheMemoryMove"
 import { readCodevalancheProjectsErrorMessageKey, type ProjectsErrorMessageKey } from "@/lib/projects/codevalancheProjectsErrors"
 import { fetchCodevalancheStudioProjectsView, requestCodevalancheStudioProjectsAction } from "./codevalancheStudioProjectsSettingsModel.ts"
@@ -23,7 +23,7 @@ export function CodevalancheStudioMemoryMove({ workspaceId, conversationId, inde
   const [left, setLeft] = useState<ReadonlySet<number>>(new Set()), [lines, setLines] = useState<Readonly<Record<number, string>>>({})
   if (!notes.length) return null
   const chosen = notes.filter(note => !left.has(note.from)).map(note => ({ ...note, short: lines[note.from]?.trim() || note.short }))
-  const read = (name: string) => fetchCodevalancheStudioProjectsView<ProjectsMemoryFile | null>(workspaceId, "memory_file", { name, conversationId })
+  const read = (name: string) => fetchCodevalancheStudioProjectsView(workspaceId, "memory_file", { name, conversationId })
   const save = (name: string, content: string, expectedVersion: string) =>
     requestCodevalancheStudioProjectsAction(workspaceId, { action: "memory_file", conversationId, name, content, expectedVersion })
   const move = async () => {

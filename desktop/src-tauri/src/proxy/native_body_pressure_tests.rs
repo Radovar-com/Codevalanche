@@ -166,12 +166,35 @@ async fn the_nudges_do_not_wait_for_a_stream_stuck_in_its_own_read() {
     assert!(frames[1].0 - frames[0].0 < Duration::from_millis(250), "{frames:?}");
 }
 
+#[tokio::test]
+async fn live_pulse_only_after_both_parts_of_a_split_event_delimiter() {
+    let (sender, receiver) = tokio::sync::mpsc::channel(2);
+    let progress = tokio::sync::watch::channel(StreamProgress::Quiet).0;
+    let delivery = StreamDelivery {
+        current: Arc::new(|_| true),
+        revoked: || panic!("unexpected revocation"),
+        progress: progress.clone(),
+    };
+    let mut body = ChannelBody::new(receiver, Some(delivery)).boxed();
+    sender.send(Bytes::from_static(b"event: delta\ndata: {}\n")).await.unwrap();
+    assert!(body.frame().await.unwrap().is_ok());
+    progress.send_replace(StreamProgress::KeepAlive);
+    assert!(tokio::time::timeout(Duration::from_millis(50), body.frame()).await.is_err());
+    sender.send(Bytes::from_static(b"\n")).await.unwrap();
+    assert_eq!(body.frame().await.unwrap().unwrap().into_data().unwrap(), b"\n"[..]);
+    progress.send_replace(StreamProgress::KeepAlive);
+    let pulse = tokio::time::timeout(Duration::from_secs(1), body.frame()).await.unwrap();
+    assert_eq!(pulse.unwrap().unwrap().into_data().unwrap(), EVENT_STREAM_NUDGE);
+    drop(sender);
+    assert!(body.frame().await.is_none());
+}
+
 // A large event reaches the body in 64 KiB pieces. On a busy computer the next
 // piece can be late; a comment between two pieces would cut the event in two.
 #[tokio::test]
 async fn an_event_that_is_still_arriving_is_never_split_by_a_comment() {
     let (sender, receiver) = tokio::sync::mpsc::channel(4);
-    let mut body = nudge_event_stream(ChannelBody { receiver }.boxed());
+    let mut body = nudge_event_stream(ChannelBody::new(receiver, None).boxed());
     let quiet = Duration::from_millis(400);
     sender.send(Bytes::from_static(b"event: delta\ndata: {\"text\":\"one")).await.unwrap();
     assert_eq!(frames_within(&mut body, quiet).await, vec![b"event: delta\ndata: {\"text\":\"one".to_vec()]);

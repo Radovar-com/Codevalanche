@@ -1,14 +1,7 @@
-export const CODEVALANCHE_AGENT_CHILD_ACTIVITY_FORMAT = "codevalanche.child_activity.v1" as const
+import type { ChildActivityLine, ChildActivityStatus } from "../generated/contracts/agent-message/run-notices.ts"
+import * as limits from "../generated/contracts/wire-constants/wire-constants.ts"
+export const CODEVALANCHE_AGENT_CHILD_ACTIVITY_FORMAT = "codevalanche.child_activity.v1" satisfies ChildActivityLine["format"]
 const LEGACY_CODEVALANCHE_AGENT_CHILD_ACTIVITY_FORMAT = "creator.child_activity.v1"
-
-/**
- * `stopped` is the harness's own word for a child that was ended before it
- * returned (Claude Code `task_notification` status `stopped`; a Codex subagent
- * `interrupted`/`shutdown`). It is neither a completion nor a failure, and
- * without it a subagent cut off half-way read "Done" (owner, 9 Oct 2026,
- * defect 10).
- */
-export type CodevalancheAgentChildActivityStatus = "working" | "finished" | "failed" | "stopped"
 
 type CodevalancheAgentChildInheritedProfile = Readonly<{
   /** Native Codex children share the root thread configuration; this is not independent child usage telemetry. */
@@ -17,50 +10,44 @@ type CodevalancheAgentChildInheritedProfile = Readonly<{
   reasoningEffort: string
 }>
 
-export type CodevalancheAgentChildActivity = Readonly<{
-  format: typeof CODEVALANCHE_AGENT_CHILD_ACTIVITY_FORMAT
-  /** `zcode` / `gemini_cli` are read from the run's journal (`codevalancheAgentNativeSubagentSignals.ts`), never written as an envelope. */
-  source: "claude_cli" | "codex_app_server" | "zcode" | "gemini_cli"
-  childId: string
-  parentChildId: string | null
-  label: string
-  role: string | null
-  status: CodevalancheAgentChildActivityStatus
-  /**
-   * When the child was first observed alive, and when this envelope was
-   * written, on Codevalanche's clock rather than the provider's.
-   *
-   * They are OPTIONAL because envelopes written before this contract existed
-   * have neither, and a reader that demanded them would drop the history it was
-   * meant to display. A surface that shows elapsed time must therefore be able
-   * to say nothing rather than show a zero.
-   */
-  startedAt?: string
-  updatedAt?: string
-  /**
-   * The child's most recent visible step, in its own words — what the reader
-   * sees under the name while it is working.
-   *
-   * This is NOT derived from the label: the label is what the child was asked
-   * to do and never changes, and a row that repeats it twice tells the reader
-   * nothing about progress.
-   */
-  detail?: string
-  /**
-   * A bounded head of what the child returned, so its result can be opened
-   * without keeping the whole transcript of every child in memory.
-   */
-  resultPreview?: string
-}>
+/**
+ * What the engine writes, plus what older runs hold.
+ *
+ * `stopped` is the harness's own word for a child that was ended before it
+ * returned (Claude Code `task_notification` status `stopped`; a Codex subagent
+ * `interrupted`/`shutdown`). It is neither a completion nor a failure, and
+ * without it a subagent cut off half-way read "Done" (owner, 9 Oct 2026,
+ * defect 10).
+ *
+ * `startedAt` and `updatedAt` say when the child was first observed alive and
+ * when the envelope was written, on Codevalanche's clock rather than the
+ * provider's. They are OPTIONAL here because envelopes written before this
+ * contract existed have neither, and a reader that demanded them would drop the
+ * history it was meant to display. A surface that shows elapsed time must
+ * therefore be able to say nothing rather than show a zero.
+ *
+ * `detail` is the child's most recent visible step, in its own words: NOT
+ * derived from the label, which is what the child was asked to do and never
+ * changes. `resultPreview` is a bounded head of what the child returned, so its
+ * result can be opened without keeping every child's transcript in memory.
+ */
+export type CodevalancheAgentChildActivity = Readonly<
+  Omit<ChildActivityLine, "source" | "startedAt" | "updatedAt">
+  & Partial<Pick<ChildActivityLine, "startedAt" | "updatedAt">>
+  & {
+    /** `zcode` / `gemini_cli` are read from the run's journal (`codevalancheAgentNativeSubagentSignals.ts`), never written as an envelope; `codex_app_server` is in older ones. */
+    source: ChildActivityLine["source"] | "codex_app_server" | "zcode" | "gemini_cli"
+  }
+>
 
 const CHILD_ACTIVITY_SOURCES = new Set<CodevalancheAgentChildActivity["source"]>([
   "claude_cli",
   "codex_app_server",
 ])
 /** A step line is one sentence of context, not a transcript. */
-export const CHILD_ACTIVITY_DETAIL_MAX = 200
+export const CHILD_ACTIVITY_DETAIL_MAX = limits.CHILD_ACTIVITY_DETAIL_MAX
 /** Enough to open a result without holding every child's full output. */
-export const CHILD_ACTIVITY_RESULT_PREVIEW_MAX = 4000
+export const CHILD_ACTIVITY_RESULT_PREVIEW_MAX = limits.CHILD_ACTIVITY_RESULT_PREVIEW_MAX
 
 function isIsoTimestamp(value: unknown): value is string {
   if (typeof value !== "string") return false
@@ -68,21 +55,9 @@ function isIsoTimestamp(value: unknown): value is string {
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === value
 }
 
-const CHILD_ACTIVITY_STATUSES = new Set<CodevalancheAgentChildActivityStatus>([
-  "working",
-  "finished",
-  "failed",
-  "stopped",
-])
-
-export function formatCodevalancheAgentChildActivityEnvelope(
-  activity: Omit<CodevalancheAgentChildActivity, "format">,
-): string {
-  return `${JSON.stringify({
-    format: CODEVALANCHE_AGENT_CHILD_ACTIVITY_FORMAT,
-    ...activity,
-  } satisfies CodevalancheAgentChildActivity)}\n`
-}
+const CHILD_ACTIVITY_STATUSES = new Set(Object.keys({
+  working: true, finished: true, failed: true, stopped: true,
+} satisfies Record<ChildActivityStatus, true>))
 
 export function parseCodevalancheAgentChildActivityEnvelope(value: unknown): CodevalancheAgentChildActivity | null {
   let parsed = value
@@ -111,7 +86,7 @@ export function parseCodevalancheAgentChildActivityEnvelope(value: unknown): Cod
   if (parsed.role !== null && !isBoundedText(parsed.role, 80)) return null
   if (
     typeof parsed.status !== "string"
-    || !CHILD_ACTIVITY_STATUSES.has(parsed.status as CodevalancheAgentChildActivityStatus)
+    || !CHILD_ACTIVITY_STATUSES.has(parsed.status)
   ) return null
   if ("rootRunId" in parsed && !isBoundedText(parsed.rootRunId, 200)) return null
   if ("detail" in parsed && !isBoundedText(parsed.detail, CHILD_ACTIVITY_DETAIL_MAX)) return null
@@ -139,7 +114,7 @@ export function parseCodevalancheAgentChildActivityEnvelope(value: unknown): Cod
     parentChildId: typeof parsed.parentChildId === "string" ? parsed.parentChildId.trim() : null,
     label: parsed.label.trim(),
     role: typeof parsed.role === "string" ? parsed.role.trim() : null,
-    status: parsed.status as CodevalancheAgentChildActivityStatus,
+    status: parsed.status as ChildActivityStatus,
     ...(typeof parsed.rootRunId === "string" ? { rootRunId: parsed.rootRunId.trim() } : {}),
     ...(typeof parsed.correlationId === "string" ? { correlationId: parsed.correlationId.trim() } : {}),
     ...(typeof parsed.goalId === "string" ? { goalId: parsed.goalId.trim() } : {}),

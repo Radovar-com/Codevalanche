@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 
-import { resolveCodevalancheManagedLocalEnginePaths } from "../../lib/desktop/local-models/codevalancheDesktopManagedLocalEngineConfig.ts"
+import { resolveCodevalancheManagedLocalEnginePaths } from "../../tools/runtime-packs/codevalancheDesktopManagedLocalEngineConfig.ts"
 
 /**
  * The 2026-08-05 shape as a REAL node:test file, for the layer-2 oracle.

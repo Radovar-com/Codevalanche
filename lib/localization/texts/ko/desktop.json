@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "입력 대기 중",
   "desktop.terminal.stale": "최근 신호 없음",
   "desktop.terminal.stopping": "중지 중",
-  "desktop.terminal.unknown": "상태를 사용할 수 없음"
+  "desktop.terminal.unknown": "상태를 사용할 수 없음",
+  "desktop.tray.background": "에이전트가 아직 작업 중입니다. 시스템 트레이에서 Codevalanche를 여세요."
 }

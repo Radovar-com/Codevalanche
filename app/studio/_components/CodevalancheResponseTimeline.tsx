@@ -42,7 +42,7 @@ import {
 import { createPortal } from "react-dom"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 
-import { ProviderQuestionRow } from "./CodevalancheResponseTimelineProviderQuestionRow"
+import { CollapsibleProviderQuestion as ProviderQuestionRow } from "./CollapsibleProviderQuestion"
 import { CodevalancheStudioElicitationCard, type CodevalancheStudioElicitationSendResult } from "./CodevalancheStudioElicitationCard"
 import { readCodevalancheAgentElicitation } from "@/lib/agent/codevalancheAgentElicitation"
 import { AgentRunStepsLiveSlot } from "./CodevalancheAgentRunSteps"
@@ -56,7 +56,7 @@ import {
 import { studioRequestAnchorId, studioRunDecisionRef } from "./codevalancheStudioRequestAnchor"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { agentMessageRoutes } from "@/lib/generated/contracts/agent-message/index.ts"
-import { readRecoveryStateAnswer, type RecoveryStateAnswer } from "@/lib/agent/codevalancheRunRecoveryRead"
+import { getRecoveryState, recoveryPolicy, type RecoveryStateAnswer } from "@/lib/agent/codevalancheRunRecoveryRead"
 
 /**
  * H112: a recovery choice answers `"did_not_start"` when it did not happen
@@ -74,7 +74,7 @@ import {
   RunningReviewRow,
   ApprovalRow,
   BackgroundWorkRow,
-  FolderRow,
+  SubagentGroupRow,
 } from "./CodevalancheResponseTimelineRunRows"
 import type { CodevalancheStudioWorkspaceRevisionNotice } from "./workspaceRevisionNoticeModel"
 import type {
@@ -106,8 +106,6 @@ export function CodevalancheResponseTimeline(input: {
    */
   pendingPromptProviderDriverId?: CodevalancheProviderDriverId | null
   showLiveStatus: boolean
-  /** Maintainer, 5 Dec 2026: the conversation already draws the run's "Working in" line above its answer. */
-  folderInTranscript?: boolean
   showChanges?: boolean
   runningReviewCompare: CodevalancheWorkspaceRunningReview | null
   workspaceRevisionNotice: CodevalancheStudioWorkspaceRevisionNotice | null
@@ -192,11 +190,6 @@ export function CodevalancheResponseTimeline(input: {
     browserConsents,
     unreadMidRunMessage: input.unreadMidRunMessage ?? false,
   }).filter((part) => input.showChanges !== false || part.kind !== "changes")
-    .filter((part) => part.kind !== "folder" || !input.folderInTranscript)
-    // 13 Oct 2026 (lane A, owner #24): once the turn ended, each subagent is a
-    // row of its turn, where it ran (`CodevalancheAgentTurnActivity.tsx`), not
-    // "1 subagent finished" under the whole answer.
-    .filter((part) => part.kind !== "children" || runLive)
     .map((part) => (part.kind === "plan" ? applyCodevalanchePlanAfterMessage(part, planAfterMessage) : part))
   const recoveryPartId = parts.find(part => part.kind === "recovery")?.id ?? null
   const interruptedRunId = readCodevalancheAgentStudioDisplayStatus(input.projection) === "interrupted" ? input.projection?.runId ?? null : null
@@ -210,26 +203,28 @@ export function CodevalancheResponseTimeline(input: {
   useEffect(() => {
     if (!interruptedRunId || !recoveryPartId || !recoveryReadKey) return
     let cancelled = false
+    let choicesWithheld = false
     const read = async () => {
       try {
-        const { path, method } = agentMessageRoutes["runs.recoveryState"]
-        const response = await requestCodevalancheRoute(path(interruptedRunId), { method, cache: "no-store" })
-        if (cancelled) return
-        if (response.status === 403) {
+        const answer = await getRecoveryState(interruptedRunId, agentMessageRoutes["runs.recoveryState"], requestCodevalancheRoute)
+        if (cancelled || answer.kind === "failed") return
+        if (answer.kind === "forbidden") {
+          choicesWithheld = true
           setRecoveryRead({ key: recoveryReadKey, choices: [] })
           return
         }
-        const payload = await response.json() as RecoveryStateAnswer
-        if (cancelled || !response.ok) return
-        const result = readRecoveryStateAnswer(payload)
-        if (!result) return
-        setRecoveryRead({ key: recoveryReadKey, choices: result.choices })
+        const { result } = answer
+        // An older reply can omit the list. Only an explicit list can reopen
+        // choices withdrawn during this poll.
+        if (result.choices !== undefined) choicesWithheld = result.choices.length === 0
+        setRecoveryRead({ key: recoveryReadKey, choices: choicesWithheld ? [] : result.choices })
         setRecoveryNoticePartId(current => result.outcomeUnknown
           ? `unknown:${recoveryPartId}`
-          : current === `unknown:${recoveryPartId}` ? null : current)
+          : current === `unknown:${recoveryPartId}` && (result.outcomeUnknown === false || result.choices === undefined)
+            ? null : current)
       } catch { return /* keep the last recovery state after a failed read */ }
     }
-    const cancelPoll = startVisibleCompletionScheduledBrowserPoll(read, 5_000)
+    const cancelPoll = startVisibleCompletionScheduledBrowserPoll(read, recoveryPolicy.deadlines.poll.value)
     return () => { cancelled = true; cancelPoll() }
   }, [interruptedRunId, recoveryPartId, recoveryReadKey])
   // Lane ST: the running turn's steps (or alone, when the status line stands
@@ -244,6 +239,10 @@ export function CodevalancheResponseTimeline(input: {
   // open from the line itself and stand under it.
   const stepsUnderStatusLine = stepsAnchor?.kind === "live" || (stepsAnchor?.kind === "plan" && stepsAnchor.running)
   const stepsSlot = stepsRunId ? <AgentRunStepsLiveSlot key="agent-run-steps" runLive projectionRunId={stepsRunId} underStatusLine={stepsUnderStatusLine} /> : null
+  const runStatus = input.projection?.nativeRunStatus ?? input.projection?.status
+  const arcadeElapsedMs = runLive && !pendingAction && !messageWaiting && !input.unreadMidRunMessage
+    && (runStatus === undefined || runStatus === "running" || runStatus === "running_external_agent")
+    ? input.runningElapsedMs : undefined
 
   // Nothing else to show: the steps alone (they draw nothing until a step exists).
   if (parts.length === 0 && !input.projection?.vercelResults?.length) return stepsSlot
@@ -304,10 +303,12 @@ export function CodevalancheResponseTimeline(input: {
               data-timeline-part-blocking={blocksTheRun ? "true" : undefined}
             >
             <TimelinePart
+              parentEnded={!runLive}
               part={part.kind === "recovery" && !legacyRecovery ? { ...part, choices: scopedRecoveryRead?.choices ?? [] } : part}
               workspaceId={workspaceId}
               conversationId={input.conversationId || null}
               providerDriverId={runProviderDriverId}
+              arcadeElapsedMs={arcadeElapsedMs}
               requestDrafts={requestDrafts}
               pendingAction={pendingAction}
               revertState={input.revertState}
@@ -340,6 +341,8 @@ export function CodevalancheResponseTimeline(input: {
 }
 
 function TimelinePart(input: {
+  parentEnded: boolean
+  arcadeElapsedMs?: number
   part: CodevalancheResponseTimelinePart
   workspaceId: string | null
   conversationId: string | null
@@ -371,6 +374,7 @@ function TimelinePart(input: {
   const part = input.part
   // Plan in chat 5.1: in an agent's window the Coordinator's steps are the plan; its own stays out.
   const coordinatorPlan = useCodevalancheCoordinatorStepsPlan(input.conversationId)
+  if (part.kind === "children") return <SubagentGroupRow part={part} parentEnded={input.parentEnded} />
   if (part.kind === "browser-consent") {
     return (
       <BrowserConsentRow
@@ -380,9 +384,6 @@ function TimelinePart(input: {
         onDecide={(decision, saveDirectory) => input.onDecideBrowserConsent(part.request.id, decision, saveDirectory)}
       />
     )
-  }
-  if (part.kind === "folder") {
-    return <FolderRow part={part} />
   }
   if (part.kind === "background_work") {
     return (
@@ -397,6 +398,7 @@ function TimelinePart(input: {
   if (part.kind === "live") {
     return (
       <LiveRow
+        arcadeElapsedMs={part.headline && part.tone === "running" && !part.cancelRequested ? input.arcadeElapsedMs : undefined}
         part={part}
         providerDriverId={input.providerDriverId}
       />
@@ -405,6 +407,7 @@ function TimelinePart(input: {
   if (part.kind === "plan") {
     return (
       <PlanRow
+        arcadeElapsedMs={part.running && !part.cancelRequested ? input.arcadeElapsedMs : undefined}
         part={part}
         providerDriverId={input.providerDriverId}
         ownPlanHidden={coordinatorPlan !== null}

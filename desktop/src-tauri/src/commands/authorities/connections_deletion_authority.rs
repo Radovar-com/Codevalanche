@@ -67,7 +67,7 @@ impl SecurityStateAuthorityImpl {
         let Some(transport) = self.connections_transport.as_ref() else { return json!({"ok":false,"error":"connection_publication_failed"}); };
         let Some(incarnation) = connections_publication::challenge(transport) else { return json!({"ok":false,"error":"connection_publication_failed"}); };
         match self.finish_deletion_locked(store, request, transport, &incarnation) {
-            Ok(ready) => json!({"ok":true,"connectionId":request["connectionId"],"runtimeState":if ready {"ready"}else{"mutation_pending"}}),
+            Ok(ready) => json!({"ok":true,"connectionId":request["connectionId"],"runtimeState":super::connections_authority::receipt_view::runtime(ready)}),
             Err(error) => json!({"ok":false,"error":error}),
         }
     }

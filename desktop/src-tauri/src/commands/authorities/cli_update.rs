@@ -35,6 +35,8 @@
 //! having.
 
 mod admission;
+mod display;
+mod reply;
 mod snapshot;
 #[cfg(test)]
 mod test_support;
@@ -423,7 +425,7 @@ impl InFlightGuard {
 
 impl Drop for InFlightGuard {
     fn drop(&mut self) {
-        self.settle(json!({ "ok": false, "error": FAILED }));
+        self.settle(reply::refused(FAILED));
         let mut registry = self
             .registry
             .lock()
@@ -439,7 +441,7 @@ impl Drop for InFlightGuard {
 
 pub struct CliUpdateAuthorityImpl {
     config: CliUpdateConfig,
-    states: Mutex<BTreeMap<String, Value>>,
+    states: Mutex<BTreeMap<String, display::CliDisplayFrame>>,
     sequences: Mutex<BTreeMap<String, u64>>,
     in_flight: Arc<Mutex<BTreeMap<String, Arc<InFlight>>>>,
     /// One operation at a time across every CLI, as `tail` does.
@@ -483,27 +485,24 @@ impl CliUpdateAuthorityImpl {
             sequences.insert(cli_id.to_owned(), next);
             next
         };
-        let text = |key: &str| match patch.get(key).and_then(Value::as_str) {
-            Some(value) => json!(value),
-            None => Value::Null,
+        let text = |key: &str| patch.get(key).and_then(Value::as_str).map(str::to_owned);
+        let frame = display::CliDisplayFrame {
+            schema: PROGRESS_SCHEMA,
+            cli_id: cli_id.to_owned(),
+            operation_id: operation_id.to_owned(),
+            sequence,
+            phase: phase.to_owned(),
+            route_kind: text("routeKind"),
+            before_version: text("beforeVersion"),
+            after_version: text("afterVersion"),
+            pending_restart: patch.get("pendingRestart") == Some(&json!(true)),
+            error: patch
+                .get("error")
+                .and_then(Value::as_str)
+                .map(|error| error.chars().take(MAX_ERROR_LEN).collect()),
+            updated_at: (self.config.now_ms)(),
         };
-        let state = json!({
-            "schema": PROGRESS_SCHEMA,
-            "cliId": cli_id,
-            "operationId": operation_id,
-            "sequence": sequence,
-            "phase": phase,
-            "routeKind": text("routeKind"),
-            "beforeVersion": text("beforeVersion"),
-            "afterVersion": text("afterVersion"),
-            "pendingRestart": patch.get("pendingRestart") == Some(&json!(true)),
-            "error": match patch.get("error").and_then(Value::as_str) {
-                // Bounded, because it reaches the UI.
-                Some(error) => json!(error.chars().take(MAX_ERROR_LEN).collect::<String>()),
-                None => Value::Null,
-            },
-            "updatedAt": (self.config.now_ms)(),
-        });
+        let state = json!(&frame);
         // Every operation ends in exactly one of these two phases, so this is
         // the one place its outcome reaches main.log. A failed CLI update used
         // to leave no line at all.
@@ -515,7 +514,7 @@ impl CliUpdateAuthorityImpl {
         self.states
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(cli_id.to_owned(), state.clone());
+            .insert(cli_id.to_owned(), frame);
         (self.config.progress_sink)(state.clone());
         state
     }
@@ -534,7 +533,7 @@ impl CliUpdateAuthorityImpl {
             "failed",
             &json!({ "error": safe, "routeKind": route_kind }),
         );
-        json!({ "ok": false, "error": safe })
+        reply::refused(&safe)
     }
 
     fn resolve(&self, cli_id: &str) -> Option<RouteSnapshot> {
@@ -553,23 +552,23 @@ impl CliUpdateAuthorityImpl {
             },
             "cliUpdates.update" => match cli_id {
                 Some(cli_id) if CLI_IDS.contains(&cli_id) => self.update(cli_id),
-                _ => json!({ "ok": false, "error": NOT_RUNNABLE }),
+                _ => reply::refused(NOT_RUNNABLE),
             },
             "cliUpdates.install" => match cli_id {
                 Some(cli_id) if INSTALLABLE_CLI_IDS.contains(&cli_id) => self.install(cli_id),
-                _ => json!({ "ok": false, "error": NOT_RUNNABLE }),
+                _ => reply::refused(NOT_RUNNABLE),
             },
             _ => json!({ "ok": false, "error": NOT_RUNNABLE }),
         }
     }
 
     fn get_state(&self, cli_id: &str) -> Value {
-        self.states
+        let state: display::CliDisplayState = self.states
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(cli_id)
-            .cloned()
-            .unwrap_or(Value::Null)
+            .cloned();
+        json!(state)
     }
 
     /// Runs one update, or joins the one already running for this CLI.
@@ -589,7 +588,7 @@ impl CliUpdateAuthorityImpl {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             match registry.get(cli_id) {
                 Some(existing) if existing.operation != operation => {
-                    return json!({ "ok": false, "error": CLI_BUSY })
+                    return reply::refused(CLI_BUSY)
                 }
                 Some(existing) => Err(existing.clone()),
                 None => {
@@ -620,12 +619,12 @@ impl CliUpdateAuthorityImpl {
                     if timeout.timed_out() && outcome.is_none() {
                         // Bounded: a joined caller never waits forever, whatever
                         // happens to the operation it joined.
-                        return json!({ "ok": false, "error": HOST_TIMEOUT });
+                        return reply::refused(HOST_TIMEOUT);
                     }
                 }
                 return outcome
                     .clone()
-                    .unwrap_or(json!({ "ok": false, "error": FAILED }));
+                    .unwrap_or(reply::refused(FAILED));
             }
             Ok(entry) => entry,
         };
@@ -780,14 +779,14 @@ impl CliUpdateAuthorityImpl {
                 "afterVersion": observed,
             }),
         );
-        json!({
-            "ok": true,
-            "outcome": "updated",
-            "cliId": cli_id,
-            "routeKind": before.kind,
-            "beforeVersion": host_before,
-            "afterVersion": observed,
-            "pendingRestart": false,
+        json!(reply::CliUpdated {
+            ok: true,
+            outcome: reply::UPDATED,
+            cli_id,
+            route_kind: &before.kind,
+            before_version: &host_before,
+            after_version: &observed,
+            pending_restart: false,
         })
     }
 
@@ -853,14 +852,14 @@ impl CliUpdateAuthorityImpl {
             "complete",
             &json!({ "routeKind": ROUTE, "afterVersion": after.selected_version }),
         );
-        json!({
-            "ok": true,
-            "outcome": "installed",
-            "cliId": cli_id,
-            "routeKind": ROUTE,
-            "beforeVersion": Value::Null,
-            "afterVersion": after.selected_version,
-            "pendingRestart": false,
+        json!(reply::CliInstalled {
+            ok: true,
+            outcome: reply::INSTALLED,
+            cli_id,
+            route_kind: ROUTE,
+            before_version: (),
+            after_version: &after.selected_version,
+            pending_restart: false,
         })
     }
 
@@ -905,13 +904,13 @@ impl CliUpdateAuthorityImpl {
             "complete",
             &json!({ "routeKind": route.kind, "pendingRestart": true }),
         );
-        json!({
-            "ok": true,
-            "outcome": "pending_restart",
-            "cliId": "codex",
-            "routeKind": route.kind,
-            "pendingRestart": true,
-            "stagedVersion": staged,
+        json!(reply::CliPendingRestart {
+            ok: true,
+            outcome: reply::PENDING_RESTART,
+            cli_id: "codex",
+            route_kind: &route.kind,
+            pending_restart: true,
+            staged_version: staged,
         })
     }
 }

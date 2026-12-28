@@ -37,6 +37,80 @@ Rules:
 
 ---
 
+## v1.1.92.6 — 2026-12-28
+
+### New Features
+- The video editor keeps the original of every file you add, shows an agent's edits beside your own version, and lets you take or withdraw them one at a time.
+- Shots can carry scene notes, move by single frames inside their original, and keep their titles and pictures with them.
+
+### Improvements
+- An open montage is saved when the app closes.
+- A video too large for a message opens in the editor.
+- Eight Korean texts are corrected by a native speaker.
+
+### Bug Fixes
+- Every way out of a conversation asks before unfinished work in the video or sound editor is lost.
+- Arcade keeps a game idea while you are on another page, and goes on from what a game already made.
+
+## v1.1.92.5 — 2026-12-28
+
+### New Features
+- Arcade is a page of the app, always in the side menu, and Create asks what game you want to make.
+- New project starts with what you want to make: code, video, game, document or an empty project.
+- Videos have their place in Pages, and open in the editor beside their conversation.
+
+### Bug Fixes
+- Stop keeps the last lines an agent wrote.
+- The local engine starts again from Recover and Restart, or says that it did not.
+
+## v1.1.92.4 — 2026-12-28
+
+### Improvements
+- Mix uses less memory when it exports several tracks.
+
+### Bug Fixes
+- Mix asks before unsaved work is lost: when you change conversation, close the app or restart to update.
+- Several tracks playing together no longer distort when they are loud.
+- Cutting a sound, or taking it out of a video, keeps its volume changes.
+
+## v1.1.92.3 — 2026-12-28
+
+### New Features
+- Mix, a video editor inside the app that you and an agent can both work in, with layered tracks and several files in one project.
+- Arcade, small games opened from the companion's settings, and a workshop beside the conversation where you make your own with an agent.
+- An agent can work in your own Chrome, through an extension you connect.
+- Agents can put an emoji under a message.
+- Optional notification sounds.
+- A password can be given to an agent from a card, outside the conversation.
+
+### Improvements
+- A new Tasks page, and a shorter way to the first message, with Meta, OpenRouter, Ollama and a smaller local model.
+- A model's speed is one bolt in the Effort panel.
+- The app asks the account service less often while nothing is running.
+
+### Bug Fixes
+- Seventeen repairs to messages, the setup guide and undo.
+
+## v1.1.92.1 — 2026-12-27
+
+### Improvements
+- When part of an imported history cannot be read, Import offers to try again.
+- Local models: the library and the search list now agree about a model at the limit of your memory.
+- In history, a run whose model was chosen by the agent says Automatic instead of leaving the place empty.
+- The Git history says when a commit cannot be read, and a damaged reply is reported instead of being shown in part.
+
+### Bug Fixes
+- A file you save while an agent is writing to it is no longer overwritten; the agent's write stops with a conflict.
+- Opening an old conversation for the first time on Windows no longer fails when two parts of the app convert it at once.
+- History no longer fails when two projects use the same folder.
+- A message queued on a new task follows it when it becomes a conversation.
+- A plugin installed from the Claude or Codex store is no longer shown as not saved, and a tool the app does not know no longer empties the list of tools.
+- One damaged old terminal record no longer empties the list of terminals, and a long text no longer hides the activity page on the phone.
+- Signing out of all browsers says when it did not reach all of them.
+- In Settings, the Stop button for Computer Use stays at hand when a row cannot be read.
+- An archived conversation is not brought back into a project that you removed from the list.
+- A conversation history left half published when the computer stopped opens again by itself.
+
 ## v1.1.92 — 2026-12-27
 
 ### New Features

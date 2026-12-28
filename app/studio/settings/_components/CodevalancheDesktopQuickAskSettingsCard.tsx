@@ -50,6 +50,7 @@ export function CodevalancheDesktopQuickAskSettingsCard(input: {
     if (!recording) return
     if (event.key === "Escape" && !event.ctrlKey && !event.altKey && !event.shiftKey) {
       event.preventDefault()
+      setRefusal(null)
       setRecording(false)
       return
     }
@@ -108,7 +109,7 @@ export function CodevalancheDesktopQuickAskSettingsCard(input: {
               }}
               {...codevalancheSettingsInlineEscape(recording)}
               onKeyDown={onRecorderKeyDown}
-              onBlur={() => setRecording(false)}
+              onBlur={() => { setRefusal(null); setRecording(false) }}
             >
               {settingsT("settings.quickAsk.change")}
             </Button>

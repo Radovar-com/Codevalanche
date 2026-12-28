@@ -13,12 +13,12 @@ test("the native finished read ends Working even when the external tool still ha
       import React from "react"
       import { createRoot } from "react-dom/client"
       import { flushSync } from "react-dom"
-      import { FolderRow, LiveRow, PlanRow } from "@/app/studio/_components/CodevalancheResponseTimelineRunRows"
+      import { LiveRow, PlanRow } from "@/app/studio/_components/CodevalancheResponseTimelineRunRows"
       import { CodevalancheStudioRunStatusAnnouncer } from "@/app/studio/_components/CodevalancheStudioRunStatusAnnouncer"
       import { buildCodevalancheResponseTimelineParts, isCodevalancheConversationRunLive } from "@/app/studio/_components/codevalancheResponseTimelineModel"
       import { resolveAgentChatRunActivity } from "@/app/studio/_components/containers/agentChatRunActivity"
       import { restoreCodevalancheAgentStudioRun } from "@/lib/agent/codevalancheAgentStudioClient"
-      import { createEmptyCodevalancheAgentRunState } from "@/lib/agent/codevalancheAgentRunStateReducer"
+      import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "@/lib/agent/codevalancheAgentRunStateHelpers"
 
       const runId = "run_21_fixture"
       const workspace = { id: "fixture-project", rootRef: "local:C:/fixture/project", conversationId: "fixture-conversation" }
@@ -83,8 +83,7 @@ test("the native finished read ends Working even when the external tool still ha
           runningReviewCompare: null, workspaceRevisionNotice: null })
         flushSync(() => root.render(<main data-projection-status={projection.status}>
           <CodevalancheStudioRunStatusAnnouncer projection={projection} isRunningAgent={activity.isRunning} runningStatusLabel="Running a tool"/>
-          {parts.map(part => part.kind === "folder" ? <FolderRow key={part.id} part={part}/>
-          : part.kind === "live" ? <LiveRow key={part.id} part={part}/>
+          {parts.map(part => part.kind === "live" ? <LiveRow key={part.id} part={part}/>
             : part.kind === "plan" ? <PlanRow key={part.id} part={part}/> : null)}</main>))
         return { native: projection.nativeRunStatus, live }
       }
@@ -94,19 +93,17 @@ test("the native finished read ends Working even when the external tool still ha
   const { page, errors } = await openCodevalancheChromiumBundle(t, bundle)
   const restore = (finished: boolean, plan = false, bound = true) =>
     page.evaluate(([finished, plan, bound]) => (window as any).__restore(finished, plan, bound), [finished, plan, bound])
-  const folder = page.getByTestId("codevalanche-run-folder-line")
   const live = page.getByTestId("codevalanche-live-status-line")
   const announcement = page.getByTestId("codevalanche-run-status-announcer-polite")
 
   assert.deepEqual(await restore(false), { native: "running", live: true })
-  await folder.waitFor()
   await live.waitFor()
   assert.equal(await announcement.textContent(), "Running a tool")
 
   const ended = await restore(true)
   assert.equal(ended.native, "finished")
-  assert.deepEqual([await folder.count(), await live.count(), ended.live], [0, 0, false],
-    "the engine has finished, so there is no Working line, launch-folder line or live observer")
+  assert.deepEqual([await live.count(), ended.live], [0, false],
+    "the engine has finished, so there is no Working line or live observer")
   assert.equal(await page.locator("main").getAttribute("data-projection-status"), "finished",
     "the shown status keeps the engine's lifecycle, though the external tool still has a running row")
   assert.match((await announcement.textContent()) ?? "", /^Finished(?::|$)/, "the live region also announces the engine's completion")

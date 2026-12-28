@@ -16,17 +16,11 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import { buildCodevalancheSessionSnapshot } from "../../lib/codevalanche/recovery/sessionSnapshotContract.ts"
-import { buildCodevalancheInterruptedRunReport } from "../../lib/codevalanche/recovery/interruptedRunReport.ts"
 import {
   createCodevalancheSessionRecoveryState,
   reduceCodevalancheSessionRecovery,
 } from "../../lib/codevalanche/recovery/sessionRecoveryStateMachine.ts"
-import {
-  driveFinishedRun,
-  driveRunKilledMidTool,
-  driveRunReconciledAfterRestart,
-  tempRunLogRoot,
-} from "../fixtures/codevalanche-recovery-interrupted-run-driver.mts"
+import { engineReport } from "../_helpers/sessionRecordAsTheEngineKeepsIt.mts"
 
 const SNAPSHOT = buildCodevalancheSessionSnapshot({
   revision: 12,
@@ -46,23 +40,8 @@ const SNAPSHOT = buildCodevalancheSessionSnapshot({
   run: { runId: "run_killed_mid_tool", observedStatus: "running", correlationId: null, workspaceRoot: "/tmp/project" },
 })
 
-async function interruptedReport(label: string) {
-  const { state } = await driveRunReconciledAfterRestart(tempRunLogRoot(label))
-  return buildCodevalancheInterruptedRunReport({
-    runState: state,
-    liveness: "worker_dead",
-    changedFiles: { state: "available", files: [{ path: "src/a.ts", change: "modified" }] },
-  })
-}
-
-async function stillRunningReport(label: string) {
-  const { state } = await driveRunKilledMidTool(tempRunLogRoot(label))
-  return buildCodevalancheInterruptedRunReport({
-    runState: state,
-    liveness: "worker_live",
-    changedFiles: { state: "available", files: [] },
-  })
-}
+const interruptedReport = () => engineReport("changed files are listed in order")
+const stillRunningReport = () => engineReport("a live worker is still running")
 
 function loadedSnapshot() {
   return {
@@ -71,9 +50,9 @@ function loadedSnapshot() {
   }
 }
 
-async function atInterrupted(label: string) {
+function atInterrupted() {
   let state = reduceCodevalancheSessionRecovery(createCodevalancheSessionRecoveryState(), loadedSnapshot())
-  state = reduceCodevalancheSessionRecovery(state, { type: "report_ready", report: await interruptedReport(label) })
+  state = reduceCodevalancheSessionRecovery(state, { type: "report_ready", report: interruptedReport() })
   assert.equal(state.phase, "interrupted")
   return state
 }
@@ -136,28 +115,23 @@ test("a degraded draft is named so the surface can say what it could not read", 
 // Disposition drives what is offered
 // --------------------------------------------------------------------------
 
-test("an interrupted run offers all three actions", async () => {
-  const state = await atInterrupted("sm-interrupted")
+test("an interrupted run offers all three actions", () => {
+  const state = atInterrupted()
   assert.deepEqual([...state.availableActions].sort(), ["continue_safely", "end_run", "review_changes"])
 })
 
-test("a still-running run offers review and end, never continue", async () => {
+test("a still-running run offers review and end, never continue", () => {
   let state = reduceCodevalancheSessionRecovery(createCodevalancheSessionRecoveryState(), loadedSnapshot())
-  state = reduceCodevalancheSessionRecovery(state, { type: "report_ready", report: await stillRunningReport("sm-running") })
+  state = reduceCodevalancheSessionRecovery(state, { type: "report_ready", report: stillRunningReport() })
   assert.equal(state.phase, "still_running")
   assert.deepEqual([...state.availableActions].sort(), ["end_run", "review_changes"])
 })
 
-test("a finished run leaves the phase clean with no recovery prompt", async () => {
-  const { state: runState } = await driveFinishedRun(tempRunLogRoot("sm-clean"))
+test("a finished run leaves the phase clean with no recovery prompt", () => {
   let state = reduceCodevalancheSessionRecovery(createCodevalancheSessionRecoveryState(), loadedSnapshot())
   state = reduceCodevalancheSessionRecovery(state, {
     type: "report_ready",
-    report: buildCodevalancheInterruptedRunReport({
-      runState,
-      liveness: "worker_dead",
-      changedFiles: { state: "available", files: [] },
-    }),
+    report: engineReport("a finished run has nothing to recover"),
   })
   assert.equal(state.phase, "clean")
   // The session is still restored even though there is nothing to recover.
@@ -168,9 +142,9 @@ test("a finished run leaves the phase clean with no recovery prompt", async () =
 // Actions are refused when unavailable
 // --------------------------------------------------------------------------
 
-test("continuing a still-running run is refused and changes nothing", async () => {
+test("continuing a still-running run is refused and changes nothing", () => {
   let state = reduceCodevalancheSessionRecovery(createCodevalancheSessionRecoveryState(), loadedSnapshot())
-  state = reduceCodevalancheSessionRecovery(state, { type: "report_ready", report: await stillRunningReport("sm-refuse") })
+  state = reduceCodevalancheSessionRecovery(state, { type: "report_ready", report: stillRunningReport() })
 
   const attempted = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "continue_safely" })
   assert.equal(attempted.phase, "still_running")
@@ -185,8 +159,8 @@ test("an action requested before the report has arrived is refused", () => {
   assert.equal(attempted.phase, "inspecting")
 })
 
-test("a stale error is cleared once a real action is accepted", async () => {
-  let state = await atInterrupted("sm-clear-error")
+test("a stale error is cleared once a real action is accepted", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "continue_safely" })
   assert.equal(state.error, null)
 })
@@ -195,8 +169,8 @@ test("a stale error is cleared once a real action is accepted", async () => {
 // Resume
 // --------------------------------------------------------------------------
 
-test("continue moves to resuming and only reaches resumed on a performed result", async () => {
-  let state = await atInterrupted("sm-resume")
+test("continue moves to resuming and only reaches resumed on a performed result", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "continue_safely" })
   assert.equal(state.phase, "resuming")
   assert.deepEqual(state.availableActions, [], "no second action while a resume is in flight")
@@ -205,15 +179,15 @@ test("continue moves to resuming and only reaches resumed on a performed result"
   assert.equal(state.phase, "resumed")
 })
 
-test("a resume that was already performed is resumed, not an error", async () => {
-  let state = await atInterrupted("sm-resume-dup")
+test("a resume that was already performed is resumed, not an error", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "continue_safely" })
   state = reduceCodevalancheSessionRecovery(state, { type: "resume_settled", result: { state: "already_performed" } })
   assert.equal(state.phase, "resumed")
 })
 
-test("an uncertain resume does not become resumed and keeps the decision with the user", async () => {
-  let state = await atInterrupted("sm-resume-uncertain")
+test("an uncertain resume does not become resumed and keeps the decision with the user", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "continue_safely" })
   state = reduceCodevalancheSessionRecovery(state, {
     type: "resume_settled",
@@ -225,8 +199,8 @@ test("an uncertain resume does not become resumed and keeps the decision with th
   assert.deepEqual([...state.availableActions].sort(), ["end_run", "review_changes"])
 })
 
-test("a failed resume reports failure and does not claim the run continued", async () => {
-  let state = await atInterrupted("sm-resume-failed")
+test("a failed resume reports failure and does not claim the run continued", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "continue_safely" })
   state = reduceCodevalancheSessionRecovery(state, {
     type: "resume_settled",
@@ -240,8 +214,8 @@ test("a failed resume reports failure and does not claim the run continued", asy
 // Stop
 // --------------------------------------------------------------------------
 
-test("end run reaches stopped only on a verified stop", async () => {
-  let state = await atInterrupted("sm-stop")
+test("end run reaches stopped only on a verified stop", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "end_run" })
   assert.equal(state.phase, "stopping")
 
@@ -253,8 +227,8 @@ test("end run reaches stopped only on a verified stop", async () => {
   assert.equal(state.stopEscalatedToKill, true)
 })
 
-test("a stop that failed lands in stop_failed with the survivors, never in stopped", async () => {
-  let state = await atInterrupted("sm-stop-failed")
+test("a stop that failed lands in stop_failed with the survivors, never in stopped", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "end_run" })
   state = reduceCodevalancheSessionRecovery(state, {
     type: "stop_settled",
@@ -270,8 +244,8 @@ test("a stop that failed lands in stop_failed with the survivors, never in stopp
   assert.equal(state.error, "still_running_after_kill")
 })
 
-test("an unverifiable stop is its own state, distinct from both stopped and failed", async () => {
-  let state = await atInterrupted("sm-stop-unverified")
+test("an unverifiable stop is its own state, distinct from both stopped and failed", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "end_run" })
   state = reduceCodevalancheSessionRecovery(state, {
     type: "stop_settled",
@@ -285,8 +259,8 @@ test("an unverifiable stop is its own state, distinct from both stopped and fail
   assert.equal(state.error, "liveness_probe_failed")
 })
 
-test("end run stays available after a failed stop so the user can try again", async () => {
-  let state = await atInterrupted("sm-stop-retry")
+test("end run stays available after a failed stop so the user can try again", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "end_run" })
   state = reduceCodevalancheSessionRecovery(state, {
     type: "stop_settled",
@@ -295,8 +269,8 @@ test("end run stays available after a failed stop so the user can try again", as
   assert.equal(state.availableActions.includes("end_run"), true)
 })
 
-test("a settled stop ignores a late duplicate outcome instead of flapping", async () => {
-  let state = await atInterrupted("sm-stop-late")
+test("a settled stop ignores a late duplicate outcome instead of flapping", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "end_run" })
   state = reduceCodevalancheSessionRecovery(state, {
     type: "stop_settled",
@@ -313,16 +287,16 @@ test("a settled stop ignores a late duplicate outcome instead of flapping", asyn
 // Review
 // --------------------------------------------------------------------------
 
-test("review is read-only: it never leaves the run in a resuming or stopping state", async () => {
-  let state = await atInterrupted("sm-review")
+test("review is read-only: it never leaves the run in a resuming or stopping state", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "review_changes" })
   assert.equal(state.phase, "reviewing")
   assert.equal(state.availableActions.includes("continue_safely"), true)
   assert.equal(state.availableActions.includes("end_run"), true)
 })
 
-test("leaving review returns to the disposition the report described", async () => {
-  let state = await atInterrupted("sm-review-back")
+test("leaving review returns to the disposition the report described", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "review_changes" })
   state = reduceCodevalancheSessionRecovery(state, { type: "review_closed" })
   assert.equal(state.phase, "interrupted")
@@ -332,7 +306,7 @@ test("leaving review returns to the disposition the report described", async () 
 // The session survives every recovery outcome
 // --------------------------------------------------------------------------
 
-test("the draft and conversation survive every terminal recovery phase", async () => {
+test("the draft and conversation survive every terminal recovery phase", () => {
   const outcomes = [
     { type: "resume_settled", result: { state: "performed" } },
     { type: "resume_settled", result: { state: "failed", reason: "nope" } },
@@ -344,7 +318,7 @@ test("the draft and conversation survive every terminal recovery phase", async (
   ] as const
 
   for (const [index, settle] of outcomes.entries()) {
-    let state = await atInterrupted(`sm-survives-${index}`)
+    let state = atInterrupted()
     state = reduceCodevalancheSessionRecovery(state, {
       type: "action_requested",
       action: settle.type === "resume_settled" ? "continue_safely" : "end_run",
@@ -359,16 +333,16 @@ test("the draft and conversation survive every terminal recovery phase", async (
   }
 })
 
-test("dismissing the prompt keeps the restored session and only clears the recovery UI", async () => {
-  let state = await atInterrupted("sm-dismiss")
+test("dismissing the prompt keeps the restored session and only clears the recovery UI", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "dismissed" })
   assert.equal(state.phase, "dismissed")
   assert.equal(state.snapshot?.draft?.body, "the sentence I had not sent yet")
   assert.deepEqual(state.availableActions, [])
 })
 
-test("an unknown event leaves the state untouched rather than resetting it", async () => {
-  const state = await atInterrupted("sm-unknown-event")
+test("an unknown event leaves the state untouched rather than resetting it", () => {
+  const state = atInterrupted()
   const after = reduceCodevalancheSessionRecovery(state, { type: "nonsense" } as never)
   assert.deepEqual(after, state)
 })
@@ -383,8 +357,8 @@ test("an unknown event leaves the state untouched rather than resetting it", asy
  * failed stop flashed and then reverted to "interrupted", hiding the reason it
  * failed, which is the one thing the user needed to read.
  */
-test("a refresh after a failed stop does not revert the panel to interrupted", async () => {
-  let state = await atInterrupted("sm-refresh-stop-failed")
+test("a refresh after a failed stop does not revert the panel to interrupted", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "end_run" })
   state = reduceCodevalancheSessionRecovery(state, {
     type: "stop_settled",
@@ -397,15 +371,15 @@ test("a refresh after a failed stop does not revert the panel to interrupted", a
 
   const refreshed = reduceCodevalancheSessionRecovery(state, {
     type: "report_ready",
-    report: await interruptedReport("sm-refresh-stop-failed-2"),
+    report: interruptedReport(),
   })
   assert.equal(refreshed.phase, "stop_failed")
   assert.equal(refreshed.error, "still_running_after_kill")
   assert.deepEqual(refreshed.stopSurvivors.map((ref) => ref.pid), [4242])
 })
 
-test("an outcome refresh keeps the recovered draft when autosave publishes an empty live composer", async () => {
-  let state = await atInterrupted("sm-refresh-preserves-recovered-draft")
+test("an outcome refresh keeps the recovered draft when autosave publishes an empty live composer", () => {
+  let state = atInterrupted()
   state = reduceCodevalancheSessionRecovery(state, { type: "action_requested", action: "end_run" })
   state = reduceCodevalancheSessionRecovery(state, {
     type: "stop_settled",
@@ -427,8 +401,8 @@ test("an outcome refresh keeps the recovered draft when autosave publishes an em
   assert.equal(refreshed.snapshot?.draft?.body, "the sentence I had not sent yet")
 })
 
-test("a refresh keeps every outcome phase, so no action silently disappears", async () => {
-  const base = await atInterrupted("sm-refresh-all")
+test("a refresh keeps every outcome phase, so no action silently disappears", () => {
+  const base = atInterrupted()
   const outcomes = [
     { action: "end_run", event: { type: "stop_settled", outcome: { state: "stopped", escalatedToKill: false } }, phase: "stopped" },
     {
@@ -449,7 +423,7 @@ test("a refresh keeps every outcome phase, so no action silently disappears", as
     },
   ] as const
 
-  const report = await interruptedReport("sm-refresh-all-report")
+  const report = interruptedReport()
   for (const outcome of outcomes) {
     let state = reduceCodevalancheSessionRecovery(base, { type: "action_requested", action: outcome.action })
     state = reduceCodevalancheSessionRecovery(state, outcome.event)
@@ -461,11 +435,11 @@ test("a refresh keeps every outcome phase, so no action silently disappears", as
   }
 })
 
-test("a refresh still updates the phase while the user has not acted", async () => {
-  const state = await atInterrupted("sm-refresh-live")
+test("a refresh still updates the phase while the user has not acted", () => {
+  const state = atInterrupted()
   const refreshed = reduceCodevalancheSessionRecovery(state, {
     type: "report_ready",
-    report: await stillRunningReport("sm-refresh-live-2"),
+    report: stillRunningReport(),
   })
   assert.equal(refreshed.phase, "still_running")
 })

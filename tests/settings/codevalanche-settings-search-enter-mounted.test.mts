@@ -15,7 +15,7 @@ test("Enter in the Settings search opens the first page it found", async t => {
         <CodevalancheStudioSettingsDialog open initialSection="general" onOpenChange={()=>{}}
           returnFocusRef={{current:null}} workspaces={[]} selectedWorkspace={null} projectId={null} boundProjectId={null}/>))
     ` },
-    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic", define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
+    bundle: true, loader: { ".css": "empty", ".module.css": "empty" }, charset: "utf8", write: false, platform: "browser", jsx: "automatic", define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())

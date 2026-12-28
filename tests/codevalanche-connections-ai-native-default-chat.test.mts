@@ -92,7 +92,7 @@ async function sendRestoredDefault(draft: unknown) {
   const { runAgentChatDesktopProtocolLifecycle } = await import("../app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts")
   const { createStudioActiveRunRegistry } = await import("../app/studio/_components/containers/useStudioRunController.ts")
   const { startCodevalancheAgentStudioExternalRun } = await import("../lib/agent/codevalancheAgentStudioClient.ts")
-  const { createEmptyCodevalancheAgentRunState } = await import("../lib/agent/codevalancheAgentPlatformKernel.ts")
+  const { createEmptyCodevalancheChatKernelState: createEmptyCodevalancheAgentRunState } = await import("../lib/agent/codevalancheAgentRunStateHelpers.ts")
   const { studioRunsPath, studioSendFrame, studioSendReceipt, studioSendResponse } = await import("./_helpers/codevalancheStudioSendFixture.mts")
   const requests: { url: string; body: any }[] = [], errors: unknown[] = []
   const runId = "run_saved_default"

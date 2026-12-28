@@ -279,15 +279,29 @@ pub(super) fn started_here(rollout: &Path, thread: &str) -> bool {
     if !is_id(thread) || codevalanche_contained_fs::hard_link::link_count(rollout).ok() != Some(1) {
         return false;
     }
+    session_head(rollout, thread).is_some_and(|head| head["originator"].as_str() == Some(ORIGINATOR))
+}
+/// What Codex wrote about this very thread on its session's first line.
+fn session_head(rollout: &Path, thread: &str) -> Option<Value> {
     use std::io::{BufRead, BufReader, Read};
-    let Ok(file) = std::fs::File::open(rollout) else { return false };
+    let file = std::fs::File::open(rollout).ok()?;
     let mut line = String::new();
-    if BufReader::new(file.take(4 * 1024 * 1024)).read_line(&mut line).is_err() {
-        return false;
+    BufReader::new(file.take(4 * 1024 * 1024)).read_line(&mut line).ok()?;
+    let mut head = serde_json::from_str::<Value>(&line).ok()?;
+    (head["type"] == "session_meta" && head["payload"]["id"].as_str() == Some(thread)).then(|| head["payload"].take())
+}
+/// The names of the app's own tools a Codex thread was started with. `None`
+/// when its session file is not there or cannot be read.
+pub fn codex_thread_tools(home: &Path, thread: &str) -> Option<Vec<String>> {
+    if !is_id(thread) {
+        return None;
     }
-    serde_json::from_str::<Value>(&line).is_ok_and(|head| {
-        head["type"] == "session_meta" && head["payload"]["id"].as_str() == Some(thread) && head["payload"]["originator"].as_str() == Some(ORIGINATOR)
-    })
+    let head = session_head(rollouts(home, thread, false)?.first()?, thread)?;
+    // A tool stands on its own or inside a namespace that lists its tools.
+    let named = |tool: &Value| tool["name"].as_str().map(str::to_owned);
+    Some(head["dynamic_tools"].as_array().into_iter().flatten()
+        .flat_map(|tool| named(tool).into_iter().chain(tool["tools"].as_array().into_iter().flatten().filter_map(named)))
+        .collect())
 }
 
 /// One thread in one Codex home; `true` when nothing of it is left there.

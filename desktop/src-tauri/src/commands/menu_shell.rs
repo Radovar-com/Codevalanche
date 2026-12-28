@@ -28,7 +28,8 @@
 //! `build.rs` and `permissions/desktop-host.toml`, and guarded by
 //! `authorize_studio_caller` like every other command.
 
-use serde_json::{json, Value};
+use crate::commands::shell_reply::{Ack, Flag, Refused, ShellMenu};
+use serde_json::Value;
 use tauri::{Manager, State, WebviewWindow};
 
 use super::ShellState;
@@ -78,13 +79,13 @@ pub fn menu_run_shell_action(
     menu_id: String,
 ) -> Value {
     if authorize_studio_caller(&window, &state).is_err() {
-        return json!({ "ok": false, "error": UNAUTHORIZED });
+        return ShellMenu::send(Refused::new(UNAUTHORIZED));
     }
     let Some(action) = keyboard_shell_action(std::env::consts::OS, &menu_id) else {
-        return json!({ "ok": false, "error": NOT_A_SHELL_KEYBOARD_ROW });
+        return ShellMenu::send(Refused::new(NOT_A_SHELL_KEYBOARD_ROW));
     };
     crate::menu::dispatch(window.app_handle(), MenuActionRoute::Shell(action));
-    json!({ "ok": true })
+    ShellMenu::send(Ack { ok: Flag })
 }
 
 #[cfg(test)]

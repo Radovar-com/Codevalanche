@@ -5,6 +5,7 @@ import { CodevalancheStudioProjectsActionCard } from "./CodevalancheStudioProjec
 import type { CodevalancheTranslator } from "@/lib/localization/codevalancheLocaleMessages.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { localizeCodevalancheRunStatusBody } from "@/lib/localization/codevalancheRunStatusCopy"
+import { ProjectMessageWake } from "./CodevalancheStudioProjectExchange"
 import { ChatMessage, type CodevalancheStudioChatMessageAttachment } from "./CodevalancheStudioChatTimeline"
 import { reviewEvidenceFor } from "./ReviewObservationEvidence"
 import type { CodevalancheTranscriptRowPanelInput } from "./transcript/transcriptTurnRowMemo"
@@ -222,7 +223,8 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
     // adds no transcript content; its pending delivery receipt still belongs here.
     if (isCodevalancheStudioHarnessFallbackEntry(entry)
       || (firstPiece && peerMessage && projectCodevalancheStudioPeerWokenTurnPresentation(turn.role, entry.body))) {
-      return withSteerReceipts(null)
+      return withSteerReceipts(entry.relatedId && turn.role === "user"
+        ? <ProjectMessageWake key={rowKey} runId={entry.relatedId} conversationId={input.conversationId} /> : null)
     }
     // SOL-24n 0021: Claude Code's own turn is its notice on one line, never the person's bubble.
     if (isCodevalancheStudioHarnessTurnEntry(entry)) {
@@ -247,9 +249,9 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
         isReadableCodevalancheDesktopAssistantConversationEntry(entry.body),
       relatedRunId: relatedRun.workspaceRun?.id || null,
       latestReviewRunId: input.latestReviewRunId,
-      entryChangedPaths: entry.changedPaths,
-      entryChangedFiles: entry.changedFiles,
-      entryChangedFileDiffs: entry.changedFileDiffs,
+      entryChangedPaths: entry.changedPaths ?? [],
+      entryChangedFiles: entry.changedFiles ?? [],
+      entryChangedFileDiffs: entry.changedFileDiffs ?? [],
       latestRunChangedPaths: relatedRun.workspaceRun?.changedPaths || [],
       latestReviewFileDiffs: input.latestReviewCompare?.files || [],
       latestReviewSnapshotId: input.latestReviewCompare?.base.snapshotId || null,
@@ -276,7 +278,7 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
         fromAgent={firstPiece && peerReceived?.direction === "received" ? { conversationId: peerReceived.peerConversationId, title: peerReceived.peerTitle } : null}
         toAgent={firstPiece && peerReceived?.direction === "sent" ? { conversationId: peerReceived.peerConversationId, title: peerReceived.peerTitle } : null}
         // #86: a Studio annotation row (no run of its own) keeps its label after a reload; a run's turn shows its verdict.
-        statusLabel={entry.relatedId ? null : entry.id.startsWith("desktop-rate-limit-reached-") ? studioTranslator.t("studio.subscriptions.pace.exhausted") : entry.statusLabel ?? null}
+        statusLabel={entry.relatedId ? null : entry.id.startsWith("desktop-rate-limit-reached-") ? studioTranslator.t("studio.subscriptions.pace.exhausted") : typeof entry.statusLabel === "string" ? entry.statusLabel : null}
         forkDividerLabel={describeTranscriptForkDivider(transcriptOriginPresentation.dividers.get(entry.id))}
         hasRuntimeGeneratedNormalSuccessReceipt={lastPiece && entry.hasRuntimeGeneratedNormalSuccessReceipt === true}
         hideMessageActions={hideMessageActions} messageBody={messageBody}
@@ -329,7 +331,8 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
 
   const localEntry = segment && turn.localEntry ? { ...turn.localEntry, body: turn.body } : turn.localEntry
   if (!localEntry) return null
-  if (projectCodevalancheStudioPeerWokenTurnPresentation(localEntry.role, localEntry.body)) return withSteerReceipts(null)
+  if (projectCodevalancheStudioPeerWokenTurnPresentation(localEntry.role, localEntry.body)) return withSteerReceipts(localEntry.runId
+    ? <ProjectMessageWake key={rowKey} runId={localEntry.runId} conversationId={input.conversationId} /> : null)
   const relatedRun = hasPreResolvedRuns
     ? buildResolvedRunMetadata(options.rowWorkspaceRun ?? null, options.rowDesktopRun ?? null)
     : resolveCodevalancheStudioLocalAssistantRun({
@@ -350,6 +353,7 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
       reactionTarget={codevalancheMessageReactionTarget(localEntry)}
       voiceReplyId={readCodevalancheStudioVoiceReplyId(turn)}
       role={localEntry.role}
+      ownerInputRunId={localEntry.role === "user" ? localEntry.runId : undefined}
       title={localEntry.title}
       originLabel={describeCodevalancheStudioPromptOrigin(localEntry.role, localEntry.title)}
       body={localEntry.role === "assistant" ? localizeCodevalancheRunStatusBody(localEntry.body, studioTranslator) : localEntry.body}

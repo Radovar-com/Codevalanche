@@ -1,7 +1,7 @@
 // Reads the supported Serde subset for the offline wire type generators.
 export function readSerdeStructFields(source, name, { context, renderType }, ancestors = []) {
   if (ancestors.includes(name)) throw new Error(`Recursive ${context} serde flatten: ${name}`)
-  const declaration = new RegExp(`^((?:#\\[[^\\n]+\\]\\n)+)pub struct ${name} \\{\\n([\\s\\S]*?)^\\}`, "m")
+  const declaration = new RegExp(`^((?:#\\[[^\\n]+\\]\\n)+)pub(?:\\((?:crate|super)\\))? struct ${name} \\{\\n([\\s\\S]*?)^\\}`, "m")
   const match = declaration.exec(source)
   if (!match) throw new Error(`Missing ${context} Rust struct: ${name}`)
   const [, attributes, body] = match

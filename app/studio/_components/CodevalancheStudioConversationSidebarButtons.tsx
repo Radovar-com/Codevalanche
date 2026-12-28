@@ -1,5 +1,7 @@
-import { Files, LayoutGrid, MessagesSquare, Search as SearchIcon, SquarePen, Workflow, type IconComponent as LucideIcon } from "@/components/ui/icons"
+import { Files, Gamepad2, LayoutGrid, MessagesSquare, Search as SearchIcon, SquarePen, Workflow, type IconComponent as LucideIcon } from "@/components/ui/icons"
+import { CodevalancheArcadeLauncher } from "./CodevalancheArcadeGate"
 import type { ReactNode } from "react"
+import { ARCADE_NAME } from "@/lib/localization/arcade/names.ts"
 import { Button } from "@/components/ui/button"
 import { BusyIndicator } from "@/components/ui/screen-states"
 import { cn } from "@/lib/utils"
@@ -193,6 +195,19 @@ function CodevalancheStudioSidebarSecondaryActions(input: {
             variant="unstyled"
             size="unstyled"
             type="button"
+            data-testid="sidebar-board-arcade"
+            aria-pressed={input.homeBoard === "arcade"}
+            title={ARCADE_NAME}
+            onClick={() => showCodevalancheStudioHomeBoard("arcade")}
+            className={SIDEBAR_ACTION_BUTTON_CLASS}
+          >
+            <Gamepad2 className="size-[var(--cv-icon)] shrink-0 text-[var(--cv-fg-muted)]" />
+            <span className="truncate">{ARCADE_NAME}</span>
+          </Button>
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            type="button"
             data-testid="sidebar-board-automations"
             aria-pressed={input.homeBoard === "automations"}
             title={studioT("studio.sidebar.automations")}
@@ -206,6 +221,11 @@ function CodevalancheStudioSidebarSecondaryActions(input: {
       ) : null}
     </>
   )
+}
+
+/** Arcade lives beside the navigation: in the rail when there is one, here when there is none. */
+export function CodevalancheStudioSidebarWithoutRail({ children }: { children: ReactNode }) {
+  return <>{children}<CodevalancheArcadeLauncher /></>
 }
 
 export function CodevalancheStudioSidebarRailFrame(input: {

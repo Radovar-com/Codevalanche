@@ -85,6 +85,39 @@ fn a_parked_delivery_that_works_again_is_waited_for() {
 }
 
 #[test]
+fn session_activity_tracks_active_and_parked_leases_and_read_errors_without_io_on_observation() {
+    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let root = std::env::temp_dir().join(format!("delivery-activity-{}-{nonce}", std::process::id()));
+    let store = AuthorityStore::open(&root).unwrap();
+    assert!(!store.session_busy(), "no authority state yet");
+    let watch = store.clone();
+    let (scheduled, all) = scheduler(&["waits"]);
+    let lease = store.transact_authority(|authority| {
+        *authority = scheduled;
+        authority.claim_manual(&all[0].authority_id, &all[0].fingerprint, "owner", None, NOW + 1)
+    }).unwrap();
+    assert!(watch.session_busy());
+    store.transact_authority(|authority| authority.park(&lease, NOW + 2)).unwrap();
+    assert!(watch.session_busy(), "an automation awaiting an answer still owns a lease");
+    store.transact_authority(|authority| {
+        let held = authority.state().parked[0].lease.clone();
+        end(authority, &held, NOW + 3).unwrap();
+        Ok(())
+    }).unwrap();
+    assert!(!watch.session_busy());
+    let file = root.join("authority-v1.json");
+    std::fs::write(&file, "{").unwrap();
+    assert!(!watch.session_busy(), "the guard does not reopen the file");
+    assert!(store.read().is_err());
+    assert!(watch.session_busy(), "a failed authoritative read is unknown");
+    std::fs::remove_file(file).unwrap();
+    store.read().unwrap();
+    assert!(!watch.session_busy());
+    std::fs::remove_file(root.join("authority-v1.lock")).unwrap();
+    std::fs::remove_dir(&root).unwrap();
+}
+
+#[test]
 fn parked_deliveries_are_stored_and_a_file_without_any_reads_as_before() {
     let root = std::env::temp_dir().join(format!("parked-deliveries-{}-{NOW}", std::process::id()));
     let store = AuthorityStore::open(&root).unwrap();

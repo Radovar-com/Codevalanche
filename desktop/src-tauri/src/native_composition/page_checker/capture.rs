@@ -65,18 +65,23 @@ pub fn capture_page(ctx: &ProjectsContext, workspace: &str, body: &[u8]) -> Proj
     };
     let mut result = render(workspace, &source, false, Some(viewport))
         .map_err(|e| ProjectsError::new(503, "page_capture_unavailable", e))?;
-    let png = result["png"].take();
-    if !png.is_string() {
+    let Value::String(png) = result["png"].take() else {
         return Err(ProjectsError::new(
             503,
             "page_capture_unavailable",
             "The page could not be captured.",
         ));
-    }
-    Ok(
-        json!({"ok":true,"workspaceId":workspace,"pageId":request.page_id,"version":request.version,
-        "width":request.width,"height":request.height,"png":png}),
-    )
+    };
+    use crate::native_route_extensions::artifacts::replies::{Flag, PageCapture};
+    Ok(json!(PageCapture {
+        ok: Flag,
+        workspace_id: workspace.into(),
+        page_id: request.page_id,
+        version: request.version.into(),
+        width: request.width.into(),
+        height: request.height.into(),
+        png,
+    }))
 }
 
 impl Viewport {

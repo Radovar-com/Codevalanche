@@ -1,5 +1,5 @@
 {
-  "generatedBy": "tests/chat/fn4-summary-schema-gate-oracle.mjs",
+  "generatedBy": "frozen: written by the retired TypeScript conversation ledger",
   "schema": "lib/codevalanche/workspace/workspaceConversations.ts CodevalancheWorkspaceConversationSummarySchema",
   "keys": [
     "id",

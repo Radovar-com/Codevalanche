@@ -25,6 +25,7 @@ pub mod desktop_integration;
 // Local feature flags (phoneCompanion: the LAN pairing bridge stays dormant unless on).
 pub mod feature_flags;
 pub mod host_bridge;
+mod real_browser;
 /// PC resources (BRIEF-RESURSE.md, part A): the watch-only load sampler.
 pub mod host_load;
 pub mod logging;
@@ -65,9 +66,8 @@ use tauri::Manager;
 use crate::menu::{MenuActionRoute, MENU_ACTION_EVENT};
 use crate::window::{BootStage, StudioWindow};
 
-/// The label every DesktopHost command re-checks. A user-browser window, a child
-/// webview or a user-browser window cannot borrow the Studio's authority by its
-/// origin: the label has to match too.
+/// The label every DesktopHost command re-checks. A user-browser window or a child
+/// webview cannot borrow the Studio's authority by its origin: the label has to match too.
 pub const MAIN_STUDIO_LABEL: &str = "main-studio";
 
 /// The `window.codevalancheDesktop` global, byte-compatible with the object
@@ -79,8 +79,7 @@ pub const MAIN_STUDIO_LABEL: &str = "main-studio";
 /// know which shell it is running in — `tests/bridge_parity.rs` proves that by
 /// running both objects under node and diffing every call.
 ///
-/// Kept in its own file so that test can load the exact same source rather than
-/// a copy extracted from a Rust string literal.
+/// Kept in its own file so that test loads the exact same source, not a copy.
 const DESKTOP_HOST_BRIDGE: &str = include_str!("desktop-host-bridge.js");
 
 /// The bridge exactly as it is injected: placeholders substituted.
@@ -266,6 +265,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(boot_preparations.clone())
         .manage(menu::MenuState::default())
+        .manage(commands::mix_post::MixJobs::default())
         // Lot E — E5 (Q87): what a held close is waiting for (window::close_gate).
         .manage(window::close_gate::StudioCloseGate::default())
         // The Studio page's heartbeat: a frozen page is named in main.log.
@@ -289,12 +289,15 @@ pub fn run() {
             host_bridge::app_icon_set,
             host_bridge::app_icon_set_badge,
             commands::attachment_selection::attachment_selection_pick,
+            native_composition::agents_custody::studio_custody_pending,
+            native_composition::agents_custody::studio_custody_answer,
             commands::boot_report_milestone,
             playlist_mode::playlist_health,
             playlist_mode::playlist_action,
             host_bridge::cli_updates_get_state,
             host_bridge::cli_updates_install,
             host_bridge::cli_updates_update,
+            real_browser::real_browser_control,
             host_bridge::computer_use_pip,
             commands::computer_use::computer_use_open_permission_settings,
             commands::computer_use::computer_use_revoke_rule,
@@ -379,6 +382,14 @@ pub fn run() {
             host_bridge::user_browser_traverse_history,
             host_bridge::user_browser_set_tab_bounds, host_bridge::user_browser_set_tab_cutouts,
             host_bridge::user_browser_set_tab_visibility,
+            commands::mix_post::mix_post,
+            commands::mix_post::mix_post_cancel,
+            commands::mix_projects::mix_projects,
+            commands::mix_export_host::mix_export_open,
+            commands::mix_export_host::mix_export_append,
+            commands::mix_export_host::mix_export_run,
+            commands::mix_export_host::mix_export_read,
+            commands::mix_export_host::mix_export_close,
             commands::voice_synthesis::voice_synthesis_list_voices,
             commands::voice_synthesis::voice_synthesis_speak,
             window::controls::window_close,
@@ -553,6 +564,9 @@ pub fn run() {
             // Keep the live hidden WebView and event loop for the existing
             // confirmation/save/update gate and the later durable cleanup.
             // Nothing synchronous may shut authorities down on this UI thread.
+            if matches!(event, tauri::WindowEvent::Focused(true)) && window.label() == MAIN_STUDIO_LABEL {
+                desktop_integration::background::returned(window.app_handle());
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == MAIN_STUDIO_LABEL {
                     api.prevent_close();
@@ -592,15 +606,8 @@ pub fn run() {
         })
         .build(app_context)
         .unwrap_or_else(|error| { crate::shell_log!(Error, "tauri_runtime_failed:{error}"); std::process::exit(1); })
-        // THE SESSION END. `build` + `run(handler)` rather than plain `run` so
-        // the shell sees `ExitRequested`, which is what Tauri raises when the
-        // OS ends the session (Windows: `WM_QUERYENDSESSION` / `WM_ENDSESSION`
-        // at logoff, shutdown and restart) as well as when the last window
-        // closes. Before this the only teardown was on the Studio's own
-        // `Destroyed` event, which a session end does not always deliver — so a
-        // logoff could leave the sidecar's tree to be reaped by the job object
-        // with nothing flushed, no lease released and the LAN bridge socket
-        // still bound at the moment the machine went down.
+        // ExitRequested covers logoff and shutdown even when the OS skips Destroyed.
+        // Flush state, release the lease and unbind the bridge in both cases.
         .run(move |app, event| {
             if let tauri::RunEvent::ExitRequested { code, api, .. } = &event {
                 if let Some(close) = app.try_state::<window::close_shutdown::CloseShutdown>() {
@@ -654,6 +661,7 @@ fn cancel_boot_preparation(app: &tauri::AppHandle) {
 /// button would be two shutdowns to reason about, and only one of them ever
 /// gets tested.
 fn stop_everything(app: &tauri::AppHandle) {
+    native_composition::agents_custody::shutdown();
     crate::bootstrap::startup_verification::shutdown();
     if let Some(preparations) = app.try_state::<std::sync::Arc<boot_preparation_lifecycle::BootPreparationLifecycle>>() {
         let report = preparations.shutdown_after(|| stop_runtime_resources(app));
@@ -795,15 +803,6 @@ fn destroy_auxiliary_windows(app: &tauri::AppHandle) {
             let _ = window.destroy();
         }
     }
-}
-
-/// The icons staged beside the executable, or the crate's own copies in a
-/// source run.
-fn app_icon_directory() -> Option<std::path::PathBuf> {
-    window::app_icon::icon_directory(
-        bootstrap::packaged_resources_dir().as_deref(),
-        Some(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))),
-    )
 }
 
 fn update_quiescence_controller(
@@ -1382,7 +1381,7 @@ fn attach_runtime(
             app_badge_applier: window::app_badge::window_badge_applier(app.clone(), MAIN_STUDIO_LABEL),
             app_icon_applier: window::app_icon::window_icon_applier(
                 app.clone(),
-                app_icon_directory(),
+                window::app_icon::app_icon_directory(),
             ),
             notification_presenter: commands::authorities::app_shell::notification_taps::presenter(
                 app.clone(), node_demand_jar.clone(),

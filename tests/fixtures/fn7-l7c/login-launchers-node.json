@@ -631,14 +631,37 @@
   {
    "id": "codex-home-outside-state",
    "result": {
-    "ok": false,
-    "launched": false,
-    "authUrl": null,
-    "failed": true,
+    "ok": true,
+    "launched": true,
+    "authUrl": "https://auth.openai.com/oauth/authorize?state=synthetic-state",
+    "failed": false,
     "error": null
    },
-   "after": {},
-   "calls": []
+   "after": {
+    "closedByItself": null,
+    "stopOwned": true,
+    "exitCode": null
+   },
+   "calls": [
+    {
+     "cli": "codex",
+     "cwd": "$R/user/codex-account-profiles/acct_0000000a",
+     "args": [
+      "login"
+     ],
+     "env": {
+      "CODEVALANCHE_CLAUDE_CLI_PATH": "$R/tools/claude",
+      "CODEX_HOME": "$R/user/providers/codex-subscription",
+      "CODEX_MANAGED_BY_NPM": "1",
+      "CODEX_MANAGED_PACKAGE_ROOT": "$R/node_modules/@openai/codex",
+      "ELECTRON_RUN_AS_NODE": "1",
+      "HOME": "$R/home",
+      "NODE_ENV": "production",
+      "PATH": "/usr/bin:/bin"
+     }
+    }
+   ],
+   "changed": "a home outside the app's folder is ignored, not refused: the sign-in goes into the app's own Codex home and never into the person's own ~/.codex"
   },
   {
    "id": "codex-relative-home",

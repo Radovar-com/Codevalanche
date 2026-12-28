@@ -195,10 +195,7 @@ pub(crate) fn refusal(e: &GithubError) -> Response {
  "request_invalid"=>(400,"The pull request request was malformed."),
  "snapshot_changed"=>(409,"The pull request changed. Reload its statistics."),
  _=>(500,"Codevalanche could not read pull requests for this workspace.")};
-    Response::json(
-        status,
-        json!({"ok":false,"code":if status==500{"pull_request_unavailable"}else{&e.code},"error":message,"detail":if e.detail.is_empty(){Value::Null}else{json!(e.detail)}}),
-    )
+    pr_reply::refusal(status, if status == 500 { "pull_request_unavailable" } else { &e.code }, message, &e.detail)
 }
 /// Pure route boundary exposed for the actual TypeScript differential corpus.
 pub fn route_contract(input: &Value) -> Value {

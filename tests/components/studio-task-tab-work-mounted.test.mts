@@ -93,8 +93,12 @@ test("task tabs reuse unchanged activity and only redraw controls whose visible 
         const back=[selected,buttons()[6].getAttribute('aria-selected'),buttons()[19].tabIndex]
         flushSync(()=>buttons()[6].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',altKey:true,bubbles:true})))
         const moved=label(7)
+        // At the end of the row the tab stays, and the window does not get the key as Back.
+        const atEnd=[!buttons()[0].dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',altKey:true,bubbles:true,cancelable:true})),label(0)]
+        // Only the tabs that move are marked: Alt with an arrow leaves from Home, so it asks there.
+        const marked=[...document.querySelectorAll('.cv-tab-main')].filter(tab=>(tab.dataset.testid==='project-tab')!==tab.hasAttribute('data-tab-moves')).length
         const drafts=tabs.map(tab=>readStoredComposerDraftState(subject,'tasks',tab.conversationId,'rev')?.body)
-        return {before,switched,poll,changed,cleared,back,moved,drafts}
+        return {before,switched,poll,changed,cleared,back,moved,atEnd,marked,drafts}
       }
       window.__ready=true
     `,
@@ -113,6 +117,8 @@ test("task tabs reuse unchanged activity and only redraw controls whose visible 
   assert.deepEqual(result.cleared, ["Task 1: 1 waiting for you", "Task 19"])
   assert.deepEqual(result.back, ["c6", "true", -1])
   assert.equal(result.moved, "Task 6")
+  assert.deepEqual(result.atEnd, [true, "Task 0: Working"])
+  assert.equal(result.marked, 0)
   assert.equal(result.switched.reads, 0)
   assert.equal(result.poll.reads, 0)
   assert.equal(result.changed.reads, 997)

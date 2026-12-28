@@ -1,5 +1,5 @@
 //! L5i item 2: OpenCode's admission against Node's own answers
-//! (`scripts/fn3/opencode-admission-oracle.mts` -> `tests/fixtures/fn3-agent-runtime/opencode-admission-node.json`).
+//! (the retired opencode-admission oracle -> `tests/fixtures/fn3-agent-runtime/opencode-admission-node.json`).
 //! Node's provider ran over a temporary profile with one OpenCode connection,
 //! mutated one fact at a time; the Rust admission is given the same profile and
 //! must refuse with the same code, or admit exactly where Node went on to start OpenCode.
@@ -9,9 +9,10 @@ use codevalanche_agent_runtime::{
     opencode::admission,
 };
 use serde_json::Value;
-use std::{collections::BTreeMap, path::Path};
+use std::{collections::BTreeMap, path::Path, sync::LazyLock};
 
-const PASSWORD: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+/// As the app makes it: new for every run.
+static PASSWORD: LazyLock<String> = LazyLock::new(|| format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple()));
 
 #[path = "support/child_witness.rs"]
 mod child_witness;
@@ -59,16 +60,16 @@ fn a_managed_key_reaches_only_the_run_environment_and_its_redaction_list() {
         admission::admit(
             &admission::Request { input: &request["input"], policy_context: &request["policyContext"], run_id: request["runId"].as_str(), workspace: &workspace, env: &env },
             credentials,
-            PASSWORD,
+            &PASSWORD,
         )
     };
     let admitted = ask(&Scripted(true)).unwrap();
     assert_eq!(admitted.environment["OPENAI_API_KEY"], "synthetic-dedicated-key-0001", "the leased key replaces any ambient one");
-    assert_eq!(admitted.environment["OPENCODE_SERVER_PASSWORD"], PASSWORD);
+    assert_eq!(admitted.environment["OPENCODE_SERVER_PASSWORD"], *PASSWORD);
     assert!(admitted.secrets.contains(&"synthetic-dedicated-key-0001".to_owned()));
-    assert!(admitted.secrets.contains(&PASSWORD.to_owned()));
+    assert!(admitted.secrets.contains(&*PASSWORD));
     let shown = format!("{admitted:?}");
-    assert!(!shown.contains("synthetic-dedicated-key-0001") && !shown.contains(PASSWORD));
+    assert!(!shown.contains("synthetic-dedicated-key-0001") && !shown.contains(PASSWORD.as_str()));
     // V16: of all the app holds, the child has the leased key alone.
     assert_eq!(child_witness::reached(&admitted.environment, &[]), ["OPENAI_API_KEY"]);
     // Without a connections owner every key binding is refused.
@@ -95,13 +96,13 @@ fn the_sign_in_needs_no_lease_and_the_server_gets_its_own_password() {
     let admitted = admission::admit(
         &admission::Request { input: &request["input"], policy_context: &request["policyContext"], run_id: request["runId"].as_str(), workspace: &workspace, env: &env },
         &codevalanche_agent_runtime::dedicated::NoCredentials,
-        PASSWORD,
+        &PASSWORD,
     )
     .unwrap();
-    assert_eq!(admitted.environment["OPENCODE_SERVER_PASSWORD"], PASSWORD);
+    assert_eq!(admitted.environment["OPENCODE_SERVER_PASSWORD"], *PASSWORD);
     assert_eq!(admitted.args, admission::SERVER_ARGS.to_vec());
     assert_eq!(admitted.native_provider_id, "openai");
-    assert!(admitted.secrets.contains(&PASSWORD.to_owned()));
+    assert!(admitted.secrets.contains(&*PASSWORD));
 }
 
 #[test]
@@ -128,7 +129,7 @@ fn a_variant_opencode_lists_for_the_model_is_admitted_and_no_other() {
         admission::admit(
             &admission::Request { input: &request["input"], policy_context: &request["policyContext"], run_id: request["runId"].as_str(), workspace: &workspace, env: &env },
             &codevalanche_agent_runtime::dedicated::NoCredentials,
-            PASSWORD,
+            &PASSWORD,
         )
         .map(|admitted| admitted.effort)
     };

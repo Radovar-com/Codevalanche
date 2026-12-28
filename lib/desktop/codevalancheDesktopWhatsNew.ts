@@ -5,19 +5,6 @@ import {
   type CodevalancheDesktopReleaseHistoryEntry,
   type CodevalancheDesktopWhatsNewState,
 } from "./updates/codevalancheDesktopReleaseHistory.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_0_1 } from "./whats-new/v1.0.1.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_0 } from "./whats-new/v1.1.0.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_22 } from "./whats-new/v1.1.22.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_23 } from "./whats-new/v1.1.23.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_24 } from "./whats-new/v1.1.24.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_25 } from "./whats-new/v1.1.25.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_26 } from "./whats-new/v1.1.26.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_59 } from "./whats-new/v1.1.59.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_60 } from "./whats-new/v1.1.60.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_61 } from "./whats-new/v1.1.61.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_62 } from "./whats-new/v1.1.62.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_27 } from "./whats-new/v1.1.27.ts"
-import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_1 } from "./whats-new/v1.1.1.ts"
 
 /**
  * The "What's new" card a person sees once after an update.
@@ -25,7 +12,8 @@ import { CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_1 } from "./whats-new/v1.1.1.ts"
  * Each version that has something to say gets one notes file under
  * `lib/desktop/whats-new/`, written for the person using the app: benefit
  * first, short, no internal names. CHANGELOG.md stays the list of every
- * change; these notes are the few that matter, in every UI language.
+ * change; these notes are the few that matter, in every UI language. The list
+ * itself is in `codevalancheDesktopWhatsNewNotes.ts`, loaded only after an update.
  */
 export type CodevalancheDesktopWhatsNewSection = {
   /** Bold, a few words. */
@@ -50,23 +38,6 @@ export type CodevalancheDesktopWhatsNewNotes = {
   readonly copy: { readonly en: CodevalancheDesktopWhatsNewCopy } & Partial<Record<CodevalancheUiLocaleTag, CodevalancheDesktopWhatsNewCopy>>
 }
 
-/** Every notes file, newest first. A new version adds its import here. */
-export const CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES: readonly CodevalancheDesktopWhatsNewNotes[] = [
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_62,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_61,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_60,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_59,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_27,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_26,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_25,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_24,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_23,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_22,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_1,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_1_0,
-  CODEVALANCHE_DESKTOP_WHATS_NEW_1_0_1,
-]
-
 export type CodevalancheDesktopWhatsNewPresentation =
   | {
       readonly kind: "card"
@@ -80,17 +51,19 @@ export type CodevalancheDesktopWhatsNewPresentation =
 /**
  * The card shows only after an update to a version that has notes. A fresh
  * install (nothing seen yet) records the version silently, as before. An
- * update to a version without notes keeps the release-history summary.
+ * update to a version without notes opens the release-history summary from
+ * the same corner card.
  */
 export function resolveCodevalancheDesktopWhatsNewPresentation(input: {
   readonly entries: readonly CodevalancheDesktopReleaseHistoryEntry[]
   readonly currentVersion: string
   readonly lastSeenVersion: string | null
-  readonly notes?: readonly CodevalancheDesktopWhatsNewNotes[]
+  /** `CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES`; the caller loads the list. */
+  readonly notes: readonly CodevalancheDesktopWhatsNewNotes[]
 }): CodevalancheDesktopWhatsNewPresentation {
   const state = resolveCodevalancheDesktopWhatsNewState(input)
   if (state.kind === "noop" || input.lastSeenVersion === null) return state
-  const notes = (input.notes ?? CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES).find(
+  const notes = input.notes.find(
     (candidate) => compareCodevalancheDesktopReleaseVersions(candidate.version, state.nextLastSeenVersion) === 0,
   )
   if (!notes) return state

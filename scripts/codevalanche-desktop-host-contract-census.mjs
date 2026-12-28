@@ -18,7 +18,7 @@ const snapshotPath = path.join(
   "desktop-host-contract.snapshot.json",
 )
 
-// These five root methods are a separate native Computer Use surface. They
+// These root methods are separate native surfaces: Computer Use and the person's connected browser. They
 // share the injected object for renderer ergonomics, but are intentionally not
 // DesktopHost descriptors; treating them as contract leaves would require a
 // second, unrelated contract expansion whenever this census runs.
@@ -28,6 +28,7 @@ const TAURI_ONLY_BRIDGE_METHODS = new Set([
   "computerUseStatus",
   "computerUseStop",
   "computerUseUpsertRule",
+  "realBrowserControl",
 ])
 
 export function enumerateCodevalancheDesktopHostMethods(api) {

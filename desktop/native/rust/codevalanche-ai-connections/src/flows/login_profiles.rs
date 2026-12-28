@@ -279,3 +279,60 @@ impl LoginView {
 }
 #[allow(dead_code)]
 fn _unused(_: &Path) {}
+
+#[cfg(test)]
+mod tests {
+    use super::super::login::Deps;
+    use crate::{connections_runtime::RuntimeAuthority, Context, HttpRequest, HttpResponse, HttpTransport, SecretCustody, TransportError};
+    use std::{collections::BTreeMap, fs, sync::Arc};
+
+    struct Offline;
+    impl HttpTransport for Offline {
+        fn execute(&self, _: HttpRequest) -> Result<HttpResponse, TransportError> {
+            panic!("creating a profile asks no server")
+        }
+    }
+    impl SecretCustody for Offline {
+        fn available(&self) -> bool {
+            false
+        }
+        fn encrypt(&self, _: &str) -> Result<Vec<u8>, String> {
+            Err("absent".into())
+        }
+        fn decrypt(&self, _: &[u8]) -> Result<String, String> {
+            Err("absent".into())
+        }
+    }
+
+    /// A sign-in gets a new folder of its own, inside the app's: it never joins
+    /// an account already there, a name cannot lead out of the folder, and a
+    /// provider holds ten connections, the ones no longer listed left out.
+    #[test]
+    fn a_new_sign_in_never_reuses_a_profile_leaves_the_apps_folder_or_passes_ten() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = crate::configured::fsx::realpath(temp.path()).unwrap();
+        let profile = root.join("profile");
+        fs::create_dir_all(&profile).unwrap();
+        let text = |path: &std::path::Path| path.to_string_lossy().into_owned();
+        let env = BTreeMap::from([("HOME".into(), text(&root)), ("USERPROFILE".into(), text(&root)), ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), text(&profile))]);
+        let ctx = Context::new(profile.clone(), env, 1_700_000_000_000, Arc::new(Offline), Arc::new(Offline)).unwrap();
+        let authority = Arc::new(RuntimeAuthority::new());
+        let inventory = format!(r#"{{"operation":"inventory","incarnationId":"{}","storeEpoch":"fixture","storeRevision":0,"metadataRevision":0,"connections":[]}}"#, authority.incarnation());
+        assert_eq!(authority.publish_bytes(inventory.as_bytes()).status, 200);
+        let profiles = super::LoginProfiles::new(ctx, super::Observer::new(crate::configured::observation::Catalog::new(60_000, 3_000, Arc::new(|| 1_700_000_000_000))), Some(authority), Some(root.clone()));
+        for (harness, folder) in [("codex", "codex-account-profiles"), ("claude-code", "claude-account-profiles")] {
+            let create = |id: &str| profiles.create_profile(harness, id, &"a".repeat(64), "accbd137-ed57-46cf-8c52-909744d6e300", None).unwrap();
+            assert_eq!(create("acct_aabbccdd").unwrap().profile_id, "acct_aabbccdd");
+            let home = profile.join(folder).join("acct_aabbccdd");
+            fs::write(home.join("kept"), "the first sign-in").unwrap();
+            assert!(create("acct_aabbccdd").is_none(), "{harness}: an account already there is not reused");
+            assert_eq!(fs::read_to_string(home.join("kept")).unwrap(), "the first sign-in");
+            assert!(create("../outside").is_none());
+            assert!(!profile.join("outside").exists());
+            for index in 0..9 {
+                assert!(create(&format!("acct_{index:08x}")).is_some(), "{harness}: connection {}", index + 2);
+            }
+            assert!(create("acct_ffffffff").is_none(), "{harness}: an eleventh connection");
+        }
+    }
+}

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Yana jiranka",
   "desktop.terminal.stale": "Ya tsufa — babu alama ta baya-bayan nan",
   "desktop.terminal.stopping": "Yana tsayawa",
-  "desktop.terminal.unknown": "Babu yanayi"
+  "desktop.terminal.unknown": "Babu yanayi",
+  "desktop.tray.background": "Wakilanka suna aiki har yanzu. Buɗe Codevalanche daga system tray."
 }

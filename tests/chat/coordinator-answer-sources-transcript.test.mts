@@ -5,7 +5,7 @@ import { CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB } f
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
 
 /**
- * The sources, the proof and "Compare variants" under the Coordinator's answer, through the real transcript and only with
+ * The sources above, the proof and "Compare variants" under the Coordinator's answer, through the real transcript and only with
  * what the desktop app delivers. A chat read again: the entries the engine's own conversation store answered with
  * (`a_saved_answer_is_read_back_with_the_run_that_wrote_it` keeps the fixture equal to them). A turn on screen: the entries
  * the send itself builds. There is no loop history: a desktop run is never in it.
@@ -113,6 +113,14 @@ test("the Coordinator's answer shows its sources, proof and variants once it has
   const shown = async (state: string) => {
     for (const id of under) await page.getByTestId(id).first().waitFor().catch(() => assert.fail(`${state}: ${id} is missing`))
     for (const id of under) assert.equal(await page.getByTestId(id).count(), 1, `${state}: ${id}`)
+    assert.equal(await page.getByTestId("answer-sources").evaluate(el => {
+      const row = Array.from(document.querySelectorAll('[data-testid="studio-chat-message-assistant"]')).find(el => !el.textContent?.includes("An older summary"))!
+      return !!(el.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING)
+    }),true, "sources before the answer")
+    assert.equal(await page.getByTestId("answer-proof").evaluate(el => {
+      const row = Array.from(document.querySelectorAll('[data-testid="studio-chat-message-assistant"]')).find(el => !el.textContent?.includes("An older summary"))!
+      return !!(el.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING)
+    }),true, "existing review stays below the answer")
   }
   await answers.first().waitFor()
   assert.equal(await page.getByTestId("answer-sources").count(), 0, "nothing stands under words still being written")

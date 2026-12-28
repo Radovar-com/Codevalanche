@@ -143,7 +143,7 @@ fn companion_proxy_catalog_and_run_use_current_account_without_exporting_session
     // retriable 503 desktop_session_unavailable, distinct from the device-auth 401 a revoked phone gets.
     let expired=phone(authority.core.port,&device,"/companion/options",None);
     assert_eq!(expired["status"],503,"expired desktop session was forwarded");
-    assert_eq!(expired["body"]["error"],"desktop_session_unavailable","{expired}");
+    assert_eq!(expired["body"]["error"],"desktop_session_unavailable");
     let capability=crate::proxy::host_capability_for_origin(proxy.origin()).unwrap();
     for value in [&first,&run,&authority.invoke("mobileBridge.getState",&Value::Null)] {
         let public=value.to_string();assert!(!public.contains(&capability));assert!(!public.contains("synthetic-local-session-secret"));assert!(!public.contains("codevalanche_session="));
@@ -214,7 +214,7 @@ fn companion_message_contract_preserves_native_runs_and_the_browser_policy() {
         let port = authority.core.port;
 
         let runs = phone(port, &devices["phone"], "/mirror/runs", None);
-        assert_eq!(runs["status"], 200, "guarded {guarded}, phone {runs}");
+        assert_eq!(runs["status"], 200, "guarded {guarded}");
         assert_eq!(runs["body"]["ok"], true);
         assert_eq!(runs["body"]["runs"], json!([]));
         let receipt = phone(port, &devices["phone"], "/companion/admissions/receipt", Some(json!({
@@ -223,7 +223,7 @@ fn companion_message_contract_preserves_native_runs_and_the_browser_policy() {
             "workspaceRoot": fixture.root,
             "conversationId": null,
         })));
-        assert_eq!(receipt["status"], 200, "guarded {guarded}, receipt {receipt}");
+        assert_eq!(receipt["status"], 200, "guarded {guarded}");
         assert_eq!(receipt["body"]["status"], "not_found");
         assert!(!runs.to_string().contains(&generation) && !receipt.to_string().contains(&generation));
 
@@ -232,7 +232,7 @@ fn companion_message_contract_preserves_native_runs_and_the_browser_policy() {
         // browser dispatch route yet: it refuses closed. A finding, not a
         // policy; this flips when the route is ported.
         let browser = phone(port, &devices["browser"], "/companion/browser/dispatch", Some(json!({"operationId":"runs.list"})));
-        assert_eq!(browser["status"], 404, "guarded {guarded}, browser {browser}");
+        assert_eq!(browser["status"], 404, "guarded {guarded}");
         assert_eq!(browser["body"]["error"], "route_not_found");
     }
 }
@@ -290,7 +290,7 @@ fn companion_proxy_first_explicit_guest_frame_preserves_a_cold_guest_channel() {
         let companion=NativeCompanion::start(jar);let proxy=&companion.proxy;
         let profile=tempfile::tempdir().unwrap();let device=enrol(profile.path());let authority=enabled_proxy_bridge(profile.path(),&proxy);
         let lease=authority.host_lease();authority.observe_account_state(&frame);
-        assert!(authority.access_enabled(),"explicit Guest closed its own channel: {frame}");assert_eq!(authority.host_lease(),lease);
+        assert!(authority.access_enabled(),"explicit Guest closed its own channel");assert_eq!(authority.host_lease(),lease);
         assert_eq!(phone(authority.core.port,&device,"/companion/options",None)["body"]["workspaces"][0]["id"],"guest");
         authority.shutdown();
     }
@@ -537,16 +537,16 @@ fn rust_bridge_serves_the_phone_from_the_native_routes_in_process_as_the_current
     let profile=tempfile::tempdir().unwrap();let device=enrol(profile.path());let authority=enabled_rust_bridge(profile.path(),proxy);
     assert_eq!(authority.host_pid(),None,"no child process hosts the bridge");
     let first=phone(authority.core.port,&device,"/companion/options",None);
-    assert_eq!(first["status"],200,"{first}");
+    assert_eq!(first["status"],200);
     assert_eq!(first["body"]["workspaces"][0]["id"],"account-a");
     let run=phone(authority.core.port,&device,"/companion/runs",Some(json!({"workspaceRoot":"D:/fixture/project","prompt":"fixture prompt","modelId":"codex:gpt-5.5"})));
-    assert_eq!(run["status"],200,"{run}");assert_eq!(run["body"]["runId"],"run_account-a");
+    assert_eq!(run["status"],200);assert_eq!(run["body"]["runId"],"run_account-a");
     adopt_account(&jar,"account-b");
     assert_eq!(phone(authority.core.port,&device,"/companion/options",None)["body"]["workspaces"][0]["id"],"account-b","startup principal was cached");
     jar.adopt(account_cookie("account-b",crate::proxy::cookies::now_ms()+60_000),Some(crate::proxy::cookies::now_ms()-1));
     let expired=phone(authority.core.port,&device,"/companion/options",None);
-    assert_eq!(expired["status"],503,"expired desktop session was forwarded: {expired}");
-    assert_eq!(expired["body"]["error"],"desktop_session_unavailable","{expired}");
+    assert_eq!(expired["status"],503,"expired desktop session was forwarded");
+    assert_eq!(expired["body"]["error"],"desktop_session_unavailable");
     // Catalog, start, `/input`, `/run`, then the second account's catalog.
     let seen=companion.seen.lock().unwrap();assert_eq!(seen.len(),5,"{seen:#?}");
     for headers in seen.iter(){assert!(!headers.contains(crate::proxy::HOST_CAPABILITY_HEADER));}

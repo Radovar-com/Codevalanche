@@ -543,18 +543,27 @@ impl NativeRuntime {
             // resumes the thread.
             // Project variables and heavy-command settings can change only
             // the environment. Keep the executable, arguments and cwd pinned.
-            if same_codex_thread && same_choice && !executing
+            let relaunch = same_choice
                 && physical.credential_generation == generation
                 && physical.launch.as_ref().zip(launch.as_ref()).is_some_and(|(old, new)| {
                     old.program == new.program
                         && old.args == new.args
                         && old.cwd == new.cwd
                         && (old.environment != new.environment || physical.key != key)
-                })
-            {
+                });
+            // One the app already told to end (an update of Codex) may be slow to go: handed
+            // to it, the message would be lost with it.
+            if same_codex_thread && !executing && (relaunch || physical.handle.cli_ending()) {
                 physical.handle.end_idle_cli();
                 let until = std::time::Instant::now() + Duration::from_secs(10);
-                while !physical.handle.cli_ended() && physical.poll(Duration::from_millis(10))?.is_none() {
+                while !physical.handle.cli_ended() {
+                    if let Some(done) = physical.poll(Duration::from_millis(10))? {
+                        // A second writer of the thread beside a process nobody saw end.
+                        if !done.closure_confirmed {
+                            return Err(fail("codex_retained_session_binding_mismatch"));
+                        }
+                        break;
+                    }
                     if std::time::Instant::now() >= until {
                         return Err(fail("codex_retained_session_binding_mismatch"));
                     }
@@ -609,7 +618,7 @@ impl NativeRuntime {
                             resources,
                             authority,
                             prompt: serde_json::json!({"prompt": config.prompt, "runId": config.run_id}),
-                            mcp: None,
+                            mcp: config.reactions,
                         })), "pi_cli_adoption_refused"),
                         NativeActorPlan::Muse(config) => (ControlCommand::TurnHandoff(Box::new(crate::actors::TurnHandoff {
                             resources,
@@ -621,13 +630,13 @@ impl NativeRuntime {
                             resources,
                             authority,
                             prompt: serde_json::json!({"prompt": config.prompt, "runId": config.run_id}),
-                            mcp: None,
+                            mcp: config.reactions,
                         })), "opencode_cli_adoption_refused"),
                         NativeActorPlan::ZCode(config) => (ControlCommand::TurnHandoff(Box::new(crate::actors::TurnHandoff {
                             resources,
                             authority,
                             prompt: serde_json::json!({"prompt": config.prompt, "runId": config.run_id}),
-                            mcp: None,
+                            mcp: config.mcp,
                         })), "zcode_cli_adoption_refused"),
                         NativeActorPlan::AcpConnection(config) => (ControlCommand::TurnHandoff(Box::new(crate::actors::TurnHandoff {
                             resources,

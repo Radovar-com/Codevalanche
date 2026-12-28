@@ -23,6 +23,7 @@ import {
 import { remarkCodevalancheAssistantProse } from "../../app/studio/_components/chatMessageMarkdownRemark.ts"
 import { rehypeCodevalancheAssistantFootnoteLabel, remarkCodevalancheAssistantStructure, slugifyCodevalancheAssistantHeading } from "../../app/studio/_components/chatMessageMarkdownStructure.ts"
 import { prepareCodevalancheAssistantMath, remarkCodevalancheAssistantMathLiterals, remarkCodevalancheAssistantMathRestore } from "../../app/studio/_components/codevalancheStudioAssistantMath.ts"
+import { markupText } from "../_helpers/renderedMarkup.mts"
 import {
   buildCodevalancheLiveVisualDocument,
   readCodevalancheLiveVisualFailedMessage,
@@ -43,7 +44,7 @@ const highlight = createCodevalancheCodeHighlighter(
 )
 
 function textOf(html: string): string {
-  return html.replace(/<[^>]+>/gu, "").replace(/&lt;/gu, "<").replace(/&gt;/gu, ">").replace(/&quot;/gu, "\"").replace(/&#39;/gu, "'").replace(/&amp;/gu, "&")
+  return markupText(html)
 }
 
 const SAMPLES: Record<string, string> = {

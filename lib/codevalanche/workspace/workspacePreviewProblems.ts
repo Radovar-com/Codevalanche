@@ -1,4 +1,4 @@
-import { buildCodevalanchePreviewAnnotationSessionKey } from "./workspacePreviewInspectorProtocol.ts"
+import { buildCodevalanchePreviewAnnotationSessionKey, type CodevalanchePreviewAnnotationPreviewSession } from "./workspacePreviewInspectorProtocol.ts"
 import { truncateCodevalancheText } from "../text/codevalancheTextBoundary.ts"
 import type { CodevalancheWorkspacePreviewSession } from "./workspaceSchemas.ts"
 
@@ -119,7 +119,7 @@ export function createInitialCodevalanchePreviewProblemsState(): CodevalanchePre
 }
 
 export function buildCodevalanchePreviewProblemLaunch(
-  session: CodevalancheWorkspacePreviewSession | null | undefined,
+  session: CodevalanchePreviewAnnotationPreviewSession | null | undefined,
 ): CodevalanchePreviewProblemLaunch | null {
   const launchKey = buildCodevalanchePreviewAnnotationSessionKey(session)
   if (!launchKey || !session) return null

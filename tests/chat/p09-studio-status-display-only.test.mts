@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import type { CodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
-import { createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import { readCodevalancheAgentRunStatusCapabilities } from "../../lib/agent/codevalancheAgentRunStatusTable.ts"
 import { projectStudioStatus } from "../../lib/agent/codevalancheAgentStudioRunHistory.ts"
 import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"

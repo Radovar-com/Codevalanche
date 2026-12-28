@@ -1,100 +1,5 @@
 use super::*;
 
-/// Streaming chat proxy WITH DIALECT TRANSLATION.
-///
-/// The engine host streams SSE events whose payloads are OpenAI-style chunks
-/// (`data: {"choices":[{"delta":{"content":…}}]}`); the sidecar contract this
-/// control plane serves is the MANAGED dialect — NDJSON frames of
-/// `{"model","message":{"role","content"},"done"}` with a terminal
-/// `done:true`. The proxy translates event by event, flushing each frame, so
-/// a token is visible to the caller the moment the backing engine emits it.
-///
-/// The terminal frame carries `done_reason` and — when the upstream engine
-/// REPORTED usage — a `metrics` record in the managed dialect's camelCase
-/// shape. Nothing is invented: an upstream that never reported usage yields a
-/// terminal frame without `metrics`.
-pub fn proxy_chat_stream(
-    runtime: &RuntimeSupervisor,
-    client: &mut dyn std::io::Write,
-    host_port: u16,
-    token: &str,
-    tag: &str,
-    body: Value,
-) -> Result<(), UpstreamFailure> {
-    let request_id = crate::mint_id("req");
-    let mut forwarded = translate_codevalanche_native_chat_body(body);
-    forwarded["requestId"] = json!(request_id);
-    forwarded["stream"] = json!(true);
-    let response = wait_for_openai_stream(host_port, token, forwarded, &request_id, &mut || {
-        crate::write_flushed(client, b"1\r\n\n\r\n")
-    })?;
-    let mut reader = response.into_reader();
-    // The ONE decode/framing contract (`stream_sse`): a socket read is neither
-    // a UTF-8 character boundary nor an SSE event boundary. End of stream is a
-    // decode step of its own — it releases an event a trailing bare CR was
-    // holding and names a code point that never completed.
-    let mut events = crate::stream_sse::SseFrameReader::new();
-    let mut chunk = vec![0u8; 16 * 1024];
-    let mut state = ChatStreamState::default();
-    loop {
-        let read = reader
-            .read(&mut chunk)
-            .map_err(|error| format!("chat proxy read: {error}"))?;
-        let decoded = if read == 0 {
-            events
-                .finish()
-                .map_err(|error| format!("chat proxy decode: {error}"))?
-                .frames
-        } else {
-            events
-                .push(&chunk[..read])
-                .map_err(|error| format!("chat proxy decode: {error}"))?
-        };
-        for event in decoded {
-            if event.data == "[DONE]" && !state.done_emitted {
-                state.publish(runtime);
-            }
-            if let Some(frame) = translate_sse_payload(&event.data, tag, &mut state) {
-                crate::write_ndjson_chunk(client, &frame).map_err(|error| {
-                    cancel_upstream_request(host_port, token, &request_id);
-                    format!("chat proxy write: {error}")
-                })?;
-            }
-        }
-        if read == 0 {
-            break;
-        }
-    }
-    if !state.done_emitted {
-        // The engine host ends every stream with `[DONE]` or a failure
-        // envelope; a stream with neither was cut (engine or socket gone).
-        // The caller writes this as the failure terminal — never as a stop.
-        return Err("backing_engine_stream_ended_without_done".to_string().into());
-    }
-    crate::write_flushed(client, b"0\r\n\r\n")
-        .map_err(|error| format!("chat proxy terminator: {error}"))?;
-    Ok(())
-}
-
-/// Buffered (stream:false) chat: the upstream's single OpenAI-shaped body is
-/// translated to the managed dialect's single body.
-pub fn proxy_chat_buffered(
-    runtime: &RuntimeSupervisor,
-    host_port: u16,
-    token: &str,
-    tag: &str,
-    body: Value,
-) -> Result<Value, UpstreamFailure> {
-    let response = chat_upstream(host_port, token, body)?;
-    let text = response
-        .into_string()
-        .map_err(|error| format!("chat proxy read: {error}"))?;
-    let parsed: Value =
-        serde_json::from_str(&text).map_err(|error| format!("chat proxy body invalid: {error}"))?;
-    runtime.record_engine_turn(parsed.get("usage"), parsed.get("timings"));
-    Ok(translate_openai_buffered_to_native(tag, &parsed))
-}
-
 /// Buffered (stream:false) OpenAI chat. Both backing modes ANSWER in the
 /// OpenAI dialect already (the llama host natively, the generic host by its
 /// contract — `proxy_chat_buffered` above parses `.choices[0].message` from
@@ -252,28 +157,6 @@ pub(crate) fn openai_chat_upstream(
         )
     };
     send_chat(host_port, token, chat_path, forward, "openai chat upstream")
-}
-
-pub(super) fn chat_upstream(
-    host_port: u16,
-    token: &str,
-    body: Value,
-) -> Result<ureq::Response, UpstreamFailure> {
-    // Same branch condition as the spawn: with a generic backing exe the host
-    // serves codevalanche-native /api/chat; in llama mode it serves openai-compatible
-    // /v1/chat/completions (llama-server's only dialect).
-    let generic_backing = std::env::var("CODEVALANCHE_ENGINE_CONTROL_BACKING_EXE").is_ok();
-    let chat_path = if generic_backing {
-        "/api/chat"
-    } else {
-        "/v1/chat/completions"
-    };
-    let forward = if generic_backing {
-        body
-    } else {
-        normalize_llama_chat_body(translate_codevalanche_native_chat_body(body))
-    };
-    send_chat(host_port, token, chat_path, forward, "chat proxy upstream")
 }
 
 /// Both dialects send exactly one owned document through the same HTTP path.

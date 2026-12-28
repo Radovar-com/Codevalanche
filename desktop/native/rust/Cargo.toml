@@ -69,6 +69,7 @@ members = [
   "../../domains/settings",
   "../../domains/updates",
   "browser-bootstrap",
+  "browser-bridge",
   "browser-cdp",
   "browser-consent",
   "browser-data",

@@ -1,5 +1,6 @@
 "use client"
-import { formatCodevalancheCompactTokens, formatCodevalancheDuration as formatSharedDuration } from "../../../lib/localization/codevalancheDisplayFormat.ts"
+import { useSubagentPaneAvailable } from "./SubagentPaneContext"
+import { formatCodevalancheDuration as formatSharedDuration } from "../../../lib/localization/codevalancheDisplayFormat.ts"
 import { classifyCodevalancheAgentRunStepOutcome, codexCommandMayStillRun, readCodevalancheAgentRunStepExitCode } from "./codevalancheAgentRunStepExit.ts"
 import { DisclosureChevron } from "@/components/ui/disclosure-chevron"
 
@@ -27,14 +28,12 @@ import {
   Warning,
   Wrench,
 } from "@/components/ui/icons"
-import { Spinner } from "@/app/_components/Spinner"
 import { useNowMs } from "@/hooks/useNowMs"
 import type {
   CodevalancheAgentRunNarration,
   CodevalancheAgentRunStep,
   CodevalancheAgentRunStepsSnapshot,
 } from "@/lib/agent/codevalancheAgentRunSteps"
-import { parseCodevalancheNativeCompactionNote } from "@/lib/agent/codevalancheAgentRunSteps"
 import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys"
 import { readBrowserVisibilitySource, startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
@@ -46,15 +45,17 @@ import {
 } from "./codevalancheAgentRunStepsStore"
 import {
   AgentRunStepsToggle,
+  AgentRunWarningDisclosure,
   readCodevalancheAgentRunStepsExpanded,
   rememberCodevalancheAgentRunStepsExpanded,
   useCodevalancheAgentRunStepsExpanded,
 } from "./CodevalancheAgentRunStepsHeader"
+import { AgentRunCompactionMarkers, AgentRunStepsNotes, describeCodevalancheNativeCompaction } from "./CodevalancheAgentRunStepsNotes"
 import { isHarnessNote, summarizeCodevalancheAgentRunSteps } from "./codevalancheAgentRunStepsSummary"
 import { describeCodevalancheAgentRunWarning } from "./codevalancheAgentRunNotice.ts"
 import { isCodevalancheReactionTool } from "./codevalancheMessageReactions.ts"
 import { watchObservedRunningWork } from "./codevalancheObservedRunningWork"
-import { useCodevalancheSubagentTranscript } from "./codevalancheSubagentTranscriptStore"
+import { SubagentTranscriptDetail } from "./CodevalancheSubagentTranscriptDetail"
 import { runningWorkStreamEnabled } from "./useCodevalancheRunningWork"
 import {
   findCodevalancheStepSearchMatch,
@@ -202,7 +203,7 @@ export function AgentRunStepsDisclosure({
           </>
         ) : null}
       </AgentRunStepsToggle>
-      {expanded ? null : <AgentRunCompactionMarkers snapshot={view.snapshot} />}
+      <AgentRunStepsNotes view={view} expanded={expanded} />
       <div id={regionId} hidden={!expanded} data-testid="codevalanche-agent-run-steps-region">
         {expanded && view.snapshot ? <AgentRunStepList snapshot={view.snapshot} live={false} /> : null}
       </div>
@@ -253,7 +254,7 @@ function useAgentRunStepsNearViewportLoad(runId: string, runOver: boolean, view:
     if (!near) return
     void loadCodevalancheAgentRunSteps(runId, { runOver, force: attempt > 0 })
   }, [near, runId, runOver, attempt])
-  const failed = near && view.loadState === "error" && !view.snapshot
+  const failed = near && view.loadState === "error" && (!view.snapshot || view.source === "fetched")
   useEffect(() => {
     if (!failed || attempt >= AGENT_RUN_STEPS_RETRY_DELAYS_MS.length) return
     const timer = setTimeout(() => setAttempt((value) => value + 1), AGENT_RUN_STEPS_RETRY_DELAYS_MS[attempt])
@@ -335,7 +336,7 @@ function AgentRunStepsUnderStatusLine({ runId }: { runId: string }) {
   }
   return (
     <div data-testid="codevalanche-agent-run-steps-live" className="px-1">
-      {expanded ? null : <AgentRunCompactionMarkers snapshot={view.snapshot} />}
+      <AgentRunStepsNotes view={view} expanded={expanded} />
       <div id={codevalancheAgentRunStepsRegionId(runId)} hidden={!expanded} data-testid="codevalanche-agent-run-steps-region">
         {expanded ? <AgentRunStepList snapshot={view.snapshot} live /> : null}
       </div>
@@ -409,7 +410,7 @@ function AgentRunStepsLiveDisclosure({ runId }: { runId: string }) {
           ))}
         </ol>
       ) : null}
-      {expanded ? null : <AgentRunCompactionMarkers snapshot={view.snapshot} />}
+      <AgentRunStepsNotes view={view} expanded={expanded} />
       <div id={regionId} hidden={!expanded} data-testid="codevalanche-agent-run-steps-region">
         {expanded && view.snapshot ? <AgentRunStepList snapshot={view.snapshot} live /> : null}
       </div>
@@ -540,15 +541,29 @@ export function moveFocusBetweenRows(event: KeyboardEvent<HTMLOListElement>) {
   const rows = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-step-row]")]
   if (rows.length === 0) return
   const current = rows.indexOf(document.activeElement as HTMLButtonElement)
+  // Focused output owns its native scroll keys, including Home and End.
+  if (current < 0) return
   const next = event.key === "Home"
     ? 0
     : event.key === "End"
       ? rows.length - 1
       : event.key === "ArrowDown"
         ? Math.min(rows.length - 1, current + 1)
-        : Math.max(0, current < 0 ? 0 : current - 1)
+        : Math.max(0, current - 1)
   event.preventDefault()
   rows[next]?.focus()
+}
+
+/** Only reflow a tool's own identifier. The target and the original detail stay verbatim. */
+function stepActionLabel(step: CodevalancheAgentRunStep): string | null {
+  if (step.kind !== "computer_use" && step.kind !== "browser" && step.kind !== "tool") return null
+  const name = step.toolName
+  if (!name || !/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/u.test(name)) return null
+  if (step.label !== name && !step.label.startsWith(name + " ")) return null
+  const parts = name.split("_")
+  if (parts[0] === step.kind.split("_")[0]) parts.shift()
+  const target = step.label.slice(name.length + 1)
+  return target ? `${target} · ${parts.join(" ")}` : parts.join(" ")
 }
 
 export const AgentRunStepRow = memo(function AgentRunStepRow({
@@ -581,8 +596,10 @@ export const AgentRunStepRow = memo(function AgentRunStepRow({
   // 11 Oct 2026: the harness's own description of the step reads first; the
   // command it stands for is the row's title and the top line of its detail.
   const description = liveCommand ? null : step.description?.trim() || null
-  const command = description && step.label ? step.label : null
-  const text = isCodevalancheReactionTool(step.toolName) ? studioT("studio.reactions.step") : description || step.label || step.toolName || kindLabel
+  const reaction = isCodevalancheReactionTool(step.toolName)
+  const action = description || reaction ? null : stepActionLabel(step)
+  const command = (description || action) && step.label ? step.label : null
+  const text = reaction ? studioT("studio.reactions.step") : description || action || step.label || step.toolName || kindLabel
   // 9 Oct 2026 ("exactly like Claude"): the kind is a visible, muted word in
   // front of what the step acted on -- "Read file app/page.tsx", "Command npm
   // test" -- unless the kind is all the row has to say, or the row already
@@ -595,14 +612,17 @@ export const AgentRunStepRow = memo(function AgentRunStepRow({
   const showsSubagentTask = Boolean(subagentTask && subagentTask !== text)
   // 11 Oct 2026: a Claude Code agent's row opens to its recorded task and report, never to its tool's delivery receipt.
   // So does a Codex agent whose step has neither: the task is encrypted and the report is in the agent's own thread.
-  const recordId = runId && step.kind === "subagent" && !subagent?.task && !subagent?.result ? /^(?:claude|subagent):(.+)$/u.exec(step.id)?.[1] ?? null : null
+  const recordId = runId && step.kind === "subagent" ? /^(?:claude|subagent):(.+)$/u.exec(step.id)?.[1] ?? null : null
   const hasOutput = Boolean(step.output) || step.outputHidden || Boolean(subagent?.task || subagent?.result) || Boolean(command) || Boolean(recordId)
   const running = step.status === "running"
   const nowMs = useNowMs(1000, { enabled: running && Boolean(step.startedAt) })
+  const inPane = useSubagentPaneAvailable(runId, recordId)
+  if (step.kind === "subagent" && inPane) return null
   const startedAtMs = step.startedAt ? Date.parse(step.startedAt) : Number.NaN
   const measuredMs = running && Number.isFinite(startedAtMs) ? Math.max(0, nowMs - startedAtMs) : step.durationMs
   // An instant step (a patch applied, a question asked) has no time worth reading.
   const durationMs = liveCommand || (measuredMs !== null && measuredMs >= MIN_SHOWN_STEP_DURATION_MS) ? measuredMs : null
+  const showFileName = !hasOutput && step.status === "failed" && (step.kind === "file_read" || step.kind === "file_edit")
   const rowClass = liveCommand ? `${ROW_CLASS} h-[var(--cv-control-md)]` : ROW_CLASS
   const content = (
     <>
@@ -612,7 +632,7 @@ export const AgentRunStepRow = memo(function AgentRunStepRow({
       ) : null}
       <span
         // Only a command reads as code; a path, a URL or a search reads as words.
-        className={`min-w-0 truncate ${step.kind === "command" && !description ? "font-mono" : ""} text-[var(--cv-fg-secondary)] ${showsSubagentTask ? "max-w-[45%] shrink-0" : "flex-1"}`}
+        className={`min-w-0 ${showFileName ? "[overflow-wrap:anywhere]" : "truncate"} ${step.kind === "command" && !description ? "font-mono" : ""} text-[var(--cv-fg-secondary)] ${showsSubagentTask ? "max-w-[45%] shrink-0" : "flex-1"}`}
         title={command ?? subagent?.path ?? text}
         data-testid="codevalanche-agent-run-step-label"
       >
@@ -667,7 +687,7 @@ export const AgentRunStepRow = memo(function AgentRunStepRow({
       {hasOutput ? (
         <div id={outputId} hidden={!open}>
           {open ? (recordId && runId
-            ? <AgentRunRecordedAgentDetail runId={runId} childId={recordId} running={running} />
+            ? <SubagentTranscriptDetail runId={runId} childId={recordId} running={running} task={subagent?.task} result={subagent?.result} />
             : subagent
               ? <AgentRunSubagentDetail subagent={subagent} />
               : <AgentRunStepOutput step={step} command={command} searchQuery={searchQuery} />) : null}
@@ -729,63 +749,8 @@ function AgentRunSubagentDetail({ subagent }: { subagent: NonNullable<Codevalanc
   )
 }
 
-/** 11 Oct 2026: an agent's task and report, from the run's own record of it. */
-function AgentRunRecordedAgentDetail({ runId, childId, running }: { runId: string; childId: string; running: boolean }) {
-  const view = useCodevalancheSubagentTranscript(runId, childId, { watching: running })
-  const transcript = view.transcript
-  if (transcript && (transcript.prompt || transcript.report)) {
-    return <AgentRunSubagentDetail subagent={{ path: null, task: transcript.prompt, result: transcript.report }} />
-  }
-  const settled = Boolean(transcript) || view.loadState === "error" || view.loadState === "missing"
-  return (
-    <p className="ml-6 mt-1 mb-1 flex items-center gap-2 text-platform-caption text-[var(--cv-fg-muted)]">
-      {settled ? null : <Spinner size="sm" aria-hidden />}
-      <span>{studioT(view.loadState === "error" ? "studio.steps.loadFailed"
-        : view.loadState === "missing" ? "studio.core.subagentNoRecord" : !transcript ? "studio.steps.loading"
-          : running ? "studio.core.subagentNothingYet" : "studio.core.subagentNothingToShow")}</span>
-    </p>
-  )
-}
-
-/**
- * F5: "Context compacted automatically · 154,000 tokens before", from what the harness reported.
- * #141: with what it left too, "Context compacted automatically (367k → 10k)".
- */
-function describeCodevalancheNativeCompaction(text: string): string {
-  const note = parseCodevalancheNativeCompactionNote(text)
-  const label = studioT(note.trigger === "auto" ? "studio.steps.compaction.auto"
-    : note.trigger === "manual" ? "studio.steps.compaction.manual" : "studio.steps.compaction")
-  if (note.tokensBefore !== null && note.tokensAfter !== null) {
-    return studioT("studio.steps.compaction.fromTo", { label, before: formatCodevalancheCompactTokens(note.tokensBefore), after: formatCodevalancheCompactTokens(note.tokensAfter) })
-  }
-  if (note.tokensAfter !== null) return `${label} · ${studioT("studio.steps.compaction.tokensAfter", { tokens: note.tokensAfter })}`
-  return note.tokensBefore === null ? label
-    : `${label} · ${studioT("studio.steps.compaction.tokensBefore", { tokens: note.tokensBefore })}`
-}
-
 function hasCodevalancheAgentRunCompaction(snapshot: CodevalancheAgentRunStepsSnapshot | null): boolean {
   return (snapshot?.narration ?? []).some((item) => item.kind === "compaction")
-}
-
-/**
- * #141 (12 Oct 2026): a compaction the harness reported is said in the
- * conversation, not only inside the folded steps: Claude Code compacted the
- * owner's session three times and nothing on screen said so. Folded, each one
- * is a quiet line under the steps' header; opened, it sits among the steps.
- */
-function AgentRunCompactionMarkers({ snapshot }: { snapshot: CodevalancheAgentRunStepsSnapshot | null }) {
-  const compactions = (snapshot?.narration ?? []).filter((item) => item.kind === "compaction")
-  if (compactions.length === 0) return null
-  return (
-    <ul className="mt-1 space-y-1" data-testid="codevalanche-agent-run-compaction-markers">
-      {compactions.map((item) => (
-        <li key={item.id} data-testid="codevalanche-agent-run-compaction-marker" className="flex items-center gap-2 px-2 text-platform-caption leading-[1.5] text-[var(--cv-fg-muted)]">
-          <FoldVertical aria-hidden="true" className="size-[var(--cv-icon)] shrink-0" />
-          <p className="min-w-0 flex-1 break-words">{describeCodevalancheNativeCompaction(item.text)}</p>
-        </li>
-      ))}
-    </ul>
-  )
 }
 
 /**
@@ -795,6 +760,9 @@ function AgentRunCompactionMarkers({ snapshot }: { snapshot: CodevalancheAgentRu
  */
 export function AgentRunNarrationRow({ narration }: { narration: CodevalancheAgentRunNarration }) {
   if (narration.kind === "warning") {
+    if (!narration.runLimit && !narration.notice && (narration.text.length > 120 || narration.text.includes("\n"))) {
+      return <AgentRunWarningDisclosure text={narration.text} />
+    }
     return (
       <li data-testid="codevalanche-agent-run-warning" className="flex items-start gap-2 px-2 py-1">
         <Warning aria-hidden="true" className="mt-1 size-[var(--cv-icon)] shrink-0 text-[var(--cv-warning)]" />

@@ -10,7 +10,7 @@ import { codevalancheTauriInternalsStub } from "../../desktop/src-tauri/tests/ta
 import { createAgentChatSubmitFixture } from "../_helpers/agentChatSubmitFixture.mts"
 const { createAgentChatDesktopProtocolDraftActions } = await import("../../app/studio/_components/containers/agentChatDesktopProtocolDraftActions.ts")
 const { createInitialStudioState, studioReducer } = await import("../../app/studio/_state/studioReducer.ts")
-const { createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentPlatformKernel.ts")
+const { createEmptyCodevalancheChatKernelState: createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateHelpers.ts")
 const { buildCodevalancheAgentRunEventsPage } = await import("../../lib/agent/codevalancheAgentRunEventsPage.ts")
 const { isAbortError } = await import("../../lib/ai/abort.ts")
 const { startCodevalancheAgentStudioExternalRun } = await import("../../lib/agent/codevalancheAgentStudioClient.ts")
@@ -145,6 +145,7 @@ function studio(t: TestContext, options: { interrupted?: boolean; dropReceipt?: 
       assert.deepEqual(page.page.events.map(event => event.seq), afterSeq === 0 ? [1, 2] : [2])
       return Response.json({
         ...result,
+        events: undefined, // the engine sends a page or the events, never both
         page: page.page,
         state: {
           ...result.state,

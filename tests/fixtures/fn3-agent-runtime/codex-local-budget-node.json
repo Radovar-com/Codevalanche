@@ -5652,15 +5652,18 @@
   },
   {
    "version": "0.156.1",
-   "calibrated": false
+   "calibrated": true,
+   "changed": "the check holds from the measured Codex version onward, it no longer switches itself off at every Codex update"
   },
   {
    "version": "0.162.1",
-   "calibrated": false
+   "calibrated": true,
+   "changed": "the check holds from the measured Codex version onward, it no longer switches itself off at every Codex update"
   },
   {
    "version": "0.154.01",
-   "calibrated": false
+   "calibrated": true,
+   "changed": "the check holds from the measured Codex version onward, it no longer switches itself off at every Codex update"
   }
  ],
  "exhaustions": [

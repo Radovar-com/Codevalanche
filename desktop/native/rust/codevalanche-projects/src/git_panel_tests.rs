@@ -286,3 +286,41 @@ fn a_push_that_fails_after_the_commit_says_the_commit_is_there() {
     let progress = answer["result"]["progress"].as_array().unwrap();
     assert!(progress.contains(&json!({"phase":"committed","message":head.trim()})), "{answer}");
 }
+
+#[test]
+fn a_late_local_commit_is_not_blamed_on_the_remote_and_a_late_push_is() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    repository(root);
+    std::fs::write(root.join("note.txt"), "later\n").unwrap();
+    let late = run_with_timeout(root, &["commit", "-qam", "late"], Duration::ZERO).unwrap_err();
+    assert_eq!(late.code, "git_timed_out");
+    assert!(late.message.contains("local Git operation"), "{}", late.message);
+    assert!(!late.message.contains("remote") && !late.message.contains("connection"), "{}", late.message);
+    for words in [crate::git_plain_words::describe(&late.message, true), crate::git_plain_words::describe("git_timeout_after_60000ms", false)] {
+        assert_eq!(words.code, "timed_out");
+        assert!(words.message.contains("connection to the remote"), "{}", words.message);
+    }
+}
+
+#[test]
+fn the_branch_list_follows_a_real_checkout_and_leaves_its_edits_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    repository(root);
+    let kept = std::fs::read(root.join("note.txt")).unwrap();
+    let checkout = root.join(".creator-worktrees").join("topic");
+    let topic = |list: &Value| list["branches"].as_array().unwrap().iter().find(|b| b["shortName"] == "topic").unwrap().clone();
+    git(root, &["worktree", "add", "-q", "-b", "topic", checkout.to_str().unwrap()]);
+    std::fs::write(checkout.join("note.txt"), "edited\n").unwrap();
+    let list = branches(root).unwrap();
+    let place = topic(&list)["checkedOutInWorktree"].as_str().unwrap().to_owned();
+    assert_eq!(Path::new(&place).canonicalize().unwrap(), checkout.canonicalize().unwrap());
+    assert_eq!(list["worktrees"].as_array().unwrap().len(), 2, "{list}");
+    assert_eq!(std::fs::read(checkout.join("note.txt")).unwrap(), b"edited\n");
+    assert_eq!(std::fs::read(root.join("note.txt")).unwrap(), kept);
+    git(root, &["worktree", "remove", "--force", checkout.to_str().unwrap()]);
+    let list = branches(root).unwrap();
+    assert_eq!(list["worktrees"].as_array().unwrap().len(), 1, "{list}");
+    assert!(topic(&list)["checkedOutInWorktree"].is_null(), "{list}");
+}

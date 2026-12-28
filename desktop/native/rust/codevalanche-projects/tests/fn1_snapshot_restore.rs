@@ -237,3 +237,43 @@ fn stale_review_of_one_file_prevents_both_writes_until_confirmed_again() {
         ("b.txt", "first\r\nsecond\n", "second\n"),
     ], true);
 }
+
+/// A file already gone is already restored: the rest is brought back.
+#[test]
+fn a_file_recorded_as_deleted_and_already_gone_does_not_stop_the_others() {
+    let (_dir, ctx, m, root) = fixture();
+    let files = vec![snapshots::snapshot_file("kept.ts", None, Some("original\n")), snapshots::snapshot_file("gone.ts", Some("before"), None)];
+    let snapshot = snapshots::record(&ctx, &m, "file_save", "user", "Mixed", files, None).unwrap();
+    std::fs::write(root.join("kept.ts"), "changed later\n").unwrap();
+    let id = snapshot["id"].as_str().unwrap();
+    let refused = snapshots::restore(&ctx, &m, id, None).unwrap_err();
+    let authority = refused.details.unwrap()["conflict"]["reviewedConflictAuthority"].clone();
+    assert_eq!(authority["conflicts"].as_array().unwrap().len(), 1);
+    let result = snapshots::restore(&ctx, &m, id, Some(&authority)).unwrap();
+    assert_eq!(result["recoveryReport"]["result"], "full");
+    assert_eq!(std::fs::read_to_string(root.join("kept.ts")).unwrap(), "original\n");
+    assert!(!root.join("gone.ts").try_exists().unwrap());
+}
+
+/// What a file imports or how it looks is the person's, as when they save it.
+#[test]
+fn a_restore_brings_back_a_file_whatever_it_imports_but_never_a_credential() {
+    let (_dir, ctx, m, root) = fixture();
+    let restore = |path: &str, content: &str| {
+        let files = vec![snapshots::snapshot_file(path, None, Some(content))];
+        let snapshot = snapshots::record(&ctx, &m, "file_save", "user", "Saved", files, None).unwrap();
+        let id = snapshot["id"].as_str().unwrap();
+        let refused = snapshots::restore(&ctx, &m, id, None).unwrap_err();
+        let authority = refused.details.unwrap()["conflict"]["reviewedConflictAuthority"].clone();
+        snapshots::restore(&ctx, &m, id, Some(&authority))
+    };
+    for (path, content) in [
+        ("app/bad/page.tsx", "export default function BadPage() {\n  return <main><button style={{ color: '#fff' }}>Unsafe</button></main>\n}\n"),
+        ("app/import/page.tsx", "import { GhostControl } from \"@/components/ui\"\nexport default () => <GhostControl />\n"),
+    ] {
+        restore(path, content).unwrap_or_else(|e| panic!("{path}: {} {}", e.code, e.message));
+        assert_eq!(std::fs::read_to_string(root.join(path)).unwrap(), content);
+    }    let token = format!("const t = '{}{}'\n", "ghp_", "A1b2".repeat(9));
+    assert_eq!(restore("app/token.ts", &token).unwrap_err().code, "conformance_hard_gate");
+    assert!(!root.join("app/token.ts").exists());
+}

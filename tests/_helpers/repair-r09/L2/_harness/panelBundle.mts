@@ -1,4 +1,7 @@
+import { addMergedComposerModules } from "../../../mergedComposerModules.mts"
+import { addGeneratedContractModules } from "../../../generatedContractModules.mts"
 import { buildCodevalancheSecretShapeBrowserModules } from "../../../codevalancheSecretShapeBrowserModules.mts"
+import { buildCodevalancheChromiumBundle } from "../../../codevalancheChromiumComponentBundle.mts"
 import fs from "node:fs/promises"
 import { createRequire } from "node:module"
 import path from "node:path"
@@ -62,6 +65,8 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
     // This panel mounts outside AgentChatContainer and reads the default Stop context.
     "./containers/agentChatStopRunActions": "exports.AgentChatComposerStopContext = require('react').createContext(null);",
     "./CodevalancheStudioChatComposerView": await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioChatComposerView.tsx")),
+    "./connectedBrowserBridge.ts": await compile(path.join(ROOT, "app/studio/_components/connectedBrowserBridge.ts")),
+    "./CodevalancheConnectedBrowser": await compile(path.join(ROOT, "app/studio/_components/CodevalancheConnectedBrowser.tsx")),
     "./InlineChip": empty(["InlineChip"]),
     // W7-CONT-LOCAL: renders nothing until a cloud outage is announced (its own mounted test drives it).
     "./CodevalancheStudioContinueLocalOffer": empty(["CodevalancheStudioContinueLocalOffer"]),
@@ -72,6 +77,10 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
     "./CodevalancheStudioCoordinatorNotices.tsx": empty(["CodevalancheStudioCoordinatorEmpty", "CodevalancheStudioCoordinatorFirstGoalNotice", "CodevalancheStudioCoordinatorFinishedBar", "CodevalancheStudioCoordinatorNoAi", "CodevalancheStudioCoordinatorWatchLine", "shouldShowCoordinatorGreeting"]),
     "./CodevalancheStudioCoordinatorActivity.tsx": empty(["CodevalancheStudioCoordinatorActivity"]),
     "./CodevalancheStudioCoordinatorWorkedLine.tsx": empty(["CodevalancheStudioCoordinatorWorkedLine"]),
+    "./codevalancheStudioProjectKind.ts": "exports.useCodevalancheStudioProjectSetup = () => null;",
+    "./CodevalancheStudioComposerStartPage": await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioComposerStartPage.tsx")),
+    "./studioCreativeDock": await compile(path.join(ROOT, "app/studio/_components/studioCreativeDock.ts")),
+    "./CodevalancheStudioConversationVideo": "exports.CodevalancheStudioConversationVideos = input => input.children ?? null;",
     "./CodevalancheStudioThreadNotStarted.tsx": "exports.CodevalancheStudioThreadNotStarted = input => input.children;",
     // Hands-free voice mode: the transcript and composer read the voice-mode live store and render its live
     // bubbles (both run for real, React only; with voice mode off they show nothing), and the editor row asks
@@ -305,6 +314,7 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
     `,
     "@/app/studio/_components/CodevalancheStudioNativePermissionPicker": empty(["CodevalancheStudioNativePermissionPicker"]),
     "@/app/studio/_components/codevalancheChatModelPolicy": `
+      exports.getChatModelDefaultIntelligence = () => "medium";
       exports.CODEVALANCHE_CHAT_MODEL_AUTO_ID = "auto";
       exports.toCodevalancheChatModelPolicyOption = (model) => ({ ...model, defaultReasoningEffort: "medium" });
       exports.getChatModelAvailableIntelligence = () => ["low", "medium", "high"];
@@ -474,17 +484,14 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   modules["@/lib/codevalanche/workspace/workspaceExecutionContext"] = await compile(path.join(ROOT, "lib/codevalanche/workspace/workspaceExecutionContext.ts"))
   // Since 5 Dec 2026 the harness commands client builds its addresses from the generated route catalog (5e0756e076).
   modules["./transcript/codevalancheTranscriptChangedFilesPlacement.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/transcript/codevalancheTranscriptChangedFilesPlacement.ts"))
-  modules["./codevalancheResponseTimelineRunFolder"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheResponseTimelineRunFolder.ts"))
-  // The run folder row asks the sidebar's own rule which copies belong to the app.
   modules["./codevalancheStudioProjectSidebarGroupsModel.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"))
   modules["./codevalancheStudioAppOwnFolder.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioAppOwnFolder.ts"))
   modules["./codevalancheStudioProjectSidebarGroupsModel.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"))
   modules["@/lib/client-runtime/codevalancheRouteRequest"] ??= "module.exports = require('../../../lib/client-runtime/codevalancheRouteRequest.ts');"
-  modules["../../../lib/generated/contracts/workspace-routes/index.ts"] ??= await compile(path.join(ROOT, "lib/generated/contracts/workspace-routes/index.ts"))
   modules["../../../../lib/client-runtime/codevalancheRouteRequest.ts"] ??= await compile(path.join(ROOT, "lib/client-runtime/codevalancheRouteRequest.ts"))
   modules["./codevalancheStudioPageHeartbeatModel.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioPageHeartbeatModel.ts"))
   modules["@/lib/codevalanche/session/codevalancheWelcomeScreenVisibility.ts"] ??= await compile(path.join(ROOT, "lib/codevalanche/session/codevalancheWelcomeScreenVisibility.ts"))
-  modules["../generated/contracts/workspace-routes/index.ts"] = await compile(path.join(ROOT, "lib/generated/contracts/workspace-routes/index.ts"))
+  modules["../../../core/readExactSerializableRecord.ts"] = await compile(path.join(ROOT, "lib/core/readExactSerializableRecord.ts"))
   modules["@/lib/desktop/codevalancheDesktopHarnessCommandsClient"] = await compile(path.join(ROOT, "lib/desktop/codevalancheDesktopHarnessCommandsClient.ts"))
   modules["@/lib/desktop/codevalancheNativeCompactionCapability"] = await compile(path.join(ROOT, "lib/desktop/codevalancheNativeCompactionCapability.ts"))
   modules["./useCodevalancheStudioCompaction"] = await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioCompaction.ts"))
@@ -518,10 +525,10 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   modules["./containers/agentChatSteerFiles"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatSteerFiles.ts"))
   modules["./agentChatFollowUpSubmitPlan.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatFollowUpSubmitPlan.ts"))
   modules["../../../../lib/ai/codevalancheComposerFollowUpContract.ts"] ??= await compile(path.join(ROOT, "lib/ai/codevalancheComposerFollowUpContract.ts"))
-  modules["../generated/contracts/wire-constants/wire-constants.ts"] ??= await compile(path.join(ROOT, "lib/generated/contracts/wire-constants/wire-constants.ts"))
   // Drumul zilei (28 Nov 2026): the running placeholder names the other send key (Ctrl+Enter) from the real contract and registry.
   modules["../../../lib/ai/codevalancheComposerFollowUpContract.ts"] ??= "module.exports = require('../../../../lib/ai/codevalancheComposerFollowUpContract.ts');"
   modules["@/lib/ai/codevalancheComposerFollowUpContract"] ??= "module.exports = require('../../../../lib/ai/codevalancheComposerFollowUpContract.ts');"
+  modules["./containers/agentChatFollowUpSubmitPlan.ts"] ??= modules["./agentChatFollowUpSubmitPlan.ts"]
   modules["./codevalancheStudioComposerRunningPlaceholder"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioComposerRunningPlaceholder.ts"))
   if (!modules["../../../../lib/ai/codevalancheHarnessRegistry.ts"]) {
     // As a file URL: on Windows an absolute path ("C:\...") is not a module specifier, and every panel test failed here.
@@ -534,6 +541,7 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   if (slashProbe) {
     for (const name of ["@radix-ui/react-slot", "@radix-ui/react-compose-refs", "class-variance-authority", "clsx", "tailwind-merge"]) modules[name] = await fs.readFile(runtimeRequire.resolve(name), "utf8")
     modules["@/components/ui/button"] = await compile(path.join(ROOT, "components/ui/button.tsx"))
+    modules["@/components/ui/input"] = await compile(path.join(ROOT, "components/ui/input.tsx"))
     modules["@/components/ui/textarea"] = await compile(path.join(ROOT, "components/ui/textarea.tsx"))
     modules["@/lib/utils"] = await compile(path.join(ROOT, "lib/utils.ts"))
     modules["@/lib/ui/interaction-styles"] = await compile(path.join(ROOT, "lib/ui/interaction-styles.ts"))
@@ -646,8 +654,15 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   modules["./useCodevalancheStudioComposerRecipient"] ??= "exports.useCodevalancheStudioComposerRecipient = () => null;"
   // What New task shows (N48, 23 Dec 2026) runs for real.
   modules["./useCodevalancheStudioNewTaskScreen"] ??= await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioNewTaskScreen.ts"))
+  await addMergedComposerModules(modules, file => compile(path.join(ROOT, file)))
   modules["./codevalancheStudioMessageReach"] ??= "exports.useCodevalancheStudioMessageReader = () => {};"
+  await buildCodevalancheChromiumBundle({
+    entry: 'require("zod")',
+    serverPackageExports: new Set(["zod"]),
+  }, modules)
+  modules.zod = `module.exports=require(${JSON.stringify(runtimeRequire.resolve("zod"))})`
   Object.assign(modules, extra.modules ?? {})
+  await addGeneratedContractModules(modules)
   const factories = Object.entries(modules).map(([id, source]) => (
     `${JSON.stringify(id)}: function(module, exports, require, process) {\n${source}\n}`
   )).join(",\n")

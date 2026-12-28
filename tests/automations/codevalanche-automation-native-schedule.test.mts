@@ -11,10 +11,8 @@ import {
   resolveCargoExecutable,
   runProcessToCompletion,
 } from "../helpers/rustSatelliteHarness.mts"
-import {
-  createCodevalancheDesktopAutomationDeliveryClient,
-  type CodevalancheDesktopAutomationDeliveryAuthorityProjection,
-} from "../../lib/desktop/codevalancheDesktopAutomationDeliveryClient.ts"
+import type { AuthorityProjectionV1 } from "../../lib/generated/contracts/automation-delivery/types.ts"
+import { askAutomationDeliveryHost } from "../_helpers/automationDeliveryHost.mts"
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
 const WORKSPACE = path.join(ROOT, "desktop/native/rust")
@@ -74,7 +72,7 @@ test("CF13 executes source-built Rust slot, high-water, DST and misfire cases pl
   const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "cf13-native-json-"))
   t.after(() => fs.rm(scratch, { recursive: true, force: true }))
   const priorMinute = new Date(Date.now() - 60_000)
-  const projection: CodevalancheDesktopAutomationDeliveryAuthorityProjection = {
+  const projection: AuthorityProjectionV1 = {
     authorityId: `adv1:${"a".repeat(64)}:atm_cf13`, automationId: "atm_cf13",
     workspaceRootDigest: "a".repeat(64), revision: 1, fingerprint: "f".repeat(64),
     createdAtMs: 0, enabled: true, timeZone: "UTC",
@@ -82,12 +80,10 @@ test("CF13 executes source-built Rust slot, high-water, DST and misfire cases pl
     misfirePolicy: "run_once", retryPolicy: { strategy: "fixed", maxAttempts: 3, baseDelayMs: 1000, maxDelayMs: 1000, retryCanceled: false },
     cooldownUntilMs: null, definitionFingerprint: "d".repeat(64),
   }
-  const client = createCodevalancheDesktopAutomationDeliveryClient({
-    host: { kind: "explicit", executablePath: binaries["codevalanche-automation-delivery-host"]! },
-    env: { CODEVALANCHE_DESKTOP_USER_DATA_DIR: scratch },
-  })
-  assert.equal((await client.upsertAuthority({ projection, legacyRunningRunIds: [] })).kind, "authority_upserted")
-  assert.equal((await client.activateAuthority({ authorityId: projection.authorityId, fingerprint: projection.fingerprint, reconciledLegacyRunIds: [] })).kind, "authority_activated")
-  assert.equal((await client.claimDue({ authorityId: projection.authorityId, fingerprint: projection.fingerprint, leaseOwnerId: "cf13-json-owner" })).kind, "no_due", "activation advances native high-water; past slots are not manufactured by TS")
-  assert.equal((await client.claimDue({ authorityId: projection.authorityId, fingerprint: projection.fingerprint, leaseOwnerId: "cf13-json-owner-2" })).kind, "no_due")
+  const ask = (operation: { readonly type: string } & Record<string, unknown>) =>
+    askAutomationDeliveryHost(binaries["codevalanche-automation-delivery-host"]!, scratch, operation)
+  assert.equal((await ask({ type: "upsert_authority", mode: "disabled", projection, legacyRunningRunIds: [] })).kind, "authority_upserted")
+  assert.equal((await ask({ type: "activate_authority", authorityId: projection.authorityId, fingerprint: projection.fingerprint, reconciledLegacyRunIds: [] })).kind, "authority_activated")
+  assert.equal((await ask({ type: "claim_due", authorityId: projection.authorityId, fingerprint: projection.fingerprint, leaseOwnerId: "cf13-json-owner" })).kind, "no_due", "activation advances native high-water; past slots are not manufactured by TS")
+  assert.equal((await ask({ type: "claim_due", authorityId: projection.authorityId, fingerprint: projection.fingerprint, leaseOwnerId: "cf13-json-owner-2" })).kind, "no_due")
 })

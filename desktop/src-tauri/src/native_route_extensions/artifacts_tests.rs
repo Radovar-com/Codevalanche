@@ -3,6 +3,9 @@ use crate::proxy::http_ingress::session::SessionSource;
 use ::http::{HeaderMap, Uri};
 use codevalanche_projects::{registry, ProjectsResult, WorkspaceAuthorization};
 
+#[path = "artifacts_media_tests.rs"]
+mod media_tests;
+
 struct Admin;
 impl WorkspaceAuthorization for Admin {
     fn authorize(&self, _: &ProjectsContext, _: &Value, _: &str) -> ProjectsResult<()> {
@@ -165,6 +168,7 @@ fn board_roundtrip_in_artifacts_is_scoped_and_keeps_each_page_alive() {
     };
     assert_eq!(get(&format!("boardId={id}"))["board"],*board);
     assert_eq!(get("includePages=1")["boards"][0],*board);
+    assert_eq!(get("includePages=only")["boards"][0],*board);
     assert_eq!(get(&format!("pageId={page}"))["source"],create["createPage"]["source"]);
     let mut wrong = create.clone();
     wrong["expectedWorkspaceId"] = json!("foreign");
@@ -346,10 +350,12 @@ fn paths_and_kinds_follow_node_s_model() {
     for refused in ["", "/etc/a.md", "a/../b.md", "a//b.md", "c:/a.md", "a%2e.md", ".env", ".creator/activity.json", "a\u{1}.md"] {
         assert_eq!(safe_artifact_path(refused), None, "{refused}");
     }
-    assert_eq!(artifact_kind("A.MD"), Some(Kind::Markdown));
-    assert_eq!(artifact_kind("x.tsv"), Some(Kind::Table));
-    assert_eq!(artifact_kind("x.pptx"), Some(Kind::External));
-    assert_eq!(artifact_kind("x.rs"), None);
+    // The same cases are run on the screen's own reading of a file name.
+    let cases: Value = serde_json::from_str(include_str!("../../../../tests/fixtures/both-sides/projects.json")).unwrap();
+    for case in cases["artifactKinds"].as_array().unwrap() {
+        let kind = artifact_kind(case[0].as_str().unwrap()).map(Kind::name);
+        assert_eq!(json!([case[0], kind]), *case);
+    }
 
     let record = |path: &str, conversation: &str, agent: &str, at: &str| Record { path: path.into(), conversation_id: conversation.into(), agent: agent.into(), created_at: at.into() };
     let projected = project(

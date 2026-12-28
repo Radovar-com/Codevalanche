@@ -18,7 +18,7 @@ const { stops } = await import(ports)
 const read = file => readFileSync(new URL(file,ui),"utf8")
 const source = read("CodevalancheStudioGitPullRequestsPanel.tsx")
 const action = source.slice(source.indexOf("  const askAgentToResolve = useCallback("),source.indexOf("  const readReviewedStagedChanges = useCallback("))
-const click = Function("bindings", "const { detail, workspaceId, input, watch, deliverPullRequestFixToConversation, router, buildStudioConversationHref, setWatchError, setResolution, readCodevalancheStudioPullRequestFixInput, buildCodevalancheStudioActivityPullRequestFixPrompt, studioT, useCallback } = bindings\n"
+const click = Function("bindings", "const { detail, workspaceId, input, watch, deliverPullRequestFixToConversation, router, buildStudioConversationHref, setWatchError, setResolution, readCodevalancheStudioPullRequestFixInput, buildCodevalancheStudioActivityPullRequestFixPrompt, studioT, useCallback, mayLeaveStudioConversation } = bindings\n"
   + stripTypeScriptTypes(action) + "\naskAgentToResolve()")
 const busy = "studio.queue.conversationBusy"
 
@@ -33,7 +33,7 @@ function panel() {
     deliverPullRequestFixToConversation: request => api.deliverPullRequestFixToConversation({ ...request, dispatchEvent() {} }),
     setWatchError(update) { error = typeof update === "function" ? update(error) : update },
     setResolution(update) { resolution = typeof update === "function" ? update(resolution) : update },
-    studioT: id => id, useCallback: fn => fn,
+    studioT: id => id, useCallback: fn => fn, mayLeaveStudioConversation: () => true,
   }
   return { paths, fields, click: () => click(fields), error: () => error, resolution: () => resolution }
 }

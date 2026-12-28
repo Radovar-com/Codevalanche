@@ -11,9 +11,9 @@ import { localizeCodevalancheFailure } from "@/lib/localization/codevalancheLoca
  *
  * THE SHAPE, AND WHY IT IS THIS SHAPE (owner, 12 Oct 2026: "like Claude").
  * Pressing the microphone turns it ON -- filled, pressed -- and pressing the
- * same microphone again stops. Nothing else in the run bar changes: no strip,
- * no waveform, no timer, no destination chip, no separate stop button; "+",
- * the permission chip and the model controls stay where they are. The words
+ * same microphone again stops. The slot holds Stop and Cancel, with the
+ * input level and destination below it. The add button, permission chip and
+ * model controls stay where they are. The words
  * themselves are the feedback: they land in the draft, at the caret, while
  * the user speaks (`useCodevalancheComposerLiveDictationRegion`). The
  * composer's own Send also finishes a recording on the way, so dictating and
@@ -29,49 +29,16 @@ import { localizeCodevalancheFailure } from "@/lib/localization/codevalancheLoca
  * tests. That split is why the failure paths here are short enough to read.
  */
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react"
+import { reserveVoiceChannel } from "../../../lib/desktop/notifications/desktopSounds.ts"
+import { VoiceLevelBars } from "@/components/ui/voice-live"
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { Mic, MicOff, Settings, X } from "@/components/ui/icons"
 import { openCodevalancheVoiceSettings } from "@/lib/codevalanche/voice/codevalancheVoiceModelCatalog.ts"
 import { CodevalancheComposerVoiceMenu } from "./CodevalancheComposerVoiceMenu"
 import { useCodevalancheComposerVoiceMenuState } from "./useCodevalancheComposerVoiceMenuState.ts"
 import { useCodevalancheComposerVoiceHold, type CodevalancheComposerVoiceHoldGesture } from "./useCodevalancheComposerVoiceHold.ts"
+import { withCodevalancheVoiceOpenDeadline } from "./codevalancheVoiceOpenDeadline.ts"
 import { blockCodevalancheReadAloudForDictation } from "./codevalancheVoiceModeOneAtATime.ts"
-
-/** How long the microphone may take to open before it gives up (D69). */
-const CODEVALANCHE_VOICE_OPEN_DEADLINE_MS = 15_000
-
-/**
- * A DEADLINE ON OPENING (D69, measured on the installed 0.2.7006): the
- * "Opening the microphone" chip sat with its spinner for over a minute,
- * because a `getUserMedia` whose permission prompt never surfaces never
- * settles. Fifteen seconds is longer than any prompt takes to appear; after
- * it the microphone says what happened and pressing it tries again, and a
- * session that arrives later is closed by the recorder's generation check.
- */
-function withCodevalancheVoiceOpenDeadline(
-  opening: Promise<CodevalancheVoiceCaptureSession>,
-): Promise<CodevalancheVoiceCaptureSession> {
-  return new Promise((resolve, reject) => {
-    let expired = false
-    const timer = setTimeout(() => {
-      expired = true
-      reject(new CodevalancheVoiceCaptureFailure(
-        "capture-failed",
-        studioT("studio.voice.refusal.openTimedOut"),
-      ))
-    }, CODEVALANCHE_VOICE_OPEN_DEADLINE_MS)
-    // Retain the acquisition even when the deadline rejects. Component refs
-    // never receive that late session, so generation checks cannot dispose it.
-    opening.then(session => {
-      clearTimeout(timer)
-      if (expired) session.cancel()
-      else resolve(session)
-    }, error => {
-      clearTimeout(timer)
-      if (!expired) reject(error)
-    })
-  })
-}
 
 import {
   encodeCodevalancheVoiceWav,
@@ -188,7 +155,7 @@ export type CodevalancheComposerVoiceRecorderProps = {
    * in place in every state). The microphone then turns listening off and on;
    * the menu stays as it is.
    */
-  voiceMode?: { readonly paused: boolean; togglePause(): void } | null
+  voiceMode?: { readonly paused: boolean; readonly heldByDictation?: boolean; togglePause(): void } | null
   /** Opens Settings > Voice. Defaults to the shared opener. */
   onOpenVoiceSettings?: () => void
   /**
@@ -235,27 +202,54 @@ export type CodevalancheComposerVoiceRecorderProps = {
 export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoiceRecorderProps) {
   const [detected, setDetected] = useState<CodevalancheComposerVoiceCapability | null>(null)
   const [livePhase, renderPhase] = useState<RecorderPhase>({ kind: "idle" })
+  const reservesAudio = !input.capturePreview && (!!input.voiceMode ||
+    livePhase.kind === "recording" || livePhase.kind === "transcribing" || livePhase.kind === "opening")
+  useEffect(() => reservesAudio ? reserveVoiceChannel() : undefined, [reservesAudio])
   const phaseKindRef = useRef<RecorderPhase["kind"]>("idle")
+  const recorderRef = useRef<HTMLDivElement | null>(null)
+  const propsRef = useRef(input)
+  const resumeFocus = useRef<{ owner: typeof input.ownerId } | null>(null)
+  const level = useRef(0)
+  const readLevel = useCallback(() => level.current, [])
   const setPhase = useCallback((next: RecorderPhase) => {
+    const active = recorderRef.current?.ownerDocument.activeElement
+    if (active && recorderRef.current?.contains(active) &&
+        active.matches("button:focus-visible:is([data-voice-phase],[data-composer-voice-cancel])")) {
+      resumeFocus.current = { owner: propsRef.current.ownerId }
+    }
+    if (next.kind !== "recording") level.current = 0
     phaseKindRef.current = next.kind
     renderPhase(next)
   }, [])
+  useLayoutEffect(() => {
+    const move = resumeFocus.current
+    resumeFocus.current = null
+    const node = recorderRef.current
+    if (move && move.owner === input.ownerId && node && node.ownerDocument.activeElement === node.ownerDocument.body) {
+      node.querySelector<HTMLButtonElement>("button[data-voice-phase]")?.focus({ preventScroll: true })
+    }
+  }, [livePhase.kind, input.ownerId])
   const { capturePreview } = input
   const uiStateOverride = useCodevalancheStudioUiStateOverride(!capturePreview)
   const simulatedPhase = uiStateOverride?.voiceDictation?.phase ?? null
-  // What the reader SEES. The machine below still reads `livePhase`.
-  const phase: RecorderPhase = simulatedPhase ?? livePhase
   const [installDialogOpen, setInstallDialogOpen] = useState(false)
   const [installPromptDismissed, setInstallPromptDismissed] = useState(false)
   const installPromptMemoryRef = useRef<CodevalancheVoiceInstallPromptMemory | null>(null)
   const refusalId = useId()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [hintGap, setHintGap] = useState(64)
+  // Place the hint above the draft, even when it has grown to several lines.
+  // Read layout only when a hint can open, never while audio is arriving.
+  const positionHint = (event: { currentTarget: HTMLElement }) => {
+    const trigger = event.currentTarget
+    const surface = trigger.closest(".cv-composer-context-row")?.parentElement?.querySelector(".cv-composer-surface")
+    if (surface) setHintGap(Math.max(6, Math.ceil(trigger.getBoundingClientRect().top - surface.getBoundingClientRect().top + 6)))
+  }
   const menu = useCodevalancheComposerVoiceMenuState({ open: menuOpen, enabled: !capturePreview })
   // Read when a recording starts, so a microphone chosen a moment ago is the one that opens.
   const voicePreferencesRef = useRef(menu.voice)
   voicePreferencesRef.current = menu.voice
 
-  const recorderRef = useRef<HTMLDivElement | null>(null)
   const holdingRef = useRef<CodevalancheComposerVoiceHoldGesture | null>(null)
   const sessionRef = useRef<CodevalancheVoiceCaptureSession | null>(null)
   const releaseReadAloudBlockRef = useRef<(() => void) | null>(null)
@@ -264,12 +258,16 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
     releaseReadAloudBlockRef.current = null
   }, [])
   const finishingRef = useRef<Promise<CodevalancheVoiceFinishOutcome> | null>(null)
-  const propsRef = useRef(input)
   // A newly committed destination/writer must be the one the next click binds.
   propsRef.current = input
   const ownerRef = useRef({ id: input.ownerId })
   if (ownerRef.current.id !== input.ownerId) ownerRef.current = { id: input.ownerId }
   const recordingOwnerRef = useRef<{ owner: object; input: CodevalancheComposerVoiceRecorderProps } | null>(null)
+  // Finishing A may outlive navigation to B, or even a return to A.
+  // The pending operation keeps its original writer, never the new controls.
+  const away = recordingOwnerRef.current !== null && recordingOwnerRef.current.owner !== ownerRef.current
+  const awaitingOther = away && livePhase.kind !== "idle" && livePhase.kind !== "refused"
+  const phase: RecorderPhase = simulatedPhase ?? (away ? { kind: "idle" } : livePhase)
   const generationRef = useRef(0)
   const mountedRef = useRef(false)
   const appendedDraftRef = useRef<string | null>(null)
@@ -308,6 +306,8 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
   }, [capturePreview])
 
   const capability = input.capability === undefined ? detected : input.capability
+  // While the system prompt is outstanding, B's engine can still be loading.
+  // That is not a cancellation of A's request. Keep its guard until it settles.
   const captureInput = livePhase.kind === "opening" || livePhase.kind === "recording" || livePhase.kind === "transcribing"
     ? recordingOwnerRef.current?.input ?? input : input
   const affordance = resolveCodevalancheComposerVoiceAffordance({
@@ -376,7 +376,8 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
     if (sessionRef.current || affordance.state !== "enabled") return
     const generation = generationRef.current + 1
     generationRef.current = generation
-    recordingOwnerRef.current = { owner: ownerRef.current, input: propsRef.current }
+    const owner = ownerRef.current
+    recordingOwnerRef.current = { owner, input: propsRef.current }
     appendedDraftRef.current = null
     setPhase({ kind: "opening" })
     if (!capturePreview) {
@@ -392,7 +393,8 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
       session = await withCodevalancheVoiceOpenDeadline((capturePreview ?? startCodevalancheVoiceCapture)({
         deviceId: voicePreferencesRef.current.inputDeviceId ?? null,
         onFrame: (frame) => {
-          if (generationRef.current !== generation) return
+          if (generationRef.current !== generation || ownerRef.current !== owner) return
+          level.current = frame.rms
           liveRegion.pushFrame(frame)
         },
         onDurationExceeded: () => {
@@ -428,6 +430,7 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
       if (generationRef.current !== generation || !mountedRef.current) return
       liveRegion.close("keep-settled")
       releaseReadAloudBlock()
+      if (ownerRef.current !== owner) { setPhase({ kind: "idle" }); return }
       const failure = error instanceof CodevalancheVoiceCaptureFailure ? error : null
       const message = failure ? localizeCodevalancheFailure(failure.message, studioT("studio.voice.refusal.openFailed"), studioT) : studioT("studio.voice.refusal.openFailed")
       setPhase({
@@ -448,6 +451,13 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
       return
     }
 
+    if (ownerRef.current !== owner) {
+      session.cancel()
+      liveRegion.close("keep-settled")
+      releaseReadAloudBlock()
+      setPhase({ kind: "idle" })
+      return
+    }
     sessionRef.current = session
     liveRegion.opened()
     // No clock: nothing on screen counts the seconds, and the 5-minute limit
@@ -635,7 +645,7 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
 
   const holdToRecord = menu.voice.holdToRecord === true
   const { endHold, holdHandlers } = useCodevalancheComposerVoiceHold({
-    enabled: holdToRecord, canStart: affordance.state === "enabled", holdingRef, phaseKindRef, recorderRef,
+    enabled: holdToRecord, canStart: !awaitingOther && affordance.state === "enabled", holdingRef, phaseKindRef, recorderRef,
     startRecording, finishRecording, discardRecording,
   })
 
@@ -647,7 +657,7 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
   discardRef.current = discardRecording
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return
+      if (event.key !== "Escape" || event.defaultPrevented || recordingOwnerRef.current?.owner !== ownerRef.current) return
       if (phaseKindRef.current !== "opening" && phaseKindRef.current !== "recording") return
       event.preventDefault()
       discardRef.current()
@@ -659,7 +669,7 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
 
   // The composer needs to finish an in-flight recording before it submits.
   // Explicit Stop keeps the same finisher until transcription commits/refuses.
-  const hasPendingVoiceFinish = livePhase.kind === "recording" || livePhase.kind === "transcribing"
+  const hasPendingVoiceFinish = !away && (livePhase.kind === "recording" || livePhase.kind === "transcribing")
   useEffect(() => {
     const register = input.onRegisterFinish
     if (!register) return
@@ -675,7 +685,11 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
   // navigating away or starting a run cannot leave the microphone open.
   useEffect(() => {
     if (affordance.state === "enabled") return
-    if (livePhase.kind === "recording" || livePhase.kind === "opening" || input.readOnlyReason && livePhase.kind === "transcribing") {
+    // An archive opened after Stop cannot revoke the previous draft's final
+    // transcript. Respect read-only changes on the original conversation,
+    // including a return to it before the request completes.
+    const ownsDraft = recordingOwnerRef.current?.input.ownerId === input.ownerId
+    if (livePhase.kind === "recording" || livePhase.kind === "opening" || (ownsDraft && input.readOnlyReason && livePhase.kind === "transcribing")) {
       teardown()
       setPhase({
         kind: "refused",
@@ -686,19 +700,25 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
         retryable: false,
       })
     }
-  }, [affordance, input.readOnlyReason, livePhase.kind, setPhase, teardown])
+  }, [affordance, input.ownerId, input.readOnlyReason, livePhase.kind, setPhase, teardown])
 
   // Where this microphone sends the voice. Computed from the server's engine
   // answer when the caller passed no label, so every recording names it.
+  const visibleInput = away ? input : captureInput
   const destination = resolveCodevalancheVoiceRecordingDestination({
-    engineLabel: captureInput.engineLabel,
-    engine: captureInput.engine,
+    engineLabel: visibleInput.engineLabel,
+    engine: visibleInput.engine,
   })
 
   // The ▾ beside the microphone: its own file (`CodevalancheComposerVoiceMenu`).
   const voiceMenu = capturePreview ? null : (
     <CodevalancheComposerVoiceMenu
       words={input.words}
+      listening={Boolean(input.voiceMode && !input.voiceMode.paused)}
+      unavailableReason={affordance.disabledReason}
+      hintGap={hintGap}
+      positionHint={positionHint}
+      standalone={invitation.kind !== "install" && !input.voiceMode && affordance.state !== "enabled"}
       open={menuOpen}
       onOpenChange={setMenuOpen}
       state={menu}
@@ -712,10 +732,11 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
     // an empty corner of the composer is how a user concludes it does not exist.
     return (
       <div className="inline-flex shrink-0 items-center gap-1">
-        <SimpleTooltip label={studioT("studio.remaining.setUpDictation")} side="top" variant="surface" suppressed={menuOpen}>
+        <SimpleTooltip label={studioT("studio.remaining.setUpDictation")} side="top" sideOffset={hintGap} variant="surface" suppressed={menuOpen}>
         <Button variant="native" size="unstyled"
           type="button"
           data-testid="composer-voice-install"
+          onPointerEnter={positionHint} onFocusCapture={positionHint}
           data-voice-action="install"
           data-voice-install-invite={installPromptDismissed ? "false" : "true"}
           aria-label={`${studioT("studio.remaining.setUpDictation")}. ${invitation.reason}`}
@@ -774,9 +795,9 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
     .join(" ")
   const voiceMode = input.voiceMode ?? null
   const listening = voiceMode ? !voiceMode.paused : on
-  const micLabel = voiceMode
+  const micLabel = voiceMode?.heldByDictation ? studioT("studio.remaining.voiceMode.ui.paused") : voiceMode
     ? studioT(voiceMode.paused ? "studio.voice.mic.turnOn" : "studio.voice.mic.turnOff")
-    : null
+    : awaitingOther ? studioT("studio.voice.recordingUnavailable") : null
 
   const micTooltip = micLabel ?? (phase.kind === "idle" && destination ? (
     <>
@@ -816,6 +837,7 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
                   data-testid="composer-voice-record"
                   data-voice-phase="opening"
                   data-composer-voice-cancel
+                  title={studioT("studio.remaining.cancelVoiceRecording")}
                   aria-label={studioT("studio.remaining.cancelVoiceRecording")}
                   onClick={discardRecording}
                   className="ms-1 inline-flex size-[var(--cv-control-sm)] items-center justify-center rounded-full text-[var(--cv-fg-muted)] ui-hover-surface"
@@ -832,36 +854,27 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
                   data-testid="composer-voice-record"
                   data-voice-phase="recording"
                   aria-pressed="true"
+                  title={accessibleName}
                   aria-label={accessibleName}
                   onClick={holdToRecord ? undefined : pressMicrophone}
                   {...holdHandlers}
-                  className="inline-flex items-center gap-2 rounded-full"
+                  className="cv-dictation-stop inline-flex items-center justify-center rounded-full text-[var(--cv-danger)]"
                 >
-                  <span className="size-2 shrink-0 animate-pulse rounded-full bg-[var(--cv-danger)]" aria-hidden="true" />
+                  <span className="size-[var(--cv-size-recording-stop)] shrink-0 rounded-[var(--cv-radius-recording-stop)] bg-current" aria-hidden="true" />
                 </Button>
                 <span className="cv-composer-dictation-status inline-flex min-w-0 items-center gap-1">
-                  <span className="font-mono tabular-nums font-medium text-[var(--cv-fg)]">
-                    {(() => {
-                      const rawElapsed = "elapsedMs" in phase && typeof phase.elapsedMs === "number" ? phase.elapsedMs : 0
-                      const totalSec = Math.max(0, Math.floor(rawElapsed / 1000))
-                      const mins = Math.floor(totalSec / 60)
-                      const secs = String(totalSec % 60).padStart(2, "0")
-                      return `${mins}:${secs}`
-                    })()}
+                  <VoiceLevelBars mood="listening" readLevel={readLevel} count={7} className="shrink-0 text-[var(--cv-voice-user)]" />
+                  <span data-composer-voice-live-content className="min-w-0">
+                    <span className="font-medium text-[var(--cv-fg)]">{studioT("studio.remaining.voiceMode.listening")}</span>
+                    {destination ? <span className="text-[var(--cv-fg-muted)]">{` · ${destination}`}</span> : null}
                   </span>
-                  <span className="inline-flex h-[calc(var(--cv-u)*12)] items-end gap-[calc(var(--cv-u)*2)]" aria-hidden="true">
-                    <span className="h-[calc(var(--cv-u)*6)] w-[calc(var(--cv-u)*2)] animate-pulse rounded-full bg-[var(--cv-danger)]" />
-                    <span className="h-[calc(var(--cv-u)*12)] w-[calc(var(--cv-u)*2)] animate-pulse rounded-full bg-[var(--cv-danger)] [animation-delay:120ms]" />
-                    <span className="h-[calc(var(--cv-u)*8)] w-[calc(var(--cv-u)*2)] animate-pulse rounded-full bg-[var(--cv-danger)] [animation-delay:240ms]" />
-                    <span className="h-[calc(var(--cv-u)*10)] w-[calc(var(--cv-u)*2)] animate-pulse rounded-full bg-[var(--cv-danger)] [animation-delay:360ms]" />
-                  </span>
-                  {destination ? <span data-composer-voice-live-content className="text-[var(--cv-fg-muted)]">· {destination}</span> : null}
                 </span>
                 <Button
                   variant="native"
                   size="unstyled"
                   type="button"
                   data-composer-voice-cancel
+                  title={studioT("studio.remaining.cancelVoiceRecording")}
                   aria-label={studioT("studio.remaining.cancelVoiceRecording")}
                   onClick={discardRecording}
                   className="ms-1 inline-flex size-[var(--cv-control-sm)] items-center justify-center rounded-full text-[var(--cv-fg-muted)] ui-hover-surface"
@@ -886,18 +899,20 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
           </span>
         ) : !voiceMode && affordance.state !== "enabled" ? voiceMenu : (
           <>
-            <SimpleTooltip label={micTooltip} side="top" variant="surface" suppressed={menuOpen}>
-            <span className="inline-flex shrink-0" data-testid="composer-voice-record-hover">
+            <SimpleTooltip label={micTooltip} side="top" sideOffset={hintGap} variant="surface" suppressed={menuOpen}>
+            <span className="inline-flex shrink-0" data-testid="composer-voice-record-hover"
+              onPointerEnter={positionHint} onFocusCapture={positionHint}>
             <Button variant="native" size="unstyled"
               type="button"
               data-testid="composer-voice-record"
               data-voice-phase={voiceMode ? (voiceMode.paused ? "voice-mode-paused" : "voice-mode") : phase.kind}
               data-voice-disabled-reason={affordance.disabledReason ?? undefined}
-              data-voice-engine={captureInput.engine.kind}
-              data-voice-destination={resolveCodevalancheVoiceEngineDestination(captureInput.engine) ?? undefined}
+              data-voice-engine={visibleInput.engine.kind}
+              data-voice-destination={resolveCodevalancheVoiceEngineDestination(visibleInput.engine) ?? undefined}
               aria-describedby={describedBy || undefined}
               aria-pressed={listening}
-              aria-busy={(!voiceMode && busy) || undefined}
+              disabled={voiceMode ? voiceMode.heldByDictation : awaitingOther}
+              aria-busy={(!voiceMode && (busy || awaitingOther)) || undefined}
               aria-disabled={(!voiceMode && phase.kind === "transcribing") || undefined}
               aria-label={micLabel ?? accessibleName}
               data-voice-hold={!voiceMode && holdToRecord ? "true" : undefined}
@@ -906,19 +921,20 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
               className={[
                 "inline-flex size-[var(--cv-control-md)] shrink-0 items-center justify-center rounded-[var(--cv-radius-control)] border border-transparent transition-colors",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cv-border-strong)]",
+                voiceMode?.heldByDictation ? "opacity-60" : "",
                 listening
-                  ? "bg-[var(--cv-surface-raised)] border-[var(--cv-border-strong)] text-[var(--cv-fg)] ui-hover-surface"
+                  ? "cv-voice-mic-on bg-[var(--cv-surface-raised)] text-[var(--cv-voice-user)] ui-hover-surface"
                   : "bg-transparent text-[var(--codevalanche-neutral-600)] ui-hover-surface",
               ].join(" ")}
             >
-              {voiceMode?.paused ? <MicOff className="size-[var(--cv-icon)]" /> : !voiceMode && busy ? <Spinner /> : <Mic className="size-[var(--cv-icon)]" />}
+              {voiceMode?.paused || (!voiceMode && awaitingOther) ? <MicOff className="size-[var(--cv-icon)]" /> : !voiceMode && busy ? <Spinner /> : <Mic className="size-[var(--cv-icon)]" />}
             </Button>
             </span>
             </SimpleTooltip>
             {voiceMenu}
           </>
         )}
-        <span role="status" aria-live="polite" className="sr-only" data-testid="composer-voice-status">
+        <span role="status" aria-live="polite" aria-hidden={unifiedActivePill || undefined} className="sr-only" data-testid="composer-voice-status">
           {status}
         </span>
       </div>
@@ -935,7 +951,7 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
             controls. The full text stays reachable through `title`; pressing
             the microphone tries again.
           */
-          className="inline-flex min-w-0 max-w-[min(20rem,40vw)] shrink items-center gap-1 text-platform-caption text-[var(--codevalanche-neutral-600)]"
+          className="cv-dictation-refusal inline-flex min-w-0 max-w-[min(20rem,40vw)] shrink items-center gap-1 text-platform-caption text-[var(--codevalanche-neutral-600)]"
         >
           <span className="min-w-0 truncate" title={phase.message}>{phase.message}</span>
           <Button variant="native" size="unstyled"

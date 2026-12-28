@@ -11,11 +11,11 @@ pub fn harden(path: &Path) -> io::Result<()> {
 #[cfg(windows)]
 pub fn harden(path: &Path) -> io::Result<()> {
     use std::{
-        os::windows::ffi::OsStrExt,
+        os::windows::{fs::OpenOptionsExt, io::AsRawHandle},
         ptr::{null, null_mut},
     };
     use windows_sys::Win32::{
-        Foundation::{CloseHandle, LocalFree, INVALID_HANDLE_VALUE},
+        Foundation::LocalFree,
         Security::{
             Authorization::{
                 ConvertStringSecurityDescriptorToSecurityDescriptorW, GetSecurityInfo,
@@ -25,13 +25,21 @@ pub fn harden(path: &Path) -> io::Result<()> {
             PROTECTED_DACL_SECURITY_INFORMATION, SE_DACL_PROTECTED,
         },
         Storage::FileSystem::{
-            CreateFileW, GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+            GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
             FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS,
             FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE,
-            OPEN_EXISTING, READ_CONTROL, WRITE_DAC,
+            READ_CONTROL, WRITE_DAC,
         },
     };
-    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    // Opened through the standard library, which also takes paths past 260 characters.
+    // Rename and deletion are denied until the DACL and its readback are complete.
+    let open = |access: u32| {
+        std::fs::OpenOptions::new()
+            .access_mode(access)
+            .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
+            .open(path)
+    };
     // Open the directory itself, rejecting junctions/symlinks before secrets exist.
     let metadata = std::fs::symlink_metadata(path)?;
     use std::os::windows::fs::MetadataExt;
@@ -92,28 +100,17 @@ pub fn harden(path: &Path) -> io::Result<()> {
         // Fast path: check live DACL before calling SetSecurityInfo, which on Windows
         // recursively propagates OICI ACEs to every child file/folder (~180-200ms on a
         // populated harness-private directory) even when the DACL is already identical.
-        let read_handle = CreateFileW(
-            wide.as_ptr(),
-            FILE_READ_ATTRIBUTES | READ_CONTROL,
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
-            null(),
-            OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
-            null_mut(),
-        );
-        if read_handle != INVALID_HANDLE_VALUE {
+        if let Ok(directory) = open(FILE_READ_ATTRIBUTES | READ_CONTROL) {
+            let read_handle = directory.as_raw_handle();
             let mut information: BY_HANDLE_FILE_INFORMATION = std::mem::zeroed();
             let valid_dir = GetFileInformationByHandle(read_handle, &mut information) != 0
                 && information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0
                 && information.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT == 0;
             if !valid_dir {
-                CloseHandle(read_handle);
                 LocalFree(sd);
                 return Err(io::Error::other("private_directory_indirection"));
             }
-            let already_private = dacl_matches(read_handle);
-            CloseHandle(read_handle);
-            if already_private {
+            if dacl_matches(read_handle) {
                 LocalFree(sd);
                 let after = std::fs::symlink_metadata(path)?;
                 if after.file_attributes() & 0x400 != 0 {
@@ -122,26 +119,19 @@ pub fn harden(path: &Path) -> io::Result<()> {
                 return Ok(());
             }
         }
-        let handle = CreateFileW(
-            wide.as_ptr(),
-            FILE_READ_ATTRIBUTES | READ_CONTROL | WRITE_DAC,
-            // Deny rename/deletion until the DACL and its readback are complete.
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
-            null(),
-            OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
-            null_mut(),
-        );
-        if handle == INVALID_HANDLE_VALUE {
-            LocalFree(sd);
-            return Err(io::Error::last_os_error());
-        }
+        let directory = match open(FILE_READ_ATTRIBUTES | READ_CONTROL | WRITE_DAC) {
+            Ok(directory) => directory,
+            Err(error) => {
+                LocalFree(sd);
+                return Err(error);
+            }
+        };
+        let handle = directory.as_raw_handle();
         let mut information: BY_HANDLE_FILE_INFORMATION = std::mem::zeroed();
         if GetFileInformationByHandle(handle, &mut information) == 0
             || information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY == 0
             || information.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0
         {
-            CloseHandle(handle);
             LocalFree(sd);
             return Err(io::Error::other("private_directory_indirection"));
         }
@@ -155,7 +145,7 @@ pub fn harden(path: &Path) -> io::Result<()> {
             null(),
         );
         let verified = dacl_matches(handle);
-        CloseHandle(handle);
+        drop(directory);
         LocalFree(sd);
         if result != 0 {
             return Err(io::Error::from_raw_os_error(result as i32));
@@ -252,6 +242,9 @@ mod windows_harden_tests {
         );
     }
 }
+#[cfg(test)]
+#[path = "private_tests.rs"]
+mod tests;
 #[cfg(not(any(unix, windows)))]
 pub fn harden(_: &Path) -> io::Result<()> {
     Err(io::Error::other(

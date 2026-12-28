@@ -1,4 +1,6 @@
 "use client"
+import { isRecord } from "../../../../lib/isRecord.ts"
+import { readConnectorTools, isPluginRegistryAction, readPluginReceipt, readPluginPageAfterAction, readPluginRegistry } from "../../../../lib/desktop/plugins/index.ts"
 import { LoadingState, EmptyState, InlineError } from "@/components/ui/screen-states"
 
 import { StartupIssue, readToolReceipt, checkTime, ToolDirectory } from "./CodevalancheSettingsMcpEvidence.tsx"
@@ -58,14 +60,12 @@ import {
   type CodevalancheDesktopPluginsImportReceipt,
   type CodevalancheDesktopPluginsTab,
 } from "./codevalancheDesktopPluginsSectionModel.ts"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 const CODEVALANCHE_PLUGINS_SETTINGS_TEST_ID = "codevalanche-plugins-settings"
 
-const PLUGINS_ROUTE = codevalancheRoutePath("/api/codevalanche-desktop/plugins")
+import { type ConnectorAction, changeConnector, changePlugins, listPlugins, pluginScope, pluginsRoute as PLUGINS_ROUTE } from "../../../../lib/generated/contracts/workspace-routes/plugin-operations.ts"
 const fetchPlugins = requestCodevalancheRoute // resolves the current global fetch at call time, with stable effect identity
 /** Lane O: in-app sign-in for hosted services (Connect / wait / cancel / disconnect). */
-const CONNECTORS_ROUTE = codevalancheRoutePath("/api/codevalanche-desktop/connectors")
 
 const translatePluginsKey = (key: string, values?: Readonly<Record<string, string | number>>) =>
   settingsT(asCodevalancheSettingsTranslationKey(key), values)
@@ -86,7 +86,8 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
   const initial = input.initialSnapshot?.workspaceId === workspaceId ? input.initialSnapshot : null
   const [storedSnapshot, setSnapshot] = useState<CodevalancheDesktopPluginsSnapshot | null>(initial)
   const snapshot = storedSnapshot?.workspaceId === workspaceId ? storedSnapshot : null
-  const [loading, setLoading] = useState(!initial)
+  /** The last read of the list: still running, and whether what is on screen may be changed. */
+  const [{ loading, readOnly: registryReadOnly }, setRead] = useState({ loading: !initial, readOnly: false })
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | CodevalancheDesktopPluginsImportReceipt | GitHubReceipt | null>(null)
   const [tab, setTab] = useState<CodevalancheDesktopPluginsTab>("plugins")
@@ -120,7 +121,7 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
     }
   }, [])
 
-  const workspaceQuery = input.workspaceId ? `?workspaceId=${encodeURIComponent(input.workspaceId)}` : ""
+  const workspaceQuery = pluginScope(workspaceId)
 
   const loadGeneration = useRef(0)
   const loadScope = useRef(workspaceQuery)
@@ -133,33 +134,35 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
     const generation = ++loadGeneration.current
     const ticket = fence.beginRead(workspaceQuery)
     const isCurrent = () => mountedRef.current && loadScope.current === workspaceQuery && loadGeneration.current === generation
-    setLoading(true)
+    setRead(read => ({ ...read, loading: true }))
     setError(null)
     try {
-      const response = await fetchImpl(`${PLUGINS_ROUTE}${workspaceQuery}`, { method: "GET", cache: "no-store" })
-      const payload = await response.json().catch(() => null) as CodevalancheDesktopPluginsSnapshot | null
-      if (!isCurrent()) return
-      if (!response.ok || !payload || payload.ok !== true || payload.workspaceId !== workspaceId || !Array.isArray(payload.registry?.entries) || !Array.isArray(payload.catalog)) {
-        setError(settingsT("settings.plugins.loadFailed"))
-        return
-      }
-      if (fence.publish(ticket)) setSnapshot(payload)
+      const response = await fetchImpl(...listPlugins(workspaceId))
+      const result = await readPluginRegistry(response, workspaceId)
+      if (!isCurrent() || !fence.publish(ticket)) return
+      setRead(read => ({ ...read, readOnly: !result || result.incomplete }))
+      if (!result || result.incomplete) setError(settingsT("settings.plugins.loadFailed"))
+      if (result) setSnapshot(previous => result.incomplete && previous?.workspaceId === workspaceId ? previous : result.snapshot)
     } catch {
-      if (isCurrent()) setError(settingsT("settings.plugins.loadFailed"))
+      if (isCurrent() && fence.publish(ticket)) {
+        setRead(read => ({ ...read, readOnly: true }))
+        setError(settingsT("settings.plugins.loadFailed"))
+      }
     } finally {
-      if (isCurrent()) setLoading(false)
+      if (isCurrent()) setRead(read => ({ ...read, loading: false }))
     }
   }, [fence, fetchImpl, workspaceId, workspaceQuery])
 
   useEffect(() => {
     setQuery("")
     setSnapshot(initial)
+    setRead(read => ({ ...read, readOnly: false }))
     setGoogleRow(null)
     setSelectedRowId(null)
     setNotice(null)
     setError(null)
     if (initial) {
-      setLoading(false)
+      setRead(read => ({ ...read, loading: false }))
       return
     }
     void load()
@@ -170,19 +173,16 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
    * when the section unmounted or changed workspace meanwhile (BUG-P28).
    */
   const post = useCallback(async (body: Record<string, unknown>) => {
+    const registryAction = isPluginRegistryAction(body.action)
+    if (registryAction && registryReadOnly) throw new CodevalancheSettingsError("plugin_request_failed")
     const scope = workspaceQuery
     const ticket = fence.beginMutation(scope)
     const isCurrent = () => mountedRef.current && loadScope.current === scope
     try {
-      const response = await fetchImpl(PLUGINS_ROUTE, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...body, ...(input.workspaceId ? { workspaceId: input.workspaceId } : {}) }),
-      })
-      const payload = await response.json().catch(() => null) as
-        | (CodevalancheDesktopPluginsSnapshot & { imported?: Record<string, { added: number; updated: number }>; installCommand?: string | null })
-        | { ok: false; error?: string; installCommand?: string | null }
-        | null
+      const response = await fetchImpl(...changePlugins(workspaceId, body))
+      // Sign-in and verification have their own receipts. Leave those operations to their owners.
+      const payload = registryAction ? await readPluginReceipt(response, workspaceId, body)
+        : await readPluginPageAfterAction(response, workspaceId)
       if (!isCurrent()) return null
       if (body.localScope && response.status === 409) void load()
       if (!response.ok || !payload || payload.ok !== true || payload.workspaceId !== workspaceId
@@ -190,6 +190,7 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
         throw new CodevalancheSettingsError(payload && "error" in payload && payload.error ? payload.error : "plugin_request_failed")
       }
       if (fence.publish(ticket)) setSnapshot(payload)
+      else if (registryAction) return null
       return payload
     } catch (error) {
       if (!isCurrent()) return null
@@ -197,7 +198,7 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
     } finally {
       if (fence.endMutation(ticket) && isCurrent()) void load()
     }
-  }, [fence, fetchImpl, input.workspaceId, load, workspaceId, workspaceQuery])
+  }, [fence, fetchImpl, input.workspaceId, load, registryReadOnly, workspaceId, workspaceQuery])
 
   const builtinComputerUse = input.builtinSettings?.computerUse ?? null
   const builtinBrowser = input.builtinSettings?.browser ?? null
@@ -251,15 +252,11 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
     translate: translatePluginsKey,
   })
 
-  const postConnector = useCallback(async (body: Record<string, unknown>, signal?: AbortSignal) => {
-    const response = await fetchImpl(CONNECTORS_ROUTE, {
-      signal,
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    })
-    const payload = await response.json().catch(() => null) as Record<string, unknown> | null
-    return { ok: response.ok && payload?.ok === true, payload: payload ?? {}, status: response.status, retryAfter: response.headers?.get("retry-after") }
+  const postConnector = useCallback(async (body: ConnectorAction, signal?: AbortSignal) => {
+    const response = await fetchImpl(...changeConnector(body, signal))
+    const answer: unknown = await response.json().catch(() => null)
+    const payload = isRecord(answer) ? answer : {}
+    return { ok: response.ok && payload.ok === true, payload, status: response.status, retryAfter: response.headers?.get("retry-after") }
   }, [fetchImpl])
 
   const connect = async (row: CodevalancheDesktopPluginsRow, google?: { googleClientId: string; googleClientSecret: string }) => {
@@ -380,7 +377,7 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
       ))}
       <div role="tabpanel" id={`${tabPrefix}-${tab}-panel`} aria-labelledby={`${tabPrefix}-${tab}-tab`} className="space-y-3">
       {error ? <InlineError>{error}</InlineError> : null}
-      {error && !snapshot && !loading ? (
+      {error && (!snapshot || registryReadOnly) && !loading ? (
         <Button type="button" size="sm" variant="outline" className="self-start" data-testid="codevalanche-plugins-retry" onClick={() => void load()}>
           {settingsT("common.refresh")}
         </Button>
@@ -416,13 +413,13 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
       {loading && !snapshot ? <LoadingState label={settingsT("settings.plugins.loading")} /> : null}
 
       {snapshot ? (
-        <div className={SETTINGS_PAGE_CLASS}>
+        <fieldset disabled={registryReadOnly} className={SETTINGS_PAGE_CLASS}>
           {!showDirectory ? <PluginList
             onRefresh={() => void load()}
             heading={settingsT("settings.plugins.installedHeading")}
-            summary={settingsT("settings.plugins.enabledSummary", { enabled: counts.enabled, total: counts.total })}
+            summary={registryReadOnly ? undefined : settingsT("settings.plugins.enabledSummary", { enabled: counts.enabled, total: counts.total })}
             rows={rows.installed}
-            emptyText={settingsT(query.trim() ? "settings.aiConnections.noResults" : "settings.plugins.empty")}
+            emptyText={registryReadOnly ? settingsT("settings.plugins.loadFailed") : settingsT(query.trim() ? "settings.aiConnections.noResults" : "settings.plugins.empty")}
             busyRowId={busyRowId}
             onSelect={(row) => setSelectedRowId(row.rowId)}
             // D5: the switch acts at the scope it shows, so a click always
@@ -443,7 +440,7 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
               onRefresh={() => void load()}
               heading={settingsT("settings.plugins.catalogHeading")}
               rows={rows.directory}
-              emptyText={settingsT("settings.aiConnections.noResults")}
+              emptyText={settingsT(registryReadOnly ? "settings.plugins.loadFailed" : "settings.aiConnections.noResults")}
               busyRowId={busyRowId}
               onSelect={(row) => setSelectedRowId(row.rowId)}
               onToggle={() => undefined}
@@ -456,7 +453,7 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
               testId="codevalanche-plugins-directory"
             />
           )}
-        </div>
+        </fieldset>
       ) : null}
 
       {importState !== "none" ? (
@@ -509,9 +506,10 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
           onVerifyConnector={selectedRow.connector?.connectorId !== "supabase" && snapshot?.connectors?.items?.some(
             item => item.entryId === selectedRow.entry?.id && item.connectorId === selectedRow.connector?.connectorId,
           ) ? async connectorId => {
-            const result = await postConnector({ action: "verify", connectorId })
-            if (!result.ok) return result.payload.error === "needs_sign_in" ? "needs_sign_in" : null
-            return readToolReceipt(result.payload)
+            const response = await fetchImpl(...changeConnector({ action: "verify", connectorId }))
+            const result = await readConnectorTools(response)
+            if (result.kind === "refused" && result.error === "needs_sign_in") return "needs_sign_in"
+            return result.kind === "ok" ? readToolReceipt(result.value) : null
           } : undefined}
           onGitSignIn={snapshot?.gitSignInAvailable ? async () => (await post({ action: "sign_in_git" }))?.gitSignedIn === true : undefined}
           onCheckGitHub={async (body) => {

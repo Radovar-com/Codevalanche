@@ -1,0 +1,143 @@
+{
+  "path": "/api/codevalanche/workspaces/[workspaceId]/conversations/[conversationId]/reactions",
+  "methods": [
+    "GET",
+    "PATCH"
+  ],
+  "GET": {
+    "status": 200,
+    "cache": "no-store",
+    "fields": {
+      "ok": "boolean",
+      "reactions": "array"
+    },
+    "row": {
+      "target": "string",
+      "emoji": "string",
+      "by": [
+        "user",
+        "agent"
+      ],
+      "at": "string",
+      "excerpt": "string",
+      "toldRunId": "string"
+    },
+    "required": [
+      "target",
+      "emoji",
+      "by",
+      "at"
+    ],
+    "example": {
+      "ok": true,
+      "reactions": [
+        {
+          "target": "answer:r",
+          "emoji": "like",
+          "by": "user",
+          "at": "today",
+          "excerpt": "quoted \"text\" 😀",
+          "toldRunId": "r"
+        }
+      ]
+    }
+  },
+  "PATCH": {
+    "status": 200,
+    "cache": null,
+    "fields": {
+      "ok": "boolean",
+      "reactions": "array"
+    },
+    "row": {
+      "target": "string",
+      "emoji": "string",
+      "by": [
+        "user",
+        "agent"
+      ],
+      "at": "string",
+      "excerpt": "string",
+      "toldRunId": "string"
+    },
+    "required": [
+      "target",
+      "emoji",
+      "by",
+      "at"
+    ],
+    "example": {
+      "ok": true,
+      "reactions": [
+        {
+          "target": "answer:r",
+          "emoji": "like",
+          "by": "user",
+          "at": "today",
+          "excerpt": "quoted \"text\" 😀",
+          "toldRunId": "r"
+        }
+      ]
+    }
+  },
+  "change": {
+    "fields": {
+      "target": "string",
+      "emoji": "string",
+      "on": "boolean",
+      "excerpt": "string"
+    },
+    "required": [
+      "target",
+      "emoji",
+      "on"
+    ],
+    "example": {
+      "target": "answer:r",
+      "emoji": "like",
+      "on": true,
+      "excerpt": "ok"
+    }
+  },
+  "emoji": [
+    [
+      "like",
+      "👍"
+    ],
+    [
+      "heart",
+      "❤️"
+    ],
+    [
+      "celebrate",
+      "🎉"
+    ],
+    [
+      "eyes",
+      "👀"
+    ],
+    [
+      "laugh",
+      "😄"
+    ],
+    [
+      "thanks",
+      "🙏"
+    ],
+    [
+      "fire",
+      "🔥"
+    ],
+    [
+      "dislike",
+      "👎"
+    ]
+  ],
+  "max": 1000,
+  "kinds": [
+    "answer",
+    "prompt",
+    "message"
+  ],
+  "limit": 200
+}

@@ -13,7 +13,7 @@ impl StatusEntries {
             .iter()
             .chain(&self.unstaged)
             .chain(&self.untracked)
-            .filter_map(|entry| entry["path"].as_str())
+            .map(|entry| entry.path.as_str())
             .collect::<BTreeSet<_>>()
             .len()
     }
@@ -24,15 +24,18 @@ pub(super) fn changed_file_count(root: &Path) -> ProjectsResult<usize> {
     Ok(status_entries(root)?.changed_file_count())
 }
 
-fn totals(root: &Path, cached: bool) -> ProjectsResult<Value> {
+fn totals(root: &Path, cached: bool) -> ProjectsResult<super::wire::ChangedFiles> {
     let args = if cached {
         vec!["diff", "--cached", "--numstat", "-z"]
     } else {
         vec!["diff", "--numstat", "-z"]
     };
-    numstat(&run(root, &args)?)
+    summary_rows(&run(root, &args)?)
 }
 pub(super) fn numstat(raw: &str) -> ProjectsResult<Value> {
+    Ok(json!(summary_rows(raw)?))
+}
+fn summary_rows(raw: &str) -> ProjectsResult<super::wire::ChangedFiles> {
     let mut records = raw.split('\0').filter(|s| !s.is_empty());
     let mut files = vec![];
     // Keep the first position and the latest record for duplicate paths.
@@ -50,7 +53,13 @@ pub(super) fn numstat(raw: &str) -> ProjectsResult<Value> {
             (None, path)
         };
         let binary = added == "-" || deleted == "-";
-        let file = json!({"path":path,"originPath":origin,"added":added.parse::<u64>().ok(),"deleted":deleted.parse::<u64>().ok(),"binary":binary});
+        let file = super::wire::FileLineTotals {
+            path: path.to_owned(),
+            origin_path: origin.map(str::to_owned),
+            added: added.parse().ok(),
+            deleted: deleted.parse().ok(),
+            binary,
+        };
         if let Some(&i) = positions.get(path) {
             files[i] = file
         } else {
@@ -58,47 +67,46 @@ pub(super) fn numstat(raw: &str) -> ProjectsResult<Value> {
             files.push(file)
         }
     }
-    let mut result = json!({
-        "files":null,
-        "filesChanged":files.len(),
-        "linesAdded":files.iter().map(|f| f["added"].as_u64().unwrap_or(0)).sum::<u64>(),
-        "linesDeleted":files.iter().map(|f| f["deleted"].as_u64().unwrap_or(0)).sum::<u64>(),
-        "binaryFiles":files.iter().filter(|f| f["binary"] == true).count(),
-        "renamedFiles":files.iter().filter(|f| !f["originPath"].is_null()).count()
-    });
-    result["files"] = Value::Array(files);
-    Ok(result)
+    Ok(super::wire::ChangedFiles {
+        files_changed: files.len(),
+        lines_added: files.iter().filter_map(|file| file.added).sum(),
+        lines_deleted: files.iter().filter_map(|file| file.deleted).sum(),
+        binary_files: files.iter().filter(|file| file.binary).count(),
+        renamed_files: files.iter().filter(|file| file.origin_path.is_some()).count(),
+        files,
+    })
 }
 
-pub(super) fn diff_totals(root: &Path) -> Value {
+pub(super) fn diff_totals(root: &Path) -> Option<super::wire::StagedTotals> {
     match (totals(root, true), totals(root, false)) {
-        (Ok(staged), Ok(unstaged)) => json!({"staged": staged, "unstaged": unstaged}),
-        _ => Value::Null,
+        (Ok(staged), Ok(unstaged)) => Some(super::wire::StagedTotals { staged, unstaged }),
+        _ => None,
     }
 }
 
-pub(super) fn activity(ctx: &ProjectsContext, root: &Path) -> ProjectsResult<Value> {
-    let now = ctx.timestamp()?;
+pub(super) fn activity(ctx: &ProjectsContext, root: &Path) -> ProjectsResult<super::wire::ActivitySummary> {
+    let generated_at = ctx.timestamp()?;
     let Some(repository) = optional_repository_root(root)? else {
-        return Ok(json!({
-            "generatedAt": now, "isGitRepo": false, "repositoryRoot": null,
-            "branch": null, "detached": false, "upstream": null, "ahead": null, "behind": null,
-            "additions": null, "deletions": null, "changedFileCount": 0, "repository": null
-        }));
+        return Ok(super::wire::ActivitySummary { generated_at, ..Default::default() });
     };
     let entries = status_entries(root)?;
     let totals = diff_totals(root);
-    let sum = |metric: &str| {
-        totals["staged"][metric].as_u64()
-            .zip(totals["unstaged"][metric].as_u64())
-            .map(|(staged, unstaged)| staged + unstaged)
+    let sum = |lines: fn(&super::wire::ChangedFiles) -> u64| {
+        totals.as_ref().map(|totals| lines(&totals.staged) + lines(&totals.unstaged))
     };
-    Ok(json!({
-        "generatedAt": now, "isGitRepo": true, "repositoryRoot": repository,
-        "branch": entries.branch, "detached": entries.detached, "upstream": entries.upstream,
-        "ahead": entries.ahead, "behind": entries.behind,
-        "additions": sum("linesAdded"), "deletions": sum("linesDeleted"),
-        "changedFileCount": entries.changed_file_count(),
-        "repository": remote::read_repository_remote(root)
-    }))
+    let (additions, deletions) = (sum(|side| side.lines_added), sum(|side| side.lines_deleted));
+    Ok(super::wire::ActivitySummary {
+        generated_at,
+        is_git_repo: true,
+        repository_root: Some(repository),
+        additions,
+        deletions,
+        changed_file_count: entries.changed_file_count(),
+        repository: remote::read_repository_remote(root),
+        branch: entries.branch,
+        detached: entries.detached,
+        upstream: entries.upstream,
+        ahead: entries.ahead,
+        behind: entries.behind,
+    })
 }

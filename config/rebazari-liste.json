@@ -98,6 +98,14 @@
     "contracte",
     "rust-fara-panica"
    ]
+  },
+  {
+   "revizie": "69c4b3826cca67adb3bc16ed2f378a1eb72117c3",
+   "versiune": "1.1.92.1 (internă)",
+   "motiv": "Patru măsuri calculate cât timp fereastra e deschisă: poza mărită din artefacte, poza mărită din atașamente și cele două etichete din comparația de imagini. Restul listei doar scade, iar de aici înainte ea poate doar să scadă.",
+   "liste": [
+    "tokenuri"
+   ]
   }
  ]
 }

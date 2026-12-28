@@ -111,12 +111,13 @@ impl NativeRuntime {
 }
 /// A consumed Claude steer as the incumbent `harness_steer_picked_up` stdout
 /// line; the actor proves the pickup, the run owner names the run and time.
-/// Pi's pickup (its own `message_end` for the steered message) uses the same
-/// record under its own source.
+/// Pi's pickup (its own `message_end` for the steered message) and Codex's (its
+/// echo of the message by the id it was sent with) use the same record under
+/// their own source.
 pub(super) fn claude_picked_up_stdout(run_id: &str, pickup: &Value, now: &str) -> Value {
     let mut envelope = codevalanche_claude_adapter::steer_picked_up_envelope(run_id, pickup, now);
-    if pickup["source"] == "pi_cli" {
-        envelope["source"] = json!("pi_cli");
+    if matches!(text(&pickup["source"]), "pi_cli" | "codex_cli") {
+        envelope["source"] = pickup["source"].clone();
     }
     json!({"kind":"stdout","text":format!("{envelope}\n")})
 }

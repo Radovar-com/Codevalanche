@@ -33,6 +33,7 @@
  *
  * No React here; `CodevalancheStudioQuitGate.tsx` mounts it.
  */
+import { invokeCloseGate, type DesktopHostArgs } from "../../../lib/generated/contracts/desktop-host/index.ts"
 import type { CodevalancheRestartGateVerdict } from "./codevalancheStudioRestartGateModel.ts"
 
 /** A stuck preference PATCH must not hold a confirmed close forever. */
@@ -49,10 +50,10 @@ const CODEVALANCHE_QUIT_GATE_DRAFTS_TIMEOUT_MS = 6_000
 export const CODEVALANCHE_QUIT_GATE_ARM_TIMEOUT_MS = 5_000
 
 /** The event the shell dispatches in this page when it holds a close (`CLOSE_REQUESTED_EVENT`). */
-export const CODEVALANCHE_DESKTOP_CLOSE_REQUESTED_EVENT = "codevalanche-desktop-close-requested"
+export { CODEVALANCHE_DESKTOP_CLOSE_REQUESTED_EVENT, onDesktopCloseRequest } from "../../../lib/generated/contracts/desktop-host/window-events.ts"
 
 /** The words the shell honours (`CloseGateSignal`). */
-export type CodevalancheQuitGateSignal = "listening" | "not-listening" | "asking" | "showing" | "accepted" | "quit" | "stay"
+export type CodevalancheQuitGateSignal = DesktopHostArgs<"window_close_gate">["signal"]
 
 export type CodevalancheStudioQuitGate = {
   /** The shell held a close and asks this page. */
@@ -217,7 +218,7 @@ type CodevalancheDesktopCloseGateGlobal = {
 /** The shell's door for the answer, or `null` (a browser tab, or a shell without the gate). */
 export function readCodevalancheDesktopCloseGate(
   globalLike: CodevalancheDesktopCloseGateGlobal = globalThis as CodevalancheDesktopCloseGateGlobal,
-): ((signal: CodevalancheQuitGateSignal) => unknown) | null {
+): ((signal: CodevalancheQuitGateSignal) => ReturnType<typeof invokeCloseGate>) | null {
   const door = globalLike?.codevalancheDesktop?.windowControls?.closeGate
-  return typeof door === "function" ? (door as (signal: CodevalancheQuitGateSignal) => unknown) : null
+  return typeof door === "function" ? signal => invokeCloseGate(signal, value => door(value)) : null
 }

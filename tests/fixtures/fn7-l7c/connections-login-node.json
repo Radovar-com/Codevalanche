@@ -4148,11 +4148,12 @@
      "status": 404,
      "contentType": "application/json",
      "cacheControl": "no-store",
-     "body": "{\"ok\":false,\"flow\":null,\"error\":\"connection_login_not_found\"}",
+     "body": "",
      "records": [],
      "profiles": {},
      "calls": [],
-     "marker": null
+     "marker": null,
+     "changed": "a HEAD answer carries no body"
     }
    ]
   },
@@ -10045,26 +10046,26 @@
     },
     {
      "label": null,
-     "status": 202,
+     "status": 409,
      "contentType": "application/json",
      "cacheControl": "no-store",
-     "body": "{\"ok\":true,\"flow\":{\"harnessId\":\"codex\",\"profileId\":\"acct_b8c0042a\",\"configuredConnectionId\":\"$CONN1\",\"flowId\":\"00000000-0000-4000-8000-000000000021\",\"state\":\"pending\",\"canCancel\":false,\"error\":\"connection_login_owner_lost\"},\"error\":\"connection_login_owner_lost\"}",
+     "body": "{\"ok\":false,\"flow\":{\"harnessId\":\"codex\",\"profileId\":\"acct_b8c0042a\",\"configuredConnectionId\":\"$CONN1\",\"flowId\":\"00000000-0000-4000-8000-000000000021\",\"state\":\"failed\",\"canCancel\":false,\"error\":\"connection_login_owner_lost\"},\"error\":\"connection_login_owner_lost\"}",
      "records": [
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000001.json",
        {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "requestId": "00000000-0000-4000-8000-000000000001",
-        "requestFingerprint": "$FP:no-connection:no-alias",
-        "flowId": "$FLOW1",
-        "profileId": "acct_b8c0042a",
         "configuredConnectionId": "$CONN1",
-        "harnessId": "codex",
-        "state": "completed",
-        "phase": "settled",
-        "error": null,
         "createdAt": 1700000000000,
+        "error": null,
+        "flowId": "$FLOW1",
+        "harnessId": "codex",
+        "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_b8c0042a",
+        "requestFingerprint": "$FP:no-connection:no-alias",
+        "requestId": "00000000-0000-4000-8000-000000000001",
+        "schemaVersion": 1,
+        "state": "completed",
         "updatedAt": 1700000000000
        },
        "schemaVersion,ownerHash,requestId,requestFingerprint,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
@@ -10072,35 +10073,25 @@
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000020.json",
        {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "requestId": "00000000-0000-4000-8000-000000000020",
-        "requestFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-        "flowId": "00000000-0000-4000-8000-000000000021",
-        "profileId": "acct_b8c0042a",
         "configuredConnectionId": "$CONN1",
-        "harnessId": "codex",
-        "state": "waiting",
-        "phase": "running",
-        "error": null,
         "createdAt": 1700000000000,
+        "error": "connection_login_owner_lost",
+        "flowId": "00000000-0000-4000-8000-000000000021",
+        "harnessId": "codex",
+        "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_b8c0042a",
+        "requestFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "requestId": "00000000-0000-4000-8000-000000000020",
+        "schemaVersion": 1,
+        "state": "failed",
         "updatedAt": 1700000000000
        },
-       "schemaVersion,ownerHash,requestId,requestFingerprint,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
-      ],
-      [
-       "codex-acct_b8c0042a.lease",
-       {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "flowId": "00000000-0000-4000-8000-000000000021"
-       },
-       "schemaVersion,ownerHash,flowId"
+       "schemaVersion,ownerHash,requestFingerprint,requestId,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
       ]
      ],
      "profiles": {
       "codex-account-profiles/acct_b8c0042a": {
-       "mode": "700",
        "files": {
         "auth.json": {
          "mode": "600",
@@ -10114,34 +10105,36 @@
          "mode": "600",
          "text": "{\"schemaVersion\":1,\"ownerHash\":\"$OWNER_A\",\"requestId\":\"00000000-0000-4000-8000-000000000001\",\"profileId\":\"acct_b8c0042a\"}\n"
         }
-       }
+       },
+       "mode": "700"
       }
      },
      "calls": [],
-     "marker": null
+     "marker": null,
+     "changed": "a sign-in left by an app that was closed is ended when it is next read, not kept pending"
     },
     {
      "label": null,
-     "status": 202,
+     "status": 409,
      "contentType": "application/json",
      "cacheControl": "no-store",
-     "body": "{\"ok\":true,\"flow\":{\"harnessId\":\"codex\",\"profileId\":\"acct_b8c0042a\",\"configuredConnectionId\":\"$CONN1\",\"flowId\":\"00000000-0000-4000-8000-000000000021\",\"state\":\"pending\",\"canCancel\":false,\"error\":\"connection_login_owner_lost\"},\"error\":\"connection_login_owner_lost\"}",
+     "body": "{\"ok\":false,\"flow\":{\"harnessId\":\"codex\",\"profileId\":\"acct_b8c0042a\",\"configuredConnectionId\":\"$CONN1\",\"flowId\":\"00000000-0000-4000-8000-000000000021\",\"state\":\"failed\",\"canCancel\":false,\"error\":\"connection_login_owner_lost\"},\"error\":\"connection_login_owner_lost\"}",
      "records": [
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000001.json",
        {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "requestId": "00000000-0000-4000-8000-000000000001",
-        "requestFingerprint": "$FP:no-connection:no-alias",
-        "flowId": "$FLOW1",
-        "profileId": "acct_b8c0042a",
         "configuredConnectionId": "$CONN1",
-        "harnessId": "codex",
-        "state": "completed",
-        "phase": "settled",
-        "error": null,
         "createdAt": 1700000000000,
+        "error": null,
+        "flowId": "$FLOW1",
+        "harnessId": "codex",
+        "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_b8c0042a",
+        "requestFingerprint": "$FP:no-connection:no-alias",
+        "requestId": "00000000-0000-4000-8000-000000000001",
+        "schemaVersion": 1,
+        "state": "completed",
         "updatedAt": 1700000000000
        },
        "schemaVersion,ownerHash,requestId,requestFingerprint,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
@@ -10149,35 +10142,25 @@
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000020.json",
        {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "requestId": "00000000-0000-4000-8000-000000000020",
-        "requestFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-        "flowId": "00000000-0000-4000-8000-000000000021",
-        "profileId": "acct_b8c0042a",
         "configuredConnectionId": "$CONN1",
-        "harnessId": "codex",
-        "state": "waiting",
-        "phase": "running",
-        "error": null,
         "createdAt": 1700000000000,
+        "error": "connection_login_owner_lost",
+        "flowId": "00000000-0000-4000-8000-000000000021",
+        "harnessId": "codex",
+        "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_b8c0042a",
+        "requestFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "requestId": "00000000-0000-4000-8000-000000000020",
+        "schemaVersion": 1,
+        "state": "failed",
         "updatedAt": 1700000000000
        },
-       "schemaVersion,ownerHash,requestId,requestFingerprint,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
-      ],
-      [
-       "codex-acct_b8c0042a.lease",
-       {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "flowId": "00000000-0000-4000-8000-000000000021"
-       },
-       "schemaVersion,ownerHash,flowId"
+       "schemaVersion,ownerHash,requestFingerprint,requestId,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
       ]
      ],
      "profiles": {
       "codex-account-profiles/acct_b8c0042a": {
-       "mode": "700",
        "files": {
         "auth.json": {
          "mode": "600",
@@ -10191,11 +10174,13 @@
          "mode": "600",
          "text": "{\"schemaVersion\":1,\"ownerHash\":\"$OWNER_A\",\"requestId\":\"00000000-0000-4000-8000-000000000001\",\"profileId\":\"acct_b8c0042a\"}\n"
         }
-       }
+       },
+       "mode": "700"
       }
      },
      "calls": [],
-     "marker": null
+     "marker": null,
+     "changed": "a sign-in left by an app that was closed is ended when it is next read, not kept pending"
     },
     {
      "label": null,
@@ -10710,26 +10695,26 @@
     },
     {
      "label": null,
-     "status": 202,
+     "status": 409,
      "contentType": "application/json",
      "cacheControl": "no-store",
-     "body": "{\"ok\":true,\"flow\":{\"harnessId\":\"codex\",\"profileId\":\"acct_12345678\",\"configuredConnectionId\":\"cvconn_00000000-0000-4000-8000-000000000007\",\"flowId\":\"00000000-0000-4000-8000-000000000041\",\"state\":\"pending\",\"canCancel\":false,\"error\":\"connection_login_owner_lost\"},\"error\":\"connection_login_owner_lost\"}",
+     "body": "{\"ok\":false,\"flow\":{\"harnessId\":\"codex\",\"profileId\":\"acct_12345678\",\"configuredConnectionId\":\"cvconn_00000000-0000-4000-8000-000000000007\",\"flowId\":\"00000000-0000-4000-8000-000000000041\",\"state\":\"failed\",\"canCancel\":false,\"error\":\"connection_login_owner_lost\"},\"error\":\"connection_login_owner_lost\"}",
      "records": [
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000001.json",
        {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "requestId": "00000000-0000-4000-8000-000000000001",
-        "requestFingerprint": "$FP:no-connection:no-alias",
-        "flowId": "$FLOW1",
-        "profileId": "acct_b8c0042a",
         "configuredConnectionId": "$CONN1",
-        "harnessId": "codex",
-        "state": "completed",
-        "phase": "settled",
-        "error": null,
         "createdAt": 1700000000000,
+        "error": null,
+        "flowId": "$FLOW1",
+        "harnessId": "codex",
+        "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_b8c0042a",
+        "requestFingerprint": "$FP:no-connection:no-alias",
+        "requestId": "00000000-0000-4000-8000-000000000001",
+        "schemaVersion": 1,
+        "state": "completed",
         "updatedAt": 1700000000000
        },
        "schemaVersion,ownerHash,requestId,requestFingerprint,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
@@ -10737,18 +10722,18 @@
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000020.json",
        {
-        "schemaVersion": 1,
+        "configuredConnectionId": "$CONN1",
+        "createdAt": 1700000000000,
+        "error": "connection_login_owner_lost",
+        "flowId": "00000000-0000-4000-8000-000000000021",
+        "harnessId": "codex",
         "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_b8c0042a",
         "requestFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
         "requestId": "00000000-0000-4000-8000-000000000020",
-        "flowId": "00000000-0000-4000-8000-000000000021",
-        "profileId": "acct_b8c0042a",
-        "configuredConnectionId": "$CONN1",
-        "harnessId": "codex",
+        "schemaVersion": 1,
         "state": "failed",
-        "phase": "settled",
-        "error": "connection_login_owner_lost",
-        "createdAt": 1700000000000,
         "updatedAt": 1700000000000
        },
        "schemaVersion,ownerHash,requestFingerprint,requestId,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
@@ -10756,18 +10741,18 @@
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000030.json",
        {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "requestId": "00000000-0000-4000-8000-000000000030",
-        "requestFingerprint": "$FP:own-connection:no-alias",
-        "flowId": "$FLOW2",
-        "profileId": "acct_b8c0042a",
         "configuredConnectionId": "$CONN1",
-        "harnessId": "codex",
-        "state": "completed",
-        "phase": "settled",
-        "error": null,
         "createdAt": 1700000000000,
+        "error": null,
+        "flowId": "$FLOW2",
+        "harnessId": "codex",
+        "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_b8c0042a",
+        "requestFingerprint": "$FP:own-connection:no-alias",
+        "requestId": "00000000-0000-4000-8000-000000000030",
+        "schemaVersion": 1,
+        "state": "completed",
         "updatedAt": 1700000000000
        },
        "schemaVersion,ownerHash,requestId,requestFingerprint,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
@@ -10775,35 +10760,25 @@
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000040.json",
        {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "requestId": "00000000-0000-4000-8000-000000000040",
-        "requestFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-        "flowId": "00000000-0000-4000-8000-000000000041",
-        "profileId": "acct_12345678",
         "configuredConnectionId": null,
-        "harnessId": "codex",
-        "state": "pending",
-        "phase": "reserved",
-        "error": null,
         "createdAt": 1700000000000,
+        "error": "connection_login_owner_lost",
+        "flowId": "00000000-0000-4000-8000-000000000041",
+        "harnessId": "codex",
+        "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_12345678",
+        "requestFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "requestId": "00000000-0000-4000-8000-000000000040",
+        "schemaVersion": 1,
+        "state": "failed",
         "updatedAt": 1700000000000
        },
-       "schemaVersion,ownerHash,requestId,requestFingerprint,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
-      ],
-      [
-       "codex-acct_12345678.lease",
-       {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "flowId": "00000000-0000-4000-8000-000000000041"
-       },
-       "schemaVersion,ownerHash,flowId"
+       "schemaVersion,ownerHash,requestFingerprint,requestId,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
       ]
      ],
      "profiles": {
       "codex-account-profiles/acct_12345678": {
-       "mode": "700",
        "files": {
         "codevalanche-connection.json": {
          "mode": "600",
@@ -10813,10 +10788,10 @@
          "mode": "600",
          "text": "{\"schemaVersion\":1,\"ownerHash\":\"$OWNER_A\",\"requestId\":\"00000000-0000-4000-8000-000000000040\",\"profileId\":\"acct_12345678\"}\n"
         }
-       }
+       },
+       "mode": "700"
       },
       "codex-account-profiles/acct_b8c0042a": {
-       "mode": "700",
        "files": {
         "auth.json": {
          "mode": "600",
@@ -10830,11 +10805,13 @@
          "mode": "600",
          "text": "{\"schemaVersion\":1,\"ownerHash\":\"$OWNER_A\",\"requestId\":\"00000000-0000-4000-8000-000000000001\",\"profileId\":\"acct_b8c0042a\"}\n"
         }
-       }
+       },
+       "mode": "700"
       }
      },
      "calls": [],
-     "marker": null
+     "marker": null,
+     "changed": "a sign-in left by an app that was closed is ended when it is next read, not kept pending"
     },
     {
      "label": null,
@@ -10846,18 +10823,18 @@
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000001.json",
        {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "requestId": "00000000-0000-4000-8000-000000000001",
-        "requestFingerprint": "$FP:no-connection:no-alias",
-        "flowId": "$FLOW1",
-        "profileId": "acct_b8c0042a",
         "configuredConnectionId": "$CONN1",
-        "harnessId": "codex",
-        "state": "completed",
-        "phase": "settled",
-        "error": null,
         "createdAt": 1700000000000,
+        "error": null,
+        "flowId": "$FLOW1",
+        "harnessId": "codex",
+        "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_b8c0042a",
+        "requestFingerprint": "$FP:no-connection:no-alias",
+        "requestId": "00000000-0000-4000-8000-000000000001",
+        "schemaVersion": 1,
+        "state": "completed",
         "updatedAt": 1700000000000
        },
        "schemaVersion,ownerHash,requestId,requestFingerprint,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
@@ -10865,18 +10842,18 @@
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000020.json",
        {
-        "schemaVersion": 1,
+        "configuredConnectionId": "$CONN1",
+        "createdAt": 1700000000000,
+        "error": "connection_login_owner_lost",
+        "flowId": "00000000-0000-4000-8000-000000000021",
+        "harnessId": "codex",
         "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_b8c0042a",
         "requestFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
         "requestId": "00000000-0000-4000-8000-000000000020",
-        "flowId": "00000000-0000-4000-8000-000000000021",
-        "profileId": "acct_b8c0042a",
-        "configuredConnectionId": "$CONN1",
-        "harnessId": "codex",
+        "schemaVersion": 1,
         "state": "failed",
-        "phase": "settled",
-        "error": "connection_login_owner_lost",
-        "createdAt": 1700000000000,
         "updatedAt": 1700000000000
        },
        "schemaVersion,ownerHash,requestFingerprint,requestId,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
@@ -10884,18 +10861,18 @@
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000030.json",
        {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "requestId": "00000000-0000-4000-8000-000000000030",
-        "requestFingerprint": "$FP:own-connection:no-alias",
-        "flowId": "$FLOW2",
-        "profileId": "acct_b8c0042a",
         "configuredConnectionId": "$CONN1",
-        "harnessId": "codex",
-        "state": "completed",
-        "phase": "settled",
-        "error": null,
         "createdAt": 1700000000000,
+        "error": null,
+        "flowId": "$FLOW2",
+        "harnessId": "codex",
+        "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_b8c0042a",
+        "requestFingerprint": "$FP:own-connection:no-alias",
+        "requestId": "00000000-0000-4000-8000-000000000030",
+        "schemaVersion": 1,
+        "state": "completed",
         "updatedAt": 1700000000000
        },
        "schemaVersion,ownerHash,requestId,requestFingerprint,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
@@ -10903,35 +10880,25 @@
       [
        "$OWNER_A_00000000-0000-4000-8000-000000000040.json",
        {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "requestId": "00000000-0000-4000-8000-000000000040",
-        "requestFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-        "flowId": "00000000-0000-4000-8000-000000000041",
-        "profileId": "acct_12345678",
         "configuredConnectionId": null,
-        "harnessId": "codex",
-        "state": "pending",
-        "phase": "reserved",
-        "error": null,
         "createdAt": 1700000000000,
+        "error": "connection_login_owner_lost",
+        "flowId": "00000000-0000-4000-8000-000000000041",
+        "harnessId": "codex",
+        "ownerHash": "$OWNER_A",
+        "phase": "settled",
+        "profileId": "acct_12345678",
+        "requestFingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "requestId": "00000000-0000-4000-8000-000000000040",
+        "schemaVersion": 1,
+        "state": "failed",
         "updatedAt": 1700000000000
        },
-       "schemaVersion,ownerHash,requestId,requestFingerprint,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
-      ],
-      [
-       "codex-acct_12345678.lease",
-       {
-        "schemaVersion": 1,
-        "ownerHash": "$OWNER_A",
-        "flowId": "00000000-0000-4000-8000-000000000041"
-       },
-       "schemaVersion,ownerHash,flowId"
+       "schemaVersion,ownerHash,requestFingerprint,requestId,flowId,profileId,configuredConnectionId,harnessId,state,phase,error,createdAt,updatedAt"
       ]
      ],
      "profiles": {
       "codex-account-profiles/acct_12345678": {
-       "mode": "700",
        "files": {
         "codevalanche-connection.json": {
          "mode": "600",
@@ -10941,10 +10908,10 @@
          "mode": "600",
          "text": "{\"schemaVersion\":1,\"ownerHash\":\"$OWNER_A\",\"requestId\":\"00000000-0000-4000-8000-000000000040\",\"profileId\":\"acct_12345678\"}\n"
         }
-       }
+       },
+       "mode": "700"
       },
       "codex-account-profiles/acct_b8c0042a": {
-       "mode": "700",
        "files": {
         "auth.json": {
          "mode": "600",
@@ -10958,11 +10925,13 @@
          "mode": "600",
          "text": "{\"schemaVersion\":1,\"ownerHash\":\"$OWNER_A\",\"requestId\":\"00000000-0000-4000-8000-000000000001\",\"profileId\":\"acct_b8c0042a\"}\n"
         }
-       }
+       },
+       "mode": "700"
       }
      },
      "calls": [],
-     "marker": null
+     "marker": null,
+     "changed": "a sign-in left by an app that was closed is ended when it is next read, not kept pending"
     },
     {
      "label": null,

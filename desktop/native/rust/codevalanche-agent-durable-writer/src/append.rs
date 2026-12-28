@@ -259,7 +259,16 @@ impl Journal {
         let control = control_stream(run);
         let lease_path = lease_file(&self.root, run);
         let lease_lock = Lock::take_for_append(lease_path.with_extension("json.lock"))?;
-        let old_lease = disk::optional_lease(&lease_path)?.unwrap_or(Value::Null);
+        let old_lease = match disk::optional_lease(&lease_path) {
+            // It names no owner, unless another process still works on the run.
+            Err(_) if disk::left_blank(&lease_path) => {
+                if worker_leases::held_by_another_process(&self.root, run, now) {
+                    return Err("run_lease_held".into());
+                }
+                Value::Null
+            }
+            read => read?.unwrap_or(Value::Null),
+        };
         let foreign = !old_lease.is_null() && old_lease["ownerId"] != self.owner;
         if foreign && grouped {
             return Err("run_lease_held".into());
@@ -339,8 +348,13 @@ impl Journal {
             placed,
             answers,
         } = prepared;
-        // From here the files move; only a completed commit records them again.
+        // From here every failure closes the journal, a file that stays busy too.
         self.refused_before_write = false;
+        // Both files are open before the transaction is written.
+        let deadline = std::time::Instant::now() + disk::SHARING_BUDGET;
+        let events_file = disk::open_append(&self.root.join("events.jsonl"), deadline)?;
+        let audit_file = disk::open_append(&self.root.join("events.audit.jsonl"), deadline)?;
+        // Now the files move; only a completed commit records them again.
         self.verified_files = None;
         let indexed = self.line_index.take();
         disk::atomic(&self.root.join("events.transaction.json"), &tx)?;
@@ -349,10 +363,10 @@ impl Journal {
             if tx["previousLease"] != lease {
                 disk::atomic(&lease_path, &lease)?;
             }
-            disk::append(&self.root.join("events.jsonl"), event_lines.as_bytes())?;
+            disk::append(events_file, event_lines.as_bytes())?;
             #[cfg(test)]
             write_fault(&self.root, "after_event_line")?;
-            disk::append(&self.root.join("events.audit.jsonl"), audit_lines.as_bytes())?;
+            disk::append(audit_file, audit_lines.as_bytes())?;
             disk::atomic(&self.root.join("events.head.json"), &next)?;
             disk::atomic(&self.anchor, &next)?;
             Ok::<_, String>(())

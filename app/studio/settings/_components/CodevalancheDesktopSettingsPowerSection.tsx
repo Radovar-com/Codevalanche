@@ -10,7 +10,7 @@ import {
   isCodevalancheDesktopPowerSurfaceAvailable,
   openCodevalancheDesktopWindowsPowerSettings,
   readCodevalancheDesktopPowerStatus,
-  type CodevalancheDesktopPowerStatusResult,
+  type CodevalancheDesktopPowerStatusAnswer,
 } from "@/lib/desktop/codevalancheDesktopPowerClient"
 import { projectCodevalancheDesktopLidPolicyDisplayKey } from "@/lib/desktop/codevalancheDesktopWindowsPowerContract"
 import { useCodevalancheDesktopSleepInterruption } from "@/app/studio/_components/useCodevalancheDesktopSleepInterruption"
@@ -44,7 +44,7 @@ export function CodevalancheDesktopSettingsPowerSection(input: {
   onChange: (next: CodevalancheDesktopPowerSettings) => void
 }) {
   const [mounted, setMounted] = useState(false)
-  const [status, setStatus] = useState<CodevalancheDesktopPowerStatusResult | null>(null)
+  const [status, setStatus] = useState<CodevalancheDesktopPowerStatusAnswer | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
   const sleepInterruption = useCodevalancheDesktopSleepInterruption()
 

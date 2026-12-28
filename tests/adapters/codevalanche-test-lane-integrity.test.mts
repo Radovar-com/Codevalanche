@@ -94,8 +94,6 @@ const FAST_TEST_LANES = TEST_LANES.filter(
 const REQUIRED_FAST_LANE_OWNERS = {
   "tests/agents/codevalanche-queue-permission-claim.test.mts": "test:desktop-customization",
   "tests/chat/codevalanche-queue-permission-composer.test.mts": "test:desktop-customization",
-  "tests/adapters/codevalanche-native-run-publication.test.mts": "test:desktop-customization",
-  "tests/agents/codevalanche-desktop-computer-use-approval-lifetime.test.mts": "test:complement-fast-1",
   "tests/codevalanche-studio-permission-catalog-mounted.test.mts": "test:complement-fast-3",
   "tests/updates/codevalanche-desktop-app-update-preference.test.mts": "test:desktop-customization",
   "tests/components/codevalanche-about-update-preference.test.mts": "test:desktop-customization",
@@ -129,7 +127,6 @@ const NEW_OFFICIAL_LANES = {
     files: [
       "tests/agents/codevalanche-queue-permission-claim.test.mts",
       "tests/chat/codevalanche-queue-permission-composer.test.mts",
-      "tests/adapters/codevalanche-native-run-publication.test.mts",
       // Lot 4 / 4D: the Settings sections' deferral and the single Local AI
       // status resource. Both are about what the dialog costs per visit, which
       // is what this lane grades.
@@ -229,15 +226,9 @@ const NEW_OFFICIAL_LANES = {
     requirements: [] as const,
     files: [
       "tests/agents/codevalanche-recovery-autosave-coordinator.test.mts",
-      "tests/codevalanche-recovery-forced-crash.test.mts",
-      "tests/agents/codevalanche-recovery-interrupted-run-report.test.mts",
-      "tests/agents/codevalanche-recovery-restore-route.test.mts",
       "tests/agents/codevalanche-recovery-run-pointer-carry.test.mts",
-      "tests/agents/codevalanche-recovery-runtime-adapters.test.mts",
       "tests/agents/codevalanche-recovery-session-snapshot-store.test.mts",
-      "tests/agents/codevalanche-recovery-stale-restore-degrades.test.mts",
       "tests/agents/codevalanche-recovery-state-machine.test.mts",
-      "tests/codevalanche-recovery-stop-verification.test.mts",
       "tests/agents/codevalanche-recovery-view-model.test.mts",
       "tests/agents/codevalanche-recovery-writer-identity.test.mts",
     ],
@@ -260,14 +251,11 @@ const NEW_OFFICIAL_LANES = {
   "test:local-architecture": {
     requirements: [] as const,
     files: [
-      "tests/adapters/astra90-local-stream-terminal.test.mts",
       "tests/chat/codevalanche-conversation-discovery-snapshot-hydration.test.mts",
       "tests/chat/codevalanche-handoff-coverage-gaps.test.mts",
       // codevalanche-runtime-inventory-cache-write-failure RETIRED 2026-11-04
       // (c0c9923c0) with the Node runtime-inventory owner it drove.
       "tests/agents/codevalanche-studio-model-discovery-failure-recovery.test.mts",
-      "tests/local-models/codevalanche-managed-local-round-lease.test.mts",
-      "tests/local-models/codevalanche-managed-local-preparation.test.mts",
     ],
   },
 } as const

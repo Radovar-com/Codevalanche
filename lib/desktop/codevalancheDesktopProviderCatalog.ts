@@ -1,9 +1,4 @@
-import type { CodevalancheAiBillingMode } from "../ai/modelBillingMode.ts"
-// Type-only on purpose: the kernel is browser-safe today, but a VALUE import
-// here would put it in the Studio client graph permanently. Keep the edge
-// erasable — `tests/codevalanche-studio-client-graph-server-only-imports.test.mts`
-// only follows value imports.
-import type { CodevalancheProviderCapabilityId } from "../ai/codevalancheProviderCapabilityKernel.ts"
+import type { CodevalancheAiBillingMode } from "../ai/textModelBillingTypes.ts"
 import {
   CODEVALANCHE_PROVIDER_DRIVER_IDS,
   isCodevalancheProviderDriverId,
@@ -19,12 +14,14 @@ export type CodevalancheDesktopAiProviderKind =
   | "local_process"
   | "external_agent"
 
-/**
- * Migrated onto the kernel's single capability vocabulary. The tokens are
- * unchanged; what changed is that there is now exactly one place that decides
- * whether a token is a capability at all, and it denies everything else.
- */
-type CodevalancheDesktopAiProviderCapability = CodevalancheProviderCapabilityId
+type CodevalancheDesktopAiProviderCapability =
+  | "chat"
+  | "streaming"
+  | "json_mode"
+  | "tool_use"
+  | "vision"
+  | "model_discovery"
+  | "reasoning_effort"
 
 type CodevalancheDesktopModelDiscoveryMode =
   | "static"
@@ -197,6 +194,18 @@ export const CODEVALANCHE_DESKTOP_AI_PROVIDER_DEFINITIONS = {
     capabilities: ["chat", "streaming"],
     endpointPresets: [],
     notes: "Remote Meta Model API provider (OpenAI chat-completions shape). Pay per token with a META_API_KEY. Muse Spark 1.3 with a 1M-token context window; text chat and streaming only. The Muse Code subscription is NOT usable here: Meta documents it as working only through the Muse Code CLI.",
+  },
+  openrouter: {
+    id: "openrouter",
+    label: "OpenRouter",
+    kind: "remote_api",
+    secretRequired: true,
+    apiKeyEnvironmentVariable: "OPENROUTER_API_KEY",
+    defaultBaseUrl: "https://openrouter.ai/api/v1",
+    modelDiscovery: "static",
+    capabilities: ["chat", "streaming"],
+    endpointPresets: [],
+    notes: "One OPENROUTER_API_KEY for models from many vendors, run through the bundled Codex over the Responses API. The rows name OpenRouter's own always-latest aliases; the ones marked free cost nothing per token and are rate limited.",
   },
   "zai-plan": {
     id: "zai-plan",

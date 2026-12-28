@@ -1,5 +1,3 @@
-import type { CodevalancheWorkspaceMutationReceipt } from "./workspaceMutationReceipt.ts"
-
 const CODEVALANCHE_RECOVERY_SURFACES = [
   "filesystem",
   "git",
@@ -83,36 +81,6 @@ export function assertCodevalancheRecoveryReportConsistent(report: CodevalancheR
     throw new Error(`codevalanche_recovery_report_inconsistent:${report.operation}:expected=${derived}:actual=${report.result}`)
   }
   return report
-}
-
-export function buildReportFromMutationReceipt(input: {
-  operation: string
-  receipt: CodevalancheWorkspaceMutationReceipt | null
-  commitSha?: string | null
-  completedIntendedScope?: boolean
-}): CodevalancheRecoveryReport {
-  const receiptRef = input.receipt
-    ? `receipt:${input.receipt.createdAt}:${input.receipt.runId ?? "no-run"}`
-    : "receipt:missing"
-  return buildCodevalancheRecoveryReport({
-    operation: input.operation,
-    completedIntendedScope: input.completedIntendedScope ?? Boolean(input.receipt?.verified),
-    surfaces: {
-      filesystem: {
-        state: input.receipt?.verified ? "verified" : "unverified",
-        evidenceRef: receiptRef,
-      },
-      ...(input.commitSha
-        ? {
-            git: {
-              state: "verified" as const,
-              evidenceRef: `git:${input.commitSha}`,
-            },
-          }
-        : {}),
-    },
-    failed: input.receipt ? !input.receipt.verified : false,
-  })
 }
 
 export function buildReportFromProjectionReplay(input: {

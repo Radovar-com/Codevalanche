@@ -1,15 +1,15 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { parseCodevalancheAgentEventLine } from "../../lib/agent/codevalancheAgentDurableEventLogFileUtils.ts"
+import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
 import { foldCodevalancheAgentRunSteps, parseCodevalancheAgentRunStepsSnapshot } from "../../lib/agent/codevalancheAgentRunSteps.ts"
 
 const runId = "run_fixture"
 const identity = { requestId: "question_fixture", toolCallId: "tool_fixture", providerId: "external-agent" }
 
 function questionEvent(seq: number, kind: string, payload: object) {
-  return parseCodevalancheAgentEventLine(JSON.stringify({
+  return {
     v: 1, runId, seq, ts: `2026-01-01T00:00:0${seq}.000Z`, kind, payloadV: 1, payload: { ...identity, ...payload },
-  }), seq)
+  } as unknown as CodevalancheAgentEvent
 }
 
 const options = Array.from({ length: 20 }, (_, i) => ({ id: `option_${i + 1}`, label: `Choice ${i + 1}` }))

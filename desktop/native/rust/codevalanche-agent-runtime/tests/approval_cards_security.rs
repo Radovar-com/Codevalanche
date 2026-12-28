@@ -106,3 +106,15 @@ fn codex_network_prompt_names_the_host() {
     assert_eq!(ask(json!(null)), "Network access example.test (https)");
     assert_eq!(ask(json!("npm ci")), "Network access example.test (https)\nnpm ci");
 }
+
+/// Allow once hands back what was asked, for this turn; a switched-off network
+/// is no access, on the card or in the grant.
+#[test]
+fn codex_more_access_grants_no_more_than_was_asked_and_shows_no_invented_access() {
+    let files = json!({"read":["C:\\a"],"write":null});
+    let params = json!({"permissions":{"network":null,"fileSystem":files}});
+    assert_eq!(approval_response("codex", MORE_ACCESS, &params, "accept"), json!({"permissions":{"fileSystem":files},"scope":"turn"}));
+    let none = json!({"permissions":{"network":{"enabled":false},"fileSystem":null}});
+    let (_, card) = codex_approval_card("codex", MORE_ACCESS, &none, &json!("C:\\ws"));
+    assert!(card.get("commandPreview").is_none(), "{card}");
+}

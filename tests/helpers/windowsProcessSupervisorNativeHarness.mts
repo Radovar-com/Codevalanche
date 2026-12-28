@@ -2,25 +2,19 @@ import assert from "node:assert/strict"
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from "node:child_process"
 import { createHash, randomBytes } from "node:crypto"
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs"
-import { createRequire } from "node:module"
 import { connect, type Socket } from "node:net"
 import { PassThrough } from "node:stream"
 import os from "node:os"
 import path from "node:path"
 
+import {
+  readCodevalancheDesktopProcessSupervisorCleanupReceipt as readCleanupReceipt,
+  readCodevalancheDesktopProcessSupervisorPreparedReceipt as readPreparedReceipt,
+} from "./satelliteContracts/processSupervisor.ts"
+
 const repoRoot = process.cwd()
 const rustBuilder = path.join(repoRoot, "scripts", "build-codevalanche-process-supervisor-rust.mjs")
 const rustSourcePath = path.join(repoRoot, "desktop", "native", "rust", "process-supervisor", "src", "main.rs")
-const require = createRequire(import.meta.url)
-const receiptModule = require(
-  "../../lib/desktop/codevalancheDesktopProcessSupervisorReceipt.cjs",
-) as Readonly<Record<string, unknown>>
-const readPreparedReceipt = receiptModule.readCodevalancheDesktopProcessSupervisorPreparedReceipt as (
-  value: unknown,
-) => Readonly<Record<string, unknown>> | null
-const readCleanupReceipt = receiptModule.readCodevalancheDesktopProcessSupervisorCleanupReceipt as (
-  value: unknown,
-) => Readonly<Record<string, unknown>> | null
 
 const prebuiltHelperPath = process.env.CODEVALANCHE_NATIVE_SUPERVISOR_EXE ?? null
 const prebuiltReceiptPath = process.env.CODEVALANCHE_NATIVE_SUPERVISOR_BUILD_RECEIPT ?? null

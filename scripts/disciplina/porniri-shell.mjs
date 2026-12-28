@@ -26,7 +26,6 @@ const EXACT = new Map([
     ['spawnCodevalancheBackgroundProcess', 'spawn'],
     ['readCodevalancheBackgroundProcess', 'execFile'],
   ])],
-  ['lib/desktop/codevalancheUnixProcessGroupGuard.ts', new Map([['spawnCodevalancheGuardedHarnessChild', 'spawn']])],
   ['desktop/native/rust/engine-host/codevalanche-engine-control/src/contained_spawn.rs', new Map([['spawn', 'CreateProcessW']])],
   ['desktop/native/rust/process-supervisor/src/main.rs', new Map([['run', 'CreateProcessW']])],
   // P34 (execuție 36): the installer and the recovery executor, outside the app's package identity.

@@ -7,7 +7,7 @@
 //! Only a turn with no session of its own asks. Claude Code announces once
 //! the child started; Codex once its thread is ready, saying "fresh" when the
 //! harness refused the fork in-turn. Replayed against
-//! scripts/fn3/native-fork-announce-oracle.mts.
+//! Node's frozen answers (tests/fork_announcement.rs).
 use super::plan_stores::fork_lineage::{FreshReason, Lineage};
 use serde_json::{json, Value};
 

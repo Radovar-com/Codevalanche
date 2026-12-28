@@ -1,6 +1,8 @@
 "use client"
 
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
+import { readCreatedConversation } from "../../../../lib/generated/contracts/workspace-routes/chat-replies.ts"
+import { readConversationHistoryResponse } from "../../../../lib/generated/contracts/workspace-routes/conversation-report.ts"
 import { requestCodevalancheRoute } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import {
   codevalancheCreateWorkspaceConversationRequest,
@@ -65,11 +67,13 @@ function presentCodevalancheStudioSideChatError(
 
 const SIDE_CHAT_CONVERSATION_TITLE = "Side chat"
 
-function readSideChatCreation(response: Response) {
-  const payload = response.json() as Promise<{ conversation?: CodevalancheStudioSideChatRecord; error?: string }>
-  // Refusal status still chooses the message if its body is missing. A
-  // successful header with a timed-out body has no conversation to open.
-  return response.ok ? payload : payload.catch(() => ({} as Awaited<typeof payload>))
+async function readSideChatCreation(response: Response, workspaceId: string, source?: string) {
+  // A body timeout after successful headers must still propagate to the owner.
+  const value: unknown = await response.json().catch((error: unknown) => {
+    if (response.ok) throw error
+    return null
+  })
+  return readCreatedConversation(response.ok, value, { workspaceId, source, sideChat: true }, response.status)
 }
 
 type CodevalancheStudioSideChatActivationState = {
@@ -236,6 +240,7 @@ export function useCodevalancheStudioSideChat(input: {
     CODEVALANCHE_STUDIO_SIDE_CHAT_INITIAL_ACTIVATION,
   )
   const resolveGenerationRef = useRef(0)
+  const visibleReadRef = useRef<number | null>(null)
   const handledActivationRequestRef = useRef(0)
   const onActiveTabChangeRef = useRef(input.onActiveTabChange)
   onActiveTabChangeRef.current = input.onActiveTabChange
@@ -264,6 +269,7 @@ export function useCodevalancheStudioSideChat(input: {
     setTabsState({ workspaceId, tabs: workspaceId ? readCodevalancheStudioSideChatTabs(workspaceId, browserStorage()) : CODEVALANCHE_STUDIO_SIDE_CHAT_TABS_EMPTY })
     setLoaded(null)
     setError(null)
+    setIsLoading(false)
     failedAddRef.current = null
     resolveGenerationRef.current += 1
     dispatchActivation({ type: "workspace-changed" })
@@ -277,6 +283,15 @@ export function useCodevalancheStudioSideChat(input: {
     if (!handoffFrom || !workspaceId || tabsState.workspaceId !== workspaceId) return
     commitTabs(workspaceId, (current) => handOffCodevalancheStudioSideChatTabs(current, handoffFrom, owner))
   }, [commitTabs, handoffFrom, owner, tabsState.workspaceId, workspaceId])
+
+  // Only a read of the visible tab expires on navigation. A pending "+" still
+  // belongs to the conversation that requested it, even after changing tabs.
+  useLayoutEffect(() => {
+    if (visibleReadRef.current !== resolveGenerationRef.current) return
+    visibleReadRef.current = null
+    resolveGenerationRef.current += 1
+    setIsLoading(false)
+  }, [workspaceId, owner, conversationId])
 
   // Another conversation on screen: an open Side chat pane shows ITS side
   // chats, and gets its first one when it has none (as for another project).
@@ -303,24 +318,23 @@ export function useCodevalancheStudioSideChat(input: {
     targetWorkspaceId: string,
     targetConversationId: string,
   ): Promise<"ok" | "missing" | "failed" | "used"> => {
+    const generation = resolveGenerationRef.current
     const route = codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations/:param/report", targetWorkspaceId, targetConversationId)
     const response = await requestCodevalancheRoute(route)
     if (response.status === 404) return "missing"
-    const payload = (await response.json().catch(() => ({}))) as {
-      ok?: boolean
-      report?: CodevalancheWorkspaceConversationReport
-      agentLoopHistory?: CodevalancheWorkspaceAgentLoopRun[]
-      error?: string
-    }
-    if (!response.ok || !payload.ok || !payload.report) {
+    const payload = readConversationHistoryResponse(response.ok, await response.json().catch(() => null),
+      { workspaceId: targetWorkspaceId, conversationId: targetConversationId }, "side")
+    if (generation !== resolveGenerationRef.current) return "failed"
+    if (!payload.ok) {
       // The raw cause stays in the log; the person sees the localized sentence.
       globalThis.console?.warn("Codevalanche side chat load failed", payload.error)
       setError(presentCodevalancheStudioSideChatError("load", response.status))
       return "failed"
     }
-    const next = { conversationId: targetConversationId, report: payload.report, agentLoopHistory: payload.agentLoopHistory || [] }
+    if (payload.damaged) setError(presentCodevalancheStudioSideChatError("load", response.status))
+    const next = { conversationId: targetConversationId, report: payload.report, agentLoopHistory: payload.agentLoopHistory }
     setLoaded((previous) => keepSideChatHistory(targetWorkspaceId, previous, next))
-    return payload.report.entries.length > 0 || (payload.agentLoopHistory?.length ?? 0) > 0 ? "used" : "ok"
+    return payload.report.entries.length > 0 || payload.agentLoopHistory.length > 0 ? "used" : "ok"
   }, [])
 
   /**
@@ -345,7 +359,7 @@ export function useCodevalancheStudioSideChat(input: {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sideChat: true, ...(source.messageId ? { sourceMessageId: source.messageId } : {}) }),
       })
-      const forkedPayload = await readSideChatCreation(forked)
+      const forkedPayload = await readSideChatCreation(forked, targetWorkspaceId, source.conversationId)
       if (generation !== resolveGenerationRef.current) return null
       if (!forked.ok || !forkedPayload.conversation?.id) {
         // The raw cause stays in the log; the person sees the localized sentence.
@@ -353,7 +367,7 @@ export function useCodevalancheStudioSideChat(input: {
         setError(presentCodevalancheStudioSideChatError("start", forked.status))
         return null
       }
-      const record = forkedPayload.conversation
+      const record = { ...forkedPayload.conversation, title: forkedPayload.conversation.title ?? "" }
       // Until the project's list is read again, the pane knows what it was copied from.
       setRecords((current) => ({ ...current, [record.id]: record }))
       await loadReport(targetWorkspaceId, record.id)
@@ -378,7 +392,7 @@ export function useCodevalancheStudioSideChat(input: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: SIDE_CHAT_CONVERSATION_TITLE, sideChat: true }),
     })
-    const payload = await readSideChatCreation(response)
+    const payload = await readSideChatCreation(response, targetWorkspaceId)
     if (generation !== resolveGenerationRef.current) return null
     if (!response.ok || !payload.conversation?.id) {
       // The raw cause stays in the log; the person sees the localized sentence.
@@ -451,6 +465,7 @@ export function useCodevalancheStudioSideChat(input: {
 
   const showSideChat = useCallback(async (targetWorkspaceId: string, targetConversationId: string) => {
     const generation = ++resolveGenerationRef.current
+    visibleReadRef.current = generation
     setIsLoading(true)
     setError(null)
     failedAddRef.current = null
@@ -471,6 +486,7 @@ export function useCodevalancheStudioSideChat(input: {
       globalThis.console?.warn("Codevalanche side chat load failed", resolveError)
       setError(presentCodevalancheStudioSideChatError("load", undefined, resolveError))
     } finally {
+      if (visibleReadRef.current === generation) visibleReadRef.current = null
       if (generation === resolveGenerationRef.current) setIsLoading(false)
     }
   }, [addSideChat, commitTabs, loadReport])

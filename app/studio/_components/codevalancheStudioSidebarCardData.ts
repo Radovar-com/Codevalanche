@@ -6,7 +6,8 @@ import { listCodevalancheDesktopPickerGroupModelDescriptors } from "@/lib/ai/cod
 import { classifyCodevalancheModelSelection } from "@/lib/ai/codevalancheProviderContracts"
 import { formatCarbonPickerModelName } from "./codevalancheStudioModelPickerCarbonModel"
 import { readCodevalancheDesktopModelsAuthoritySnapshot, subscribeCodevalancheDesktopModelsAuthoritySnapshot, type CodevalancheDesktopModelsAuthoritySnapshot } from "@/lib/desktop/codevalancheDesktopModelsAuthoritySnapshot"
-import type { CodevalancheGitBranchReadModel } from "@/lib/codevalanche/workspace/git/gitStatusWorktrees.ts"
+import { gitReadMethod, gitViews } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
+import { readGitSidebarBranches } from "../../../lib/codevalanche/workspace/git/readGitViews.ts"
 import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/workspaceTypes.ts"
 import type { CodevalancheComposerExecutionContext } from "@/lib/codevalanche/workspace/workspaceExecutionContext.ts"
 import { subscribeToCodevalancheSessionScope } from "@/lib/codevalanche/session/codevalancheSessionStore.ts"
@@ -118,20 +119,17 @@ const unavailableBranches = { view: null, cacheable: false }
 
 async function requestWorkspaceBranches(workspaceId: string, rootDir: string, signal: AbortSignal) {
   const response = await requestCodevalancheRoute(
-    `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=branches`,
-    { cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, signal },
+    `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=${gitViews.branches}`,
+    { method: gitReadMethod, cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, signal },
   )
-  if (response.status === 409) {
-    const refusal = await response.json().catch(() => null) as { code?: unknown } | null
-    return { view: null, cacheable: refusal?.code === "repository_not_initialized" }
-  }
-  if (!response.ok) return unavailableBranches
-  const payload = await response.json() as { ok?: unknown; branches?: CodevalancheGitBranchReadModel | null }
-  if (payload?.ok !== true || !Array.isArray(payload.branches?.worktrees)) return unavailableBranches
-  const worktrees = payload.branches.worktrees.map(tree => ({ ...tree, branch: shortBranchName(tree.branch) }))
+  if (!response.ok && response.status !== 409) return unavailableBranches
+  const body: unknown = await response.json().catch(() => null)
+  const payload = readGitSidebarBranches(body, response.ok, response.status)
+  if (!payload.view) return { view: null, cacheable: payload.cacheable }
+  const worktrees = payload.view.worktrees.map(tree => ({ ...tree, branch: shortBranchName(tree.branch) }))
   const current = worktrees.find(worktree => isSameCheckout(worktree.path, rootDir))?.branch ?? null
   // The manual checkout picker needs the same answer and local names for a new branch.
-  const branches = (payload.branches.branches ?? []).map(({ shortName }) => ({ shortName }))
+  const branches = payload.view.branches.map(({ shortName }) => ({ shortName }))
   return { view: { current, worktrees, branches }, cacheable: true }
 }
 

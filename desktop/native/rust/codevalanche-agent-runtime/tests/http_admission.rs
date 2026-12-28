@@ -66,7 +66,7 @@ fn context() -> AgentContext {
 fn request(method: &str) -> AgentRequest {
     AgentRequest {
         method: method.into(),
-        path: "/api/codevalanche/workspaces/workspace-fixture/agent-tools/manifest".into(),
+        path: "/api/codevalanche/workspaces/workspace-fixture/conversations/default/harness-turn".into(),
         query: BTreeMap::new(),
         query_pairs: Vec::new(),
         headers: BTreeMap::new(),
@@ -98,7 +98,7 @@ fn workspace_facade_preserves_methods_and_checks_live_admission_before_dispatch(
     head.body = workspace::BodyState::Malformed;
     let prepared = prepare_workspace(&ctx, &head, &host).unwrap().ok().unwrap();
     assert_eq!(prepared.request.method, "GET");
-    assert_eq!(prepared.request.tail, "agent-tools/manifest");
+    assert_eq!(prepared.request.tail, "harness-turn");
     assert!(prepared.suppress_body);
     assert!(matches!(
         prepared.request.body,

@@ -62,6 +62,10 @@ function isCopiedEntry(entry: BridgeEntry, ownConversationId: string | null): bo
   return taskId !== ownConversationId
 }
 
+export function latestSideChatAnswer(entries: readonly BridgeEntry[], conversationId: string | null) {
+  return entries.findLast(entry => entry.kind === "agent" && !isCopiedEntry(entry, conversationId) && entry.body.trim())
+}
+
 /** The side chat's last answer, framed for the main composer, or null when it has none. */
 export function buildCodevalancheStudioSideChatAnswerForMain(input: {
   /** The side chat whose answer goes back: its own rows name it as their origin. */
@@ -70,7 +74,7 @@ export function buildCodevalancheStudioSideChatAnswerForMain(input: {
   entries: readonly BridgeEntry[]
 }): string | null {
   // A copied answer is the main conversation's own: only the side chat's answers go back.
-  const answer = spokenTurns(input.entries).filter((entry) => entry.kind === "agent" && !isCopiedEntry(entry, input.sideChatConversationId)).at(-1)
+  const answer = latestSideChatAnswer(input.entries, input.sideChatConversationId)
   if (!answer) return null
   const body = answer.body.trim()
   return `${studioT("studio.panes.sideChat.fromSideChat", { title: input.sideChatTitle })}\n\n${body.length > MAX_BRIDGE_CHARACTERS ? `${body.slice(0, MAX_BRIDGE_CHARACTERS)}…` : body}`

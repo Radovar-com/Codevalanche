@@ -59,6 +59,7 @@ fn route_shape(value: &Value) -> Value {
 
 #[test]
 fn screen_reads_keep_their_response_shape() {
+    println!("\nCV_PLUGIN_DISPLAY {}", codevalanche_ai_connections::services::plugin_snapshot_contract());
     let parent = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let root = tempfile::tempdir_in(parent).unwrap();
@@ -69,7 +70,7 @@ fn screen_reads_keep_their_response_shape() {
         let request = Request { method: "GET".into(), path: route.into(), query: Default::default(), headers: Default::default(), body: Value::Null };
         let response = connections.handle(&ctx, &request).expect(route);
         let body: Value = serde_json::from_slice(&response.body).unwrap();
-        assert!((200..300).contains(&response.status), "GET {route} answered {}: {body}", response.status);
+        assert!((200..300).contains(&response.status), "GET {route} answered {}", response.status);
         let mut shape = route_shape(&body);
         if route.ends_with("/plugins") {
             // One field only where Git for Windows is installed in its usual folder. The
@@ -248,7 +249,7 @@ fn machine_reads_keep_their_response_shape_on_an_empty_computer() {
             if (200..300).contains(&response.status) {
                 document.insert(format!("GET {route}"), entry);
             } else {
-                assert!(REFUSED.contains(&route), "GET {route} answered {}: {body}", response.status);
+                assert!(REFUSED.contains(&route), "GET {route} answered {}", response.status);
                 refusals.insert(format!("GET {route}"), entry);
             }
         }

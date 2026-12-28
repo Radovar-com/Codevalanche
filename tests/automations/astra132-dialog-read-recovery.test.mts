@@ -5,6 +5,7 @@ import ts from 'typescript'
 import {createStateNotificationClient} from '../../lib/desktop/notifications/stateNotificationClient.ts'
 import {observeCodevalancheStudioAutomationList} from '../../app/studio/_components/codevalancheStudioAutomationsData.ts'
 
+const scopeOf=(id:string)=>({key:id,workspaceId:id,rootDir:'/'+id})
 function actualListRead(client:ReturnType<typeof createStateNotificationClient>, load:()=>Promise<unknown>) {
   const source=ts.createSourceFile('dialog.tsx',readFileSync(new URL('../../app/studio/_components/CodevalancheStudioAutomationsDialog.tsx',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX)
   let callback:ts.Expression|undefined
@@ -13,20 +14,16 @@ function actualListRead(client:ReturnType<typeof createStateNotificationClient>,
     ts.forEachChild(node,visit)
   };visit(source);assert.ok(callback)
   const code=ts.transpileModule('exports.read='+callback.getText(source),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
-  const output:{read?:(root:string)=>Promise<unknown>}={},view:any={}
+  const output:{read?:(scope:unknown)=>Promise<unknown>}={},view:any={}
   const bindings = {
     exports: output,
     fetchCodevalancheStudioAutomations: load,
-    listReadSeq: { current: 0 },
-    listScopeRef: { current: 'fixture-project\u0000fixture-root' },
-    listProjectRef: { current: 'fixture-project' },
-    listRefreshMs: { current: 12_000 },
-    LIST_REFRESH_IDLE_MS: 12_000,
-    LIST_REFRESH_RUNNING_MS: 5_000,
+    listReads: { current: new Map() },
+    failedLists: { current: new Set() },
+    viewRef: { current: ['fixture','second'].map(id => scopeOf(id)) },
     setNowMs: () => {},
-    setListError: (v: unknown) => { view.error = v },
-    setItems: (v: unknown) => { view.items = v },
-    setHealth: (v: unknown) => { view.health = v },
+    UNREAD: { items: [], health: null, read: { phase: 'loading' } },
+    setLists: (next: (lists: Map<string, unknown>) => Map<string, unknown>) => { view.lists = next(view.lists ?? new Map()) },
     getStateNotificationClient: () => client,
   }
   new Function(...Object.keys(bindings), code)(...Object.values(bindings))
@@ -40,12 +37,14 @@ test('the actual automation dialog reader restores fallback after failure and pa
   client.subscribe('automation-health',()=>{},ready=>availability.push(ready))
   wire.message(JSON.stringify({type:'ready',sources:[],epoch:'native',sequence:1}))
   const reader=actualListRead(client,async()=>succeeds?{ok:true,items:[{id:'unchanged-business-item'}],health:{schedulerAlive:true}}:{ok:false,error:'observation_failed'})
-  await reader.read('fixture-root')
+  await reader.read(scopeOf('fixture'))
   assert.deepEqual(availability,[false,true,false])
-  assert.equal(reader.view.error,'observation_failed')
-  succeeds=true;await reader.read('fixture-root')
+  assert.deepEqual(reader.view.lists.get('fixture').read,{phase:'failed',error:'observation_failed'})
+  succeeds=true;await reader.read(scopeOf('second'))
+  assert.deepEqual(availability,[false,true,false],'a second project that answers does not vouch for the first')
+  await reader.read(scopeOf('fixture'))
   assert.deepEqual(availability,[false,true,false,true])
-  assert.deepEqual(reader.view,{error:null,items:[{id:'unchanged-business-item'}],health:{schedulerAlive:true}})
+  assert.deepEqual(reader.view.lists.get('fixture'),{items:[{id:'unchanged-business-item'}],health:{schedulerAlive:true},read:{phase:'ready'}})
 })
 
 test('a stale dialog read cannot revoke observation coverage for the current project',async()=>{
@@ -54,7 +53,7 @@ test('a stale dialog read cannot revoke observation coverage for the current pro
   client.subscribe('automation-health',()=>{})
   wire.message(JSON.stringify({type:'ready',sources:[],epoch:'native',sequence:1}))
   const reader=actualListRead(client,async()=>({ok:false,error:'old-project'}))
-  await reader.read('old-root')
+  await reader.read(scopeOf('old-project'))
   assert.equal(client.healthy('automation-health'),true)
   assert.deepEqual(reader.view,{})
 })

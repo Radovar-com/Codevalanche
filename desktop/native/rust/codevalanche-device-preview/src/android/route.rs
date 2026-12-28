@@ -5,7 +5,7 @@ use super::{
     deps::Cancel,
     service::{Acceptance, Scope, Service},
 };
-use crate::{js, ordered::Json};
+use crate::{js, preview_replies::{self as reply, AndroidEdit, AndroidRead}};
 use regex::Regex;
 use serde_json::Value;
 use std::{
@@ -16,20 +16,19 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub(crate) const INVALID_JSON: &str = "Request body is not valid JSON.";
+
 pub struct Answer {
     pub status: u16,
     pub body: String,
 }
 
-fn answer(status: u16, body: Json) -> Answer {
-    Answer { status, body: body.render() }
+fn failure(error: &Failure) -> Answer {
+    reply::denied::<AndroidRead>(error.code().unwrap_or("unavailable"))
 }
 
-/// `failure(error)`.
-fn failure(error: &Failure) -> Answer {
-    let code = error.code().unwrap_or("unavailable");
-    let status = if matches!(code, "permission" | "consent" | "licence") { 403 } else { 409 };
-    answer(status, Json::object().with("ok", false).with("code", code))
+fn post_failure(error: &Failure) -> Answer {
+    reply::denied::<AndroidEdit>(error.code().unwrap_or("unavailable"))
 }
 
 enum Command {
@@ -120,7 +119,7 @@ pub fn wants_stream(query: Option<&str>) -> bool {
 /// `GET` without a stream.
 pub fn get(service: &Arc<Service>, request: &Request<'_>) -> Answer {
     match scope_for(service, request) {
-        Ok(scope) => answer(200, Json::object().with("ok", true).with("status", scope.status())),
+        Ok(scope) => reply::status::<AndroidRead>(scope.status()),
         Err(error) => failure(&error),
     }
 }
@@ -129,19 +128,16 @@ pub fn get(service: &Arc<Service>, request: &Request<'_>) -> Answer {
 pub fn post(service: &Arc<Service>, request: &Request<'_>) -> Answer {
     let body = match js::parse_body(request.body) {
         Ok(body) => body,
-        Err(_) => {
-            let issue = Json::object().with("code", "invalid_json").with("path", Json::Array(Vec::new())).with("message", "Request body is not valid JSON.");
-            return answer(400, Json::object().with("ok", false).with("error", "android.input").with("issues", Json::Array(vec![issue])));
-        }
+        Err(_) => return reply::android_invalid(),
     };
-    let Some(command) = parse(&body) else { return failure(&Failure::new("input")) };
+    let Some(command) = parse(&body) else { return post_failure(&Failure::new("input")) };
     let scope = match scope_for(service, request) {
         Ok(scope) => scope,
-        Err(error) => return failure(&error),
+        Err(error) => return post_failure(&error),
     };
-    let outcome = (|| -> Result<Option<Json>, Failure> {
+    let outcome = (|| -> Result<Option<Answer>, Failure> {
         match command {
-            Command::Plan => return Ok(Some(Json::object().with("ok", true).with("plan", scope.plan(Some(request.signal))?))),
+            Command::Plan => return Ok(Some(reply::plan(scope.plan(Some(request.signal))?))),
             Command::SelectSdk(root) => scope.select_sdk(&root)?,
             Command::Install(acceptance) => scope.install(acceptance)?,
             Command::Start { image_id } => scope.start(true, image_id.as_deref())?,
@@ -149,15 +145,15 @@ pub fn post(service: &Arc<Service>, request: &Request<'_>) -> Answer {
             Command::Input(input) => {
                 let authorize = || request.signal.check();
                 let result = scope.action(&input, &authorize, Some(request.signal), false)?;
-                return Ok(Some(Json::object().with("ok", true).with("result", result)));
+                return Ok(Some(reply::result(result)));
             }
         }
         Ok(None)
     })();
     match outcome {
-        Ok(Some(done)) => answer(200, done),
-        Ok(None) => answer(200, Json::object().with("ok", true).with("status", scope.status())),
-        Err(error) => failure(&error),
+        Ok(Some(done)) => done,
+        Ok(None) => reply::status::<AndroidEdit>(scope.status()),
+        Err(error) => post_failure(&error),
     }
 }
 

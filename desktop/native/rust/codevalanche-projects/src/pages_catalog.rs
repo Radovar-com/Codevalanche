@@ -4,7 +4,7 @@ use crate::{
     files::{lease::DirectoryLease, tree},
     fs, registry, ProjectsContext, ProjectsError, ProjectsResult,
 };
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::{collections::BTreeSet, path::Path};
 
 pub fn read_working_html(
@@ -21,7 +21,11 @@ pub fn read_working_html(
 fn deleted_authors(ctx: &ProjectsContext, project: &str) -> ProjectsResult<BTreeSet<String>> {
     let manifest = registry::read_manifest_raw(ctx, project)?;
     let metadata = ctx.metadata_root(&manifest)?;
-    let path = fs::checked_path(&metadata, ".creator/archive-deletions.json", false)?;
+    deleted_at(&metadata)
+}
+
+pub(super) fn deleted_at(metadata: &Path) -> ProjectsResult<BTreeSet<String>> {
+    let path = fs::checked_path(metadata, ".creator/archive-deletions.json", false)?;
     let rows = match fs::read_json(&path) {
         Ok(value) => value,
         Err(e) if e.status == 404 => return Ok(BTreeSet::new()),
@@ -51,10 +55,13 @@ pub fn list(ctx: &ProjectsContext, project: &str) -> ProjectsResult<Vec<Value>> 
     let Some(root) = open_store(ctx, project)? else {
         return Ok(Vec::new());
     };
-    let deleted = deleted_authors(ctx, project)?;
+    list_at(&root, project, &deleted_authors(ctx, project)?)
+}
+
+pub(super) fn list_at(root: &Path, project: &str, deleted: &BTreeSet<String>) -> ProjectsResult<Vec<Value>> {
     let mut result = Vec::new();
-    for id in store::page_ids(&root)? {
-        match store::summary(&root, project, id) {
+    for id in store::page_ids(root)? {
+        match store::summary(root, project, id) {
             Ok(mut summary) => {
                 if summary["createdBy"]["conversationId"]
                     .as_str()
@@ -65,7 +72,7 @@ pub fn list(ctx: &ProjectsContext, project: &str) -> ProjectsResult<Vec<Value>> 
                 result.push(summary);
             }
             // One damaged page must not hide the others, nor vanish without a word. Its file stays as it is.
-            Err(_) => result.extend(store::damaged(&root, id)),
+            Err(_) => result.extend(store::damaged(root, id)),
         }
     }
     result.sort_by(|a, b| b["updatedAt"].as_str().cmp(&a["updatedAt"].as_str()));
@@ -92,9 +99,10 @@ pub fn detail(
     if source.len() != version.bytes || tree::hash(source.as_bytes()) != version.sha256 {
         return Err(store::corrupt());
     }
-    Ok(
-        json!({"ok":true,"workspaceId":project,"pageId":id,"version":number,"source":source,"page":page}),
-    )
+    Ok(super::replies::PageDetail {
+        ok: super::replies::Yes, workspace_id: project.into(), page_id: id,
+        version: number, source, page,
+    }.body())
 }
 
 pub fn read_version(

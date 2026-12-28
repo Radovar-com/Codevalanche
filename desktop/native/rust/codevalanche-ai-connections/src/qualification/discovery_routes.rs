@@ -234,5 +234,25 @@ pub(in crate::qualification) fn sign_in_on(
             .collect::<Vec<_>>()
             .join(" ")
     );
-    Ok(json!({"ok":true,"cliId":id,"outcome":"terminal_command","shell":"powershell","command":command}))
+    Ok(json!(TerminalDisplay {
+        ok: true,
+        cli_id: id.to_owned(),
+        outcome: TERMINAL_COMMAND.to_owned(),
+        shell: "powershell".into(),
+        command,
+    }))
 }
+
+const TERMINAL_COMMAND: &str = "terminal_command";
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TerminalDisplay {
+    pub ok: bool,
+    pub cli_id: String,
+    pub outcome: String,
+    pub shell: String,
+    pub command: String,
+}
+
+use serde::Serialize;

@@ -55,6 +55,7 @@ const UNOWNED_SET_ASIDE_KEY = `${SET_ASIDE_PREFIX}unowned`
 const ACCOUNT_ROW_PREFERENCE_KEYS: readonly string[] = [
   "codevalanche-studio:pinned-projects:v1",
   "codevalanche-studio:project-icons:v1",
+  "codevalanche-studio:project-kinds:v1",
   "codevalanche-studio:project-folders:v1",
   "codevalanche-studio:archived-projects:v1",
   "codevalanche-studio:archived-project-chats:v1",

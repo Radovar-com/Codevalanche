@@ -114,7 +114,7 @@
             Arc::new(RefusingGuestBackend { restore_gate: Arc::new(Mutex::new(())) }), null_state_sink()));
         let result = authority.invoke("accountAuth.skip", &Value::Null);
         assert!(crate::commands::account_auth::validate_response("accountAuth.skip", &result).is_ok(),
-            "Guest refusal was rejected by the renderer adapter: {result}");
+            "Guest refusal was rejected by the renderer adapter");
         assert_eq!(result, json!({"ok": false, "error": "account_auth_skip_unavailable"}));
         assert_eq!(authority.read_state()["phase"], json!("error"));
         assert_eq!(authority.read_state()["errorCode"], json!("sidecar_unreachable"));

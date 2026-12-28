@@ -52,7 +52,7 @@ export function CodevalancheStudioAssistantMarkdownImage(input: {
   return <AssistantMarkdownImageView key={source.url} url={source.url} kind={source.kind} caption={caption} />
 }
 
-type AssistantImageState = "loading" | "loaded" | "failed"
+type AssistantImageState = "loading" | "loaded" | "linked" | "failed"
 
 function AssistantMarkdownImageView(input: { url: string; kind: "workspace" | "external" | "data"; caption: string }) {
   const [state, setState] = useState<AssistantImageState>("loading")
@@ -71,11 +71,12 @@ function AssistantMarkdownImageView(input: { url: string; kind: "workspace" | "e
       </span>
     )
   }
-  const loaded = state === "loaded"
+  const loaded = state === "loaded" || state === "linked"
+  const canZoom = state === "loaded"
   // A linked image keeps the link: the click belongs to the anchor, not to
   // the lightbox, so it navigates the way every link in an answer does.
   function openLarger(event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) {
-    if (!loaded || event.currentTarget.closest("a[href]")) return
+    if (!canZoom || event.currentTarget.closest("a[href]")) return
     event.preventDefault()
     setOpen(true)
   }
@@ -84,18 +85,18 @@ function AssistantMarkdownImageView(input: { url: string; kind: "workspace" | "e
       className="my-2 inline-flex max-w-full flex-col gap-1 align-top"
       data-testid="studio-assistant-markdown-image"
       data-image-source={input.kind}
-      data-state={state}
+      data-state={loaded ? "loaded" : state}
     >
       <span
-        role={loaded ? "button" : undefined}
-        tabIndex={loaded ? 0 : undefined}
-        aria-label={loaded ? studioT("studio.message.imageOpen") : undefined}
+        role={canZoom ? "button" : undefined}
+        tabIndex={canZoom ? 0 : undefined}
+        aria-label={canZoom ? studioT("studio.message.imageOpen") : undefined}
         onClick={openLarger}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") openLarger(event)
         }}
         className={`relative inline-flex max-w-full overflow-hidden rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] ${
-          loaded ? "cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--codevalanche-teal)]/30" : ""
+          canZoom ? "cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--codevalanche-teal)]/30" : ""
         }`}
       >
         {loaded ? null : (
@@ -113,7 +114,7 @@ function AssistantMarkdownImageView(input: { url: string; kind: "workspace" | "e
           decoding="async"
           referrerPolicy="no-referrer"
           draggable={false}
-          onLoad={() => setState("loaded")}
+          onLoad={event => setState(event.currentTarget.closest("a[href]") ? "linked" : "loaded")}
           onError={() => setState("failed")}
           className={loaded ? "block h-auto max-h-80 w-auto max-w-full object-contain" : "block h-40 w-64 max-w-full opacity-0"}
         />
@@ -127,7 +128,7 @@ function AssistantMarkdownImageView(input: { url: string; kind: "workspace" | "e
         <Dialog open onOpenChange={setOpen}>
           <DialogContent
             closeLabel={studioT("studio.core.close")}
-            className="max-h-[var(--cv-size-assistant-markdown-media-max-h)] w-auto max-w-[var(--cv-size-assistant-markdown-media-max-w)] gap-2 p-3 sm:max-w-[var(--cv-size-assistant-markdown-media-max-w)]"
+            className="grid-cols-1 max-h-[var(--cv-size-assistant-markdown-media-max-h)] w-max max-w-[var(--cv-size-assistant-markdown-media-max-w)] gap-2 overflow-y-auto px-1.5 pb-3 pt-12 sm:max-w-[var(--cv-size-assistant-markdown-media-max-w)] sm:px-3"
             data-testid="studio-assistant-markdown-image-lightbox"
           >
             <DialogTitle className="sr-only">{input.caption || studioT("studio.message.imageDialogTitle")}</DialogTitle>
@@ -138,7 +139,7 @@ function AssistantMarkdownImageView(input: { url: string; kind: "workspace" | "e
               className="mx-auto block max-h-[var(--cv-size-assistant-markdown-media-max-h-compact)] max-w-full object-contain"
             />
             {input.caption ? (
-              <p dir="auto" className="pe-8 text-platform-caption text-[var(--cv-fg-muted)]">{input.caption}</p>
+              <p dir="auto" className="px-1 text-platform-caption text-[var(--cv-fg-muted)] [overflow-wrap:anywhere]">{input.caption}</p>
             ) : null}
           </DialogContent>
         </Dialog>

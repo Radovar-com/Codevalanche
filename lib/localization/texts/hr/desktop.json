@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Čeka vas",
   "desktop.terminal.stale": "Zastarjelo — nema nedavnog signala",
   "desktop.terminal.stopping": "Zaustavljanje",
-  "desktop.terminal.unknown": "Stanje nije dostupno"
+  "desktop.terminal.unknown": "Stanje nije dostupno",
+  "desktop.tray.background": "Vaši agenti još rade. Otvorite Codevalanche iz programske trake."
 }

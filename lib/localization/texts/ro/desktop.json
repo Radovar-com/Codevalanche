@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Așteaptă răspunsul tău",
   "desktop.terminal.stale": "Fără semnal recent",
   "desktop.terminal.stopping": "Se oprește",
-  "desktop.terminal.unknown": "Stare indisponibilă"
+  "desktop.terminal.unknown": "Stare indisponibilă",
+  "desktop.tray.background": "Agenții tăi încă lucrează. Deschide Codevalanche din zona de notificare."
 }

@@ -14,7 +14,6 @@
  *   two codes below. All three are failures, never a success.
  * - Remote kill switch feature `localResponseCap`: off = the old behaviour.
  */
-export const CODEVALANCHE_LOCAL_RESPONSE_CAPS_FIELD = "responseTokenCaps"
 export const CODEVALANCHE_LOCAL_RESPONSE_MIN_CAP = 256
 export const CODEVALANCHE_LOCAL_RESPONSE_MAX_CAP = 1048576
 const CODEVALANCHE_LOCAL_RESPONSE_REPETITION_CODE = "codevalanche_local_response_repetition"

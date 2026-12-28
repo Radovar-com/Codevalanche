@@ -150,7 +150,7 @@ test("the eval set runs when the model list or a CLI pin changes, with simulated
     "lib/ai/codevalancheHarnessRegistry.ts",
     "lib/ai/codevalancheHarnessModelMinimumCliVersion.ts",
     "lib/desktop/codevalancheDesktopProviderCatalog.ts",
-    "lib/desktop/codevalancheDesktopCodexCliCliPin.ts",
+    "tools/codex-pack/codevalancheDesktopCodexCliIdentity.ts",
     "desktop/native/rust/codevalanche-cli-update/qualified-cli-pins.json",
     "scripts/ci/evals/**",
   ]) {

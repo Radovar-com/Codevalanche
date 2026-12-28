@@ -21,7 +21,7 @@ use codevalanche_phone_bridge::policy::{list_routes, resolve_route, RouteAuth};
 use http_body_util::{BodyExt, Full};
 use hyper::Request;
 use hyper_util::rt::TokioIo;
-use listener_support::{client_tls_config, lan_interfaces, mint, reserve_port};
+use listener_support::{client_tls_config, lan_interfaces, mint, reserve_port, shell_validators};
 use rustls::pki_types::ServerName;
 use serde_json::{json, Value};
 
@@ -234,6 +234,7 @@ fn switches(phones: bool, pcs: bool) -> Arc<Switches> {
 /// Pair over `/pair`; the code comes from the pairing key when one is offered.
 async fn pair(runtime: &BridgeRuntime, port: u16, kind: &str) -> (Device, Value) {
     let opened = runtime.open_pairing().await;
+    assert!(shell_validators::pairing_ok(opened.as_object().unwrap()), "the shell refuses {opened}");
     assert_eq!(opened["ok"], true, "{opened}");
     let nonce = match opened.get("pairingKey").and_then(Value::as_str) {
         Some(key) => parse_pairing_key(key, now_ms()).unwrap().nonce,
@@ -255,6 +256,7 @@ async fn a_waiting_pc_reaches_nothing_until_allowed_and_then_exactly_what_a_phon
 
     // The pairing key is the QR's envelope, as one line.
     let opened = runtime.open_pairing().await;
+    assert!(shell_validators::pairing_ok(opened.as_object().unwrap()), "the shell refuses {opened}");
     let key = opened["pairingKey"].as_str().expect("a key while PCs may pair");
     assert_eq!(
         parse_pairing_key(key, now_ms()).unwrap(),
@@ -345,6 +347,7 @@ async fn each_kind_follows_its_own_switch_and_nothing_is_forgotten() {
 
     // PCs off (the build default): no key, and a PC cannot pair.
     let opened = runtime.open_pairing().await;
+    assert!(shell_validators::pairing_ok(opened.as_object().unwrap()), "the shell refuses {opened}");
     assert!(opened.get("pairingKey").is_none(), "{opened}");
     let nonce = parse_pairing_envelope(opened["qrPayload"].as_str().unwrap(), now_ms()).unwrap().nonce;
     let body = json!({ "nonce": nonce, "deviceKind": "pc" }).to_string();
@@ -373,6 +376,7 @@ async fn each_kind_follows_its_own_switch_and_nothing_is_forgotten() {
     assert_eq!((paused.status, paused.error()), (403, json!("device_kind_disabled")));
     assert_eq!(pc.send("GET", "/companion/options", "").await.status, 200);
     let opened = runtime.open_pairing().await;
+    assert!(shell_validators::pairing_ok(opened.as_object().unwrap()), "the shell refuses {opened}");
     let nonce = parse_pairing_key(opened["pairingKey"].as_str().unwrap(), now_ms()).unwrap().nonce;
     let body = json!({ "nonce": nonce, "deviceKind": "phone" }).to_string();
     assert_eq!(exchange(port, unsigned("POST", "/pair", &body)).await.status, 403);

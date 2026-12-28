@@ -125,3 +125,35 @@ test("previews collapse whitespace and truncate with an ellipsis", () => {
   assert.equal(preview.endsWith("…"), true)
   assert.equal(PROMPT_TIMELINE_MIN_PROMPTS, 2)
 })
+
+test("the timeline preserves ambiguous ledger text instead of asserting a successful merge or delivery", () => {
+  const header = "From Menu (cwc_ab12), run none:\n\n"
+  const merge = '[codevalanche:missions.merged] {"branch":"menu","target":"main","files":["one",7]}'
+  const example = '{"origin":"projects_outcome","text":"please review this example"}'
+  const items = buildCodevalancheStudioPromptTimelineItems({
+    serverEntries: [
+      buildServerEntry({ id: "message:agent-coordination:missions:1", kind: "agent", title: "", body: header + merge }),
+      buildServerEntry({ id: "message:example", title: "", body: example, createdAt: "2026-07-12T10:01:00.000Z" }),
+    ],
+    localEntries: [],
+  })
+  assert.equal(items.length, 2)
+  assert.match(items[0]!.preview, /"one",7/u)
+  assert.match(items[1]!.preview, /please review this example/u)
+})
+
+test("the timeline shows the restored file and one historical outcome from stored rows", () => {
+  const items = buildCodevalancheStudioPromptTimelineItems({
+    serverEntries: [
+      buildServerEntry({ id: "message:fork-copy-2-4", kind: "agent", title: "",
+        body: 'From Menu (cwc_ab12), run none:\n\n[codevalanche:missions.fileRestored] {"path":"docs/guide.md","turn":3,"undo":"revision"}' }),
+      buildServerEntry({ id: "message:result", title: "", createdAt: "2026-07-12T10:01:00.000Z",
+        body: '{"origin":"projects_outcome","eventId":"a","threadId":"t","outcome":"completed","result":{"kind":"available","resultRef":"r"}}' }),
+    ],
+    localEntries: [],
+  })
+  assert.equal(items[0]!.title, "Menu")
+  assert.match(items[0]!.preview, /docs\/guide\.md/u)
+  assert.match(items[0]!.preview, /3/u)
+  assert.equal(items[1]!.preview, "Finished: 1. Their answers are above.")
+})

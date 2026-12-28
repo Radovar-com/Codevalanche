@@ -5,7 +5,8 @@ import test from "node:test"
 
 import { runAgentChatDesktopProtocolLifecycle } from "../app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts"
 import { createStudioActiveRunRegistry } from "../app/studio/_components/containers/useStudioRunController.ts"
-import { createEmptyCodevalancheAgentRunState, replayCodevalancheAgentRunState } from "../lib/agent/codevalancheAgentRunStateReducer.ts"
+import { createEmptyCodevalancheChatKernelState } from "../lib/agent/codevalancheAgentRunStateHelpers.ts"
+import { engineRunState } from "./_helpers/engineRunStates.mts"
 import { buildCodevalancheAgentStudioProjection, type CodevalancheAgentStudioProjection } from "../lib/agent/codevalancheAgentStudioProjection.ts"
 import type { CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
 
@@ -28,7 +29,7 @@ test("materialized conversation route mounts only after the durable desktop run 
           commandPreview: "Get-Content index.html", cwd: "/tmp/codevalanche-materialized-test" } },
     },
   ]
-  const approval = buildCodevalancheAgentStudioProjection({ state: replayCodevalancheAgentRunState(events), events })
+  const approval = buildCodevalancheAgentStudioProjection({ state: engineRunState(events), events })
   assert.equal(approval.pendingApproval?.approvalId, "native_codex_materialized")
   const callbacks: { onProjection?: (projection: CodevalancheAgentStudioProjection) => void } = {}
   let persistedRunId: string | null = null
@@ -110,7 +111,7 @@ test("materialized conversation route mounts only after the durable desktop run 
       started.onProjection?.(approval)
       return {
         ok: true,
-        projection: buildCodevalancheAgentStudioProjection({ state: { ...createEmptyCodevalancheAgentRunState(), runId, status: "finished" }, events: [] }),
+        projection: buildCodevalancheAgentStudioProjection({ state: { ...createEmptyCodevalancheChatKernelState(), runId, status: "finished" }, events: [] }),
         finalText: "done",
         runId,
       }

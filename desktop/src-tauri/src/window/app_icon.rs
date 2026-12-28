@@ -142,6 +142,15 @@ pub fn icon_file_names(icon_id: &str) -> &'static [&'static str] {
     }
 }
 
+/// The icons staged beside the executable, or the crate's own copies in a
+/// source run.
+pub fn app_icon_directory() -> Option<std::path::PathBuf> {
+    icon_directory(
+        crate::bootstrap::packaged_resources_dir().as_deref(),
+        Some(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))),
+    )
+}
+
 /// Where the staged icons live: `<exe>/resources/app-icons` in a packaged
 /// install, the crate's own `app-icons/` in a source run.
 ///

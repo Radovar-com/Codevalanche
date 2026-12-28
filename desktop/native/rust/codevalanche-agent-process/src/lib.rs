@@ -437,7 +437,7 @@ impl AgentProcess {
     /// Close containment and discard pending output. Call `stop_and_drain` when
     /// terminal output still belongs to the caller's journal or answer.
     pub fn stop(&mut self) -> io::Result<()> {
-        self.stop_and_drain_with(drop)
+        self.close_with(drop)
     }
     /// Return every already transported output frame only after the supervisor
     /// has closed its Job. Drain until the reader has finished before joining:
@@ -447,16 +447,12 @@ impl AgentProcess {
         self.stop_and_drain_with(|event| tail.push(event))?;
         Ok(tail)
     }
-    /// Deliver the confirmed tail once, in wire order, without collecting it.
-    /// The callback runs on the caller's thread and should not block.
-    pub fn stop_and_drain_with(
-        &mut self,
-        mut consume: impl FnMut(ProcessEvent),
-    ) -> io::Result<()> {
+    fn close_with(&mut self, mut consume: impl FnMut(ProcessEvent)) -> io::Result<()> {
         if self.closed {
             return Ok(());
         }
         self.cancel.store(true, Ordering::Release);
+        self.take_until_ended();
         let confirmed = matches!(
             self.supervised.take().map(|h| h.join()),
             Some(Ok(Ok(_) | Err(ProbeError::Cancelled)))
@@ -658,6 +654,7 @@ fn read_frame_limited(socket: &mut impl Read, data_limit: usize) -> io::Result<(
     socket.read_exact(&mut bytes)?;
     Ok((header[0], bytes))
 }
+mod arrived_output;
 #[cfg(test)]
 mod frame_write_tests;
 pub mod approval;
@@ -714,7 +711,8 @@ mod s37_turn_answer_tests {
         let helper = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
         let (host, _) = listener.accept().unwrap();
         let host = Arc::new(host);
-        let (events, turn_replies, reader, direct_child_exit) = spawn_reader(host.clone(), true, true, Default::default());
+        let listening: Arc<Mutex<Vec<listening_ports::Listening>>> = Default::default();
+        let (events, turn_replies, reader, direct_child_exit) = spawn_reader(host.clone(), true, true, listening.clone());
         let process = AgentProcess {
             socket: host,
             events,
@@ -727,7 +725,7 @@ mod s37_turn_answer_tests {
             turn_replies,
             pending: Default::default(),
             turn_request: 0,
-            listening: Default::default(),
+            listening,
         };
         (process, helper)
     }

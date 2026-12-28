@@ -19,6 +19,7 @@
 //
 // Uneltele din acest dosar nu citesc mediul (process.env), în afară de ținta Cargo pentru --teste.
 import { spawnSync } from 'node:child_process'
+import { rustEnvironment } from '../rust-toolchain.mjs'
 import { printLocalReports } from './citeste-incidente.mjs'
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -257,7 +258,7 @@ export function testeNetrecute(iesire, cerute = TESTE) {
 }
 
 function ruleazaTeste() {
-  const cargo = spawnSync('cargo', ['test', '--locked', '--manifest-path', path.join(repo, SHELL, 'Cargo.toml'), '--lib', '--', 'proxy::engine_link_tests::', 'main_thread_watchdog::', 'crash_box::', 'window::page_watchdog::', 'native_live_state::tests::an_expired_engine_link_is_republished_once_on_wake_without_a_restart'], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true })
+  const cargo = spawnSync('cargo', ['test', '--locked', '--manifest-path', path.join(repo, SHELL, 'Cargo.toml'), '--lib', '--', 'proxy::engine_link_tests::', 'main_thread_watchdog::', 'crash_box::', 'window::page_watchdog::', 'native_live_state::tests::an_expired_engine_link_is_republished_once_on_wake_without_a_restart'], { cwd: repo, env: rustEnvironment(), encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true })
   const iesire = `${cargo.stdout ?? ''}\n${cargo.stderr ?? ''}`
   const lipsa = testeNetrecute(iesire)
   const opriri = lipsa.map(test => `OPRIT test-rulat: ${test} nu a rulat sau nu a trecut`)

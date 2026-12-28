@@ -8,6 +8,7 @@ import {chromium, type Page} from '@playwright/test'
 import {createAgentChatSubmitFixture, type AgentChatSubmitAdmissionPorts} from './_helpers/agentChatSubmitFixture.mts'
 import {registerRepositoryImportResolution} from './_helpers/sessionTestHelpers.mts'
 import {DRAFT_WORKSPACE_CONVERSATION_ID} from '../lib/codevalanche/workspace/workspaceConversationTypes.ts'
+import { addGeneratedContractModules } from "./_helpers/generatedContractModules.mts"
 import { ROUTE_CATALOG_SPECIFIERS, routeCatalogCommonJs } from "./helpers/routeCatalogModule.mts"
 declare global {
  var probe: {
@@ -39,7 +40,7 @@ const modules={react:await runtime('react','react.development.js'),'react-dom':a
  model:compile(await read('app/studio/_components/codevalancheStudioNativePermissionModel.ts')),
  native:compile(native),'../../../lib/ai/codevalancheNativePermission.ts':compile(native),'../../../../lib/ai/codevalancheNativePermission.ts':compile(native),'../boot/codevalancheStudioComposerBootFocus.ts':compile(await read('app/studio/_components/boot/codevalancheStudioComposerBootFocus.ts')),'../codevalancheStudioNativePermissionModel.ts':compile(await read('app/studio/_components/codevalancheStudioNativePermissionModel.ts')),hook:compile(await read('app/studio/_components/containers/useAgentChatNativePermissionCatalog.ts')),gate:compile(await read('app/studio/_components/codevalancheStudioComposerSubmitGate.ts')),
  preference:compile(`import {revalidateCodevalancheNativePermission,createCodevalancheNativePermissionFromCatalog,createCodevalancheHarnessDefaultNativePermission} from 'native';import {resolveCodevalancheStudioPermissionModeSelection} from './codevalancheStudioPermissionModes.ts';${selected}`),
- './agentChatLostFollowUps.ts':compile(await read('app/studio/_components/containers/agentChatLostFollowUps.ts')),returned:compile(await read('app/studio/_components/containers/agentChatReturnedFollowUp.ts')),
+ './agentChatLostFollowUps.ts':compile(await read('app/studio/_components/containers/agentChatLostFollowUps.ts')),returned:compile(await read('app/studio/_components/containers/agentChatReturnedFollowUp.ts')),leaving:compile(await read('app/studio/_components/containers/agentChatLeavingComposerCarry.ts')),
  './agentChatFollowUpAttachments.ts':compile(await read('app/studio/_components/containers/agentChatFollowUpAttachments.ts')),'./agentChatAttachmentSnapshot.ts':compile(await read('app/studio/_components/containers/agentChatAttachmentSnapshot.ts')),
  // The picker model also names the mode the harness reports it starts in (owner, 11 Oct 2026).
  '../../../lib/agent/codevalancheHarnessPermissionModeReport.ts':compile(await read('lib/agent/codevalancheHarnessPermissionModeReport.ts')),
@@ -52,6 +53,7 @@ const modules={react:await runtime('react','react.development.js'),'react-dom':a
 for (const id of ROUTE_CATALOG_SPECIFIERS) (modules as Record<string, string>)[id] ??= routeCatalogCommonJs()
 // The permission model asks through the shared route helper (integration 4c6875f054).
 for (const id of ['../../../lib/client-runtime/codevalancheRouteRequest.ts','../../../../lib/client-runtime/codevalancheRouteRequest.ts']) (modules as Record<string, string>)[id] ??= compile(await read('lib/client-runtime/codevalancheRouteRequest.ts'))
+await addGeneratedContractModules(modules as Record<string, string>)
 const allowed={ok:true,harnessId:'codex',providerSupported:true,profiles:[{id:':workspace',description:null,allowed:true}]}
 async function mount(t:TestContext,{seed=false,admitted=true,strict=false}={}) {
  const browser=await chromium.launch({headless:true});t.after(()=>browser.close());const page=await browser.newPage();await page.clock.install();const pageErrors:string[]=[];page.on('pageerror',e=>pageErrors.push(e.message));t.after(()=>assert.deepEqual(pageErrors,[]))
@@ -59,7 +61,7 @@ async function mount(t:TestContext,{seed=false,admitted=true,strict=false}={}) {
  const entry=compile(`
  import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
  import {readCodevalancheStudioNativePermissionCatalogCache,writeCodevalancheStudioNativePermissionCatalogCache,fetchCodevalancheStudioNativePermissionCatalog} from 'model';
- import {readAgentChatPersonStops} from 'returned';import {resolveWorkspaceNativePermissionPreference} from 'preference';import {useAgentChatNativePermissionCatalog} from 'hook';import {canSubmitCodevalancheStudioComposerPrompt,hasCurrentCodevalancheStudioNativePermission} from 'gate';
+ import {readAgentChatPersonStops} from 'returned';import {isLeavingComposerSend} from 'leaving';import {resolveWorkspaceNativePermissionPreference} from 'preference';import {useAgentChatNativePermissionCatalog} from 'hook';import {canSubmitCodevalancheStudioComposerPrompt,hasCurrentCodevalancheStudioNativePermission} from 'gate';
  const requests=[];let update,last,retry,remount,unmount,submit,savedSubmit,admissionCalls=0;const allowed=${JSON.stringify(allowed)};
  window.fetch=(url,options)=>new Promise(resolve=>requests.push({url,options,resolve}));
  function Owner({binding}){
@@ -70,7 +72,7 @@ async function mount(t:TestContext,{seed=false,admitted=true,strict=false}={}) {
  const nativePermissionCatalog=discovery.catalog,nativePermissionDiscoveryStatus=discovery.status;retry=discovery.retry;
  const permission=resolveWorkspaceNativePermissionPreference({harnessId:selectedHarnessId,explicitlySelected:binding.preference,stored:null,appStored:null,conversationModeId:null,entryPoint:'project',catalog:nativePermissionCatalog});
  const nativePermissionReady=hasCurrentCodevalancheStudioNativePermission({harnessId:selectedHarnessId,permission,policyReady:discovery.policyReady});
- const permissionDiscovery=discovery,nativePermission=permission;
+ const permissionDiscovery=discovery,nativePermission=permission,chatInputRef={current:{value:'draft'}};
  // The extracted entry also reads the real factory's composerDraftRef before
  // checking policy. Mirror the typed submit fixture's initially empty ref.
  const composerDraftRef=React.useRef(null),activeConversationKey=binding.workspace+":conversation";

@@ -1,0 +1,21 @@
+.cvcut-recent { margin-top: 20px; border-top: 1px solid var(--line); padding-block: 14px; }
+.cvcut-recent h3 { margin-bottom: 6px; font-size: 14px; }
+.cvcut-recent-entry { border-bottom: 1px solid var(--line); padding: 5px 0; }
+.cvcut-recent .cvcut-row { gap: 6px; }
+.cvcut-recent button { padding: 6px 9px; font-size: 13px; }
+.cvcut-recent .cvcut-recent-open {
+  min-width: 0; flex: 1; background: transparent; border-color: transparent; text-align: start;
+}
+.cvcut-recent-open bdi { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cvcut-recent-open svg { color: var(--lav); }
+.cvcut-recent form, .cvcut-recent [role=alert] { padding-block: 6px; flex-wrap: wrap; }
+.cvcut-recent form input, .cvcut-recent span { flex: 1 1 240px; min-width: 0; font-size: 13px; }
+.cvcut-recent form input { padding: 6px 9px; background: var(--surface); border-radius: var(--control); border: 1px solid var(--line); }
+.cvcut-recent .danger { color: var(--cv-danger, var(--ink)); border-color: currentColor; }
+@media (max-width: 600px) {
+  .cvcut-recent .cvcut-recent-open { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 6px; }
+  .cvcut-recent-open small { grid-column: 2; }
+  .cvcut-recent form .danger { margin-inline-start: 2px; }
+  .cvcut-recent form, .cvcut-recent [role=alert] { justify-content: flex-end; }
+  .cvcut-recent form input, .cvcut-recent span { flex-basis: 100%; }
+}

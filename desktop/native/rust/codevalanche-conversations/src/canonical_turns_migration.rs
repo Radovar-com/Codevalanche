@@ -8,6 +8,10 @@ pub enum MigrationOutcome {
     Published,
     PublishedByAnotherProcess,
 }
+/// A name this migration, or an older version of it, stages the ledger under.
+pub fn is_stage(name: &str) -> bool {
+    name.starts_with("turns.jsonl.") && name.ends_with(".migration.tmp")
+}
 struct Temporary(PathBuf);
 impl Drop for Temporary {
     fn drop(&mut self) {
@@ -118,19 +122,20 @@ pub fn publish_legacy(
         |_| Ok(()),
     )?;
     let target = io::checked(root, &canonical.ledger_file, true)?;
-    match codevalanche_fs_atomic::atomic::link_new(&temp.0, &target) {
+    // Moved, not linked: with two names even for a moment, a reader would be refused.
+    match codevalanche_fs_atomic::atomic::publish_staged_no_replace(&temp.0, &target) {
         Ok(()) => {
             sync_parent(&canonical.ledger_dir);
             Ok(MigrationOutcome::Published)
         }
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-            if io::length(root, &target)? > 0 {
-                return Ok(MigrationOutcome::PublishedByAnotherProcess);
-            }
             // Reuse the fsynced same-directory stage; no whole-journal copy is
             // needed even when an earlier writer left a zero-byte name behind.
             let mut last = None;
             for attempt in 0..5 {
+                if io::length(root, &target)? > 0 {
+                    return Ok(MigrationOutcome::PublishedByAnotherProcess);
+                }
                 match codevalanche_fs_atomic::atomic::move_entry(&temp.0, &io::checked(root, &target, true)?) {
                     Ok(()) => {
                         last = None;

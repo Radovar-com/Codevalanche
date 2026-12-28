@@ -16,17 +16,20 @@ export type AgentRunVerdictModel = {
 }
 
 export function buildAgentRunVerdict(run: CodevalancheWorkspaceAgentLoopRun): AgentRunVerdictModel {
-  const changedCount = run.changedPaths.length
+  // A run of an older version can lack this field: then nobody knows how many
+  // files changed, and the line leaves the count out.
+  const changedCount = run.changedPaths?.length ?? 0
   const tone = getGenerationResultTone(run)
   const claimVerdict = run.claimVerdict?.verdict
-  const changeLabel = changedCount > 0
+  const changeLabel = !run.changedPaths ? null : changedCount > 0
     ? studioT("studio.remaining.changedFiles.count", { count: changedCount })
     : studioT("studio.count.noFilesChanged")
+  const sentences = (detail: string | null) => [changeLabel && `${changeLabel}.`, detail].filter(Boolean).join(" ")
 
   if (tone === "danger") {
     return {
       tone,
-      line: `${changeLabel}. ${studioT("studio.generation.needsAttention")}`,
+      line: sentences(studioT("studio.generation.needsAttention")),
       detail: studioT("studio.generation.needsAttention"),
     }
   }
@@ -34,13 +37,13 @@ export function buildAgentRunVerdict(run: CodevalancheWorkspaceAgentLoopRun): Ag
     const detail = claimVerdict && claimVerdict !== "verified"
       ? formatVerificationLabel(claimVerdict)
       : studioT("studio.generation.reviewNeeded")
-    return { tone, line: `${changeLabel}. ${detail}`, detail }
+    return { tone, line: sentences(detail), detail }
   }
 
   const detail = changedCount > 0 && claimVerdict ? formatVerificationLabel(claimVerdict) : null
   return {
     tone,
-    line: detail ? `${changeLabel}. ${detail}` : `${changeLabel}.`,
+    line: sentences(detail),
     detail,
   }
 }
@@ -54,15 +57,18 @@ function formatVerificationLabel(verdict: CodevalancheWorkspaceAgentLoopRun["cla
 }
 
 function getGenerationResultTone(run: CodevalancheWorkspaceAgentLoopRun): GenerationResultTone {
-  if (run.status === "failed" || run.verification.gateStatus === "blocked") {
+  // Without its checks an old run counts as not checked, as when its file was read by the older versions.
+  const gateStatus = run.verification?.gateStatus ?? "warn"
+  const previewStatus = run.verification?.preview?.status
+  if (run.status === "failed" || gateStatus === "blocked") {
     return "danger"
   }
   if (run.claimVerdict?.verdict === "failed") return "danger"
   if (
     run.status === "completed_with_warnings"
-    || run.verification.gateStatus === "warn"
-    || run.verification.preview.status === "warn"
-    || run.verification.preview.status === "blocked"
+    || gateStatus === "warn"
+    || previewStatus === "warn"
+    || previewStatus === "blocked"
     || run.claimVerdict?.verdict === "partial"
     || run.claimVerdict?.verdict === "unknown"
   ) {

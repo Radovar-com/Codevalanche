@@ -1,3 +1,8 @@
+import { readGitPaths, readGitReview, readGitStage } from "../lib/codevalanche/workspace/git/readGitStatus.ts"
+import { readGitConversation, readGitReviewBranches } from "../lib/codevalanche/workspace/git/readGitActivity.ts"
+import { readEffectiveGitSettings } from "../lib/codevalanche/workspace/git/readGitPreferences.ts"
+import { gitViews, gitReadMethod, readBranchPr, readBranchPrDetail, readPrCommit, readPrCreated, readPrMerge, readPrTemplateReply } from "../lib/generated/contracts/workspace-routes/git-reads.ts"
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { localizedFiles, localizedTexts, textKeys } from "./helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { find, HookFixture, settle } from "./_helpers/codevalancheSettingsOwnershipHarness.mts"
@@ -5,7 +10,6 @@ import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "../app/
 import test from "node:test"
 import fs from "node:fs"
 import path from "node:path"
-import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../lib/generated/contracts/wire-constants/wire-constants.ts"
 import {
   COMMIT_AND_PR_REFUSAL_LOCALE_KEYS,
   COMMIT_AND_PR_STEP_LOCALE_KEYS,
@@ -384,6 +388,8 @@ test("activity PR form uses the local template, shows the retained commit and re
   const shared = { snapshot:{workspaceId:"demo", git}, refresh() {} }
   const screen = new HookFixture().load(
     "app/studio/_components/CodevalancheStudioConversationPullRequestBar.tsx", ["CodevalancheStudioConversationPullRequestBar"], {
+      readGitPaths, readGitReview, readGitStage, readGitConversation, readGitReviewBranches, readEffectiveGitSettings, gitViews, gitReadMethod,
+      readBranchPr, readBranchPrDetail, readPrCommit, readPrCreated, readPrMerge, readPrTemplateReply,
       Button:"button",Input:"input",Textarea:"textarea",CodevalancheStudioActivityRow:"row",
       GitPullRequest:"icon",Warning:"warning",BusyIndicator:"busy",
       CODEVALANCHE_STUDIO_ERROR_CODE,CodevalancheStudioError,
@@ -399,7 +405,7 @@ test("activity PR form uses the local template, shows the retained commit and re
         if (url.includes("?state=open")) return Response.json({ok:true,pullRequests:[]})
         if (url === "/git?view=activity-git") return Response.json({ok:true,state:git})
         if (url === "/git?view=changes") return Response.json({ok:true,changes:{
-          statusToken:"token",staged:git.staged?[{path:"file.md"}]:[],
+          statusToken:"token",staged:git.staged?[{path:"file.md"}]:[],unstaged:[],untracked:[],
         }})
         calls.push(body?.action || url)
         if (url === "/pull-requests?view=template") {
@@ -408,11 +414,11 @@ test("activity PR form uses the local template, shows the retained commit and re
         }
         if (body?.action === "commit") {
           git.staged = 0
-          return Response.json({ok:true,commit:{sha:"ac07814"}})
+          return Response.json({ok:true,commit:{sha:"ac07814".padEnd(40,"0")}})
         }
         if (url === "/pull-requests") {
           sent.push(body)
-          return Response.json({ok:true,pullRequest:{url:"fixture"}})
+          return Response.json({ok:true,pullRequest:{url:"https://github.com/example-org/sample/pull/8"}})
         }
         throw new Error(url)
       },

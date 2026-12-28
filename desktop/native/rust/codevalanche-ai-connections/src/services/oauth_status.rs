@@ -16,6 +16,17 @@ fn public_record(record: &Value) -> Value {
     .collect()
 }
 
+/// A service the person can connect. The definition's private members stay private.
+#[derive(serde::Serialize)]
+struct ConnectorChoice<'a> {
+    id: &'a str,
+    name: &'a str,
+}
+
+pub(super) fn choice(id: &str, name: &str) -> Value {
+    serde_json::json!(ConnectorChoice { id, name })
+}
+
 pub(super) fn project(records: &BTreeMap<String, Value>, pending: Vec<String>) -> Value {
     Value::from_iter([
         ("storeAvailable", Value::Bool(true)),
@@ -152,6 +163,7 @@ mod tests {
                 }),
                 authority: None,
                 definitions: None,
+                sign_in_ms: 600_000,
             };
             services.retire_pending(&ctx, "a", reason)?;
             for p in &sessions[..2] {
@@ -166,7 +178,7 @@ mod tests {
                 assert_eq!(
                     *p.locked_result(),
                     Some((
-                        json!({"state":"failed","connectorId":"a","error":"cancelled"}),
+                        json!({"ok":true,"state":"failed","connectorId":"a","error":"cancelled"}),
                         20
                     ))
                 );
@@ -253,6 +265,7 @@ mod tests {
             }),
             authority: None,
             definitions: None,
+            sign_in_ms: 600_000,
         };
         let probe = Arc::new(RouteProbe {
             fail_after_purge: (failure == Failure::AfterPurge).then(|| service.shared.clone()),
@@ -342,7 +355,7 @@ mod tests {
             assert_eq!(
                 *current.locked_result(),
                 Some((
-                    json!({"state":"failed","connectorId":id,"error":"cancelled"}),
+                    json!({"ok":true,"state":"failed","connectorId":id,"error":"cancelled"}),
                     ctx.now_ms
                 ))
             );

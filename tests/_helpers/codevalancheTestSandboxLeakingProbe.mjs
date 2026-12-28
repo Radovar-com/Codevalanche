@@ -27,7 +27,7 @@ if (!process.env.CODEVALANCHE_TEST_SANDBOX_ROOT) {
 delete process.env.CODEVALANCHE_DESKTOP_USER_DATA_DIR
 
 const { resolveCodevalancheManagedLocalEnginePaths } = await import(
-  "../../lib/desktop/local-models/codevalancheDesktopManagedLocalEngineConfig.ts"
+  "../../tools/runtime-packs/codevalancheDesktopManagedLocalEngineConfig.ts"
 )
 
 const paths = resolveCodevalancheManagedLocalEnginePaths(process.env)

@@ -187,7 +187,9 @@ pub mod policy;
 pub mod accepted_material;
 pub mod diffs;
 pub mod native_controls;
+pub(crate) mod reaction_requests;
 pub mod tool_approvals;
+pub mod secret_once;
 /// The key an effect owner answers a Codex `item/tool/call` with when its
 /// answer is a JSON-RPC error (`{ code, message }`) rather than a result.
 pub const RPC_ERROR: &str = "codevalancheRpcError";
@@ -202,8 +204,8 @@ pub mod plan_stores;
 pub mod quota;
 pub mod quota_flow;
 pub mod quota_cli;
+mod quota_known;
 pub mod quota_owner;
-pub mod checkpoint_receipts;
 pub(crate) mod text_only;
 mod invocation_stop;
 /// P11 (execution 36): the installed-app probe's late-event hook.

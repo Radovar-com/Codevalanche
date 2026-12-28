@@ -1,4 +1,8 @@
 import type {
+  LocalAiAvailability, LocalAiJob, LocalAiOrphanedFolder, LocalAiSpace, LocalAiTelemetry,
+} from "../../generated/contracts/workspace-routes/local-ai-status-display.ts"
+import type { LocalActionReply } from "../../generated/contracts/local-action-view.ts"
+import type {
   CodevalancheDesktopLocalAiRuntimeAction,
   CodevalancheDesktopLocalAiStatus,
   LocalExecutionReceipt,
@@ -29,10 +33,12 @@ import type { ApplicationErrorInfo } from "../../errors/applicationError.ts"
  * Same field anatomy as the profile inputs in the General section — two
  * settings surfaces, one vocabulary.
  */
+type LocalReply = LocalActionReply<CodevalancheDesktopLocalAiRole>
 export type CodevalancheDesktopLocalAiClientResponse = {
   readonly errorInfo?: ApplicationErrorInfo
   readonly modelRuntimeSettings?: readonly CodevalancheLocalAiModelRuntimeSettingsEntry[]
-  readonly ok: boolean
+  /** Absent: the answer carried no readable acknowledgement, which is neither a yes nor a refusal. */
+  readonly ok?: LocalReply["ok"]
   readonly status?: CodevalancheDesktopLocalAiStatus
   readonly jobs?: readonly CodevalancheDesktopLocalAiInstallJobClient[]
   readonly job?: CodevalancheDesktopLocalAiInstallJobClient
@@ -106,35 +112,13 @@ export type CodevalancheDesktopLocalAiClientResponse = {
    * kept until the next GET replaces it.
    */
   readonly installedLaunch?: readonly CodevalancheDesktopLocalAiInstalledLaunch[]
-  readonly action?: {
-    readonly ok: boolean
-    readonly action: string
-    readonly message: string
-    readonly modelId: string | null
-    readonly role: CodevalancheDesktopLocalAiRole | null
-  }
+  readonly action?: LocalReply["action"]
   readonly error?: string | null
 }
 
-/**
- * Mirrors the engine's runtime snapshot. Declared here rather than imported so
- * this client component stays off server-only modules.
- */
-export type CodevalancheDesktopLocalAiRuntimeTelemetryClient = {
-  readonly lastPromptTokPerSec?: number | null
-  readonly lastGenTokPerSec?: number | null
-  readonly lastPromptTokens?: number | null
-  readonly lastCachedTokens?: number | null
-  readonly kvCacheHitPercent?: number | null
-  readonly prefixStabilizerRestores?: number
-  readonly compactedToolOutputs?: number
-  readonly speedProfile?: "turbo" | "balanced" | "deep"
-  readonly gpuProfile?: string | null
-  readonly vramDedicatedBytes?: number | null
-  readonly vramSharedBytes?: number | null
-  readonly autoTuned?: boolean
-}
+export type CodevalancheDesktopLocalAiRuntimeTelemetryClient = LocalAiTelemetry
 
+/** Mirrors the engine's runtime snapshot. */
 export type CodevalancheDesktopLocalAiRuntimeClient = {
   readonly executionReceipt?: LocalExecutionReceipt | null
   readonly status:
@@ -260,53 +244,17 @@ export type CodevalancheDesktopLocalAiLocalArtifactClient = {
  * makes one of these, so the folder name on disk is the only identity left —
  * and it is what the reclaim action is keyed to.
  */
-export type CodevalancheDesktopLocalAiOrphanedModelDirectoryClient = {
-  readonly directoryName: string
-  readonly path: string
-  readonly sizeBytes: number
-}
+export type CodevalancheDesktopLocalAiOrphanedModelDirectoryClient = LocalAiOrphanedFolder
 
-export type CodevalancheDesktopLocalAiInstallJobClient = {
-  readonly id: string
-  readonly action: "pull" | "update"
-  readonly modelId: string
-  readonly modelTag: string
-  readonly label: string
-  readonly status: "queued" | "running" | "paused" | "succeeded" | "failed" | "canceled"
-  readonly percent: number | null
-  readonly completedBytes: number | null
-  readonly totalBytes: number | null
-  readonly speedBytesPerSec?: number | null
-  readonly etaSeconds?: number | null
-  readonly resumable?: boolean
-  readonly message: string
+/** The engine's row. `messageKey` is set only on the row this window shows before the engine answers. */
+export type CodevalancheDesktopLocalAiInstallJobClient = LocalAiJob & {
   readonly messageKey?: CodevalancheSettingsTranslationKey
-  readonly error: string | null
-  readonly startedAt: string
-  readonly updatedAt: string
-  readonly finishedAt: string | null
 }
 
-export type CodevalancheDesktopLocalAiAvailabilityClient = {
-  readonly modelId: string
-  readonly available: boolean
-  readonly sizeBytes: number
-  readonly resumable: boolean
-  readonly reason: string | null
-  readonly checkedAt: string
-}
+export type CodevalancheDesktopLocalAiAvailabilityClient = LocalAiAvailability
 
 /** F-06 — exact store accounting, as the GET measures it from disk. */
-export type CodevalancheDesktopLocalAiStoreUsageClient = {
-  readonly root: string
-  readonly exists: boolean
-  readonly totalBytes: number
-  readonly installedArtifactBytes: number
-  readonly importedBlobBytes: number
-  readonly stagingBytes: number
-  readonly orphanBytes: number
-  readonly metadataBytes: number
-}
+export type CodevalancheDesktopLocalAiStoreUsageClient = LocalAiSpace
 
 /** LAI-02 — a previous-generation store found beside the current one. */
 export type CodevalancheDesktopLocalAiLegacyStoreClient = {

@@ -6,37 +6,20 @@
  * Read only: nothing here deletes anything.
  */
 
+import { z } from "zod"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../client-runtime/codevalancheRouteRequest.ts"
-import { codevalancheDesktopStorageRequests } from "../../generated/contracts/workspace-routes/index.ts"
 
-/** The categories, in the order the bar and the dialog show them. */
-const CODEVALANCHE_STORAGE_CATEGORIES = ["conversations", "sessions", "runtime", "caches", "other"] as const
-export type CodevalancheStorageCategoryId = typeof CODEVALANCHE_STORAGE_CATEGORIES[number]
+import {
+  storageStatus, storageOrder, storageCategory, storageItem, storageItemLimit, storageSummary, storageDisk, storageDiskAnswer, storagePath, storageRefresh, storageScope,
+  storageFailure, type StorageFailure,
+  type StorageDisk as CodevalancheStorageDisk, type StorageReport as CodevalancheStorageReport,
+  type StorageCategory as CodevalancheStorageCategory,
+} from "../../generated/contracts/workspace-routes/settings-reads.ts"
 
-export type CodevalancheStorageDisk = {
-  readonly freeBytes: number
-  readonly totalBytes: number
-  readonly low: boolean
-}
+export type { CodevalancheStorageCategory, CodevalancheStorageDisk, CodevalancheStorageReport }
+export type CodevalancheStorageCategoryId = CodevalancheStorageCategory["id"]
 
-export type CodevalancheStorageCategory = {
-  readonly id: CodevalancheStorageCategoryId
-  readonly bytes: number
-  readonly itemCount: number
-  readonly items: readonly { readonly name: string; readonly bytes: number }[]
-  readonly worktrees?: number
-}
-
-export type CodevalancheStorageReport = {
-  readonly checkedAtMs: number
-  readonly profilePath: string
-  readonly totalBytes: number
-  readonly partial: boolean
-  readonly categories: readonly CodevalancheStorageCategory[]
-  readonly disk: CodevalancheStorageDisk | null
-}
-
-type StorageFetch = (input: string, init?: Pick<RequestInit, "method" | "cache" | "signal">) => Promise<{ ok: boolean; json(): Promise<unknown> }>
+type StorageFetch = (input: string, init?: Pick<RequestInit, "method" | "cache" | "signal">) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
 const defaultFetch: StorageFetch = (input, init) => globalThis.fetch(input, { ...init, credentials: "same-origin" })
 const defaultStorageSummaryFetch: StorageFetch = (input, init) => requestCodevalancheRoute(input, {
   ...init,
@@ -44,79 +27,63 @@ const defaultStorageSummaryFetch: StorageFetch = (input, init) => requestCodeval
   timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
 })
 
-const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0
-
-function parseCodevalancheStorageDisk(value: unknown): CodevalancheStorageDisk | null {
-  if (!value || typeof value !== "object") return null
-  const disk = value as Record<string, unknown>
-  if (!isCount(disk.freeBytes) || !isCount(disk.totalBytes)) return null
-  return { freeBytes: disk.freeBytes, totalBytes: disk.totalBytes, low: disk.low === true }
-}
+const dismissal = z.object({ atMs: z.number().int().nonnegative(), freeBytes: z.number().int().nonnegative() })
 
 export function parseCodevalancheStorageReport(value: unknown): CodevalancheStorageReport | null {
-  if (!value || typeof value !== "object") return null
-  const body = value as Record<string, unknown>
-  if (body.ok !== true || !Array.isArray(body.categories) || !isCount(body.totalBytes)) return null
-  const known = new Set<string>(CODEVALANCHE_STORAGE_CATEGORIES)
-  const categories: CodevalancheStorageCategory[] = []
-  for (const raw of body.categories) {
-    if (!raw || typeof raw !== "object") continue
-    const row = raw as Record<string, unknown>
-    if (typeof row.id !== "string" || !known.has(row.id) || !isCount(row.bytes)) continue
-    const items = Array.isArray(row.items)
-      ? row.items.flatMap((item) => {
-          const entry = item as Record<string, unknown> | null
-          return entry && typeof entry.name === "string" && isCount(entry.bytes) ? [{ name: entry.name, bytes: entry.bytes }] : []
-        })
-      : []
-    categories.push({
-      id: row.id as CodevalancheStorageCategoryId,
-      bytes: row.bytes,
-      itemCount: isCount(row.itemCount) ? row.itemCount : items.length,
-      items,
-      ...(isCount(row.worktrees) ? { worktrees: row.worktrees } : {}),
+  const page = storageSummary.safeParse(value).data
+  if (!page) return null
+  let partial = page.partial === true
+  const byId = new Map<CodevalancheStorageCategoryId, CodevalancheStorageCategory>()
+  for (const raw of page.categories) {
+    const row = storageCategory.safeParse(raw).data
+    if (!row || byId.has(row.id)) { partial = true; continue }
+    const items = (row.items ?? []).flatMap(item => storageItem.safeParse(item).data ?? [])
+    if (items.length !== (row.items?.length ?? 0) || items.length > storageItemLimit ||
+      (row.itemCount !== undefined && items.length > row.itemCount) ||
+      items.reduce((sum, item) => sum + item.bytes, 0) > row.bytes) partial = true
+    byId.set(row.id, {
+      id: row.id, bytes: row.bytes, items: items.slice(0, storageItemLimit), itemCount: Math.max(items.length, row.itemCount ?? 0),
+      ...(row.worktrees === undefined ? {} : { worktrees: row.worktrees }),
     })
   }
-  categories.sort((a, b) => CODEVALANCHE_STORAGE_CATEGORIES.indexOf(a.id) - CODEVALANCHE_STORAGE_CATEGORIES.indexOf(b.id))
-  return {
-    checkedAtMs: isCount(body.checkedAtMs) ? body.checkedAtMs : 0,
-    profilePath: typeof body.profilePath === "string" ? body.profilePath : "",
-    totalBytes: body.totalBytes,
-    partial: body.partial === true,
-    categories,
-    disk: parseCodevalancheStorageDisk(body.disk),
-  }
+  if (!byId.size && page.categories.length) return null
+  const categories = storageOrder.options.flatMap(id => byId.get(id) ?? [])
+  const disk = storageDisk.safeParse(page.disk).data ?? null
+  if ((page.disk != null && !disk) || categories.length !== storageOrder.options.length ||
+    categories.reduce((sum, row) => sum + row.bytes, 0) !== page.totalBytes) partial = true
+  return { checkedAtMs: page.checkedAtMs ?? 0, profilePath: page.profilePath ?? "", totalBytes: page.totalBytes, partial, categories, disk }
 }
 
 /** The full measurement; `refresh` asks the shell to measure again now. */
 export async function readCodevalancheStorage(
   options: { refresh?: boolean; signal?: AbortSignal } = {},
   fetchImpl: StorageFetch = defaultStorageSummaryFetch,
-): Promise<CodevalancheStorageReport | null> {
+): Promise<CodevalancheStorageReport | StorageFailure> {
   try {
-    const { path, method } = codevalancheDesktopStorageRequests.GET()
-    const response = await fetchImpl(options.refresh ? `${path}?refresh=1` : path, {
-      method,
+    const response = await fetchImpl(options.refresh ? `${storagePath}${storageRefresh}` : storagePath, {
+      method: "GET",
       cache: "no-store",
       ...(options.signal ? { signal: options.signal } : {}),
     })
-    if (!response.ok) return null
-    return parseCodevalancheStorageReport(await response.json())
+    const body = await response.json().catch(() => null)
+    if (options.signal?.aborted) return { kind: "unavailable" }
+    if (!response.ok || response.status !== storageStatus) return storageFailure(response.status, body)
+    return parseCodevalancheStorageReport(body) ?? { kind: "invalid" }
   } catch {
-    return null
+    return { kind: "unavailable" }
   }
 }
 
 /** Only the free space of the app's drive: cheap, for the warning's check. */
-export async function readCodevalancheDiskSpace(fetchImpl: StorageFetch = defaultFetch): Promise<CodevalancheStorageDisk | null> {
+export async function readCodevalancheDiskSpace(fetchImpl: StorageFetch = defaultFetch): Promise<CodevalancheStorageDisk | StorageFailure> {
   try {
-    const { path, method } = codevalancheDesktopStorageRequests.GET()
-    const response = await fetchImpl(`${path}?scope=disk`, { method, cache: "no-store" })
-    if (!response.ok) return null
-    const body = await response.json() as { ok?: unknown; disk?: unknown }
-    return body?.ok === true ? parseCodevalancheStorageDisk(body.disk) : null
+    const response = await fetchImpl(`${storagePath}${storageScope}`, { method: "GET", cache: "no-store" })
+    const body = await response.json().catch(() => null)
+    if (!response.ok || response.status !== storageStatus) return storageFailure(response.status, body)
+    const reply = storageDiskAnswer.safeParse(body).data
+    return reply ? reply.disk ?? { kind: "unavailable" } : { kind: "invalid" }
   } catch {
-    return null
+    return { kind: "unavailable" }
   }
 }
 
@@ -136,7 +103,7 @@ export function shouldShowCodevalancheLowDiskWarning(
   nowMs: number,
 ): boolean {
   if (!disk || !disk.low) return false
-  if (!dismissed) return true
+  if (!dismissed || nowMs < dismissed.atMs) return true
   if (disk.freeBytes < dismissed.freeBytes * WORSE_FACTOR) return true
   return nowMs - dismissed.atMs >= CODEVALANCHE_LOW_DISK_SNOOZE_MS
 }
@@ -147,8 +114,7 @@ export function readCodevalancheLowDiskDismissal(storage: Pick<Storage, "getItem
   try {
     const raw = storage?.getItem(DISMISSAL_KEY)
     if (!raw) return null
-    const value = JSON.parse(raw) as Record<string, unknown>
-    return isCount(value.atMs) && isCount(value.freeBytes) ? { atMs: value.atMs, freeBytes: value.freeBytes } : null
+    return dismissal.safeParse(JSON.parse(raw)).data ?? null
   } catch {
     return null
   }

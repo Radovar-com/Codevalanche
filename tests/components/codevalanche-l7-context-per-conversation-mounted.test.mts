@@ -24,6 +24,7 @@ function bundle(surface: "coordinator" | "agent" | "ordinary") {
       "app/studio/_components/CodevalancheStudioAgentWindowCoordinator": "exports.useCodevalancheStudioAgentWindowCoordinator=()=>window.__agentWindow??null;",
     },
     entry: `import React from 'react'; import {createRoot} from 'react-dom/client';
+      import {TooltipProvider} from '@/components/ui/tooltip';
       import {CodevalancheStudioComposerModelControls as Controls} from '@/app/studio/_components/CodevalancheStudioComposerModelControls';
       window.fetch=async url=>{if(new URL(String(url),location.origin).pathname==='/api/codevalanche-desktop/settings')return Response.json({ok:true,settings:{}});throw Error('Unexpected request: '+url)};
       const surface=${JSON.stringify(surface)};
@@ -38,7 +39,7 @@ function bundle(surface: "coordinator" | "agent" | "ordinary") {
       function View({conversationId}){const occupancy=readings[conversationId];return <Controls input={{conversationId,selectedWorkspace:workspace,selectedChatModelId:composerModel.id,selectedChatModel:composerModel,selectedChatRunModelChoice:null,contextOccupancySnapshot:{status:'completed',occupancy},desktopAgentProjection:{contextOccupancy:occupancy}}}
         selectedChatModelEffortLevels={[]} selectedChatModelBaseEffortLevels={[]} selectedChatModelPolicyOption={null} fastModeAvailability={{available:false}} fastModeEnabled={false} fastModeBindingKey={null} setFastModeSelection={()=>{}} retainedContextOccupancy={occupancy} isNewConversationDraft={false}/>}
       const root=createRoot(document.getElementById('root'));
-      window.__show=conversationId=>root.render(<View key={conversationId} conversationId={conversationId}/>);
+      window.__show=conversationId=>root.render(<TooltipProvider><View key={conversationId} conversationId={conversationId}/></TooltipProvider>);
       window.__show(surface==='coordinator'?'coordinator-chat':surface==='agent'?'agent-chat':'owner-chat');
       window.__ready=true;`,
   })

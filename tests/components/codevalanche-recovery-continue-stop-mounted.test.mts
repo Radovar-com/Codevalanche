@@ -302,7 +302,7 @@ async function bundle(mode: "recovery" | "running" = "recovery", initialView: Ha
     "../../../lib/ui/agent-working-motion.ts": agentWorkingMotion,
     "./ProviderIcon.tsx": `exports.ProviderIcon = () => null;`,
     "./CodevalancheResponseTimelineBrowserConsentRow": `exports.BrowserConsentRow = () => null;`,
-    "./CodevalancheResponseTimelineProviderQuestionRow": `exports.ProviderQuestionRow = () => null;`,
+    "./CollapsibleProviderQuestion": `exports.CollapsibleProviderQuestion = () => null;`,
     "./CodevalancheVercelCards.tsx": `exports.VercelResultCard = () => null;`,
     "./CodevalancheAgentRunSteps": `exports.AgentRunStepsLiveSlot = () => null;`,
     "./useCodevalancheCoordinatorStepsPlan.ts": `exports.useCodevalancheCoordinatorStepsPlan = () => null;`,

@@ -80,7 +80,7 @@ const ENTRY = `
       title: convId,
       archived: t.archived,
       updatedAt: "2026-12-01T10:00:" + String(t.rev).padStart(2, "0") + ".000Z",
-      lastActivityOrder: t.entries.length * 10 + t.rev,
+      lastActivityOrder: String(t.entries.length * 10 + t.rev),
       lastRunId: last?.relatedId ?? null,
     };
   }
@@ -159,7 +159,7 @@ const ENTRY = `
         slice: {
           selectedConversationId: cid,
           selectedConversationArchived: t.archived,
-          conversationReport: { entries: pageEntries, entryTotal: t.entries.length, entriesTruncated: start > 0 },
+          conversationReport: { workspaceId: wid, entries: pageEntries, entryTotal: t.entries.length, entriesTruncated: start > 0 },
           agentLoopHistory: [],
           startProvenance: null,
         },

@@ -158,7 +158,7 @@ test("a broken write end fails the in-flight request instead of throwing out of 
   // out when the host's read end disappears.
   child.failStdinAfterWrites(2)
   const settled = await session.request(
-    { type: "textDiff", old: BULK_PAYLOAD, new: BULK_PAYLOAD },
+    { type: "textApplyPatch", target: BULK_PAYLOAD, diff: BULK_PAYLOAD },
     2_000,
   ).then(() => "resolved" as const, (error: unknown) => error)
 
@@ -186,9 +186,9 @@ test("a session whose write end broke refuses later requests rather than pretend
   const uncaught = captureUncaught(t)
 
   child.failStdinAfterWrites(1)
-  await session.request({ type: "textDiff", old: "a", new: "b" }, 2_000).catch(() => {})
+  await session.request({ type: "textApplyPatch", target: "a", diff: "b" }, 2_000).catch(() => {})
 
-  const later = await session.request({ type: "textDiff", old: "c", new: "d" }, 2_000)
+  const later = await session.request({ type: "textApplyPatch", target: "c", diff: "d" }, 2_000)
     .then(() => "resolved" as const, (error: unknown) => error)
   assert.ok(later instanceof CodevalancheKernelProtocolError)
   assert.equal(later.code, "host_write_failed")

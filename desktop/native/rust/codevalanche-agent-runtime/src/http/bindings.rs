@@ -140,14 +140,6 @@ pub const ROUTES: &[RouteDefinition] = &[
         methods: &[("GET", "workspace.read"), ("POST", "tool.invoke")],
     },
     RouteDefinition {
-        path: "/api/codevalanche/workspaces/[workspaceId]/agent-tools/history",
-        methods: &[("GET", "workspace.read")],
-    },
-    RouteDefinition {
-        path: "/api/codevalanche/workspaces/[workspaceId]/agent-tools/manifest",
-        methods: &[("GET", "workspace.read")],
-    },
-    RouteDefinition {
         path: "/api/codevalanche/workspaces/[workspaceId]/agent-turns",
         methods: &[("GET", "workspace.read"), ("POST", "workspace.edit")],
     },

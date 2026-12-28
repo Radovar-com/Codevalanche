@@ -408,6 +408,44 @@ fn an_npm_cmd_shim_under_a_spaced_path_reports_its_version() {
     assert_eq!(version.as_deref(), Some("2.1.280"));
 }
 
+/// The arguments of an npm shim pass through cmd.exe, which must neither run
+/// nor expand what is inside them.
+#[cfg(windows)]
+#[test]
+fn a_windows_shim_receives_hostile_arguments_as_text() {
+    let root = std::env::temp_dir().join(format!("cv cli arguments {}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let injected = root.join("injected.txt");
+    // Each argument has its own exit code; 0 only when all arrive as written.
+    let body = "@echo off\r\nif not \"%~1\"==\"auth\" exit /b 11\r\nif not \"%~2\"==\"%%CV_EXPANSION%%\" exit /b 12\r\nif not \"%~3\"==\"!CV_EXPANSION!\" exit /b 13\r\nif not \"%~4\"==\"a&b|c<d>e^f\" exit /b 14\r\nif not \"%~5\"==\"a b\" exit /b 15\r\necho received\r\n";
+    let run = |name: &str, args: Vec<String>| {
+        let shim = root.join(name);
+        std::fs::write(&shim, body).unwrap();
+        let mut env: BTreeMap<String, String> = ["PATH", "PATHEXT", "SystemRoot", "ComSpec", "TEMP", "TMP"]
+            .iter()
+            .filter_map(|key| std::env::var(key).ok().map(|value| ((*key).to_owned(), value)))
+            .collect();
+        env.insert("CV_EXPANSION".into(), "EXPANDED".into());
+        run_process(ProbeInvocation {
+            executable: shim.to_string_lossy().into_owned(),
+            args,
+            env,
+            timeout_ms: 10_000,
+        })
+    };
+    let literal = ["auth", "%CV_EXPANSION%", "!CV_EXPANSION!", "a&b|c<d>e^f", "a b"].map(String::from).to_vec();
+    for name in ["claude.cmd", "claude & tools.cmd"] {
+        let result = run(name, literal.clone());
+        assert!(result.ok && result.stdout.contains("received"), "{name}: {result:?}");
+    }
+    // A quote that closes the argument early must not start a second command.
+    let breaks_out = format!("\" & echo INJECTED>\"{}\" & rem \"", injected.display());
+    run("claude.cmd", vec!["auth".into(), breaks_out]);
+    let escaped = injected.exists();
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(!escaped, "an argument ran a second command");
+}
+
 #[test]
 fn the_vendored_codex_pin_is_the_only_asserted_compatibility() {
     assert!(matches!(

@@ -1,3 +1,5 @@
+import type { appearance } from "../generated/contracts/desktop-host/appearance.ts"
+
 /**
  * The app-icon catalog: which tiles Codevalanche can wear in the dock or taskbar.
  *
@@ -21,11 +23,11 @@
  * render that was not a Codevalanche mark at all and matched neither the window
  * icon nor the other two tiles.
  *
- * Pure and dependency-free: the settings panel, the desktop bridge and the test
+ * Pure, with nothing to load at run time: the settings panel, the desktop bridge and the test
  * suite all read the same rows without pulling in React or Electron.
  */
 
-export type CodevalancheAppIconId = "default" | "light" | "blue" | "midnight"
+export type CodevalancheAppIconId = (typeof appearance.app_icon_set.request.iconId)[number]
 
 export type CodevalancheAppIconOption = {
   readonly id: CodevalancheAppIconId
@@ -72,19 +74,4 @@ const CODEVALANCHE_APP_ICON_OPTIONS: readonly CodevalancheAppIconOption[] = Obje
 
 export function listCodevalancheAppIconOptions(): readonly CodevalancheAppIconOption[] {
   return CODEVALANCHE_APP_ICON_OPTIONS
-}
-
-function isCodevalancheAppIconId(value: unknown): value is CodevalancheAppIconId {
-  return CODEVALANCHE_APP_ICON_OPTIONS.some((option) => option.id === value)
-}
-
-/**
- * Any unknown value lands on the shipped icon rather than on nothing.
- *
- * The defect this prevents is a stored id from a build that offered a tile this
- * one does not: an unresolved id would leave the running app with whatever icon
- * Electron last set, and the picker showing no selection at all.
- */
-export function normalizeCodevalancheAppIconId(value: unknown): CodevalancheAppIconId {
-  return isCodevalancheAppIconId(value) ? value : DEFAULT_CODEVALANCHE_APP_ICON_ID
 }

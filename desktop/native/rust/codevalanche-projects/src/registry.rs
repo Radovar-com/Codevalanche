@@ -1,4 +1,5 @@
 //! Registry, manifest and external-folder resolution. All locations come from the host context.
+use crate::files::reply::{self as registry_wire, Field as _};
 use crate::manifest_validation::JsTrim;
 use crate::{fs as disk, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json, Map, Value};
@@ -30,6 +31,7 @@ mod identity;
 mod migration;
 #[path = "registry_manifest_source.rs"]
 mod manifest_source;
+pub use manifest_source::prompt_queue_may_need_wake;
 mod moved;
 #[path = "registry_services.rs"]
 mod services;
@@ -299,13 +301,19 @@ pub fn read_manifest_raw(ctx: &ProjectsContext, id: &str) -> ProjectsResult<Valu
 fn read_manifest_raw_with(
     ctx: &ProjectsContext, id: &str, read: impl Fn(&Path) -> ProjectsResult<Value>,
 ) -> ProjectsResult<Value> {
+    read_manifest_at_source(ctx, id, read).map(|(manifest, _)| manifest)
+}
+
+fn read_manifest_at_source(
+    ctx: &ProjectsContext, id: &str, read: impl Fn(&Path) -> ProjectsResult<Value>,
+) -> ProjectsResult<(Value, PathBuf)> {
     // For a managed project, the metadata path is also the workspace root.
     // Registration captures it and checks its recorded identity before any
     // manifest read. External root pointers are still checked in locations.
     let (root, metadata, external) = locations(ctx, id, ManagedRootCheck::CaptureAtRegistration)?;
     identity::register(&metadata)?;
     let raw = read(&metadata_file(&metadata, "workspace.json", false)?)?;
-    normalize(ctx, id, &root, external, &raw)
+    Ok((normalize(ctx, id, &root, external, &raw)?, metadata))
 }
 /// Reads the authenticated registry sidecar without opening an adopted code folder.
 pub fn read_sidecar_manifest(ctx: &ProjectsContext, id: &str) -> ProjectsResult<Value> {
@@ -444,7 +452,7 @@ fn normalize(
     if !matches!(
         text(&m, "gitManagement"),
         "codevalanche" | "external_read_only"
-    ) || (!external && text(&m, "gitManagement") == "external_read_only")
+    ) || (!external && (text(&m, "gitManagement") == "external_read_only" || identity::names_another_folder(&raw, id, root)))
     {
         return Err(error(
             500,
@@ -461,6 +469,7 @@ fn normalize(
     }
     Ok(m)
 }
+
 pub(crate) fn valid_name(v: &Value) -> ProjectsResult<String> {
     let s = v.as_str().unwrap_or("").js_trim();
     if s.is_empty() || s.chars().count() > WORKSPACE_NAME_SCALARS {
@@ -474,25 +483,10 @@ pub(crate) fn valid_name(v: &Value) -> ProjectsResult<String> {
 }
 fn ids(ctx: &ProjectsContext) -> ProjectsResult<BTreeSet<String>> {
     fs::create_dir_all(&ctx.storage_root)?;
-    let mut result = BTreeSet::new();
-    for p in registry_roots(ctx)? {
-        if !p.exists() {
-            continue;
-        }
-        physical(&p)?;
-        #[cfg(test)]
-        DIRECTORY_LISTINGS.with(|n| n.set(n.get() + 1));
-        for e in fs::read_dir(p)? {
-            let e = e?;
-            let id = e.file_name().to_string_lossy().into_owned();
-            if e.file_type()?.is_dir() && id.starts_with("cws_") && ctx.workspace_dir(&id).is_ok() {
-                result.insert(id);
-            }
-        }
-    }
-    Ok(result)
+    manifest_source::discover_ids(ctx, |path| Ok(path.exists()))
 }
-fn removed(ctx: &ProjectsContext, id: &str) -> ProjectsResult<bool> {
+
+pub fn removed(ctx: &ProjectsContext, id: &str) -> ProjectsResult<bool> {
     let d = ctx.workspace_dir(id)?;
     let p = disk::checked_path(&d, "registry-removed.json", false)?;
     if !p.exists() {
@@ -601,7 +595,7 @@ fn list_candidates<T>(
                 list.push((row, retained));
             }
             Err(e) => {
-                record_failure(ctx, &id, &e)?;
+                let _ = record_failure(ctx, &id, &e); // An unwritten note must not hide the other projects.
             }
         }
     }
@@ -801,15 +795,12 @@ pub fn handle_with_root_guard_and_creation_status(
             let m = get(ctx, id)?;
             let mut tree = crate::files::list_tree(ctx, &m)?;
             let pref = crate::preferences::read_model(ctx, &m)?;
-            let mut answer = json!({"ok":true});
-            let stamp = confirmed_conversation_list_stamp(ctx, id, &m, query);
-            answer["workspace"] = m;
-            answer["tree"] = tree["entries"].take();
-            answer["treeTruncated"] = tree["truncated"].take();
-            answer["studioModelPreference"] = pref;
-            if let Some(stamp) = stamp {
-                answer["conversationListStorageStamp"] = json!(stamp);
-            }
+            let stamp = confirmed_conversation_list_stamp(ctx, id, &m, query).map(str::to_owned);
+            let answer = registry_wire::WorkspaceDetail {
+                ok: registry_wire::Yes, workspace: registry_wire::ProjectRow(m),
+                tree: tree["entries"].take().into(), truncated: tree["truncated"].take().into(),
+                preference: pref.into(), stamp,
+            }.emit();
             return Ok(answer);
         }
         if let Some(start) = query
@@ -822,11 +813,15 @@ pub fn handle_with_root_guard_and_creation_status(
                     check(Path::new(text(&m, "rootDir")), Some(text(&m, "id")))?;
                 }
                 return Ok(
-                    json!({"ok":true,"startRequestId":start,"status":if published(&m){"ready"}else{"pending"},"workspace":if published(&m){m}else{Value::Null}}),
+                    registry_wire::StartStatus {
+                        ok: registry_wire::Yes, request: start.to_owned(),
+                        status: if published(&m) { "ready" } else { "pending" }.into(),
+                        workspace: published(&m).then_some(registry_wire::ProjectRow(m)),
+                    }.emit(),
                 );
             }
             return Ok(
-                json!({"ok":true,"startRequestId":start,"status":"unknown","workspace":null}),
+                registry_wire::StartStatus { ok: registry_wire::Yes, request: start.to_owned(), status: "unknown".into(), workspace: None }.emit(),
             );
         }
         let requested = query.get("studioWorkspaceId").filter(|id| !id.is_empty() && id.len() <= 96);
@@ -852,13 +847,9 @@ pub fn handle_with_root_guard_and_creation_status(
                 let manifest = get_read(ctx, id, manifest)?;
                 let preference = crate::preferences::read_model(ctx, &manifest)?;
                 let stamp = confirmed_conversation_list_stamp(ctx, id, &manifest, query);
-                let mut selection = json!({});
-                selection["workspace"] = manifest;
-                selection["studioModelPreference"] = preference;
-                if let Some(stamp) = stamp {
-                    selection["conversationListStorageStamp"] = json!(stamp);
-                }
-                Ok(selection)
+                Ok(registry_wire::SelectedProject {
+                    workspace: registry_wire::ProjectRow(manifest), preference: preference.into(), stamp: stamp.map(str::to_owned),
+                }.emit())
             })();
             if let Ok(selection) = studio_selection {
                 answer["studioSelection"] = selection;
@@ -940,7 +931,7 @@ pub fn handle_with_root_guard_and_creation_status(
                 crate::preferences::read_model(ctx, &m)?
             };
             Ok(
-                json!({"ok":true,"workspace":m,"studioModelPreference":pref,"result":{"workspace":m,"studioModelPreference":pref}}),
+                registry_wire::updated_project(m, pref),
             )
         }
         _ => Err(error(405, "method_not_allowed", "Method not allowed")),

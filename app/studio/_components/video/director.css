@@ -1,0 +1,17 @@
+.cvcut .mix-director{margin:0 12px;border-bottom:1px solid var(--line);min-width:0;font-size:13px}
+.cvcut .mix-inspector .mix-director{margin:0}
+.cvcut .mix-director summary{padding:7px 0;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.cvcut .mix-director summary::marker{color:var(--lav)}
+.cvcut .mix-director summary bdi{font-size:12px;color:var(--muted);font-weight:400}
+.cvcut .mix-direction{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:3px 0 10px;overflow-wrap:anywhere}
+.cvcut .mix-direction textarea{display:block;width:100%;margin-block:5px;min-height:44px;resize:vertical;font-size:13px}
+.cvcut .mix-direction strong{font-size:12px;font-weight:600}
+.cvcut .mix-direction-list{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;max-height:144px;overflow:auto;overscroll-behavior:contain}
+.cvcut .mix-direction-list>div,.cvcut .mix-direction-suggestion{display:flex;align-items:center;gap:7px;padding-inline-start:4px}
+.cvcut .mix-direction-list button{flex:1;min-width:0;justify-content:flex-start;padding:3px 6px;font-size:12px;min-height:30px}
+.cvcut .mix-direction-list button:focus-visible{outline-offset:-2px}
+.cvcut .mix-direction-list bdi:first-child{flex:none;font-variant-numeric:tabular-nums}
+.cvcut .mix-direction-list bdi:last-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvcut .mix-direction-list [data-included=true] bdi:first-child{color:var(--lav)}
+.cvcut .mix-direction details small{display:block;margin-block-start:5px}
+.cvcut .mix-direction details [data-screen-empty]{margin-block-start:4px;font-size:12px}

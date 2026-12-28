@@ -24,7 +24,6 @@
     "lib/codevalanche/session/**/*.ts",
     "lib/codevalanche/identity/**/*.ts",
     "lib/codevalanche/entitlements/**/*.ts",
-    "lib/codevalanche/authorization/**/*.ts",
     "lib/codevalanche/orchestration/**/*.ts",
     "lib/codevalanche/mcp-server/**/*.ts",
     "lib/codevalanche/transport/**/*.ts",

@@ -33,7 +33,7 @@ test("the interrupted timeline reads choices through the generated GET and ignor
     "./CodevalancheVercelCards.tsx",
     "./CodevalancheResponseTimelineBrowserConsentRow",
     "./CodevalancheResponseTimelineRecoveryRows",
-    "./CodevalancheResponseTimelineProviderQuestionRow",
+    "./CollapsibleProviderQuestion",
     "./CodevalancheStudioElicitationCard",
     "./CodevalancheAgentRunSteps",
     "./CodevalancheResponseTimelineRunRows",

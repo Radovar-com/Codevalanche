@@ -1,12 +1,7 @@
-#[path = "fn3a-node-support.rs"]
-mod node_support;
+#[path = "fn3a-codex-recorded.rs"]
+mod recorded;
 use codevalanche_codex_adapter::OutputProjector;
 use serde_json::{json, Value};
-use std::{
-    io::Write,
-    path::PathBuf,
-    process::{Command, Stdio},
-};
 #[test]
 fn native_output_matches_actual_typescript_evidence_and_assistant_envelopes() {
     let mut scenarios = Vec::new();
@@ -82,28 +77,7 @@ fn native_output_matches_actual_typescript_evidence_and_assistant_envelopes() {
             json!({"events":p.take_events(),"raw":p.raw_answer(),"safe":safe})
         })
         .collect();
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let mut child = Command::new(node_support::node_path())
-        .arg("--experimental-strip-types")
-        .arg(root.join("tests/agents/fn3a-codex-output-reference.mts"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(serde_json::to_string(&scenarios).unwrap().as_bytes())
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let expected: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let expected = recorded::expected("output", &json!(scenarios));
     for (i, (a, e)) in actual.iter().zip(expected.as_array().unwrap()).enumerate() {
         assert_eq!(a, e, "scenario {i}");
     }

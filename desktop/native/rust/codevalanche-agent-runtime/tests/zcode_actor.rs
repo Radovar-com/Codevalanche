@@ -1,4 +1,4 @@
-//! L5g: the ZCode run against Node. `scripts/fn3/zcode-oracle.mts` ran Node's
+//! L5g: the ZCode run against Node. the retired zcode oracle ran Node's
 //! real provider over scripted app-server conversations; this drives the real
 //! actor against the same scripts (`examples/fn3_zcode_probe.rs`) and compares
 //! the requests it made, the answers it gave to the server, what it emitted

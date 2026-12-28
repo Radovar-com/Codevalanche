@@ -58,11 +58,13 @@ fn an_agent_of_todays_codex_tools_shows_what_it_reported() {
         } else {
             forwarder.forward(method, params, params["threadId"].as_str().unwrap())
         };
-        lines.extend(of_agents.into_iter().map(|event| {
+        let kept: Vec<Value> = of_agents.into_iter().map(|event| {
             let mut line = json!({"format":"codevalanche.codex_subagent_thread_event.v1"});
             line.as_object_mut().unwrap().extend(event.as_object().unwrap().clone());
             line
-        }));
+        }).collect();
+        assert_eq!(kept, notification["kept"].as_array().cloned().unwrap_or_default(), "{method}");
+        lines.extend(kept);
         for line in lines {
             let seq = events.len() + 1;
             events.push(json!({"v":1,"runId":"r","seq":seq,"ts":format!("2026-12-25T20:22:{:02}.000Z", 33 + seq / 4),"payloadV":1,

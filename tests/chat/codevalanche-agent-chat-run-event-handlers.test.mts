@@ -121,7 +121,7 @@ test("native command output is visible and repeated stdout does not redraw uncha
 test("mock SSE command lifecycle remains visible through 5808 output/evidence events before completion", async () => {
   const { createAgentChatHarnessTelemetry } = await import("../../app/studio/_components/containers/agentChatRunEventHandlers.ts")
   const { runCodevalancheAgentNextActionsStreamed } = await import("../../lib/agent/codevalancheAgentProtocolClient.ts")
-  const { createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentPlatformKernel.ts")
+  const { createEmptyCodevalancheChatKernelState: createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateHelpers.ts")
   const telemetry = createAgentChatHarnessTelemetry()
   let state = { runningElapsedMs: 480_000, runningStatusLabel: "Running desktop agent..." } as StudioChatState
   const labels: string[] = []

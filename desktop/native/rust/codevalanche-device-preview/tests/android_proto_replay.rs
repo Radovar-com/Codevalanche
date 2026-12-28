@@ -1,4 +1,4 @@
-//! Replays tests/fixtures/fn7-l7d/android-proto-node.json (scripts/fn7/android-proto-oracle.mjs):
+//! Replays tests/fixtures/fn7-l7d/android-proto-node.json (the retired android-proto oracle):
 //! protobufjs read a proto shaped like the emulator's, checked and encoded requests, and decoded replies;
 //! the native codec must make the same bytes and the same objects.
 use codevalanche_device_preview::android::proto::{decode, encode, verify, Schema};

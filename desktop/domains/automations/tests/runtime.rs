@@ -1605,7 +1605,7 @@ fn transient_cancel_rejection_retries_durable_intent_while_renewing_exact_fence(
 
 /// Scheduling semantics approved by the owner (LOT2 0010/0011), tested on the
 /// real `AutomationDomain::tick` over `claim_due`, with Node's planner
-/// (`scripts/fn7/automation-scheduling-oracle.mts`, fixture
+/// (the retired automation-scheduling oracle, fixture
 /// `automation-scheduling-node.json`) as the source of the expected values:
 /// a missed run happens once when the app is back, a slot twenty minutes old is
 /// run under the default policy (no 150 s skip), a second automation due while

@@ -16,6 +16,8 @@ impl HttpTransport for CancelOnToolResponse {
     }
 }
 
+include!("fn2-services-registry.rs");
+
 #[test]
 fn services_review_supabase_cancellation_during_write_completion_never_returns_success_or_replays()
 {

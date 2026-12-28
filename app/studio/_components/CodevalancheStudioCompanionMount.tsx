@@ -24,6 +24,7 @@ import {
 import { mapCompanionRunStatus } from "@/lib/companion/companionPetMood"
 
 import { CodevalancheStudioCompanionPet } from "./CodevalancheStudioCompanionPet"
+import { useCompanionArcadeEntry } from "./codevalancheArcadeEntry.ts"
 import { CodevalancheStudioCompanionSuppressedContext } from "./codevalancheStudioCompanionSuppression"
 import { useCodevalancheStudioCompanionPreference } from "./useCodevalancheStudioCompanionPreference"
 
@@ -75,6 +76,7 @@ export function CodevalancheStudioCompanionMount(props: CodevalancheStudioCompan
 }
 
 function CodevalancheStudioCompanionMountVisible(props: CodevalancheStudioCompanionMountProps) {
+  const openArcade = useCompanionArcadeEntry()
   const { companion, ready, persistScores, persistPosition, hide } = useCodevalancheStudioCompanionPreference()
   const geometry = useCompanionCustomGeometry(companion.customSprite)
 
@@ -83,6 +85,7 @@ function CodevalancheStudioCompanionMountVisible(props: CodevalancheStudioCompan
   return (
     <CodevalancheStudioCompanionPet
       companion={companion}
+      onOpenArcade={openArcade ?? null}
       isRunningAgent={props.isRunningAgent}
       status={mapCompanionRunStatus({
         status: props.projectionStatus,

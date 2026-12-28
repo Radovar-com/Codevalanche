@@ -67,29 +67,7 @@ cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanc
 
 Low signal or `hasDetectedSpeech=false` is retained as measured; it is not evidence of recognised physical speech. Never substitute a generated WAV and label it a microphone recording.
 
-The archived real-Whisper audit used physical WAV SHA `573fe3ba546bb304a65713ae9def7b4723a0aa4136f74e96790c7b3dc6e2f120`. That private local WAV is not in Git. The current `fn4-voice-real-transcription` audit target checks that exact input hash and the complete ten-clip manifest, so a fresh capture is a new experiment and cannot reproduce the archived capture identity. With the original authorised fixture present, the explicit command is:
-
-```powershell
-# This target writes its fixed audit/FN-4/voice-real-transcription-rng-reset-proof.json.
-# Use an intentional audit reproduction checkout and review the resulting diff.
-cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --features voice-measurements --release --test fn4-voice-real-transcription -- --test-threads=1 --nocapture
-```
-
-The default advancing-RNG noise mismatch is preserved in `voice-real-transcription-proof.json`. The controlled test reloads the **identical** model before both requests on the same owned PID/socket; it leaves decoder defaults unchanged and records reload time separately. It does not claim default noise transcription is deterministic. Outputs are hash-only, and owned Whisper processes are stopped after the test.
-
-## Measurements a hosted machine cannot make
-
-Four tests are compiled only with the `voice-measurements` feature, so the hosted checks do not run them and they do not hold back a merge. Run them on a Windows computer with at least four physical cores, after the preparation above and `node tests/voice/fn4a-voice-download-whisper.mts`:
-
-```powershell
-npm run verifica:schimbarea -- --suita measure:voice
-```
-
-- `read_only_windows_physical_core_topology_and_future_candidate` and `fixed_four_physical_regime_applies_and_restores_only_the_owned_caller` need four physical cores.
-- `retained_transcription_peers_measure_the_same_whisper_without_oracle_startup` needs them too, and `audit/FN-4a/voice-transcription-windows.json`, which is not in this repository.
-- `controlled_real_whisper_http_matches_unchanged_ts_for_all_eleven_clips` needs the private microphone recording, its ten clips and the `audit/FN-4` results, which are not in this repository.
-
-The last two fail without those files.
+The archived real-Whisper audit compared the native host with the former TypeScript transcriber on a private microphone recording. That transcriber is gone, so the comparison cannot be repeated; `fn4-voice-real-transcription` keeps what the native host sends to the engine.
 
 ## Linux and macOS environment recipe
 

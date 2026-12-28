@@ -27,7 +27,7 @@ import { CODEVALANCHE_DESKTOP_LOCAL_AI_CATALOG } from "../lib/desktop/codevalanc
 // artifact URL with, and encodes the file name identically. Spelling the URL
 // again here is how a register ends up vouching for an object the user never
 // fetches — the two differ only in the raw/resolve segment.
-import { buildHuggingFaceLfsPointerUrlAtRevision } from "../lib/desktop/local-models/codevalancheDesktopManagedLocalEngineHttp.ts"
+import { buildHuggingFaceLfsPointerUrlAtRevision } from "../tools/runtime-packs/codevalancheDesktopManagedLocalEngineHttp.ts"
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const TARGET = path.join(HERE, "..", "lib", "desktop", "codevalancheDesktopLocalAiCatalogUpstreamPointers.ts")

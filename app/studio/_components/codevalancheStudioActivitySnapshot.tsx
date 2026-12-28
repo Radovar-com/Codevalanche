@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import type { CodevalancheWorkspaceActivitySnapshotRead } from "@/lib/codevalanche/workspace/workspaceActivitySnapshotTypes.ts"
+import { readActivitySnapshot, readSnapshotGit } from "../../../lib/codevalanche/workspace/git/readActivitySnapshot.ts"
+import { gitReadMethod, gitViews } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import { startCodevalancheStudioActivityGitPoll } from "./codevalancheStudioActivityGitModel.ts"
 import { composeCodevalancheStudioNativeActivitySnapshot } from "./codevalancheStudioNativeActivitySnapshot.ts"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
@@ -23,6 +25,8 @@ type ActivitySnapshotRecord = {
   snapshot: ReadySnapshot | null
   reason: string | null
   nativePullRequest?: boolean
+  pullRequestRevision?: number
+  pullRequestIntervalMs?: number
 }
 export type CodevalancheStudioActivitySharedRead = ActivitySnapshotRecord & {
   workspaceId: string
@@ -94,28 +98,28 @@ export function useCodevalancheStudioActivitySnapshot(input: {
     const promise = (async () => {
       try {
         const read = async () => {
-          const response = await requestCodevalancheWorkspace(input.workspaceId, `/git?view=activity${refreshPullRequest ? "&refreshPullRequest=1" : ""}`, {
-            cache: "no-store", signal: controller.signal, headers: { accept: "application/json" },
+          const response = await requestCodevalancheWorkspace(input.workspaceId, `/git?view=${gitViews.activitySummary}${refreshPullRequest ? "&refreshPullRequest=1" : ""}`, {
+            method: gitReadMethod, cache: "no-store", signal: controller.signal, headers: { accept: "application/json" },
           })
-          const payload = await response.json() as { ok?: boolean; activity?: unknown; snapshot?: CodevalancheWorkspaceActivitySnapshotRead }
+          const payload = readActivitySnapshot(await response.json(), input.workspaceId, response.ok)
+          if (!payload) throw new CodevalancheStudioError("git_unavailable")
           // The desktop routes serve Activity and the current forge request separately.
-          nativePullRequest = response.ok && payload.ok === true && !payload.snapshot && Boolean(payload.activity)
-          if (response.ok && payload.ok === true && !payload.snapshot && payload.activity) {
+          nativePullRequest = payload.status === "native"
+          if (payload.status === "native") {
             // 1.1.73.11 (owner, 23 Nov 2026: "changes aren't available" on a normal project): the
             // desktop serves the folder's activity and its Git state as two reads, never a combined
             // snapshot, so every desktop Activity read used to end as "unavailable".
-            const gitResponse = await requestCodevalancheWorkspace(input.workspaceId, `/git?view=activity-git`, {
-              cache: "no-store", signal: controller.signal, headers: { accept: "application/json" },
+            const gitResponse = await requestCodevalancheWorkspace(input.workspaceId, `/git?view=${gitViews.activity}`, {
+              method: gitReadMethod, cache: "no-store", signal: controller.signal, headers: { accept: "application/json" },
             })
-            const gitPayload = await gitResponse.json().catch(() => ({})) as { ok?: boolean; state?: unknown }
+            const git = readSnapshotGit(await gitResponse.json().catch(() => null), input.workspaceId, gitResponse.ok)
             const composed = composeCodevalancheStudioNativeActivitySnapshot({
-              workspaceId: input.workspaceId, activity: payload.activity, git: gitResponse.ok && gitPayload.ok === true ? gitPayload.state : null,
+              workspaceId: input.workspaceId, activity: payload.activity, git,
             })
             if (!composed) throw new CodevalancheStudioError("git_unavailable")
             return composed
           }
-          if (!response.ok || payload.ok !== true || !payload.snapshot) throw new CodevalancheStudioError("git_unavailable")
-          return payload.snapshot
+          return payload
         }
         const deadline = new Promise<never>((_resolve, reject) => {
           timeout = setTimeout(() => {
@@ -128,7 +132,13 @@ export function useCodevalancheStudioActivitySnapshot(input: {
         if (!current()) return
         if (snapshot.workspaceId !== input.workspaceId) throw new CodevalancheStudioError("git_unavailable")
         if (snapshot.status !== "ready") throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.activitySnapshotNotReady, snapshot.reason)
-        setState({ workspaceKey, requestNumber, freshness: "fresh", snapshot, reason: null })
+        // Publish an explicit PR refresh only after its Git snapshot has arrived.
+        setState(previous => ({
+          workspaceKey, requestNumber, freshness: "fresh", snapshot, nativePullRequest, reason: null,
+          pullRequestIntervalMs: CODEVALANCHE_ACTIVITY_PR_POLL_MS,
+          pullRequestRevision: refreshPullRequest || previous.workspaceKey !== workspaceKey
+            ? requestNumber : previous.pullRequestRevision ?? requestNumber,
+        }))
       } catch (error) {
         if (!current() || (controller.signal.aborted && !timedOut)) return
         const reason = timedOut ? "slow" : error instanceof Error ? error.message : "git_unavailable"

@@ -8,6 +8,11 @@ use std::{
     },
     time::Duration,
 };
+
+#[cfg(test)]
+#[path = "outbound_tests.rs"]
+mod tests;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AddressClass {
     Public,

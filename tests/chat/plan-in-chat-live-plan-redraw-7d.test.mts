@@ -35,7 +35,7 @@ const frame = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.s
 for (const negotiate of [false, true]) {
   // The time limit is how a redraw that never comes fails: the stream below ends only after the ticked plan was drawn.
   test(`a plan line the agent publishes shows while the turn still works (${negotiate ? "decision stream" : "state stream"})`, { timeout: 10_000 }, async () => {
-    const { createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentPlatformKernel.ts")
+    const { createEmptyCodevalancheChatKernelState: createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateHelpers.ts")
     const { startCodevalancheAgentStudioExternalRun } = await import("../../lib/agent/codevalancheAgentStudioClient.ts")
     const running = { ...createEmptyCodevalancheAgentRunState(), runId, workspace, status: "running" as const, startedAt: at(1) }
     const shownWhileWorking: string[][] = []

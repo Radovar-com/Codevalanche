@@ -1,9 +1,11 @@
 "use client"
+import { readCodevalancheWebStorageItem, writeCodevalancheWebStorageItem } from "@/lib/ui/codevalancheRenamedWebStorage.ts"
+import { readPageKeepReceipt } from "../../../lib/generated/contracts/workspace-routes/page-edit-replies.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import { comparableResults, resultFileUrl } from "./codevalancheStudioResultVersions.ts"
 import dynamic from "next/dynamic"
-import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode } from "react"
 import { EmptyState } from "@/components/ui/screen-states"
 import { Check, Copy, Ellipsis as MoreHorizontal, ExternalLink, FolderOpen, ZoomIn, ZoomOut, AppWindow, Columns2 } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
@@ -37,7 +39,7 @@ import {
   type CodevalancheStudioArtifactFilter,
 } from "./codevalancheStudioArtifactFilters.ts"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys.ts"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
+import { producedAttachmentUrl } from "../../../lib/agent/codevalancheWorkspaceAttachments.ts"
 
 const ResultComparison = dynamic(() => import("./CodevalancheStudioResultComparison.tsx").then(module => module.CodevalancheStudioResultComparison), { ssr: false })
 
@@ -62,10 +64,21 @@ type ListChoice = { query: string; filter: CodevalancheStudioArtifactFilter }
 const NO_CHOICE: ListChoice = { query: "", filter: "all" }
 const listChoices = new Map<string, ListChoice>()
 
+// The text and the document title are deliberately absent. A changed file starts at the top.
+function readPosition(key: string | null): { mode: string; top: number; modified: unknown } {
+  const start = { mode: "preview", top: 0, modified: null }
+  try {
+    const value = JSON.parse((key && readCodevalancheWebStorageItem(() => localStorage, key)) || "null")
+    if (value && (value.mode === "source" || value.mode === "preview") && Number.isFinite(value.top) && value.top >= 0)
+      return { mode: String(value.mode), top: Number(value.top), modified: value.modified }
+    return start
+  } catch { return start }
+}
+
 type ArtifactsViewState = Pick<NonNullable<ReturnType<typeof useStudioArtifacts>>,
   "workspaceId" | "workspaceRoot" | "conversationId" | "selected" | "documents" | "file" | "phase" | "error" | "canOpenExternally"
   | "refresh" | "showList" | "open" | "isUnseen" | "onShowInFiles" | "openDefault"
-  | "selectedOrigin" | "pages" | "selectedPage" | "openPage" | "openPageId"> & Partial<Pick<NonNullable<ReturnType<typeof useStudioArtifacts>>, "selectedKey"|"boards"|"damagedBoards"|"damagedPages"|"boardId"|"openBoardId"|"comparison"|"compare"|"readFailure"|"openFailure">>
+  | "selectedOrigin" | "pages" | "selectedPage" | "openPage" | "openPageId"> & Partial<Pick<NonNullable<ReturnType<typeof useStudioArtifacts>>, "readingKey"|"selectedKey"|"boards"|"damagedBoards"|"damagedPages"|"boardId"|"openBoardId"|"comparison"|"compare"|"readFailure"|"openFailure">>
 
 export function CodevalancheStudioArtifactsPane(input: { controls: ReactNode; sendPageComments?: PageCommentSend; composePageComments?: (text: string) => void }) {
   const state = useStudioArtifacts()
@@ -80,7 +93,7 @@ export function CodevalancheStudioArtifactsView(input: {
   composePageComments?: (text: string) => void
 }) {
   const { state } = input
-  const [mode, setMode] = useState("preview")
+  const [view, setView] = useState<{ key: string; mode: string } | null>(null)
   const project = state?.workspaceId ?? ""
   const [, showChoice] = useState<ListChoice | null>(null)
   const { query, filter } = listChoices.get(project) ?? NO_CHOICE
@@ -98,6 +111,24 @@ export function CodevalancheStudioArtifactsView(input: {
     onBlurCapture: (event: FocusEvent<HTMLElement>) => { if (event.relatedTarget) bodyFocus.current = null },
   }
   const selectedKey = state?.selectedKey ?? state?.selected ?? null
+  const listRef = useRef<HTMLDivElement>(null)
+  const listScope = JSON.stringify([state?.workspaceId, state?.workspaceRoot, state?.conversationId, query, filter])
+  const returnTo = useRef<{ scope: string; key: string; top: number; backHeader?: Element | null } | null>(null)
+  useLayoutEffect(() => {
+    const from = returnTo.current
+    if (!from) return
+    if (from.scope === listScope && from.key === selectedKey) return
+    returnTo.current = null
+    const list = listRef.current
+    if (!list || from.scope !== listScope || from.backHeader === undefined) return
+    // The disappearing breadcrumb may have handed focus to its header. Leave any other choice alone.
+    if (document.activeElement !== document.body && !from.backHeader?.contains(document.activeElement)) return
+    const row = list.querySelector<HTMLButtonElement>(`[data-artifact-key="${CSS.escape(from.key)}"] button`)
+    if (!row) return
+    list.scrollTop = from.top
+    row.focus({ preventScroll: true })
+    row.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }, [listScope, selectedKey])
   // What the pane shows; empty once it is closed. An answer that comes later never replaces another choice.
   const place = JSON.stringify([state?.workspaceId, state?.workspaceRoot, state?.conversationId, selectedKey, state?.selectedPage?.pageId, state?.boardId, !!state?.comparison])
   const placeRef = useRef(place)
@@ -107,11 +138,27 @@ export function CodevalancheStudioArtifactsView(input: {
   if (copyScopeRef.current !== copyScope) { copyScopeRef.current = copyScope; copyTicketRef.current++ }
   useEffect(() => () => { copyTicketRef.current++ }, [])
   const { translator } = useCodevalancheStudioLocalization(), threadTitle = useStudioThreadTitle()
-  useEffect(() => { setMode("preview") }, [selectedKey])
+  const positionKey = state?.readingKey && selectedKey ? JSON.stringify([state.readingKey, selectedKey]) : null
+  const modeKey = positionKey ?? place
+  const mode = view?.key === modeKey ? view.mode : readPosition(positionKey).mode
+  const setMode = (mode: string) => setView({ key: modeKey, mode })
+  useLayoutEffect(() => { setView(current => current?.key === modeKey ? current : null) }, [modeKey])
+  const modified = state?.file?.modifiedAt
+  const scrollRef = useCallback((node: HTMLElement | null) => {
+    if (!node || !positionKey) return
+    const saved = readPosition(positionKey)
+    if (saved.modified === modified && mode === saved.mode) node.scrollTop = saved.top
+    // A preference that cannot be kept never blocks reading.
+    const write = () => { writeCodevalancheWebStorageItem(() => localStorage, positionKey, JSON.stringify({ mode, modified, top: node.scrollTop })) }
+    write()
+    node.addEventListener("scroll", write, { passive: true })
+    return () => { node.removeEventListener("scroll", write) }
+  }, [positionKey, mode, modified])
   useEffect(() => { setCopiedScope(null); setCopyErrorScope(null); setKeepError(null) }, [copyScope])
   const copied = copiedScope === copyScope
   async function copy(value: string, content = false) {
     const scope = copyScope, ticket = ++copyTicketRef.current
+    if (content) setCopiedScope(null)
     setCopyErrorScope(null)
     try {
       if (input.copyText) await input.copyText(value)
@@ -139,12 +186,12 @@ export function CodevalancheStudioArtifactsView(input: {
       const response = await postStudioPage({
         action: "keepAsPage", expectedWorkspaceId: state.workspaceId, path, requestId: request.id, ...(agentConversationId ? { agentConversationId } : {}),
       })
-      const body = await pageResult(response)
-      if (typeof body.pageId !== "string") throw Error()
+      const receipt = readPageKeepReceipt(await pageResult(response), state.workspaceId, response.status)
+      if (!receipt) throw Error()
       if (keeping.current === request) keeping.current = null
       if (placeRef.current !== place) return
       state.refresh()
-      state.openPageId(body.pageId, null)
+      state.openPageId(receipt.pageId, null)
     } catch (cause) { if (placeRef.current === place) setKeepError({ scope: place, key: pageFailureKey(cause, "studio.artifacts.error") }) }
   }
   const menu = (path: string, missing = false, origin?: WorkspaceArtifact) => <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={t("studio.artifacts.more")}><MoreHorizontal aria-hidden className="size-[var(--cv-icon)]" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
@@ -175,17 +222,21 @@ export function CodevalancheStudioArtifactsView(input: {
   const sections = sectionCodevalancheStudioArtifacts(items.filter(fromConversation), items.filter(row => !fromConversation(row)))
   // Like the coordinator's side panel: "Artifacts › accounts.svg"; the first segment goes back to the list.
   const board = state.boards?.find(b=>b.boardId===state.boardId)
-  const listsBoard = (title: string) => (activeFilter==="all"||activeFilter==="pages") && title.toLowerCase().includes(query.trim().toLowerCase())
-  const boardRows = (state.boards??[]).filter(b=>listsBoard(b.title))
+  const boardRows = activeFilter === "all" || activeFilter === "pages" ? searchCodevalancheStudioPages(state.boards ?? [], query, () => undefined) : []
   const damaged = [
     ...(state.damagedBoards??[]).map(b=>({ id: b.boardId, kind: "board", title: b.title ?? t("studio.artifacts.board"), says: t("studio.artifacts.boardDamaged") })),
     ...(state.damagedPages??[]).map(p=>({ id: p.pageId, kind: "page", title: p.title ?? t("studio.previewAnnotation.popover.page"), says: t("studio.artifacts.pageDamaged") })),
   ]
   const damagedRows = activeFilter==="all"||activeFilter==="pages" ? searchCodevalancheStudioPages(damaged, query, () => undefined) : []
+  const hasArtifacts = !!state.boards?.length || damaged.length > 0 || state.documents.length > 0 || state.pages.length > 0
   const selectedName = comparison ? t("studio.coordinator.compare.title") : state.boardId ? board?.title ?? t("studio.artifacts.board") : state.selectedPage ? t("studio.artifacts.pages") : (state.selected ? (file?.title ?? state.selected.split("/").pop()!) : null)
   return <>
     <CodevalancheStudioPaneHeader controls={input.controls} bodyFocus={bodyFocus}><Breadcrumb testId="artifacts-breadcrumb" ariaLabel={t("studio.artifacts.path")}
-      items={selectedName ? [{ id: "artifacts", label: t("studio.panes.artifacts"), onSelect: () => { state.showList(); setMode("preview") } }, { id: "file", label: selectedName, title: state.selected! }]
+      items={selectedName ? [{ id: "artifacts", label: t("studio.panes.artifacts"), onSelect: () => {
+        if (returnTo.current) returnTo.current.backHeader = document.activeElement?.closest(".cv-studio-panel-header") ?? null
+        state.showList()
+        setMode("preview")
+      } }, { id: "file", label: selectedName, title: state.selected! }]
         : [{ id: "artifacts", label: t("studio.panes.artifacts") }]} /></CodevalancheStudioPaneHeader>
     {state.openFailure ? <Banner tone="danger" className="m-4">{t(state.openFailure)}</Banner> : null}
     {state.error && !state.selected ? <Banner tone="danger" className="m-4" actionPlacement="end" action={<Button variant="outline" size="sm" onClick={state.refresh}>{t("studio.core.retry")}</Button>}> {t(state.readFailure ?? "studio.artifacts.error")}</Banner> : null}
@@ -253,24 +304,24 @@ export function CodevalancheStudioArtifactsView(input: {
                 if (target) state.openPageId(target.pageId, target.version)
               }} />}
           </CodevalancheStudioLiveArtifact>
-        : mode === "source" && file.content != null ? <pre data-testid="artifact-source" className="min-h-0 flex-1 overflow-auto p-6 font-mono text-platform-caption whitespace-pre-wrap text-[var(--cv-fg)]">{file.content}</pre>
-        : file.kind === "markdown" && file.content != null ? <CodevalancheStudioFileMarkdownPreview content={file.content} />
+        : mode === "source" && file.content != null ? <pre ref={scrollRef} data-testid="artifact-source" className="min-h-0 flex-1 overflow-auto p-6 font-mono text-platform-caption whitespace-pre-wrap text-[var(--cv-fg)]">{file.content}</pre>
+        : file.kind === "markdown" && file.content != null ? <CodevalancheStudioFileMarkdownPreview scrollRef={scrollRef} content={file.content} />
         : file.kind === "image" ? <ArtifactImage key={`${file.path}:${file.modifiedAt ?? ""}`} title={file.title} url={imageUrl(state.workspaceId, file.path, file.modifiedAt, record, unrecordedCopy)} onOpen={state.canOpenExternally ? () => void state.openDefault(file.path, record) : undefined} />
-        : file.content != null ? <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap p-6 text-platform-body text-[var(--cv-fg)]">{file.content}</pre>
+        : file.content != null ? <pre ref={scrollRef} className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap p-6 text-platform-body text-[var(--cv-fg)]">{file.content}</pre>
         : <ArtifactFallback onOpen={state.canOpenExternally ? () => void state.openDefault(file.path, record) : undefined} />}
-    </> : <div className="min-h-0 flex-1 overflow-auto" data-testid="artifacts-all" {...keepsFocus}>
+    </> : <div ref={listRef} className="min-h-0 flex-1 overflow-auto" data-testid="artifacts-all" {...keepsFocus}>
       {boardRows.map(row=><Button variant="ghost" key={row.boardId} className="mx-3 mt-2 justify-start" onClick={()=>state.openBoardId?.(row.boardId)}>
         <PageGlyph/><span className="truncate">{row.title}</span><span className="ms-auto text-platform-caption">{t("studio.artifacts.board")} · {row.frames.length}</span></Button>)}
       {damagedRows.map(row=><div key={row.id} data-testid={`artifacts-damaged-${row.kind}`} className="mx-3 mt-2 px-4 py-2"><span className="block truncate text-platform-label text-[var(--cv-fg)]">{row.title}</span>
         <span className="block text-platform-caption text-[var(--cv-warning)]">{row.says}</span></div>)}
-      {!state.boards?.length && damaged.length === 0 && state.documents.length === 0 && state.pages.length === 0 ? (state.phase === "ready" ? <EmptyState variant="inline" className="p-4 text-platform-body text-[var(--cv-fg-muted)]" message={t("studio.artifacts.empty")} />
+      {!hasArtifacts ? (state.phase === "ready" ? <EmptyState variant="inline" className="p-4 text-platform-body text-[var(--cv-fg-muted)]" message={t("studio.artifacts.empty")} />
         : state.phase === "loading" ? <p role="status" className="p-4 text-platform-caption text-[var(--cv-fg-muted)]">{t("studio.artifacts.loading")}</p> : null) : <div className="flex flex-col gap-2 px-4 pt-4" data-testid="artifacts-tools">
         <SearchField size="sm" data-testid="artifacts-search" value={query} onValueChange={setQuery} placeholder={t("studio.artifacts.search")} aria-label={t("studio.artifacts.search")} clearLabel={t("studio.componentCopy.clearSearch")} />
         {filters.length > 2 || pageCount > 0 ? <ChipGroup ariaLabel={t("studio.artifacts.filter")} value={activeFilter} onValueChange={setFilter}
           options={filters.map(option => ({ value: option.value, label: t(FILTER_LABEL[option.value]), count: option.count, testId: `artifacts-filter-${option.value}` }))} /> : null}
       </div>}
       {pageCount >= 200 ? <Banner tone="warning">{t("studio.artifacts.pageLimit")}</Banner> : null}
-      {(state.documents.length > 0 || pageCount > 0) && boardRows.length === 0 && damagedRows.length === 0 && visiblePages.length === 0 && shown.length === 0 ? (
+      {hasArtifacts && boardRows.length === 0 && damagedRows.length === 0 && visiblePages.length === 0 && shown.length === 0 ? (
         <EmptyState
           testId="artifacts-no-match"
           className="px-4 py-4"
@@ -297,11 +348,17 @@ export function CodevalancheStudioArtifactsView(input: {
           const fileName = segments.pop() ?? row.path
           const parentPath = segments.join("/")
           const key = workspaceArtifactRecordKey(row)
+          const created = row.createdAt ? new Date(row.createdAt) : null
+          const createdLabel = created?.toLocaleString(translator.formattingLocale)
           return <div key={key} data-testid="artifact-row" data-path={row.path} data-artifact-key={key} className="ui-hover-surface group flex min-w-0 items-center gap-1 rounded-[var(--cv-radius-control)] px-2">
-            <Button variant="unstyled" size="unstyled" className="flex min-w-0 flex-1 items-center gap-3 rounded-[var(--cv-radius-control)] px-2 py-3 text-start" onClick={() => state.open(row.path, row)}>
+            <Button variant="unstyled" size="unstyled" aria-description={createdLabel} className="flex min-w-0 flex-1 items-center gap-3 rounded-[var(--cv-radius-control)] px-2 py-3 text-start" onClick={() => {
+              returnTo.current = { scope: listScope, key, top: listRef.current?.scrollTop ?? 0 }
+              state.open(row.path, row)
+            }}>
               <CodevalancheFileRowIcon path={row.path} /><span className="min-w-0 flex-1"><span className="block truncate text-platform-label text-[var(--cv-fg)]">{fileName}</span><span className="block truncate text-platform-caption text-[var(--cv-fg-muted)]">{row.missing ? <><span className="text-[var(--cv-warning)]">{t("studio.artifacts.missing")}</span>{" · "}</> : null}{[...madeBy(row), parentPath || null].filter(Boolean).join(" · ")}</span></span>
               {state.isUnseen(key) ? <span aria-label={t("studio.artifacts.new")} title={t("studio.artifacts.new")} className="size-1.5 shrink-0 rounded-full bg-[var(--cv-accent)]" /> : null}
-            </Button>{row.createdAt ? <time dateTime={row.createdAt} title={new Date(row.createdAt).toLocaleString(translator.formattingLocale)} className="shrink-0 text-platform-caption text-[var(--cv-fg-muted)]">{new Date(row.createdAt).toLocaleTimeString(translator.formattingLocale, { hour: "2-digit", minute: "2-digit" })}</time> : null}{menu(row.path, row.missing, row)}
+              {row.createdAt && created ? <time aria-hidden="true" dateTime={row.createdAt} title={createdLabel} className="shrink-0 text-platform-caption text-[var(--cv-fg-muted)]">{created.toLocaleTimeString(translator.formattingLocale, { hour: "2-digit", minute: "2-digit" })}</time> : null}
+            </Button>{menu(row.path, row.missing, row)}
           </div>
         })}
       </section>)}
@@ -314,12 +371,13 @@ function ArtifactFallback(input: { onOpen?: () => void }) {
 /** The picture from the place of its record; one that no record names (a link in a message) from the thread's copy, or the project when it has none. */
 function imageUrl(workspaceId: string, path: string, modifiedAt: string | null, record: WorkspaceArtifact | undefined, agentConversationId: string | undefined): string {
   return record ? resultFileUrl(workspaceId, record, null, modifiedAt)
-    : `${codevalancheRoutePath("/api/codevalanche/workspaces/:param/chat-attachments/produced", workspaceId)}?${new URLSearchParams({ path, v: modifiedAt ?? "", ...(agentConversationId ? { agentConversationId } : {}) })}`
+    : producedAttachmentUrl(workspaceId, path, { modifiedAt, agentConversationId })
 }
 
 function ArtifactImage(input: { title: string; url: string; onOpen?: () => void }) {
   const [failed, setFailed] = useState(false)
   const [zoom, setZoom] = useState(100)
+  const [fittedWidth, setFittedWidth] = useState("100%")
   return failed ? <ArtifactFallback onOpen={input.onOpen} /> : (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-end gap-1 border-b border-[var(--cv-border-subtle)] px-4 py-1" data-testid="artifact-image-zoom">
@@ -327,12 +385,16 @@ function ArtifactImage(input: { title: string; url: string; onOpen?: () => void 
         <Button type="button" variant="ghost" size="xs" className="tabular-nums" onClick={() => setZoom(100)}>{zoom}%</Button>
         {zoom < 200 ? <Button type="button" variant="ghost" size="icon-sm" aria-label={t("studio.artifacts.zoomIn")} onClick={() => setZoom(current => Math.min(200, current + 25))}><ZoomIn aria-hidden className="size-[var(--cv-icon-sm)]" /></Button> : null}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-4">
+      <div className="min-h-0 flex-1 overflow-auto p-4 [container-type:size]">
         <img
           alt={input.title}
           src={input.url}
           onError={() => setFailed(true)}
-          style={zoom === 100 ? undefined : { width: `${zoom}%`, maxWidth: "none" }}
+          onLoad={({ currentTarget: image }) => {
+            // Match the natural size capped by both edges of the viewport, then scale that fit.
+            if (image.naturalHeight > 0) setFittedWidth(`min(100cqw, ${100 * image.naturalWidth / image.naturalHeight}cqh, ${image.naturalWidth}px)`)
+          }}
+          style={zoom === 100 ? undefined : { width: `calc(${fittedWidth} * ${zoom / 100})`, maxWidth: "none", maxHeight: "none" }}
           className="mx-auto max-h-full max-w-full object-contain"
         />
       </div>

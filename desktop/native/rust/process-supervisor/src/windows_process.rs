@@ -1,6 +1,8 @@
 //! Fixed desktop tools and Windows launch modes for children owned by the app.
 
 use std::{io, path::PathBuf, process::Command};
+#[path = "../../shared/chromium_settings.rs"]
+mod chromium_settings;
 #[cfg(windows)]
 use std::{
     ffi::{OsStr, OsString},
@@ -52,6 +54,8 @@ pub enum SystemTool {
     XdgOpen,
     /// The person's code editor, at the program path its caller resolved.
     CodeEditorAt(PathBuf),
+    /// Only a supported browser's own extension management page.
+    BrowserExtensions(&'static str),
     /// The shell every Unix system has. The caller supplies `-c` and the command.
     #[cfg(not(windows))]
     PosixShell,
@@ -75,6 +79,9 @@ impl SystemTool {
             Self::MacFileOpen => Ok("/usr/bin/open".into()),
             Self::XdgOpen => Ok("xdg-open".into()),
             Self::CodeEditorAt(program) => Ok(program.clone()),
+            Self::BrowserExtensions(family) => chromium_settings::executable(family, |name| {
+                std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute())
+            }).ok_or_else(|| io::ErrorKind::NotFound.into()),
             #[cfg(not(windows))]
             Self::PosixShell => Ok("/bin/sh".into()),
             #[cfg(windows)]
@@ -89,7 +96,11 @@ impl SystemTool {
     }
 
     pub fn command(&self) -> io::Result<Command> {
-        Ok(Command::new(self.executable()?))
+        let mut command = Command::new(self.executable()?);
+        if let Self::BrowserExtensions(family) = self {
+            command.arg(chromium_settings::extension_page(family).ok_or(io::ErrorKind::InvalidInput)?);
+        }
+        Ok(command)
     }
 }
 

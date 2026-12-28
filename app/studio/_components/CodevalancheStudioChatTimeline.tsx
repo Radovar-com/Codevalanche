@@ -1,19 +1,27 @@
 "use client"
 
 import Link from "next/link"
+import { useEffect, useState } from "react"
+import { arcadeMessage } from "./CodevalancheArcadeMessageSlot"
 
 import { CodevalancheVisualProofCard } from "./CodevalancheVisualProof"
+import { useSentMessageEdit } from "./SentMessageEditor"
+import { ClaudeResumeOrigin } from "./ClaudeResumeOrigin"
 
-import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import {
   Check,
   Copy,
   GitBranch,
+  ScreenShare,
 } from "@/components/ui/icons"
 import { useCodevalancheStudioAutoOpenLocalPreview } from "./codevalancheStudioAutoOpenLocalPreview.ts"
+import { findCodevalancheStudioLocalPreviewUrl } from "./codevalancheStudioLocalPreviewUrl.ts"
+import { isCodevalancheStudioLocalHttpLink, requestCodevalancheStudioBrowserOpen } from "./codevalancheStudioBrowserOpenRequest.ts"
+import { recordWords } from "./video/recordWords.ts"
 import { Button } from "@/components/ui/button"
 import { CodevalancheStudioReadAloud } from "./CodevalancheStudioReadAloud.tsx"
-import { CodevalancheStudioMessageReactionButton, CodevalancheStudioMessageReactionChips } from "./CodevalancheStudioMessageReactions"
+import { CodevalancheStudioMessageReactionButton, CodevalancheStudioMessageReactionChips, useMessageHasReactions } from "./CodevalancheStudioMessageReactions"
 import { CodevalancheStudioProjectsAttentionBlock } from "./CodevalancheStudioProjectsAttentionBlock"
 import type { ProjectsAttentionDiscovery } from "../../../lib/projects/codevalancheProjectsAttentionView.ts"
 import type { ProjectsAttentionMessageAnnotation } from "../../../lib/codevalanche/workspace/workspaceProjectsAttentionMessageAnnotation.ts"
@@ -186,7 +194,7 @@ export type CodevalancheStudioChatMessageProps = {
    */
   conversationId: string | null
   copied: boolean
-  onCopy: (messageId: string, content: string) => void
+  onCopy: (messageId: string, content: string, role?: "user" | "assistant") => void
   onBranch: (messageId: string, body: string, run: CodevalancheWorkspaceAgentLoopRun | null) => void
   lifecycleAction?: {
     messageId: string
@@ -258,27 +266,46 @@ export function ChatMessage(input: CodevalancheStudioChatMessageProps) {
     <CodevalancheStudioFromAgentBox id={input.id} conversationId={input.conversationId} from={input.fromAgent} body={input.body} createdAt={input.createdAt} /></div>
   if (input.toAgent && coordinator?.conversationId === input.conversationId) return <div data-chat-row="line" id={buildScopedTranscriptAnchorId(input.surfaceId || DEFAULT_TRANSCRIPT_SURFACE_ID, input.id)}>
     <CodevalancheStudioToAgentLine conversationId={input.conversationId} to={input.toAgent} body={input.body} createdAt={input.createdAt} /></div>
-  // F03: under the Coordinator's finished answer, the exact threads it was told about. The run is the one saved with the answer
+  // A finished answer starts with its sources. Existing review actions stay below it. The run is the one saved with the answer
   // (`visualProofRunId`): `workspaceAgentRun` comes from the project's older loop history, which a desktop run is not in.
-  const sources = input.role === "assistant" && coordinator?.conversationId === input.conversationId && input.visualProofRunId
-    && !input.isStreaming && !input.hideMessageActions ? <CodevalancheStudioAnswerSources runId={input.visualProofRunId} /> : null
+  const sourceRun = input.role === "assistant" && coordinator?.conversationId === input.conversationId && input.visualProofRunId
+    && !input.isStreaming && !input.hideMessageActions ? input.visualProofRunId : null
+  const sources = sourceRun ? <CodevalancheStudioAnswerSources runId={sourceRun} part="threads" /> : null
+  const actions = sourceRun ? <CodevalancheStudioAnswerSources runId={sourceRun} part="actions" /> : null
   // ...and the message says so above it, small: "(corrected)" (SPEC-SINCRONIZARE S3).
   // COR-K: a stable hook for the probe on the one message a correction changed (the stored body is untouched).
   if (corrected !== null) return <div data-testid="coordinator-corrected-message" data-message-id={input.id} data-created-at={input.createdAt ?? undefined}>
-    <RichChatMessage {...input} body={corrected} messageBody={input.messageBody ?? input.body}
-      originLabel={input.originLabel ?? studioT("studio.coordinator.correctedTag")} />{sources}</div>
+    {sources}<RichChatMessage {...input} body={corrected} messageBody={input.messageBody ?? input.body}
+      originLabel={input.originLabel ?? studioT("studio.coordinator.correctedTag")} />{actions}</div>
   if (fromCoordinator?.replace) return <div id={buildScopedTranscriptAnchorId(input.surfaceId || DEFAULT_TRANSCRIPT_SURFACE_ID, input.id)}>{fromCoordinator.replace}</div>
   if (fromCoordinator?.after && !input.literalText) return <><RichChatMessage {...input} />{fromCoordinator.after}</>
-  if (input.literalText) return <CodevalancheStudioChatMessageView messageId={input.id} role={input.role} literalText={input.body} voiceReplyId={input.voiceReplyId}
+  if (input.literalText) return <CodevalancheStudioChatMessageView messageId={input.id} ownerInputRunId={input.ownerInputRunId} role={input.role} literalText={input.body} voiceReplyId={input.voiceReplyId}
     anchorId={buildScopedTranscriptAnchorId(input.surfaceId || DEFAULT_TRANSCRIPT_SURFACE_ID, input.id)} streaming={input.isStreaming} />
   // The Coordinator's answer names, small above it, the agent it is about, or how many (Maintainer, 16 Nov 2026, as Claude's project chat).
   const about = input.role === "assistant" && !input.originLabel && coordinator?.conversationId === input.conversationId
     ? readCodevalancheCoordinatorAnswerAgents(input.body) : []
-  return <><RichChatMessage {...input} {...about.length ? { originLabel: about.length === 1 ? about[0]! : studioT("studio.coordinator.reports.topicMany", { count: about.length }) } : {}} />{sources}</>
+  return <>{sources}<RichChatMessage {...input} {...about.length ? { originLabel: about.length === 1 ? about[0]! : studioT("studio.coordinator.reports.topicMany", { count: about.length }) } : {}} />{actions}</>
 }
+function RecordAppSuggestion({ url, workspaceId, conversationId }: {
+  url: string; workspaceId: string; conversationId: string
+}) {
+  const { translator } = useCodevalancheStudioLocalization()
+  return (
+    <Button type="button" size="xs" variant="outline" className="mt-2" data-testid="studio-record-app-suggestion"
+      onClick={() => requestCodevalancheStudioBrowserOpen({ url, workspaceId, conversationId, source: "agent" })}>
+      <ScreenShare aria-hidden="true" className={CHAT_MESSAGE_ACTION_ICON_CLASS} />
+      {recordWords(translator.locale)("record")}
+    </Button>
+  )
+}
+
 function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
   const { state } = useCodevalancheAppearance()
   const isUser = input.role === "user"
+  const [streamedId, setStreamedId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!isUser && input.isStreaming) setStreamedId(input.id)
+  }, [input.id, input.isStreaming, isUser])
   useCodevalancheStudioAutoOpenLocalPreview({ messageId: input.id, text: input.messageBody ?? input.body, streaming: input.isStreaming === true,
     workspaceId: input.workspaceId ?? null, enabled: !isUser && !input.hideMessageActions })
   const attachments = input.attachments || []
@@ -302,8 +329,11 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
       // A hands-free turn shows the words that were said, never the hidden
       // voice instruction that travelled with them.
       : isUser ? stripCodevalancheVoiceTurnInstruction(plainUserBody) : plainUserBody
+  const edit = useSentMessageEdit(isUser && !input.isStreaming && !input.hideMessageActions
+    && !annotatedTurn && !figmaContext && !handoffMarker && !input.fromAgent && !input.toAgent ? input.id : null, userBody, userAttachments)
   const timestampLabel = input.createdAt ? formatChatTimestamp(input.createdAt, state.timestampFormat) : null
   const timestampHoverLabel = input.createdAt ? formatChatHoverTimestamp(input.createdAt, state.timestampFormat) : null
+  const reacted = useMessageHasReactions(input.reactionTarget)
   const actionTimestamp = timestampHoverLabel ? (
     <time dateTime={input.createdAt ?? undefined} dir="auto" title={timestampLabel || undefined}
       className={`min-w-0 truncate text-[length:calc(var(--cv-u)*11)] font-medium leading-[1.5] text-[var(--ui-text-placeholder)] ${isUser ? "me-1" : "ms-1"}`}>
@@ -324,10 +354,14 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
   const completedRun = !input.agentRun
     || input.agentRun.status === "completed" || input.agentRun.status === "completed_with_warnings"
     || (runStatus?.terminal && runStatus.outcome === "succeeded")
-  const canReadAloud = completedRun && !isUser && !!readAloudBody.trim() && !input.errorMessage
+  const successfulAnswer = completedRun && !isUser && !!readAloudBody.trim() && !input.errorMessage
     && input.terminalVerdict !== "blocked" && input.terminalVerdict !== "error"
     && (statusPresentation.status === null || statusPresentation.status === "done")
     && input.workspaceAgentRun?.status !== "failed"
+  // Only a freshly delivered app preview. Reopening old messages must not offer to record them.
+  const appPreview = successfulAnswer && streamedId === input.id && !input.isStreaming && !input.hideMessageActions
+    && !input.activityWindow?.runLive && input.changedPaths.some(path => /\.(?:html?|[cm]?jsx?|tsx?|vue|svelte|astro|css|scss)$/iu.test(path))
+    ? findCodevalancheStudioLocalPreviewUrl(readAloudBody) : null
   const shouldShowTitle = false
   const userActionBadgeLabel = isUser ? getUserActionBadgeLabel(input.title) : null
   const coordinationFileDiffs = input.coordinationFileDiffs || []
@@ -423,7 +457,7 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
     // Only the piece that holds the answer's end carries the run's receipt and
     // its provenance: the final section they speak about is in it.
     if (piece && !piece.last) {
-      return (
+      return arcadeMessage(input, piece.text,
         <AssistantMessageBody
           conversationId={input.conversationId}
           messageId={input.id}
@@ -435,10 +469,10 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
           writtenAt={input.createdAt}
           statusPresentation={piece.first ? shownStatusPresentation : NO_STATUS_PRESENTATION}
           onQuoteSelection={onQuoteSelection}
-        />
+        />, piece
       )
     }
-    return (
+    return arcadeMessage(input, piece ? piece.text : input.body,
       <AssistantMessageBody
         conversationId={input.conversationId}
         messageId={input.id}
@@ -452,11 +486,11 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
         writtenAt={input.createdAt}
         statusPresentation={!piece || piece.first ? shownStatusPresentation : NO_STATUS_PRESENTATION}
         onQuoteSelection={onQuoteSelection}
-      />
+      />, piece
     )
   }
   return (
-    <CodevalancheStudioChatMessageView messageId={input.id} role={input.role} rootRef={activity.observeRef} streaming={input.isStreaming} awaiting={awaiting}
+    <CodevalancheStudioChatMessageView messageId={input.id} ownerInputRunId={input.ownerInputRunId} role={input.role} rootRef={activity.observeRef} streaming={input.isStreaming} awaiting={awaiting}
       anchorId={buildScopedTranscriptAnchorId(surfaceId, input.id)} terminalVerdict={input.terminalVerdict}
       voiceReplyId={input.voiceReplyId}
       runStatus={input.agentRun?.status} runId={input.workspaceAgentRun?.id || input.agentRun?.id} forkDividerLabel={input.forkDividerLabel}
@@ -467,6 +501,7 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
             </p>
           ) : null}
 
+          {isUser && <ClaudeResumeOrigin conversationId={input.conversationId} id={input.id} />}
           {input.originLabel ? (
             <p
               data-testid="studio-chat-message-origin"
@@ -551,8 +586,9 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
           ) : null}
 
           {/* #140: a turn sent with files and no words is its chips alone, as the composer showed it -- no empty bubble. */}
-          {isUser && (annotatedTurn ? userBody : userBody.trim() || userAttachments.length === 0) ? (
-            <CodevalancheStudioUserMessageText body={userBody} />
+          {edit.editor ?? (isUser && (annotatedTurn ? userBody : userBody.trim() || userAttachments.length === 0) ? (
+            edit.inspect ? <div className="contents" onPointerEnter={edit.inspect}>{arcadeMessage(input, userBody, <CodevalancheStudioUserMessageText body={userBody} />)}</div>
+              : arcadeMessage(input, userBody, <CodevalancheStudioUserMessageText body={userBody} />)
           ) : isUser ? null : (
             <>
               {/* #200: the pictures the model generated, made before the answer that follows them. */}
@@ -591,8 +627,11 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
                 <AgentRunVerdictLine run={input.workspaceAgentRun} />
               ) : null}
               {input.isStreaming ? null : <CodevalancheStudioRunFailureSignInAction body={input.body} />}
+              {appPreview && input.workspaceId && input.conversationId && isCodevalancheStudioLocalHttpLink(appPreview) ? (
+                <RecordAppSuggestion url={appPreview} workspaceId={input.workspaceId} conversationId={input.conversationId} />
+              ) : null}
             </>
-          )}
+          ))}
 
           {!isUser && showChangeReview ? (
             <CodevalancheStudioAgentTurnJournalRow key={`${input.workspaceId}:${input.visualProofRunId ?? ""}`} workspaceId={input.workspaceId} conversationId={input.conversationId} runId={input.visualProofRunId ?? ""} running={input.isStreaming === true} compact={coordinatorConversation}>
@@ -633,9 +672,6 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
             <RecoveryHunkSnapshotCard id={recoveryHunkSnapshotCardId} files={coordinationFileDiffs} />
           ) : null}
 
-          {input.reactionTarget && !input.isStreaming && !input.hideMessageActions
-            ? <CodevalancheStudioMessageReactionChips target={input.reactionTarget} align={isUser ? "end" : "start"} /> : null}
-
           {/*
             No Copy / Branch row for a message that is still being written: an
             empty one left a zero-height message whose only content was this
@@ -644,14 +680,21 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
             but it has been working for 25 min", item 14). Nor for a piece of an
             answer that is not its final one (`hideMessageActions`).
           */}
-          {input.isStreaming || input.hideMessageActions ? null : (
+          {input.isStreaming || input.hideMessageActions || edit.editor ? null : (
           // §5b.2 (5 Dec 2026): the bar reserves no empty band under every message. It
           // sits in a zero-height slot over the gap below and shows on hover or focus,
           // without moving a line; a touch screen keeps it in the flow, visible.
-          <div className="relative h-0 [@media(hover:none)]:h-auto" data-testid="studio-chat-message-actions-slot">
+          // With emoji the line is in the flow anyway: emoji first, then the time and buttons (Maintainer, 27 Dec 2026).
+          <div className={reacted ? `mt-[var(--cv-space-2)] flex min-w-0 items-center gap-[var(--cv-space-2)] ${isUser ? "justify-end" : "justify-start"}`
+            : "relative h-0 [@media(hover:none)]:h-auto"} data-testid="studio-chat-message-actions-slot">
+          {reacted && input.reactionTarget ? <CodevalancheStudioMessageReactionChips target={input.reactionTarget} align={isUser ? "end" : "start"} /> : null}
           <div
             data-testid="studio-chat-message-actions"
-            className={["absolute inset-x-0 top-0 z-[1] flex h-[var(--cv-control-sm)] items-center gap-[var(--cv-space-1)] opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:opacity-100", isUser ? "justify-end" : "-ms-[var(--cv-chat-actions-inset)] justify-start"].join(" ")}
+            onFocusCapture={edit.inspect} onPointerEnter={edit.inspect}
+            className={["flex h-[var(--cv-control-sm)] items-center gap-[var(--cv-space-1)] transition-opacity", reacted ? "shrink-0" : "absolute inset-x-0 top-0 z-[1] [@media(hover:none)]:static",
+              // The person's row stays shown beside its emoji: hidden, it would leave a hole at the edge.
+              reacted && isUser ? "" : "opacity-0 group-hover/message:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100",
+              isUser ? "justify-end" : reacted ? "justify-start" : "-ms-[var(--cv-chat-actions-inset)] justify-start"].join(" ")}
           >
             {isUser ? actionTimestamp : null}
             {/* Small and quiet (Maintainer, 10 Nov 2026: the icons were too big). */}
@@ -659,14 +702,15 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
               variant="ghost"
               size="icon-xs"
               type="button"
-              onClick={() => input.onCopy(input.id, input.messageBody ?? input.body)}
+              onClick={() => input.onCopy(input.id, input.messageBody ?? input.body, input.role)}
               className={CHAT_MESSAGE_ACTION_BUTTON_CLASS}
               aria-label={studioT("studio.remaining.copyMessage")}
               title={studioT("studio.remaining.copyMessage")}
             >
               {input.copied ? <Check aria-hidden="true" className={CHAT_MESSAGE_ACTION_ICON_CLASS} /> : <Copy aria-hidden="true" className={CHAT_MESSAGE_ACTION_ICON_CLASS} />}
             </Button>
-            {canReadAloud ? <CodevalancheStudioReadAloud
+            {edit.action}
+            {successfulAnswer ? <CodevalancheStudioReadAloud
               key={JSON.stringify([input.workspaceId, input.conversationId, input.id])}
               body={readAloudBody}
               writtenAt={input.createdAt}

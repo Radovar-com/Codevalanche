@@ -10,7 +10,7 @@ export function AgentRunVerdictLine(input: { run: CodevalancheWorkspaceAgentLoop
   const previewEvidence = buildCodevalancheStudioPreviewEvidencePresentation(input.run)
 
   // Beside the changed-files card (shown whenever files changed) the count is the card's to say.
-  const line = input.run.changedPaths.length > 0 ? verdict.detail : verdict.line
+  const line = input.run.changedPaths?.length > 0 ? verdict.detail : verdict.line
 
   return (
     <>

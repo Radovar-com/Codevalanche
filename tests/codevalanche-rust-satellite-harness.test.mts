@@ -33,8 +33,8 @@ import path from "node:path"
 import { after, test } from "node:test"
 
 import { getEnvironment } from "../lib/config/environment.ts"
-import * as engineHostContract from "../lib/ai/engineHostContract.ts"
-import { PTY_PROTOCOL_VERSION } from "../lib/desktop/codevalancheDesktopRustPtyClient.ts"
+import * as engineHostContract from "./helpers/satelliteContracts/engineHost.ts"
+import { PTY_PROTOCOL_VERSION } from "./helpers/satelliteContracts/ptyHost.ts"
 import * as rustHarness from "./helpers/rustSatelliteHarness.mts"
 import {
   REPO_ROOT,
@@ -153,6 +153,8 @@ test("the fleet planner preserves workspace policy and pins exact Cargo args", (
   // 1.1.90 source, workspace members built and tested like the rest:
   // codevalanche-remote-pc (b25a80e466, this PC as a client of another PC) and
   // codevalanche-repo-key (32c10db13b, one private name for a project across PCs).
+  // 85 (27 Dec 2026): codevalanche-browser-bridge, the library that lets the
+  // browser extension reach the shell; it came with the 1.1.92.3 source.
   // Six libraries extracted from existing members must run in the same fleet.
   const extracted = [
     "codevalanche-ai-transport",
@@ -162,8 +164,8 @@ test("the fleet planner preserves workspace policy and pins exact Cargo args", (
     "codevalanche-projects-core",
     "codevalanche-text-core-glob",
   ]
-  assert.equal(plan.packages.length, 90)
-  assert.equal(plan.packages.filter((pkg) => !extracted.includes(pkg.name)).length, 84)
+  assert.equal(plan.packages.length, 91)
+  assert.equal(plan.packages.filter((pkg) => !extracted.includes(pkg.name)).length, 85)
   for (const name of extracted) {
     assert.equal(plan.packages.filter((pkg) => pkg.name === name).length, 1, name)
   }
@@ -511,8 +513,8 @@ test("registry entries grade with the ACTUAL product readers, not stand-ins that
     if (satellite.ledgerOnly || satellite.pendingHarnessMigration) continue
     assert.match(
       satellite.contractModulePath ?? "",
-      /^lib\//u,
-      `${satellite.id} must be graded by product TypeScript under lib/`,
+      /^(?:lib|tests\/helpers\/satelliteContracts)\//u,
+      `${satellite.id} must be graded by product TypeScript or by its frozen reader`,
     )
     for (const kind of Object.keys(satellite.graders ?? {})) {
       const controls = (satellite.negativeControls ?? []).filter((control) => control.kind === kind)
@@ -558,7 +560,7 @@ test("each migrated native tool has an obligatory suite and a source-built reade
     const scope = satellite.cargoBuildArgs?.at(-2) === "--bin" ? satellite.cargoBuildArgs.slice(-4) : satellite.cargoBuildArgs?.slice(-2)
     const expectedScope = scope?.length === 4 ? ["-p", satellite.crates[0], "--bin", satellite.binaries[0]] : ["-p", satellite.crates[0]]
     assert.deepEqual(scope, expectedScope, id)
-    assert.equal(satellite.contractModulePath, "lib/desktop/nativeToolContracts.ts")
+    assert.equal(satellite.contractModulePath, "tests/helpers/satelliteContracts/nativeTools.ts")
     const consumer = id === "desktop-host-domain" ? "tests/settings/fn7-terminal-cli.test.mjs" : file
     const source = readFileSync(path.join(REPO_ROOT, consumer), "utf8")
     assert.match(source, /prepareRustSatellite\(satellite\)/u)
@@ -582,7 +584,7 @@ test("the final fleet closure pins exact Cargo binaries and product grader expor
       workspaceDir: "desktop/native/rust",
       binaries: ["codevalanche-pty-host"],
       cargoBuildArgs: ["--offline", "-p", "codevalanche-pty-host"],
-      contractModulePath: "lib/desktop/codevalancheDesktopRustPtyClient.ts",
+      contractModulePath: "tests/helpers/satelliteContracts/ptyHost.ts",
       graders: { frame: "readCodevalancheDesktopRustPtyHostFrame" },
       graderInput: { frame: "jsonLine" },
     },
@@ -590,7 +592,7 @@ test("the final fleet closure pins exact Cargo binaries and product grader expor
       workspaceDir: "desktop/native/rust",
       binaries: ["codevalanche-process-supervisor"],
       cargoBuildArgs: ["--offline", "-p", "codevalanche-process-supervisor"],
-      contractModulePath: "lib/desktop/codevalancheDesktopProcessSupervisorReceipt.cjs",
+      contractModulePath: "tests/helpers/satelliteContracts/processSupervisor.ts",
       graders: {
         prepared: "readCodevalancheDesktopProcessSupervisorPreparedReceipt",
         cleanup: "readCodevalancheDesktopProcessSupervisorCleanupReceipt",
@@ -932,7 +934,7 @@ test("an ALWAYS-PASSING grader cannot certify anything: it fails on its first gr
     workspaceDir: "desktop/native/rust/harness-probe",
     crates: ["codevalanche-harness-probe"],
     binaries: ["codevalanche-harness-probe"],
-    contractModulePath: "lib/ai/engineHostContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/engineHost.ts",
     contractModule: { alwaysAccepts: (value: unknown) => value ?? {} },
     graders: { identity: "alwaysAccepts" },
     negativeControls: [
@@ -959,7 +961,7 @@ test("a grader that is not the named product export is refused before it can gra
     workspaceDir: "desktop/native/rust/harness-probe",
     crates: ["codevalanche-harness-probe"],
     binaries: ["codevalanche-harness-probe"],
-    contractModulePath: "lib/ai/engineHostContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/engineHost.ts",
     contractModule: { readEngineHostIdentity: (value: unknown) => value ?? {} },
     graders: { identity: "readEngineHostIdentity" },
     negativeControls: [{ name: "port mismatch", kind: "identity", corrupt: (real) => ({ ...real, port: 0 }) }],
@@ -968,28 +970,34 @@ test("a grader that is not the named product export is refused before it can gra
   await assert.rejects(
     () => assertGradersAreTheRealProductReaders(impostor),
     (error: unknown) =>
-      error instanceof RustSatelliteHarnessError && /is NOT lib\/ai\/engineHostContract\.ts/u.test(error.message),
+      error instanceof RustSatelliteHarnessError && /is NOT tests\/helpers\/satelliteContracts\/engineHost\.ts/u.test(error.message),
   )
 })
 
 test("grading authority outside lib/ is refused: a test-local shape may not certify a satellite", () => {
-  const selfGrading: RustSatellite = {
-    id: "self-grading",
-    summary: "a satellite nominating a grader from its own tree",
-    workspaceDir: "desktop/native/rust/harness-probe",
-    crates: ["codevalanche-harness-probe"],
-    binaries: ["codevalanche-harness-probe"],
-    contractModulePath: "desktop/native/rust/harness-probe/grader.ts",
-    contractModule: { readIt: (value: unknown) => value },
-    graders: { identity: "readIt" },
-    negativeControls: [{ name: "anything", kind: "identity", corrupt: (real) => real }],
-    buildTimeoutMs: 60_000,
+  for (const contractModulePath of [
+    "desktop/native/rust/harness-probe/grader.ts",
+    "tests/codevalanche-rust-satellite-harness.test.mts",
+    "tests/helpers/satelliteContracts/../rustSatelliteHarness.mts",
+  ]) {
+    const selfGrading: RustSatellite = {
+      id: "self-grading",
+      summary: "a satellite nominating a grader from its own tree",
+      workspaceDir: "desktop/native/rust/harness-probe",
+      crates: ["codevalanche-harness-probe"],
+      binaries: ["codevalanche-harness-probe"],
+      contractModulePath,
+      contractModule: { readIt: (value: unknown) => value },
+      graders: { identity: "readIt" },
+      negativeControls: [{ name: "anything", kind: "identity", corrupt: (real) => real }],
+      buildTimeoutMs: 60_000,
+    }
+    const message = captureFailure(() =>
+      gradeObservationWithEntry(selfGrading, "identity", seedObservation, "a self-graded satellite"),
+    )
+    assert.match(message, /graders must come from lib\/ or tests\/helpers\/satelliteContracts\//u)
+    assert.match(message, /grading itself/u)
   }
-  const message = captureFailure(() =>
-    gradeObservationWithEntry(selfGrading, "identity", seedObservation, "a self-graded satellite"),
-  )
-  assert.match(message, /graders must come from product TypeScript under "lib\/"/u)
-  assert.match(message, /grading itself/u)
 })
 
 // ---------------------------------------------------------------------------
@@ -1092,7 +1100,7 @@ test("a declared binary the build does not produce is a FAILURE, not a skip", as
     workspaceDir: "desktop/native/rust/harness-probe",
     crates: ["codevalanche-harness-probe"],
     binaries: ["codevalanche-harness-probe", "a-binary-that-does-not-exist"],
-    contractModulePath: "lib/ai/engineHostContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/engineHost.ts",
     contractModule: engineHostContract,
     graders: { identity: "readEngineHostIdentity" },
     negativeControls: [{ name: "port mismatch", kind: "identity", corrupt: (real) => ({ ...real, port: 0 }) }],
@@ -1118,7 +1126,7 @@ test("a satellite that does not compile is a FAILURE carrying rustc's own compla
     workspaceDir: "tests/fixtures/rust-unbuildable-satellite",
     crates: ["codevalanche-unbuildable-fixture"],
     binaries: ["codevalanche-unbuildable-fixture"],
-    contractModulePath: "lib/ai/engineHostContract.ts",
+    contractModulePath: "tests/helpers/satelliteContracts/engineHost.ts",
     contractModule: engineHostContract,
     graders: { identity: "readEngineHostIdentity" },
     negativeControls: [{ name: "port mismatch", kind: "identity", corrupt: (real) => ({ ...real, port: 0 }) }],

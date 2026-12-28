@@ -4,8 +4,9 @@
 // operating system's app icon; this component must not add in-app controls.
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
+import { readUnreadNotifications } from "./codevalancheStudioActivityReplies.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
-import type { CodevalancheDesktopAppIconBadgeResult } from "@/lib/desktop/codevalancheDesktopHostContract"
+import { desktopBadgeLimit, invokeDesktopBadge } from "../../../lib/desktop/codevalancheDesktopAppearanceContract.ts"
 import { startCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
 import { getStateNotificationClient, observeWithStateNotifications } from "@/lib/desktop/notifications/stateNotificationClient"
 import { runAfterCodevalancheStudioBootAdmission } from "@/lib/ui/codevalancheStudioBackgroundReads"
@@ -14,6 +15,7 @@ import type { CodevalancheUnreadNotificationsReport } from "@/lib/codevalanche/w
 import { observeConversationChangesAcrossWindows } from "./codevalancheConversationChanges.ts"
 import { mutateConversation } from "./codevalancheStudioConversationData"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
+import { backgroundDemandHeaders, backgroundRetryMs } from "../../../lib/client-runtime/backgroundDemand.ts"
 import {
   selectCodevalancheSeenUnreadItems,
   setCodevalancheSeenConversation,
@@ -74,15 +76,19 @@ function createNativeBadgeUpdater() {
   // Serialize across sessions, but only reuse a confirmed write from this session.
   let applied: number | null = null
   return (unread: number) => {
-    const count = Math.min(unread, 1_000_000)
+    const count = Math.min(unread, desktopBadgeLimit)
     nativeBadgeUpdate = nativeBadgeUpdate.then(async () => {
       if (count === applied) return
       applied = null
-      type Icon = { setBadge?: (count: number) => Promise<CodevalancheDesktopAppIconBadgeResult> }
+      type Icon = { setBadge?: (count: number) => Promise<unknown> }
       const host = (globalThis as unknown as { codevalancheDesktop?: { appIcon?: Icon } }).codevalancheDesktop
       // An interrupted bridge, thrown or rejected, is an unconfirmed write: the next report retries it.
-      const result = await Promise.resolve().then(() => host?.appIcon?.setBadge?.(count)).catch(() => null)
-      if (result?.ok && result.applied && result.count === count) applied = count
+      let result
+      try {
+        const icon = host?.appIcon
+        result = await invokeDesktopBadge(icon?.setBadge?.bind(icon), count)
+      } catch { return }
+      if (result.ok && result.applied && result.count === count) applied = count
     })
   }
 }
@@ -130,8 +136,11 @@ export function CodevalancheAppIconBadgeProvider({ children }: { children: React
       }
       updateNativeBadge(next.unreadCount)
     }
-    const load = async (external?: AbortSignal) => {
-      if (running) { queued = true; return }
+    let retryAt = 0
+    const load = async (external?: AbortSignal, background = false) => {
+      if (background && performance.now() < retryAt) return
+      if (running) { if (!background) queued = true; return }
+      retryAt = 0
       running = true
       const requestedRevision = revision
       const readReceiptsAtStart = new Map<string, string>()
@@ -151,12 +160,20 @@ export function CodevalancheAppIconBadgeProvider({ children }: { children: React
       }
       try {
         const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/unread-notifications"), { cache: "no-store", signal: controller.signal,
-          ...(getStateNotificationClient().healthy() ? { headers: { 'x-codevalanche-state-notification': '1' } } : {}),
+          headers: {
+            ...(getStateNotificationClient().healthy() ? { 'x-codevalanche-state-notification': '1' } : {}),
+            ...(background ? backgroundDemandHeaders : {}),
+          },
         })
-        const data = await response.json()
-        if (!response.ok || data.ok !== true || !Array.isArray(data.items) || !Number.isSafeInteger(data.unreadCount)
-          || data.unreadCount !== data.items.length || !data.items.every((item: Record<string, unknown> | null) => item
-            && ["workspaceId", "conversationId", "workspaceName", "title", "updatedAt"].every(key => typeof item[key] === "string"))) throw new CodevalancheStudioError("unread_unavailable")
+        if (background) {
+          const delay = backgroundRetryMs(response)
+          if (delay !== undefined) {
+            retryAt = performance.now() + delay
+            return
+          }
+        }
+        const data = await readUnreadNotifications(response)
+        if (!data || own.signal.aborted) throw new CodevalancheStudioError("unread_unavailable")
         if (!active) return
         // A non-read change or new activity supersedes an in-flight scan.
         if (requestedRevision !== revision) { queued = true; return }
@@ -240,8 +257,15 @@ export function CodevalancheAppIconBadgeProvider({ children }: { children: React
     // window is minimized. Keep the fallback read independent of visibility.
     const startPolling = () => {
       confirmedReadRuns.clear()
+      // The scheduler invokes once immediately, then on its timer. A failed
+      // initial load must not turn every timer into a foreground request.
+      let first = latest === null
       return startCompletionScheduledBrowserPoll(
-        () => runAfterCodevalancheStudioBootAdmission(() => load()),
+        () => runAfterCodevalancheStudioBootAdmission(() => {
+          const background = !first
+          first = false
+          return load(undefined, background)
+        }),
         10_000,
       )
     }

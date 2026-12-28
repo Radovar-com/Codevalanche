@@ -148,7 +148,7 @@ pub(super) fn refusal(error: &str, issues: Vec<Value>) -> Value {
 
 #[cfg(test)]
 mod zod_lengths {
-    /// scripts/fn3/zod-length-oracle.mts `fn3.route-input.max`: `z.string().max(3)`.
+    /// the retired zod-length oracle `fn3.route-input.max`: `z.string().max(3)`.
     #[test]
     fn string_limits_count_code_points_as_zod_does() {
         let fixture: Value = serde_json::from_str(include_str!("../../../../../../../tests/fixtures/fn3-agent-runtime/zod-length-node.json")).unwrap();

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "आपका इंतज़ार है",
   "desktop.terminal.stale": "पुरानी जानकारी — हाल में कोई संकेत नहीं मिला",
   "desktop.terminal.stopping": "रुक रहा है",
-  "desktop.terminal.unknown": "स्थिति उपलब्ध नहीं"
+  "desktop.terminal.unknown": "स्थिति उपलब्ध नहीं",
+  "desktop.tray.background": "आपके एजेंट अभी भी काम कर रहे हैं। Codevalanche को सिस्टम ट्रे से खोलें।"
 }

@@ -76,7 +76,7 @@ test("the composer resolves a run's permission through its scoped workspace pref
   // of the statement and cannot go stale when the argument list grows again;
   // `\r?\n` survives either line ending if the file is ever normalised.
   const expression = source.match(
-    /const nativePermission = selectedHarnessId\r?\n(?: {4,}.*\r?\n)+? {4}: null/,
+    /const nativePermission = selectedHarnessId\b.*\r?\n(?: {4,}.*\r?\n)+? {4}: null/,
   )?.[0]
   assert.ok(expression, "the nativePermission expression could not be located")
   assert.match(
@@ -85,7 +85,9 @@ test("the composer resolves a run's permission through its scoped workspace pref
     "the workspace preference is read, but not where the run's permission is decided",
   )
   assert.match(expression, /resolveWorkspaceNativePermissionPreference/)
-  assert.match(expression, /nativePermissionsByHarness\[selectedHarnessId\]/)
+  assert.match(expression, /explicitlySelected: pickedPermission\b/)
+  assert.match(source, /const currentPick = selectedHarnessId \? nativePermissionsByHarness\[selectedHarnessId\] : null/)
+  assert.match(source, /const pickedPermission = currentPick \?\? restricted\b/)
   assert.doesNotMatch(expression, /resolveCodevalancheOnboardingDefaultNativePermission/)
 })
 

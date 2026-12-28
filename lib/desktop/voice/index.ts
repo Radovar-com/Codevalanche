@@ -4,14 +4,21 @@ export {
   createDefaultCodevalancheDesktopVoiceSettings,
   type CodevalancheDesktopVoiceSettings,
 } from "./codevalancheDesktopVoiceSettings.ts"
-export { CODEVALANCHE_VOICE_TARGET_SAMPLE_RATE } from "../../codevalanche/voice/codevalancheVoiceAudioFrames.ts"
+export {
+  CODEVALANCHE_VOICE_FRAME_SAMPLES,
+  CODEVALANCHE_VOICE_TARGET_SAMPLE_RATE,
+  encodeCodevalancheVoicePcm16,
+  encodeCodevalancheVoiceWav,
+  measureCodevalancheVoicePeak,
+  measureCodevalancheVoiceRms,
+} from "../../codevalanche/voice/codevalancheVoiceAudioFrames.ts"
 export {
   CODEVALANCHE_VOICE_MODEL_VARIANTS,
   isCodevalancheVoiceModelInstallable,
   type CodevalancheVoiceInstallJob,
   type CodevalancheVoiceInstalledModel,
   type CodevalancheVoiceModelVariant,
-  type CodevalancheVoiceStatusPayload,
+  type VoiceSettingsStatus,
 } from "../../codevalanche/voice/codevalancheVoiceModelCatalog.ts"
 export type { CodevalancheVoiceSpeechVoice } from "../../codevalanche/voice/codevalancheVoiceSpeechSynthesis.ts"
 export {

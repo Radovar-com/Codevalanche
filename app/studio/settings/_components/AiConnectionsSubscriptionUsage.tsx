@@ -14,7 +14,7 @@ import { projectAiConnectionsSubscriptionUsage, resolveAiConnectionsSubscription
 import { ANTHROPIC_USAGE_CARD_AGE_TICK_MS, createAnthropicUsageCardClock, PROVIDER_RATE_LIMIT_OBSERVATION_FRESH_MS } from "./anthropicUsageCardModel"
 import { buildAiConnectionLimitsLeft } from "./aiConnectionLimitsLeftModel"
 import { formatCodevalancheProviderPlanTier, ProviderRateLimitWindowList } from "./ProviderSubscriptionShared"
-import { buildCodevalancheLimitsPanelModel, resolveCodevalancheDesktopRateLimitWindowName, type CodevalancheLimitsUsageAnswer } from "@/lib/desktop/limits/index.ts"
+import { buildCodevalancheLimitsPanelModel, readCodevalancheLimitsUsageAnswer, resolveCodevalancheDesktopRateLimitWindowName, type CodevalancheLimitsUsageAnswer } from "@/lib/desktop/limits/index.ts"
 import { limitingWindow } from "./CodevalancheDesktopSettingsLimitsSection"
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime"
 import { AiConnectionSavedResets } from "./AiConnectionSavedResets"
@@ -81,7 +81,7 @@ export function AiConnectionsSubscriptionUsage({ entry, profileKey, fetchImpl = 
         const value = projectAiConnectionsSubscriptionUsage(requestTarget, body)
         // Saved Codex resets (formerly on Settings > Limits) belong to the main Codex sign-in only.
         const resetCredits = providerId === "codex" && !managed && value.usage
-          ? (body as CodevalancheLimitsUsageAnswer | null)?.codexResetCredits ?? null : null
+          ? readCodevalancheLimitsUsageAnswer(body)?.codexResetCredits ?? null : null
         // The clock moves with the answer, or a reading measured since its last tick would look like one from the future.
         if (current()) { setReading({ key, value, resetCredits }); setUsageNowMs(Date.now()) }
       } catch { // A read that failed says nothing about the limits: the last reading stays, with its age.

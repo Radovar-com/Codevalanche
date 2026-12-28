@@ -540,6 +540,10 @@ fn probe_live(ctx: &Context, home: &Path, mut status: Status, cwd: Option<&Path>
     )
 }
 pub fn body(ctx: &Context, status: &Status, version: bool) -> Value {
+    json!(display(ctx, status, version))
+}
+
+pub(super) fn display(ctx: &Context, status: &Status, version: bool) -> super::display::ClaudeDisplay {
     let signed = status.signed_in();
     let version = if version && signed {
         status
@@ -562,7 +566,19 @@ pub fn body(ctx: &Context, status: &Status, version: bool) -> Value {
         None
     };
     let account = signed.then(|| status.account.clone()).flatten();
-    json!({"ok":true,"installed":status.installed,"signedIn":signed,"credentialPresent":status.present,"verificationState":status.state,"executable":status.executable,"version":version,"accountRef":account,"connectionId":account.as_ref().map(|a|profiles::connection_id("anthropic-cli",a)),"plan":if signed{status.plan.clone()}else{None},"verificationPending":status.installed&&status.present&&status.state=="unverified"&&!status.recorded})
+    super::display::ClaudeDisplay {
+        ok: true,
+        installed: status.installed,
+        signed_in: signed,
+        credential_present: status.present,
+        verification_state: status.state.to_owned(),
+        executable: status.executable.clone(),
+        version,
+        connection_id: account.as_ref().map(|a| profiles::connection_id("anthropic-cli", a)),
+        account_ref: account,
+        plan: if signed { status.plan.clone() } else { None },
+        verification_pending: status.installed && status.present && status.state == "unverified" && !status.recorded,
+    }
 }
 
 #[cfg(test)]

@@ -7,7 +7,7 @@ import {CodevalancheStudioActivityGitSection} from '@/app/studio/_components/Cod
 import {CodevalancheWorkspaceFileDiffSchema} from '@/lib/codevalanche/workspace/schemas/history';
 import {buildAiReviewDecisionKey,buildAiReviewHunkDecisionKey} from '@/app/studio/_components/containers/agentChatAiReviewDecisions';
 import {buildCodevalancheDiffWhitespaceControl,resolveCodevalancheDiffIgnoreWhitespace} from '@/lib/desktop/git/codevalancheDesktopDiffWhitespace';
-import type {CodevalancheStudioGitBranchesResponse} from '@/app/studio/_components/codevalancheStudioGitBranchesModel';
+import type {CodevalancheGitBranchReadModel} from '@/lib/codevalanche/workspace/git/gitStatusWorktrees';
 import type {CodevalancheStudioGitChangesSnapshot} from '@/app/studio/_components/codevalancheStudioGitChangesModel';
 import type {CodevalancheStudioActivityGitRepositoryState} from '@/app/studio/_components/codevalancheStudioActivityGitModel';
 import type {CodevalancheWorkspaceCompareResult} from '@/lib/codevalanche/workspace/workspaceSchemas';
@@ -43,8 +43,8 @@ function snapshot(scenario:Scenario):CodevalancheStudioGitChangesSnapshot {
   const clean=scenario==='clean';
   return {repositoryRoot:'C:/review/project',headSha:'a'.repeat(40),statusToken:'review-git-status-v1',staged:clean?[]:[{path:'docs/review.md',indexStatus:'A',worktreeStatus:' ',renamedFrom:null}],unstaged:clean?[]:[{path:filePath,indexStatus:' ',worktreeStatus:'M',renamedFrom:null}],untracked:clean?[]:[{path:'assets/reference.svg',indexStatus:'?',worktreeStatus:'?',renamedFrom:null}],diffTotals:null};
 }
-function branches(scenario:Scenario):CodevalancheStudioGitBranchesResponse {
-  const branch=(name:string,isHead:boolean,holder:string|null)=>({refName:'refs/heads/'+name,shortName:name,scope:'local' as const,objectName:'a'.repeat(40),objectType:'commit',upstream:'origin/'+name,isHead,committerDateIso:'2026-10-02T08:00:00Z',subject:'Local example',checkedOutInWorktree:holder});
+function branches(scenario:Scenario):{ok:true;branches:CodevalancheGitBranchReadModel} {
+  const branch=(name:string,isHead:boolean,holder:string|null):CodevalancheGitBranchReadModel['branches'][number]=>({refName:'refs/heads/'+name,shortName:name,scope:'local',objectName:'a'.repeat(40),objectType:'commit',upstream:'origin/'+name,isHead,committerDateIso:'2026-10-02T08:00:00Z',subject:'Local example',checkedOutInWorktree:holder});
   return {ok:true,branches:{branches:[branch('main',true,'C:/review/project'),branch(scenario==='long'?'feature/extremely-long-reference-for-focus-geometry-and-keyboard-review':'feature/ui-polish',false,null),branch('feature/held-elsewhere',false,'C:/review/other-worktree')],remoteBranches:[],tags:[],worktrees:[{path:'C:/review/project',headOid:'a'.repeat(40),branch:'refs/heads/main',detached:false,bare:false,locked:null,prunable:null},{path:'C:/review/other-worktree',headOid:'a'.repeat(40),branch:'refs/heads/feature/held-elsewhere',detached:false,bare:false,locked:null,prunable:null}]}};
 }
 function activityState(scenario:Scenario):CodevalancheStudioActivityGitRepositoryState {

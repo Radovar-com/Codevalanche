@@ -19,7 +19,7 @@ const bundle = () => buildCodevalancheChromiumBundle({
     import { AgentChatComposerStopContext, createAgentChatAdmissionCancelLatch, createAgentChatStopRunActions } from "@/app/studio/_components/containers/agentChatStopRunActions";
     import { createStudioActiveRunRegistry } from "@/app/studio/_components/containers/useStudioRunController";
     import { buildCodevalancheAgentStudioProjection } from "@/lib/agent/codevalancheAgentStudioProjection";
-    import { createEmptyCodevalancheAgentRunState } from "@/lib/agent/codevalancheAgentRunStateReducer";
+    import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "@/lib/agent/codevalancheAgentRunStateHelpers";
 
     const context = { workspaceId: "project", conversationId: "thread", conversationKey: "project:thread" };
     const scope = { ...context, visitGeneration: 1 };

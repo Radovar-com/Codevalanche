@@ -1,0 +1,592 @@
+{
+  "runId": "run_1",
+  "contextRequestId": "req_ctx",
+  "clientCases": [
+    {
+      "id": "studio_full_max_safe_seq",
+      "command": {
+        "requestId": "req_max_seq",
+        "reason": "manual stop",
+        "autoCancelIfSafe": true,
+        "pressedAtMs": 1767225600250,
+        "viewEpoch": "epoch_live",
+        "viewSeq": 9007199254740991
+      },
+      "wire": {
+        "id": "req_max_seq",
+        "pressedAt": "2026-01-01T00:00:00.250Z",
+        "viewEpoch": "epoch_live",
+        "viewSeq": 9007199254740991,
+        "reason": "manual stop",
+        "autoCancelIfSafe": true
+      },
+      "browserOk": true,
+      "native": {
+        "ok": true,
+        "requestId": "req_max_seq",
+        "reason": "manual stop",
+        "pressedAtMs": 1767225600250,
+        "viewCursor": ["epoch_live", 9007199254740991]
+      }
+    },
+    {
+      "id": "studio_omit_reason_and_auto",
+      "command": {
+        "requestId": "req_omit_reason"
+      },
+      "wire": {
+        "id": "req_omit_reason",
+        "reason": "user",
+        "autoCancelIfSafe": true
+      },
+      "browserOk": true,
+      "native": {
+        "ok": true,
+        "requestId": "req_omit_reason",
+        "reason": "user",
+        "pressedAtMs": null,
+        "viewCursor": null
+      }
+    },
+    {
+      "id": "studio_empty_reason_and_epoch_zero",
+      "command": {
+        "requestId": "req_epoch_zero",
+        "reason": "",
+        "autoCancelIfSafe": false,
+        "pressedAtMs": 0,
+        "viewEpoch": "e0",
+        "viewSeq": 1
+      },
+      "wire": {
+        "id": "req_epoch_zero",
+        "pressedAt": "1970-01-01T00:00:00.000Z",
+        "viewEpoch": "e0",
+        "viewSeq": 1,
+        "reason": "user",
+        "autoCancelIfSafe": false
+      },
+      "browserOk": true,
+      "native": {
+        "ok": true,
+        "requestId": "req_epoch_zero",
+        "reason": "user",
+        "pressedAtMs": 0,
+        "viewCursor": ["e0", 1]
+      }
+    },
+    {
+      "id": "studio_empty_id_and_whitespace_reason",
+      "command": {
+        "requestId": "",
+        "reason": "  ",
+        "autoCancelIfSafe": false
+      },
+      "wire": {
+        "id": "",
+        "reason": "  ",
+        "autoCancelIfSafe": false
+      },
+      "browserOk": false,
+      "native": {
+        "ok": true,
+        "requestId": "req_ctx",
+        "reason": "  ",
+        "pressedAtMs": null,
+        "viewCursor": null
+      }
+    },
+    {
+      "id": "studio_non_bmp_browser_safe_64",
+      "command": {
+        "requestId": "req_bmp64",
+        "reason": { "$repeat": "😀", "$count": 10 },
+        "autoCancelIfSafe": true,
+        "pressedAtMs": 1767225600000,
+        "viewEpoch": { "$repeat": "😀", "$count": 64 },
+        "viewSeq": 1
+      },
+      "wire": {
+        "id": "req_bmp64",
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewEpoch": { "$repeat": "😀", "$count": 64 },
+        "viewSeq": 1,
+        "reason": { "$repeat": "😀", "$count": 10 },
+        "autoCancelIfSafe": true
+      },
+      "browserOk": true,
+      "native": {
+        "ok": true,
+        "requestId": "req_bmp64",
+        "reason": { "$repeat": "😀", "$count": 10 },
+        "pressedAtMs": 1767225600000,
+        "viewCursor": [{ "$repeat": "😀", "$count": 64 }, 1]
+      }
+    },
+    {
+      "id": "studio_non_bmp_view_epoch_65_utf16_vs_scalar",
+      "command": {
+        "requestId": "req_bmp65",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAtMs": 1767225600000,
+        "viewEpoch": { "$repeat": "😀", "$count": 65 },
+        "viewSeq": 1
+      },
+      "wire": {
+        "id": "req_bmp65",
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewEpoch": { "$repeat": "😀", "$count": 65 },
+        "viewSeq": 1,
+        "reason": "user",
+        "autoCancelIfSafe": true
+      },
+      "browserOk": false,
+      "native": {
+        "ok": true,
+        "requestId": "req_bmp65",
+        "reason": "user",
+        "pressedAtMs": 1767225600000,
+        "viewCursor": [{ "$repeat": "😀", "$count": 65 }, 1]
+      }
+    },
+    {
+      "id": "studio_non_bmp_scalar_max_all_fields",
+      "command": {
+        "requestId": { "$repeat": "😀", "$count": 512 },
+        "reason": { "$repeat": "😀", "$count": 4096 },
+        "autoCancelIfSafe": true,
+        "pressedAtMs": 1767225600000,
+        "viewEpoch": { "$repeat": "😀", "$count": 128 },
+        "viewSeq": 9007199254740991
+      },
+      "wire": {
+        "id": { "$repeat": "😀", "$count": 512 },
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewEpoch": { "$repeat": "😀", "$count": 128 },
+        "viewSeq": 9007199254740991,
+        "reason": { "$repeat": "😀", "$count": 4096 },
+        "autoCancelIfSafe": true
+      },
+      "browserOk": false,
+      "native": {
+        "ok": true,
+        "requestId": { "$repeat": "😀", "$count": 512 },
+        "reason": { "$repeat": "😀", "$count": 4096 },
+        "pressedAtMs": 1767225600000,
+        "viewCursor": [{ "$repeat": "😀", "$count": 128 }, 9007199254740991]
+      }
+    },
+    {
+      "id": "studio_client_rejects_view_seq_zero",
+      "command": {
+        "requestId": "req_seq0",
+        "pressedAtMs": 1767225600000,
+        "viewEpoch": "e",
+        "viewSeq": 0
+      },
+      "wire": null,
+      "clientError": "Invalid cancel request"
+    },
+    {
+      "id": "studio_client_rejects_partial_cursor",
+      "command": {
+        "requestId": "req_partial",
+        "pressedAtMs": 1767225600000,
+        "viewEpoch": "e"
+      },
+      "wire": null,
+      "clientError": "Invalid cancel cursor"
+    }
+  ],
+  "companionCases": [
+    {
+      "id": "companion_trims_reason_and_drops_extra",
+      "raw": {
+        "autoCancelIfSafe": true,
+        "reason": "  stop now  ",
+        "extraField": 123
+      },
+      "wire": {
+        "autoCancelIfSafe": true,
+        "reason": "stop now"
+      },
+      "studioPrepareError": "Invalid cancel request",
+      "browserOk": true,
+      "native": {
+        "ok": true,
+        "requestId": "req_ctx",
+        "reason": "stop now",
+        "pressedAtMs": null,
+        "viewCursor": null
+      }
+    },
+    {
+      "id": "companion_blank_reason_and_non_bool_coercion",
+      "raw": {
+        "autoCancelIfSafe": "yes",
+        "reason": "   "
+      },
+      "wire": {
+        "autoCancelIfSafe": false
+      },
+      "studioPrepareError": "Invalid cancel request",
+      "browserOk": true,
+      "native": {
+        "ok": true,
+        "requestId": "req_ctx",
+        "reason": "user",
+        "pressedAtMs": null,
+        "viewCursor": null
+      }
+    }
+  ],
+  "wireCases": [
+    {
+      "id": "legacy_1190_full_timestamp_only",
+      "wire": {
+        "id": "legacy_1190",
+        "timestamp": "2026-01-01T00:00:00.000Z",
+        "reason": "user",
+        "autoCancelIfSafe": true
+      },
+      "studioPrepare": "ok",
+      "browserOk": true,
+      "native": {
+        "ok": true,
+        "requestId": "legacy_1190",
+        "reason": "user",
+        "pressedAtMs": null,
+        "viewCursor": null
+      }
+    },
+    {
+      "id": "legacy_1190_empty_object",
+      "wire": {},
+      "studioPrepare": "Invalid cancel request",
+      "browserOk": true,
+      "native": {
+        "ok": true,
+        "requestId": "req_ctx",
+        "reason": "user",
+        "pressedAtMs": null,
+        "viewCursor": null
+      }
+    },
+    {
+      "id": "legacy_1190_omits_id_and_reason",
+      "wire": {
+        "autoCancelIfSafe": false
+      },
+      "studioPrepare": "Invalid cancel request",
+      "browserOk": true,
+      "native": {
+        "ok": true,
+        "requestId": "req_ctx",
+        "reason": "user",
+        "pressedAtMs": null,
+        "viewCursor": null
+      }
+    },
+    {
+      "id": "legacy_1190_extra_unknown_fields",
+      "wire": {
+        "id": "legacy_extra",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "workspace": { "id": "w1" }
+      },
+      "studioPrepare": "ok",
+      "browserOk": false,
+      "native": {
+        "ok": true,
+        "requestId": "legacy_extra",
+        "reason": "user",
+        "pressedAtMs": null,
+        "viewCursor": null
+      }
+    },
+    {
+      "id": "nullable_fields_all_null",
+      "wire": {
+        "id": null,
+        "timestamp": null,
+        "pressedAt": null,
+        "reason": null,
+        "autoCancelIfSafe": null
+      },
+      "studioPrepare": "ok",
+      "browserOk": false,
+      "native": {
+        "ok": true,
+        "requestId": "req_ctx",
+        "reason": "user",
+        "pressedAtMs": null,
+        "viewCursor": null
+      }
+    },
+    {
+      "id": "non_nullable_view_epoch_null",
+      "wire": {
+        "id": "req_1",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewEpoch": null,
+        "viewSeq": 1
+      },
+      "studioPrepare": "Invalid cancel request",
+      "browserOk": false,
+      "native": {
+        "ok": false,
+        "status": 400,
+        "error": "Invalid request body",
+        "issueField": "viewEpoch",
+        "issueCode": "invalid_type"
+      }
+    },
+    {
+      "id": "non_nullable_view_seq_null",
+      "wire": {
+        "id": "req_1",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewEpoch": "e",
+        "viewSeq": null
+      },
+      "studioPrepare": "Invalid cancel request",
+      "browserOk": false,
+      "native": {
+        "ok": false,
+        "status": 400,
+        "error": "Invalid request body",
+        "issueField": "viewSeq",
+        "issueCode": "invalid_type"
+      }
+    },
+    {
+      "id": "view_seq_zero_browser_vs_native",
+      "wire": {
+        "id": "req_1",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewEpoch": "e",
+        "viewSeq": 0
+      },
+      "studioPrepare": "Invalid cancel request",
+      "browserOk": true,
+      "native": {
+        "ok": false,
+        "status": 400,
+        "error": "Invalid request body",
+        "issueField": "viewSeq",
+        "issueCode": "too_small"
+      }
+    },
+    {
+      "id": "view_seq_string_browser_vs_native",
+      "wire": {
+        "id": "req_1",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewEpoch": "e",
+        "viewSeq": "1"
+      },
+      "studioPrepare": "Invalid cancel request",
+      "browserOk": true,
+      "native": {
+        "ok": false,
+        "status": 400,
+        "error": "Invalid request body",
+        "issueField": "viewSeq",
+        "issueCode": "invalid_type"
+      }
+    },
+    {
+      "id": "view_seq_above_max_safe",
+      "wire": {
+        "id": "req_1",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewEpoch": "e",
+        "viewSeq": 9007199254740992
+      },
+      "studioPrepare": "Invalid cancel request",
+      "browserOk": false,
+      "native": {
+        "ok": false,
+        "status": 400,
+        "error": "Invalid request body",
+        "issueField": "viewSeq",
+        "issueCode": "too_big"
+      }
+    },
+    {
+      "id": "non_bmp_view_epoch_129_rejected",
+      "wire": {
+        "id": "req_1",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewEpoch": { "$repeat": "😀", "$count": 129 },
+        "viewSeq": 1
+      },
+      "studioPrepare": "Invalid cancel request",
+      "browserOk": false,
+      "native": {
+        "ok": false,
+        "status": 400,
+        "error": "Invalid request body",
+        "issueField": "viewEpoch",
+        "issueCode": "too_big"
+      }
+    },
+    {
+      "id": "non_bmp_reason_4097_browser_vs_native",
+      "wire": {
+        "id": "req_1",
+        "reason": { "$repeat": "😀", "$count": 4097 },
+        "autoCancelIfSafe": true
+      },
+      "studioPrepare": "Invalid cancel request",
+      "browserOk": true,
+      "native": {
+        "ok": false,
+        "status": 400,
+        "error": "Invalid request body",
+        "issueField": "reason",
+        "issueCode": "too_big"
+      }
+    },
+    {
+      "id": "cursor_without_pressed_at",
+      "wire": {
+        "id": "req_no_time",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "viewEpoch": "e",
+        "viewSeq": 1
+      },
+      "studioPrepare": "Invalid cancel cursor",
+      "browserOk": true,
+      "native": {
+        "ok": false,
+        "status": 200,
+        "requestId": "req_no_time",
+        "error": "stop_view_cursor_invalid"
+      }
+    },
+    {
+      "id": "cursor_with_null_pressed_at",
+      "wire": {
+        "id": "req_null_time",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": null,
+        "viewEpoch": "e",
+        "viewSeq": 1
+      },
+      "studioPrepare": "Invalid cancel cursor",
+      "browserOk": false,
+      "native": {
+        "ok": false,
+        "status": 200,
+        "requestId": "req_null_time",
+        "error": "stop_view_cursor_invalid"
+      }
+    },
+    {
+      "id": "cursor_with_empty_pressed_at",
+      "wire": {
+        "id": "req_empty_time",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": "",
+        "viewEpoch": "e",
+        "viewSeq": 1
+      },
+      "studioPrepare": "Invalid cancel cursor",
+      "browserOk": true,
+      "native": {
+        "ok": false,
+        "status": 200,
+        "requestId": "req_empty_time",
+        "error": "stop_press_time_invalid"
+      }
+    },
+    {
+      "id": "empty_pressed_at_without_cursor",
+      "wire": {
+        "id": "req_empty_only",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": ""
+      },
+      "studioPrepare": "ok",
+      "browserOk": true,
+      "native": {
+        "ok": false,
+        "status": 200,
+        "requestId": "req_empty_only",
+        "error": "stop_press_time_invalid"
+      }
+    },
+    {
+      "id": "view_epoch_only_with_pressed_at",
+      "wire": {
+        "id": "req_epoch_only",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewEpoch": "e"
+      },
+      "studioPrepare": "Invalid cancel cursor",
+      "browserOk": true,
+      "native": {
+        "ok": false,
+        "status": 200,
+        "requestId": "req_epoch_only",
+        "error": "stop_view_cursor_invalid"
+      }
+    },
+    {
+      "id": "view_seq_only_with_pressed_at",
+      "wire": {
+        "id": "req_seq_only",
+        "reason": "user",
+        "autoCancelIfSafe": true,
+        "pressedAt": "2026-01-01T00:00:00.000Z",
+        "viewSeq": 1
+      },
+      "studioPrepare": "Invalid cancel cursor",
+      "browserOk": true,
+      "native": {
+        "ok": false,
+        "status": 200,
+        "requestId": "req_seq_only",
+        "error": "stop_view_cursor_invalid"
+      }
+    }
+  ],
+  "rawNumberCases": [
+    {
+      "id": "norm_1_0",
+      "rawJson": "{\"id\":\"req_n1\",\"reason\":\"user\",\"autoCancelIfSafe\":true,\"pressedAt\":\"2026-01-01T00:00:00.000Z\",\"viewEpoch\":\"e\",\"viewSeq\":1.0}",
+      "expectedSeq": 1
+    },
+    {
+      "id": "norm_1e3",
+      "rawJson": "{\"id\":\"req_n2\",\"reason\":\"user\",\"autoCancelIfSafe\":true,\"pressedAt\":\"2026-01-01T00:00:00.000Z\",\"viewEpoch\":\"e\",\"viewSeq\":1e3}",
+      "expectedSeq": 1000
+    },
+    {
+      "id": "norm_max_safe_float",
+      "rawJson": "{\"id\":\"req_n3\",\"reason\":\"user\",\"autoCancelIfSafe\":true,\"pressedAt\":\"2026-01-01T00:00:00.000Z\",\"viewEpoch\":\"e\",\"viewSeq\":9007199254740991.0}",
+      "expectedSeq": 9007199254740991
+    }
+  ]
+}

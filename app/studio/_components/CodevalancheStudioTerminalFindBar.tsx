@@ -36,13 +36,19 @@ export function CodevalancheStudioTerminalFindBar(input: {
   terminal: Terminal
   /** Bumped on every Ctrl+F, so a second press re-selects the query. */
   focusRequest: number
+  initialQuery?: string
+  onQueryChange?: (query: string) => void
   onClose: () => void
 }) {
   const { terminal, focusRequest, onClose } = input
   const { t: studioT } = useCodevalancheStudioLocalization()
   const fieldRef = useRef<HTMLDivElement | null>(null)
-  const [query, setQuery] = useState("")
-  const [found, setFound] = useState<{ matches: CodevalancheStudioTerminalFindMatch[]; index: number | null }>({ matches: [], index: null })
+  const [query, setQuery] = useState(input.initialQuery ?? "")
+  const [found, setFound] = useState<{ matches: CodevalancheStudioTerminalFindMatch[]; index: number | null }>(() => {
+    // Count against the current output without selecting text (copy-on-select) or moving the viewport.
+    const matches = query ? findCodevalancheStudioTerminalMatches(readTerminalRows(terminal), query) : []
+    return { matches, index: stepCodevalancheStudioTerminalMatch(matches.length, null, -1) }
+  })
 
   useEffect(() => {
     const field = fieldRef.current?.querySelector("input")
@@ -63,6 +69,7 @@ export function CodevalancheStudioTerminalFindBar(input: {
 
   const search = (next: string) => {
     setQuery(next)
+    input.onQueryChange?.(next)
     const matches = findCodevalancheStudioTerminalMatches(readTerminalRows(terminal), next)
     show(matches, stepCodevalancheStudioTerminalMatch(matches.length, null, -1))
   }
@@ -72,6 +79,7 @@ export function CodevalancheStudioTerminalFindBar(input: {
     const matches = findCodevalancheStudioTerminalMatches(readTerminalRows(terminal), query)
     const current = found.index !== null && found.index < matches.length ? found.index : null
     show(matches, stepCodevalancheStudioTerminalMatch(matches.length, current, direction))
+    if (!matches.length) fieldRef.current?.querySelector("input")?.focus({ preventScroll: true })
   }
 
   const close = () => {
@@ -81,10 +89,7 @@ export function CodevalancheStudioTerminalFindBar(input: {
   }
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape") {
-      event.preventDefault()
-      close()
-    } else if (event.key === "Enter") {
+    if (event.key === "Enter") {
       event.preventDefault()
       step(event.shiftKey ? 1 : -1)
     }
@@ -99,6 +104,11 @@ export function CodevalancheStudioTerminalFindBar(input: {
   return (
     <div
       role="search"
+      onKeyDown={event => {
+        if (event.key !== "Escape" || event.defaultPrevented) return
+        event.preventDefault()
+        close()
+      }}
       className="absolute end-2 top-2 z-[var(--cv-layer-sticky)] flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-1 shadow-[var(--cv-elevation-raised)]"
       data-testid="codevalanche-studio-pty-find"
     >

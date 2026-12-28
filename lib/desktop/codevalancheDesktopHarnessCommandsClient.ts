@@ -1,5 +1,6 @@
 import type { CodevalancheHarnessId } from "../ai/codevalancheHarnessRegistry.ts"
 import type { CodevalancheDesktopFetchLike } from "./local-models/index.ts"
+import { catalogFailure, harnessExpansionMethod, readHarnessCatalog, readHarnessExpansion, type HarnessExpansionInput } from "../generated/contracts/workspace-routes/harness-catalog.ts"
 import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
 
 export const CODEVALANCHE_COMMAND_UI_TARGETS = ["model","permissions","effort","fast","diff","usage","history","new-task","fork","rename","archive","worktree","cwd","settings","plugins","apps","voice","copy","export","logout"] as const
@@ -8,7 +9,7 @@ export type CodevalancheHarnessCommandDelivery = {kind:"ui";target:CodevalancheH
 export type CodevalancheDesktopHarnessCommand = {name:string;description:string|null;delivery?:CodevalancheHarnessCommandDelivery;provenance?:"codex-pinned"|"codex-custom-prompt"|"claude-native"|"codevalanche-local"}
 /** The command list belongs to the CLI and the account, never to the model (R3, 10 Oct 2026): no model field keys it. */
 export type CodevalancheDesktopHarnessCommandsInput = {workspaceRoot:string;driverId:string;harnessId:string;connectionId:string;modelConnectionId?:string|null;nativeAccountRef?:string|null;harnessVersion?:string|null}
-export type CodevalancheHarnessCommandIdentity = {workspaceRoot:string;driverId:string;harnessId:string;connectionId:string;modelConnectionId:string|null;nativeAccountRef:string|null;requestedHarnessVersion:string|null;runtimeVersion:string|null;runtimeFingerprint:string|null}
+export type CodevalancheHarnessCommandIdentity = import("../generated/contracts/workspace-routes/harness-command-wire.ts").CommandIdentity
 export type CodevalancheDesktopHarnessCommands = {schema:"codevalanche.harness-commands@2";status:"ready"|"partial"|"unsupported"|"unavailable";harnessId:string;connectionId:string;identity:CodevalancheHarnessCommandIdentity;commands:CodevalancheDesktopHarnessCommand[];observedAt:string|null;limitations:string[];provenance:{kind:"codex-pinned"|"claude-native"|"codevalanche-local"|"none";source:string|null}}
 export type CodevalancheHarnessCommandInvocation = {kind:"text"|"native"|"prompt";text:string}|{kind:"ui";target:CodevalancheHarnessCommandUiTarget;args:string}|{kind:"unsupported";reason:string}
 /** Renderer-safe app controls; shared by lazy discovery, never labelled native. */
@@ -54,19 +55,15 @@ export async function fetchCodevalancheDesktopHarnessCommands(input:Codevalanche
   for(const key of ["modelConnectionId","nativeAccountRef","harnessVersion"] as const)if(input[key])query.set(key,input[key]!)
   try {
     const response=await callFetch(options.fetchImpl,`${codevalancheRoutePath("/api/codevalanche-desktop/harness-commands")}?${query}`,{cache:"no-store",signal:options.signal})
-    if(!response.ok)return unavailableCodevalancheHarnessCommands(input,response.status!==undefined&&[400,401,403].includes(response.status)?"command-catalog-refused":"native-command-discovery-unavailable")
+    if (!response.ok) {
+      // Older transports omit the body.
+      const refusal: unknown = await response.json().catch(() => undefined)
+      return unavailableCodevalancheHarnessCommands(input, catalogFailure(response.status, refusal))
+    }
     let value:unknown;try{value=await response.json()}catch{return unavailableCodevalancheHarnessCommands(input,"command-catalog-invalid")}
-    if(!object(value)||!closed(value,["schema","status","harnessId","connectionId","identity","commands","observedAt","limitations","provenance"])||value.schema!=="codevalanche.harness-commands@2"
-      ||!["ready","partial","unsupported","unavailable"].includes(String(value.status))||value.harnessId!==input.harnessId||value.connectionId!==input.connectionId
-      ||!object(value.identity)||!closed(value.identity,Object.keys(codevalancheHarnessCommandIdentity(input)))||!isCodevalancheHarnessCommandIdentityCurrent(value.identity as CodevalancheHarnessCommandIdentity,input)
-      ||!object(value.provenance)||!closed(value.provenance,["kind","source"])||!["codex-pinned","claude-native","codevalanche-local","none"].includes(String(value.provenance.kind))
-      ||!(value.identity.runtimeVersion===null||typeof value.identity.runtimeVersion==="string")||!(value.identity.runtimeFingerprint===null||(typeof value.identity.runtimeFingerprint==="string"&&/^[a-f0-9]{64}$/u.test(value.identity.runtimeFingerprint)))
-      ||!(value.provenance.source===null||typeof value.provenance.source==="string")||!Array.isArray(value.commands)||value.commands.length>1000||!Array.isArray(value.limitations)||value.limitations.some(item=>typeof item!=="string")
-      ||!(value.observedAt===null||typeof value.observedAt==="string")||(["ready","partial"].includes(String(value.status))&&!Number.isFinite(Date.parse(String(value.observedAt)))))return unavailableCodevalancheHarnessCommands(input,"command-catalog-invalid")
-    for(const command of value.commands)if(!object(command)||Object.keys(command).some(key=>!["name","description","delivery","provenance"].includes(key))||typeof command.name!=="string"||Array.from(command.name).some(char=>char.charCodeAt(0)<=0x1f)||!/^[^\s/\\]{1,128}$/u.test(command.name)
-      ||!(command.description===null||typeof command.description==="string")||!readCodevalancheHarnessCommandDelivery(command.delivery)||!["codex-pinned","codex-custom-prompt","claude-native","codevalanche-local"].includes(String(command.provenance)))return unavailableCodevalancheHarnessCommands(input,"command-catalog-invalid")
-    if(new Set(value.commands.map(item=>item.name)).size!==value.commands.length)return unavailableCodevalancheHarnessCommands(input,"command-catalog-invalid")
-    return value as unknown as CodevalancheDesktopHarnessCommands
+    const catalog=readHarnessCatalog(value,response,readCodevalancheHarnessCommandDelivery)
+    if(!catalog||!isCodevalancheHarnessCommandIdentityCurrent(catalog.identity,input))return unavailableCodevalancheHarnessCommands(input,"command-catalog-invalid")
+    return catalog
   }catch{return unavailableCodevalancheHarnessCommands(input)}
 }
 const SLASH_TEXT=/^\/([^\s/\\]+)(?:\s+([\s\S]*))?$/u
@@ -94,9 +91,15 @@ export async function prepareCodevalancheDesktopHarnessCommandInvocation(input:C
   if(delivery.kind==="ui")return match[2]?.trim()?{kind:"unsupported",reason:"command-arguments-require-native-adapter"}:{kind:"ui",target:delivery.target,args:match[2]??""}
   if(delivery.kind==="native")return input.harnessId==="codex"&&command.name==="compact"&&match[2]?.trim()?{kind:"unsupported",reason:"command-arguments-require-native-adapter"}:{kind:"native",text}
   try {
-    const response=await callFetch(options.fetchImpl,codevalancheRoutePath("/api/codevalanche-desktop/harness-commands"),{method:"POST",cache:"no-store",signal:options.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({...input,command:command.name,sourceId:delivery.sourceId,arguments:match[2]??""})})
-    const result=await response.json()
-    if(response.ok&&object(result)&&result.kind==="prompt"&&typeof result.text==="string"&&object(result.identity)&&isCodevalancheHarnessCommandIdentityCurrent(result.identity as CodevalancheHarnessCommandIdentity,input))return {kind:"prompt",text:result.text}
-    return {kind:"unsupported",reason:object(result)&&typeof result.error==="string"?result.error:"prompt-expansion-unavailable"}
+    const body: HarnessExpansionInput = { ...input, command: command.name, sourceId: delivery.sourceId, arguments: match[2] ?? "" }
+    const response = await callFetch(options.fetchImpl, codevalancheRoutePath("/api/codevalanche-desktop/harness-commands"), {
+      method: harnessExpansionMethod, cache: "no-store", signal: options.signal,
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    })
+    const result = readHarnessExpansion(await response.json(), response)
+    if (result.kind === "prompt" && isCodevalancheHarnessCommandIdentityCurrent(result.identity, input)) {
+      return { kind: "prompt", text: result.text }
+    }
+    return { kind: "unsupported", reason: result.kind === "refused" ? result.reason : "prompt-expansion-unavailable" }
   }catch{return {kind:"unsupported",reason:"prompt-expansion-unavailable"}}
 }

@@ -8,6 +8,7 @@
  */
 
 import {
+  formatUnsupportedStudioChatAttachmentMessage,
   isStudioChatAttachmentModelMessageKey,
   STUDIO_CHAT_ATTACHMENT_MAX_BYTES_LABEL,
   STUDIO_CHAT_ATTACHMENT_MAX_COUNT,
@@ -31,9 +32,11 @@ export function resolveStudioChatAttachmentRejectionMessage(input: {
       : studioT("studio.attachment.someOverLimit", { limit: STUDIO_CHAT_ATTACHMENT_MAX_BYTES_LABEL })
   }
   if (input.unsupportedFiles.length > 0) {
-    return input.unsupportedFiles.length === 1
+    if (input.unsupportedFiles.length > 1) return studioT("studio.attachment.someUnsupported")
+    const reason = formatUnsupportedStudioChatAttachmentMessage(input.unsupportedFiles)
+    return reason === "studio.attachment.supportedTypes"
       ? studioT("studio.composer.attachment.typeNotSupported")
-      : studioT("studio.attachment.someUnsupported")
+      : studioT(reason)
   }
   return null
 }
@@ -50,11 +53,13 @@ function readOversizedFileMessage(name: string | undefined): string {
  * key in the reader's language where the composer shows it. Anything else --
  * a server's reason -- comes back exactly as written.
  */
-export function localizeStudioChatAttachmentError(message: string, errorInfo?: ApplicationErrorInfo): string {
+export function localizeStudioChatAttachmentError(message: string, errorInfo?: ApplicationErrorInfo, code?: string): string {
   if (message === "rate_limit_exceeded" || errorInfo?.area === "limits") {
     return presentCodevalancheLimitError(errorInfo?.area === "limits" ? errorInfo : RATE_LIMIT_EXCEEDED_ERROR_INFO)
   }
   if (isStudioChatAttachmentModelMessageKey(message)) return studioT(message, { limit: STUDIO_CHAT_ATTACHMENT_MAX_BYTES_LABEL })
+  // The list of stored files could not be read: whatever the words, the file did not go up.
+  if (code === "parse_error") return studioT("studio.attachment.uploadFailed")
   return localizeKnownServerAttachmentRefusal(message) ?? message
 }
 

@@ -258,9 +258,9 @@ mod tests {
         let kept = SavedCookie::from_cookie(&session).expect("a session cookie is kept");
         assert_eq!(kept.to_cookie().same_site(), Some(SameSite::Strict));
         assert_eq!(kept.to_cookie().expires(), None, "it comes back as a session cookie");
-        let lasting = Cookie::build(("remember", "1")).domain("example.com").max_age(wry::cookie::time::Duration::days(30)).build();
+        let lasting = Cookie::build(("remember", "1")).domain("example.com").secure(true).max_age(wry::cookie::time::Duration::days(30)).build();
         assert_eq!(SavedCookie::from_cookie(&lasting), None, "WebView2 keeps it already");
-        let hostless = Cookie::new("x", "1");
+        let hostless = Cookie::build(("x", "1")).secure(true).build();
         assert_eq!(SavedCookie::from_cookie(&hostless), None);
 
         let dir = std::env::temp_dir().join(format!("cv-f40-{}", uuid::Uuid::new_v4().simple()));

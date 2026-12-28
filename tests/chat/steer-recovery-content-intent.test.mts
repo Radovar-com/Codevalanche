@@ -7,7 +7,8 @@ import { createHash, randomUUID } from "node:crypto"
 import { registerRepositoryImportResolution } from "../_helpers/sessionTestHelpers.mts"
 registerRepositoryImportResolution()
 const { createAgentChatSteerUiRuntime } = await import("../../app/studio/_components/containers/agentChatSteerUiRuntime.ts")
-const { SteerReceiptSchema, steerIntentKey, steerBodyHash } = await import("../../lib/agent/codevalancheSteerDeliveryContracts.ts")
+const { SteerReceiptSchema } = await import("../../lib/agent/codevalancheSteerWire.ts")
+const { steerBodyHash, steerIntentKey } = await import("../_helpers/steerReceiptHash.mts")
 
 async function durableStorage() {
   const root=path.join(process.env.FN3_TEST_ROOT ?? path.resolve(import.meta.dirname,"../../.codex-temp"),"steer-recovery-tests")

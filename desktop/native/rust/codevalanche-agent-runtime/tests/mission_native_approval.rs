@@ -33,7 +33,7 @@ impl ActorPlanOwner for TestPlans {
         };
         Ok(NativeActorPlan::Pi(pi::PiRun {
             helper: root.join("helper"), admitted, prompt: "Work".into(),
-            run_id: req.run_id.clone(), request_timeout: Duration::from_secs(10),
+            run_id: req.run_id.clone(), request_timeout: Duration::from_secs(10), reactions: None,
         }))
     }
 }

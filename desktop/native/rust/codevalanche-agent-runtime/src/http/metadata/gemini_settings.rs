@@ -6,7 +6,7 @@
 //! `general.plan.enabled`, merged over the CLI's scopes (system defaults <
 //! user < trusted workspace < system), with its folder-trust rules. No other
 //! key, no path and no credential file is ever read or returned.
-//! Pinned by scripts/fn3/gemini-approval-settings-oracle.mts.
+//! Pinned by the retired gemini-approval-settings oracle.
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 

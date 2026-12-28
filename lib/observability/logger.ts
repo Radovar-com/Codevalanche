@@ -22,7 +22,7 @@ export type Logger = PinoLogger
 
 // CV-023: secret keys at any depth, secret-shaped values anywhere (in this
 // file: the readiness budget counts modules).
-export const SECRET_REDACTION_CENSOR = "[redacted]"
+const SECRET_REDACTION_CENSOR = "[redacted]"
 const R = SECRET_REDACTION_CENSOR
 const LOG_PROVIDER_TOKENS = [new RegExp("\\b(?:" + CODEVALANCHE_PROVIDER_SECRET_PATTERN_SOURCE + ")", "giu")]
 const BEARER_CREDENTIAL = /\b(Bearer)\s+[\w.~+/=-]{8,}/giu

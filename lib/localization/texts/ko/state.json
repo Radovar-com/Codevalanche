@@ -1,6 +1,14 @@
 {
   "native": {
+    "copy.alternateModel.button": "willowform-studio",
+    "copy.media.overlay": "willowform-studio",
+    "copy.quotaResume.waiting": "willowform-studio",
+    "copy.taskIntake.remove": "willowform-studio",
+    "copy.taskIntake.review": "willowform-studio",
+    "desktop.fatal.next": "willowform-studio",
+    "desktop.terminal.waiting": "willowform-studio",
     "settings.connections.working": "willowform-studio",
+    "studio.conversation.menu.openIn": "willowform-studio",
     "studio.core.newTask": "willowform-studio",
     "studio.core.newTaskOrDragHere": "willowform-studio",
     "studio.core.searchModels": "willowform-studio",

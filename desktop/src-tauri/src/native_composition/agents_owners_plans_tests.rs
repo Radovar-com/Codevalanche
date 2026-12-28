@@ -8,6 +8,9 @@ use super::*;
 #[path = "agents_tools_pages_tests.rs"]
 mod pages;
 
+#[path = "agents_custody_offer_tests.rs"]
+mod custody_offer;
+
 #[test]
 fn full_access_cannot_inherit_an_elevated_windows_sandbox_overlay() {
     let plugins = json!({"windows.sandbox":"elevated","mcp_servers.fixture":{"command":"fixture"}});
@@ -114,6 +117,7 @@ fn sources(codex: Arc<Store>, claude: Arc<Store>) -> ShellPlanSources {
         window: Default::default(),
         read_history: false,
         tools: Default::default(),
+        threads_read: Default::default(),
         plugins: None,
     }
 }
@@ -168,7 +172,7 @@ fn only_the_ported_routes_are_planned() {
     for driver in ["deepseek", "zai", "moonshot"] {
         assert_eq!(route("claude-code", driver).unwrap(), Route::ClaudeGateway, "{driver}");
     }
-    for driver in ["grok", "meta"] {
+    for driver in ["grok", "meta", "openrouter"] {
         assert_eq!(route("codex", driver).unwrap(), Route::CodexGateway, "{driver}");
     }
     // L5a: the external local servers, on both harnesses.
@@ -195,6 +199,7 @@ fn only_the_ported_routes_are_planned() {
     for (harness, driver) in [
         ("claude-code", "grok"),
         ("claude-code", "meta"),
+        ("claude-code", "openrouter"),
         ("codex", "zai"),
         ("codex", "moonshot"),
         ("codex", "deepseek"),
@@ -359,7 +364,7 @@ fn transport_facts_follow_the_route() {
     assert_eq!(account.dynamic_tools.iter().filter_map(|t| t["name"].as_str()).collect::<Vec<_>>(), [
         "codevalanche_page_publish", "codevalanche_page_guide", "codevalanche_page_check", "codevalanche_page_list", "codevalanche_page_read",
         "codevalanche_page_comments", "codevalanche_page_reply","codevalanche_board_publish","codevalanche_board_read",
-        "codevalanche_react", agents_tools::GUIDE,
+        "codevalanche_react", "codevalanche_suggest_task", agents_tools::GUIDE, "request_secret_for_https",
     ]);
     assert_eq!(account.thread_config, json!({}));
     let TransportFacts::Codex(key) = sources.transport(&ctx, &scope, &Reservation::new("codex", "openai", "gpt-5.5")).unwrap() else {
@@ -408,6 +413,7 @@ fn unported_sources_refuse_or_deliver_nothing() {
         window: Default::default(),
         read_history: false,
         tools: Default::default(),
+        threads_read: Default::default(),
         plugins: None,
     };
     let model = Reservation::new("codex", "codex", "m");
@@ -856,9 +862,9 @@ fn codex_gateway_threads_are_scoped_to_the_vendor_home() {
     let written = std::fs::read_to_string(profile.join("codex-threads.json")).unwrap();
     assert!(written.contains("\"grok\"") && written.contains("codexHomeId"), "{written}");
     assert!(!written.contains("vendor-key-fixture"));
-    // A vendor that only speaks the retired Chat API never reaches Codex, so it has no home or thread.
-    let refused = try_gateway_reservation("codex", "meta", "grok-4", &profile).err().expect("refused before the start");
-    assert_eq!(refused.code, "model_choice_not_offered");
+    // Another vendor on the same harness has its own home, so it never resumes this thread.
+    let other = gateway_reservation("codex", "meta", "grok-4", &profile);
+    assert!(matches!(store.read(&ctx, &scope, &other).unwrap(), Continuity::Fresh));
 }
 
 #[test]

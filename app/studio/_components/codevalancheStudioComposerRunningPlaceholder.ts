@@ -1,3 +1,4 @@
+import { canSteerWithAttachments } from "./containers/agentChatFollowUpSubmitPlan.ts"
 import {
   resolveCodevalancheComposerAlternateFollowUpBehavior,
   type CodevalancheComposerFollowUpCapability,
@@ -21,7 +22,12 @@ export function buildCodevalancheStudioComposerRunningPlaceholder(input: {
   capability: Pick<CodevalancheComposerFollowUpCapability, "effectiveBehavior" | "steerSupported"> | null | undefined
   t: Translate
   platform?: CodevalancheKeyboardPlatform
+  files?: readonly { status: string }[]
+  harnessId?: string | null
 }): string {
+  // Match the submit plan: the words and their attached files have one destination.
+  if (input.files?.some(file => file.status !== "error") && !canSteerWithAttachments(input.harnessId))
+    return input.t("studio.composer.placeholderWhileQueued")
   const base = input.t(input.capability?.effectiveBehavior === "steer"
     ? "studio.composer.placeholderWhileRunning"
     : "studio.composer.placeholderWhileQueued")

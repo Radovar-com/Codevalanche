@@ -50,7 +50,7 @@ export const CODEVALANCHE_E2E_CHECKED_PROFILE_LOCATORS = Object.freeze([
  * The first is the installed app's profile, the same answer as
  * `resolve_codevalanche_user_data_path` in `desktop/src-tauri/src/sidecar.rs`.
  * The others are the last-resort roots product code writes when no locator is
- * set (`lib/desktop/codevalancheDesktopUserDataRoot.ts`): reaching them from a
+ * set (`tools/runtime-packs/codevalancheDesktopUserDataRoot.ts`): reaching them from a
  * test server is the same incident by another road.
  */
 export function resolveCodevalancheRealProfileRoots(input = {}) {

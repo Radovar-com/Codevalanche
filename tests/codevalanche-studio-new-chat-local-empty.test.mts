@@ -77,6 +77,7 @@ test("Codevalanche Studio new chat persists the latest provider instance for an 
 
 test("Codevalanche Studio new chat clears draft attachments before routing", async () => {
   const shellSource = readCodevalancheStudioShellSource()
+  const shellActionsSource = await readRepoFile("app/studio/_components/codevalancheStudioShellActions.ts")
   const sidebarSource = readCodevalancheStudioSidebarSource()
   const chatPanelSource = readCodevalancheStudioChatPanelSource()
   const modelControlsSource = await readRepoFile("app/studio/_components/CodevalancheStudioComposerModelControls.tsx")
@@ -96,10 +97,10 @@ test("Codevalanche Studio new chat clears draft attachments before routing", asy
     /export function clearStudioComposerDraftState\(subject: StudioComposerDraftStorageSubject, workspaceId: string, conversationId: string\) \{\s*if \(readStoredComposerRunDraftState\(subject, workspaceId, conversationId, ""\)\?\.draft\.leftBehind\) return\s*clearStoredComposerRunDraftState\(subject, workspaceId, conversationId\)\s*saveStudioWorkspaceComposerDraft\(\{ workspaceId, conversationId, draft: null, debounceMs: 0 \}\)/,
   )
   assert.match(
-    shellSource,
-    /clearStudioComposerDraftState\(\s*composerDraftStorageSubject,\s*currentWorkspace\.id,\s*DRAFT_WORKSPACE_CONVERSATION_ID,\s*\)/,
+    shellActionsSource,
+    /clearStudioComposerDraftState\(input\.composerDraftStorageSubject, workspaceId, DRAFT_WORKSPACE_CONVERSATION_ID\)\s*dispatchCodevalancheStudioNewChatRequested\(workspaceId\)\s*router\.push\(/,
   )
-  assert.match(shellSource, /dispatchCodevalancheStudioNewChatRequested\(currentWorkspace\.id\)/)
+  assert.match(shellSource, /case "new-chat":\s*shellActions\.startNewConversation\(\)/)
   assert.match(shellSource, /key=\{selectedWorkspace\.id\}/)
   assert.match(
     sidebarSource,

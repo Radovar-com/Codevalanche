@@ -1,0 +1,4 @@
+[
+  {"input": {"coder": " creator-local:qwen ", "architect": "", "quick": 7, "product": "creator-local:gemma", "reviewer": "creator-local:x"}, "roles": {"coder": "creator-local:qwen", "product": "creator-local:gemma"}},
+  {"input": null, "roles": {}}
+]

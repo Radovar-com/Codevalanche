@@ -5,7 +5,8 @@ import type {
   CodevalancheDesktopWhatsNewNotes,
   CodevalancheDesktopWhatsNewSection,
 } from "./codevalancheDesktopWhatsNew.ts"
-import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
+import { onlineRequest } from "../generated/contracts/workspace-routes/desktop-information-routes.ts"
+import { online200 } from "../generated/contracts/workspace-routes/desktop-information.ts"
 
 /**
  * "What's new" read from codevalanche.com (25 Nov 2026), so a wording fix
@@ -15,21 +16,18 @@ import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/i
  * that fails, or a file without this version, keeps the installer's text:
  * nothing is shown about it. The text is shown as plain text only.
  */
-export const CODEVALANCHE_DESKTOP_WHATS_NEW_ONLINE_PATH = codevalancheRoutePath("/api/codevalanche-desktop/whats-new-online")
+export const CODEVALANCHE_DESKTOP_WHATS_NEW_ONLINE_PATH = onlineRequest.path
 
-const LIMITS = { headline: 120, summary: 240, title: 80, body: 400, detail: 600, sections: 8 } as const
+const LIMITS = onlineRequest.limits.scalars
 
-function plain(value: unknown, max: number): string | null {
-  if (typeof value !== "string") return null
+function plain(value: string, max: number): string | null {
   const text = value.trim()
   // eslint-disable-next-line no-control-regex
   if (text.length === 0 || [...text].length > max || /[\u0000-\u001f\u007f-\u009f<>‪-‮⁦-⁩]/u.test(text)) return null
   return text
 }
 
-function section(value: unknown): CodevalancheDesktopWhatsNewSection | null {
-  if (!value || typeof value !== "object") return null
-  const record = value as Record<string, unknown>
+function section(record: CodevalancheDesktopWhatsNewSection): CodevalancheDesktopWhatsNewSection | null {
   const title = plain(record.title, LIMITS.title)
   const body = plain(record.body, LIMITS.body)
   if (!title || !body) return null
@@ -38,37 +36,34 @@ function section(value: unknown): CodevalancheDesktopWhatsNewSection | null {
   return detail ? { title, body, detail } : null
 }
 
-function copy(value: unknown): CodevalancheDesktopWhatsNewCopy | null {
-  if (!value || typeof value !== "object") return null
-  const record = value as Record<string, unknown>
+function copy(record: CodevalancheDesktopWhatsNewCopy): CodevalancheDesktopWhatsNewCopy | null {
   const headline = plain(record.headline, LIMITS.headline)
   const summary = plain(record.summary, LIMITS.summary)
-  if (!headline || !summary || !Array.isArray(record.sections)) return null
-  if (record.sections.length === 0 || record.sections.length > LIMITS.sections) return null
+  if (!headline || !summary) return null
+  if (record.sections.length === 0 || record.sections.length > onlineRequest.limits.sections) return null
   const sections = record.sections.map(section)
   return sections.every((entry) => entry !== null)
-    ? { headline, summary, sections: sections as CodevalancheDesktopWhatsNewSection[] }
+    ? { headline, summary, sections }
     : null
 }
 
 /** The shell's answer, checked again here; `[]` for anything off the shape. */
 export function parseCodevalancheDesktopWhatsNewOnline(body: unknown): readonly CodevalancheDesktopWhatsNewNotes[] {
-  if (!body || typeof body !== "object") return []
-  const record = body as Record<string, unknown>
-  if (record.ok !== true || !Array.isArray(record.notes)) return []
+  const parsed = online200.safeParse(body)
+  if (!parsed.success || parsed.data.notes.length > onlineRequest.limits.notes) return []
   const notes: CodevalancheDesktopWhatsNewNotes[] = []
-  for (const raw of record.notes) {
-    if (!raw || typeof raw !== "object") return []
-    const entry = raw as Record<string, unknown>
-    if (typeof entry.version !== "string" || !entry.copy || typeof entry.copy !== "object") return []
-    const copies: Record<string, CodevalancheDesktopWhatsNewCopy> = {}
-    for (const [tag, value] of Object.entries(entry.copy as Record<string, unknown>)) {
+  for (const entry of parsed.data.notes) {
+    const en = copy(entry.copy.en)
+    if (!en) return []
+    const copies: Record<string, CodevalancheDesktopWhatsNewCopy> = { en }
+    for (const [tag, value] of Object.entries(entry.copy)) {
+      if (tag === "en") continue
+      if (!value) return []
       const checked = copy(value)
       if (!checked) return []
       copies[tag] = checked
     }
-    if (!copies.en) return []
-    notes.push({ version: entry.version, copy: copies as CodevalancheDesktopWhatsNewNotes["copy"] })
+    notes.push({ version: entry.version, copy: { ...copies, en } })
   }
   return notes
 }
@@ -92,7 +87,7 @@ export async function fetchCodevalancheDesktopWhatsNewOnline(
   fetchImpl: typeof fetch = fetchOnlineNotes,
 ): Promise<CodevalancheDesktopWhatsNewNotes | null> {
   try {
-    const response = await fetchImpl(CODEVALANCHE_DESKTOP_WHATS_NEW_ONLINE_PATH, { cache: "no-store", signal })
+    const response = await fetchImpl(CODEVALANCHE_DESKTOP_WHATS_NEW_ONLINE_PATH, { method: onlineRequest.method, cache: "no-store", signal })
     if (!response.ok) return null
     return selectCodevalancheDesktopWhatsNewOnlineNotes(parseCodevalancheDesktopWhatsNewOnline(await response.json()), version)
   } catch {

@@ -1,3 +1,4 @@
+import { documentText, frameHeaders, VISUAL_RENDER } from "../generated/contracts/visual-frame.ts"
 import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
 /**
  * LIVE VISUALS IN AN ANSWER (owner decision, 13 Oct 2026, 18:15).
@@ -46,22 +47,10 @@ export const CODEVALANCHE_LIVE_VISUAL_FRAME_SANDBOX = "allow-scripts"
  * the shell from being framed anywhere but the app, and the `sandbox`
  * directive makes the shell opaque-origin even if it is opened on its own.
  */
-export const CODEVALANCHE_LIVE_VISUAL_FRAME_CONTENT_SECURITY_POLICY = [
-  "default-src 'none'",
-  "script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com",
-  "style-src 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src https://fonts.gstatic.com",
-  "img-src data: blob: https:",
-  "connect-src 'none'",
-  "frame-src 'none'",
-  "form-action 'none'",
-  "base-uri 'none'",
-  "frame-ancestors 'self'",
-  `sandbox ${CODEVALANCHE_LIVE_VISUAL_FRAME_SANDBOX}`,
-].join("; ")
+export const CODEVALANCHE_LIVE_VISUAL_FRAME_CONTENT_SECURITY_POLICY = frameHeaders["Content-Security-Policy"]
 
 /** Parent -> frame: the one document to draw. */
-const CODEVALANCHE_LIVE_VISUAL_RENDER_MESSAGE = "cv-visual-render"
+const CODEVALANCHE_LIVE_VISUAL_RENDER_MESSAGE = VISUAL_RENDER
 
 /** Frame -> parent: the drawn document's height. The only message the parent accepts. */
 /** Ctrl+wheel inside a frame, for the window's zoom; read by useCodevalancheWheelZoom. */
@@ -70,9 +59,6 @@ const CODEVALANCHE_LIVE_VISUAL_HEIGHT_MESSAGE = "cv-visual-height"
 
 /** Larger sources stay code: a visual is a figure, not an application. */
 export const CODEVALANCHE_LIVE_VISUAL_MAX_SOURCE_CHARACTERS = 256 * 1024
-
-/** What the frame accepts: the source plus the fixed wrapper and height reporter. */
-const CODEVALANCHE_LIVE_VISUAL_MAX_DOCUMENT_CHARACTERS = CODEVALANCHE_LIVE_VISUAL_MAX_SOURCE_CHARACTERS + 8 * 1024
 
 export const CODEVALANCHE_LIVE_VISUAL_HEIGHT_BOUNDS = { min: 32, max: 1600 } as const
 
@@ -91,36 +77,11 @@ export type CodevalancheLiveVisualTheme = "light" | "dark"
  * after the first render.
  */
 export function buildCodevalancheLiveVisualFrameShellDocument(): string {
-  return [
-    "<!doctype html>",
-    "<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>",
-    "<body><script>",
-    "(function () {",
-    `  var MAX = ${CODEVALANCHE_LIVE_VISUAL_MAX_DOCUMENT_CHARACTERS};`,
-    "  function onMessage(event) {",
-    "    if (event.source !== window.parent) return;",
-    "    var data = event.data;",
-    `    if (!data || data.type !== ${JSON.stringify(CODEVALANCHE_LIVE_VISUAL_RENDER_MESSAGE)} || typeof data.document !== "string" || data.document.length > MAX) return;`,
-    "    window.removeEventListener(\"message\", onMessage);",
-    "    document.open();",
-    "    document.write(data.document);",
-    "    document.close();",
-    "  }",
-    "  window.addEventListener(\"message\", onMessage);",
-    "})();",
-    "</script></body></html>",
-  ].join("\n")
+  return documentText
 }
 
 export function buildCodevalancheLiveVisualFrameResponseHeaders(): Record<string, string> {
-  return {
-    "Cache-Control": "no-store",
-    "Content-Security-Policy": CODEVALANCHE_LIVE_VISUAL_FRAME_CONTENT_SECURITY_POLICY,
-    "Content-Type": "text/html; charset=utf-8",
-    "Cross-Origin-Resource-Policy": "same-origin",
-    "Referrer-Policy": "no-referrer",
-    "X-Content-Type-Options": "nosniff",
-  }
+  return { ...frameHeaders }
 }
 
 /**

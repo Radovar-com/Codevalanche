@@ -1,15 +1,9 @@
 export type CodevalancheAccountEntryMode = "signin" | "signup"
 
-type AccountEntryState = {
-  readonly phase?: string
-  readonly errorCode?: string | null
-  readonly capabilities?: { readonly accounts?: string }
-}
-
 type AccountEntryResult = {
   readonly ok?: boolean
   readonly error?: string
-  readonly state?: AccountEntryState
+  readonly state?: unknown
 }
 
 type AccountEntryGlobal = {
@@ -31,8 +25,8 @@ type AccountEntryGlobal = {
  * `start` exist", which in the guest-only shell is always true, so every entry
  * point went into the bridge and came straight back out as a refusal.
  */
-function hasNativeBroker(state: AccountEntryState | undefined): boolean {
-  const accounts = state?.capabilities?.accounts
+function hasNativeBroker(state: AccountState): boolean {
+  const accounts = state.capabilities?.accounts
   return accounts === "configured"
 }
 
@@ -44,26 +38,14 @@ function hasNativeBroker(state: AccountEntryState | undefined): boolean {
  * discarded the value and the settings panel skipped its error banner.
  */
 function describeBridgeOutcome(result: AccountEntryResult | undefined): { readonly ok: boolean; readonly error: string | null } {
-  if (result?.ok !== true || !isAccountEntryState(result.state)) {
-    return { ok: false, error: result?.error || result?.state?.errorCode || "account_service_unavailable" }
+  const state = isAccountState(result?.state) ? result.state : null
+  if (result?.ok !== true || !state) {
+    return { ok: false, error: result?.error || state?.errorCode || "account_service_unavailable" }
   }
-  if (result?.state?.phase === "error") {
-    return { ok: false, error: result.state.errorCode || result?.error || "account_service_unavailable" }
+  if (state.phase === "error") {
+    return { ok: false, error: state.errorCode || result.error || "account_service_unavailable" }
   }
   return { ok: true, error: null }
-}
-
-function isAccountEntryState(state: AccountEntryState | undefined): state is AccountEntryState & { readonly phase: string } {
-  return Boolean(state && typeof state.phase === "string" && [
-    "idle",
-    // The shell's own boot restore; see `restore_at_boot`.
-    "restoring",
-    "waiting_browser",
-    "exchanging",
-    "admitting",
-    "success",
-    "error",
-  ].includes(state.phase))
 }
 
 export async function requestCodevalancheAccountEntry(
@@ -93,7 +75,7 @@ export async function requestCodevalancheAccountEntry(
   // as having no broker: the web route is reachable in both shapes, the bridge
   // is not. Transport success alone is not capability evidence.
   const current = await bridge.getState().catch(() => undefined)
-  if (current?.ok !== true || !isAccountEntryState(current.state) || !hasNativeBroker(current.state)) {
+  if (current?.ok !== true || !isAccountState(current.state) || !hasNativeBroker(current.state)) {
     return openWebEntry()
   }
 
@@ -101,11 +83,12 @@ export async function requestCodevalancheAccountEntry(
     void recordDesktopAccountEvent("login_started")
     const result = await start(mode)
     const outcome = describeBridgeOutcome(result)
-    if (outcome.ok && result.state?.phase === "success") void recordDesktopAccountEvent("login_succeeded")
+    if (outcome.ok && isAccountState(result.state) && result.state.phase === "success") void recordDesktopAccountEvent("login_succeeded")
     return outcome
   } catch {
     return { ok: false, error: "account_service_unavailable" }
   }
 }
 import { recordDesktopAccountEvent } from "./codevalancheDesktopAccountAnalytics.ts"
+import { isAccountState, type AccountState } from "../../generated/contracts/account-state-view.ts"
 import { codevalancheRoutePath } from "../../generated/contracts/workspace-routes/index.ts"

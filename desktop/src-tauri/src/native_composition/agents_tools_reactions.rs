@@ -11,10 +11,38 @@ use serde_json::{json, Value};
 
 pub const TOOL: &str = "codevalanche_react";
 
-/// Codex runs the app's tools without a question and Claude Code is told this
-/// one needs none. Any other harness would ask the person to approve an emoji.
-pub fn offered(harness_id: &str) -> bool {
+/// Every agent the app's tools reach may put an emoji under the person's
+/// message. One that asks before each tool is answered by the runtime
+/// (`reaction_requests`), so no question about an emoji reaches the person.
+/// Suggesting a task has no such answer: it stays with the two that never ask.
+pub fn suggests_tasks(harness_id: &str) -> bool {
     matches!(harness_id, "codex" | "claude-code")
+}
+
+/// What a thread started with never changes: its file is read once.
+pub type ThreadsRead = std::sync::Mutex<std::collections::HashMap<String, bool>>;
+
+/// Whether a stored Codex thread was started without the reaction tool. Codex
+/// fixes a thread's own tools when it starts, on the first line of its file.
+/// `false` also when that cannot be read: the thread is then left as it is.
+pub fn missing_from_thread(read: &ThreadsRead, home: &std::path::Path, thread: &str) -> bool {
+    if let Some(known) = read.lock().ok().and_then(|read| read.get(thread).copied()) {
+        return known;
+    }
+    let Some(tools) = codevalanche_conversations::archive::cli_copies::codex_thread_tools(home, thread) else { return false };
+    let missing = !tools.iter().any(|name| name == TOOL);
+    if let Ok(mut read) = read.lock() {
+        read.insert(thread.to_owned(), missing);
+    }
+    missing
+}
+
+/// The same for the thread a run opens, when its Codex takes a server then.
+pub fn late_for_codex(read: &ThreadsRead, version: Option<String>, home: impl FnOnce() -> Option<std::path::PathBuf>, thread: &str) -> bool {
+    // The first Codex seen to take a server when it opens a stored thread.
+    version.and_then(|version| crate::commands::authorities::cli_update::compare_versions(&version, "0.179.0"))
+        .is_some_and(|order| !order.is_lt())
+        && home().is_some_and(|home| missing_from_thread(read, &home, thread))
 }
 
 /// Node-shaped `{ ok }` / `{ ok: false, error }`.
@@ -118,10 +146,29 @@ mod tests {
         assert!(!takes_note(&input), "the note was used up by a turn whose prompt no model reads");
     }
     #[test]
-    fn only_harnesses_that_do_not_ask_for_an_emoji_are_offered_it() {
-        assert!(offered("codex") && offered("claude-code"));
-        for other in ["gemini", "acp", "pi", "opencode", ""] {
-            assert!(!offered(other), "{other}");
+    fn task_suggestions_stay_with_the_agents_that_ask_nothing() {
+        assert!(suggests_tasks("codex") && suggests_tasks("claude-code"));
+        for other in ["gemini-cli", "acp", "pi", "opencode", ""] {
+            assert!(!suggests_tasks(other), "{other}");
         }
+    }
+    /// 27 Dec 2026: a Codex conversation started before the tool existed said
+    /// it had no way to react.
+    #[test]
+    fn a_codex_thread_started_without_the_tool_is_recognised() {
+        let home = tempfile::tempdir().unwrap();
+        let day = home.path().join("sessions/2026/12/23");
+        std::fs::create_dir_all(&day).unwrap();
+        let write = |id: &str, tools: Value| {
+            let head = json!({"type":"session_meta","payload":{"id":id,"dynamic_tools":tools}});
+            std::fs::write(day.join(format!("rollout-2026-12-23T09-40-00-{id}.jsonl")), format!("{head}\n{{}}\n")).unwrap();
+        };
+        let (old, new, absent) = ("01a2a1d8-0000-7000-8000-000000000001", "01a2a1d8-0000-7000-8000-000000000002", "01a2a1d8-0000-7000-8000-000000000003");
+        write(old, json!([{"name":"browser_open"}]));
+        write(new, json!([{"name":"browser_open"},{"name":TOOL}]));
+        let read = ThreadsRead::default();
+        assert!(missing_from_thread(&read, home.path(), old));
+        assert!(!missing_from_thread(&read, home.path(), new));
+        assert!(!missing_from_thread(&read, home.path(), absent), "an unread thread is left as it is");
     }
 }

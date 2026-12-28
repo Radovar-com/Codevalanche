@@ -12,7 +12,7 @@ use crate::proxy::{
     cookies,
     http_ingress::extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse},
 };
-use serde_json::{json, Value};
+use serde::Serialize;
 use std::{
     collections::HashMap,
     path::PathBuf,
@@ -48,10 +48,10 @@ pub struct StorageRoute {
     profile: PathBuf,
     model_store: Option<PathBuf>,
     /// The last full measurement; held while one runs, so two dialogs share it.
-    last: Mutex<Option<(Instant, Value)>>,
+    last: Mutex<Option<(Instant, storage_usage::StorageReport)>>,
 }
 
-fn answer(body: &Value) -> ExtensionResponse {
+fn answer(body: &impl Serialize) -> ExtensionResponse {
     ExtensionResponse {
         status: 200,
         headers: vec![
@@ -77,7 +77,7 @@ impl StorageRoute {
     pub fn get(&self, query: Option<&str>, now_ms: i64) -> ExtensionResponse {
         if query_flag(query, "scope", "disk") {
             let disk = storage_usage::disk_value(storage_usage::disk_space(&self.profile));
-            return answer(&json!({"ok": true, "disk": disk}));
+            return answer(&storage_usage::DiskAnswer { ok: true, disk });
         }
         let refresh = query_flag(query, "refresh", "1");
         let mut last = self.last.lock().unwrap_or_else(|e| e.into_inner());

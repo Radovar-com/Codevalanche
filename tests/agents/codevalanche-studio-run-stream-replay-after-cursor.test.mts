@@ -19,7 +19,7 @@ import test from "node:test"
 
 import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
 import { runCodevalancheAgentNextActionsStreamed } from "../../lib/agent/codevalancheAgentProtocolStreamClient.ts"
-import { createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateReducer.ts"
+import { createEmptyCodevalancheChatKernelState } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
 
 const RUN_ID = "run_tr13c"
 const LOG_ID = "codevalanche_agent_event_log_v1"
@@ -56,7 +56,7 @@ function fakeRun(total: number) {
         ok: true, status: 200,
         json: async () => ({
           requestId: "events", ok: true, runId: RUN_ID,
-          state: { ...createEmptyCodevalancheAgentRunState(), runId: RUN_ID, status: published === total ? "finished" : "running" },
+          state: { ...createEmptyCodevalancheChatKernelState(), runId: RUN_ID, status: published === total ? "finished" : "running" },
           events,
         }),
       }
@@ -101,7 +101,7 @@ test("after a lag, the replay at the final answer reads only what came after the
   const { running } = await runUntilLagged(run, 2_950, 2_980, delivered)
   run.publishTo(3_000)
   run.enter("final")
-  run.send(sse("final_response", { requestId: "run", ok: true, runId: RUN_ID, state: { ...createEmptyCodevalancheAgentRunState(), runId: RUN_ID, status: "finished" } }))
+  run.send(sse("final_response", { requestId: "run", ok: true, runId: RUN_ID, state: { ...createEmptyCodevalancheChatKernelState(), runId: RUN_ID, status: "finished" } }))
   run.end()
   const answer = await running
 

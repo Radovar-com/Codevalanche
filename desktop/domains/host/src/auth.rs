@@ -12,6 +12,8 @@ use url::Url;
 
 mod sign_in_page;
 mod token_refresh;
+mod web_display_options;
+pub use web_display_options::capabilities;
 use sign_in_page::set_query;
 
 pub const MAX_REQUEST_BYTES: usize = 16 * 1024;
@@ -953,13 +955,6 @@ fn mode_enabled(config: &OidcConfig, mode: &str) -> bool {
             .is_some_and(|path| !path.is_empty()),
         _ => config.enabled_brokers.iter().any(|value| value == mode),
     }
-}
-pub fn capabilities(config: &OidcConfig) -> Value {
-    let brokers = ["google", "apple", "github"]
-        .into_iter()
-        .filter(|mode| config.enabled_brokers.iter().any(|value| value == mode))
-        .collect::<Vec<_>>();
-    json!({"signup":config.registration_path.as_ref().is_some_and(|path|!path.is_empty()),"enabledBrokers":brokers})
 }
 fn base64url(bytes: &[u8]) -> String {
     const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

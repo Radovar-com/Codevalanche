@@ -242,3 +242,100 @@ fn n10_s40_07_a_write_that_fails_after_the_event_line_poisons_the_head() {
     assert!(writer.last_committed_head().is_err(), "a partial write was classed as nothing written");
     let _ = writer.close();
 }
+
+/// A power cut can leave a lease file with its size and only zero bytes. It
+/// names no owner: the run goes on, and a pending transaction is finished.
+#[test]
+fn a_lease_file_a_power_cut_left_blank_names_no_owner() {
+    let event = |seq: u64, kind: &str| json!({"v":1,"runId":"run_a","seq":seq,"ts":NOW,"kind":kind,"payloadV":1,"payload":{}});
+    for blank in [&[0u8; 180][..], b""] {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("journal");
+        let mut journal = Journal::open(&root, NOW, "owner").unwrap();
+        journal.append(&event(1, "run.started"), NOW).unwrap();
+        let lease = lease_file(&root, "run_a");
+        let written = disk::json(&lease).unwrap();
+        fs::write(&lease, blank).unwrap();
+        journal.append(&event(2, "run.checkpointed"), NOW).expect("the run goes on");
+        assert_eq!(disk::json(&lease).unwrap(), written);
+        journal.append(&event(3, "run.finished"), NOW).unwrap();
+        assert!(!lease.exists());
+    }
+}
+
+#[test]
+fn a_pending_transaction_puts_back_the_lease_a_power_cut_left_blank() {
+    use codevalanche_fs_atomic::io_scope::{Observer, Scope};
+    struct Kept(std::sync::Mutex<Option<Vec<u8>>>);
+    impl Observer for Kept {
+        fn transfer(
+            &self, _: &str, _: &Path, _: u64, _: bool, requested: usize,
+            operation: &mut dyn FnMut(usize) -> std::io::Result<usize>,
+        ) -> std::io::Result<usize> {
+            operation(requested)
+        }
+        fn replaced(&self, path: &Path) {
+            if path.ends_with("events.transaction.json") {
+                *self.0.lock().unwrap() = Some(fs::read(path).unwrap());
+            }
+        }
+        fn operation(&self, _: &str, _: &'static str) {}
+    }
+    let later = "2026-11-05T12:00:20.000Z";
+    let event = |seq: u64, now: &str| json!({"v":1,"runId":"run_a","seq":seq,"ts":now,"kind":if seq == 1 {"run.started"} else {"run.checkpointed"},"payloadV":1,"payload":{}});
+    // The files as they stood when the power went: before the commit, or after it.
+    for committed in [false, true] {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("journal");
+        let mut journal = Journal::open(&root, NOW, "owner").unwrap();
+        journal.append(&event(1, NOW), NOW).unwrap();
+        let lease = lease_file(&root, "run_a");
+        let previous = disk::json(&lease).unwrap();
+        let (head, anchor) = (root.join("events.head.json"), journal.anchor_path().to_owned());
+        let before = [&head, &anchor].map(|path| fs::read(path).unwrap());
+        let kept = Arc::new(Kept(Default::default()));
+        Scope::run(Some(Scope::new(kept.clone(), "append")), || journal.append(&event(2, later), later).unwrap());
+        let renewed = disk::json(&lease).unwrap();
+        assert_ne!(renewed, previous);
+        drop(journal);
+        fs::write(root.join("events.transaction.json"), kept.0.lock().unwrap().take().unwrap()).unwrap();
+        if !committed {
+            fs::write(&head, &before[0]).unwrap();
+            fs::write(&anchor, &before[1]).unwrap();
+        }
+        fs::write(&lease, [0u8; 180]).unwrap();
+        let mut journal = Journal::open(&root, NOW, "owner").expect("the journal opens");
+        assert_eq!(journal.verified_events().unwrap().len(), 1 + usize::from(committed));
+        assert_eq!(disk::json(&lease).unwrap(), if committed { renewed } else { previous }, "the owner it had");
+        assert!(!root.join("events.transaction.json").exists());
+    }
+}
+
+#[test]
+fn only_a_blank_lease_file_is_passed_over_and_never_beside_another_live_worker() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("journal");
+    let mut journal = Journal::open(&root, NOW, "owner").unwrap();
+    let event = |seq: u64, kind: &str| json!({"v":1,"runId":"run_a","seq":seq,"ts":NOW,"kind":kind,"payloadV":1,"payload":{}});
+    journal.append(&event(1, "run.started"), NOW).unwrap();
+    let lease = lease_file(&root, "run_a");
+    let live = json!({"v":1,"ownerId":"other","acquiredAt":NOW,"heartbeatAt":NOW,"expiresAt":"2026-11-05T12:00:30.000Z"}).to_string();
+    let mut half = live.clone().into_bytes();
+    half[60..].fill(0);
+    for bytes in [live.as_bytes(), half.as_slice(), b"invalid json", b"   "] {
+        fs::write(&lease, bytes).unwrap();
+        assert!(journal.append(&event(2, "run.checkpointed"), NOW).is_err());
+        assert_eq!(fs::read(&lease).unwrap(), bytes, "left as it was");
+    }
+    // Another process still says it is working on this run.
+    fs::write(&lease, [0u8; 180]).unwrap();
+    let worker = root.join("worker-leases/run_a.worker.json");
+    fs::create_dir_all(worker.parent().unwrap()).unwrap();
+    let expiring = |at: &str| json!({"v":1,"runId":"run_a","ownerId":"other","runtimeInstanceId":"other","processId":4_294_967_295u32,"processStartFingerprint":"a".repeat(64),
+        "token":"00000000-0000-4000-8000-000000000000","acquiredAt":NOW,"heartbeatAt":NOW,"expiresAt":at}).to_string();
+    fs::write(&worker, expiring("2026-11-05T12:00:02.000Z")).unwrap();
+    assert_eq!(journal.append(&event(2, "run.checkpointed"), NOW).unwrap_err(), "run_lease_held");
+    assert_eq!(fs::read(&lease).unwrap(), [0u8; 180]);
+    fs::remove_file(&worker).unwrap();
+    journal.append(&event(2, "run.checkpointed"), NOW).unwrap();
+}

@@ -26,6 +26,7 @@ export function hasCodevalancheComposerContent(input: {
 export function CodevalancheComposerVoiceSendSlot(props: {
   readonly slot: CodevalancheVoiceModeSlotSnapshot | null
   readonly hasContent: boolean
+  readonly alongsideStop?: boolean
 }) {
   const { slot, hasContent } = props
   const face = resolveCodevalancheComposerSendSlotFace(slot, hasContent)
@@ -35,7 +36,8 @@ export function CodevalancheComposerVoiceSendSlot(props: {
       <VoiceStartButton
         testId="composer-voice-mode-start"
         label={studioT("studio.remaining.voiceMode.start")}
-        shortcut={slot.shortcutLabel}
+        unavailable={slot.startHeld ? studioT("studio.voice.recordingUnavailable") : undefined}
+        shortcut={slot.startHeld ? null : slot.shortcutLabel}
         describedBy={slot.noticeId ?? undefined}
         onIntent={slot.prepare}
         onClick={() => slot.start?.()}
@@ -45,12 +47,13 @@ export function CodevalancheComposerVoiceSendSlot(props: {
   return (
     <VoiceLiveControl
       face={face === "voice-split" ? "split" : "stop"}
+      className={props.alongsideStop ? "cv-voice-live-dual" : undefined}
       mood={slot.mood}
       readLevel={slot.readLevel}
       onStop={slot.stop}
       sendTestId={PLAYLIST_TEST_IDS.send}
       labels={{
-        stop: studioT("studio.remaining.voiceMode.ui.stopShort"),
+        stop: studioT(props.alongsideStop ? "studio.remaining.voiceMode.stop" : "studio.remaining.voiceMode.ui.stopShort"),
         stopTitle: slot.stopTitle,
         stopVoice: studioT("studio.remaining.voiceMode.ui.stopVoice"),
         stopVoiceHint: studioT("studio.remaining.voiceMode.ui.stopVoiceHint"),

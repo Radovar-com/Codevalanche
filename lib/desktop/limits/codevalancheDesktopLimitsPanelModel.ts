@@ -22,6 +22,8 @@ import {
   formatCodevalancheWeekday,
   type CodevalancheTimePresentation,
 } from "../../localization/codevalancheTimeFormat.ts"
+import { isRecord } from "../../isRecord.ts"
+import type { UsageAnswer, UsageFields, UsageLocal, UsagePart, UsageRow, UsageSavedResets, UsageWindow } from "../../generated/contracts/workspace-routes/usage-limits.ts"
 import type { CodevalancheMessageValues } from "../../localization/codevalancheLocaleMessages.ts"
 
 const CODEVALANCHE_LIMITS_STALE_AFTER_MS = 30 * 60_000
@@ -75,18 +77,27 @@ export type CodevalancheLimitsPanelModel = {
   notices: CodevalancheLimitsNotice[]
 }
 
-type UsageWindow = {
-  windowName?: unknown
-  windowMinutes?: unknown
-  resetsAt?: unknown
-  usedPercent?: unknown
-  observedAt?: unknown
-}
+type ReportedWindow = UsageFields<UsageWindow>
 
-export type CodevalancheLimitsUsageAnswer = {
+export type CodevalancheLimitsUsageAnswer = UsagePart<UsageAnswer, {
   providers?: Record<string, unknown> | null
-  local?: { codex?: { rateLimitWindows?: unknown } | null } | null
-  codexResetCredits?: { availableCount?: unknown; expiresAt?: unknown; observedAt?: unknown; credits?: unknown } | null
+  local?: UsagePart<UsageLocal, { codex?: UsagePart<UsageRow, { rateLimitWindows?: unknown }> | null }> | null
+  codexResetCredits?: UsageFields<UsageSavedResets> | null
+}>
+
+/** What every screen may use of a usage answer. A part of another shape is a part that did not come; no object is no answer. */
+export function readCodevalancheLimitsUsageAnswer(body: unknown) {
+  if (!isRecord(body)) return null
+  const part = (value: unknown) => isRecord(value) ? value : undefined
+  const connections: Record<string, Record<string, unknown> | undefined> = {}
+  for (const [id, row] of Object.entries(part(body.connections) ?? {})) connections[id] = part(row)
+  return {
+    providers: part(body.providers),
+    connections: isRecord(body.connections) ? connections : undefined,
+    defaultSourceBindings: part(body.defaultSourceBindings),
+    local: isRecord(body.local) ? { codex: part(body.local.codex) } : undefined,
+    codexResetCredits: part(body.codexResetCredits),
+  }
 }
 
 const PROVIDER_LABEL: Record<CodevalancheLimitsProviderId, string> = { codex: "Codex", "anthropic-cli": "Claude Code" }
@@ -111,7 +122,7 @@ export function buildCodevalancheLimitsPanelModel(input: {
 
 function buildCard(
   providerId: CodevalancheLimitsProviderId,
-  windows: UsageWindow[],
+  windows: ReportedWindow[],
   unknownText: string,
   input: { nowMs: number; t: Translate; presentation: CodevalancheTimePresentation },
   notices: CodevalancheLimitsNotice[],
@@ -125,7 +136,7 @@ function buildCard(
       windowName: typeof window.windowName === "string" ? window.windowName : null,
       windowMinutes: finite(window.windowMinutes),
     }) }))
-    .filter((entry): entry is { window: UsageWindow; name: string } => entry.name !== null)
+    .filter((entry): entry is { window: ReportedWindow; name: string } => entry.name !== null)
     .sort((left, right) => rank(left.name) - rank(right.name))
   for (const { window, name } of ordered) {
     if (seen.has(name)) continue
@@ -231,14 +242,14 @@ function rank(name: string): number {
   return name === "five_hour" ? 0 : name === "weekly" ? 1 : 2
 }
 
-function readWindows(value: unknown): UsageWindow[] | null {
+function readWindows(value: unknown): ReportedWindow[] | null {
   if (!Array.isArray(value)) return null
-  const windows = value.filter((entry): entry is UsageWindow => readRecord(entry) !== null)
+  const windows = value.filter((entry): entry is ReportedWindow => readRecord(entry) !== null)
   return windows.length > 0 ? windows : null
 }
 
-function readRecord(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null
+function readRecord(value: unknown): UsageFields<UsageRow> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as UsageFields<UsageRow> : null
 }
 
 function finite(value: unknown): number | null {

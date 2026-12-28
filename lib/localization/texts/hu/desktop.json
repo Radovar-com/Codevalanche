@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Önre vár",
   "desktop.terminal.stale": "Elavult — nincs friss jelzés",
   "desktop.terminal.stopping": "Leállítás",
-  "desktop.terminal.unknown": "Az állapot nem érhető el"
+  "desktop.terminal.unknown": "Az állapot nem érhető el",
+  "desktop.tray.background": "Az ügynökei még dolgoznak. Nyissa meg a Codevalanche-ot az értesítési területről."
 }

@@ -39,24 +39,12 @@ pub(crate) fn object(value: Option<&Value>) -> &serde_json::Map<String, Value> {
     }
 }
 
-/// The part of a choice's delta that is answer text.
-fn content(delta: Option<&Value>) -> Result<String, Failure> {
+/// The part of a choice's delta that is answer text; a part without text is left out.
+fn content(delta: Option<&Value>) -> String {
     match object(delta).get("content") {
-        Some(Value::String(text)) => Ok(text.clone()),
-        Some(Value::Array(parts)) => {
-            let mut joined = String::new();
-            for part in parts {
-                // `part.text` on null is a TypeError in the reference.
-                if part.is_null() {
-                    return Err(Failure::Other);
-                }
-                if let Some(Value::String(text)) = object(Some(part)).get("text") {
-                    joined.push_str(text);
-                }
-            }
-            Ok(joined)
-        }
-        _ => Ok(String::new()),
+        Some(Value::String(text)) => text.clone(),
+        Some(Value::Array(parts)) => parts.iter().filter_map(|part| part.get("text").and_then(Value::as_str)).collect(),
+        _ => String::new(),
     }
 }
 
@@ -135,9 +123,6 @@ pub(crate) fn read(
                 }
             }
             for choice in choices {
-                if choice.is_null() {
-                    return Err(Failure::Other);
-                }
                 // `readOpenAiStreamReasoning`: the delta's, else the message's; text only.
                 let (delta_reasoning, message_reasoning) = (object(object(Some(choice)).get("delta")).get("reasoning_content"), object(object(Some(choice)).get("message")).get("reasoning_content"));
                 let reasoning = match (delta_reasoning, message_reasoning) {
@@ -147,7 +132,7 @@ pub(crate) fn read(
                 if !reasoning.is_empty() {
                     state.reasoning(reasoning);
                 }
-                let delta = content(object(Some(choice)).get("delta"))?;
+                let delta = content(object(Some(choice)).get("delta"));
                 if delta.is_empty() {
                     continue;
                 }

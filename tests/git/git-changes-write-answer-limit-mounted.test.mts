@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict"
 import test from "node:test"
-import { prepareChangesPanel } from "../_helpers/gitChangesPanelFixture.mts"
+import { changesAnswer, prepareChangesPanel } from "../_helpers/gitChangesPanelFixture.mts"
 import { gate } from "../_helpers/gitPanelMountedFixture.mts"
 
 test("the Changes pane waits for a slow commit, not for a silent read", async t => {
@@ -44,5 +44,26 @@ test("the Changes pane waits for a slow commit, not for a silent read", async t 
     await asked.opened
     await page.clock.runFor(36_000)
     await error.waitFor()
+  })
+  await t.test("a commit whose answer cannot be read is not called refused, and the list is read again", async () => {
+    let committed = false
+    const { page, error, calls } = await mount(request => {
+      if (request.method === "POST") {
+        committed = true
+        return { body: { ok: true, commit: { sha: "b".repeat(40) } } }
+      }
+      if (!committed || request.query.view !== "changes") return undefined
+      const { body } = changesAnswer(request) as { body: { changes: Record<string, unknown> } }
+      return { body: { ...body, changes: { ...body.changes, headSha: "b".repeat(40), statusToken: "after", unstaged: [] } } }
+    })
+    await page.getByTestId("git-change-select-unstaged:one.txt").click()
+    await page.getByTestId("git-commit-message").fill("made, not told")
+    await page.getByTestId("git-commit-submit").click()
+    await error.waitFor()
+    const said = await error.innerText()
+    assert.match(said, /do not know whether it was saved/)
+    assert.doesNotMatch(said, /refused/)
+    assert.equal(await page.getByTestId("git-change-select-unstaged:one.txt").count(), 0, "the list is what Git says now")
+    assert.equal(calls.filter(request => request.method === "POST").length, 1, "nothing is sent again")
   })
 })

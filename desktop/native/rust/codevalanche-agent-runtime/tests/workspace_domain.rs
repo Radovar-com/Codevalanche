@@ -312,7 +312,7 @@ impl codevalanche_projects::WorkspaceAuthorization for DenyWrites {fn authorize(
 fn workspace_route_rechecks_live_authority_and_missing_roots_before_effects(){
  let(_t,mut c,m)=fixture();let owner=Arc::new(Owners::default());let runtime=runtime(owner.clone());c.authorization=Some(Arc::new(DenyWrites));
  let intent=json!({"kind":"pause","conversationId":"default","expectedGeneration":"pqg_0","expectedSequence":0,"idempotencyKey":"pause"});let denied=runtime.dispatch(&c,request(&m,"POST","prompt-queue",intent));assert_eq!(denied.status,403);assert_eq!(owner.wakes.load(Ordering::SeqCst),0);
- let dir=c.root(&m).unwrap();std::fs::remove_dir_all(&dir).unwrap();let missing=runtime.dispatch(&c,request(&m,"GET","agent-tools/manifest",Value::Null));assert_ne!(missing.status,200);
+ let dir=c.root(&m).unwrap();std::fs::remove_dir_all(&dir).unwrap();let missing=runtime.dispatch(&c,request(&m,"GET","agent-tools",Value::Null));assert_ne!(missing.status,200);
 }
 
 #[test]

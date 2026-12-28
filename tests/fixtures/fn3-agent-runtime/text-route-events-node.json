@@ -541,7 +541,7 @@
    "outcome": {
     "error": {
      "name": "AbortError",
-     "message": "aborted"
+     "message": "Operation aborted."
     }
    },
    "events": [
@@ -573,34 +573,9 @@
      "scope": "ai.textModels",
      "err": {
       "type": "AbortError",
-      "message": "aborted",
+      "message": "Operation aborted.",
       "name": "AbortError",
-      "code": 20,
-      "INDEX_SIZE_ERR": 1,
-      "DOMSTRING_SIZE_ERR": 2,
-      "HIERARCHY_REQUEST_ERR": 3,
-      "WRONG_DOCUMENT_ERR": 4,
-      "INVALID_CHARACTER_ERR": 5,
-      "NO_DATA_ALLOWED_ERR": 6,
-      "NO_MODIFICATION_ALLOWED_ERR": 7,
-      "NOT_FOUND_ERR": 8,
-      "NOT_SUPPORTED_ERR": 9,
-      "INUSE_ATTRIBUTE_ERR": 10,
-      "INVALID_STATE_ERR": 11,
-      "SYNTAX_ERR": 12,
-      "INVALID_MODIFICATION_ERR": 13,
-      "NAMESPACE_ERR": 14,
-      "INVALID_ACCESS_ERR": 15,
-      "VALIDATION_ERR": 16,
-      "TYPE_MISMATCH_ERR": 17,
-      "SECURITY_ERR": 18,
-      "NETWORK_ERR": 19,
-      "ABORT_ERR": 20,
-      "URL_MISMATCH_ERR": 21,
-      "QUOTA_EXCEEDED_ERR": 22,
-      "TIMEOUT_ERR": 23,
-      "INVALID_NODE_TYPE_ERR": 24,
-      "DATA_CLONE_ERR": 25
+      "code": 20
      },
      "provider": "zai",
      "modelId": "zai:glm-5.2",
@@ -608,116 +583,8 @@
      "code": "CV_LOG_ai_textModels_AbortError",
      "msg": "Text model invocation failed."
     }
-   ]
-  },
-  {
-   "name": "an error whose name is not a word",
-   "options": {
-    "modelId": "zai:glm-5.2",
-    "prompt": "p",
-    "maxOutputTokens": 4096
-   },
-   "identity": null,
-   "outcome": {
-    "error": {
-     "name": "Odd Name! with spaces and a very long tail beyond forty characters",
-     "message": "odd"
-    }
-   },
-   "events": [
-    {
-     "level": "info",
-     "scope": "ai.textModels",
-     "provider": "zai",
-     "modelId": "zai:glm-5.2",
-     "responseFormat": "text",
-     "maxOutputTokensPresent": "[redacted]",
-     "msg": "Text model invocation started."
-    },
-    {
-     "level": "info",
-     "scope": "ai.usage",
-     "aiUsageModel": "zai:glm-5.2",
-     "aiUsageProvider": "zai",
-     "aiUsageTokensIn": "[redacted]",
-     "aiUsageTokensOut": "[redacted]",
-     "aiUsageLatencyMs": 1,
-     "actorTenantId": "unknown",
-     "actorUserId": "unknown",
-     "requestId": "unknown",
-     "outcome": "failure",
-     "msg": "AI usage attested."
-    },
-    {
-     "level": "error",
-     "scope": "ai.textModels",
-     "err": {
-      "type": "Odd Name! with spaces and a very long tail beyond forty characters",
-      "message": "odd",
-      "name": "Odd Name! with spaces and a very long tail beyond forty characters"
-     },
-     "provider": "zai",
-     "modelId": "zai:glm-5.2",
-     "latencyMs": 1,
-     "code": "CV_LOG_ai_textModels_Odd_Name__with_spaces_and_a_very_long_ta",
-     "msg": "Text model invocation failed."
-    }
-   ]
-  },
-  {
-   "name": "an error with a code that is not a code",
-   "options": {
-    "modelId": "zai:glm-5.2",
-    "prompt": "p",
-    "maxOutputTokens": 4096
-   },
-   "identity": null,
-   "outcome": {
-    "error": {
-     "name": "Error",
-     "message": "odd"
-    }
-   },
-   "events": [
-    {
-     "level": "info",
-     "scope": "ai.textModels",
-     "provider": "zai",
-     "modelId": "zai:glm-5.2",
-     "responseFormat": "text",
-     "maxOutputTokensPresent": "[redacted]",
-     "msg": "Text model invocation started."
-    },
-    {
-     "level": "info",
-     "scope": "ai.usage",
-     "aiUsageModel": "zai:glm-5.2",
-     "aiUsageProvider": "zai",
-     "aiUsageTokensIn": "[redacted]",
-     "aiUsageTokensOut": "[redacted]",
-     "aiUsageLatencyMs": 1,
-     "actorTenantId": "unknown",
-     "actorUserId": "unknown",
-     "requestId": "unknown",
-     "outcome": "failure",
-     "msg": "AI usage attested."
-    },
-    {
-     "level": "error",
-     "scope": "ai.textModels",
-     "err": {
-      "type": "Error",
-      "message": "odd",
-      "code": "has spaces",
-      "name": "Error"
-     },
-     "provider": "zai",
-     "modelId": "zai:glm-5.2",
-     "latencyMs": 1,
-     "code": "CV_LOG_ai_textModels_Error",
-     "msg": "Text model invocation failed."
-    }
-   ]
+   ],
+   "changed": "The native cancellation has one wording and no table of DOM exception constants."
   },
   {
    "name": "with an identity",

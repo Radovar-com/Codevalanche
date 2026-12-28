@@ -449,3 +449,40 @@ fn switch_retries_partial_user_text_in_full_without_repeating_the_excerpt() {
     assert!(third["coveredMessageIds"].as_array().unwrap().contains(&id));
     assert_eq!(third["omittedMessages"], 0);
 }
+
+/// Words added while an agent worked (Steer) belong to the session that took
+/// them: every other session gets them once, that one never again.
+#[test]
+fn an_accepted_steer_crosses_once_and_hides_nothing_its_session_missed() {
+    let row = |id: &str, time: u32, driver: &str, session: &str| {
+        let mut m = message(time as usize, id);
+        m["id"] = json!(id);
+        m["role"] = json!("user");
+        m["destination"] = json!({"harnessId":driver,"driverId":driver,"connectionId":driver});
+        m["nativeSessionId"] = json!(session);
+        m
+    };
+    let mut steer = row("desktop-run-steer:source-run:intent-1", 3, "first", "source-session");
+    steer["source"] = json!("steer");
+    steer["body"] = json!(" exact \r\nș🙂 ");
+    let ask = |messages: Vec<Value>, driver: &str, session: &str| {
+        let mut data = input(messages, 65_536);
+        data["destination"] = json!({"harnessId":driver,"driverId":driver,"connectionId":driver});
+        data["nativeSessionId"] = json!(session);
+        build(&data).unwrap()
+    };
+    // Another agent: once, word for word, even when the journal lists it twice.
+    let crossed = ask(vec![steer.clone(), steer.clone()], "second", "destination-session");
+    assert_eq!(crossed["coveredMessageIds"], json!([steer["id"]]));
+    assert_eq!(crossed["pendingMessages"], 1);
+    assert_eq!(text(&crossed["context"]).matches(&steer["body"].to_string()).count(), 1, "{}", crossed["context"]);
+    // The session that took it does not hear it again; a new one of the same agent does.
+    assert_eq!(ask(vec![steer.clone()], "first", "source-session")["context"], "");
+    assert_eq!(ask(vec![steer.clone()], "first", "new-session")["pendingMessages"], 1);
+    // Taking a Steer is no proof the session saw what another agent was told before it.
+    let foreign = row("FOREIGN_BETWEEN_PROMPT_AND_STEER", 2, "second", "foreign-session");
+    let back = ask(vec![row("original-native-prompt", 1, "first", "source-session"), foreign, steer], "first", "source-session");
+    let context = text(&back["context"]);
+    assert!(context.contains("FOREIGN_BETWEEN_PROMPT_AND_STEER"));
+    assert!(!context.contains("exact") && !context.contains("original-native-prompt"));
+}

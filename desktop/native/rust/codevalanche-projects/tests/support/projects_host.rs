@@ -276,17 +276,6 @@ impl NativeProjectsHost for Host {
     fn prepare_projects(&self, _: &ProjectsContext, _: Option<&str>) -> ProjectsResult<()> {
         Ok(())
     }
-    fn checkpoint_runtime_sources(
-        &self,
-        _: &ProjectsContext,
-        _: &Value,
-    ) -> ProjectsResult<codevalanche_projects::snapshots::CheckpointRuntimeSources> {
-        Err(ProjectsError::new(
-            503,
-            "fixture_source_missing",
-            "Fixture has no Agent run.",
-        ))
-    }
     fn preview_session(&self, _: &ProjectsContext, _: &Value) -> ProjectsResult<Value> {
         Ok(Value::Null)
     }

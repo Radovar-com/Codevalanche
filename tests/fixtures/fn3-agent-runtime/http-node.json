@@ -301,24 +301,8 @@
         }
       ]
     },
-    {
-      "path": "/api/codevalanche/workspaces/[workspaceId]/agent-tools/history",
-      "methods": [
-        {
-          "method": "GET",
-          "action": "workspace.read"
-        }
-      ]
-    },
-    {
-      "path": "/api/codevalanche/workspaces/[workspaceId]/agent-tools/manifest",
-      "methods": [
-        {
-          "method": "GET",
-          "action": "workspace.read"
-        }
-      ]
-    },
+
+
     {
       "path": "/api/codevalanche/workspaces/[workspaceId]/agent-turns",
       "methods": [

@@ -1,10 +1,31 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createHash } from "node:crypto"
 import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import { checkActivityContextTypes } from "./generate-activity-context-types.mjs"
 import { checkImportSourceTypes } from "./generate-import-source-types.mjs"
-import { renderAgentActions } from "./render-agent-actions.mjs"
+import { projectReplies } from "./native-replies.mjs"
+import { nativeActionExport, renderAgentActions } from "./render-agent-actions.mjs"
+import { renderRecoveryClient } from "./render-run-recovery.mjs"
+import { renderQueuedSteerClient } from "./render-run-queued-steer.mjs"
+import { renderPromptQueueClient } from "./render-prompt-queue.mjs"
+import { renderWorkspaceCloseClient } from "./read-run-operation.mjs"
+import { renderProtocolReads } from "./render-protocol-reads.mjs"
+import { renderNativeOperations } from "./render-run-direct.mjs"
+import { renderChatAttachments, renderVisualUpload } from "./render-run-attachments.mjs"
+import { renderWorkspaceAttachments } from "./render-workspace-attachments.mjs"
+import { renderPassiveReads } from "./render-run-passive.mjs"
+import { tsType } from "./agent-schema-type.mjs"
+import { renderEventDetail } from "./render-event-detail.mjs"
+import { renderEventReads } from "./render-run-events.mjs"
+import { renderSteerClient } from "./render-run-steer.mjs"
+import { renderPermissionClient } from "./render-run-permission.mjs"
+import { renderRunCommands } from "./render-run-commands.mjs"
+import { renderLiveStream } from "./render-live-stream.mjs"
+import { renderRunStreams } from "./render-run-streams.mjs"
+
+import { renderStartPolicy } from "./render-run-start.mjs"
+import { messageOperations } from "./message-operations.mjs"
 
 const root = new URL("../../", import.meta.url)
 const engine = "desktop/native/rust/codevalanche-agent-runtime/src/"
@@ -49,26 +70,48 @@ let generatedSource = originalSource
   .replace(projectionMetadata, `  "projectionStatuses": ${JSON.stringify(projectionStatuses)},`)
 // Keep the wire projection free of local validation and scheduling policy.
 // Replace only a changed operation, preserving unrelated formatting and the route order.
-const actionDocument = json("contracts/agent-actions.json")
+const actionFile = "contracts/agent-actions.json"
+const fromRust = process.argv.includes("--actions-from-stdin")
+const exported = fromRust ? nativeActionExport(readFileSync(0, "utf8")) : null
+const actionDocument = exported?.document ?? json(actionFile)
+const updatedReplies = new Map()
+if (exported) {
+  for (const [file, value] of projectReplies(exported.messages)) {
+    if (!existsSync(new URL(file, root)) || !isDeepStrictEqual(json(file), value)) {
+      updatedReplies.set(file, format(value))
+    }
+  }
+}
+const actionChanged = fromRust && (!existsSync(new URL(actionFile, root)) || !isDeepStrictEqual(actionDocument, json(actionFile)))
 const actionModule = renderAgentActions(actionDocument)
+const { wireMessages: messages, local, recoveryRead, queuedSteer, promptQueue, reads, direct, attachments, passive, eventReads, steer, permission, commands, streams, startRun, workspaceClose } = messageOperations(file => updatedReplies.get(file) ?? read(file))
+const declared = { ...actionDocument.operations, ...messages }
+if (Object.keys(declared).length !== Object.keys(actionDocument.operations).length + Object.keys(messages).length) throw new Error("Repeated message operation")
 const projection = JSON.parse(generatedSource)
+if (Object.keys(local).some(id => Object.hasOwn(projection.operations, id))) throw Error("Local operation in public wire")
 const actionIds = Object.keys(actionDocument.operations)
-for (const id of actionIds) {
-  const wire = { ...actionDocument.operations[id] }
+for (const [id, declaration] of Object.entries(declared)) {
+  const wire = { ...declaration }
   delete wire.policy
   if (isDeepStrictEqual(projection.operations[id], wire)) continue
   const marker = '\n    "' + id + '": {'
   const start = generatedSource.indexOf(marker)
-  const end = generatedSource.indexOf("\n    }", start + marker.length)
+  // Legacy operations may occupy a single line. Never consume a neighbouring declaration.
+  const line = generatedSource.slice(start + marker.length - 1).split("\n", 1)[0].replace(/,$/u, "")
+  const close = generatedSource.indexOf("\n    }", start + marker.length)
+  const end = line.endsWith("}") ? start + marker.length - 1 + line.length : close < 0 ? -1 : close + 6
   if (start < 0 || end < 0 || start !== generatedSource.lastIndexOf(marker)) {
     throw new Error("Cannot locate unique message operation " + id)
   }
+  if (!isDeepStrictEqual(JSON.parse(generatedSource.slice(start + marker.length - 1, end)), projection.operations[id])) {
+    throw new Error("Cannot isolate message operation " + id)
+  }
   const block = JSON.stringify(wire, null, 2).replaceAll("\n", "\n    ")
-  generatedSource = generatedSource.slice(0, start) + '\n    "' + id + '": ' + block + generatedSource.slice(end + 6)
+  generatedSource = generatedSource.slice(0, start) + '\n    "' + id + '": ' + block + generatedSource.slice(end)
 }
 const contract = JSON.parse(generatedSource)
-for (const id of actionIds) {
-  const wire = { ...actionDocument.operations[id] }
+for (const [id, declaration] of Object.entries(declared)) {
+  const wire = { ...declaration }
   delete wire.policy
   if (!isDeepStrictEqual(contract.operations[id], wire)) throw new Error("Incomplete projection of " + id)
 }
@@ -92,25 +135,6 @@ function difference(before, after, path) {
     const changed = difference(before[key], after[key], location)
     if (changed) return changed.replace(/\.anyOf\.\d+(?=\.| )/g, "")
   }
-}
-
-function tsType(schema) {
-  if (schema.$type) return schema.$type
-  if (Object.hasOwn(schema, "const")) return JSON.stringify(schema.const)
-  if (schema.enum) return schema.enum.map((value) => JSON.stringify(value)).join(" | ")
-  if (schema.anyOf) return schema.anyOf.map(tsType).join(" | ")
-  if (Array.isArray(schema.type)) return schema.type.map((type) => tsType({ ...schema, type })).join(" | ")
-  if (schema.type === "object") {
-    if (!schema.properties) return "Record<string, unknown>"
-    return "{ " + Object.entries(schema.properties).map(([key, value]) =>
-      `${JSON.stringify(key)}${schema.required?.includes(key) ? "" : "?"}: ${tsType(value)}`,
-    ).join("; ") + " }"
-  }
-  if (schema.type === "array") return `Array<${tsType(schema.items ?? {})}>`
-  if (schema.type === "integer") return "number"
-  if (["string", "boolean", "number", "null"].includes(schema.type)) return schema.type
-  if (schema.type === undefined) return "unknown"
-  throw new Error(`Unsupported agent message schema type: ${schema.type}`)
 }
 
 function studioRequest(operation) {
@@ -224,6 +248,8 @@ function responseTypesModule() {
 const schemas = json(schemasFile)
 const catalog = json(catalogFile)
 const mismatches = []
+for (const file of updatedReplies.keys()) mismatches.push(file + " — stale native reply export")
+if (actionChanged) mismatches.push(actionFile + " — stale native action export")
 const routes = new Map()
 for (const [id, operation] of operations) {
   const { path, method, action, request, querySchema, nativeSchema, browser } = operation
@@ -260,10 +286,30 @@ if (!marker.test(bindings)) throw new Error(`Missing message route insertion poi
 const generatedBindings = bindings.replace(marker, routeLines.join("\n"))
   .replace(/pub const MESSAGE_CONTRACT_REVISION: u32 = \d+;/, `pub const MESSAGE_CONTRACT_REVISION: u32 = ${revision};`)
 
+const eventDetail = local["runs.events.detail"]
 const artifacts = [
   ["lib/generated/contracts/agent-actions/index.ts", actionModule],
   [out + "index.ts", typesModule()],
+  [out + "native-operations.json", renderNativeOperations(direct)],
   [responsesFile, responseTypesModule()],
+  ["lib/agent/codevalancheRunRecoveryRead.ts", renderRecoveryClient(recoveryRead)],
+  ["lib/agent/codevalancheRunQueuedSteer.ts", renderQueuedSteerClient(queuedSteer)],
+  ["lib/agent/codevalanchePromptQueueClient.generated.ts", renderPromptQueueClient(promptQueue)],
+  ["lib/agent/codevalancheRunStartPolicy.ts", renderStartPolicy(startRun)],
+  ["lib/agent/codevalancheProtocolReads.ts", renderProtocolReads(reads, startRun, read)],
+  ["lib/agent/codevalancheChatAttachments.ts", renderChatAttachments(attachments)],
+  ["lib/agent/codevalancheWorkspaceAttachments.ts", renderWorkspaceAttachments(read, attachments)],
+  ["lib/agent/codevalancheVisualAttachments.ts", renderVisualUpload(read)],
+  ["lib/agent/codevalancheWorkspaceClose.ts", renderWorkspaceCloseClient(workspaceClose)],
+  ["lib/agent/codevalanchePassiveReads.ts", renderPassiveReads(passive)],
+  ["lib/agent/codevalancheEventReads.ts", renderEventReads(eventReads)],
+  [runtime + "event_detail.json", format(eventDetail)],
+  ["lib/agent/codevalancheEventDetail.ts", renderEventDetail(eventDetail)],
+  ["lib/agent/codevalancheRunSteer.ts", renderSteerClient(steer)],
+  ["lib/agent/codevalancheRunPermission.ts", renderPermissionClient(permission)],
+  ["lib/agent/codevalancheRunCommands.generated.ts", renderRunCommands(commands)],
+  ["lib/agent/codevalancheLiveStream.ts", renderLiveStream(local["live.stream"])],
+  ["lib/agent/codevalancheRunStreams.ts", renderRunStreams(streams)],
 ]
 function stableWireOrder(value) {
   if (Array.isArray(value)) return value.map(stableWireOrder)
@@ -313,6 +359,12 @@ if (check) {
     process.exitCode = 1
   }
 } else {
+  for (const [file, value] of updatedReplies) {
+    const url = new URL(file, root)
+    mkdirSync(new URL(".", url), { recursive: true })
+    writeFileSync(fileURLToPath(url), value)
+  }
+  if (actionChanged) writeFileSync(fileURLToPath(new URL(actionFile, root)), JSON.stringify(actionDocument) + "\n")
   for (const [file, value] of [[source, generatedSource], [schemasFile, format(schemas)], [catalogFile, format(catalog)], [bindingsFile, generatedBindings]]) {
     if (read(file) !== value) writeFileSync(fileURLToPath(new URL(file, root)), value)
   }

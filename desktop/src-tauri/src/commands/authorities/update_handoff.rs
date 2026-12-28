@@ -42,6 +42,7 @@ mod verifier;
 mod native_handoff;
 mod install_outcome;
 mod handoff_output;
+mod receipt_view;
 
 pub use staged_files::*;
 pub use verifier::*;
@@ -671,13 +672,13 @@ impl UpdateHandoffAuthority {
             .is_ok();
         *disposition = InstallDisposition::ExitRequested;
         (self.config.exit)();
-        json!({
-            "ok": true,
-            "version": version,
-            "audited": audited,
-            "updaterVerification": verification,
-            "handoffIdentity": Value::Null,
-            "processId": process_id,
+        json!(receipt_view::InstallMetadata {
+            ok: true,
+            version,
+            audited,
+            updater_verification: &verification,
+            handoff_identity: &Value::Null,
+            process_id,
         })
     }
 
@@ -823,13 +824,13 @@ impl UpdateHandoffAuthority {
             .is_ok();
         *disposition = InstallDisposition::ExitRequested;
         (self.config.exit)();
-        json!({
-            "ok": true,
-            "version": version,
-            "audited": audited,
-            "updaterVerification": spawned.updater_verification,
-            "handoffIdentity": spawned.identity,
-            "processId": spawned.process_id,
+        json!(receipt_view::InstallMetadata {
+            ok: true,
+            version,
+            audited,
+            updater_verification: &spawned.updater_verification,
+            handoff_identity: &spawned.identity,
+            process_id: u64::from(spawned.process_id),
         })
     }
 }

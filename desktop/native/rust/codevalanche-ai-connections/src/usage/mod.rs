@@ -11,9 +11,11 @@ pub mod claude_probe;
 pub mod antigravity_probe;
 pub mod probe;
 mod refresh;
+mod reset_credit_receipt;
 pub mod startup;
 mod store;
 mod windows;
+mod usage_reply;
 pub use store::{normalize_snapshot, read_snapshot, write_provider_usage, WriteOptions};
 pub use windows::read_codex_windows;
 
@@ -471,7 +473,7 @@ impl UsageService {
             return Response::error(400, "reset_credit_request_invalid");
         };
         match self.probe.consume_reset_credit(ctx, credit, key) {
-            Ok(outcome) => Response::json(200, json!({"ok":true,"outcome":outcome})),
+            Ok(outcome) => Response::json(200, json!(reset_credit_receipt::ResetCreditReceipt { ok: true, outcome })),
             Err(probe::ResetCreditRefusal::Unknown) => Response::error(404, "reset_credit_unknown"),
             Err(probe::ResetCreditRefusal::Unavailable) => Response::error(409, "reset_credit_codex_unavailable"),
             Err(probe::ResetCreditRefusal::Failed) => Response::error(502, "reset_credit_failed"),
@@ -574,20 +576,35 @@ impl UsageService {
             }
         }
         let codex_stored_unbound = default_source_bindings["codex"]["storedUsageBound"] == false;
-        let mut answer = json!({"ok":true,"providers":providers,"connections":connections,"codexResetCredits":credits,"defaultSourceBindings":default_source_bindings});
+        let mut answer = usage_reply::DesktopUsage {
+            ok: true,
+            providers,
+            connections,
+            codex_reset_credits: credits,
+            default_source_bindings,
+            local: None,
+        };
         if let Some((claude, codex)) = local {
             let claude = claude
                 .filter(|_| !invalidated.contains(&"anthropic-cli"))
-                .map(|value|json!({"day":value["day"],"week":value["week"],"month":value["month"],"computedAt":value["computedAt"],"partial":value["truncated"]})).unwrap_or(Value::Null);
+                .map(|value| usage_reply::ClaudeUsage {
+                    day: value["day"].clone(),
+                    week: value["week"].clone(),
+                    month: value["month"].clone(),
+                    computed_at: value["computedAt"].clone(),
+                    partial: value["truncated"].clone(),
+                });
             let stored_windows = if codex_stored_unbound { &Value::Null } else { &snapshot["codex"]["rateLimitWindows"] };
             let codex = if !invalidated.contains(&"codex") && codex.as_array().is_some_and(|windows| !windows.is_empty()) {
-                json!({"rateLimitWindows":history::merge_windows(stored_windows,&codex)})
+                Some(usage_reply::CodexUsageCard {
+                    rate_limit_windows: history::merge_windows(stored_windows, &codex),
+                })
             } else {
-                Value::Null
+                None
             };
-            answer["local"] = json!({"anthropic-cli":claude,"codex":codex});
+            answer.local = Some(usage_reply::LocalUsage { anthropic_cli: claude, codex });
         }
-        Some(Response::json(200, answer))
+        Some(Response::json(200, json!(answer)))
     }
 }
 #[cfg(test)]

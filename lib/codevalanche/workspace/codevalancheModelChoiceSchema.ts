@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { CODEVALANCHE_HARNESS_IDS } from "../../ai/codevalancheHarnessIds.ts"
 import { CODEVALANCHE_PROVIDER_DRIVER_IDS } from "../../ai/providerIdentity.ts"
-import type { CodevalancheConnectionId } from "../../ai/codevalancheProviderContracts.ts"
+import type { CodevalancheConnectionId, CodevalancheModelChoice } from "../../ai/codevalancheProviderContracts.ts"
 import { decodeCodevalancheAgentDefaultChoice } from "../../ai/codevalancheAgentDefaultChoiceCodec.ts"
 
 /** Wire schema for the descriptive connection/model binding. Grants nothing. */
@@ -16,7 +16,7 @@ export const CodevalancheModelChoiceSchema = z.object({
   harnessConnectionId: z.string().min(1).max(128)
     .transform((value) => value as CodevalancheConnectionId).optional(),
   options: z.record(z.string(), z.unknown().optional()).optional(),
-}).strict()
+} satisfies { [K in keyof CodevalancheModelChoice]-?: z.ZodType<CodevalancheModelChoice[K]> }).strict()
 
 /** Model-less native intent. Parsing metadata alone grants no execution. */
 export const CodevalancheAgentDefaultChoiceSchema = z.unknown().transform((value, context) => {

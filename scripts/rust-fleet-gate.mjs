@@ -23,6 +23,7 @@ import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { getEnvironment } from "../lib/config/environment.ts"
 import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-cargo-target.mjs"
+import { rustEnvironment } from "./rust-toolchain.mjs"
 import { prepareRustFleetFrameFixtures } from "./rust-fleet-frame-fixtures.mjs"
 import { prepareRustFleetTestEnvironment } from "./rust-fleet-test-environment.mjs"
 import { parseRustFleetPart, readRustTestPrograms, rustFleetPartPasses, rustFleetPassEnvironment } from "./rust-fleet-parts.mjs"
@@ -42,7 +43,7 @@ function resolveCargo() {
     "cargo",
   ].filter(Boolean)
   for (const candidate of candidates) {
-    const probe = spawnSync(candidate, ["--version"], { encoding: "utf8", windowsHide: true })
+    const probe = spawnSync(candidate, ["--version"], { env: rustEnvironment(), encoding: "utf8", windowsHide: true })
     if (probe.status === 0) return { path: candidate, version: probe.stdout.trim() }
   }
   console.error(

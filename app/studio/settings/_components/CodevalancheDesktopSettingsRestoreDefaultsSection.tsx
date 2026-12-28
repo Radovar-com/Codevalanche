@@ -20,6 +20,7 @@ import {
   CODEVALANCHE_DESKTOP_IMPORT_STATUS_ENDPOINT,
   normalizeCodevalancheDesktopImportAutosyncResponse,
   normalizeCodevalancheDesktopImportStatusPayload,
+  readImportOverview,
 } from "./codevalancheDesktopImportSectionModel.ts"
 import { CodevalancheDesktopSettingsRestoreDefaultsCard } from "./CodevalancheDesktopSettingsRestoreDefaultsCard"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization";
@@ -66,7 +67,7 @@ export function CodevalancheDesktopSettingsRestoreDefaultsSection(input: {
     void (async () => {
       try {
         const response = await requestCodevalancheRoute(CODEVALANCHE_DESKTOP_IMPORT_STATUS_ENDPOINT, { cache: "no-store" })
-        const normalized = normalizeCodevalancheDesktopImportStatusPayload(await response.json())
+        const normalized = normalizeCodevalancheDesktopImportStatusPayload((await readImportOverview(response, "ImportStatus"))?.data)
         if (!active) return
         // Left null on refusal on purpose: the model turns an unread toggle into
         // a stated "cannot compare yet" rather than a restore to a guessed value.
@@ -136,7 +137,7 @@ export function CodevalancheDesktopSettingsRestoreDefaultsSection(input: {
           body: JSON.stringify({ enabled: next.import.autosyncEnabled }),
           cache: "no-store",
         })
-        const normalized = normalizeCodevalancheDesktopImportAutosyncResponse(await response.json())
+        const normalized = normalizeCodevalancheDesktopImportAutosyncResponse(await response.json(), next.import.autosyncEnabled)
         if (!normalized.ok) {
           setErrorMessage(presentCodevalancheFailure(normalized.error, settingsT("settings.restore.codevalancheCouldNotRestoreTheseDefaults")))
           return

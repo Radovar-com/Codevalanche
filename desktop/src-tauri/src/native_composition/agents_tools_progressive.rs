@@ -11,7 +11,7 @@ pub(super) fn missions_first(offer: Offer, choice: &ModelChoice, options: RunOpt
 
 pub(super) fn shortened(tool: &Value) -> Option<String> {
     // Publishing requires the check and revision rules even before the first guide lookup.
-    if tool["name"] == "codevalanche_page_publish" {
+    if tool["name"] == "codevalanche_page_publish" || super::connected::offered(super::text(&tool["name"]), true) {
         return None;
     }
     let description = text(&tool["description"]);
@@ -130,6 +130,9 @@ fn deferred_group(name: &str) -> Option<(&'static str, &'static str)> {
         | "codevalanche_list_automations" | "supabase_list_tables")
     {
         return None;
+    }
+    if !matches!(name, "browser_status" | "browser_list") && super::connected::offered(name, true) {
+        return Some(("studio_user_browser", super::connected::summary()));
     }
     [
         ("pages", "studio_pages", "Publish, check and discuss project pages and boards."),

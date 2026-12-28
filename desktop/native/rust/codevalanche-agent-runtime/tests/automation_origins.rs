@@ -1,5 +1,5 @@
-// The automation run ledger GET /agent/running joins, against the retained Node
-// reader (scripts/fn3/automation-origins-oracle.mts).
+// The automation run ledger GET /agent/running joins, against the answers recorded
+// from the retired Node reader.
 use codevalanche_agent_runtime::http::runs::automation_origins::{self as ao, AutomationRun, LedgerUnreadable};
 use serde_json::Value;
 
@@ -19,6 +19,16 @@ fn automation_ledger_file_reads_missing_as_empty_and_decodes_lossily() {
     assert_eq!(ao::read_ledger(&path).unwrap()[0].run_id, "r");
     std::fs::create_dir(dir.path().join("dir.json")).unwrap();
     assert_eq!(ao::read_ledger(&dir.path().join("dir.json")), Err(LedgerUnreadable));
+}
+
+#[test]
+fn a_retention_run_of_an_older_version_keeps_the_automation_mark_of_the_others() {
+    let row = |id: &str, mode: &str| serde_json::json!({"runId":id,"automationId":"a","triggerFired":"schedule","startedAt":id,
+        "outcome":"running","mode":mode,"findings":[],"changedPaths":[]});
+    let ledger = |old: &str| serde_json::json!([row("r2", "local"), row("r1", old)]).to_string();
+    let read = ao::parse_ledger(Some(&ledger("propose"))).unwrap();
+    assert_eq!(read.iter().map(|run| run.run_id.as_str()).collect::<Vec<_>>(), ["r2", "r1"]);
+    assert_eq!(ao::parse_ledger(Some(&ledger("cloud"))), Err(LedgerUnreadable));
 }
 
 fn run(id: &str, automation: &str, finished: Option<&str>) -> AutomationRun {

@@ -8,7 +8,10 @@
 //! itself declines (its dispatch returns `None`) relay to Node unchanged, so
 //! a route the FN-3 crate implements later lights up without a shell change.
 use crate::proxy::http_ingress::{
-    extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse, ExtensionStream, StreamFrame, StreamSession},
+    extensions::{
+        ExtensionHandler, ExtensionRequest, ExtensionResponse, ExtensionStream, StreamCheck,
+        StreamDelivery, StreamFrame, StreamProgress, StreamSession,
+    },
     session::AdmittedSession,
 };
 use ::http::Method;
@@ -206,7 +209,7 @@ const METHODS: &[(&str, &str)] = &[
 const ATTACHMENT_LIMIT: usize = 24 * 1024 * 1024;
 const JSON_LIMIT: usize = 4 * 1024 * 1024;
 const CHAT_ATTACHMENTS: &str = "/api/codevalanche-desktop/agent/chat-attachments";
-const PREDICTION: &str = "/api/codevalanche-desktop/composer-prediction";
+const PREDICTION: &str = codevalanche_agent_runtime::http::prediction::PATH;
 /// The companion catalog route; the proxy marks browser catalog reads on it.
 pub(crate) const COMPANION: &str = "/api/codevalanche-desktop/agent/companion";
 const PERMISSIONS: &str = "/api/codevalanche-desktop/permissions";
@@ -511,24 +514,102 @@ fn streamed(
     (response, (!head).then(|| Box::new(stream) as Box<dyn ExtensionStream>))
 }
 
+#[cfg(test)]
+#[path = "agents_stream_session_tests.rs"]
+mod stream_session_tests;
+
 struct AdmittedRunStream {
     stream: Option<Box<dyn ExtensionStream>>,
-    current: StreamSession,
+    delivery: StreamDelivery,
+    held: Option<(Vec<u8>, std::time::Instant)>,
+    last_live_frame: Option<std::time::Instant>,
+}
+
+fn revoked_frame() -> Vec<u8> {
+    codevalanche_agent_runtime::http::runs::execution::error_frame(
+        "codevalanche_agent_run_identity_revoked",
+    )
+}
+
+impl AdmittedRunStream {
+    const KEEP_ALIVE: std::time::Duration = std::time::Duration::from_millis(
+        codevalanche_agent_runtime::sse::protocol::HEARTBEAT_INTERVAL_MS as u64,
+    );
+
+    fn new(stream: Box<dyn ExtensionStream>, current: StreamSession, running_work: bool) -> Self {
+        Self {
+            stream: Some(stream),
+            delivery: StreamDelivery {
+                current,
+                revoked: revoked_frame,
+                progress: tokio::sync::watch::channel(StreamProgress::Quiet).0,
+            },
+            held: None,
+            last_live_frame: running_work.then(std::time::Instant::now),
+        }
+    }
+
+    fn pending_or_revoked(&mut self) -> StreamFrame {
+        if self.delivery.check(StreamCheck::Continuity) {
+            // Only a completed, empty live observation may renew the reader's
+            // idle deadline. Never mask a stuck producer or a held data frame.
+            if self.held.is_none() {
+                if let Some(last) = self.last_live_frame.as_mut() {
+                    if last.elapsed() >= Self::KEEP_ALIVE {
+                        self.delivery.progress.send_replace(StreamProgress::KeepAlive);
+                        *last = std::time::Instant::now();
+                    }
+                }
+            }
+            return StreamFrame::Pending;
+        }
+        self.stream.take();
+        self.held.take();
+        StreamFrame::Data(revoked_frame())
+    }
 }
 
 impl ExtensionStream for AdmittedRunStream {
+    fn delivery(&self) -> Option<StreamDelivery> {
+        Some(self.delivery.clone())
+    }
+
     fn next_frame(&mut self, wait: std::time::Duration) -> StreamFrame {
         let Some(stream) = self.stream.as_mut() else {
             return StreamFrame::End;
         };
-        let frame = stream.next_frame(wait);
-        if (self.current)() {
-            return frame;
+        let frame = if let Some((bytes, since)) = self.held.take() {
+            // A first refusal is not a logout. Keep this frame private and
+            // leave later frames in the producer until the watcher resolves it.
+            if since.elapsed() < StreamDelivery::RETRY && !self.delivery.check(StreamCheck::Ready) {
+                self.held = Some((bytes, since));
+                std::thread::sleep(wait);
+                return self.pending_or_revoked();
+            }
+            StreamFrame::Data(bytes)
+        } else {
+            stream.next_frame(wait)
+        };
+        match frame {
+            StreamFrame::End => {
+                self.stream.take();
+                StreamFrame::End
+            }
+            StreamFrame::Pending => self.pending_or_revoked(),
+            StreamFrame::Data(bytes) => {
+                self.delivery.progress.send_replace(StreamProgress::Authorizing);
+                let granted = self.delivery.check(StreamCheck::Authorize);
+                self.delivery.progress.send_replace(StreamProgress::Quiet);
+                if granted {
+                    if let Some(last) = self.last_live_frame.as_mut() {
+                        *last = std::time::Instant::now();
+                    }
+                    return StreamFrame::Data(bytes);
+                }
+                self.held = Some((bytes, std::time::Instant::now()));
+                self.pending_or_revoked()
+            }
         }
-        self.stream.take();
-        StreamFrame::Data(codevalanche_agent_runtime::http::runs::execution::error_frame(
-            "codevalanche_agent_run_identity_revoked",
-        ))
     }
 }
 
@@ -628,7 +709,7 @@ impl ExtensionHandler for AgentIngress {
                     admitted,
                     identity,
                     move |ctx, receipt, result| {
-                        if project_session.as_ref().is_some_and(|session| session()) {
+                        if project_session.as_ref().is_some_and(|session| session(StreamCheck::Authorize)) {
                             project_send_completion(ctx, receipt, result);
                         }
                     },
@@ -646,10 +727,7 @@ impl ExtensionHandler for AgentIngress {
         Some(Ok(match (answer, current) {
             ((head, Some(stream)), Some(current)) => (
                 head,
-                Some(Box::new(AdmittedRunStream {
-                    stream: Some(stream),
-                    current,
-                })),
+                Some(Box::new(AdmittedRunStream::new(stream, current, running_work))),
             ),
             (answer, _) => answer,
         }))

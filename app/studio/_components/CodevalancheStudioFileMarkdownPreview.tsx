@@ -9,10 +9,10 @@ import remarkGfm from "remark-gfm"
  * Deliberately plain: this renders workspace files, so it must not run the
  * spec-macro pipeline MarkdownView uses for authored specs.
  */
-export function CodevalancheStudioFileMarkdownPreview(input: { content: string }) {
+export function CodevalancheStudioFileMarkdownPreview(input: { content: string; scrollRef?: (node: HTMLDivElement | null) => void }) {
   return (
     <div
-      data-testid="codevalanche-studio-file-markdown-preview"
+      ref={input.scrollRef} data-testid="codevalanche-studio-file-markdown-preview"
       className="min-h-0 flex-1 overflow-auto px-8 py-6"
     >
       <div className="mx-auto w-full max-w-[var(--cv-size-file-markdown-preview-max-w)]">

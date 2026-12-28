@@ -1,5 +1,6 @@
 "use client"
 
+import { readVitrinaCoverage, type VitrinaCoverage as Inventory } from "../../../../lib/client-runtime/vitrinaInventories.ts"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "../../_components/codevalancheStudioErrors.ts"
 import { Button } from "@/components/ui/button"
@@ -14,10 +15,8 @@ import { vitrinaIconCopy } from "@/lib/localization/codevalancheVitrinaIconCopy"
 import { vitrinaConversationCopy } from "@/lib/localization/codevalancheVitrinaConversationCopy"
 import { vitrinaLifecycleCopy } from "@/lib/localization/codevalancheVitrinaLifecycleCopy"
 import { vitrinaWindowTitle } from "./codevalancheVitrinaWindowCopy"
-import type { buildVitrinaCoverage } from "../../../../scripts/generate-vitrina-coverage.mjs"
 
 const PAGE_SIZE = 20
-type Inventory = ReturnType<typeof buildVitrinaCoverage>
 type Category = typeof VITRINA_COVERAGE_CATEGORIES[number]
 
 function SourceDetails({ file, close, details, note }: {
@@ -64,7 +63,7 @@ export function CodevalancheCoverageGallery() {
   const { title, note, labels, empty, error } = vitrinaCoverageCopy(translator.locale)
   const { copy } = vitrinaIconCopy(translator.locale)
   const lifecycle = vitrinaLifecycleCopy(translator.locale)
-  const previews = {
+  const previews = new Map(Object.entries({
     "composer-components": labels.composer,
     "conversation-components": vitrinaConversationCopy(translator.locale).title,
     "sidebar-states": t("studio.core.tasks"),
@@ -76,7 +75,7 @@ export function CodevalancheCoverageGallery() {
     "workspace-cards": [t("studio.boards.projects"), t("studio.boards.conversations"), t("studio.remaining.automations")].join(" · "),
     "activity-panel": t("studio.core.activity"),
     "specialized-controls": vitrinaNativeControlsCopy(translator.locale).title,
-  }
+  }))
   const locale = translator.formattingLocale
   const number = useMemo(() => new Intl.NumberFormat(locale), [locale])
   const section = useRef<HTMLElement>(null)
@@ -107,12 +106,13 @@ export function CodevalancheCoverageGallery() {
   useEffect(() => {
     if (!visible) return
     const request = new AbortController()
-    fetch("/vitrina/coverage.json", { cache: "no-store", signal: request.signal })
-      .then(response => {
-        if (!response.ok) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.vitrinaInventoryUnavailable, "Vitrina inventory unavailable")
-        return response.json() as Promise<Inventory>
+    void readVitrinaCoverage(request.signal)
+      .then(value => {
+        if (request.signal.aborted) return
+        if (!value) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.vitrinaInventoryUnavailable, "Vitrina inventory unavailable")
+        setInventory(value)
+        setFailed(value.partial)
       })
-      .then(value => { if (!request.signal.aborted) setInventory(value) })
       .catch(() => { if (!request.signal.aborted) setFailed(true) })
     return () => request.abort()
   }, [visible, reload])
@@ -174,7 +174,7 @@ export function CodevalancheCoverageGallery() {
               {file.routes.length > 0 && <p dir="ltr" className="break-all font-mono text-platform-caption text-[var(--cv-fg-muted)]">{file.routes.join(" · ")}</p>}
               {file.previews.length > 0 && <div className="flex flex-wrap gap-2">
                 {file.previews.map(anchor => <Button key={anchor} asChild size="sm" variant="outline">
-                  <a href={`#${anchor}`}>{previews[anchor as keyof typeof previews]}</a>
+                  <a href={`#${anchor}`}>{previews.get(anchor) ?? anchor}</a>
                 </Button>)}
               </div>}
             </li>

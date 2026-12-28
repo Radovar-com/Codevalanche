@@ -1,9 +1,7 @@
 //! The account sign-in bootstrap behind Node demand (cold boot, renewal
-//! queue and receipts, restore hold), moved here from the standalone
-//! `tests/rust/astra129-account-bootstrap` harness once the demand sources it
-//! compiled needed the whole shell. renewal_queue.rs stays in that harness:
-//! it queues a write for Node behind the proxy, and since 4573255777 the
-//! proxy answers every unknown route natively and never forwards to Node.
+//! queue and receipts, restore hold). A write queued for Node behind the proxy
+//! has no case: the proxy answers every unknown route natively and never
+//! forwards to Node.
 use super::super::node_demand_account_bootstrap;
 use crate::commands::authorities::account_auth;
 use crate::sidecar_supervisor;

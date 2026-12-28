@@ -31,7 +31,8 @@ export function CodevalancheDiskSpaceSection(input: {
   readonly active?: boolean
   /** Tests pass their own; the app reads the shell's route. */
   readonly read?: typeof readCodevalancheDiskSpace
-  readonly clear?: typeof clearCodevalancheDiskSpaceRow
+  readonly clear?: (...args: Parameters<typeof clearCodevalancheDiskSpaceRow>) =>
+    Promise<Awaited<ReturnType<typeof clearCodevalancheDiskSpaceRow>> | null>
 } = {}) {
   const read = input.read ?? readCodevalancheDiskSpace
   const clear = input.clear ?? clearCodevalancheDiskSpaceRow
@@ -45,7 +46,7 @@ export function CodevalancheDiskSpaceSection(input: {
 
   const load = useCallback(async () => {
     const next = await read()
-    if (next) setReport(next)
+    if (next && !("kind" in next)) setReport(next)
   }, [read])
 
   useEffect(() => {
@@ -68,9 +69,9 @@ export function CodevalancheDiskSpaceSection(input: {
     setBusy(row.id)
     const next = await clear(row.id, undefined, row.revision)
     setBusy(null)
-    if (!next || "kept" in next) {
+    if (!next || "kept" in next || "kind" in next) {
       // A delete can free part and then stop (RV5 H2 N1): the sizes are read again.
-      setFailure({ row, kept: Boolean(next) })
+      setFailure({ row, kept: !!next && "kept" in next && next.kept })
       void load()
       return
     }
@@ -90,7 +91,7 @@ export function CodevalancheDiskSpaceSection(input: {
               <div className="text-platform-caption font-medium text-[var(--cv-fg)]">{text(row.id, "title")}</div>
               <p className={SETTINGS_ROW_DESCRIPTION_CLASS}>{text(row.id, "description")}</p>
               <p className={SETTINGS_ROW_DESCRIPTION_CLASS} role="status" data-testid="disk-space-size">
-                {failed?.id === row.id
+                <bdi>{failed?.id === row.id
                   ? failure?.kept
                     ? settingsT("settings.diskSpace.copiesKept")
                     : row.id === "worktrees" && failed !== row
@@ -100,7 +101,7 @@ export function CodevalancheDiskSpaceSection(input: {
                     ? settingsT("settings.diskSpace.freed", { freed: bytes(freed.bytes), size: bytes(row.bytes) })
                     : row.reclaimableBytes > 0
                       ? settingsT("settings.diskSpace.sizeWithFree", { size: bytes(row.bytes), free: bytes(row.reclaimableBytes) })
-                      : bytes(row.bytes)}
+                      : bytes(row.bytes)}</bdi>
               </p>
             </div>
             {(row.reclaimableBytes > 0 && !(row.id === "worktrees" && failed === row)) || busy === row.id ? (

@@ -180,3 +180,34 @@ test("H-L2-03: dictation stays with its conversation and Send reads the committe
     assert.deepEqual(state.runs, [])
   })
 })
+
+test("Coordinator Voice submits from the real panel without writing to the textarea or borrowing its file", async t => {
+  const script = await buildVoicePanelBundle({ entry: voicePanelEntry(), coordinator: true })
+  const browser = await chromium.launch({ headless: true })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const errors: string[] = []
+  page.on("pageerror", e => errors.push(e.message))
+  await page.route("**/*", route => route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' }))
+  await page.goto("https://voice.invalid/")
+  await page.evaluate(() => { (globalThis as any).__fileDraft = true })
+  await page.addScriptTag({ content: script })
+  await page.waitForFunction(() => !!(globalThis as any).__say && !!document.querySelector("#codevalanche-agent-composer textarea"), undefined, { timeout: 5000 }).catch(() => assert.fail(JSON.stringify(errors)))
+  const result = await page.evaluate(async () => {
+    const host = globalThis as any
+    const say = host.__say
+    const first = await say(" Spoken only ")
+    const before = host.__v.read()
+    host.__v.switchTo("conv-B")
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    return { before, first, late: await say("Late words"), after: host.__v.read() }
+  })
+  assert.equal(result.first, "accepted", JSON.stringify({ result, errors }))
+  assert.equal(result.before.textarea, "A typed")
+  assert.deepEqual(result.before.runs, [{ workspaceId: "ws", conversationId: "conv-A", body: "Spoken only" }])
+  assert.equal(result.late, "refused")
+  assert.equal(result.after.textarea, "B typed")
+  assert.deepEqual(result.after.writes, [])
+  assert.deepEqual(result.after.runs, result.before.runs)
+  assert.deepEqual(errors, [])
+})

@@ -23,8 +23,8 @@ export async function compileCodevalancheModelPickerRetirementPort(): Promise<st
  * Connections added a configured-connection mode to the picker (`onSelectRunModelChoice` +
  * `configuredConnectionInventory`). The picker filters EVERY catalog row through the pure
  * `isAgentChatConfiguredPickerBinding`, so that predicate compiles from production here. The row
- * listing and the native-default options belong to the Connections mode, which these isolated
- * mounts never enable: they answer "no rows" for an absent inventory and fail loudly otherwise.
+ * listing belongs to the Connections mode, which these isolated mounts never enable: it answers
+ * "no rows" for an absent inventory and fails loudly otherwise.
  */
 export async function codevalancheModelPickerConnectionsPortModules(): Promise<Record<string, string>> {
   const file = path.join(process.cwd(), "app/studio/_components/containers/agentChatNativeDefaultSelection.ts")
@@ -45,8 +45,5 @@ export async function codevalancheModelPickerConnectionsPortModules(): Promise<R
     `,
     // Outside a coordinator the picker reads no coordinator surface.
     "./codevalancheStudioCoordinatorContext.tsx": "exports.useCodevalancheStudioCoordinator = () => null;",
-    "./CodevalancheStudioNativeDefaultModelOptions.tsx": `
-      exports.CodevalancheStudioNativeDefaultModelOptions = () => (${unmounted})("CodevalancheStudioNativeDefaultModelOptions");
-    `,
   }
 }

@@ -215,6 +215,7 @@ fn a_codex_default_continues_its_thread_on_the_clis_own_model() {
             window: Default::default(),
             read_history: false,
             tools: Default::default(),
+            threads_read: Default::default(),
             plugins: None,
         },
         history,
@@ -326,6 +327,7 @@ fn a_claude_default_continues_its_session_and_names_no_model_or_effort() {
         window: Default::default(),
         read_history: false,
         tools: Default::default(),
+        threads_read: Default::default(),
         plugins: None,
     };
     let plans = NativePlans::new(helper, client_version(), Arc::new(sources));
@@ -424,6 +426,7 @@ fn a_default_whose_session_cannot_be_looked_up_starts_afresh_and_a_chosen_model_
         window: Default::default(),
         read_history: false,
         tools: Default::default(),
+        threads_read: Default::default(),
         plugins: None,
     };
     let ctx = AgentContext {

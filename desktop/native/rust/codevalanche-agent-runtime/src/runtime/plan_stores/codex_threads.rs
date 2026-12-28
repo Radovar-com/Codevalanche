@@ -7,7 +7,7 @@
 //! digests and public ids (connection, driver, credential-scope fingerprint,
 //! model, CODEX_HOME digest) so the file never carries a secret or a path.
 //!
-//! Ported byte-exact (oracle `scripts/fn3/codex-threads-oracle.mts`):
+//! Ported byte-exact (frozen answers: `codex_threads/node.json`):
 //! path resolution, binding derivation (+ connection id and the two
 //! credential-scope producers), document parse/normalize (v2, legacy v1 and
 //! the pre-rename `creator.*` names), lookup/refusals, `read` with the
@@ -57,9 +57,9 @@ pub const ERR_INVALID_IDENTITY: &str = "codevalanche_desktop_codex_thread_store_
 pub const ERR_WRITE_REFUSED: &str = "codevalanche_desktop_codex_thread_store_write_refused";
 
 /// Node's `CODEVALANCHE_PROVIDER_DRIVER_IDS` (`lib/ai/providerIdentity.ts`).
-const DRIVER_IDS: [&str; 14] = [
+const DRIVER_IDS: [&str; 15] = [
     "openai", "codex", "anthropic", "anthropic-cli", "gemini", "deepseek", "grok", "zai",
-    "zai-plan", "moonshot", "meta", "creator-local", "lmstudio", "openai-compatible-local",
+    "zai-plan", "moonshot", "meta", "openrouter", "creator-local", "lmstudio", "openai-compatible-local",
 ];
 
 /// Process-wide mutation queue, as Node's module-level `storeMutationTail`.

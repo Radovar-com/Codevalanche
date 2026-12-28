@@ -15,7 +15,7 @@ const snapshot = {
 }
 
 test("a truncated accepted steer takes the lost-response path exactly once", async () => {
-  const request = { ...scope, runId: "run", rowId: "pqr_fixture" }
+  const request = { ...scope, runId: "run", rowId: "pqr_fixture", promptId: "prompt", deliveryId: "d" }
   let posts = 0
   await assert.rejects(submitQueuedSteerIntent({
     ...request, fetchImpl: async () => { posts++; return new Response("private-body") },

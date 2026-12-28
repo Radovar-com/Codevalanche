@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import {
-  CONVERSATION_IMPORT_SYNC_FAILED_MESSAGE,
   CODEVALANCHE_CONVERSATION_IMPORT_PROVENANCE_ENDPOINT,
   CODEVALANCHE_CONVERSATION_IMPORT_SYNC_ENDPOINT,
   buildConversationImportMenuItem,
@@ -10,11 +9,13 @@ import {
   buildConversationImportSyncOutcomeMessage,
   buildConversationImportSyncRequestBody,
   conversationImportSourceFallbackLabel,
-  normalizeConversationImportProvenance,
-  normalizeConversationImportSyncResult,
+  readConversationImportProvenanceReceipt,
+  readConversationImportSyncReceipt,
+  resolveConversationImportSyncFailureMessage,
   type ConversationImportProvenanceView,
-  type ConversationImportSyncResultView,
+  type ImportedConversationUpdate,
 } from "../../app/studio/_components/codevalancheConversationImportSyncModel.ts"
+import { createCodevalancheStudioMessage } from "../../lib/localization/codevalancheStudioLocalization.ts"
 
 function makeProvenance(patch: Partial<ConversationImportProvenanceView> = {}): ConversationImportProvenanceView {
   return {
@@ -34,7 +35,7 @@ function makeProvenance(patch: Partial<ConversationImportProvenanceView> = {}): 
   }
 }
 
-function makeResult(patch: Partial<ConversationImportSyncResultView> = {}): ConversationImportSyncResultView {
+function makeResult(patch: Partial<ImportedConversationUpdate> = {}): ImportedConversationUpdate {
   return {
     outcome: "up_to_date",
     messagesImported: 0,
@@ -45,6 +46,31 @@ function makeResult(patch: Partial<ConversationImportSyncResultView> = {}): Conv
     ...patch,
   }
 }
+
+test("only explicit absence is cacheable and conflicting provenance cannot enable sync", () => {
+  const read = (body: unknown) => readConversationImportProvenanceReceipt(body, "workspace-1", "conversation-1")
+  assert.equal(read({ ok: true, provenance: null }), null)
+  assert.equal(read({ sourceId: "cursor", conversationId: "conversation-1" })?.sourceId, "cursor")
+  assert.deepEqual(read({ ok: true, provenance: makeProvenance() }), makeProvenance())
+  for (const body of [{ ok: true }, { ok: true, error: "failed", provenance: makeProvenance() },
+    { ok: true, provenance: { ...makeProvenance(), hasLocalMessages: "true" } },
+    makeProvenance({ trackingConversationId: "other" }), makeProvenance({ workspaceId: "other" })]) {
+    assert.equal(read(body), undefined)
+  }
+})
+
+test("only coherent sync receipts may report success, refresh or navigate", () => {
+  const read = (result: unknown, extra = {}) => readConversationImportSyncReceipt({ ok: true, result, ...extra }, "conversation-1")
+  const fast = makeResult({ outcome: "fast_forwarded", messagesImported: 4 })
+  const fork = makeResult({ outcome: "forked", trackingConversationId: "new", forkedConversationId: "new" })
+  for (const result of [makeResult(), fast, fork, makeResult({ outcome: "not_imported", error: "refused",
+    trackingConversationId: "\ud800" }), makeResult({ outcome: "future" })]) assert.deepEqual(read(result), result)
+  for (const result of [{ ...fast, trackingConversationId: "other" }, { ...fast, error: "failed" },
+    { ...fast, forkedConversationId: "other" }, { ...fork, forkedConversationId: "other" },
+    { ...fork, forkedConversationId: null }, { ...fork, forkedConversationId: "conversation-1", trackingConversationId: "conversation-1" },
+    makeResult({ messagesImported: 1 })]) assert.equal(read(result), null)
+  for (const extra of [{ error: "failed" }, { errorCode: "changed" }]) assert.equal(read(fast, extra), null)
+})
 
 test("endpoints match the per-conversation import contract", () => {
   assert.equal(CODEVALANCHE_CONVERSATION_IMPORT_PROVENANCE_ENDPOINT, "/api/codevalanche-desktop/import/conversation")
@@ -76,113 +102,39 @@ test("provenance path carries both ids and encodes them", () => {
   )
 })
 
-test("provenance normalization reads the envelope and a bare record", () => {
-  const fromEnvelope = normalizeConversationImportProvenance({
-    ok: true,
-    provenance: {
-      sourceId: "codex",
-      sourceLabel: "Codex",
-      externalId: "rollout-9",
-      workspaceId: "ws-1",
-      conversationId: "conv-1",
-      tracking: true,
-      generation: 2,
-      hasLocalMessages: true,
-      pendingUpstreamMessageCount: 4,
-      lastSyncAt: "2026-08-11T09:00:00.000Z",
-      trackingConversationId: "conv-1",
-      supportsForceSync: true,
-    },
-  })
-  assert.equal(fromEnvelope?.sourceId, "codex")
-  assert.equal(fromEnvelope?.pendingUpstreamMessageCount, 4)
-  assert.equal(fromEnvelope?.generation, 2)
-  assert.equal(fromEnvelope?.hasLocalMessages, true)
-
-  const bare = normalizeConversationImportProvenance({ sourceId: "cursor", conversationId: "conv-2" })
-  assert.equal(bare?.sourceId, "cursor")
+test("an older reply without every field claims nothing it did not say", () => {
+  const read = (body: unknown) => readConversationImportProvenanceReceipt(body, "ws-1", "conv-2")
+  const bare = read({ sourceId: "cursor", conversationId: "conv-2" })
   // A missing label falls back to the same name Settings -> Import shows.
   assert.equal(bare?.sourceLabel, "Cursor")
-  // Nothing else known, so nothing else is claimed.
   assert.equal(bare?.trackingConversationId, "conv-2")
   assert.equal(bare?.lastSyncAt, null)
-})
-
-test("provenance normalization returns null for every not-imported shape", () => {
-  assert.equal(normalizeConversationImportProvenance({ ok: true, provenance: null }), null)
-  assert.equal(normalizeConversationImportProvenance({ ok: false, error: "engine offline" }), null)
-  assert.equal(normalizeConversationImportProvenance(null), null)
-  assert.equal(normalizeConversationImportProvenance("nope"), null)
-  assert.equal(normalizeConversationImportProvenance([1, 2]), null)
-  assert.equal(normalizeConversationImportProvenance(undefined), null)
-  // No source id means no provenance: a badge without a source names nothing.
-  assert.equal(normalizeConversationImportProvenance({ ok: true, provenance: { sourceId: "  " } }), null)
-})
-
-test("provenance normalization is fail-closed on booleans and counts", () => {
-  const junk = normalizeConversationImportProvenance({
-    ok: true,
-    provenance: {
-      sourceId: "made-up-source",
-      tracking: "yes",
-      supportsForceSync: 1,
-      hasLocalMessages: "true",
-      generation: -4,
-      pendingUpstreamMessageCount: 7.9,
-      lastSyncAt: "   ",
-      conversationId: 42,
-    },
-  })
-  assert.ok(junk)
-  // Only a literal true counts; a truthy string never enables a sync.
-  assert.equal(junk.tracking, false)
-  assert.equal(junk.supportsForceSync, false)
-  assert.equal(junk.hasLocalMessages, false)
-  assert.equal(junk.generation, 0)
-  assert.equal(junk.pendingUpstreamMessageCount, 7)
-  assert.equal(junk.lastSyncAt, null)
-  assert.equal(junk.conversationId, "")
+  assert.equal(bare?.tracking, false)
+  assert.equal(bare?.supportsForceSync, false)
+  assert.equal(bare?.pendingUpstreamMessageCount, 0)
   // An unknown source id survives and names itself rather than vanishing.
-  assert.equal(junk.sourceLabel, "made-up-source")
-  assert.equal(conversationImportSourceFallbackLabel("made-up-source"), "made-up-source")
+  assert.equal(read({ ok: true, provenance: { sourceId: "made-up-source" } })?.sourceLabel, "made-up-source")
   assert.equal(conversationImportSourceFallbackLabel("zcode"), "ZCode")
   assert.equal(conversationImportSourceFallbackLabel("chatgpt-export"), "ChatGPT export")
 })
 
-test("sync result normalization covers both branches and junk", () => {
-  const ok = normalizeConversationImportSyncResult({
-    ok: true,
-    result: {
-      outcome: "forked",
-      messagesImported: 3,
-      trackingConversationId: "conv-2",
-      forkedConversationId: "conv-2",
-      forkedTitle: "Refactor the parser",
-      error: null,
-    },
-  })
-  assert.equal(ok.ok, true)
-  if (!ok.ok) return
-  assert.equal(ok.result.outcome, "forked")
-  assert.equal(ok.result.forkedConversationId, "conv-2")
+test("provenance that names no source or breaks a field is not read as anything", () => {
+  const read = (body: unknown) => readConversationImportProvenanceReceipt(body, "ws-1", "conv-1")
+  const row = makeProvenance({ workspaceId: "ws-1", conversationId: "conv-1", trackingConversationId: "conv-1" })
+  assert.deepEqual(read({ ok: true, provenance: row }), row)
+  for (const body of [null, "nope", [1, 2], undefined, { ok: false, error: "engine offline" }, { ok: true, provenance: { sourceId: "  " } }]) {
+    assert.equal(read(body), undefined)
+  }
+  for (const broken of [{ tracking: "yes" }, { supportsForceSync: 1 }, { generation: -4 }, { pendingUpstreamMessageCount: 7.9 }, { conversationId: 42 }]) {
+    assert.equal(read({ ok: true, provenance: { ...row, ...broken } }), undefined, JSON.stringify(broken))
+  }
+})
 
-  const refused = normalizeConversationImportSyncResult({ ok: false, error: "source app is running" })
-  assert.equal(refused.ok, false)
-  if (!refused.ok) assert.equal(refused.error, "source app is running")
-
-  const junk = normalizeConversationImportSyncResult("nope")
-  assert.equal(junk.ok, false)
-  if (!junk.ok) assert.equal(junk.error, CONVERSATION_IMPORT_SYNC_FAILED_MESSAGE)
-
-  // An unreadable result stays readable: no outcome is invented.
-  const empty = normalizeConversationImportSyncResult({ ok: true })
-  assert.equal(empty.ok, true)
-  if (!empty.ok) return
-  assert.equal(empty.result.outcome, "")
-  assert.equal(empty.result.messagesImported, 0)
-  assert.equal(empty.result.forkedConversationId, null)
-  assert.equal(empty.result.forkedTitle, null)
-  assert.equal(empty.result.error, null)
+test("a sync reply that cannot be read is no result, and a refusal keeps its own words", () => {
+  const read = (body: unknown) => readConversationImportSyncReceipt(body, "conversation-1")
+  for (const body of ["nope", { ok: true }, { ok: true, result: { outcome: 7, messagesImported: "many" } }]) assert.equal(read(body), null)
+  assert.equal(resolveConversationImportSyncFailureMessage({ ok: false, error: "source app is running" }), "source app is running")
+  assert.deepEqual(resolveConversationImportSyncFailureMessage("nope"), createCodevalancheStudioMessage("studio.remaining.import.syncFailed"))
 })
 
 test("menu item is absent without provenance and live for a tracking mirror", () => {
@@ -322,12 +274,4 @@ test("outcome wording prefers the server error and otherwise stays honest", () =
     buildConversationImportSyncOutcomeMessage(makeResult({ outcome: "brand_new_outcome" }), ""),
     "Codevalanche could not tell what syncing from the source app did.",
   )
-})
-
-test("every builder is total against a garbage-shaped result", () => {
-  const garbage = normalizeConversationImportSyncResult({ ok: true, result: { outcome: 7, messagesImported: "many" } })
-  assert.equal(garbage.ok, true)
-  if (!garbage.ok) return
-  assert.doesNotThrow(() => buildConversationImportSyncOutcomeMessage(garbage.result, "Claude Code"))
-  assert.doesNotThrow(() => buildConversationImportMenuItem(normalizeConversationImportProvenance({})))
 })

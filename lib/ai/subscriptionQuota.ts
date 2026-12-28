@@ -61,14 +61,6 @@ export class CodevalancheSubscriptionQuotaExhaustedError extends Error {
   }
 }
 
-export function attachCodevalancheSubscriptionQuotaRequestSnapshot(
-  error: unknown,
-  request: CodevalancheSubscriptionQuotaRequestSnapshot,
-): void {
-  if (!isCodevalancheSubscriptionQuotaExhaustedError(error)) return
-  requestSnapshotByQuotaError.set(error as object, Object.freeze(structuredClone(request)))
-}
-
 export function readCodevalancheSubscriptionQuotaRequestSnapshot(
   error: unknown,
 ): CodevalancheSubscriptionQuotaRequestSnapshot | null {
@@ -77,7 +69,7 @@ export function readCodevalancheSubscriptionQuotaRequestSnapshot(
   return snapshot ? structuredClone(snapshot) : null
 }
 
-export function isCodevalancheSubscriptionQuotaExhaustedError(
+function isCodevalancheSubscriptionQuotaExhaustedError(
   error: unknown,
 ): error is CodevalancheSubscriptionQuotaExhaustedError {
   return error instanceof CodevalancheSubscriptionQuotaExhaustedError || Boolean(

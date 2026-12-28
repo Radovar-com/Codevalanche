@@ -35,7 +35,7 @@ function useCodevalancheStudioCoordinatorVisit(workspaceId: string | null, conve
     if (!workspaceId || !conversationId) return
     const controller = new AbortController(), asked = current.current
     // A read that fails, or whose changes the engine could not work out, keeps the summary already on the screen.
-    void fetchCodevalancheStudioProjectsView<VisitRead>(workspaceId, "overview", { visit: "1" }, controller.signal)
+    void fetchCodevalancheStudioProjectsView(workspaceId, "overview", { visit: "1" }, controller.signal)
       .then(view => { if (!controller.signal.aborted) setRead(shown => view.visit || !shown?.view.visit ? { view, overview: asked } : shown) }, () => {})
     return () => controller.abort()
   }, [workspaceId, conversationId, round])

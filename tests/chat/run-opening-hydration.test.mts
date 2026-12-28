@@ -6,10 +6,11 @@ import ts from "typescript"
 import { HookFixture, deferred } from "../_helpers/codevalancheSettingsOwnershipHarness.mts"
 import { registerRepositoryImportResolution } from "../_helpers/sessionTestHelpers.mts"
 import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { CODEVALANCHE_AGENT_TOOL_OUTPUT_MAX_CHARS, CODEVALANCHE_AGENT_TOOL_OUTPUT_MAX_CHUNKS, CODEVALANCHE_AGENT_TOOL_OUTPUT_TRUNCATION_MARKER } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
 registerRepositoryImportResolution()
 const { restoreCodevalancheAgentStudioRun } = await import("../../lib/agent/codevalancheAgentStudioClient.ts")
 const { buildCodevalancheAgentRunEventsPage } = await import("../../lib/agent/codevalancheAgentRunEventsPage.ts")
-const { replayCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateReducer.ts")
+const { recordedRunState } = await import("../_helpers/recordedRunStates.mts")
 const { createCodevalancheAgentStudioRunEventLedger } = await import("../../lib/agent/codevalancheAgentStudioRunLedger.ts")
 
 function fixture(terminal = false) {
@@ -19,8 +20,11 @@ function fixture(terminal = false) {
   const tool = { toolCallId: "native", capabilityId: "external_agent.run", providerId: "external-agent" }
   events.push(event(2, "tool.requested", { ...tool, input: { prompt: "Inspect the project" }, cancelPolicy: "boundary_only" }), event(3, "tool.started", tool))
   for (let seq = 4; seq <= 14080; seq++) events.push(event(seq, "tool.stdout", { ...tool, chunk: `progress ${seq}\n` }))
-  if (terminal) events.push(event(14081, "tool.resolved", { ...tool, output: { assistantMessage: "Final facts", exitCode: 0 } }), event(14082, "run.finished", { reason: "completed" }))
-  const state = replayCodevalancheAgentRunState(events)
+  const ended = [event(14081, "tool.resolved", { ...tool, output: { assistantMessage: "Final facts", exitCode: 0 } }), event(14082, "run.finished", { reason: "completed" })]
+  // The state recorded without the progress lines, with the last 127 lines the engine keeps of them.
+  const state = recordedRunState(terminal ? [...events.slice(0, 3), ...ended] : events.slice(0, 3))
+  state.toolCalls[0]!.stdout = [CODEVALANCHE_AGENT_TOOL_OUTPUT_TRUNCATION_MARKER, ...events.slice(-(CODEVALANCHE_AGENT_TOOL_OUTPUT_MAX_CHUNKS - 1)).map(line => line.payload.chunk)]
+  if (terminal) events.push(...ended)
   const requests: { url: string; signal?: AbortSignal }[] = []
   let release!: () => void
   let holdPage!: () => void
@@ -51,7 +55,7 @@ test("opening a resolved provider before the run ends shows its answer only in t
   const { runId, events: all } = fixture(true)
   const events = [...all.slice(0, 3), { ...all.at(-2), seq: 4 }]
   assert.equal(events.at(-1).kind, "tool.resolved")
-  const state = replayCodevalancheAgentRunState(events)
+  const state = recordedRunState(events)
   const ledger = createCodevalancheAgentStudioRunEventLedger(runId)
   let page = createInitialStudioState({ previewSession: null })
   const telemetry = handlers.createAgentChatHarnessTelemetry()
@@ -178,7 +182,10 @@ test("abandoning a large event detail aborts its transport and applies none of t
       const url = new URL(raw, "http://fixture"); requests.push({ url, signal: init.signal as AbortSignal })
       if (!url.pathname.endsWith("/detail")) {
         const read = buildCodevalancheAgentRunEventsPage({ runId: f.runId, events: [f.events[0], event] as any, afterSeq: 0, pageSize: 128 })
-        return Response.json({ ok: true, runId: f.runId, page: (read as any).page, state: replayCodevalancheAgentRunState([f.events[0], event] as any) })
+        const marker = CODEVALANCHE_AGENT_TOOL_OUTPUT_TRUNCATION_MARKER
+        const state = structuredClone(f.state)
+        state.toolCalls[0]!.stdout = [marker + "x".repeat(CODEVALANCHE_AGENT_TOOL_OUTPUT_MAX_CHARS - marker.length)]
+        return Response.json({ ok: true, runId: f.runId, page: (read as any).page, state })
       }
       const offset = Number(url.searchParams.get("offset")), nextOffset = Math.min(bytes.length, offset + 100_000)
       if (offset > 0) { holdDetail(); await gate }
@@ -213,17 +220,18 @@ test("a malformed bounded page is refused without an unbounded fallback or inven
 })
 
 test("switching conversations aborts the discovered turn's events read and discards a late answer", async t => {
-  const { requestCodevalancheRoute, CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS } = await import("../../lib/client-runtime/codevalancheRouteRequest.ts")
+  const { requestCodevalancheRoute } = await import("../../lib/client-runtime/codevalancheRouteRequest.ts")
   const { codevalancheRoutePath } = await import("../../lib/generated/contracts/workspace-routes/index.ts")
   const { agentMessageRoutes } = await import("../../lib/generated/contracts/agent-message/index.ts")
   t.mock.timers.enable({ apis: ["setTimeout"] })
 
   const root = "app/studio/_components/containers/"
+  const { HarnessTurnRequest } = await import("../../lib/generated/contracts/workspace-routes/workspace-reads.ts")
   const discovery = new HookFixture().load(`${root}useAgentChatHarnessTurnDiscovery.ts`, [
     "useAgentChatHarnessTurnDiscovery", "planAgentChatHarnessTurnAnswer", "readAgentChatHarnessTurnAnswer",
-    "readAgentChatHarnessTurnDroppedWork", "AGENT_CHAT_DROPPED_WORK_REASONS", "AGENT_CHAT_HARNESS_TURN_POLL_MS",
+    "readAgentChatHarnessTurnDroppedWork", "readHarnessTurnResponse", "AGENT_CHAT_DROPPED_WORK_REASONS", "AGENT_CHAT_HARNESS_TURN_POLL_MS",
     "AGENT_CHAT_HARNESS_TURN_STARTUP_RETRIES", "AGENT_CHAT_HARNESS_TURN_RETRY_MS",
-  ], { requestCodevalancheRoute, CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRoutePath })
+  ], { requestCodevalancheRoute, HarnessTurnRequest, codevalancheRoutePath })
   t.after(() => discovery.unmount())
 
   const file = `${root}useAgentChatRunObservation.ts`
@@ -246,7 +254,7 @@ test("switching conversations aborts the discovered turn's events read and disca
   const response = (conversationId: string, runId: string) => {
     const events: CodevalancheAgentEvent[] = [{ v: 1, runId, seq: 1, ts: "2026-11-13T00:00:00Z", kind: "run.started", payloadV: 1,
       payload: { actor: { id: "fixture", kind: "local_user" }, workspace: { id: "ws", rootRef: "local:C:/fixture", conversationId }, permissionSnapshot: [] } }]
-    return Response.json({ ok: true, runId, state: replayCodevalancheAgentRunState(events), events })
+    return Response.json({ ok: true, runId, state: recordedRunState(events), events })
   }
   t.mock.method(globalThis, "fetch", (url: string, init?: RequestInit) => {
     requests.push({ url, signal: init?.signal, method: init?.method ?? "GET" })
@@ -291,7 +299,7 @@ test("switching conversations aborts the discovered turn's events read and disca
   assert.deepEqual(writes, [["ws:new", "new-run"]])
   assert.deepEqual(publications, [["ws:new", "new-run"]])
   openConversation("new", true)
-  t.mock.timers.tick(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
+  t.mock.timers.tick(HarnessTurnRequest.timeoutMs)
   await new Promise(resolve => setImmediate(resolve))
   assert.deepEqual(requests.map(({ url, method }) => [method, url]),
     [oldDiscovery, oldEvents, newDiscovery, newEvents].map(url => ["GET", url]))

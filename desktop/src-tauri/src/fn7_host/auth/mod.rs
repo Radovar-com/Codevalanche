@@ -20,8 +20,15 @@ pub mod accounts;
 pub mod admission;
 pub mod broker;
 pub mod custody;
+mod session_activity;
+mod session_watch;
+pub(crate) use session_watch::power_transition;
 pub mod custody_relay;
 pub mod id_token;
+#[cfg(all(feature = "account-idle-probe", not(debug_assertions)))]
+compile_error!("account-idle-probe requires a debug build");
+#[cfg(all(feature = "account-idle-probe", debug_assertions))]
+pub mod idle_probe;
 pub mod local_profile;
 pub mod routes;
 pub mod store;
@@ -210,11 +217,17 @@ pub fn compose_at_boot(
     let origin = format!("http://127.0.0.1:{}", values.get("PORT").map(String::as_str).unwrap_or(""));
     let activity: NodeActivity = Arc::new(move || node_running(&origin));
     let authority = AccountAuthority::from_values(&refs, activity).ok_or("fn7_auth_secret_unavailable")?;
+    #[cfg(all(feature = "account-idle-probe", debug_assertions))]
+    let authority = idle_probe::prepare(authority, jar)?;
     let holds_custody = authority.custody.is_some();
     drop(refs);
+    let authority = Arc::new(authority);
+    if holds_custody {
+        session_watch::start(&authority, values, jar)?;
+    }
     let _ = JAR.set(jar.clone());
     AUTHORITY
-        .set(Arc::new(authority))
+        .set(authority)
         .map_err(|_| "fn7_auth_already_installed")?;
     if holds_custody {
         values.insert(CUSTODY_ENV.to_owned(), "shell".to_owned());

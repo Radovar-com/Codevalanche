@@ -1,5 +1,5 @@
 // POST /api/codevalanche-desktop/agent/runs against the retained Node route
-// (scripts/fn3/runs-start-oracle.mts): every refusal byte for byte, and for
+// (the retired runs-start oracle): every refusal byte for byte, and for
 // every admitted start the payload the route hands to admission, the run it
 // binds and the prompt it persists.
 include!("support/run_runtime.rs");

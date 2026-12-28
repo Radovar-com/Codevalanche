@@ -171,3 +171,72 @@ mod listed_run_ids_tests {
         assert_eq!(lent, copied.iter().map(|run| run.json_stringify()).collect::<Vec<_>>());
     }
 }
+
+#[cfg(all(test, windows))]
+mod core_busy_file {
+    use super::*;
+    use std::{os::windows::fs::OpenOptionsExt, time::Duration};
+    const NOW: &str = "2026-10-28T13:00:00.000Z";
+    fn hold(root: &std::path::Path) -> std::fs::File {
+        std::fs::OpenOptions::new().read(true).share_mode(1).open(root.join("events.jsonl")).unwrap()
+    }
+    #[test]
+    fn an_answer_its_end_and_a_stop_are_written_when_the_journal_file_is_briefly_busy() {
+        let base = std::env::var_os("FN3_TEST_ROOT").expect("FN3_TEST_ROOT must name an owned temporary directory");
+        let tmp = tempfile::tempdir_in(base).unwrap();
+        let root = tmp.path().join("journal");
+        let config = JournalConfig {
+            root_dir: root.clone(),
+            owner_id: "busy-file-fixture".into(),
+            external_key: None,
+            created_at: NOW.into(),
+        };
+        let store = RuntimeStore::open(config.clone()).unwrap();
+        let tool = json!({"toolCallId":"agent","capabilityId":"external_agent.run","providerId":"external-agent"});
+        let with = |fields: Value| {
+            let mut payload = tool.clone();
+            payload.as_object_mut().unwrap().extend(fields.as_object().unwrap().clone());
+            payload
+        };
+        for run in ["run_a", "run_b"] {
+            store.append(run, "run.started", &json!({"actor":{"id":"fixture","kind":"local_user"},"workspace":{"id":"fixture"},"permissionSnapshot":[]}), NOW).unwrap();
+        }
+        store.append("run_a", "tool.requested", &with(json!({"input":{"prompt":"test"},"cancelPolicy":"reversible"})), NOW).unwrap();
+        store.append("run_a", "tool.started", &tool, NOW).unwrap();
+        let while_busy = |write: &dyn Fn()| {
+            let held = hold(&root);
+            let (answered, commit) = std::sync::mpsc::channel::<()>();
+            std::thread::scope(|scope| {
+                scope.spawn(move || {
+                    let _ = commit.recv_timeout(Duration::from_millis(150));
+                    drop(held);
+                });
+                write();
+                drop(answered);
+            });
+        };
+        while_busy(&|| {
+            store.append("run_a", "evidence.added", &with(json!({"kind":"stream_json","content":"a piece of the answer"})), NOW).unwrap();
+        });
+        while_busy(&|| {
+            store.append("run_a", "tool.resolved", &with(json!({"output":{"assistantMessage":"the answer"}})), NOW).unwrap();
+        });
+        while_busy(&|| {
+            store.append("run_a", "run.finished", &json!({"reason":"external_agent_conversation_completed"}), NOW).unwrap();
+        });
+        while_busy(&|| crate::runtime::cancel_journal(&store, "run_b", "user", NOW).unwrap());
+        let kinds = |store: &RuntimeStore, run: &str| json!(store.read_run(run).unwrap().iter().map(|event| event["kind"].clone()).collect::<Vec<_>>());
+        let answered = json!(["run.started", "tool.requested", "tool.started", "evidence.added", "tool.resolved", "run.finished"]);
+        let stopped = json!(["run.started", "run.cancel.requested", "run.cancelled"]);
+        assert_eq!((kinds(&store, "run_a"), kinds(&store, "run_b")), (answered.clone(), stopped.clone()));
+
+        // A file that stays busy: the error is seen, by this write and by whoever asks next.
+        let held = hold(&root);
+        assert!(store.append("run_c", "run.started", &json!({"actor":{"id":"fixture","kind":"local_user"},"workspace":{"id":"fixture"},"permissionSnapshot":[]}), NOW).is_err());
+        assert_eq!(store.read_run("run_a").unwrap_err().code, "runtime_truth_unknown");
+        drop(held);
+        drop(store);
+        let store = RuntimeStore::open(config).unwrap();
+        assert_eq!((kinds(&store, "run_a"), kinds(&store, "run_b")), (answered, stopped));
+    }
+}

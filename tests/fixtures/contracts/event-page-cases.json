@@ -1,0 +1,1494 @@
+{
+ "asked": {
+  "runId": "run_1",
+  "afterSeq": 2,
+  "pageSize": 4
+ },
+ "pages": [
+  {
+   "name": "events after the cursor",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": true
+  },
+  {
+   "name": "the last page",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 4,
+    "complete": true,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": true
+  },
+  {
+   "name": "nothing new",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 2,
+    "headSeq": 2,
+    "complete": true,
+    "events": []
+   },
+   "accepted": true
+  },
+  {
+   "name": "events then a large event",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 5,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ],
+    "gap": {
+     "reason": "detail_required",
+     "ref": {
+      "runId": "run_1",
+      "seq": 5
+     },
+     "bytes": 300000
+    }
+   },
+   "accepted": true
+  },
+  {
+   "name": "only a large event at the end",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 3,
+    "headSeq": 3,
+    "complete": true,
+    "events": [],
+    "gap": {
+     "reason": "detail_required",
+     "ref": {
+      "runId": "run_1",
+      "seq": 3,
+      "journalLogId": "log_1"
+     },
+     "bytes": 300000
+    }
+   },
+   "accepted": true
+  },
+  {
+   "name": "no page",
+   "page": null,
+   "accepted": false
+  },
+  {
+   "name": "a list instead of a page",
+   "page": [],
+   "accepted": false
+  },
+  {
+   "name": "another version",
+   "page": {
+    "v": 2,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "no version",
+   "page": {
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "another cursor",
+   "page": {
+    "v": 1,
+    "afterSeq": 1,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "the cursor as text",
+   "page": {
+    "v": 1,
+    "afterSeq": "2",
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "a negative end",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": -1,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "a fraction as head",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9.5,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "complete as text",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": "false",
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "events missing",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false
+   },
+   "accepted": false
+  },
+  {
+   "name": "more events than asked",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 7,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 5,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 6,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 7,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "an event of another run",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_2",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "a hole between events",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 5,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "an event twice",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "an event of another version",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 2,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "an event without a kind",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "a gap for another reason",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 5,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ],
+    "gap": {
+     "reason": "skipped",
+     "ref": {
+      "runId": "run_1",
+      "seq": 5
+     },
+     "bytes": 300000
+    }
+   },
+   "accepted": false
+  },
+  {
+   "name": "a gap without a size",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 5,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ],
+    "gap": {
+     "reason": "detail_required",
+     "ref": {
+      "runId": "run_1",
+      "seq": 5
+     },
+     "bytes": 0
+    }
+   },
+   "accepted": false
+  },
+  {
+   "name": "a gap with an unknown field in its reference",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 5,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ],
+    "gap": {
+     "reason": "detail_required",
+     "ref": {
+      "runId": "run_1",
+      "seq": 5,
+      "path": "/x"
+     },
+     "bytes": 300000
+    }
+   },
+   "accepted": false
+  },
+  {
+   "name": "an empty gap",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 5,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ],
+    "gap": null
+   },
+   "accepted": false
+  },
+  {
+   "name": "a gap away from the end",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 6,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ],
+    "gap": {
+     "reason": "detail_required",
+     "ref": {
+      "runId": "run_1",
+      "seq": 6
+     },
+     "bytes": 300000
+    }
+   },
+   "accepted": false
+  },
+  {
+   "name": "a gap of another run",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 5,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ],
+    "gap": {
+     "reason": "detail_required",
+     "ref": {
+      "runId": "run_2",
+      "seq": 5
+     },
+     "bytes": 300000
+    }
+   },
+   "accepted": false
+  },
+  {
+   "name": "an end past the events",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 5,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "a head behind the end",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 3,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "complete before the head",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": true,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "open at the head",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 4,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  },
+  {
+   "name": "no progress",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 2,
+    "headSeq": 9,
+    "complete": false,
+    "events": []
+   },
+   "accepted": false
+  },
+  {
+   "name": "a page past the size limit",
+   "page": {
+    "v": 1,
+    "afterSeq": 2,
+    "nextAfterSeq": 4,
+    "headSeq": 9,
+    "complete": false,
+    "events": [
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 3,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "completed"
+      }
+     },
+     {
+      "v": 1,
+      "runId": "run_1",
+      "seq": 4,
+      "ts": "2026-10-29T09:00:00.000Z",
+      "kind": "run.finished",
+      "payloadV": 1,
+      "payload": {
+       "reason": "<fill>"
+      }
+     }
+    ]
+   },
+   "accepted": false
+  }
+ ],
+ "askedDetail": {
+  "ref": {
+   "runId": "run_1",
+   "seq": 5
+  },
+  "bytes": 9,
+  "offset": 3,
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ "details": [
+  {
+   "name": "a middle part",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": true
+  },
+  {
+   "name": "the last part",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 9,
+    "totalBytes": 9,
+    "complete": true,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJjZGVm"
+   },
+   "accepted": true
+  },
+  {
+   "name": "padding",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 5,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWI="
+   },
+   "accepted": true
+  },
+  {
+   "name": "no detail",
+   "detail": null,
+   "accepted": false
+  },
+  {
+   "name": "another version",
+   "detail": {
+    "v": 2,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "another event",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 6
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "another run",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_2",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "a journal nobody asked for",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5,
+     "journalLogId": "log_2"
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "another size",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 10,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "no size",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "another offset",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 0,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "no progress",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 3,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": ""
+   },
+   "accepted": false
+  },
+  {
+   "name": "past the end",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 10,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJjZGVmZw=="
+   },
+   "accepted": false
+  },
+  {
+   "name": "another digest",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "a digest that is not one",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "another encoding",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "hex",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "not base64",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YW*j"
+   },
+   "accepted": false
+  },
+  {
+   "name": "base64 without padding",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 5,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWI"
+   },
+   "accepted": false
+  },
+  {
+   "name": "fewer bytes than said",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWI="
+   },
+   "accepted": false
+  },
+  {
+   "name": "an end before the end",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "complete": true,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  },
+  {
+   "name": "open at the end",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 9,
+    "totalBytes": 9,
+    "complete": false,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJjZGVm"
+   },
+   "accepted": false
+  },
+  {
+   "name": "no end",
+   "detail": {
+    "v": 1,
+    "ref": {
+     "runId": "run_1",
+     "seq": 5
+    },
+    "offset": 3,
+    "nextOffset": 6,
+    "totalBytes": 9,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "encoding": "base64",
+    "chunk": "YWJj"
+   },
+   "accepted": false
+  }
+ ]
+}

@@ -454,7 +454,8 @@ fn relay_descriptor() -> RelayQrDescriptor {
 #[test]
 fn the_relay_block_is_appended_last_in_the_contract_shape() {
     let lan = build_lan_pairing_envelope("654321", &"b".repeat(64), &[ENDPOINT.to_owned()], 41_000, &spki(), None, None).unwrap();
-    let with_relay = with_relay_qr_descriptor(&lan, &relay_descriptor()).unwrap();
+    let with_relay =
+        build_lan_pairing_envelope("654321", &"b".repeat(64), &[ENDPOINT.to_owned()], 41_000, &spki(), None, Some(&relay_descriptor())).unwrap();
     assert!(with_relay.starts_with(&lan[..lan.len() - 1]), "the LAN fields are unchanged and first");
     assert!(with_relay.ends_with(
         r#","relay":{"v":1,"url":"wss://codevalanche-companion-relay.codevalanche.workers.dev/v1/companion-relay/room_A-1","roomId":"room_A-1","pairDeviceId":"pair_0123","epoch":1}}"#
@@ -463,7 +464,6 @@ fn the_relay_block_is_appended_last_in_the_contract_shape() {
 
 #[test]
 fn a_relay_route_the_phone_would_refuse_is_never_minted() {
-    let lan = build_lan_pairing_envelope("654321", &"b".repeat(64), &[ENDPOINT.to_owned()], 41_000, &spki(), None, None).unwrap();
     for broken in [
         RelayQrDescriptor { epoch: 0, ..relay_descriptor() },
         RelayQrDescriptor { url: relay_descriptor().url + "?x=1", ..relay_descriptor() },
@@ -471,6 +471,7 @@ fn a_relay_route_the_phone_would_refuse_is_never_minted() {
         RelayQrDescriptor { room_id: "other".to_owned(), ..relay_descriptor() },
         RelayQrDescriptor { pair_device_id: "has space".to_owned(), ..relay_descriptor() },
     ] {
-        assert_eq!(with_relay_qr_descriptor(&lan, &broken).unwrap_err(), EnvelopeError::RelayInvalid);
+        let refused = build_lan_pairing_envelope("654321", &"b".repeat(64), &[ENDPOINT.to_owned()], 41_000, &spki(), None, Some(&broken));
+        assert_eq!(refused.unwrap_err(), EnvelopeError::RelayInvalid);
     }
 }

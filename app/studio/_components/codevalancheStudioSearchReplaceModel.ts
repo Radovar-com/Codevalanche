@@ -26,6 +26,8 @@ type CodevalancheStudioSearchReplaceStatus =
   | "undoing"
 
 type CodevalancheStudioSearchReplaceApplied = {
+  /** The engine kept an undo point but could not verify the whole replacement. */
+  unverified?: boolean
   runId: string
   undoSnapshotId: string
   changedPaths: string[]
@@ -74,7 +76,7 @@ export type CodevalancheStudioSearchReplaceAction =
   | { type: "applySucceeded"; applied: CodevalancheStudioSearchReplaceApplied; sourceReport?: CodevalancheWorkspaceSearchReport | null }
   | { type: "undoStarted" }
   | { type: "undoSucceeded"; restoredPaths: string[] }
-  | { type: "undoRefusedAsStale"; divergedPaths: string[]; reviewedState: string | null }
+  | { type: "undoRefusedAsStale"; confirmed: boolean; divergedPaths: string[]; reviewedState: string | null }
   | { type: "failed"; error: string }
   | { type: "reset" }
 
@@ -127,7 +129,8 @@ export function codevalancheStudioSearchReplaceReducer(
         deselectedMatchIds: [],
         deselectedPaths: [],
         plan: null,
-        // A search reads files: the last replacement can still be undone.
+        // A search reads files. It does not consume the last undo receipt.
+        undoDivergedPaths: [], undoReviewedState: null,
         error: null,
         notice: null,
       }
@@ -170,7 +173,7 @@ export function codevalancheStudioSearchReplaceReducer(
         notice: describeApplied(action.applied),
       }
     case "undoStarted":
-      return { ...state, status: "undoing", error: null, plan: null }
+      return { ...state, status: "undoing", error: null, plan: null, undoDivergedPaths: [], undoReviewedState: null }
     case "undoSucceeded":
       return {
         ...state,
@@ -191,7 +194,7 @@ export function codevalancheStudioSearchReplaceReducer(
         undoDivergedPaths: action.divergedPaths,
         undoReviewedState: action.reviewedState,
         // Refused again after a confirmation: the files moved while the warning was on screen.
-        error: state.undoDivergedPaths.length > 0 ? studioT("studio.snapshot.filesChanged") : null,
+        error: action.confirmed ? studioT("studio.snapshot.filesChanged") : null,
       }
     case "failed":
       return { ...state, status: state.report ? "results" : "idle", error: action.error }
@@ -351,6 +354,7 @@ export function describeCodevalancheStudioSearchFileGroup(file: CodevalancheWork
 }
 
 function describeApplied(applied: CodevalancheStudioSearchReplaceApplied) {
+  if (applied.unverified) return null
   return studioT("studio.search.replaced", { matches: countLabel(applied.matchCount, "match", "matches"), files: countLabel(applied.fileCount, "file") })
 }
 

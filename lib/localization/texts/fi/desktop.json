@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Odottaa sinua",
   "desktop.terminal.stale": "Vanhentunut — ei tuoretta signaalia",
   "desktop.terminal.stopping": "Pysähtyy",
-  "desktop.terminal.unknown": "Tila ei ole saatavilla"
+  "desktop.terminal.unknown": "Tila ei ole saatavilla",
+  "desktop.tray.background": "Agenttisi työskentelevät yhä. Avaa Codevalanche ilmaisinalueelta."
 }

@@ -3,9 +3,9 @@ import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { cpus, platform, arch } from "node:os"
 import { pathToFileURL } from "node:url"
-import { parseCodevalancheDesktopLocalAiStreamingResponse } from "../../lib/desktop/local-models/codevalancheDesktopLocalAiStreaming.ts"
 import { summarizeLocalMetric } from "../../lib/desktop/local-models/codevalancheLocalPerformanceMeasurements.ts"
 import { FAKE_ANSWER, FAKE_DELAYS, startFakeLocalEngine } from "./fake-engine.mts"
+import { readAnswerStream } from "./stream-reader.mts"
 
 type ResponseMeasurement = {
   correct: boolean; firstWordMs: number | null; totalMs: number; outputWords: number
@@ -19,7 +19,7 @@ export type BenchSample = ResponseMeasurement & {
 const countWords = (text: string) => text.trim().match(/\S+/gu)?.length ?? 0
 const nonnegative = (value: unknown): number | null => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null
 
-/** Observe wire timing fields without replacing the production stream parser. */
+/** Observe wire timing fields beside the answer reader. */
 export async function measureLocalResponse(response: Response, started: number, expectedText?: string): Promise<ResponseMeasurement> {
   let firstWordMs: number | null = null, lastWordMs: number | null = null, visible = ""
   let promptTokens: number | null = null, cachedTokens: number | null = null, evaluatedTokens: number | null = null
@@ -35,7 +35,7 @@ export async function measureLocalResponse(response: Response, started: number, 
       evaluatedTokens = nonnegative(frame.timings?.prompt_n) ?? evaluatedTokens
       promptMs = nonnegative(frame.timings?.prompt_ms) ?? promptMs
       predictedMs = nonnegative(frame.timings?.predicted_ms) ?? predictedMs
-    } catch { /* The production parser decides whether a frame is malformed. */ }
+    } catch { /* The answer reader decides whether a frame is malformed. */ }
   }
   const body = response.body?.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
@@ -48,18 +48,17 @@ export async function measureLocalResponse(response: Response, started: number, 
     },
     flush() { observeLine(pending + decoder.decode()) },
   }))
-  const result = await parseCodevalancheDesktopLocalAiStreamingResponse({ body }, "llama-server", "benchmark", false, () => null, delta => {
-    if (!delta.text) return
-    visible += delta.text
+  const complete = await readAnswerStream(body, text => {
+    visible += text
     if (/\S/u.test(visible)) {
       const elapsed = performance.now() - started
       firstWordMs ??= elapsed
       lastWordMs = elapsed
     }
-  }, 30_000, 30_000)
+  }, 30_000)
   const totalMs = performance.now() - started
   const outputWords = countWords(visible)
-  const correct = response.ok && result?.ok === true && (expectedText === undefined || visible.trim() === expectedText)
+  const correct = response.ok && complete && (expectedText === undefined || visible.trim() === expectedText)
   // E2E rate includes load, prefill and transport tail; decode rate excludes them.
   const wordsPerSecond = correct && outputWords > 0 && totalMs > 0 ? outputWords * 1000 / totalMs : null
   const decodeWordsPerSecond = correct && outputWords > 1 && firstWordMs !== null && lastWordMs! > firstWordMs
@@ -97,7 +96,7 @@ export async function runLocalBench(options: { repetitions?: number; delayScale?
   }
   const hash = async (relative: string) => createHash("sha256").update(await readFile(new URL(relative, import.meta.url))).digest("hex")
   const provenance = { node: process.version, platform: platform(), arch: arch(), logicalCpuCount: cpus().length,
-    streamingSha256: await hash("../../lib/desktop/local-models/codevalancheDesktopLocalAiStreaming.ts"),
+    streamingSha256: await hash("./stream-reader.mts"),
     fakeEngineSha256: await hash("./fake-engine.mts"), benchSha256: await hash("./bench.mts") }
   const samples: BenchSample[] = []
   for (let repetition = 1; repetition <= repetitions; repetition++) {

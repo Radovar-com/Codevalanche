@@ -10,6 +10,8 @@ mod installer_files;
 mod remote_features;
 mod small_updates;
 mod storage;
+#[cfg(feature = "test-support")]
+pub mod test_support;
 pub use feed::{compare_versions, rollout_bucket};
 mod transport;
 use base64::{engine::general_purpose::STANDARD, Engine};

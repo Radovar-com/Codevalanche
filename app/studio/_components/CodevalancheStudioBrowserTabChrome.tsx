@@ -2,7 +2,7 @@
 import { InlineAlertSurface } from "@/components/ui/dialog"
 import { EmptyState, ErrorState } from "@/components/ui/screen-states"
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
-import { useState, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { AppWindow, Download, Earth as Globe2, History, Plus, ShieldQuestion, Trash2, X } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -59,9 +59,25 @@ export function CodevalancheStudioBrowserTabStrip(input: {
 }) {
   const newTabMenuEntries = listCodevalancheStudioBrowserNewTabMenuEntries({ previewRunning: Boolean(input.onOpenPreviewTab) })
   const showSessions = input.tabs.some(tab => isSecondSignIn(tab.id))
+  const activeChip = useRef<HTMLDivElement>(null)
+  const closing = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    activeChip.current?.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }, [input.activeTabId])
+  useLayoutEffect(() => {
+    const trigger = closing.current
+    if (!trigger || trigger.isConnected) return
+    closing.current = null
+    const chip = activeChip.current
+    // PaneHeader falls back to the first control when the focused button disappears.
+    // Follow the model's actual selection instead, unless the reader moved elsewhere.
+    if (chip && (document.activeElement === document.body || document.activeElement === chip.parentElement?.querySelector("button"))) {
+      chip.querySelector("button")?.focus()
+    }
+  }, [input.tabs])
   return (
     <CodevalancheStudioPaneHeader testId="codevalanche-browser-tab-strip" controls={input.trailing}>
-      <div className={"flex min-w-0 flex-1 items-center overflow-x-auto " + CHIP_TRACK_GAP_CLASS}>
+      <div className={"flex min-w-0 flex-1 items-center overflow-x-auto py-1 " + CHIP_TRACK_GAP_CLASS}>
         {input.tabs.map((tab) => {
           const isActive = tab.id === input.activeTabId
           const session = showSessions && tab.kind === "web"
@@ -74,6 +90,7 @@ export function CodevalancheStudioBrowserTabStrip(input: {
           return (
             <div
               key={tab.id}
+              ref={isActive ? activeChip : undefined}
               data-testid="codevalanche-browser-tab"
               data-active={isActive ? "true" : "false"}
               title={description || undefined}
@@ -107,13 +124,15 @@ export function CodevalancheStudioBrowserTabStrip(input: {
                 aria-label={studioT("studio.remaining.closeBrowserTab", { title: label })}
                 data-testid={PLAYLIST_TEST_IDS.browserTabClose}
                 data-native-tab-id={tab.id}
+                onBlur={event => { if (event.relatedTarget && closing.current === event.currentTarget) closing.current = null }}
                 onClick={(event) => {
                   event.stopPropagation()
+                  if (document.activeElement === event.currentTarget) closing.current = event.currentTarget
                   input.onCloseTab(tab.id)
                 }}
                 className={[
                   "cv-text-target grid size-[var(--cv-icon)] shrink-0 place-items-center rounded-[var(--cv-radius-control)] transition-opacity ui-hover-surface",
-                  isActive ? "opacity-70 hover:opacity-100" : "opacity-0 group-hover:opacity-70 focus-visible:opacity-100",
+                  isActive ? "opacity-70 hover:opacity-100" : "opacity-0 group-hover:opacity-70 focus-visible:opacity-100 [@media(hover:none)]:opacity-70",
                 ].join(" ")}
               >
                 <X className="size-[var(--cv-icon)]" />

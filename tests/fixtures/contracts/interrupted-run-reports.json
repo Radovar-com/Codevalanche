@@ -1,0 +1,954 @@
+[
+ {
+  "name": "a tool cut mid-run is in flight",
+  "state": {
+   "runId": "run_killed_mid_tool",
+   "status": "running",
+   "workspace": {
+    "id": "workspace_1",
+    "rootRef": "local:/tmp/project",
+    "conversationId": "conversation_1"
+   },
+   "goal": null,
+   "recovery": null,
+   "toolCalls": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "status": "running",
+     "cancelPolicy": "boundary_only",
+     "input": {
+      "workspaceRoot": "/tmp/project",
+      "prompt": "do the thing",
+      "selectedModelId": "claude:claude-sonnet-4-5"
+     },
+     "operation": {
+      "schemaVersion": 1,
+      "ownerId": "codevalanche-agent-run-owner",
+      "runtimeInstanceId": "11111111-1111-4111-8111-111111111111",
+      "generation": "0",
+      "seq": "1",
+      "occurredAt": "2026-08-24T12:00:00.000Z",
+      "payload": {
+       "version": 1,
+       "operationId": "tool_hung",
+       "authority": {
+        "state": "not_required",
+        "grantRef": null
+       },
+       "budget": {
+        "snapshotEventSeq": null,
+        "exhausted": false
+       },
+       "deadlineAt": null,
+       "cancelEpoch": "0",
+       "outcome": "pending"
+      }
+     },
+     "stdout": [],
+     "stderr": [],
+     "startedAt": "2026-08-24T12:00:00.000Z"
+    }
+   ]
+  },
+  "liveness": "worker_dead",
+  "changedFiles": {
+   "state": "available",
+   "files": []
+  },
+  "report": {
+   "runId": "run_killed_mid_tool",
+   "conversationId": "conversation_1",
+   "workspaceRootRef": "local:/tmp/project",
+   "status": "running",
+   "liveness": "worker_dead",
+   "disposition": "interrupted",
+   "interruptedAt": null,
+   "finished": [],
+   "failed": [],
+   "inFlight": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "errorCode": null
+    }
+   ],
+   "unverified": [],
+   "changedFiles": {
+    "state": "available",
+    "files": []
+   },
+   "hasReviewableChanges": false,
+   "availableActions": [
+    "continue_safely",
+    "review_changes",
+    "end_run"
+   ]
+  }
+ },
+ {
+  "name": "a run marked cut by a restart leaves its tool unverified",
+  "state": {
+   "runId": "run_killed_mid_tool",
+   "status": "interrupted",
+   "workspace": {
+    "id": "workspace_1",
+    "rootRef": "local:/tmp/project",
+    "conversationId": "conversation_1"
+   },
+   "goal": null,
+   "recovery": {
+    "interruptedAt": "2026-08-24T12:00:00.000Z",
+    "uncertainToolCallId": "tool_hung",
+    "lastConfirmedToolCallId": null,
+    "verification": "required",
+    "lastDecision": null
+   },
+   "toolCalls": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "status": "needs_verification",
+     "cancelPolicy": "boundary_only",
+     "input": {
+      "workspaceRoot": "/tmp/project",
+      "prompt": "do the thing",
+      "selectedModelId": "claude:claude-sonnet-4-5"
+     },
+     "operation": {
+      "schemaVersion": 1,
+      "ownerId": "codevalanche-agent-run-owner",
+      "runtimeInstanceId": "22222222-2222-4222-8222-222222222222",
+      "generation": "1",
+      "seq": "2",
+      "occurredAt": "2026-08-24T12:00:00.000Z",
+      "payload": {
+       "version": 1,
+       "operationId": "tool_hung",
+       "authority": {
+        "state": "not_required",
+        "grantRef": null
+       },
+       "budget": {
+        "snapshotEventSeq": null,
+        "exhausted": false
+       },
+       "deadlineAt": null,
+       "cancelEpoch": "0",
+       "outcome": "interrupted"
+      }
+     },
+     "stdout": [],
+     "stderr": [],
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "error": {
+      "code": "external_agent_interrupted_by_runtime_restart",
+      "message": "The external agent was interrupted when Codevalanche restarted; no completion was assumed."
+     }
+    }
+   ]
+  },
+  "liveness": "worker_dead",
+  "changedFiles": {
+   "state": "available",
+   "files": []
+  },
+  "report": {
+   "runId": "run_killed_mid_tool",
+   "conversationId": "conversation_1",
+   "workspaceRootRef": "local:/tmp/project",
+   "status": "interrupted",
+   "liveness": "worker_dead",
+   "disposition": "interrupted",
+   "interruptedAt": "2026-08-24T12:00:00.000Z",
+   "finished": [],
+   "failed": [],
+   "inFlight": [],
+   "unverified": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "errorCode": "external_agent_interrupted_by_runtime_restart"
+    }
+   ],
+   "changedFiles": {
+    "state": "available",
+    "files": []
+   },
+   "hasReviewableChanges": false,
+   "availableActions": [
+    "continue_safely",
+    "review_changes",
+    "end_run"
+   ]
+  }
+ },
+ {
+  "name": "one finished tool and one cut tool stay apart",
+  "state": {
+   "runId": "run_mixed",
+   "status": "running",
+   "workspace": {
+    "id": "workspace_1",
+    "rootRef": "local:/tmp/project",
+    "conversationId": "conversation_1"
+   },
+   "goal": null,
+   "recovery": null,
+   "toolCalls": [
+    {
+     "toolCallId": "tool_first",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "status": "resolved",
+     "cancelPolicy": "boundary_only",
+     "input": {
+      "workspaceRoot": "/tmp/project",
+      "prompt": "step one",
+      "selectedModelId": "claude:claude-sonnet-4-5"
+     },
+     "operation": {
+      "schemaVersion": 1,
+      "ownerId": "codevalanche-agent-run-owner",
+      "runtimeInstanceId": "11111111-1111-4111-8111-111111111111",
+      "generation": "0",
+      "seq": "2",
+      "occurredAt": "2026-08-24T12:00:00.000Z",
+      "payload": {
+       "version": 1,
+       "operationId": "tool_first",
+       "authority": {
+        "state": "not_required",
+        "grantRef": null
+       },
+       "budget": {
+        "snapshotEventSeq": null,
+        "exhausted": false
+       },
+       "deadlineAt": null,
+       "cancelEpoch": "0",
+       "outcome": "success"
+      }
+     },
+     "stdout": [],
+     "stderr": [],
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "output": {
+      "worktreePath": "/tmp/wt",
+      "exitCode": 0,
+      "diffArtifact": null,
+      "evidenceCount": 0
+     },
+     "workerBoundary": {
+      "clean": true,
+      "strippedFields": []
+     }
+    },
+    {
+     "toolCallId": "tool_second",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "status": "running",
+     "cancelPolicy": "boundary_only",
+     "input": {
+      "workspaceRoot": "/tmp/project",
+      "prompt": "step two",
+      "selectedModelId": "claude:claude-sonnet-4-5"
+     },
+     "operation": {
+      "schemaVersion": 1,
+      "ownerId": "codevalanche-agent-run-owner",
+      "runtimeInstanceId": "11111111-1111-4111-8111-111111111111",
+      "generation": "0",
+      "seq": "1",
+      "occurredAt": "2026-08-24T12:00:00.000Z",
+      "payload": {
+       "version": 1,
+       "operationId": "tool_second",
+       "authority": {
+        "state": "not_required",
+        "grantRef": null
+       },
+       "budget": {
+        "snapshotEventSeq": null,
+        "exhausted": false
+       },
+       "deadlineAt": null,
+       "cancelEpoch": "0",
+       "outcome": "pending"
+      }
+     },
+     "stdout": [],
+     "stderr": [],
+     "startedAt": "2026-08-24T12:00:00.000Z"
+    }
+   ]
+  },
+  "liveness": "worker_dead",
+  "changedFiles": {
+   "state": "available",
+   "files": []
+  },
+  "report": {
+   "runId": "run_mixed",
+   "conversationId": "conversation_1",
+   "workspaceRootRef": "local:/tmp/project",
+   "status": "running",
+   "liveness": "worker_dead",
+   "disposition": "interrupted",
+   "interruptedAt": null,
+   "finished": [
+    {
+     "toolCallId": "tool_first",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "errorCode": null
+    }
+   ],
+   "failed": [],
+   "inFlight": [
+    {
+     "toolCallId": "tool_second",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "errorCode": null
+    }
+   ],
+   "unverified": [],
+   "changedFiles": {
+    "state": "available",
+    "files": []
+   },
+   "hasReviewableChanges": false,
+   "availableActions": [
+    "continue_safely",
+    "review_changes",
+    "end_run"
+   ]
+  }
+ },
+ {
+  "name": "a finished run has nothing to recover",
+  "state": {
+   "runId": "run_finished",
+   "status": "finished",
+   "workspace": {
+    "id": "workspace_1",
+    "rootRef": "local:/tmp/project",
+    "conversationId": "conversation_1"
+   },
+   "goal": null,
+   "recovery": null,
+   "toolCalls": [
+    {
+     "toolCallId": "tool_done",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "status": "resolved",
+     "cancelPolicy": "boundary_only",
+     "input": {
+      "workspaceRoot": "/tmp/project",
+      "prompt": "do the thing",
+      "selectedModelId": "claude:claude-sonnet-4-5"
+     },
+     "operation": {
+      "schemaVersion": 1,
+      "ownerId": "codevalanche-agent-run-owner",
+      "runtimeInstanceId": "11111111-1111-4111-8111-111111111111",
+      "generation": "0",
+      "seq": "2",
+      "occurredAt": "2026-08-24T12:00:00.000Z",
+      "payload": {
+       "version": 1,
+       "operationId": "tool_done",
+       "authority": {
+        "state": "not_required",
+        "grantRef": null
+       },
+       "budget": {
+        "snapshotEventSeq": null,
+        "exhausted": false
+       },
+       "deadlineAt": null,
+       "cancelEpoch": "0",
+       "outcome": "success"
+      }
+     },
+     "stdout": [],
+     "stderr": [],
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "output": {
+      "worktreePath": "/tmp/wt",
+      "exitCode": 0,
+      "diffArtifact": null,
+      "evidenceCount": 0
+     },
+     "workerBoundary": {
+      "clean": true,
+      "strippedFields": []
+     }
+    }
+   ]
+  },
+  "liveness": "worker_dead",
+  "changedFiles": {
+   "state": "available",
+   "files": []
+  },
+  "report": {
+   "runId": "run_finished",
+   "conversationId": "conversation_1",
+   "workspaceRootRef": "local:/tmp/project",
+   "status": "finished",
+   "liveness": "worker_dead",
+   "disposition": "clean",
+   "interruptedAt": null,
+   "finished": [
+    {
+     "toolCallId": "tool_done",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "errorCode": null
+    }
+   ],
+   "failed": [],
+   "inFlight": [],
+   "unverified": [],
+   "changedFiles": {
+    "state": "available",
+    "files": []
+   },
+   "hasReviewableChanges": false,
+   "availableActions": []
+  }
+ },
+ {
+  "name": "a live worker is still running",
+  "state": {
+   "runId": "run_killed_mid_tool",
+   "status": "running",
+   "workspace": {
+    "id": "workspace_1",
+    "rootRef": "local:/tmp/project",
+    "conversationId": "conversation_1"
+   },
+   "goal": null,
+   "recovery": null,
+   "toolCalls": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "status": "running",
+     "cancelPolicy": "boundary_only",
+     "input": {
+      "workspaceRoot": "/tmp/project",
+      "prompt": "do the thing",
+      "selectedModelId": "claude:claude-sonnet-4-5"
+     },
+     "operation": {
+      "schemaVersion": 1,
+      "ownerId": "codevalanche-agent-run-owner",
+      "runtimeInstanceId": "11111111-1111-4111-8111-111111111111",
+      "generation": "0",
+      "seq": "1",
+      "occurredAt": "2026-08-24T12:00:00.000Z",
+      "payload": {
+       "version": 1,
+       "operationId": "tool_hung",
+       "authority": {
+        "state": "not_required",
+        "grantRef": null
+       },
+       "budget": {
+        "snapshotEventSeq": null,
+        "exhausted": false
+       },
+       "deadlineAt": null,
+       "cancelEpoch": "0",
+       "outcome": "pending"
+      }
+     },
+     "stdout": [],
+     "stderr": [],
+     "startedAt": "2026-08-24T12:00:00.000Z"
+    }
+   ]
+  },
+  "liveness": "worker_live",
+  "changedFiles": {
+   "state": "available",
+   "files": []
+  },
+  "report": {
+   "runId": "run_killed_mid_tool",
+   "conversationId": "conversation_1",
+   "workspaceRootRef": "local:/tmp/project",
+   "status": "running",
+   "liveness": "worker_live",
+   "disposition": "still_running",
+   "interruptedAt": null,
+   "finished": [],
+   "failed": [],
+   "inFlight": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "errorCode": null
+    }
+   ],
+   "unverified": [],
+   "changedFiles": {
+    "state": "available",
+    "files": []
+   },
+   "hasReviewableChanges": false,
+   "availableActions": [
+    "review_changes",
+    "end_run"
+   ]
+  }
+ },
+ {
+  "name": "a live worker outranks a run marked cut",
+  "state": {
+   "runId": "run_killed_mid_tool",
+   "status": "interrupted",
+   "workspace": {
+    "id": "workspace_1",
+    "rootRef": "local:/tmp/project",
+    "conversationId": "conversation_1"
+   },
+   "goal": null,
+   "recovery": {
+    "interruptedAt": "2026-08-24T12:00:00.000Z",
+    "uncertainToolCallId": "tool_hung",
+    "lastConfirmedToolCallId": null,
+    "verification": "required",
+    "lastDecision": null
+   },
+   "toolCalls": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "status": "needs_verification",
+     "cancelPolicy": "boundary_only",
+     "input": {
+      "workspaceRoot": "/tmp/project",
+      "prompt": "do the thing",
+      "selectedModelId": "claude:claude-sonnet-4-5"
+     },
+     "operation": {
+      "schemaVersion": 1,
+      "ownerId": "codevalanche-agent-run-owner",
+      "runtimeInstanceId": "22222222-2222-4222-8222-222222222222",
+      "generation": "1",
+      "seq": "2",
+      "occurredAt": "2026-08-24T12:00:00.000Z",
+      "payload": {
+       "version": 1,
+       "operationId": "tool_hung",
+       "authority": {
+        "state": "not_required",
+        "grantRef": null
+       },
+       "budget": {
+        "snapshotEventSeq": null,
+        "exhausted": false
+       },
+       "deadlineAt": null,
+       "cancelEpoch": "0",
+       "outcome": "interrupted"
+      }
+     },
+     "stdout": [],
+     "stderr": [],
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "error": {
+      "code": "external_agent_interrupted_by_runtime_restart",
+      "message": "The external agent was interrupted when Codevalanche restarted; no completion was assumed."
+     }
+    }
+   ]
+  },
+  "liveness": "worker_live",
+  "changedFiles": {
+   "state": "available",
+   "files": []
+  },
+  "report": {
+   "runId": "run_killed_mid_tool",
+   "conversationId": "conversation_1",
+   "workspaceRootRef": "local:/tmp/project",
+   "status": "interrupted",
+   "liveness": "worker_live",
+   "disposition": "still_running",
+   "interruptedAt": "2026-08-24T12:00:00.000Z",
+   "finished": [],
+   "failed": [],
+   "inFlight": [],
+   "unverified": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "errorCode": "external_agent_interrupted_by_runtime_restart"
+    }
+   ],
+   "changedFiles": {
+    "state": "available",
+    "files": []
+   },
+   "hasReviewableChanges": false,
+   "availableActions": [
+    "review_changes",
+    "end_run"
+   ]
+  }
+ },
+ {
+  "name": "a run no one marked cut and no worker holds offers nothing",
+  "state": {
+   "runId": "run_killed_mid_tool",
+   "status": "running",
+   "workspace": {
+    "id": "workspace_1",
+    "rootRef": "local:/tmp/project",
+    "conversationId": "conversation_1"
+   },
+   "goal": null,
+   "recovery": null,
+   "toolCalls": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "status": "running",
+     "cancelPolicy": "boundary_only",
+     "input": {
+      "workspaceRoot": "/tmp/project",
+      "prompt": "do the thing",
+      "selectedModelId": "claude:claude-sonnet-4-5"
+     },
+     "operation": {
+      "schemaVersion": 1,
+      "ownerId": "codevalanche-agent-run-owner",
+      "runtimeInstanceId": "11111111-1111-4111-8111-111111111111",
+      "generation": "0",
+      "seq": "1",
+      "occurredAt": "2026-08-24T12:00:00.000Z",
+      "payload": {
+       "version": 1,
+       "operationId": "tool_hung",
+       "authority": {
+        "state": "not_required",
+        "grantRef": null
+       },
+       "budget": {
+        "snapshotEventSeq": null,
+        "exhausted": false
+       },
+       "deadlineAt": null,
+       "cancelEpoch": "0",
+       "outcome": "pending"
+      }
+     },
+     "stdout": [],
+     "stderr": [],
+     "startedAt": "2026-08-24T12:00:00.000Z"
+    }
+   ]
+  },
+  "liveness": "unknown",
+  "changedFiles": {
+   "state": "available",
+   "files": []
+  },
+  "report": {
+   "runId": "run_killed_mid_tool",
+   "conversationId": "conversation_1",
+   "workspaceRootRef": "local:/tmp/project",
+   "status": "running",
+   "liveness": "unknown",
+   "disposition": "clean",
+   "interruptedAt": null,
+   "finished": [],
+   "failed": [],
+   "inFlight": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "errorCode": null
+    }
+   ],
+   "unverified": [],
+   "changedFiles": {
+    "state": "available",
+    "files": []
+   },
+   "hasReviewableChanges": false,
+   "availableActions": []
+  }
+ },
+ {
+  "name": "an unreadable diff stays unreadable",
+  "state": {
+   "runId": "run_killed_mid_tool",
+   "status": "running",
+   "workspace": {
+    "id": "workspace_1",
+    "rootRef": "local:/tmp/project",
+    "conversationId": "conversation_1"
+   },
+   "goal": null,
+   "recovery": null,
+   "toolCalls": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "status": "running",
+     "cancelPolicy": "boundary_only",
+     "input": {
+      "workspaceRoot": "/tmp/project",
+      "prompt": "do the thing",
+      "selectedModelId": "claude:claude-sonnet-4-5"
+     },
+     "operation": {
+      "schemaVersion": 1,
+      "ownerId": "codevalanche-agent-run-owner",
+      "runtimeInstanceId": "11111111-1111-4111-8111-111111111111",
+      "generation": "0",
+      "seq": "1",
+      "occurredAt": "2026-08-24T12:00:00.000Z",
+      "payload": {
+       "version": 1,
+       "operationId": "tool_hung",
+       "authority": {
+        "state": "not_required",
+        "grantRef": null
+       },
+       "budget": {
+        "snapshotEventSeq": null,
+        "exhausted": false
+       },
+       "deadlineAt": null,
+       "cancelEpoch": "0",
+       "outcome": "pending"
+      }
+     },
+     "stdout": [],
+     "stderr": [],
+     "startedAt": "2026-08-24T12:00:00.000Z"
+    }
+   ]
+  },
+  "liveness": "worker_dead",
+  "changedFiles": {
+   "state": "unavailable",
+   "reason": "not_a_git_repository"
+  },
+  "report": {
+   "runId": "run_killed_mid_tool",
+   "conversationId": "conversation_1",
+   "workspaceRootRef": "local:/tmp/project",
+   "status": "running",
+   "liveness": "worker_dead",
+   "disposition": "interrupted",
+   "interruptedAt": null,
+   "finished": [],
+   "failed": [],
+   "inFlight": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "errorCode": null
+    }
+   ],
+   "unverified": [],
+   "changedFiles": {
+    "state": "unavailable",
+    "reason": "not_a_git_repository",
+    "files": null
+   },
+   "hasReviewableChanges": false,
+   "availableActions": [
+    "continue_safely",
+    "review_changes",
+    "end_run"
+   ]
+  }
+ },
+ {
+  "name": "changed files are listed in order",
+  "state": {
+   "runId": "run_killed_mid_tool",
+   "status": "interrupted",
+   "workspace": {
+    "id": "workspace_1",
+    "rootRef": "local:/tmp/project",
+    "conversationId": "conversation_1"
+   },
+   "goal": null,
+   "recovery": {
+    "interruptedAt": "2026-08-24T12:00:00.000Z",
+    "uncertainToolCallId": "tool_hung",
+    "lastConfirmedToolCallId": null,
+    "verification": "required",
+    "lastDecision": null
+   },
+   "toolCalls": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "status": "needs_verification",
+     "cancelPolicy": "boundary_only",
+     "input": {
+      "workspaceRoot": "/tmp/project",
+      "prompt": "do the thing",
+      "selectedModelId": "claude:claude-sonnet-4-5"
+     },
+     "operation": {
+      "schemaVersion": 1,
+      "ownerId": "codevalanche-agent-run-owner",
+      "runtimeInstanceId": "22222222-2222-4222-8222-222222222222",
+      "generation": "1",
+      "seq": "2",
+      "occurredAt": "2026-08-24T12:00:00.000Z",
+      "payload": {
+       "version": 1,
+       "operationId": "tool_hung",
+       "authority": {
+        "state": "not_required",
+        "grantRef": null
+       },
+       "budget": {
+        "snapshotEventSeq": null,
+        "exhausted": false
+       },
+       "deadlineAt": null,
+       "cancelEpoch": "0",
+       "outcome": "interrupted"
+      }
+     },
+     "stdout": [],
+     "stderr": [],
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "error": {
+      "code": "external_agent_interrupted_by_runtime_restart",
+      "message": "The external agent was interrupted when Codevalanche restarted; no completion was assumed."
+     }
+    }
+   ]
+  },
+  "liveness": "worker_dead",
+  "changedFiles": {
+   "state": "available",
+   "files": [
+    {
+     "path": "src/b.ts",
+     "change": "modified"
+    },
+    {
+     "path": "src/a.ts",
+     "change": "added"
+    },
+    {
+     "path": "src/c.ts",
+     "change": "deleted"
+    }
+   ]
+  },
+  "report": {
+   "runId": "run_killed_mid_tool",
+   "conversationId": "conversation_1",
+   "workspaceRootRef": "local:/tmp/project",
+   "status": "interrupted",
+   "liveness": "worker_dead",
+   "disposition": "interrupted",
+   "interruptedAt": "2026-08-24T12:00:00.000Z",
+   "finished": [],
+   "failed": [],
+   "inFlight": [],
+   "unverified": [
+    {
+     "toolCallId": "tool_hung",
+     "capabilityId": "external_agent.run",
+     "providerId": "external-agent",
+     "startedAt": "2026-08-24T12:00:00.000Z",
+     "errorCode": "external_agent_interrupted_by_runtime_restart"
+    }
+   ],
+   "changedFiles": {
+    "state": "available",
+    "files": [
+     {
+      "path": "src/a.ts",
+      "change": "added"
+     },
+     {
+      "path": "src/b.ts",
+      "change": "modified"
+     },
+     {
+      "path": "src/c.ts",
+      "change": "deleted"
+     }
+    ]
+   },
+   "hasReviewableChanges": true,
+   "availableActions": [
+    "continue_safely",
+    "review_changes",
+    "end_run"
+   ]
+  }
+ },
+ {
+  "name": "no run at all",
+  "state": null,
+  "liveness": "unknown",
+  "changedFiles": {
+   "state": "unavailable",
+   "reason": "no_run"
+  },
+  "report": {
+   "runId": null,
+   "conversationId": null,
+   "workspaceRootRef": null,
+   "status": "idle",
+   "liveness": "unknown",
+   "disposition": "clean",
+   "interruptedAt": null,
+   "finished": [],
+   "failed": [],
+   "inFlight": [],
+   "unverified": [],
+   "changedFiles": {
+    "state": "unavailable",
+    "reason": "no_run",
+    "files": null
+   },
+   "hasReviewableChanges": false,
+   "availableActions": []
+  }
+ }
+]

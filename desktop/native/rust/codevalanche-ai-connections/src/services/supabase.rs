@@ -1,6 +1,12 @@
 use super::*;
 use crate::json_compat::{stringify, ValueGuard};
 use crate::Cancellation;
+
+#[path = "supabase_result_view.rs"]
+mod result_view;
+#[path = "supabase_settings_view.rs"]
+mod settings_view;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ServiceApproval {
     AllowOnce,
@@ -324,7 +330,7 @@ impl Services {
             {
                 return Err("supabase_request_failed".into());
             }
-            projects.push(json!({"id":row["id"],"name":row["name"]}))
+            projects.push(json!(settings_view::project(row)))
         }
         Ok(projects.into())
     }
@@ -349,7 +355,11 @@ impl Services {
             return Err("supabase_project_changed".into());
         }
         let mut all = bindings(c)?;
-        all[&key] = json!({"project":project,"allowChanges":false,"revision":uuid::Uuid::new_v4().to_string()});
+        all[&key] = json!(settings_view::SupabaseProjectLink {
+            project: settings_view::project(project),
+            allow_changes: false,
+            revision: uuid::Uuid::new_v4().to_string(),
+        });
         crate::storage::write_json_atomic(&file(c), &all)
             .map_err(|_| "supabase_storage_unavailable".into())
     }
@@ -487,11 +497,15 @@ impl Services {
                     .map(|f| self.results_for(c, f))
                     .transpose()?
                     .unwrap_or_default();
-                let mut v = json!({"ok":true,"available":available,"state":state,"projects":projects,"binding":binding,"results":results});
-                if let Some(e) = error {
-                    v["error"] = e.into()
-                }
-                return Ok(v);
+                return Ok(json!(settings_view::SupabaseSettingsPage {
+                    ok: true,
+                    available,
+                    state,
+                    projects,
+                    binding,
+                    results,
+                    error,
+                }));
             }
             let b = &r.body;
             let action = text(&b["action"]);
@@ -528,7 +542,7 @@ impl Services {
                         .map_err(|_| "supabase_request_failed")?;
                     return self
                         .read_supabase_result(c, &folder, text(&b["resultId"]))?
-                        .map(|t| json!({"ok":true,"text":t}))
+                        .map(result_view::visible)
                         .ok_or("result_not_found".into());
                 }
                 _ => unreachable!(),
@@ -537,7 +551,7 @@ impl Services {
         })();
         match result {
             Ok(v) => Response::json(200, v),
-            Err(e) if e == "result_not_found" => Response::json(404, json!({"ok":false})),
+            Err(e) if e == "result_not_found" => result_view::missing(),
             Err(_) => Response::error(400, "supabase_request_failed"),
         }
     }

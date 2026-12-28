@@ -17,9 +17,10 @@ test("an automation's end off screen reaches the desktop notifications", async t
       "lib/client-runtime/studioRequest": `
         const ends={run_automation_ok:'finished',run_automation_bad:'failed',run_automation_stopped:'cancelled',
           run_automation_routine:'failed',run_automation_alive:'running_external_agent'}
-        const ledger=Object.keys(ends).map(id=>({runId:'a:'+id,agentRunId:id,automationId:id.endsWith('routine')?'atm_mission_1':'atm_1'}))
+        const ledger=Object.keys(ends).map(id=>({runId:'a:'+id,agentRunId:id,automationId:id.endsWith('routine')?'atm_mission_1':'atm_1',
+          startedAt:'2026-12-01T10:00:00Z',outcome:'success',triggerFired:'schedule',mode:'local',findings:[],changedPaths:[]}))
         exports.studioRequest=async url=>({ok:true,status:200,body:url.includes('/automations/runs')
-          ?{ok:true,runs:ledger}:{ok:true,state:{status:ends[url.split('/').at(-1)]}}})`,
+          ?{ok:true,runs:ledger,occurrences:[]}:{ok:true,state:{status:ends[url.split('/').at(-1)]}}})`,
     },
     entry: `
       import React from "react"

@@ -52,6 +52,7 @@ impl RunEntry {
                 "CODEVALANCHE_COMPUTER_USE_ENABLED",
                 "claude_computer_use_tool_unavailable",
             ),
+            crate::real_browser::GROUP => (crate::real_browser::GROUP, crate::real_browser::ENABLED, "user_browser_tool_unavailable"),
             "browser" => (
                 "browser",
                 "CODEVALANCHE_BROWSER_TOOLS_ENABLED",
@@ -97,12 +98,16 @@ impl RunEntry {
             _ => return Err("claude_permission_bridge_tool_unknown".into()),
         };
         let catalog: Value = serde_json::from_str(include_str!("catalog.json")).unwrap();
-        if !self.flags.get(flag).is_some_and(|v| v == "1")
-            || !catalog[group]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|t| t["name"] == body["tool"])
+        let enabled = |flag: &str| self.flags.get(flag).is_some_and(|v| v == "1");
+        let listed = if group == crate::real_browser::GROUP {
+            crate::real_browser::offered(body["tool"].as_str().unwrap_or(""), enabled(crate::real_browser::IMAGES))
+                && body["arguments"].is_object()
+                && body["callId"].as_str().is_some_and(|id| !id.trim().is_empty())
+        } else {
+            catalog[group].as_array().is_some_and(|tools| tools.iter().any(|t| t["name"] == body["tool"]))
+        };
+        if !enabled(flag)
+            || !listed
             || (kind == "peer" && !body["callId"].is_string())
             || (kind == "pages" && !body["callId"].as_str().is_some_and(|id| !id.trim().is_empty()))
         {
@@ -116,7 +121,7 @@ impl RunEntry {
         }
         let call = Arc::new(AtomicBool::new(false));
         let mut call_nonce = None;
-        if kind == "computer_use" {
+        if kind == "computer_use" || kind == crate::real_browser::GROUP {
             let key = body["callNonce"]
                 .as_str()
                 .map(str::to_owned)
@@ -421,6 +426,8 @@ impl RunOptions {
             flags: [
                 "COMPUTER_USE",
                 "BROWSER_TOOLS",
+                "USER_BROWSER_TOOLS",
+                "USER_BROWSER_SCREENSHOT",
                 "PEER_TOOLS",
                 "PREVIEW_TOOLS",
                 "ANDROID_TOOLS",

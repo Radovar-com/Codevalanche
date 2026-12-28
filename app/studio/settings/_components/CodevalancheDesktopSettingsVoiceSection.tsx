@@ -1,4 +1,5 @@
 "use client"
+import { readVoiceSettings, type VoiceInstalledPreview } from "../../../../lib/generated/contracts/workspace-routes/settings-reads.ts"
 
 /**
  * Settings › Voice: where speech becomes text, the language it is spoken in,
@@ -89,7 +90,7 @@ import {
   CODEVALANCHE_VOICE_MODEL_REMOVE_CONFIRMATION_TOKEN,
   CODEVALANCHE_VOICE_SETTINGS_SECTION_ID,
   type CodevalancheVoiceInstallAction,
-  type CodevalancheVoiceStatusPayload,
+  type VoiceSettingsStatus,
 } from "@/lib/codevalanche/voice/codevalancheVoiceModelCatalog.ts"
 import {
   CODEVALANCHE_VOICE_DESTINATIONS_CHANGED_EVENT,
@@ -130,24 +131,6 @@ const CODEVALANCHE_VOICE_RATE_MIN = CODEVALANCHE_DESKTOP_VOICE_SPEAKING_RATE_MIN
 const CODEVALANCHE_VOICE_RATE_MAX = CODEVALANCHE_DESKTOP_VOICE_SPEAKING_RATE_MAX
 const CODEVALANCHE_VOICE_PAUSE_MIN_MS = CODEVALANCHE_DESKTOP_VOICE_TURN_END_SILENCE_MIN_MS
 const CODEVALANCHE_VOICE_PAUSE_MAX_MS = CODEVALANCHE_DESKTOP_VOICE_TURN_END_SILENCE_MAX_MS
-
-/**
- * The engine route's reply, before it has been shown to be a status payload.
- *
- * Typed as partial because a failing route answers with an error shape, and a
- * cast straight to `CodevalancheVoiceStatusPayload` would let an error body be
- * rendered as an empty catalog — a panel confidently reporting "no engines
- * exist" when the truth is that nothing answered.
- */
-type CodevalancheVoiceEngineResponse = Partial<CodevalancheVoiceStatusPayload> & {
-  readonly ok?: boolean
-  readonly error?: string | null
-  readonly reason?: unknown
-}
-
-function hasVoiceEngineStatus(payload: CodevalancheVoiceEngineResponse | null): payload is CodevalancheVoiceStatusPayload {
-  return payload?.ok === true && Array.isArray(payload.variants) && Array.isArray(payload.installed) && Array.isArray(payload.jobs)
-}
 
 /**
  * The offer the user clicked, translated to a wire action.
@@ -193,7 +176,11 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
     () => normalizeCodevalancheDesktopVoiceSettings(input.voiceSettings ?? undefined),
     [input.voiceSettings],
   )
-  const [status, setStatus] = useState<CodevalancheVoiceStatusPayload | null>(null)
+  const [status, setStatus] = useState<VoiceSettingsStatus | null>(null)
+  const [incomplete, setIncomplete] = useState<{ partial?: VoiceInstalledPreview } | null>(null)
+  // Installation state belongs to this device. The speech destination belongs
+  // only to the route and model whose status was actually confirmed.
+  const [confirmedSelection, setConfirmedSelection] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<CodevalancheSettingsMessage | null>(null)
   const [notice, setNotice] = useState<CodevalancheSettingsMessage | null>(null)
@@ -252,23 +239,28 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
         signal: controller.signal,
         cache: "no-store",
       })
-      const payload = (await response.json().catch(() => null)) as CodevalancheVoiceEngineResponse | null
+      const payload = await readVoiceSettings(response)
       if (controller.signal.aborted || !statusActiveRef.current || selectionKeyRef.current !== selectionKey) return
-      if (!response.ok || !hasVoiceEngineStatus(payload)) {
+      if (!payload.status) {
+        setIncomplete(previous => ({ partial: payload.partial ?? previous?.partial }))
         if (options?.keepError) return
         setError(
-          response.ok && payload?.ok === true ? createCodevalancheSettingsMessage("settings.dialog.operationFailedPlain") : createCodevalancheVoiceEngineFailureMessage({
+          response.ok && payload.ok ? createCodevalancheSettingsMessage("settings.dialog.operationFailedPlain") : createCodevalancheVoiceEngineFailureMessage({
             status: response.status,
-            message: payload?.error ?? null,
-            reason: payload?.reason,
+            message: payload.error,
+            reason: payload.reason,
           }),
         )
         return
       }
       if (!options?.keepError) setError(null)
-      setStatus(payload)
+      setIncomplete(null)
+      setStatus(payload.status)
+      setConfirmedSelection(selectionKey)
     } catch (loadError) {
-      if (options?.keepError || controller.signal.aborted || !statusActiveRef.current || selectionKeyRef.current !== selectionKey) return
+      if (controller.signal.aborted || !statusActiveRef.current || selectionKeyRef.current !== selectionKey) return
+      setIncomplete(previous => previous ?? {})
+      if (options?.keepError) return
       setError(
         createCodevalancheVoiceEngineFailureMessage({
           status: null,
@@ -291,6 +283,7 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
     inFlightRef.current?.abort()
     inFlightRef.current = null
     statusActiveRef.current = true
+    setConfirmedSelection(null)
     void load()
     // An action sent before this page was reopened (or its route changed) may
     // still be on its way; what it leaves behind is read once it has ended.
@@ -336,6 +329,7 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
   }
 
   async function runOffer(kind: CodevalancheVoiceVariantOfferKind, modelId: string) {
+    if (!status || incomplete) return
     const actionSelectionKey = selectionKey
     dropStatusRead()
     setPendingModelIds((current) => (current.includes(modelId) ? current : [...current, modelId]))
@@ -353,16 +347,19 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
             chatModelId: input.modelId ?? "",
           }),
         })
-        return { response, payload: (await response.json().catch(() => null)) as CodevalancheVoiceEngineResponse | null }
+        return { response, payload: await readVoiceSettings(response) }
       }
       // Cancelling a download never waits for an engine that is still starting.
       const { response, payload } = await (kind === "cancel" ? send() : codevalancheVoiceEngineActions.run(send))
-      if (!response.ok || !hasVoiceEngineStatus(payload)) {
+      if (!payload.status) {
+        if (response.ok && payload.ok && statusActiveRef.current && selectionKeyRef.current === actionSelectionKey) {
+          setIncomplete(previous => previous ?? {})
+        }
         setError(
-          response.ok && payload?.ok === true ? createCodevalancheSettingsMessage("settings.dialog.operationFailedPlain") : createCodevalancheVoiceEngineFailureMessage({
+          response.ok && payload.ok ? createCodevalancheSettingsMessage("settings.dialog.operationFailedPlain") : createCodevalancheVoiceEngineFailureMessage({
             status: response.status,
-            message: payload?.error ?? null,
-            reason: payload?.reason,
+            message: payload.error,
+            reason: payload.reason,
           }),
         )
         rereadAfterFailure()
@@ -373,7 +370,11 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
         dropStatusRead()
         // Its answer may be older than the one of an engine chosen meanwhile.
         if (kind === "cancel") void currentLoadRef.current({ quiet: true })
-        else setStatus(payload)
+        else {
+          setIncomplete(null)
+          setStatus(payload.status)
+          setConfirmedSelection(actionSelectionKey)
+        }
       }
       if (kind === "install" || kind === "resume" || kind === "retry") {
         setNotice(createCodevalancheSettingsMessage("settings.voice.downloadingTheSpeechEngineKeepCodevalancheOpenUntil"))
@@ -417,6 +418,9 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
   return (
     <CodevalancheDesktopSettingsVoiceSectionView
       status={status}
+      installedPreview={status ? undefined : incomplete?.partial}
+      inventoryIncomplete={incomplete !== null}
+      destinationPending={confirmedSelection !== selectionKey}
       dictionary={input.dictionary}
       voiceSettings={voiceSettings}
       canSaveVoiceSettings={input.canSaveVoiceSettings !== false && Boolean(input.onVoiceSettingsChange)}
@@ -446,7 +450,10 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
 }
 
 export function CodevalancheDesktopSettingsVoiceSectionView(input: {
-  readonly status: CodevalancheVoiceStatusPayload | null
+  readonly status: VoiceSettingsStatus | null
+  readonly installedPreview?: VoiceInstalledPreview
+  readonly inventoryIncomplete?: boolean
+  readonly destinationPending?: boolean
   readonly voiceSettings: CodevalancheDesktopVoiceSettings
   readonly canSaveVoiceSettings: boolean
   readonly onVoiceSettingsChange: (next: CodevalancheDesktopVoiceSettings) => void
@@ -492,13 +499,14 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
   const change = (patch: Partial<CodevalancheDesktopVoiceSettings>) =>
     input.onVoiceSettingsChange(patchCodevalancheVoiceSettings(settings, patch))
 
-  const { rows, installedSummary, statusLine } = buildCodevalancheVoiceEngineView(input.status, settings.route)
+  const inventoryReadOnly = !input.status || input.inventoryIncomplete
+  const { rows, installedSummary, statusLine } = buildCodevalancheVoiceEngineView(input.status, settings.route, input.installedPreview)
   const providerRows = listCodevalancheVoiceProviderSupportRows()
   const routeOptions = describeCodevalancheVoiceRouteOptions()
   // Linux 1.1.85.2: no local speech engine is built for Linux, so no download
   // is offered there (it could not run); dictation goes through a cloud route.
   const localEngineUnavailable = readCodevalancheDesktopModeFromGlobal().platform === "linux"
-  const offerDownloadRow = !localEngineUnavailable && statusLine?.offerDownloadModelId
+  const offerDownloadRow = !localEngineUnavailable && !inventoryReadOnly && statusLine?.offerDownloadModelId
     ? rows.find((row) => row.variant.id === statusLine.offerDownloadModelId) ?? null
     : null
   const offerFallback = shouldOfferCodevalancheVoiceCloudFallback({
@@ -519,7 +527,7 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
     >
       <h2 id="codevalanche-settings-voice-heading" className={SETTINGS_PAGE_TITLE_CLASS}>{settingsT("settings.voice.title")}</h2>
 
-      {input.error ? (
+      {input.error && !(input.isLoading && input.destinationPending) ? (
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[var(--cv-radius-panel)] border border-[color-mix(in_srgb,var(--cv-danger)_30%,var(--cv-border-subtle))] bg-[var(--cv-danger-subtle)] px-3 py-2">
           <span className="min-w-0 text-sm text-[var(--cv-danger)]">{translateCodevalancheSettingsMessage(input.error)}</span>
           <Button type="button" variant="outline" size="sm" onClick={input.onRetryLoad}>
@@ -536,7 +544,7 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
       {/* ------------------------------------------------------------------ */}
       {/* Status line: ready or not, and where the voice goes                */}
       {/* ------------------------------------------------------------------ */}
-      {statusLine ? (
+      {statusLine && !input.destinationPending ? (
         <CodevalancheVoiceEngineStatus
           statusLine={statusLine}
           download={offerDownloadRow ? {
@@ -748,9 +756,9 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
             rows={rows}
             installedSummary={installedSummary}
             pendingModelIds={input.pendingModelIds}
-            renderOffers={(row, isPending) => renderEngineOffers(localEngineUnavailable
+            renderOffers={(row, isPending) => inventoryReadOnly ? null : renderEngineOffers(localEngineUnavailable
               ? { ...row, offers: row.offers.filter((offer) => offer.kind !== "install") } : row, isPending, input.onOffer, setPendingRemoval)}
-            renderWithdrawnRemove={(row, isPending) => renderWithdrawnEngineRemove(row, isPending, setPendingRemoval)}
+            renderWithdrawnRemove={(row, isPending) => inventoryReadOnly ? null : renderWithdrawnEngineRemove(row, isPending, setPendingRemoval)}
           />
 
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
@@ -854,7 +862,7 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
         pendingLabel={settingsT("settings.common.removing")}
         isPending={pendingRemoval !== null && input.pendingModelIds.includes(pendingRemoval.modelId)}
         onConfirm={() => {
-          if (!pendingRemoval) return
+          if (!pendingRemoval || inventoryReadOnly) return
           input.onOffer("remove", pendingRemoval.modelId)
           setPendingRemoval(null)
         }}

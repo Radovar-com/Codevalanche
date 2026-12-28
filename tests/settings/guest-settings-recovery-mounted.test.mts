@@ -18,7 +18,7 @@ test("Guest settings replace a stale recovery action on refresh, including a ref
           returnFocusRef={{current:null}} workspaces={[]} selectedWorkspace={null} projectId={null} boundProjectId={null}/>
       </>))
     ` },
-    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic", define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
+    bundle: true, loader: { ".css": "empty", ".module.css": "empty" }, charset: "utf8", write: false, platform: "browser", jsx: "automatic", define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())

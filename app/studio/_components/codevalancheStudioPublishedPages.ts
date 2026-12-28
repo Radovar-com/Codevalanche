@@ -1,3 +1,6 @@
+import { z } from "zod"
+import { Author, Page, PageDetail, Version } from "../../../lib/generated/contracts/workspace-routes/page-owner-replies.ts"
+
 // The picker needs only this projection of durable, project-scoped page records.
 export type PublishedPage = {
   pageId: string
@@ -8,17 +11,20 @@ export type PublishedPage = {
   createdByRunId?: string
 }
 
+const pageHeader = Page.pick({ pageId: true, title: true, latestVersion: true }).loose().extend({
+  createdBy: Author.loose().extend({ conversationId: Author.shape.conversationId.catch(null) }).optional().catch(undefined),
+  createdByRunId: Page.shape.createdByRunId.catch(undefined),
+})
+
 export function readPublishedPages(rows: unknown): PublishedPage[] {
   if (!Array.isArray(rows)) return []
-  return rows.flatMap(row => {
-    if (!row || typeof row.pageId !== "string" || typeof row.title !== "string" ||
-      !Number.isSafeInteger(row.latestVersion) || row.latestVersion < 1) return []
+  return rows.flatMap(raw => {
+    const row = pageHeader.safeParse(raw).data
+    if (!row || row.latestVersion < 1) return []
     return [{
       ...(row.supported === false ? { supported: false } : {}),
       pageId: row.pageId, title: row.title, latestVersion: row.latestVersion,
-      ...(typeof row.createdBy?.agent === "string" ? { createdBy: {
-        agent: row.createdBy.agent, conversationId: typeof row.createdBy.conversationId === "string" ? row.createdBy.conversationId : null,
-      } } : {}),
+      ...(row.createdBy ? { createdBy: { agent: row.createdBy.agent, conversationId: row.createdBy.conversationId } } : {}),
       ...(typeof row.createdByRunId === "string" ? { createdByRunId: row.createdByRunId } : {}),
     }]
   })
@@ -36,19 +42,37 @@ export function readDamagedPages(rows: unknown): DamagedPage[] {
 export type PageVersion = { version: number; summary?: string | null; by?: { kind?: string; restoredFrom?: number } | null; checks?: { ok: boolean; timedOut?: boolean; unavailable?: boolean; scriptErrors?: string[] } | null }
 export type PageDocument = PublishedPage & { source: string; recovered?: { original: string; requestId: string }; version: number; versions: PageVersion[] }
 
-export function readPageDocument(raw: unknown, workspaceId: string, pageId: string, requested: number | null): PageDocument | null {
-  if (!raw || typeof raw !== "object" || !("page" in raw) || !("version" in raw) || !("source" in raw) || typeof raw.source !== "string"
-    || !("ok" in raw) || raw.ok !== true || !("workspaceId" in raw) || raw.workspaceId !== workspaceId || !("pageId" in raw) || raw.pageId !== pageId) return null
-  const detail = raw.page
-  const page = readPublishedPages([detail])[0]
-  if (!page || page.pageId !== pageId || !detail || typeof detail !== "object" || !("versions" in detail) || !Array.isArray(detail.versions)) return null
+// Earlier pages can lack projectId and individual version metadata. A damaged
+// neighbour must not obscure the version the person selected.
+const document = PageDetail.loose().extend({
+  page: pageHeader.extend({ projectId: Page.shape.projectId.optional(), versions: z.array(z.unknown()) }),
+})
+const revision = Version.pick({ version: true }).loose().extend({
+  summary: Version.shape.summary.optional().catch(null),
+  by: z.object({ kind: z.string().optional(), restoredFrom: Version.shape.version.optional() }).loose().nullish().catch(null),
+  checks: z.object({
+    ok: z.boolean(), timedOut: z.boolean().optional(), unavailable: z.boolean().optional(),
+    scriptErrors: z.array(z.string()).optional(),
+  }).loose().nullish().catch(null),
+})
+
+export function readPageDocument(value: unknown, workspaceId: string, pageId: string, requested: number | null): PageDocument | null {
+  const raw = document.safeParse(value).data
+  if (!raw || raw.workspaceId !== workspaceId || raw.pageId !== pageId || raw.page.pageId !== pageId ||
+    (raw.page.projectId !== undefined && raw.page.projectId !== workspaceId)) return null
+  const page = readPublishedPages([raw.page])[0]
+  if (!page || raw.version !== (requested ?? page.latestVersion)) return null
+  const versions = raw.page.versions.flatMap(item => {
+    const row = revision.safeParse(item).data
+    return row && row.version > 0 ? [row] : []
+  })
   const version = raw.version
-  if (typeof version !== "number" || version !== (requested ?? page.latestVersion) || !detail.versions.some(v => v?.version === version)) return null
+  if (!versions.some(row => row.version === version)) return null
   const draft = "draft" in raw ? raw.draft : null
   const recovery = requested === null && draft && typeof draft === "object"
     && "pageId" in draft && draft.pageId === pageId && "version" in draft && draft.version === version
     && "requestId" in draft && typeof draft.requestId === "string" && /^[a-zA-Z0-9-]{8,100}$/.test(draft.requestId)
     && "source" in draft && typeof draft.source === "string" && draft.source.trim() ?
     { source: draft.source, recovered: { original: raw.source, requestId: draft.requestId } } : { source: raw.source }
-  return { ...page, ...recovery, version, versions: detail.versions.filter(v => Number.isSafeInteger(v?.version) && v.version > 0) }
+  return { ...page, ...recovery, version, versions }
 }

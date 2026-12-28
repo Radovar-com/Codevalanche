@@ -36,6 +36,7 @@ pub mod owner_actions;
 pub mod owner_notices;
 pub mod late_observations;
 pub mod peer_lines;
+pub mod project_messages;
 pub mod plan;
 mod post_receipts;
 mod agent_choice;
@@ -130,6 +131,8 @@ mod plan_tests;
 mod agent_choice_tests;
 #[cfg(test)]
 mod why_started_tests;
+#[cfg(test)]
+mod project_messages_tests;
 #[cfg(test)]
 mod cut_off_tests;
 #[cfg(test)]

@@ -89,15 +89,42 @@ pub const WRITE_ERRORS: &[&str] = &[
     "pc_conversation_unknown",
     "pc_run_unknown",
 ];
+/// The two of them that name a command, and the one that names a chosen PC.
+pub const COMMAND_ERRORS: &[&str] = &["pc_command_unsent", "pc_command_refused"];
+pub const CANNOT_RUN_ERROR: &str = "pc_cannot_run";
+/// A run nobody follows here.
+pub const RUN_UNKNOWN: &str = "pc_run_unknown";
 /// The longest message a Send carries, and the bounds of a streamed answer.
 pub const MESSAGE_MAX_CHARS: usize = 100_000;
 pub const ANSWER_MAX_CHARS: usize = 2_000_000;
 /// The size of one page of run events: the command to allow is never cut.
 pub const APPROVAL_COMMAND_MAX: usize = 262_144;
-const QUESTIONS_MAX: usize = 20;
-const OPTIONS_MAX: usize = 50;
+const ANSWER_FIELDS: &[&str] = &["selectedOptionIds", "freeText"];
+pub(crate) const ANSWER_ID_MAX: usize = 160;
+const ANSWER_TEXT_MAX: usize = 10_000;
+pub(crate) const QUESTIONS_MAX: usize = 20;
+pub(crate) const OPTIONS_MAX: usize = 50;
+const RUN_FIELDS: &[&str] = &["pcId", "runId"];
+const APPROVAL_FIELDS: &[&str] = &["pcId", "runId", "approvalId", "decision"];
+const QUESTION_FIELDS: &[&str] = &["pcId", "runId", "requestId", "answers"];
 const DECISIONS: &[&str] = &["allowOnce", "allowAlways", "deny"];
+/// What the approval and question cards carry, and what they may leave out.
+const APPROVAL_CARD: &[&str] = &["approvalId", "allowAlways"];
+const APPROVAL_CARD_OPTIONAL: &[&str] = &["title", "command"];
+const QUESTION_CARD: &[&str] = &["requestId", "questions"];
+const QUESTION_ROW: &[&str] = &["id", "prompt", "multiSelect", "allowOther", "options"];
+const QUESTION_ROW_OPTIONAL: &[&str] = &["header", "promptCode"];
+const OPTION_ROW: &[&str] = &["id", "label"];
+const OPTION_ROW_OPTIONAL: &[&str] = &["description"];
+pub(crate) const CARD_TITLE_MAX: usize = 500;
+pub(crate) const PROMPT_MAX: usize = 4_000;
+pub(crate) const HEADER_MAX: usize = 200;
+pub(crate) const LABEL_MAX: usize = 500;
+pub(crate) const DESCRIPTION_MAX: usize = 2_000;
+/// Asked without words: the card finds its own.
+pub(crate) const UNWORDED: &str = "unworded";
 const RUN_ENDS: &[&str] = &["finished", "failed", "cancelled"];
+pub(crate) const MAX_PENDING_ROWS: usize = 100;
 const COMMAND_KINDS: &[&str] = &["send", "stop", "approval", "question"];
 /// Why "Automatic" chose where it did (`placement::Reason`).
 const PLACE_REASONS: &[&str] = &["leastBusy", "thisPcLeastBusy", "thisPcWithinTie", "othersBusyOrOffline", "noOtherPc", "chosen", "keptHere"];
@@ -249,14 +276,14 @@ fn is_answers(value: Option<&Value>) -> bool {
         !answers.is_empty()
             && answers.len() <= QUESTIONS_MAX
             && answers.iter().all(|(id, answer)| {
-                id.chars().count() <= 160
+                id.chars().count() <= ANSWER_ID_MAX
                     && answer.as_object().is_some_and(|answer| {
-                        has_exact_keys(answer, &[], &["selectedOptionIds", "freeText"])
+                        has_exact_keys(answer, &[], ANSWER_FIELDS)
                             && !answer.is_empty()
                             && answer.get("selectedOptionIds").is_none_or(|ids| {
-                                ids.as_array().is_some_and(|ids| ids.len() <= OPTIONS_MAX && ids.iter().all(|id| is_text(Some(id), 160)))
+                                ids.as_array().is_some_and(|ids| ids.len() <= OPTIONS_MAX && ids.iter().all(|id| is_text(Some(id), ANSWER_ID_MAX)))
                             })
-                            && answer.get("freeText").is_none_or(|text| is_text(Some(text), 10_000))
+                            && answer.get("freeText").is_none_or(|text| is_text(Some(text), ANSWER_TEXT_MAX))
                     })
             })
     })
@@ -272,7 +299,7 @@ fn is_write_result(object: &Map<String, Value>) -> bool {
             && object.get("runId").is_none_or(|run| is_run_id(Some(run)));
     }
     let error = object.get("error").and_then(Value::as_str).unwrap_or_default();
-    let carries_command = matches!(error, "pc_command_unsent" | "pc_command_refused");
+    let carries_command = COMMAND_ERRORS.contains(&error);
     if carries_command {
         return has_exact_keys(object, &["ok", "error", "commandId"], &[])
             && object.get("commandId").and_then(Value::as_str).is_some_and(is_command_id);
@@ -295,12 +322,12 @@ fn is_start_result(object: &Map<String, Value>) -> bool {
                 && object.get("conversationId").is_none_or(|id| is_text(Some(id), 256))
         }
         (Some(Value::Bool(false)), _) => match object.get("error").and_then(Value::as_str) {
-            Some("pc_cannot_run") => {
+            Some(CANNOT_RUN_ERROR) => {
                 has_exact_keys(object, &["ok", "error", "name", "why"], &[])
                     && is_text(object.get("name"), 128)
                     && object.get("why").and_then(Value::as_str).is_some_and(|why| CANNOT_RUN.contains(&why))
             }
-            Some("pc_command_unsent") | Some("pc_command_refused") => {
+            Some(error) if COMMAND_ERRORS.contains(&error) => {
                 has_exact_keys(object, &["ok", "error", "name"], &[]) && is_text(object.get("name"), 128)
             }
             _ => is_failure(object, WRITE_ERRORS),
@@ -311,37 +338,37 @@ fn is_start_result(object: &Map<String, Value>) -> bool {
 
 fn is_approval(value: &Value) -> bool {
     let Some(approval) = value.as_object() else { return false };
-    has_exact_keys(approval, &["approvalId", "allowAlways"], &["title", "command"])
+    has_exact_keys(approval, APPROVAL_CARD, APPROVAL_CARD_OPTIONAL)
         && is_word_id(approval.get("approvalId"))
         && approval.get("allowAlways").is_some_and(Value::is_boolean)
-        && approval.get("title").is_none_or(|title| is_text(Some(title), 500))
+        && approval.get("title").is_none_or(|title| is_text(Some(title), CARD_TITLE_MAX))
         && approval.get("command").is_none_or(|command| is_text(Some(command), APPROVAL_COMMAND_MAX))
 }
 
 fn is_question(value: &Value) -> bool {
     let Some(question) = value.as_object() else { return false };
-    has_exact_keys(question, &["requestId", "questions"], &[])
+    has_exact_keys(question, QUESTION_CARD, &[])
         && is_word_id(question.get("requestId"))
         && question.get("questions").and_then(Value::as_array).is_some_and(|questions| {
             !questions.is_empty()
                 && questions.len() <= QUESTIONS_MAX
                 && questions.iter().all(|item| {
                     item.as_object().is_some_and(|item| {
-                        has_exact_keys(item, &["id", "prompt", "multiSelect", "allowOther", "options"], &["header", "promptCode"])
-                            && is_text(item.get("id"), 160)
-                            && is_text(item.get("prompt"), 4_000)
-                            && item.get("header").is_none_or(|header| is_text(Some(header), 200))
-                            && item.get("promptCode").is_none_or(|code| code == "unworded")
+                        has_exact_keys(item, QUESTION_ROW, QUESTION_ROW_OPTIONAL)
+                            && is_text(item.get("id"), ANSWER_ID_MAX)
+                            && is_text(item.get("prompt"), PROMPT_MAX)
+                            && item.get("header").is_none_or(|header| is_text(Some(header), HEADER_MAX))
+                            && item.get("promptCode").is_none_or(|code| code == UNWORDED)
                             && item.get("multiSelect").is_some_and(Value::is_boolean)
                             && item.get("allowOther").is_some_and(Value::is_boolean)
                             && item.get("options").and_then(Value::as_array).is_some_and(|options| {
                                 options.len() <= OPTIONS_MAX
                                     && options.iter().all(|option| {
                                         option.as_object().is_some_and(|option| {
-                                            has_exact_keys(option, &["id", "label"], &["description"])
-                                                && is_text(option.get("id"), 160)
-                                                && is_text(option.get("label"), 500)
-                                                && option.get("description").is_none_or(|text| is_text(Some(text), 2_000))
+                                            has_exact_keys(option, OPTION_ROW, OPTION_ROW_OPTIONAL)
+                                                && is_text(option.get("id"), ANSWER_ID_MAX)
+                                                && is_text(option.get("label"), LABEL_MAX)
+                                                && option.get("description").is_none_or(|text| is_text(Some(text), DESCRIPTION_MAX))
                                         })
                                     })
                             })
@@ -379,14 +406,14 @@ pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
             if conversation && text { Ok(()) } else { Err(Refusal(REQUEST_INVALID)) }
         }
         "remotePcs.stop" | "remotePcs.followRun" => {
-            let object = exact_object(request, &["pcId", "runId"], &[], REQUEST_INVALID)?;
+            let object = exact_object(request, RUN_FIELDS, &[], REQUEST_INVALID)?;
             if !object.get("pcId").and_then(Value::as_str).is_some_and(is_pc_id) {
                 return Err(Refusal(PC_ID_INVALID));
             }
             if is_run_id(object.get("runId")) { Ok(()) } else { Err(Refusal(REQUEST_INVALID)) }
         }
         "remotePcs.answerApproval" => {
-            let object = exact_object(request, &["pcId", "runId", "approvalId", "decision"], &[], REQUEST_INVALID)?;
+            let object = exact_object(request, APPROVAL_FIELDS, &[], REQUEST_INVALID)?;
             if !object.get("pcId").and_then(Value::as_str).is_some_and(is_pc_id) {
                 return Err(Refusal(PC_ID_INVALID));
             }
@@ -394,7 +421,7 @@ pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
             if is_run_id(object.get("runId")) && is_word_id(object.get("approvalId")) && decision { Ok(()) } else { Err(Refusal(REQUEST_INVALID)) }
         }
         "remotePcs.answerQuestion" => {
-            let object = exact_object(request, &["pcId", "runId", "requestId", "answers"], &[], REQUEST_INVALID)?;
+            let object = exact_object(request, QUESTION_FIELDS, &[], REQUEST_INVALID)?;
             if !object.get("pcId").and_then(Value::as_str).is_some_and(is_pc_id) {
                 return Err(Refusal(PC_ID_INVALID));
             }
@@ -477,7 +504,7 @@ fn validate_object(path: &str, object: &Map<String, Value>) -> bool {
         "remotePcs.pendingCommands" => {
             ok && has_exact_keys(object, &["ok", "commands"], &[])
                 && object.get("commands").and_then(Value::as_array).is_some_and(|commands| {
-                    commands.len() <= 100
+                    commands.len() <= MAX_PENDING_ROWS
                         && commands.iter().all(|command| {
                             command.as_object().is_some_and(|command| {
                                 has_exact_keys(command, &["commandId", "kind"], &[])

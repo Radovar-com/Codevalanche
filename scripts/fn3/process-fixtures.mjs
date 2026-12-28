@@ -4,13 +4,14 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { getEnvironment } from '../../lib/config/environment.ts'
+import { rustVersion } from '../rust-toolchain.mjs'
 
 const suffix = process.platform === 'win32' ? '.exe' : ''
 const manifest = 'desktop/native/rust/Cargo.toml'
 const runtime = 'codevalanche-agent-runtime'
 
 function run(program, args, env) {
-  const result = spawnSync(program, ['+1.100.1', ...args], { stdio: 'inherit', env, windowsHide: true })
+  const result = spawnSync(program, [`+${rustVersion()}`, ...args], { stdio: 'inherit', env, windowsHide: true })
   if (result.error) throw result.error
   assert.equal(result.status, 0, [program, ...args].join(' '))
 }

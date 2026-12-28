@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState, type ComponentProps, type Dispatch, type RefObject, type SetStateAction } from "react"
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type Dispatch, type RefObject, type SetStateAction } from "react"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { buildComposerPredictionContext } from "./composerPredictionContext"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
@@ -157,10 +157,11 @@ export function CodevalancheStudioComposerVoiceControls(input_: VoiceControlsPro
  * needs the full chat props the narrowed view does not take, and voice mode's
  * face of the send slot (owner-approved redesign, 9 Nov 2026).
  */
-export function CodevalancheStudioComposerEditorRow({ voiceModeOwnerId, ...props }: ComponentProps<typeof CodevalancheStudioComposerEditorRowView> & {
+export function CodevalancheStudioComposerEditorRow({ voiceModeOwnerId, projectCoordinator = false, ...props }: ComponentProps<typeof CodevalancheStudioComposerEditorRowView> & {
   input: CodevalancheStudioChatPanelProps
   /** Voice mode's owner id; without it the slot is always the plain Send. */
   voiceModeOwnerId?: string | null
+  projectCoordinator?: boolean
 }) {
   const slot = useCodevalancheVoiceModeSlot(voiceModeOwnerId ?? null)
   const hasContent = hasCodevalancheComposerContent({
@@ -178,17 +179,30 @@ export function CodevalancheStudioComposerEditorRow({ voiceModeOwnerId, ...props
   // and after a failed run nothing was heard at all until the box was cleared.
   const running = slot?.running === true
   const setTyping = slot?.setTyping
-  const spoken = running && (props.input.pendingAttachments?.length ?? 0) === 0 && slot?.isSpoken?.(props.input.agentPrompt) === true
+  const spoken = (!projectCoordinator || !props.input.isRunningAgent) && running && (props.input.pendingAttachments?.length ?? 0) === 0 && slot?.isSpoken?.(props.input.agentPrompt) === true
   const typed = hasContent && !spoken
-  useEffect(() => { if (running) setTyping?.(typed) }, [running, typed, setTyping])
+  // A pre-existing draft is parked while the Coordinator listens. A fresh
+  // edit still pauses the microphone, as in the other conversations.
+  const parked = useRef<{ owner: string; text: string; files: string } | null>(null)
+  const text = props.input.agentPrompt
+  const files = (props.input.pendingAttachments ?? []).map(file => file.localId).join("\0")
+  useEffect(() => {
+    if (!running) { parked.current = null; return }
+    if (projectCoordinator && voiceModeOwnerId && !parked.current) parked.current = { owner: voiceModeOwnerId, text, files }
+    const before = parked.current
+    setTyping?.(typed && !(projectCoordinator && before && before.owner === voiceModeOwnerId && before.text === text && before.files === files))
+  }, [running, typed, setTyping, text, files, projectCoordinator, voiceModeOwnerId])
   // While voice mode runs the slot's face follows what the person typed; off, anything in the box means Send.
   const slotContent = running ? typed : hasContent
   const placeholderKey = resolveCodevalancheVoiceModePlaceholderKey(slot)
   return <CodevalancheStudioComposerEditorRowView {...props}
+    voicePreparing={slot?.preparing === true && running}
+    voiceBesideDraft={projectCoordinator && props.input.isRunningAgent && !props.input.readOnlyReason && !running && hasContent
+      ? <CodevalancheComposerVoiceSendSlot slot={slot} hasContent={false} /> : null}
     placeholderOverride={placeholderKey ? studioT(placeholderKey) : props.placeholderOverride}
     // The element only when voice mode has a face here: null keeps the view's own Send.
-    voiceSendSlot={props.input.readOnlyReason || resolveCodevalancheComposerSendSlotFace(slot, slotContent, props.input.isRunningAgent === true) === "send"
-      ? null : <CodevalancheComposerVoiceSendSlot slot={slot} hasContent={slotContent} />}
+    voiceSendSlot={props.input.readOnlyReason || resolveCodevalancheComposerSendSlotFace(slot, slotContent, props.input.isRunningAgent === true, projectCoordinator) === "send"
+      ? null : <CodevalancheComposerVoiceSendSlot slot={slot} hasContent={slotContent} alongsideStop={props.input.isRunningAgent === true} />}
     predictionContext={buildComposerPredictionContext(props.input,
       props.composerTextareaDisabled || props.composerReadOnlyReason !== null || props.slashCommandMenuOpen)} />
 }

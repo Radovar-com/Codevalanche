@@ -2,7 +2,7 @@
   "desktop.contract.incompatible": "Inguqulo yaleli windi le-Studio ayihambisani nenjini. Qala kabusha i-Codevalanche.",
   "desktop.tray.open": "Vula i-Codevalanche",
   "desktop.tray.newConversation": "Ingxoxo entsha",
-  "desktop.tray.quickAsk": "Quick Ask",
+  "desktop.tray.quickAsk": "Ukubuza okusheshayo",
   "desktop.tray.quit": "Phuma ku-Codevalanche",
   "desktop.tray.working": "I-ejenti iyasebenza",
   "desktop.fatal.heading": "I-Codevalanche ayikwazanga ukuqeda ukuqala",
@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Ikulindile",
   "desktop.terminal.stale": "Kuphelelwe yisikhathi — ayikho isignali yakamuva",
   "desktop.terminal.stopping": "Iyama",
-  "desktop.terminal.unknown": "Isimo asitholakali"
+  "desktop.terminal.unknown": "Isimo asitholakali",
+  "desktop.tray.background": "Ama-ejenti akho asasebenza. Vula i-Codevalanche ku-system tray."
 }

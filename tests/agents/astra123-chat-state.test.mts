@@ -68,14 +68,6 @@ test("ASTRA-123: a published Run-OS snapshot stays immutable when another stream
   assert.equal(owner.snapshot().runOs?.messages.length, 2)
 })
 
-test("ASTRA-123: replay publication detaches question arrays from the recorded event", async () => {
-  const { replayCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateReducer.ts")
-  const question = event(1, "user_question.requested", { requestId: "question", toolCallId: "model", questions: [{ id: "q", question: "Before", options: [] }] })
-  const output = replayCodevalancheAgentRunState([question])
-  output.pendingUserQuestion!.questions[0]!.question = "After"
-  assert.equal((question.payload as any).questions[0].question, "Before")
-})
-
 test("ASTRA-123: every workspace wire event is represented by the common state and projection", async () => {
   const api = await load()
   const { buildCodevalancheRunAdapterDefaults } = await import("../../lib/codevalanche/run-os/projectionInputAdapter.ts")

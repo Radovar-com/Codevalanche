@@ -1,0 +1,63 @@
+/* Arcade inside a page of the app: the shell keeps its colours and gives up the window. */
+.page.page{position:static;inset:auto;z-index:auto;isolation:auto;pointer-events:auto;display:flex;flex-direction:column;gap:var(--cv-space-6);width:100%;container:arcade / inline-size}
+.pane.pane{position:absolute;inset:0;max-width:none;gap:var(--cv-space-4);padding:var(--cv-space-4);overflow:auto}
+.section{display:flex;flex-direction:column;gap:var(--cv-space-3);min-width:0}
+.section>h3,.row>h3,.pick h3{margin:0;font-size:var(--type-h3,18px);font-weight:600;line-height:1.4;color:var(--cv-fg)}
+.section h3 span,.pick h4 span{margin-inline-start:var(--cv-space-1);font-weight:400;color:var(--cv-fg-muted)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cv-space-2)}
+.row>h3{flex:1;min-width:0;overflow-wrap:anywhere}
+.note{margin:0;color:var(--cv-fg-muted);font-size:var(--type-label,13px);line-height:1.5}
+.links{display:flex;flex-wrap:wrap;gap:var(--cv-space-1);margin-inline-start:calc(-1*var(--cv-space-2))}
+.back{align-self:flex-start}
+.name{font:inherit;color:inherit;text-align:start;cursor:pointer}
+.name:hover{text-decoration:underline}
+.page .building{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--cv-space-1);width:100%;aspect-ratio:2/1;padding:var(--cv-space-3);border:1px dashed var(--cv-border-strong);border-radius:var(--cv-radius-panel);color:var(--cv-fg);text-align:center;cursor:pointer}
+.building:hover{background:var(--cv-surface-hover)}
+.building small{color:var(--cv-fg-muted);font-size:var(--type-caption);line-height:1.5}
+.spinner{flex:none;width:var(--cv-icon-lg,20px);height:var(--cv-icon-lg,20px);border:2px solid var(--cv-border);border-block-start-color:var(--cv-accent);border-radius:var(--cv-radius-pill);animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.pick{display:flex;flex-direction:column;gap:var(--cv-space-6);width:100%;max-width:1080px;animation:arrive .42s cubic-bezier(.22,.69,.36,1) backwards}
+@keyframes arrive{from{opacity:0;transform:translateY(10px)}}
+.pick section{display:flex;flex-direction:column;gap:var(--cv-space-2)}
+.pick h4{margin:0;font-size:var(--type-body);font-weight:600;color:var(--cv-fg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:var(--cv-space-3)}
+.card,.own{border:1px solid var(--cv-border-subtle);border-radius:var(--cv-radius-panel);background:var(--cv-surface);color:var(--cv-fg);text-align:start;cursor:pointer;overflow:hidden;transition:border-color .16s,background-color .16s}
+.card{display:flex;flex-direction:column}
+.card:hover,.own:hover{border-color:var(--cv-border-strong);background:var(--cv-surface-hover)}
+/* The picture changes under the pointer; the press belongs to the card. */
+.cover{pointer-events:none;display:block;width:100%;aspect-ratio:2/1;overflow:hidden}
+.words{display:flex;flex-direction:column;gap:var(--cv-space-1);min-width:0;padding:var(--cv-space-3)}
+.words b{font-weight:600}
+.words small{color:var(--cv-fg-muted);font-size:var(--type-label,13px);line-height:1.5}
+.own{display:flex;align-items:center;gap:var(--cv-space-1);padding-inline-start:var(--cv-space-4)}
+.own>svg{flex:none;width:var(--cv-icon-lg,20px);height:var(--cv-icon-lg,20px);color:var(--cv-accent)}
+.two{display:grid;grid-template-columns:minmax(220px,360px) minmax(0,1fr);gap:var(--cv-space-8);align-items:start}
+.look{display:flex;flex-direction:column;align-items:center;gap:var(--cv-space-2);min-width:0;text-align:center}
+.two>.look{position:sticky;top:0}
+.stage{width:100%;aspect-ratio:7/8;border-radius:var(--cv-radius-panel);overflow:hidden}
+.form{display:flex;flex-direction:column;gap:var(--cv-space-4);min-width:0;max-width:560px}
+.form>h3{outline:0}
+.field{display:flex;flex-direction:column;gap:var(--cv-space-1);min-width:0}
+.field>span:first-child{font-weight:500;color:var(--cv-fg)}
+.field small{color:var(--cv-fg-muted);font-size:var(--type-caption);line-height:1.5}
+.where{display:flex;flex-direction:column;gap:var(--cv-space-2)}
+.where p{margin:0;color:var(--cv-fg-secondary);font-size:var(--type-label,13px);line-height:1.5}
+.where blockquote{margin:0;padding:var(--cv-space-3);border-radius:var(--cv-radius-control);background:var(--cv-surface-raised);font-size:var(--type-label,13px);line-height:1.5;overflow-wrap:anywhere}
+.problem{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--cv-space-2);padding:var(--cv-space-3);border-radius:var(--cv-radius-control);background:var(--cv-danger-subtle,var(--arc-tint));color:var(--cv-fg);line-height:1.5}
+.wait{display:flex;flex-direction:column;align-items:center;gap:var(--cv-space-4);padding-block:var(--cv-space-12,48px);text-align:center}
+.wait b{font-weight:600}
+.wait ol{display:grid;gap:var(--cv-space-1);margin:0;padding:0;list-style:none;color:var(--cv-fg-muted)}
+.wait li[data-on=true]{color:var(--cv-fg)}
+.bench{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cv-space-6);align-items:start}
+.ideas{display:flex;flex-wrap:wrap;gap:var(--cv-space-2)}
+.list{display:flex;flex-direction:column;border:1px solid var(--cv-border-subtle);border-radius:var(--cv-radius-panel);overflow:hidden}
+.list button{display:flex;align-items:center;gap:var(--cv-space-3);padding:var(--cv-space-2) var(--cv-space-3);background:var(--cv-surface);color:var(--cv-fg);text-align:start;cursor:pointer}
+.list button+button{border-top:1px solid var(--cv-border-subtle)}
+.list button:hover{background:var(--cv-surface-hover)}
+.list button>span{flex:none;width:64px;aspect-ratio:2/1;border-radius:var(--cv-radius-control);overflow:hidden}
+.list b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list small{color:var(--cv-fg-muted);font-size:var(--type-caption)}
+@container arcade (max-width:700px){.two{grid-template-columns:minmax(0,1fr);gap:var(--cv-space-4)}.two>.look{position:static;width:min(260px,100%);margin-inline:auto}}
+@container arcade (max-width:560px){.bench{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.spinner,.pick{animation:none}.card,.own{transition:none}}
+.search{width:100%}@media(min-width:640px){.search{width:calc(var(--cv-u)*224)}}

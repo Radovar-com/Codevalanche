@@ -335,6 +335,68 @@ const CODEVALANCHE_DESKTOP_LOCAL_AI_CATALOG_CANDIDATES: readonly CodevalancheDes
     },
   },
   {
+    // The first-run starter on a computer the 27B does not fit: same model
+    // family and engine architecture, a third of the download, 16 GB of RAM.
+    id: "codevalanche-local-qwen3-5-9b",
+    providerId: "creator-local",
+    tag: "qwen3.5:9b",
+    architecture: "qwen35",
+    emitsReasoningChannel: true,
+    modelId: "creator-local:qwen3.5:9b",
+    label: "Qwen3.5 9B",
+    role: "quick",
+    roleLabel: CODEVALANCHE_DESKTOP_LOCAL_AI_ROLE_LABELS.quick,
+    category: "recommended",
+    hardwareLabel: "16GB RAM recommended",
+    contextLabel: "Long-context text model",
+    approximateSizeLabel: "About 5.7GB",
+    downloadable: true,
+    cloudOnly: false,
+    // Not drilled: no reliability is claimed until an admission record says so.
+    agentCandidate: {
+      toolLoopReliable: false,
+      supportsCodeEdit: false,
+      contextWindowTokens: 262_144,
+      qualityTier: 2,
+      speedTier: 4,
+    },
+    gguf: {
+      repo: "unsloth/Qwen3.5-9B-GGUF",
+      file: "Qwen3.5-9B-Q4_K_M.gguf",
+      quant: "Q4_K_M",
+      sizeBytes: 5_680_522_464,
+      // `qwen35.*`, read 2026-12-27 from the published header (an HTTP range
+      // over the first 16 MB; the weights were not downloaded). 32 blocks,
+      // +1 output layer. The embedded template renders `tools`.
+      gpuLayerCount: 33,
+      kvHeader: {
+        blockCount: 32,
+        contextLength: 262_144,
+        embeddingLength: 4_096,
+        headCount: 16,
+        headCountKv: 4,
+        keyLength: 256,
+        valueLength: 256,
+      },
+      sha256: "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+      license: {
+        id: "apache-2.0",
+        sourceRepo: "unsloth/Qwen3.5-9B-GGUF",
+        link: "https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE",
+      },
+      sourceRevision: {
+        commit: "3885219b6810b007914f3a7950a8d1b469d598a5",
+        ref: "main",
+        capturedAt: "2026-12-27T17:45:00.000Z",
+      },
+      quantProvenance: {
+        producer: "unsloth",
+        baseModel: "Qwen/Qwen3.5-9B",
+        relationship: "third-party",
+      },
+    },
+  },
+  {
     id: "codevalanche-local-deepseek-r1-14b",
     providerId: "creator-local",
     tag: "deepseek-r1:14b",
@@ -823,16 +885,6 @@ export function assertCodevalancheDesktopLocalAiCatalogSelfDescription(
       )
     }
   }
-}
-
-export function getCodevalancheDesktopLocalAiCatalogSections(): readonly CodevalancheDesktopLocalAiCatalogSection[] {
-  return [
-    {
-      category: "recommended",
-      label: "Recommended",
-      models: CODEVALANCHE_DESKTOP_LOCAL_AI_CATALOG.filter((model) => model.category === "recommended"),
-    },
-  ]
 }
 
 export function findCodevalancheDesktopLocalAiCatalogModel(modelIdOrTag: string): CodevalancheDesktopLocalAiCatalogModel | null {

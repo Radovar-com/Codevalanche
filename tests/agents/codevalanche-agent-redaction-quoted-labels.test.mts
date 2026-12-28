@@ -3,10 +3,7 @@ import '../_helpers/declareTestRuntime.mts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { redactSecretLikePlainText, redactSecretLikeJsonLines } from '../../lib/agent/codevalancheSecretLikeRedaction.ts'
-import { createCodevalancheAgentRunOwner, createInMemoryCodevalancheAgentEventStore } from '../../lib/agent/codevalancheAgentRunOwner.ts'
-import { validateCodevalancheAgentEventLog } from '../../lib/agent/codevalancheAgentPlatformKernel.ts'
-import { foldCodevalancheAgentRunSteps, redactCodevalancheAgentRunStepText } from '../../lib/agent/codevalancheAgentRunSteps.ts'
-import { projectCodevalancheHarnessSemanticEvent } from '../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts'
+import { redactCodevalancheAgentRunStepText } from '../../lib/agent/codevalancheAgentRunSteps.ts'
 
 const EMPTY_SEARCHES = ['findstr /n "password=" config.ini', 'grep -rn "API_KEY=" .env.example']
 
@@ -54,48 +51,4 @@ test('R08 P14: step text keeps empty quoted searches while retaining its existin
     ['DB_PASSWORD="API_KEY="', 'DB_PASSWORD=<redacted>'],
     ["DB_PASSWORD=\"contains 'TOKEN=' syntheticCanaryValue\"", 'DB_PASSWORD=<redacted>'],
   ]) assert.equal(redactCodevalancheAgentRunStepText(source!), expected)
-})
-
-test('R08 P14/P15: real owner journals and folds completed command labels without breaking quote boundaries', async () => {
-  const escaped = 'bash -lc "export DB_PASSWORD=\\"syntheticCanaryValue\\""'
-  for (const command of [...EMPTY_SEARCHES, escaped]) {
-    let ids = 0
-    const line = JSON.stringify(projectCodevalancheHarnessSemanticEvent({ harnessId: 'codex', raw: {
-      type: 'item/completed', item: { id: 'quote_fixture', type: 'commandExecution', command, status: 'completed', aggregatedOutput: 'done\n', exitCode: 0 },
-    } }))
-    const owner = createCodevalancheAgentRunOwner({
-      store: createInMemoryCodevalancheAgentEventStore(), newId: (prefix) => `${prefix}_${++ids}`,
-      now: () => '2026-10-02T15:30:00.000Z',
-      providers: { 'external-agent': {
-        id: 'external-agent', transport: 'in_process',
-        async execute() { throw new Error('expected streaming execution') },
-        async executeStreaming(_request, emit) {
-          emit.stdout(`${line}\n`)
-          emit.evidence({ kind: 'stream_json', content: line })
-          return { ok: true, output: { assistantMessage: 'Done.' } }
-        },
-      } },
-    })
-    owner.startRun({ actor: { id: 'local-user', kind: 'local_user' }, workspace: { id: 'quote_fixture', rootRef: 'local:C:/r08-quote-fixture' },
-      permissionSnapshot: [{ scope: 'fs.read', grant: 'auto', boundary: 'run' }] })
-    owner.requestTool({ capabilityId: 'external_agent.run', providerId: 'external-agent', toolCallId: 'external_quote',
-      toolInput: { workspaceRoot: 'C:/r08-quote-fixture', prompt: 'Inspect fixture', selectedModelId: 'codex:gpt-5.6-sol' } })
-    await owner.runNextActions()
-    const events = owner.events()
-    assert.equal(validateCodevalancheAgentEventLog(events).ok, true)
-    for (const kind of ['tool.stdout', 'evidence.added']) {
-      const event = events.find((event) => event.kind === kind)
-      assert.ok(event, `${kind} was journaled`)
-      const payload = event.payload as { chunk?: string; content?: string }
-      const serialized = payload.chunk ?? payload.content!
-      const parsed = JSON.parse(serialized)
-      assert.equal(parsed.raw.item.command, command === escaped ? escaped.replace('syntheticCanaryValue', '[REDACTED]') : command)
-      assert.equal(parsed.raw.item.status, 'completed')
-      assert.equal(parsed.raw.item.exitCode, 0)
-    }
-    const rows = foldCodevalancheAgentRunSteps(events, { workspaceRoot: 'C:/r08-quote-fixture' }).steps
-    assert.equal(rows.length, 1)
-    assert.equal(rows[0]!.status, 'done')
-    if (command !== escaped) assert.equal(rows[0]!.label, command)
-  }
 })

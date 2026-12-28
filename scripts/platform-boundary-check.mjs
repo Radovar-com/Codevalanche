@@ -36,7 +36,6 @@ export const PLATFORM_LAYERS = new Set([
   'lib/desktop/platform/terminal.ts',
   'lib/desktop/platform/filesystem.ts',
   'lib/desktop/platform/nativeEnvironment.ts',
-  'lib/desktop/platform/codevalancheNativeSecretProtector.ts',
   'desktop/native/rust/codevalanche-account-credential-authority/src/platform_secrets.rs',
   'desktop/native/rust/codevalanche-account-credential-authority/src/platform_secrets_linux.rs',
 ])

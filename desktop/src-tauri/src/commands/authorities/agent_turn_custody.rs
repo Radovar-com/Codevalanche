@@ -935,11 +935,11 @@ mod tests {
             .store
             .acquire("logical", &f.binding, f.owner.clone())
             .unwrap();
+        // The guardian is a Unix program: Windows keeps the custody in its own Job.
+        assert_eq!(r.kind, if cfg!(windows) { "native" } else { "guardian" });
         if !cfg!(windows) {
-            assert_eq!(
-                f.store.read(&r.turn_id).unwrap().controller_pid,
-                Some(std::process::id())
-            );
+            let controller = f.store.read(&r.turn_id).unwrap().controller_pid;
+            assert_eq!(controller, Some(std::process::id()));
         }
     }
     #[test]

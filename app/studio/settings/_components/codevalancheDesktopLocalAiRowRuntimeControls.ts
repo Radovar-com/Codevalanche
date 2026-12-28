@@ -15,7 +15,7 @@ import {
 } from "../../../../lib/localization/codevalancheSettingsLocaleKeys.ts"
 import type { CodevalancheDesktopLocalAiCatalogModel } from "../../../../lib/desktop/codevalancheDesktopLocalAiCatalog.ts"
 
-export type CodevalancheDesktopLocalAiRowRuntimeStatus = CodevalancheDesktopLocalAiRuntimeClient["status"]
+type CodevalancheDesktopLocalAiRowActivity = CodevalancheDesktopLocalAiRuntimeClient["status"]
 
 /**
  * The ONE byte formatter every local-AI surface renders: decimal units (1000),
@@ -149,7 +149,7 @@ export function resolveCodevalancheDesktopLocalAiRowHardwareLabel(input: {
 
 export type CodevalancheDesktopLocalAiRowPrimaryControl = "start" | "unload" | "recover" | "restart"
 
-export const CODEVALANCHE_LOCAL_RUNTIME_STATUS_LABEL_KEYS: Record<CodevalancheDesktopLocalAiRowRuntimeStatus, CodevalancheSettingsTranslationKey> = {
+export const CODEVALANCHE_LOCAL_RUNTIME_STATUS_LABEL_KEYS: Record<CodevalancheDesktopLocalAiRowActivity, CodevalancheSettingsTranslationKey> = {
   installed_stopped: "settings.localModels.runtimeStatus.stopped",
   starting: "settings.localModels.runtimeStatus.starting",
   ready: "settings.localModels.runtimeStatus.ready",
@@ -160,7 +160,7 @@ export const CODEVALANCHE_LOCAL_RUNTIME_STATUS_LABEL_KEYS: Record<CodevalancheDe
 }
 
 export type CodevalancheDesktopLocalAiRowRuntimeControls = {
-  readonly status: CodevalancheDesktopLocalAiRowRuntimeStatus
+  readonly status: CodevalancheDesktopLocalAiRowActivity
   readonly statusLabel: string
   /** Which lifecycle button the row offers, if any. */
   readonly primaryControl: CodevalancheDesktopLocalAiRowPrimaryControl | null

@@ -232,17 +232,13 @@
         let body = serde_json::json!({
             "messages": [{"role":"developer","content":"a".repeat(256 * 1024)}],
             "tools": [{"description":"b".repeat(64 * 1024)}],
-            "options": {"num_predict":42},
         });
         let content = body["messages"][0]["content"].as_str().unwrap().as_ptr();
         let tool = body["tools"][0]["description"].as_str().unwrap().as_ptr();
-        let native = translate_codevalanche_native_chat_body(body);
-        assert_eq!(native["messages"][0]["content"].as_str().unwrap().as_ptr(), content);
-        let forward = llama_facade_forward_body(native, true);
+        let forward = llama_facade_forward_body(body, true);
         assert_eq!(forward["messages"][0]["content"].as_str().unwrap().as_ptr(), content);
         assert_eq!(forward["tools"][0]["description"].as_str().unwrap().as_ptr(), tool);
         assert_eq!(forward["messages"][0]["role"], "system");
-        assert_eq!(forward["max_tokens"], 42);
         assert_eq!(forward["cache_prompt"], true);
     }
 
@@ -276,26 +272,6 @@
         let native = translate_openai_chat_body_to_codevalanche_native(&body);
         assert!(native.get("options").is_none());
         assert!(native.get("stream").is_none());
-    }
-
-    #[test]
-    fn codevalanche_native_chat_body_lifts_sampling_knobs_for_llama() {
-        let body = serde_json::json!({
-            "model": "gemma4:e4b",
-            "messages": [{ "role": "user", "content": "hi" }],
-            "stream": true,
-            "keep_alive": "30s",
-            "options": { "temperature": 0.4, "num_predict": 2048, "num_ctx": 32768, "reasoning_effort": null },
-        });
-        let forward = translate_codevalanche_native_chat_body(body);
-        assert_eq!(forward.get("temperature").and_then(Value::as_f64), Some(0.4));
-        assert_eq!(forward.get("max_tokens").and_then(Value::as_u64), Some(2048));
-        assert_eq!(forward.get("cache_prompt").and_then(Value::as_bool), Some(true));
-        assert_eq!(forward.get("stream").and_then(Value::as_bool), Some(true));
-        // Fields llama-server cannot honor per request never reach it.
-        assert!(forward.get("options").is_none());
-        assert!(forward.get("keep_alive").is_none());
-        assert!(forward.get("num_ctx").is_none());
     }
 
     /// The host is TOLD where to write a dead backing engine's last words.
@@ -403,102 +379,6 @@
     }
 
 
-    // ------------------------------------------------ non-lossy translation
-
-    #[test]
-    fn a_reasoning_only_delta_translates_instead_of_vanishing() {
-        let mut state = ChatStreamState::default();
-        let event = "data: {\"choices\":[{\"delta\":{\"content\":\"\",\"reasoning_content\":\"thinking…\"}}]}";
-        let frame = translate_sse_event(event, "m:1b", &mut state).expect("reasoning delta translates");
-        assert_eq!(frame["message"]["reasoning_content"], json!("thinking…"));
-        assert_eq!(frame["message"]["content"], json!(""));
-        assert_eq!(frame["done"], json!(false));
-
-        // Content and reasoning on ONE chunk travel together.
-        let both = "data: {\"choices\":[{\"delta\":{\"content\":\"a\",\"reasoning_content\":\"b\"}}]}";
-        let frame = translate_sse_event(both, "m:1b", &mut state).expect("both channels translate");
-        assert_eq!(frame["message"]["content"], json!("a"));
-        assert_eq!(frame["message"]["reasoning_content"], json!("b"));
-
-        // A content-only delta keeps the original shape: no reasoning key.
-        let plain = "data: {\"choices\":[{\"delta\":{\"content\":\"c\"}}]}";
-        let frame = translate_sse_event(plain, "m:1b", &mut state).expect("content delta translates");
-        assert!(frame["message"].get("reasoning_content").is_none());
-    }
-
-    #[test]
-    fn final_chunk_usage_and_finish_reason_land_on_the_done_frame() {
-        let mut state = ChatStreamState::default();
-        assert!(translate_sse_event(
-            "data: {\"choices\":[{\"delta\":{\"content\":\"tok\"}}]}",
-            "m:1b",
-            &mut state,
-        )
-        .is_some());
-        // The finish chunk: reason captured, no premature done frame, and no
-        // duplicate terminal later.
-        assert!(translate_sse_event(
-            "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"length\"}]}",
-            "m:1b",
-            &mut state,
-        )
-        .is_none());
-        // The include_usage chunk: empty choices, top-level usage.
-        assert!(translate_sse_event(
-            "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":20,\"total_tokens\":27}}",
-            "m:1b",
-            &mut state,
-        )
-        .is_none());
-        let done = translate_sse_event("data: [DONE]", "m:1b", &mut state).expect("goodbye emits the terminal");
-        assert_eq!(done["done"], json!(true));
-        assert_eq!(done["done_reason"], json!("length"));
-        assert_eq!(done["metrics"]["inputTokens"], json!(7));
-        assert_eq!(done["metrics"]["outputTokens"], json!(20));
-        assert_eq!(done["metrics"]["totalTokens"], json!(27));
-        // A second [DONE] (or the reader's fallback) must not double-emit.
-        assert!(translate_sse_event("data: [DONE]", "m:1b", &mut state).is_none());
-        assert!(state.done_emitted);
-    }
-
-    #[test]
-    fn a_stream_without_usage_omits_metrics_rather_than_inventing_zeros() {
-        let mut state = ChatStreamState::default();
-        let done = translate_sse_event("data: [DONE]", "m:1b", &mut state).expect("terminal");
-        assert_eq!(done["done_reason"], json!("stop"));
-        assert!(done.get("metrics").is_none(), "no engine report, no metrics");
-    }
-
-    #[test]
-    fn buffered_translation_carries_metrics_reasoning_and_done_reason() {
-        let upstream = json!({
-            "choices": [{
-                "message": {
-                    "role": "assistant",
-                    "content": "answer",
-                    "reasoning_content": "chain",
-                },
-                "finish_reason": "length",
-            }],
-            "usage": { "prompt_tokens": 7, "completion_tokens": 20, "total_tokens": 27 },
-        });
-        let native = translate_openai_buffered_to_native("m:1b", &upstream);
-        assert_eq!(native["message"]["content"], json!("answer"));
-        assert_eq!(native["message"]["reasoning_content"], json!("chain"));
-        assert_eq!(native["done"], json!(true));
-        assert_eq!(native["done_reason"], json!("length"));
-        assert_eq!(native["metrics"]["inputTokens"], json!(7));
-        assert_eq!(native["metrics"]["outputTokens"], json!(20));
-        assert_eq!(native["metrics"]["totalTokens"], json!(27));
-
-        // No usage reported -> no metrics key at all.
-        let bare = json!({ "choices": [{ "message": { "role": "assistant", "content": "x" } }] });
-        let native = translate_openai_buffered_to_native("m:1b", &bare);
-        assert!(native.get("metrics").is_none());
-        assert_eq!(native["done_reason"], json!("stop"));
-        assert!(native["message"].get("reasoning_content").is_none());
-    }
-
     #[test]
     fn streaming_bodies_gain_the_usage_optin_and_buffered_bodies_do_not() {
         let mut streamed = json!({ "model": "m", "messages": [], "stream": true });
@@ -576,10 +456,6 @@
         crate::stream_sse::event_data_payload(event).0
     }
 
-    fn translate_sse_event(event: &str, tag: &str, state: &mut ChatStreamState) -> Option<Value> {
-        translate_sse_payload(&sse_event_payload(event), tag, state)
-    }
-
     fn decorate_openai_stream_event(event: &str, separator: &str) -> String {
         decorate_parsed_event(event, separator, serde_json::from_str(&sse_event_payload(event)).ok())
     }
@@ -617,12 +493,9 @@
     }
 
     #[test]
-    fn one_decoded_chunk_drives_refusals_native_and_verbatim_relays() {
+    fn one_decoded_chunk_drives_refusals_and_verbatim_relays() {
         let parsed = json!({"choices":[{"delta":{"content":"ă","reasoning_content":"î"}}]});
         assert!(stream_failure(&parsed).is_none());
-        let chunk = translate_native_chunk(&parsed, "m", &mut ChatStreamState::default()).unwrap();
-        assert_eq!(chunk["message"]["content"], "ă");
-        assert_eq!(chunk["message"]["reasoning_content"], "î");
         assert_eq!(decorate_parsed_event("original", "\r\n\r\n", Some(parsed)), "original\r\n\r\n");
         let failure = stream_failure(&json!({"error":{"code":"busy","message":"wait","retryable":true},
             "retryAfterMs":42,"detail":"queue"})).unwrap();

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "သင့်ကို စောင့်နေသည်",
   "desktop.terminal.stale": "ဟောင်းနေပြီ — မကြာသေးမီ အချက်ပြမှု မရှိ",
   "desktop.terminal.stopping": "ရပ်နေ",
-  "desktop.terminal.unknown": "အခြေအနေ မရနိုင်ပါ"
+  "desktop.terminal.unknown": "အခြေအနေ မရနိုင်ပါ",
+  "desktop.tray.background": "သင့်အေးဂျင့်များ အလုပ်လုပ်နေဆဲဖြစ်ပါသည်။ system tray မှ Codevalanche ကို ဖွင့်ပါ။"
 }

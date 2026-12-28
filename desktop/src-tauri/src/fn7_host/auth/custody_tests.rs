@@ -8,6 +8,11 @@ use super::custody::{
     codes, AccountService, BrokerCustody, Clock, ServiceConfig, ServiceDoor, ServiceRequest, ServiceResponse, Spawner,
     SupabaseCustody,
 };
+
+#[path = "custody_traffic_tests.rs"]
+mod traffic_tests;
+#[path = "custody_watch_tests.rs"]
+mod watch_tests;
 use base64::Engine;
 use codevalanche_desktop_host_domain::auth::{
     OidcBroker, OidcConfig, OidcConfiguration, OidcEntropy, OidcFailure, OidcHttpRequest, OidcHttpResponse, OidcTransport,
@@ -51,7 +56,7 @@ impl AccountService for Scripted {
             _ => vec![],
         };
         assert!(body.len() <= request.max_response_bytes || request.max_response_bytes == 0);
-        Ok(ServiceResponse { status: answer["status"].as_u64().unwrap() as u16, content_type: None, retry_after: None, body })
+        Ok(ServiceResponse { status: answer["status"].as_u64().unwrap() as u16, content_type: None, retry_after: answer["retryAfter"].as_str().map(str::to_owned), body })
     }
 }
 
@@ -128,6 +133,33 @@ fn error_matches(expected: &str, actual: &str) -> bool {
     expected == actual || (expected == "unrecognized" && actual == codes::STATUS_UNAVAILABLE)
 }
 
+/// The original vectors describe the nonblocking Node reader. Project only
+/// the changed waiting result and publication window for the native reader.
+/// The service script, requests, identity, expiry and strikes stay identical.
+fn waiting_step(name: &str, step: &Value) -> Value {
+    let mut next = step.clone();
+    if step["op"] != "verify" || !step["result"]["user"].is_object() { return next; }
+    if step["store"][0]["strikes"] == 1 {
+        next["result"] = json!({"error":codes::STATUS_UNAVAILABLE});
+        next["store"][0]["verifiedUntil"] = Value::Null;
+        next["published"] = json!({});
+    } else if step["store"] == json!([]) {
+        next["result"] = json!({"error":match name {
+            "verify-identity-ends-at-once" | "verify-session-id-gone-ends-at-once" => codes::SUBJECT_MISMATCH,
+            "verify-email-ends-at-once" => codes::EMAIL_VERIFICATION_REQUIRED,
+            "verify-two-strikes-end-session" | "verify-transient-keeps-strike" => codes::SESSION_REVOKED,
+            _ => panic!("unexpected change in {name}"),
+        }});
+    } else if name == "verify-window-over-swr-confirms" {
+        next["result"]["user"] = step["store"][0]["user"].clone();
+    }
+    // Leave room between the scripted outages for each bounded retry delay.
+    if name == "verify-transient-keeps-strike" {
+        next["at"] = json!(step["at"].as_u64().unwrap() + (step["at"].as_u64().unwrap() - 1_800_000_000_000) * 4);
+    }
+    next
+}
+
 fn replay(vector: &Value) -> usize {
     let name = vector["name"].as_str().unwrap();
     let env: HashMap<String, String> = vector["env"]
@@ -142,7 +174,8 @@ fn replay(vector: &Value) -> usize {
     let mut labels = Labels::default();
     let compact = vector["compact"].as_bool().unwrap();
     let steps = vector["steps"].as_array().unwrap();
-    for (index, step) in steps.iter().enumerate() {
+    for (index, original) in steps.iter().enumerate() {
+        let step = &waiting_step(name, original);
         let context = format!("{name} step {index} ({})", step["op"]);
         at.store(step["at"].as_f64().unwrap().to_bits(), Ordering::SeqCst);
         *service.answers.lock().unwrap() = step["service"].as_array().cloned().unwrap_or_default().into();
@@ -313,6 +346,8 @@ fn concurrent_waiting_verifications_share_one_recheck() {
 
 #[test]
 fn stale_while_revalidate_answers_at_once_and_rechecks_once() {
+    // The nonblocking reader answers at once with UNCONFIRMED. All three
+    // readers defer their data until the same outstanding job settles.
     let gate = Gate::new(confirmed_user("s"));
     let at = Arc::new(AtomicU64::new(1_000_000f64.to_bits()));
     let jobs: Arc<Mutex<Vec<Box<dyn FnOnce() + Send>>>> = Arc::default();
@@ -323,7 +358,7 @@ fn stale_while_revalidate_answers_at_once_and_rechecks_once() {
     let (custody, reference) = admitted(&gate, &at, deferred);
     at.store(1_020_000f64.to_bits(), Ordering::SeqCst);
     for _ in 0..3 {
-        assert_eq!(custody.verify(Some(&reference), "s").unwrap(), confirmed_user("s"));
+        assert_eq!(custody.verify_without_waiting(Some(&reference), "s"), Err(super::custody::UNCONFIRMED));
     }
     assert_eq!(jobs.lock().unwrap().len(), 1, "one recheck in flight, shared");
     gate.release();
@@ -348,7 +383,7 @@ fn a_recheck_never_touches_a_session_replaced_while_it_ran() {
     let (custody, reference) = admitted(&gate, &at, deferred);
     *gate.answer.lock().unwrap() = confirmed_user("other");
     at.store(1_020_000f64.to_bits(), Ordering::SeqCst);
-    custody.verify(Some(&reference), "s").unwrap();
+    assert_eq!(custody.verify_without_waiting(Some(&reference), "s"), Err(super::custody::UNCONFIRMED));
     // Signed out while the recheck ran: its identity failure removes nothing new.
     custody.forget(&reference);
     gate.release();

@@ -24,7 +24,8 @@ const { createAgentChatAdmissionCancelLatch } = await imp('app/studio/_component
 const { createAgentChatStopRunActions } = await imp('app/studio/_components/containers/agentChatStopRunActions.ts');
 const { createInitialStudioState, studioReducer } = await imp('app/studio/_state/studioReducer.ts');
 const { reportAgentChatRunOutcome } = await imp('app/studio/_components/containers/agentChatRunReceipts.ts');
-const { createEmptyCodevalancheAgentRunState, reduceCodevalancheAgentRunState } = await imp('lib/agent/codevalancheAgentRunStateReducer.ts');
+const { createEmptyCodevalancheChatKernelState } = await imp('lib/agent/codevalancheAgentRunStateHelpers.ts');
+const { windowRunState } = await imp('tests/_helpers/windowRunStates.ts');
 const { resolveAgentChatRunActivity } = await imp('app/studio/_components/containers/agentChatRunActivity.ts');
 
 
@@ -48,9 +49,9 @@ async function actualClientsScenario({ delaySuccessorProjection = true, replace 
   const errors = [], toasts = [], cancellationTargets = [], projections = [];
   const dispatch = (_key, action) => { ui = studioReducer(ui, action); };
   const tool = { toolCallId: 'tool-synthetic', capabilityId: 'external_agent.run', providerId: 'external-agent' };
-  const add = (id, kind, payload) => { const f = fixtures.get(id); f.events.push({ v: 1, runId: id, seq: f.events.length + 1, ts: '2026-10-15T05:00:00.000Z', payloadV: 1, kind, payload }); f.state = reduceCodevalancheAgentRunState(f.state, f.events.at(-1)); return f.events.at(-1); };
+  const add = (id, kind, payload) => { const f = fixtures.get(id); f.events.push({ v: 1, runId: id, seq: f.events.length + 1, ts: '2026-10-15T05:00:00.000Z', payloadV: 1, kind, payload }); f.state = windowRunState(f.events); return f.events.at(-1); };
   const initialize = id => {
-    fixtures.set(id, { state: createEmptyCodevalancheAgentRunState(), events: [], serverRunning: false });
+    fixtures.set(id, { state: createEmptyCodevalancheChatKernelState(), events: [], serverRunning: false });
     add(id, 'run.started', { actor: { id: 'synthetic', kind: 'local_user' }, workspace: { id: 'ws', conversationId: 'conversation', rootRef: 'local:C:/synthetic' }, engine: { selectedModelId: 'codex:gpt-test' }, permissionMode: 'ask', permissionSnapshot: [] });
   };
   const responseBody = (id, afterSeq = 0) => { const f = fixtures.get(id); return { requestId: 'synthetic', ok: true, runId: id, state: f.state, headSeq: f.events.length, events: f.events.filter(e => e.seq > afterSeq) }; };

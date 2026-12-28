@@ -83,7 +83,7 @@ const ENTRY = `
       title: convId,
       archived: t.archived,
       updatedAt: "2026-12-01T10:00:" + String(t.rev).padStart(2, "0") + ".000Z",
-      lastActivityOrder: t.entries.length * 10 + t.rev,
+      lastActivityOrder: String(t.entries.length * 10 + t.rev),
       lastRunId: last?.relatedId ?? null,
     };
   }
@@ -131,7 +131,7 @@ const ENTRY = `
         slice: {
           selectedConversationId: cid,
           selectedConversationArchived: t.archived,
-          conversationReport: { entries: pageEntries, entryTotal: t.entries.length, entriesTruncated: start > 0 },
+          conversationReport: { workspaceId: wid, entries: pageEntries, entryTotal: t.entries.length, entriesTruncated: start > 0 },
           agentLoopHistory: [],
           startProvenance: null,
         },
@@ -191,6 +191,7 @@ const ENTRY = `
       deriveTranscriptRows(conversationEntries.map((e) => ({ id: e.id, kind: "message", origin: e.origin })), { currentTaskId: convId, surfaceId: "chat" }),
       convId,
     );
+    const chatInputRef = React.useRef(null);
     const input = {
       selectedWorkspace: ws, workspaces: Object.values(server.workspaces), conversationId: convId,
       intakeReport: null, conversation: { id: convId, workspaceId: ws.id, title: convId, entries },
@@ -202,7 +203,7 @@ const ENTRY = `
       runningStatusLabel: "", runningMode: "chat", runningElapsedMs: 0,
       latestReviewCompare: null, latestReviewRunId: null, runningReviewCompare: null,
       copiedChatMessageId: null, collapsedChangedFilesByMessageId: {}, showScrollToBottom: false,
-      chatScrollRef: scroll.chatScrollRef, anchorSpacerRef: scroll.anchorSpacerRef,
+      chatInputRef, chatScrollRef: scroll.chatScrollRef, anchorSpacerRef: scroll.anchorSpacerRef,
       isRunningAgent: false, selectedChatModel: null, selectedChatModelId: "", lifecycleAction: null,
       aiReviewDecisions: {}, aiReviewComments: {}, backgroundWorkRow: null,
       historyIncomplete: historyLoad.status === "incomplete", historyLoading: historyLoad.status === "loading",

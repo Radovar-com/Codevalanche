@@ -11,7 +11,7 @@ import {
 } from "@/lib/codevalanche/recovery/sessionRecoveryStateMachine.ts"
 import { buildCodevalancheSessionRecoveryNotice } from "@/lib/codevalanche/recovery/sessionRecoveryViewModel.ts"
 import type { CodevalancheRecoveryActionId } from "@/lib/codevalanche/recovery/interruptedRunReport.ts"
-import { normalizeCodevalancheRunStopOutcomeForInventory } from "@/lib/codevalanche/recovery/runStopInventoryScope.ts"
+import { readSessionRecovery, readSessionContinue, readSessionEnd } from "../../../../lib/generated/contracts/workspace-routes/session-recovery.ts"
 import { onCodevalancheRecoveryAnswered, requestCodevalancheConversationRecoveryContinue } from "./codevalancheRecoveryContinueBridge.ts"
 import { isCodevalancheRecoveryNoticeDismissed, rememberCodevalancheRecoveryNoticeDismissed } from "./codevalancheRecoveryNoticeDismissed.ts"
 import { keepRecoveredSessionDraft } from "./studioRecoveredSessionDraft.ts"
@@ -75,8 +75,8 @@ export function useCodevalancheSessionRecovery(options: { enabled?: boolean; ret
   const read = useCallback(async (): Promise<"failed" | "pending" | "settled"> => {
     try {
       const response = await requestRouteWithin(RECOVERY_ENDPOINT, { method: "GET", cache: "no-store" })
-      const body = await response.json()
-      if (!body?.ok) {
+      const body = await readSessionRecovery(response)
+      if (!body) {
         // A read that failed is not an empty session. Leaving the machine in
         // `inspecting` keeps the surface silent rather than announcing that
         // there is nothing to recover when we simply could not look.
@@ -90,13 +90,13 @@ export function useCodevalancheSessionRecovery(options: { enabled?: boolean; ret
       }
       dispatch({ type: "snapshot_loaded", load: body.load })
       // Before saving may start: this page's first save would write its own box over these words.
-      keepRecoveredSessionDraft(body.load?.snapshot ?? null)
-      dispatch({ type: "report_ready", report: body.plan.run })
-      const run = body.load?.snapshot?.run?.runId
+      keepRecoveredSessionDraft("snapshot" in body.load ? body.load.snapshot ?? null : null)
+      dispatch({ type: "report_ready", report: body.report })
+      const run = body.runId
       if (typeof run === "string" && isCodevalancheRecoveryNoticeDismissed(run)) dispatch({ type: "dismissed" })
       // Saving may start now: the record was read (ui-1141 save fix).
       if (mounted.current) setHasRead(true)
-      const disposition = body.plan?.run?.disposition
+      const disposition = body.report.disposition
       return disposition === "pending" || disposition === "unknown" ? "pending" : "settled"
     } catch {
       // Same reasoning: silence beats a false all-clear.
@@ -154,23 +154,10 @@ export function useCodevalancheSessionRecovery(options: { enabled?: boolean; ret
           headers: { "content-type": "application/json" },
           body: JSON.stringify(action === "continue_safely" ? { resumeToken, runId: shownRunId } : {}),
         })
-        const body = await response.json()
         if (action === "continue_safely") {
-          dispatch({
-            type: "resume_settled",
-            result: body?.ok
-              ? body.state === "uncertain"
-                ? { state: "uncertain", claimedAt: body.claimedAt }
-                : { state: body.state }
-              : { state: "failed", reason: String(body?.error ?? "resume_failed") },
-          })
+          dispatch({ type: "resume_settled", result: await readSessionContinue(response) })
         } else {
-          dispatch({
-            type: "stop_settled",
-            outcome: body?.ok
-              ? normalizeCodevalancheRunStopOutcomeForInventory(body.outcome, body.inventoryScope ?? null)
-              : { state: "stop_failed", reason: String(body?.error ?? "stop_failed"), survivors: [] },
-          })
+          dispatch({ type: "stop_settled", outcome: await readSessionEnd(response) })
         }
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error)

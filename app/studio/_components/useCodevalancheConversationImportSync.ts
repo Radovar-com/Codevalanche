@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, CODEVALANCHE_ROUTE_WRITE_TIMEOUT_MS } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { acceptsArchiveImport, archiveImport } from "../../../lib/generated/contracts/import-source/archive-import.ts"
 import { studioRequest } from "../../../lib/client-runtime/studioRequest.ts"
 
 import {
@@ -9,11 +10,11 @@ import {
   buildConversationImportProvenancePath,
   buildConversationImportSyncOutcomeMessage,
   buildConversationImportSyncRequestBody,
-  normalizeConversationImportProvenance,
-  normalizeConversationImportSyncResult,
+  readConversationImportProvenanceReceipt,
+  readConversationImportSyncReceipt,
   resolveConversationImportSyncFailureMessage,
   type ConversationImportProvenanceView,
-  type ConversationImportSyncResultView,
+  type ImportedConversationUpdate,
 } from "./codevalancheConversationImportSyncModel.ts"
 import { createCodevalancheStudioMessage, translateCodevalancheStudioDisplayMessage, useCodevalancheStudioLocalization, type CodevalancheStudioDisplayMessage } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 
@@ -31,7 +32,7 @@ export interface CodevalancheConversationImportSyncController {
   /** Idempotent per conversation: safe to call on every menu open. */
   load: () => void
   /** Resolves with the result so the caller can refresh or navigate; never throws. */
-  sync: () => Promise<ConversationImportSyncResultView | null>
+  sync: () => Promise<ImportedConversationUpdate | null>
 }
 
 function buildConversationKey(workspaceId: string, conversationId: string): string {
@@ -100,15 +101,20 @@ export function useCodevalancheConversationImportSync(input: {
       )
       if (activeKeyRef.current !== requestKey || visitRef.current !== visit) return
       // Cache a valid absence, but let the next menu opening retry a failed read.
-      if (!response.ok) {
+      if (!response.ok || !acceptsArchiveImport("ImportConversation", response)) {
         requestedKeyRef.current = null
         return
       }
-      setProvenance(normalizeConversationImportProvenance(response.body))
+      const value = readConversationImportProvenanceReceipt(response.body, workspaceId, conversationId)
+      if (value === undefined) {
+        requestedKeyRef.current = null
+        return
+      }
+      setProvenance(value)
     })()
   }, [workspaceId, conversationId, checkUpstream])
 
-  const sync = useCallback(async (): Promise<ConversationImportSyncResultView | null> => {
+  const sync = useCallback(async (): Promise<ImportedConversationUpdate | null> => {
     const visit = visitRef.current
     if (!workspaceId || !conversationId || !visit || visit.syncing) return null
     const requestKey = buildConversationKey(workspaceId, conversationId)
@@ -118,7 +124,7 @@ export function useCodevalancheConversationImportSync(input: {
     setMessage(null)
     try {
       const response = await studioRequest(CODEVALANCHE_CONVERSATION_IMPORT_SYNC_ENDPOINT, {
-        method: "POST",
+        method: archiveImport.ImportSync.method,
         timeoutMs: CODEVALANCHE_ROUTE_WRITE_TIMEOUT_MS,
         json: buildConversationImportSyncRequestBody({ workspaceId, conversationId }),
       })
@@ -129,14 +135,14 @@ export function useCodevalancheConversationImportSync(input: {
           : resolveConversationImportSyncFailureMessage(response.body))
         return null
       }
-      const payload = response.body
-      const normalized = normalizeConversationImportSyncResult(payload)
-      if (!normalized.ok) {
-        setMessage(resolveConversationImportSyncFailureMessage(payload))
+      const result = acceptsArchiveImport("ImportSync", response)
+        ? readConversationImportSyncReceipt(response.body, conversationId) : null
+      if (!result) {
+        setMessage(resolveConversationImportSyncFailureMessage(response.body))
         return null
       }
-      setMessage(buildConversationImportSyncOutcomeMessage(normalized.result, sourceLabel))
-      return normalized.result
+      setMessage(buildConversationImportSyncOutcomeMessage(result, sourceLabel))
+      return result
     } catch {
       if (activeKeyRef.current === requestKey && visitRef.current === visit) setMessage(resolveConversationImportSyncFailureMessage(null))
       return null

@@ -17,8 +17,7 @@ import {
   reportsCodevalancheHarnessPermissionMode,
 } from "../lib/agent/codevalancheHarnessPermissionModeReport.ts"
 import { CODEVALANCHE_NATIVE_PERMISSION_HARNESS_DEFAULT_ID as HARNESS_DEFAULT } from "../lib/ai/codevalancheNativePermission.ts"
-import { createClaudeCliStreamCollector } from "../compat/motor-node/retained-claude/lib/desktop/claudeCliStreamCollector.ts"
-import { createEmptyCodevalancheAgentRunState } from "../lib/agent/codevalancheAgentRunStateReducer.ts"
+import { createEmptyCodevalancheChatKernelState } from "../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import { buildCodevalancheAgentStudioProjection } from "../lib/agent/codevalancheAgentStudioProjection.ts"
 import type { CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
 import {
@@ -29,7 +28,7 @@ import {
 } from "../app/studio/_components/codevalancheStudioNativePermissionModel.ts"
 import { createCodevalancheTranslator } from "../lib/localization/codevalancheLocaleMessages.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../lib/localization/codevalancheLocaleCatalog.ts"
-import { CLAUDE_INITIALIZE, CLAUDE_INIT } from "./fixtures/claude-code-2.1.296-permission-protocol.evidence.mts"
+import { CLAUDE_INITIALIZE } from "./fixtures/claude-code-2.1.296-permission-protocol.evidence.mts"
 
 /**
  * Owner, 11 Oct 2026 (replacing #54's "Harness default" row): the picker lists
@@ -44,24 +43,9 @@ import { CLAUDE_INITIALIZE, CLAUDE_INIT } from "./fixtures/claude-code-2.1.296-p
 const ROOT = path.resolve(import.meta.dirname, "..")
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n/gu, "\n")
 const english = createCodevalancheTranslator("en")
-const SESSION = CLAUDE_INIT.session_id
 
 function stdoutEvent(seq: number, chunk: string): CodevalancheAgentEvent {
   return { runId: "run_54", seq, kind: "tool.stdout", payload: { chunk }, createdAt: new Date(0).toISOString() } as unknown as CodevalancheAgentEvent
-}
-
-function claudeInit(launchPermissionMode: string | null | undefined, permissionMode: unknown = "acceptEdits") {
-  const stdout: string[] = []
-  const collector = createClaudeCliStreamCollector({
-    started() {}, stdout(chunk) { stdout.push(chunk) }, stderr() {}, evidence() {}, exited() {},
-  }, {
-    publishSubscriptionUsage: false,
-    usageEnv: {},
-    expectedIdentity: { modelId: "claude-opus-5", sessionId: SESSION, abort: () => {} },
-    ...(launchPermissionMode === undefined ? {} : { launchPermissionMode }),
-  })
-  collector.ingestStdout(`${JSON.stringify({ ...CLAUDE_INIT, permissionMode })}\n`)
-  return stdout.map((chunk) => readCodevalancheHarnessPermissionModeEnvelope(chunk)).filter((report) => report !== null)
 }
 
 function pickerTrigger(input: { harnessId: string; catalog: unknown; selectedProfileId: string | null; harnessMode: unknown; harnessModeStatus?: "loading" | "ready" }) {
@@ -106,16 +90,8 @@ test("#54: the report is one bounded stdout line; only a run launched with no Co
   assert.equal(reportsCodevalancheHarnessPermissionMode(undefined), false, "a caller that does not report")
 })
 
-test("#54 Claude Code: the init frame's permissionMode is reported for a run launched on the harness's own setting", () => {
-  assert.deepEqual(claudeInit(null), [{ harnessId: "claude-code", modeId: "acceptEdits" }])
-  assert.deepEqual(claudeInit(HARNESS_DEFAULT, "default"), [{ harnessId: "claude-code", modeId: "default" }])
-  assert.deepEqual(claudeInit("plan", "plan"), [], "launched with a mode: nothing to report")
-  assert.deepEqual(claudeInit(undefined), [], "a collector that was not asked reports nothing")
-  assert.deepEqual(claudeInit(null, 42), [], "a malformed mode is not reported")
-})
-
 test("#54: the run's projection carries the latest report, and none before one exists", () => {
-  const state = { ...createEmptyCodevalancheAgentRunState(), runId: "run_54" }
+  const state = { ...createEmptyCodevalancheChatKernelState(), runId: "run_54" }
   const first = buildCodevalancheHarnessPermissionModeEnvelope({ harnessId: "claude-code", modeId: "plan" })!
   const second = buildCodevalancheHarnessPermissionModeEnvelope({ harnessId: "claude-code", modeId: "acceptEdits" })!
   const events = [stdoutEvent(1, "plain output\n"), stdoutEvent(2, first), stdoutEvent(3, second)]

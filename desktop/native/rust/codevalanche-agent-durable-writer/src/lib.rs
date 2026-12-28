@@ -785,12 +785,14 @@ impl Journal {
             .ok_or("journal_transaction_run_invalid")?;
         let lease_path = lease_file(&self.root, run);
         let _lease_lock = Lock::take(lease_path.with_extension("json.lock"))?;
-        let current = disk::optional(&lease_path)?.unwrap_or(Value::Null);
+        // A blank lease holds neither side: the signed transaction says whose it was.
+        let blank = disk::left_blank(&lease_path);
+        let current = if blank { None } else { disk::optional(&lease_path)? }.unwrap_or(Value::Null);
         let expected = !current.is_null()
             && ["ownerId", "acquiredAt", "heartbeatAt", "expiresAt"]
                 .iter()
                 .all(|k| current[k] == tx["leaseGrant"][k]);
-        let previous = current == tx["previousLease"];
+        let previous = blank || current == tx["previousLease"];
         if committed {
             if tx["releaseLeaseOnCommit"] == true {
                 if !current.is_null() && !expected && !previous {
@@ -805,7 +807,7 @@ impl Journal {
             } else if !expected {
                 return Err("run_lease_reconcile_state_changed".into());
             }
-        } else if expected {
+        } else if expected || blank {
             if tx["previousLease"].is_null() {
                 disk::remove(&lease_path)?;
             } else {

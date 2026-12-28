@@ -63,6 +63,12 @@ impl BrowserAccess {
 }
 
 impl WebRemoteService for BrowserAccess {
+    fn session_busy(&self) -> bool {
+        self.running.try_lock().map_or(true, |slot| {
+            slot.as_ref().is_some_and(|service| service.session_busy())
+        })
+    }
+
     fn enable(&self) -> Result<Value, String> {
         let failed = || "web_remote_unavailable".to_owned();
         if !crate::feature_flags::web_remote_enabled_for(Some(&self.profile)) {
@@ -124,6 +130,11 @@ mod tests {
         let profile = std::env::temp_dir().join(format!("cv-inert-access-{}", std::process::id()));
         assert!(!profile.exists());
         let access = BrowserAccess::new(&profile);
+        assert!(!access.session_busy());
+        {
+            let _changing = access.running.lock().unwrap();
+            assert!(access.session_busy(), "an enable in progress is not idle");
+        }
         assert!(access.state().is_null());
         assert!(access.open_pairing().is_err());
         assert!(access.approve("unknown", "000000").is_err());

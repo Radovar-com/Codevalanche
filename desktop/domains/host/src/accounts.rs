@@ -1,7 +1,15 @@
 //! Desktop account operations. The admitted identity and session revocation
 //! authority are supplied by the native ingress; public server administration
 //! and database operations remain on the accounts service.
+#[path = "account_links.rs"]
+mod account_links;
+pub use account_links::ApplicationLabel;
+#[path = "feedback_receipt.rs"]
+mod feedback_receipt;
+#[path = "event_receipt.rs"]
+mod event_receipt;
 use crate::HttpReply;
+use serde::Serialize;
 use serde_json::{json, Map, Value};
 
 #[derive(Clone)]
@@ -70,7 +78,7 @@ impl<'a> AccountsDomain<'a> {
                 Ok(body) => HttpReply::json(200, body),
                 Err(error) => {
                     let mut reply =
-                        HttpReply::json(error.status, json!({"ok":false,"reason":error.reason}));
+                        HttpReply::json(error.status, json!(AccountRefusal { ok: false, reason: error.reason }));
                     if matches!(error.status, 429 | 503) {
                         if let Some(delay) = error.retry_after_ms {
                             reply.headers.insert(
@@ -132,30 +140,10 @@ impl<'a> AccountsDomain<'a> {
         let data = self
             .provider
             .request(context, json!({"action":"account.overview"}))?;
-        let mut user = data["user"].as_object().cloned().ok_or_else(unavailable)?;
-        let status = data["policy"].get("status").ok_or_else(unavailable)?;
-        user.insert("status".into(), status.clone());
-        user.insert("createdAt".into(), Value::Null);
-        let sessions = data["sessions"].as_array().ok_or_else(unavailable)?;
-        let devices:Vec<_>=sessions.iter().map(|session|json!({"id":session["id"],"displayName":session["userAgent"].as_str().filter(|text|!text.is_empty()).unwrap_or("Unknown device"),"startedAt":session["createdAt"],"lastSeenAt":session["lastSeenAt"],"current":session["current"]})).collect();
-        // `{ ok, backend, ...data, user, devices, ... }`: the spread keeps
-        // data's own order, `user` is replaced where it stood.
-        let mut result = Map::new();
-        result.insert("ok".into(), json!(true));
-        result.insert("backend".into(), json!("supabase"));
-        result.extend(data.as_object().cloned().ok_or_else(unavailable)?);
-        result.insert("user".into(), Value::Object(user));
-        result.insert("devices".into(), json!(devices));
-        result.insert("connectedApplications".into(), json!([]));
-        result.insert(
-            "manageUrl".into(),
-            if self.v2 {
-                json!("https://codevalanche.com/account/")
-            } else {
-                Value::Null
-            },
-        );
-        Ok(Value::Object(result))
+        let overview: account_links::ServiceOverview =
+            serde_json::from_value(data).map_err(|_| unavailable())?;
+        let manage_url = self.v2.then_some("https://codevalanche.com/account/");
+        Ok(json!(overview.shown(manage_url)))
     }
     fn account(
         &self,
@@ -252,7 +240,7 @@ impl<'a> AccountsDomain<'a> {
             return Err(invalid());
         }
         self.provider.feedback(context, category, message)?;
-        Ok(json!({"ok":true,"backend":"supabase","delivery":"confirmed","id":null}))
+        Ok(json!(feedback_receipt::confirmed()))
     }
     fn event(
         &self,
@@ -318,7 +306,7 @@ impl<'a> AccountsDomain<'a> {
             return Err(unavailable());
         };
         let data=self.provider.request(context,json!({"action":"event.submit","consentGeneration":generation,"event":{"eventId":identifier(event.get("eventId"))?,"installationId":identifier(event.get("installationId"))?,"eventName":"app_opened","appVersion":version,"occurredAt":occurred,"platform":platform,"source":"client"}}))?;
-        Ok(ok_merge(data))
+        Ok(json!(event_receipt::EventAcknowledgement { ok: true, additional: data.as_object() }))
     }
 }
 fn account_source(context: Option<&AccountContext>) -> Result<&AccountContext, AccountError> {
@@ -371,6 +359,12 @@ fn identity(body: &Map<String, Value>, context: &AccountContext) -> Result<(), A
         Ok(())
     }
 }
+#[derive(Serialize)]
+pub struct AccountRefusal {
+    pub ok: bool,
+    pub reason: String,
+}
+
 fn ok_merge(data: Value) -> Value {
     let mut object = Map::from_iter([("ok".into(), json!(true))]);
     if let Some(data) = data.as_object() {

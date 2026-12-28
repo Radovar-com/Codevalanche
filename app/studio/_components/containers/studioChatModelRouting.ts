@@ -11,7 +11,7 @@ import { CODEVALANCHE_CHAT_MODEL_AUTO_ID } from "../codevalancheChatModelPolicy.
 import "../../../../lib/desktop/codevalancheDesktopModelPickerUiBridge.ts"
 import { isCodevalancheDesktopLocalAiProvider } from "../../../../lib/desktop/codevalancheDesktopProviderCatalog.ts"
 import type { CodevalancheChatModelOption } from "@/app/studio/_components/CodevalancheStudioModelPicker"
-import { resolveTextModelCapabilityProfile } from "../../../../lib/ai/providers/capabilities.ts"
+import { textModelReadsImages } from "../../../../lib/ai/providers/capabilities.ts"
 
 export function supportsStudioChatAttachmentsModel(
   modelId: string,
@@ -38,7 +38,7 @@ export function supportsStudioChatAttachmentsModel(
     // A local text model still accepts attachments: its bridge flattens them
     // (documents inlined, unreadable ones named) exactly as a CLI harness would.
     if (isLocalStudioChatModelId(modelId)) return true
-    return resolveTextModelCapabilityProfile(modelId).nativeMultipartInput
+    return textModelReadsImages(modelId)
   } catch {
     return false
   }

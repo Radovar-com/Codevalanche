@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, type CSSProperties } from "react"
 
+import { consumeFirstEntry } from "@/lib/desktop/notifications/desktopSounds"
+import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { ProviderIcon } from "@/app/studio/_components/ProviderIcon"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocalization.ts"
 
@@ -20,6 +23,7 @@ export function CodevalancheFirstRunIntro(input: {
   readonly studioT: (key: CodevalancheStudioLocaleKey) => string
   readonly onStart: () => void
 }) {
+  const withSound = useRef<HTMLInputElement>(null)
   const startRef = useRef<HTMLButtonElement | null>(null)
   useEffect(() => { startRef.current?.focus({ preventScroll: true }) }, [])
   return (
@@ -29,6 +33,7 @@ export function CodevalancheFirstRunIntro(input: {
         if (event.key !== "Escape") return
         event.preventDefault()
         event.stopPropagation()
+        consumeFirstEntry(false)
         input.onStart()
       }}
       className="cv-first-run-intro absolute inset-0 z-10 flex flex-col items-center justify-center gap-6 px-6 text-center"
@@ -55,11 +60,15 @@ export function CodevalancheFirstRunIntro(input: {
         ref={startRef}
         type="button"
         data-testid="codevalanche-first-run-start"
-        onClick={input.onStart}
+        onClick={() => { consumeFirstEntry(withSound.current?.checked === true); input.onStart() }}
         className="h-[var(--cv-control-lg)] rounded-full px-8 text-platform-body-md font-semibold"
       >
         {input.studioT("studio.onboarding.intro.start")}
       </Button>
+      <label className="flex items-center gap-2 text-platform-caption text-[var(--ui-text-primary)]">
+        <Checkbox ref={withSound} defaultChecked={false} />
+        {settingsT("settings.surface.soundFirstEntry")}
+      </label>
       <p aria-hidden className="absolute bottom-6 end-8 text-platform-caption text-[var(--ui-text-muted)]">
         {input.studioT("studio.onboarding.intro.skipHint")}
       </p>

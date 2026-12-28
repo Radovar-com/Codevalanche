@@ -114,6 +114,7 @@ export type CodevalancheOnboardingDetectedCliEvidence = {
 }
 
 export type CodevalancheOnboardingLocalAiEvidence = {
+  readonly spaceRead?: "ok" | "refused" | "invalid" | "unavailable"
   readonly state: CodevalancheOnboardingReadState
   readonly observedAt: string | null
   readonly error: string | null
@@ -121,6 +122,8 @@ export type CodevalancheOnboardingLocalAiEvidence = {
   readonly installedModelCount: number
   /** What is on this computer, named. The starter below is only the recommendation. */
   readonly installedModelNames?: readonly string[]
+  /** The starter the Local AI route offered on this computer: the one the walk names and downloads. */
+  readonly starterModelId?: string
   readonly starterModelLabel: string | null
   readonly starterModelSizeBytes: number | null
   /**

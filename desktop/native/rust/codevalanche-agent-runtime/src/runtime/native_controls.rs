@@ -453,10 +453,15 @@ pub(super) fn automatic_permission_response(
     method: &str,
     params: &Value,
     project: &ProjectFolders,
+    // The actor knows its session's server and calls (`reaction_requests`).
+    app_reaction: bool,
     full_access: impl FnOnce() -> AgentResult<bool>,
 ) -> AgentResult<Option<Value>> {
     if let Some(response) = native_delete_refusal(protocol, method, params, project) {
         return Ok(Some(response));
+    }
+    if app_reaction {
+        return Ok(Some(approval_response(protocol, method, params, "allow_once")));
     }
     if full_access_answers(protocol, method) && full_access()? {
         return Ok(Some(approval_response(protocol, method, params, "auto")));
@@ -613,7 +618,7 @@ mod n10_pi_confirm_tests {
         std::fs::create_dir_all(project.join("dist")).unwrap();
         let reply = |command: &str| {
             let params = json!({"tool_name":"Bash","input":{"command":command}});
-            automatic_permission_response("claude", "can_use_tool", &params, &ProjectFolders::new(&project, []), || Ok(false)).unwrap()
+            automatic_permission_response("claude", "can_use_tool", &params, &ProjectFolders::new(&project, []), false, || Ok(false)).unwrap()
         };
         assert_eq!(reply("for d in dist build; do rm -rf \"$d\"; done"), None);
         let refused = reply("for d in dist ../other; do rm -rf \"$d\"; done").unwrap();
@@ -643,9 +648,16 @@ mod n10_pi_confirm_tests {
             ("muse", "approval/decide/a/0"), ("opencode", "webfetch"),
             ("deepseek", "session/request_permission"),
         ] {
-            let reply = automatic_permission_response(protocol, method, &json!({}), &ProjectFolders::new(Path::new("."), []), || Ok(true)).unwrap();
+            let reply = automatic_permission_response(protocol, method, &json!({}), &ProjectFolders::new(Path::new("."), []), false, || Ok(true)).unwrap();
             assert!(reply.is_none(), "{protocol}: an explicit request still needs the owner's answer");
         }
+    }
+
+    #[test]
+    fn a_reaction_is_answered_once_without_a_card() {
+        let answer = |reaction| automatic_permission_response("acp", "session/request_permission", &json!({}), &ProjectFolders::new(Path::new("."), []), reaction, || Ok(false)).unwrap();
+        assert_eq!(answer(true).unwrap()["decision"], "allow_once");
+        assert_eq!(answer(false), None);
     }
 
     /// n10 NATIV (Pi V3 N1): Pi in full mode never asks about its own tools, so a

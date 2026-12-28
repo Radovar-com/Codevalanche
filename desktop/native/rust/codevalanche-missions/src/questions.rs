@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 
 use crate::engine::{hex, Missions};
 use crate::error::{MissionsError, MissionsResult};
-use crate::model::Lifecycle;
+use crate::model::{Lifecycle, Project};
 use crate::store::MissionsStore;
 
 /// The inbox kind of an owner's answer: `question:<requestId>`.
@@ -75,6 +75,8 @@ pub struct OwnerQuestion {
     pub note: Option<String>,
     pub created_at_ms: i64,
     pub ended_at_ms: Option<i64>,
+    /// A message to another project that waits for the owner's yes.
+    pub letter: Option<crate::project_messages::Letter>,
 }
 
 impl OwnerQuestion {
@@ -90,6 +92,9 @@ impl OwnerQuestion {
         });
         if let Some(chosen) = self.chosen {
             out["chosen"] = json!(chosen);
+        }
+        if let Some(letter) = &self.letter {
+            out["projectMessage"] = json!({"project": letter.to_name, "message": letter.message});
         }
         // B3: a free answer is the owner's words, shown as theirs.
         if self.state == QuestionState::Answered && self.chosen.is_none() {
@@ -123,10 +128,10 @@ const COLUMNS: &str = "request_id, workspace_id, run_id, question, options, reco
 
 fn question_row(r: &Row<'_>) -> rusqlite::Result<OwnerQuestion> {
     let options: String = r.get(4)?;
-    let options = serde_json::from_str::<Value>(&options)
-        .ok()
-        .and_then(|v| v.as_array().cloned())
-        .unwrap_or_default()
+    let stored = serde_json::from_str::<Vec<Value>>(&options).unwrap_or_default();
+    let letter = stored.first().and_then(|o| o.get("projectMessage"))
+        .and_then(|v| serde_json::from_value(v.clone()).ok());
+    let options = stored
         .iter()
         .map(|o| QuestionOption {
             label: o["label"].as_str().unwrap_or_default().to_owned(),
@@ -146,6 +151,7 @@ fn question_row(r: &Row<'_>) -> rusqlite::Result<OwnerQuestion> {
         note: r.get(8)?,
         created_at_ms: r.get(9)?,
         ended_at_ms: r.get(10)?,
+        letter,
     })
 }
 
@@ -154,7 +160,12 @@ impl MissionsStore {
     /// is there (`false`: it was already there).
     fn insert_question(&self, question: &OwnerQuestion) -> MissionsResult<(OwnerQuestion, bool)> {
         let q = question.clone();
-        let options = Value::Array(q.options.iter().map(|o| json!({"label": o.label, "consequence": o.consequence})).collect()).to_string();
+        let mut options = Value::Array(q.options.iter().map(|o| json!({"label": o.label, "consequence": o.consequence})).collect());
+        // Keep delivery metadata separate from ordinary questions and their free-form text.
+        if let Some(letter) = &q.letter {
+            options[0]["projectMessage"] = json!(letter);
+        }
+        let options = options.to_string();
         self.transaction(move |conn, now| {
             let created = conn.execute(
                 &format!("INSERT OR IGNORE INTO missions_owner_questions ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'open', NULL, NULL, ?7, NULL)"),
@@ -191,7 +202,7 @@ impl MissionsStore {
     /// is refused (`missions_question_already_answered`, 409). Plan .28 §5:
     /// the coordinator's `decide` event is written in the same transaction,
     /// so an answer is never kept without reaching the coordinator.
-    fn end_question(&self, workspace_id: &str, request_id: &str, answer: Answer, note: Option<String>) -> MissionsResult<OwnerQuestion> {
+    fn end_question(&self, workspace_id: &str, request_id: &str, answer: Answer, note: Option<String>, letter: Option<Result<crate::project_messages::Delivery, String>>) -> MissionsResult<OwnerQuestion> {
         let (ws, id) = (workspace_id.to_owned(), request_id.to_owned());
         self.transaction(move |conn, now| {
             let row = conn
@@ -214,7 +225,11 @@ impl MissionsStore {
             )?;
             let ended = conn.query_row(&format!("SELECT {COLUMNS} FROM missions_owner_questions WHERE request_id = ?1"), [&id], question_row)?;
             let kind = format!("{KIND_PREFIX}{id}");
-            crate::store::insert_event_row(conn, &ws, crate::model::COORDINATOR, &kind, &answer_section(&ended), Some(crate::model::EventKind::OwnerAnswered), now)?;
+            let (told, event) = match (&ended.letter, letter) {
+                (Some(card), Some(delivery)) => crate::project_messages::answered(conn, &ended, card, delivery, now)?,
+                _ => (answer_section(&ended), crate::model::EventKind::OwnerAnswered),
+            };
+            crate::store::insert_event_row(conn, &ws, crate::model::COORDINATOR, &kind, &told, Some(event), now)?;
             #[cfg(test)]
             if FAIL_AFTER_ANSWER_EVENT.lock().unwrap_or_else(|p| p.into_inner()).as_deref() == Some(id.as_str()) {
                 return Err(MissionsError::conflict("test_fault", "fault after the answer event"));
@@ -303,21 +318,45 @@ impl Missions {
             note: None,
             created_at_ms: 0,
             ended_at_ms: None,
+            letter: None,
         };
-        let (row, created) = self.store.insert_question(&row)?;
+        self.put_question(&project, &row)
+    }
+
+    fn put_question(&self, project: &Project, row: &OwnerQuestion) -> MissionsResult<(OwnerQuestion, bool)> {
+        let (row, created) = self.store.insert_question(row)?;
         if created {
-            self.ports.changed(&project);
+            self.ports.changed(project);
             // The "approvals" signal: a tab not open reads its cards again.
-            self.ports.owner_cards_changed(workspace_id);
+            self.ports.owner_cards_changed(&project.workspace_id);
         }
         Ok((row, created))
+    }
+
+    pub(crate) fn ask_about_letter(&self, project: &Project, run: &str, letter: crate::project_messages::Letter, options: Vec<QuestionOption>) -> MissionsResult<OwnerQuestion> {
+        let row = OwnerQuestion {
+            request_id: request_id(&project.workspace_id, run, &format!("project-message\0{}", json!(letter))),
+            workspace_id: project.workspace_id.clone(),
+            run_id: run.to_owned(),
+            question: letter.question(),
+            options,
+            recommended: 0,
+            state: QuestionState::Open,
+            chosen: None,
+            note: None,
+            created_at_ms: 0,
+            ended_at_ms: None,
+            letter: Some(letter),
+        };
+        Ok(self.put_question(project, &row)?.0)
     }
 
     /// E2.3, E2.4: the owner's answer on the card: final, and a `decide`
     /// event for the coordinator with the request id and the option.
     pub fn answer_owner_question(&self, workspace_id: &str, request_id: &str, answer: Answer, note: Option<&str>) -> MissionsResult<OwnerQuestion> {
         let note = note.map(|n| n.trim()).filter(|n| !n.is_empty()).map(|n| crate::text::bound(n, NOTE_MAX_CHARS));
-        let question = self.store.end_question(workspace_id, request_id, answer, note)?;
+        let letter = self.store.owner_question(request_id)?.filter(|q| q.workspace_id == workspace_id).and_then(|q| self.delivery_of_card(&q));
+        let question = self.store.end_question(workspace_id, request_id, answer, note, letter)?;
         let project = self.project_of(workspace_id)?;
         self.ports.changed(&project);
         self.ports.owner_cards_changed(workspace_id);

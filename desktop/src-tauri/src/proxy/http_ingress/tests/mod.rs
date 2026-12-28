@@ -1,7 +1,5 @@
 //! The HTTP ingress in front of the native routes (Astra 1.31, FN-4, FN-6,
-//! FN-7), moved here from the standalone `tests/rust/astra131-ingress`
-//! harness and its tests from tests/chat, tests/git and tests/settings, once
-//! the proxy they compiled needed the whole shell. fn4_native_ingress installs
+//! FN-7). fn4_native_ingress installs
 //! the process-wide native conversation services, so it is an integration
 //! test of this crate (tests/fn4_native_ingress.rs) instead.
 //!

@@ -271,6 +271,9 @@ pub(crate) fn change_project_in(
     if project != before {
         project.revision = before.revision + 1;
         project.updated_at_ms = next_view_change_at(conn, workspace_id, now)?;
+        if before.settings.project_messages && !project.settings.project_messages {
+            crate::project_messages::forget_allowed(conn, workspace_id)?;
+        }
         write_project(conn, &project, read)?;
     }
     // RV1 P1: what a write returns shows what a read shows.
@@ -498,6 +501,8 @@ impl MissionsStore {
             let before = project.clone();
             if !read.settings {
                 let saved: String = conn.query_row("SELECT settings FROM missions_projects WHERE workspace_id=?1", [&ws], |r| r.get(0))?;
+                // A reset starts with locked settings. Forget previous grants in this same write.
+                crate::project_messages::forget_allowed(conn, &ws)?;
                 project.settings = Settings { unreadable: false, unreadable_backup: Some(saved.clone()), ..Settings::locked_from(&saved) };
                 read.settings = true;
             }
@@ -644,6 +649,9 @@ impl MissionsStore {
             }
             let id = insert_inbox_row(conn, &ws, &to, &kind, &body, now)?;
             if let Some(receipt) = receipt {
+                if let Some((_, intent)) = receipt.rsplit_once(':') {
+                    crate::requests::bind_inbox(conn, now, &ws, id, intent)?;
+                }
                 conn.execute("UPDATE missions_inbox SET delivered_run_id = ?2 WHERE id = ?1", params![id, receipt])?;
             }
             #[cfg(test)]

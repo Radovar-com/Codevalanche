@@ -1,0 +1,139 @@
+{
+  "method": "GET",
+  "path": "/api/codevalanche-desktop/agent/live/stream",
+  "action": "agent.run",
+  "querySchema": {
+    "type": "object",
+    "properties": {
+      "afterEpoch": {
+        "type": "string",
+        "minLength": 1
+      },
+      "afterSeq": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "additionalProperties": false
+  },
+  "sse": {
+    "snapshot": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "snapshot"
+        },
+        "epoch": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$type": "RunningWorkRow"
+          }
+        },
+        "serverNowMs": {
+          "type": "integer"
+        },
+        "coordinatorSummaryHint": {
+          "$type": "NullableCoordinatorHint"
+        }
+      },
+      "required": [
+        "kind",
+        "epoch",
+        "seq",
+        "rows",
+        "serverNowMs"
+      ],
+      "additionalProperties": false
+    },
+    "delta": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "delta"
+        },
+        "epoch": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "$type": "RunningWorkRow"
+          }
+        },
+        "deleted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "serverNowMs": {
+          "type": "integer"
+        },
+        "runOrder": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "coordinatorSummaryHint": {
+          "$type": "NullableCoordinatorHint"
+        }
+      },
+      "required": [
+        "kind",
+        "epoch",
+        "seq",
+        "changed",
+        "deleted"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "policy": {
+    "limits": {
+      "epoch": {
+        "value": 128,
+        "unit": "utf16CodeUnits"
+      },
+      "cursor": {
+        "value": 9007199254740991,
+        "unit": "sequence"
+      }
+    },
+    "errors": [
+      "feature_disabled",
+      "agent_services_unavailable"
+    ],
+    "values": {
+      "status": 200,
+      "retire": [
+        401,
+        403
+      ],
+      "keepAlive": "heartbeat"
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": null,
+        "unit": "ms"
+      },
+      "reconnect": {
+        "value": 5000,
+        "unit": "ms"
+      }
+    }
+  }
+}

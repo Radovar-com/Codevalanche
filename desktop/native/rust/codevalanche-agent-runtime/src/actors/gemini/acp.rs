@@ -45,6 +45,7 @@ pub(super) struct Dialogue {
     prompt: Value,
     resume: Option<String>,
     model: String,
+    server_name: String,
     open: bool,
     /// The CLI answered the prompt (or refused a step before it).
     pub ended: bool,
@@ -72,6 +73,7 @@ impl Dialogue {
             prompt: json!(prompt),
             resume: config.resume_session_id.clone(),
             model: config.selected_model.clone(),
+            server_name: turn.server_name.clone(),
             open: false,
             ended: false,
             session_missing: false,
@@ -130,9 +132,12 @@ impl Dialogue {
             }
             // `session/load` replays the conversation first: already shown.
             AcpEvent::SessionUpdate { params, .. } if self.open => self.update(&params["update"], step),
-            // As in the headless CLI: a tool that would ask is not run.
+            // As in the headless CLI: a tool that would ask is not run. The
+            // app's own reaction is the one it answers yes to.
             AcpEvent::PermissionRequest { id, params, .. } => {
-                step.frames.push(build_permission_response(&id, &params, PermissionDecision::Deny).map_err(|e| e.code)?);
+                let reaction = crate::runtime::reaction_requests::gemini_asks_for_it(&self.server_name, &params);
+                let decision = if reaction { PermissionDecision::AllowOnce } else { PermissionDecision::Deny };
+                step.frames.push(build_permission_response(&id, &params, decision).map_err(|e| e.code)?);
             }
             AcpEvent::UnknownRequest { id, .. } => {
                 step.frames.push(json!({"jsonrpc":"2.0","id":id,"error":{"code":-32601,"message":"Method not found"}}));

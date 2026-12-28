@@ -28,6 +28,8 @@ struct Sources {
     material_mode: Mutex<String>,
     gemini: AtomicBool,
     gemini_tools: AtomicBool,
+    /// The run offers the reaction tool, and a stored thread lacks it.
+    reactions: AtomicBool,
     dirs: Mutex<Vec<PathBuf>>,
     fork: Mutex<Option<codevalanche_agent_runtime::runtime::fork_announcement::ForkAnnouncement>>,
 }
@@ -164,7 +166,9 @@ impl NativePlanSources for Sources {
                 wire_model: model.facts().choice.model_id.clone(),
                 model_provider: None,
                 thread_config: self.codex_thread_config.lock().unwrap().clone(),
-                dynamic_tools: vec![json!({"name":"owned-tool"})],
+                dynamic_tools: [json!({"name":"owned-tool"})].into_iter()
+                    .chain(self.reactions.load(Ordering::SeqCst).then(|| json!({"name":"codevalanche_react"})))
+                    .collect(),
                 app_server_args: vec![],
                 plugin: None,
             })
@@ -266,6 +270,14 @@ impl NativePlanSources for Sources {
             callback: Arc::new(|_, _| panic!("no tool call in this fixture")),
         }))
     }
+    fn reactions(&self, _: &AgentContext, _: &RunScope, _: &dyn ModelReservation, _: &NativeToolRequest, thread: Option<&str>) -> AgentResult<Option<McpPrimitives>> {
+        use codevalanche_claude_permission_bridge::host::RunOptions;
+        assert_eq!(thread, Some(provider_switch::CODEX), "only a stored thread is asked about");
+        Ok(Some(McpPrimitives {
+            options: RunOptions::new(&self.root, "/opt/codevalanche/tools-server".into(), "run").enable("CODEVALANCHE_REACTION_TOOL_ENABLED"),
+            callback: Arc::new(|body, _| Ok(json!({"content":[{"type":"text","text":body["arguments"]["emoji"]}]}))),
+        }))
+    }
     fn parked(
         &self,
         _: &AgentContext,
@@ -323,6 +335,7 @@ fn fixture(
         material_mode: Mutex::new(String::new()),
         gemini: AtomicBool::new(false),
         gemini_tools: AtomicBool::new(false),
+        reactions: AtomicBool::new(false),
         dirs: Mutex::new(vec![]),
         fork: Mutex::new(None),
     });
@@ -344,14 +357,14 @@ fn fixture(
         env: [("NATIVE_KEY".into(), "native-private-key".into())].into(),
     };
     let request = NativeToolRequest {
-        effective_effort: Some("future-effort".into()),
+        effective_effort: Some("Future-Effort".into()),
         quota_replay: None,
         accepted_material: None,
         run_id: "run".into(),
         tool_call_id: "tool".into(),
         capability_id: "external_agent.run".into(),
         provider_id: "external-agent".into(),
-        input: json!({"prompt":"Read it","displayPrompt":"Read it","attachmentIds":["owned-doc"],"reasoningEffort":"future-effort","sessionId":"forged-session","repositorySettingsTrusted":true,"mcpConfigPath":"forged-path","helper":"forged-helper","nativePermission":{"contractId":if claude{"claude-code"}else{"codex"},"value":"codevalanche:harness-default","native":{}}}),
+        input: json!({"prompt":"Read it","displayPrompt":"Read it","attachmentIds":["owned-doc"],"reasoningEffort":"Future-Effort","sessionId":"forged-session","repositorySettingsTrusted":true,"mcpConfigPath":"forged-path","helper":"forged-helper","nativePermission":{"contractId":if claude{"claude-code"}else{"codex"},"value":"codevalanche:harness-default","native":{}}}),
         operation: json!({}),
         policy_context: json!({}),
         user_question_resume: None,
@@ -784,7 +797,7 @@ fn check_voice_guidance(words: &str, explain: bool) {
                             actors::codex::ThreadAction::Start(p) | actors::codex::ThreadAction::Resume(p) => p,
                             _ => panic!("unexpected fork"),
                         };
-                        assert_eq!(plan.turn["effort"], "future-effort");
+                        assert_eq!(plan.turn["effort"], "Future-Effort");
                         assert!(params.get("developerInstructions").is_none(), "Codex ignores it on a resumed thread");
                         (plan.turn["input"].to_string(), plan.turn["additionalContext"]["codevalanche_voice"]["value"].clone())
                     }
@@ -822,7 +835,7 @@ fn concrete_codex_owner_uses_native_facts_and_executes_real_image_store() {
     assert_eq!(plan.helper, support::helper());
     assert_eq!(plan.args, vec!["app-server", "--stdio"]);
     assert_eq!(plan.turn["input"][0]["text"], "Read it\n\nreport.txt");
-    assert_eq!(plan.turn["effort"], "future-effort");
+    assert_eq!(plan.turn["effort"], "Future-Effort");
     assert!(plan.turn.get("permissions").is_none());
     assert_eq!(plan.startup.api_key.as_deref(), Some("native-private-key"));
     let actors::codex::ThreadAction::Start(params) = plan.thread else {
@@ -865,7 +878,7 @@ fn concrete_claude_resume_preserves_answer_and_ignores_request_authority() {
         codevalanche_claude_adapter::build_args(&plan.launch_options)
             .unwrap()
             .windows(2)
-            .any(|a| a == ["--effort", "future-effort"])
+            .any(|a| a == ["--effort", "Future-Effort"])
     );
 }
 #[test]
@@ -1115,6 +1128,49 @@ fn production_codex_start_resume_mode_and_model_overrides_keep_transport_identit
     *next_sources.codex_thread_config.lock().unwrap() = json!({"fixture.setting":"different-provider-or-header"});
     let NativeActorPlan::Codex(changed) = next_plans.prepare(&ctx,&scope,&model,&next_request).unwrap() else { panic!("wrong native plan") };
     assert!(first.reuse_key()!=changed.reuse_key(),"unrelated native thread configuration must stay fenced");
+}
+
+/// 27 Dec 2026: a Codex conversation older than the reaction tool never had
+/// it, because opening it again takes no tools. It is given a server with it.
+#[test]
+fn a_stored_codex_thread_without_the_reaction_tool_is_opened_with_it() {
+    let react = |params: &Value| -> Vec<String> {
+        params["config"].as_object().into_iter().flatten().map(|(name, _)| name.clone()).filter(|name| name.starts_with("mcp_servers.")).collect()
+    };
+    let prepare = |resume: bool, offered: bool| {
+        let (temp, ctx, scope, model, sources, request) = fixture(false, resume);
+        sources.reactions.store(offered, Ordering::SeqCst);
+        let plans = NativePlans::new(support::helper(), "1.0.1".into(), sources);
+        let NativeActorPlan::Codex(plan) = plans.prepare(&ctx, &scope, &model, &request).unwrap() else { panic!("wrong native plan") };
+        (temp, plan)
+    };
+    let (_old, resumed) = prepare(true, true);
+    let actors::codex::ThreadAction::Resume(params) = &resumed.thread else { panic!("a resumed thread") };
+    let server = |field: &str| &params["config"][format!("mcp_servers.emoji_reaction_to_message.{field}")];
+    assert_eq!(server("command"), "/opt/codevalanche/tools-server");
+    assert_eq!(server("default_tools_approval_mode"), "approve");
+    let env = server("env");
+    let answered = codevalanche_claude_permission_bridge::post(
+        env["CODEVALANCHE_PERMISSION_URL"].as_str().unwrap(), env["CODEVALANCHE_PERMISSION_TOKEN"].as_str().unwrap(),
+        &json!({"kind":"reactions","callId":"1","tool":"codevalanche_react","arguments":{"emoji":"like"}}),
+    ).unwrap();
+    assert_eq!(answered["content"][0]["text"], "like");
+    // Started anew because Codex lost it, the thread has the tool of its own.
+    let fresh = resumed.startup.fresh_on_missing.as_ref().map(|fresh| react(&fresh.params));
+    assert_eq!(fresh.unwrap_or_default(), Vec::<String>::new());
+    // The server of one turn never makes the next turn start another CLI.
+    let mut without = resumed.thread_params();
+    actors::codex::late_reactions::remove(&mut without);
+    assert!(react(&without).is_empty() && !react(params).is_empty());
+
+    // Some accounts get the tools in groups.
+    let grouped = json!({"type":"namespace","name":"studio_chat","tools":[{"name":"codevalanche_react"}]});
+    assert!(actors::codex::late_reactions::offered(&[grouped]) && !actors::codex::late_reactions::offered(&[json!({"name":"owned-tool"})]));
+
+    for (resume, offered) in [(true, false), (false, true)] {
+        let (_temp, plan) = prepare(resume, offered);
+        assert!(plan.startup.reactions.is_none() && react(&plan.thread_params()).is_empty(), "resume {resume}, offered {offered}");
+    }
 }
 
 #[test]

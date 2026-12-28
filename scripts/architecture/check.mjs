@@ -22,6 +22,7 @@ import { gzipSync } from 'node:zlib'
 import { cruise } from 'dependency-cruiser'
 import config from '../../.dependency-cruiser.cjs'
 import { findings, rustFindings, architectureSource, prunePlan, publicOwners, runtimeLoops, gateVerdict, auditBaseline } from './policy.mjs'
+import { rustEnvironment } from '../rust-toolchain.mjs'
 import { reperInregistrat, verificaIstoriculListei } from '../disciplina/gard-nou.mjs'
 
 const argv = process.argv.slice(2)
@@ -70,7 +71,7 @@ const manifests = files.filter(f => f.endsWith('/Cargo.toml') && (full || f.star
 // Every manifest is visited; no-deps is offline and still includes all declared path edges.
 for (const file of manifests) {
   if ([...crates.values()].some(c => c.file === file)) continue
-  const child = spawnSync('cargo', ['metadata', '--offline', '--no-deps', '--format-version', '1', '--manifest-path', file], { encoding: 'utf8', maxBuffer: 32 << 20, timeout: 15000 })
+  const child = spawnSync('cargo', ['metadata', '--offline', '--no-deps', '--format-version', '1', '--manifest-path', file], { env: rustEnvironment(), encoding: 'utf8', maxBuffer: 32 << 20, timeout: 15000 })
   if (child.status !== 0) { metadataErrors.push({ file, reason: (child.error?.message ?? child.stderr).trim() }); continue }
   const meta = JSON.parse(child.stdout)
   for (const pkg of meta.packages) {

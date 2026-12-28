@@ -11,6 +11,6 @@ Revizie documentară: 26 octombrie 2026. Registrul precedent amesteca incidente 
 
 ## Ce necesită o reproducere nouă
 
-KD-11, despre cache-ul workspace-tier, și vechile constatări de durabilitate sunt **BĂNUIALĂ** până la o reproducere pe commit-ul curent. [Testul cache-ului](../tests/limits/workspace-tier-result-cache-wiring.test.mts) păstrează contextul, iar [testele de replay](../tests/agents/codevalanche-durable-runstate-replay-reducer-semantics.test.mts) și [de resume](../tests/agents/codevalanche-durable-runstate-replay-resume-repair.test.mts) descriu comportamentele verificate. Nu am modificat produsul sau aceste teste în auditul documentației.
+KD-11, despre cache-ul workspace-tier, și vechile constatări de durabilitate sunt **BĂNUIALĂ** până la o reproducere pe commit-ul curent. Testele TypeScript care păstrau contextul lor au plecat odată cu motorul vechi. Nu am modificat produsul în auditul documentației.
 
 O constatare nouă trebuie să lege sursa, intrarea care o reproduce, rezultatul observat și testul executat; un număr de teste dintr-o predare veche nu dovedește starea curentă.

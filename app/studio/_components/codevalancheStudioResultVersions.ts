@@ -1,4 +1,7 @@
+import { replyJson } from "./replyJson.ts"
+import { ArtifactFailure, FileRestored } from "../../../lib/generated/contracts/workspace-routes/artifact-replies.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { readResultVersions } from "../../../lib/codevalanche/workspace/readResultVersions.ts"
 import { artifactKind, workspaceArtifactRecordKey, type WorkspaceArtifact } from "../../../lib/codevalanche/workspace/workspaceArtifactsModel.ts"
 import type { CodevalanchePreviewInspectorRect } from "../../../lib/codevalanche/workspace/workspacePreviewInspectorProtocol.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
@@ -8,18 +11,9 @@ import type { DiffLine } from "./codevalancheStudioDiffModel.ts"
  * F07: one result as itself. A result is its place (the project, or its agent's copy) and its path; a version of it
  * is a content the agents' turns kept. Everything asked here names both, so one file is never answered for another.
  */
-type ResultVersion = { digest: string; atMs: number; turn: string | null }
-export type ResultDetails = {
-  missing: boolean; size: number | null; modifiedAtMs: number | null
-  /** The content the file has now; null when it is gone or too large to keep versions of. */
-  current: string | null
-  /** Newest first; empty when nothing kept this file's history. */
-  versions: ResultVersion[]
-  asked: { text: string | null; messageId: string | null }
-  /** The version `asked` is about; null: the file as it is now. */
+export type ResultDetails = NonNullable<ReturnType<typeof readResultVersions>> & {
+  /** The version the question refers to, or null for the current file. */
   of: string | null
-  /** Versions may exist that could not be read. */
-  historyUnread: boolean
 }
 export type ResultRefusal = "gone" | "versionGone" | "changed" | "inUse" | "tooLarge" | "failed"
 
@@ -45,27 +39,22 @@ export function resultFileUrl(workspaceId: string, row: WorkspaceArtifact, versi
   return `${address(workspaceId)}?${new URLSearchParams({ expectedWorkspaceId: workspaceId, ...place(row), view: "file", ...(version ? { version } : stamp === null ? {} : { v: String(stamp) }) })}`
 }
 
+const refused = ArtifactFailure.loose().partial({ ok: true })
+const restored = FileRestored.loose()
+
 async function request(url: string, init: RequestInit): Promise<Response> {
   const response = await requestCodevalancheRoute(url, { cache: "no-store", ...init, timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
   if (response.ok) return response
-  let code: unknown
-  try { code = (await response.json() as { code?: unknown } | null)?.code } catch { code = "unreadable" }
-  throw new ResultError(typeof code === "string" && REFUSALS[code] || "failed")
+  const body: unknown = await replyJson(response)
+  const code = refused.safeParse(body).data?.code
+  throw new ResultError(typeof code === "string" && Object.hasOwn(REFUSALS, code) ? REFUSALS[code] : "failed")
 }
 
 export async function readResultDetails(workspaceId: string, { row, version }: ResultSide, signal?: AbortSignal): Promise<ResultDetails> {
   const response = await request(`${address(workspaceId)}?${new URLSearchParams({ expectedWorkspaceId: workspaceId, ...place(row), ...(version ? { version } : {}) })}`, { signal })
-  const body = await response.json() as Record<string, unknown>
-  if (body.workspaceId !== workspaceId || body.path !== row.path || !Array.isArray(body.versions)) throw new ResultError("failed")
-  const asked = body.asked as { text?: unknown; messageId?: unknown } | null
-  const number = (value: unknown) => typeof value === "number" ? value : null
-  return {
-    missing: body.missing === true, size: number(body.size), modifiedAtMs: number(body.modifiedAtMs), current: typeof body.current === "string" ? body.current : null,
-    versions: (body.versions as Partial<ResultVersion>[]).flatMap(version => typeof version?.digest === "string" && typeof version.atMs === "number"
-      ? [{ digest: version.digest, atMs: version.atMs, turn: typeof version.turn === "string" ? version.turn : null }] : []),
-    asked: { text: typeof asked?.text === "string" && asked.text.trim() ? asked.text : null, messageId: typeof asked?.messageId === "string" ? asked.messageId : null },
-    of: version, historyUnread: body.historyUnread === true,
-  }
+  const details = response.status === 200 && readResultVersions(await replyJson(response), workspaceId, row)
+  if (!details) throw new ResultError("failed")
+  return { ...details, of: version }
 }
 
 /** What tells one content of the file from another; its time, where no digest was kept. */
@@ -79,8 +68,10 @@ export async function readResultText(workspaceId: string, side: ResultSide, sign
 
 /** Puts a version back, only over the content the person had in front of them. */
 export async function restoreResultVersion(workspaceId: string, row: WorkspaceArtifact, version: string, seen: string | null, requestId: string): Promise<void> {
-  await request(address(workspaceId), { method: "POST", headers: { "Content-Type": "application/json" },
+  const response = await request(address(workspaceId), { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "restore", expectedWorkspaceId: workspaceId, ...place(row), version, seen, requestId }) })
+  const receipt = response.status === 200 ? restored.safeParse(await replyJson(response)).data : undefined
+  if (!receipt || receipt.current !== version || "code" in receipt || "error" in receipt) throw new ResultError("failed")
 }
 
 /** The results that are variants of each other: the same path, made in more than one place. Newest group first. */

@@ -120,6 +120,16 @@
     }
   }
 
+  // Dedicated shell-only channel. A private answer is a binary frame,
+  // never a JSON request on the general DesktopHost surface.
+  Object.defineProperty(window, 'codevalancheCustody', {
+    configurable: false, enumerable: true, writable: false,
+    value: Object.freeze({
+      pending: (scope) => invokeRaw('studio_custody_pending', { scope }),
+      answer: (frame) => invokeRaw('studio_custody_answer', frame),
+    }),
+  })
+
   const api = {
     enabled: true,
     // The one field that deliberately differs: the renderer uses it for
@@ -143,6 +153,7 @@
     revealWorkspace: (workspacePath) => invokeRaw('reveal_workspace', { path: workspacePath }),
     computerUsePip: (workspaceId, action, url, sessionId, updatedAt) =>
       call('computer_use_pip', { workspaceId, action, url, sessionId, updatedAt }),
+    realBrowserControl: (request) => call('real_browser_control', request),
     computerUseStatus: () => invokeRaw('computer_use_status'),
     computerUseOpenPermissionSettings: (permission) =>
       call('computer_use_open_permission_settings', { permission }),
@@ -329,7 +340,6 @@
         call('updates_install_on_quit', version !== null && typeof version === 'object'
           ? (typeof version.skipped === 'string' ? { skipped: version.skipped } : { version: version.version, check: true })
           : quitConfirmed === true ? { version, quitConfirmed: true } : { version }),
-      onEvent: (callback) => subscribe('codevalanche-desktop:update-event', callback),
     },
 
     pty: {
@@ -365,6 +375,48 @@
       stripHeight: __STRIP_HEIGHT__,
       dragRegionAttribute: '__DRAG_REGION_ATTRIBUTE__',
       minimize: () => invokeRaw('window_minimize'),
+      mixProjects: (request) => call('mix_projects', request),
+      ...('__PLATFORM__' === 'windows' ? { mixExport: async (method, args, options) => {
+        if (method === 'mix_export_append') {
+          const id = options?.headers?.['x-mix-id']
+          const offset = options?.headers?.['x-mix-offset']
+          if (!(args instanceof Uint8Array) || !args.length || args.length > 1048576 ||
+              typeof id !== 'string' || !/^[a-f0-9]{32}$/.test(id) || typeof offset !== 'string' ||
+              !/^[0-9]{1,9}$/.test(offset)) throw new Error('mix_export_invalid')
+          return internals.invoke(method, args, { headers: { 'x-mix-id': id, 'x-mix-offset': offset } })
+        }
+        if (!['mix_export_open', 'mix_export_run', 'mix_export_read', 'mix_export_close'].includes(method))
+          throw new Error('mix_export_invalid')
+        return invokeRaw(method, args)
+      } } : {}),
+      mixPost: async (request) => {
+        const { jobId, kind, prompt } = request ?? {}
+        if (typeof jobId !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(jobId) ||
+            (kind !== 'post' && kind !== 'montage') || typeof prompt !== 'string' ||
+            prompt.length > 98304 || !prompt.trim() || /[\0\p{Cs}]|;base64,/iu.test(prompt) ||
+            [...prompt].length > (kind === 'post' ? 3800 : 49152) || Object.keys(request).length !== 3)
+          throw new Error('mix_post_invalid')
+        return call('mix_post', { jobId, kind, prompt })
+      },
+      mixStudioText: async (request) => {
+        const { jobId, kind, prompt, driverId, modelId, connectionId, textOnlyConfirmed } = request ?? {}
+        if (textOnlyConfirmed !== true || (driverId !== 'anthropic' && driverId !== 'gemini') ||
+            typeof modelId !== 'string' || !/^[a-zA-Z0-9._-]{1,192}$/.test(modelId) ||
+            /^(auto|codevalanche-auto)$/i.test(modelId) || typeof connectionId !== 'string' ||
+            !/^cvconn_[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(connectionId) ||
+            typeof jobId !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(jobId) ||
+            (kind !== 'post' && kind !== 'montage') || typeof prompt !== 'string' ||
+            prompt.length > 98304 || !prompt.trim() || /[\0\p{Cs}]|;base64,/iu.test(prompt) ||
+            [...prompt].length > (kind === 'post' ? 3800 : 49152) || Object.keys(request).length !== 7)
+          throw new Error('mix_post_invalid')
+        return call('mix_post', { jobId, kind, prompt, driverId, modelId, connectionId, textOnlyConfirmed })
+      },
+      mixPostCancel: async (request) => {
+        const { jobId } = request ?? {}
+        if (typeof jobId !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(jobId) || Object.keys(request).length !== 1)
+          throw new Error('mix_post_invalid')
+        return call('mix_post_cancel', { jobId })
+      },
       toggleMaximize: () => invokeRaw('window_toggle_maximize'),
       close: () => invokeRaw('window_close'),
       // Help ▸ Restart Sidecar. Answers { ok, outcome } with outcome one of

@@ -1,43 +1,20 @@
 // Pure presentation model for per-conversation import provenance and the
 // "Sync from <app>" quick action.
 //
-// No React and no fetch: the two endpoint shapes, the tolerant readers for
-// their responses, and every user-visible string live here so the node test
+// No React and no fetch: the two endpoint paths, the readers of their
+// replies, and every user-visible string live here so the node test
 // runner can pin them without a DOM. The options menus and the chat header
-// render this model's answers; they never re-derive them.
-//
-// The contract types are pulled in with `import type` ONLY. Their module
-// reaches `node:crypto`, and a value edge would drag that into the Studio
-// client bundle (see tests/codevalanche-studio-client-graph-server-only-imports).
+// render this model's answers directly.
 
-import type {
-  ConversationImportProvenance,
-  ConversationImportSyncResult,
-} from "@/lib/desktop/conversation-import/conversationImportTypes.ts"
+import { archiveImport, archiveImportQuery, type ArchiveImportInput, type ImportProvenance, type SyncRow } from "../../../lib/generated/contracts/import-source/archive-import.ts"
 import { createCodevalancheStudioMessage, translateCodevalancheStudio as studioT, type CodevalancheStudioMessage } from "../../../lib/localization/codevalancheStudioLocalization.ts"
-import { createCodevalancheTranslator } from "../../../lib/localization/codevalancheLocaleMessages.ts"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
-export const CODEVALANCHE_CONVERSATION_IMPORT_PROVENANCE_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/import/conversation")
-export const CODEVALANCHE_CONVERSATION_IMPORT_SYNC_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/import/conversation/sync")
+export const CODEVALANCHE_CONVERSATION_IMPORT_PROVENANCE_ENDPOINT = archiveImport.ImportConversation.path
+export const CODEVALANCHE_CONVERSATION_IMPORT_SYNC_ENDPOINT = archiveImport.ImportSync.path
 
-/** Legacy English export; UI failures are resolved semantically below. */
-export const CONVERSATION_IMPORT_SYNC_FAILED_MESSAGE = createCodevalancheTranslator("en").t("studio.remaining.import.syncFailed")
-
-/**
- * The contract shape with `sourceId` and `outcome` widened to `string`.
- *
- * A normalizer sitting on a trust boundary cannot promise the server sent one
- * of the four known source ids or one of the six known outcomes, and a source
- * added server-side must still render rather than vanish. Every real
- * `ConversationImportProvenance` is assignable to this view, so callers holding
- * the contract type lose nothing.
- */
-export type ConversationImportProvenanceView =
-  Omit<ConversationImportProvenance, "sourceId"> & { sourceId: string }
-
-export type ConversationImportSyncResultView =
-  Omit<ConversationImportSyncResult, "outcome"> & { outcome: string }
+// The native contract keeps unknown source IDs and future outcomes readable.
+export type ConversationImportProvenanceView = ReturnType<typeof ImportProvenance.parse>
+export type ImportedConversationUpdate = ReturnType<typeof SyncRow.parse>
 
 export interface ConversationImportMenuItemView {
   label: string
@@ -77,22 +54,21 @@ export function buildConversationImportProvenancePath(input: {
    */
   checkUpstream?: boolean
 }): string {
-  const workspaceId = encodeURIComponent(input.workspaceId)
-  const conversationId = encodeURIComponent(input.conversationId)
-  const upstream = input.checkUpstream ? "&checkUpstream=1" : ""
-  return `${CODEVALANCHE_CONVERSATION_IMPORT_PROVENANCE_ENDPOINT}?workspaceId=${workspaceId}&conversationId=${conversationId}${upstream}`
+  return archiveImportQuery("ImportConversation", {
+    workspaceId: input.workspaceId, conversationId: input.conversationId,
+    ...(input.checkUpstream ? { checkUpstream: "1" } : {}),
+  })
 }
 
 export function buildConversationImportSyncRequestBody(input: {
   workspaceId: string
   conversationId: string
-}): { workspaceId: string; conversationId: string } {
+}): ArchiveImportInput["ImportSync"] {
   return { workspaceId: input.workspaceId, conversationId: input.conversationId }
 }
 
 // ---------------------------------------------------------------------------
-// Payload normalization. Every reader tolerates junk: a malformed field
-// degrades to its empty value, never to a throw inside a menu.
+// Reply reading. The shapes come from Rust; a reply that breaks them is refused.
 // ---------------------------------------------------------------------------
 
 function readRecord(value: unknown): Record<string, unknown> | null {
@@ -101,17 +77,8 @@ function readRecord(value: unknown): Record<string, unknown> | null {
     : null
 }
 
-function readString(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value : fallback
-}
-
-function readStringOrNull(value: unknown): string | null {
-  const text = typeof value === "string" ? value.trim() : ""
-  return text.length > 0 ? text : null
-}
-
-function readCount(value: unknown): number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0
+function textOrNull(value: string | null | undefined): string | null {
+  return value?.trim() || null
 }
 
 function readErrorMessage(payload: unknown, fallback: string): string {
@@ -125,67 +92,60 @@ export function resolveConversationImportSyncFailureMessage(payload: unknown): s
   return readErrorMessage(payload, "") || createCodevalancheStudioMessage("studio.remaining.import.syncFailed")
 }
 
-/**
- * Reads `{ ok: true, provenance }`, and also a bare provenance object so the
- * same reader can be pointed at an embedded payload. Null means exactly one
- * thing to every caller: this conversation was not imported, so no import
- * affordance may be shown for it.
- *
- * `tracking` and `supportsForceSync` need a literal `true`. A payload that
- * forgot them yields a DISABLED action with a reason, never a live button that
- * would promise a sync Codevalanche cannot perform.
- */
-export function normalizeConversationImportProvenance(
-  payload: unknown,
-): ConversationImportProvenanceView | null {
-  const record = readRecord(payload)
-  if (!record || record.ok === false) return null
-  const candidate = readRecord("provenance" in record ? record.provenance : record)
-  if (!candidate) return null
-  const sourceId = readString(candidate.sourceId).trim()
-  if (!sourceId) return null
-  const conversationId = readString(candidate.conversationId).trim()
+const legacyProvenance = archiveImport.ImportConversation.response.shape.provenance.unwrap().partial()
+
+// Only an explicit null can be cached as absent. Invalid replies remain retryable.
+export function readConversationImportProvenanceReceipt(payload: unknown, workspaceId: string, conversationId: string) {
+  const raw = readRecord(payload)
+  if (!raw || raw.error != null || raw.errorCode != null || (raw.ok !== undefined && raw.ok !== true)) return undefined
+  const received = archiveImport.ImportConversation.response.safeParse(raw)
+  if (received.success && received.data.provenance === null) return null
+  const row = received.data?.provenance ?? legacyProvenance.safeParse("provenance" in raw ? raw.provenance : raw).data
+  if (!row || (row.workspaceId !== undefined && row.workspaceId !== workspaceId) ||
+      (row.conversationId !== undefined && row.conversationId !== conversationId) ||
+      (row.tracking && row.trackingConversationId !== undefined && row.trackingConversationId !== conversationId)) return undefined
+  const sourceId = textOrNull(row.sourceId)
+  if (!sourceId) return undefined
+  const ownId = row.conversationId?.trim() ?? ""
+  // What an older reply left out is not claimed: the action stays disabled, never a live button that cannot sync.
   return {
     sourceId,
-    sourceLabel: readString(candidate.sourceLabel).trim() || conversationImportSourceFallbackLabel(sourceId),
-    externalId: readString(candidate.externalId).trim(),
-    workspaceId: readString(candidate.workspaceId).trim(),
-    conversationId,
-    tracking: candidate.tracking === true,
-    generation: readCount(candidate.generation),
-    hasLocalMessages: candidate.hasLocalMessages === true,
-    pendingUpstreamMessageCount: readCount(candidate.pendingUpstreamMessageCount),
-    lastSyncAt: readStringOrNull(candidate.lastSyncAt),
-    trackingConversationId: readString(candidate.trackingConversationId).trim() || conversationId,
-    supportsForceSync: candidate.supportsForceSync === true,
-  }
+    sourceLabel: textOrNull(row.sourceLabel) ?? conversationImportSourceFallbackLabel(sourceId),
+    externalId: row.externalId?.trim() ?? "",
+    workspaceId: row.workspaceId?.trim() ?? "",
+    conversationId: ownId,
+    tracking: row.tracking ?? false,
+    generation: row.generation ?? 0,
+    hasLocalMessages: row.hasLocalMessages ?? false,
+    pendingUpstreamMessageCount: row.pendingUpstreamMessageCount ?? 0,
+    lastSyncAt: textOrNull(row.lastSyncAt),
+    trackingConversationId: textOrNull(row.trackingConversationId) ?? ownId,
+    supportsForceSync: row.supportsForceSync ?? false,
+  } satisfies ConversationImportProvenanceView
 }
 
-/**
- * An unreadable `outcome` degrades to "" rather than to a guess: the message
- * builder then reports that Codevalanche does not know what happened, and the
- * caller's outcome routing (refresh / navigate) simply does not fire.
- */
-export function normalizeConversationImportSyncResult(
-  payload: unknown,
-): { ok: true; result: ConversationImportSyncResultView } | { ok: false; error: string } {
-  const record = readRecord(payload)
-  if (!record || record.ok !== true) {
-    const message = resolveConversationImportSyncFailureMessage(payload)
-    return { ok: false, error: typeof message === "string" ? message : studioT(message.key, message.values) }
+export function readConversationImportSyncReceipt(payload: unknown, conversationId: string) {
+  const raw = readRecord(payload)
+  if (!raw || raw.error != null || raw.errorCode != null) return null
+  const received = archiveImport.ImportSync.response.safeParse(raw)
+  if (!received.success) return null
+  const row = received.data.result
+  const outcome = row.outcome.trim()
+  if (outcome !== row.outcome) return null
+  if (outcome === "forked") {
+    const id = row.forkedConversationId
+    if (row.error !== null || !id || id.trim() !== id || id === conversationId || id !== row.trackingConversationId) return null
+  } else if (outcome === "fast_forwarded" || outcome === "up_to_date") {
+    if (row.error !== null || row.trackingConversationId !== conversationId || row.forkedConversationId !== null ||
+        row.forkedTitle !== null || (outcome === "up_to_date" && row.messagesImported !== 0)) return null
   }
-  const raw = readRecord(record.result) ?? {}
   return {
-    ok: true,
-    result: {
-      outcome: readString(raw.outcome).trim(),
-      messagesImported: readCount(raw.messagesImported),
-      trackingConversationId: readString(raw.trackingConversationId).trim(),
-      forkedConversationId: readStringOrNull(raw.forkedConversationId),
-      forkedTitle: readStringOrNull(raw.forkedTitle),
-      error: readStringOrNull(raw.error),
-    },
-  }
+    ...row,
+    trackingConversationId: row.trackingConversationId.trim(),
+    forkedConversationId: textOrNull(row.forkedConversationId),
+    forkedTitle: textOrNull(row.forkedTitle),
+    error: textOrNull(row.error),
+  } satisfies ImportedConversationUpdate
 }
 
 // ---------------------------------------------------------------------------
@@ -251,7 +211,7 @@ export function buildConversationImportMenuItem(
  * reports that instead of guessing a happy path.
  */
 export function buildConversationImportSyncOutcomeMessage(
-  result: ConversationImportSyncResultView,
+  result: ImportedConversationUpdate,
   sourceLabel: string,
 ): string {
   const label = resolveSourceLabel(sourceLabel)

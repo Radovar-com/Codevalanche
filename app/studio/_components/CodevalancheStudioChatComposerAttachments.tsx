@@ -2,17 +2,21 @@
 import { CodevalancheStudioComposerPluginPicker, type ComposerPlugins } from "./CodevalancheStudioComposerPluginPicker"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization.ts"
 import { TransientPanel } from "@/components/ui/transient-panel"
-import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
+import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import { localizeCodevalancheFailureReason } from "@/lib/localization/codevalancheLocalizedFailure"
 
+import { useConnectBrowser } from "./CodevalancheConnectedBrowser"
 import { ProjectActions, type ProjectActionTarget } from "./ProjectActions"
-import { useState, type RefObject } from "react"
+import { useStudioMixLaunch } from "./CodevalancheStudioPaneMix"
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import {
   Puzzle,
+  Globe,
   Braces,
   ChevronRight,
   ErrorNotice, Warning,
   FileText,
+  Film,
   Folder,
   Image as ImageIcon,
   Paperclip,
@@ -20,6 +24,7 @@ import {
   X,
 } from "@/components/ui/icons"
 import { Spinner } from "@/app/_components/Spinner"
+import { BusyIndicator } from "@/components/ui/screen-states"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SimpleTooltip } from "@/components/ui/tooltip"
@@ -38,13 +43,16 @@ import {
   INLINE_CHIP_STRIP_CLASS,
 } from "@/lib/ui/inline-chip-styles"
 import type { CodevalancheStudioChatPendingAttachment } from "./codevalancheStudioChatPanelShared"
+import { ComposerImageDrawing } from "./ComposerImageDrawing"
 import { InlineChip } from "./InlineChip"
 import { formatAttachmentSize } from "./codevalancheStudioChatTimelineFormat"
-import { formatStudioComposerPasteCardSummary, resolveStudioComposerPasteCardTitle } from "./codevalancheStudioComposerPasteModel"
+import { formatStudioComposerPasteCardSummary, resolveStudioComposerPasteCardTitle, resolveStudioComposerPastedAttachmentInlineText } from "./codevalancheStudioComposerPasteModel"
 import {
   formatStudioComposerReferenceChipLabel,
   type StudioComposerReference,
 } from "./codevalancheStudioComposerReferenceModel"
+
+const VideoEditor = lazy(() => import("./video/Editor"))
 
 const COMPOSER_ADD_MENU_ICON_CLASS = "size-[var(--cv-icon)] shrink-0 text-[var(--cv-fg-muted)]"
 const COMPOSER_ADD_MENU_LABEL_CLASS = "min-w-0 flex-1 whitespace-normal break-words"
@@ -96,6 +104,8 @@ export function CodevalancheStudioChatPendingAttachments(input: {
   attachmentCapabilityNotice?: "localModelCannotSeeImages" | null
   /** Only for a surface whose files cannot be removed; the composer's always can. */
   removeDisabled?: boolean
+  editorRef?: RefObject<HTMLTextAreaElement | null>
+  onAddAttachmentFiles?: (files: File[], options?: import("./containers/useStudioChatAttachments").StudioChatAttachmentAddOptions) => void
   onPreviewAttachment: (attachment: CodevalancheStudioChatPendingAttachment) => void
   onRemoveAttachment: (localId: string) => void
   /**
@@ -103,13 +113,22 @@ export function CodevalancheStudioChatPendingAttachments(input: {
    * composer as plain text and the card is removed. Absent = no such action
    * (a surface that cannot edit the draft).
    */
-  onShowAttachmentInTextField?: (attachment: CodevalancheStudioChatPendingAttachment) => void
+  onShowAttachmentInTextField?: (attachment: CodevalancheStudioChatPendingAttachment) => void | Promise<boolean | undefined>
   showInTextFieldDisabled?: boolean
   onDismissAttachmentFeedback: () => void
   onDismissAttachmentCapabilityNotice?: () => void
 }) {
   const imageAttachments = input.attachments.filter((a) => a.kind === "image")
+  const failedImages = imageAttachments.filter(attachment => attachment.status === "error")
   const nonImageAttachments = input.attachments.filter((a) => a.kind !== "image")
+  const removedDocument = useRef<{ button: HTMLElement; preview: HTMLElement } | null>(null)
+  useLayoutEffect(() => {
+    const pending = removedDocument.current
+    removedDocument.current = null
+    if (pending && !pending.button.isConnected && pending.preview.isConnected && document.activeElement === document.body) {
+      pending.preview.focus()
+    }
+  }, [input.attachments])
 
   return (
     <>
@@ -147,7 +166,7 @@ export function CodevalancheStudioChatPendingAttachments(input: {
                       }}
                       data-testid="studio-composer-attachment-thumbnail"
                       aria-label={studioT("studio.message.attachmentPreview", { name: attachment.fileName })}
-                      className="cv-interactive relative flex aspect-square w-[72px] min-w-0 items-center justify-center overflow-hidden rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] disabled:cursor-default"
+                      className="cv-interactive relative flex aspect-square focus-visible:ring-inset w-[72px] min-w-0 items-center justify-center overflow-hidden rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] disabled:cursor-default"
                     >
                       {canPreviewAttachment ? (
                         <img
@@ -160,6 +179,9 @@ export function CodevalancheStudioChatPendingAttachments(input: {
                         <ImageIcon className="size-[var(--cv-icon-lg)] text-[var(--cv-fg-muted)]" aria-hidden="true" />
                       )}
                     </Button>
+                    {input.onAddAttachmentFiles && !input.removeDisabled && !input.showInTextFieldDisabled &&
+                      attachment.status === "ready" && attachment.id && attachment.previewUrl ?
+                      <ComposerImageDrawing key={attachment.id} attachment={attachment} add={input.onAddAttachmentFiles} /> : null}
                     {failedUploadLabel ? (
                       <span
                         data-testid="studio-composer-attachment-error"
@@ -190,7 +212,17 @@ export function CodevalancheStudioChatPendingAttachments(input: {
                       size="unstyled"
                       type="button"
                       data-testid="studio-composer-attachment-remove"
-                      onClick={() => input.onRemoveAttachment(attachment.localId)}
+                      onClick={(event) => {
+                        const button = event.currentTarget
+                        if (event.detail === 0 && button === document.activeElement) {
+                          const chip = button.parentElement
+                          const preview = [chip?.nextElementSibling, chip?.previousElementSibling]
+                            .map(row => row?.querySelector<HTMLButtonElement>("button:not(:disabled)"))
+                            .find(Boolean) ?? input.editorRef?.current
+                          removedDocument.current = preview ? { button, preview } : null
+                        }
+                        input.onRemoveAttachment(attachment.localId)
+                      }}
                       disabled={input.removeDisabled === true}
                       className="absolute end-1 top-1 z-[var(--cv-layer-sticky)] inline-flex size-[var(--cv-icon-lg)] items-center justify-center rounded-full border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)]/90 text-[var(--cv-fg-secondary)] shadow-[var(--cv-elevation-raised)] transition hover:bg-[var(--cv-surface)] hover:text-[var(--cv-danger)] disabled:cursor-not-allowed"
                       aria-label={studioT("studio.composer.attachmentRemove", { name: attachment.fileName })}
@@ -202,6 +234,11 @@ export function CodevalancheStudioChatPendingAttachments(input: {
                 )
               })}
             </div>
+          ) : null}
+          {failedImages.length > 0 ? (
+            <span role="alert" className="text-platform-caption text-[var(--cv-danger)]">
+              {studioT("studio.composer.submit.attachmentsFailed", { count: failedImages.length })}
+            </span>
           ) : null}
           {nonImageAttachments.length > 0 ? (
             <div className={`flex flex-wrap items-center gap-2 ${INLINE_CHIP_STRIP_CLASS}`} data-testid="studio-pending-file-attachments">
@@ -258,6 +295,7 @@ export function CodevalancheStudioChatPendingAttachments(input: {
                     className={[
                       // Keeps the strip's silhouette: the control radius and no drop shadow, as the hand-drawn chip had.
                       "!rounded-[var(--cv-radius-control)] !shadow-none",
+                      "!pe-[calc(var(--cv-icon-lg)+var(--cv-space-2))]",
                       COMPOSER_PREVIEW_CHIP_CLASS,
                       canPreviewAttachment ? COMPOSER_PREVIEW_CHIP_OPENABLE_CLASS : "",
                     ].join(" ")}
@@ -288,6 +326,14 @@ export function CodevalancheStudioChatPendingAttachments(input: {
                       type="button"
                       onClick={(event) => {
                         event.stopPropagation()
+                        // Keep Enter on a preview, never on another remove button.
+                        const button = event.currentTarget
+                        if (event.detail === 0 && button === document.activeElement) {
+                          const chip = button.parentElement
+                          const preview = [chip?.nextElementSibling, chip?.previousElementSibling]
+                            .find(element => element?.getAttribute("role") === "button")
+                          removedDocument.current = preview instanceof HTMLElement ? { button, preview } : null
+                        }
                         input.onRemoveAttachment(attachment.localId)
                       }}
                       disabled={input.removeDisabled === true}
@@ -390,10 +436,17 @@ function CodevalancheStudioComposerPastedTextCard(input: {
   showInTextFieldDisabled: boolean
   onPreview: () => void
   onRemove: () => void
-  onShowInTextField?: () => void
+  onShowInTextField?: () => void | Promise<boolean | undefined>
 }) {
   const { attachment } = input
   const title = resolveStudioComposerPasteCardTitle(attachment)
+  const [reading, setReading] = useState<"idle" | "pending" | "failed">("idle")
+  async function restore() {
+    if (reading === "pending") return
+    setReading("pending")
+    const result = await input.onShowInTextField?.()
+    setReading(result === false ? "failed" : "idle")
+  }
   const titleClass = "min-w-0 flex-1 truncate text-start text-platform-label font-medium text-[var(--cv-fg)]"
   return (
     <div
@@ -434,13 +487,22 @@ function CodevalancheStudioComposerPastedTextCard(input: {
           size="unstyled"
           type="button"
           data-testid="studio-composer-pasted-text-show-in-field"
-          onClick={input.onShowInTextField}
-          disabled={input.showInTextFieldDisabled}
+          onClick={restore}
+          aria-busy={reading === "pending" || undefined}
+          aria-disabled={reading === "pending" || undefined}
+          disabled={input.showInTextFieldDisabled ||
+            (!attachment.id && resolveStudioComposerPastedAttachmentInlineText(attachment) === null)}
           className="inline-flex min-w-0 items-center gap-1 self-start text-platform-caption text-[var(--cv-fg-secondary)] transition hover:text-[var(--cv-fg)] hover:underline disabled:cursor-not-allowed disabled:opacity-60"
         >
           <span className="truncate">{studioT("studio.composer.pastedText.showInTextField")}</span>
-          <ChevronRight aria-hidden="true" className="size-[var(--cv-icon)] shrink-0 rtl:-scale-x-100" />
+          {reading === "pending" ? <BusyIndicator decorative /> :
+            <ChevronRight aria-hidden="true" className="size-[var(--cv-icon)] shrink-0 rtl:-scale-x-100" />}
         </Button>
+      ) : null}
+      {reading === "failed" ? (
+        <span role="alert" className="break-words text-platform-caption text-[var(--cv-danger)]">
+          {studioT("studio.composer.attachmentPicker.unreadable", { names: attachment.fileName })}
+        </span>
       ) : null}
       <ComposerAttachmentStorageLabel attachment={attachment} />
       <Button
@@ -673,6 +735,7 @@ export function CodevalancheStudioComposerReferenceMenu(input: {
 }
 
 export function CodevalancheStudioComposerAddMenu(input: {
+  mixChoice?: import("../../../lib/ai/codevalancheProviderContracts").CodevalancheRunModelChoice | null
   projectActions?: ProjectActionTarget
   plugins?: ComposerPlugins
   fileInputRef: RefObject<HTMLInputElement | null>
@@ -709,8 +772,14 @@ export function CodevalancheStudioComposerAddMenu(input: {
   slashCommandsDisabledReason: string | null
   side?: "top" | "bottom"
 }) {
+  const connectBrowser = useConnectBrowser()
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [actionScope, setActionScope] = useState<string | null>(null)
+  const mix = useStudioMixLaunch(input.projectActions?.scope)
+  // Let the menu return focus to + before the native dialog remembers its opener.
+  const [mixLaunch, setMixLaunch] = useState<"idle" | "afterMenu">("idle")
+  const mixWaitingForMenu = mixLaunch === "afterMenu"
+  const { translator } = useCodevalancheStudioLocalization()
   const [picker, setPicker] = useState<string | null>(null)
   const scope = input.plugins && !input.disabled
     ? JSON.stringify([input.plugins.workspaceId, input.plugins.conversationId, input.plugins.harness]) : null
@@ -720,7 +789,7 @@ export function CodevalancheStudioComposerAddMenu(input: {
         ref={input.fileInputRef}
         type="file"
         aria-label={studioT("studio.core.attachFiles")}
-        accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,application/json,.svg,.pdf,.docx,.txt,.md,.markdown,.json,.yaml,.yml,.xml,.csv,.log,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.css,.html,.sql,.toml"
+        accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,application/json,.svg,.pdf,.docx,.txt,.md,.markdown,.json,.yaml,.yml,.xml,.csv,.log,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.css,.html,.sql,.toml,.mp4,.mov,.webm"
         multiple
         className="hidden"
         onChange={(event) => {
@@ -745,7 +814,7 @@ export function CodevalancheStudioComposerAddMenu(input: {
         }}
       />
       <DropdownMenu open={addMenuOpen} onOpenChange={setAddMenuOpen}>
-        <SimpleTooltip label={studioT("studio.core.addFilesAndMore")} variant="surface" suppressed={addMenuOpen}>
+        <SimpleTooltip label={studioT("studio.core.addFilesAndMore")} variant="surface" suppressed={addMenuOpen || mix.active}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="unstyled"
@@ -759,7 +828,8 @@ export function CodevalancheStudioComposerAddMenu(input: {
           </Button>
         </DropdownMenuTrigger>
         </SimpleTooltip>
-        <DropdownMenuContent presentation="compact" align="start" side={input.side ?? "top"} sideOffset={5} className="w-[min(calc(var(--cv-u)*184),calc(100vw-var(--cv-space-8)))]">
+        <DropdownMenuContent presentation="compact" align="start" side={input.side ?? "top"} sideOffset={5}
+          onCloseAutoFocus={() => setMixLaunch("idle")} className="w-[min(calc(var(--cv-u)*184),calc(100vw-var(--cv-space-8)))]">
           <DropdownMenuItem
             {...composerAddMenuOffProps(
               input.attachmentsDisabledReason,
@@ -799,6 +869,18 @@ export function CodevalancheStudioComposerAddMenu(input: {
             <FileText className={COMPOSER_ADD_MENU_ICON_CLASS}/>
             <span className={COMPOSER_ADD_MENU_LABEL_CLASS}>{studioT("studio.projectActions.title")}</span>
           </DropdownMenuItem> : null}
+          {connectBrowser && <DropdownMenuItem onSelect={connectBrowser}>
+            <Globe className={COMPOSER_ADD_MENU_ICON_CLASS}/>
+            <span className={COMPOSER_ADD_MENU_LABEL_CLASS}>{studioT("studio.connectedBrowser.title")}</span>
+          </DropdownMenuItem>}
+          {!input.disabled && input.projectActions && (mix.open || mix.prepare) ? <DropdownMenuItem data-testid="clip-editor-open"
+            onSelect={() => {
+              if (mix.prepare) mix.prepare(input.projectActions?.editor.current?.value ?? "")
+              else { setMixLaunch("afterMenu"); mix.open?.() }
+            }}>
+            <Film className={COMPOSER_ADD_MENU_ICON_CLASS}/>
+            <span className={COMPOSER_ADD_MENU_LABEL_CLASS}>{mix.prepare ? [studioT("studio.video.name"), studioT("studio.mix.assistant.prepare")].join(" · ") : studioT("studio.video.name")}</span>
+          </DropdownMenuItem> : null}
           {scope ? <DropdownMenuItem onSelect={() => setPicker(scope)}>
             <Puzzle className={COMPOSER_ADD_MENU_ICON_CLASS}/>
             <span className={COMPOSER_ADD_MENU_LABEL_CLASS}>{settingsT("settings.plugins.title")}</span>
@@ -807,6 +889,9 @@ export function CodevalancheStudioComposerAddMenu(input: {
       </DropdownMenu>
       {!input.disabled && input.projectActions && actionScope === input.projectActions.scope ?
         <ProjectActions {...input.projectActions} onClose={() => setActionScope(null)} /> : null}
+      {input.projectActions && mix.active && !mixWaitingForMenu ?
+        <Suspense fallback={<BusyIndicator decorative />}><VideoEditor key={input.projectActions.scope} locale={translator.locale} scope={input.projectActions.scope}
+          modelChoice={input.mixChoice} onClose={mix.close} /></Suspense> : null}
       {input.plugins && scope && picker === scope ? <CodevalancheStudioComposerPluginPicker
         key={scope} {...input.plugins} close={() => setPicker(null)}/> : null}
     </>

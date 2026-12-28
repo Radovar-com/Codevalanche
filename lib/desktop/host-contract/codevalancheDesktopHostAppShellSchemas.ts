@@ -1,3 +1,5 @@
+import type { DesktopNotificationFailure, DesktopNotificationSuccess } from "../codevalancheDesktopAppearanceContract.ts"
+import { appearance } from "../../generated/contracts/desktop-host/appearance.ts"
 import { readExactSerializableRecordOrNull as readExactSerializableRecord } from "./readExactSerializableRecord.ts"
 
 /**
@@ -23,105 +25,49 @@ import { readExactSerializableRecordOrNull as readExactSerializableRecord } from
  * Renderer-safe: types, constants and pure predicates only.
  */
 
-type CodevalancheDesktopHostNotificationEvent = "approval" | "question" | "finished" | "failure"
-
+const notification = appearance.notifications_publish
+const limits = notification.request
+type OptionalKey = typeof appearance.notificationOptional[number]
 export type CodevalancheDesktopHostNotificationPublishRequest = {
-  readonly event: CodevalancheDesktopHostNotificationEvent
-  readonly eventId: string
-  readonly providerTaskId: string
-  readonly workspaceId: string
-  readonly conversationId: string
-  readonly workspaceName: string
-  readonly approvalId?: string
-}
+  readonly [K in Exclude<keyof typeof limits, OptionalKey>]: K extends "event" ? typeof limits.event[number] : string
+} & { readonly [K in OptionalKey]?: string }
 
 type CodevalancheDesktopHostNotificationPublishError =
-  | "unauthorized_sender"
-  | "activity_notification_request_invalid"
+  | typeof notification.errors[keyof typeof notification.errors]
   | "activity_notification_authority_unavailable"
   | "notification_settings_unavailable"
   | "notification_state_unavailable"
   | "notification_state_write_failed"
   | "native_notification_unavailable"
-  | "native_notification_delivery_failed"
+  | typeof notification.response.Failed.error.const
   | "phone_notification_delivery_failed"
 
+// Delivery records handoff to the OS, not proof the OS showed a toast.
+// Historical replies may leave all three flags false or include a retired error.
 export type CodevalancheDesktopHostNotificationPublishResult =
-  | {
-      readonly ok: true
-      /**
-       * Audit N4: handed to the OS notification service, not shown. The Tauri
-       * notification plugin (2.4.0) shows in a background task and drops the
-       * OS result, so a toast the OS refuses still reads `true` here. Nothing
-       * in the Studio acts on this field; read `ok` and `playSound`.
-       */
-      readonly delivered: boolean
-      readonly deduplicated: boolean
-      readonly muted: boolean
-      readonly playSound: boolean
-      readonly href: string
-    }
+  | DesktopNotificationSuccess
+  | DesktopNotificationFailure
+  | (Omit<DesktopNotificationSuccess, "delivered" | "deduplicated" | "muted"> & {
+      readonly delivered: false; readonly deduplicated: false; readonly muted: false
+    })
   | { readonly ok: false; readonly error: CodevalancheDesktopHostNotificationPublishError }
-  | {
-      readonly ok: false
+  | (Omit<Extract<DesktopNotificationFailure, { href: string }>, "error"> & {
       readonly error: CodevalancheDesktopHostNotificationPublishError
-      readonly playSound: false
-      readonly href: string
-    }
+    })
 
-/**
- * Every action `application-menu.cjs` dispatches through `sendMenuAction`.
- *
- * `check-for-updates` is listed last and separately on purpose: the Studio
- * consumer switch handles it, but the shipped template currently routes
- * "Check for Updates" through a main-process action instead of the channel. It
- * is part of the vocabulary the surface accepts, not a shape anyone inferred.
- */
-export const CODEVALANCHE_DESKTOP_HOST_MENU_ACTIONS = Object.freeze([
-  "new-chat",
-  "open-folder",
-  "settings",
-  "toggle-sidebar",
-  "toggle-terminal",
-  "open-terminal",
-  "toggle-file-tree",
-  "open-browser-tab",
-  "reload-browser-page",
-  "toggle-side-panel",
-  "find",
-  "previous-chat",
-  "next-chat",
-  "back",
-  "forward",
-  "provide-feedback",
-  "check-for-updates",
-] as const)
-
-export type CodevalancheDesktopHostMenuAction =
-  typeof CODEVALANCHE_DESKTOP_HOST_MENU_ACTIONS[number]
-
-export type CodevalancheDesktopHostMenuActionSubscribeRequest = undefined
-
-/** `normalizeBoundedNotificationIdentity` bounds in activity-notifications.cjs. */
-const MAX_EVENT_IDENTITY_LENGTH = 240
-const MAX_WORKSPACE_IDENTITY_LENGTH = 160
-/** `normalizeWorkspaceName` slices to 80; the request itself is bounded here. */
-const MAX_WORKSPACE_NAME_REQUEST_LENGTH = 256
 const MAX_HREF_LENGTH = 2_048
 
-const NOTIFICATION_EVENTS: ReadonlySet<string> = new Set(["approval", "question", "finished", "failure"])
+const NOTIFICATION_EVENTS: ReadonlySet<string> = new Set(limits.event)
 const NOTIFICATION_ERRORS: ReadonlySet<string> = new Set([
-  "unauthorized_sender",
-  "activity_notification_request_invalid",
+  ...Object.values(notification.errors),
   "activity_notification_authority_unavailable",
   "notification_settings_unavailable",
   "notification_state_unavailable",
   "notification_state_write_failed",
   "native_notification_unavailable",
-  "native_notification_delivery_failed",
+  notification.response.Failed.error.const,
   "phone_notification_delivery_failed",
 ])
-const MENU_ACTIONS: ReadonlySet<string> = new Set(CODEVALANCHE_DESKTOP_HOST_MENU_ACTIONS)
 
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/u
@@ -141,7 +87,7 @@ function isTrimmedIdentity(value: unknown, maximumLength: number): value is stri
 
 function isWorkspaceNameField(value: unknown): value is string {
   return typeof value === "string"
-    && value.length <= MAX_WORKSPACE_NAME_REQUEST_LENGTH
+    && value.length <= limits.workspaceName
     && !CONTROL_CHARACTERS.test(value)
 }
 
@@ -161,35 +107,33 @@ function isStudioHref(value: unknown): value is string {
     const search = new URLSearchParams(query)
     const workspaceId = search.get("workspaceId")
     const conversationId = search.get("conversationId")
-    return isTrimmedIdentity(workspaceId, MAX_WORKSPACE_IDENTITY_LENGTH)
-      && isTrimmedIdentity(conversationId, MAX_WORKSPACE_IDENTITY_LENGTH)
+    return isTrimmedIdentity(workspaceId, limits.workspaceId)
+      && isTrimmedIdentity(conversationId, limits.conversationId)
   } catch {
     return false
   }
 }
 
+/** Keeps the generated names, so a field the shell renames stops the type check. */
+const keysOf = <Shape extends object>(shape: Shape) => Object.keys(shape) as (keyof Shape & string)[]
+
 export function isCodevalancheDesktopHostNotificationPublishRequest(
   value: unknown,
 ): value is CodevalancheDesktopHostNotificationPublishRequest {
-  const base = [
-    "event",
-    "eventId",
-    "providerTaskId",
-    "workspaceId",
-    "conversationId",
-    "workspaceName",
-  ]
+  type Optional = typeof appearance.notificationOptional[number]
+  const base = keysOf(limits).filter((key): key is Exclude<keyof typeof limits, Optional> =>
+    !appearance.notificationOptional.some(optional => optional === key))
   const record = readExactSerializableRecord(value, base)
-    ?? readExactSerializableRecord(value, [...base, "approvalId"])
+    ?? readExactSerializableRecord(value, [...base, ...appearance.notificationOptional])
   if (!record) return false
   return typeof record.event === "string"
     && NOTIFICATION_EVENTS.has(record.event)
-    && isTrimmedIdentity(record.eventId, MAX_EVENT_IDENTITY_LENGTH)
-    && isTrimmedIdentity(record.providerTaskId, MAX_EVENT_IDENTITY_LENGTH)
-    && isTrimmedIdentity(record.workspaceId, MAX_WORKSPACE_IDENTITY_LENGTH)
-    && isTrimmedIdentity(record.conversationId, MAX_WORKSPACE_IDENTITY_LENGTH)
+    && isTrimmedIdentity(record.eventId, limits.eventId)
+    && isTrimmedIdentity(record.providerTaskId, limits.providerTaskId)
+    && isTrimmedIdentity(record.workspaceId, limits.workspaceId)
+    && isTrimmedIdentity(record.conversationId, limits.conversationId)
     && isWorkspaceNameField(record.workspaceName)
-    && (!("approvalId" in record) || isTrimmedIdentity(record.approvalId, MAX_EVENT_IDENTITY_LENGTH))
+    && (!("approvalId" in record) || isTrimmedIdentity(record.approvalId, limits.approvalId))
 }
 
 export function isCodevalancheDesktopHostNotificationPublishResult(
@@ -197,7 +141,7 @@ export function isCodevalancheDesktopHostNotificationPublishResult(
 ): value is CodevalancheDesktopHostNotificationPublishResult {
   const success = readExactSerializableRecord(
     value,
-    ["ok", "delivered", "deduplicated", "muted", "playSound", "href"],
+    keysOf(notification.response.Delivered),
   )
   if (
     success?.ok === true
@@ -213,31 +157,19 @@ export function isCodevalancheDesktopHostNotificationPublishResult(
     && !(success.deduplicated === true && success.delivered === true)
   ) return true
 
-  const bareFailure = readExactSerializableRecord(value, ["ok", "error"])
+  const bareFailure = readExactSerializableRecord(value, keysOf(notification.response.Invalid))
   if (
     bareFailure?.ok === false
     && typeof bareFailure.error === "string"
     && NOTIFICATION_ERRORS.has(bareFailure.error)
   ) return true
 
-  const hrefFailure = readExactSerializableRecord(value, ["ok", "error", "playSound", "href"])
+  const hrefFailure = readExactSerializableRecord(value, keysOf(notification.response.Failed))
   return hrefFailure?.ok === false
     && typeof hrefFailure.error === "string"
     && NOTIFICATION_ERRORS.has(hrefFailure.error)
     && hrefFailure.playSound === false
     && isStudioHref(hrefFailure.href)
-}
-
-export function isCodevalancheDesktopHostMenuActionSubscribeRequest(
-  value: unknown,
-): value is CodevalancheDesktopHostMenuActionSubscribeRequest {
-  return value === undefined
-}
-
-export function isCodevalancheDesktopHostMenuActionEvent(
-  value: unknown,
-): value is CodevalancheDesktopHostMenuAction {
-  return typeof value === "string" && MENU_ACTIONS.has(value)
 }
 
 export const CODEVALANCHE_DESKTOP_HOST_APP_SHELL_CUTOVER_SCHEMA_IDS = Object.freeze({

@@ -23,7 +23,7 @@ fn coordinator_tool_list_fits_the_small_turn_budget() {
             "list_models", "verify_agent", "correct", "get_usage", "ask_owner", "wait_agent",
             "read_owner", "start_verifier", "restore_file", "open_pr", "pr_status",
             "propose_routine", "list_routines", "save_result", "list_results", "read_result",
-            "answer_agent",
+            "answer_agent", "message_project",
         ]);
         let bytes = serde_json::to_vec(tools).unwrap().len();
         // 18 650: the short descriptions, the rules they must keep (below) and

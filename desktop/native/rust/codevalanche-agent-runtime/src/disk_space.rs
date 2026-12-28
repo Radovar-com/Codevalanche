@@ -11,7 +11,7 @@
 //!   journal, its audit chain, ledger or archive: old history reads from them.
 //! - worktrees: only the checkouts of closed agents whose run ended, and only
 //!   when a checkout holds no work (Missions decides, on the caller's side).
-use serde_json::{json, Value};
+use serde::Serialize;
 use std::path::{Path, PathBuf};
 
 pub const ROWS: [&str; 3] = ["undo", "journals", "worktrees"];
@@ -87,8 +87,28 @@ fn journal_entries(profile: &Path) -> Vec<PathBuf> {
     out
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskRow {
+    pub id: String,
+    pub bytes: u64,
+    pub reclaimable_bytes: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reclaimable_count: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct DiskReport {
+    pub ok: bool,
+    pub rows: Vec<DiskRow>,
+}
+
 /// The three rows, read only.
-pub fn measure(profile: &Path, checkouts: &[Checkout]) -> Value {
+pub fn measure(profile: &Path, checkouts: &[Checkout]) -> DiskReport {
     let undo_bytes = size_of(&profile.join("agent-turns"));
     let undo_free = codevalanche_fs_journal::turn::old_turns_reclaimable(profile, KEEP_LATEST_TURNS).unwrap_or(0);
     let journal_bytes: u64 = journal_entries(profile).iter().map(|p| size_of(p)).sum();
@@ -104,15 +124,23 @@ pub fn measure(profile: &Path, checkouts: &[Checkout]) -> Value {
             checkout_free = checkout_free.saturating_add(bytes);
         }
     }
-    json!({
-        "ok": true,
-        "rows": [
-            {"id": "undo", "bytes": undo_bytes, "reclaimableBytes": undo_free.min(undo_bytes)},
-            {"id": "journals", "bytes": journal_bytes, "reclaimableBytes": journal_free.min(journal_bytes)},
-            {"id": "worktrees", "bytes": checkout_bytes, "reclaimableBytes": checkout_free,
-                "count": checkouts.len(), "reclaimableCount": settled},
+    DiskReport {
+        ok: true,
+        rows: vec![
+            DiskRow {
+                id: ROWS[0].into(), bytes: undo_bytes, reclaimable_bytes: undo_free.min(undo_bytes),
+                count: None, reclaimable_count: None, revision: None,
+            },
+            DiskRow {
+                id: ROWS[1].into(), bytes: journal_bytes, reclaimable_bytes: journal_free.min(journal_bytes),
+                count: None, reclaimable_count: None, revision: None,
+            },
+            DiskRow {
+                id: ROWS[2].into(), bytes: checkout_bytes, reclaimable_bytes: checkout_free,
+                count: Some(checkouts.len()), reclaimable_count: Some(settled), revision: None,
+            },
         ],
-    })
+    }
 }
 
 /// The undo or journals row's "Delete" (the working copies go through

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Venter på dig",
   "desktop.terminal.stale": "Forældet — intet signal for nylig",
   "desktop.terminal.stopping": "Stopper",
-  "desktop.terminal.unknown": "Tilstanden er ikke tilgængelig"
+  "desktop.terminal.unknown": "Tilstanden er ikke tilgængelig",
+  "desktop.tray.background": "Dine agenter arbejder stadig. Åbn Codevalanche fra systembakken."
 }

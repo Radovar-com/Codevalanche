@@ -1,53 +1,24 @@
 "use client"
 
-import { useCallback, useSyncExternalStore } from "react"
+import { useCallback, useMemo, useSyncExternalStore } from "react"
 import { announceCodevalancheDurableRendererPreference } from "../../../lib/ui/codevalancheDurableRendererPreferenceEvents.ts"
+import {
+  CODEVALANCHE_STUDIO_BOARD_VIEW_DEFAULTS, parseCodevalancheStudioBoardViews, parseCodevalancheStudioRailOrder,
+  serializeCodevalancheStudioBoardViews, withCodevalancheStudioBoardView,
+  type CodevalancheStudioBoardPage, type CodevalancheStudioBoardView, type CodevalancheStudioRailSection,
+} from "./codevalancheStudioBoardViewFormat.ts"
 
 /**
  * Maintainer, 8 Nov 2026 (1.1.36, bug 5): the List / Tiles choice on the Projects,
  * Missions and Tasks pages is remembered per page and comes back next time,
  * also after a restart. One value for the three pages, kept in this window's
  * `localStorage` and mirrored to the durable renderer preferences (every boot
- * has a new origin, so `localStorage` alone would forget it).
+ * has a new origin, so `localStorage` alone would forget it). The same value
+ * keeps the order the sections were dragged into in the left bar.
  */
 export const CODEVALANCHE_STUDIO_BOARD_VIEWS_STORAGE_KEY = "codevalanche-studio:board-views:v1"
 
-export type CodevalancheStudioBoardPage = "projects" | "missions"
-export type CodevalancheStudioBoardView = "grid" | "list"
-export type CodevalancheStudioBoardViews = Readonly<Record<CodevalancheStudioBoardPage, CodevalancheStudioBoardView>>
-
-/** What each page shows before anyone chose: as it was before this was remembered. */
-export const CODEVALANCHE_STUDIO_BOARD_VIEW_DEFAULTS: CodevalancheStudioBoardViews = { projects: "grid", missions: "list" }
-
 const CHANGE_EVENT = "codevalanche:board-views-changed"
-const PAGES = Object.keys(CODEVALANCHE_STUDIO_BOARD_VIEW_DEFAULTS) as CodevalancheStudioBoardPage[]
-
-function isView(value: unknown): value is CodevalancheStudioBoardView {
-  return value === "grid" || value === "list"
-}
-
-/** Tolerant: anything unreadable for a page is that page's default. */
-export function parseCodevalancheStudioBoardViews(raw: string | null): CodevalancheStudioBoardViews {
-  let parsed: unknown = null
-  try { parsed = raw ? JSON.parse(raw) : null } catch { parsed = null }
-  const record = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {}
-  const views: Record<CodevalancheStudioBoardPage, CodevalancheStudioBoardView> = { ...CODEVALANCHE_STUDIO_BOARD_VIEW_DEFAULTS }
-  for (const page of PAGES) {
-    const value = Object.hasOwn(record, page) ? record[page] : undefined
-    if (isView(value)) views[page] = value
-  }
-  return views
-}
-
-export function withCodevalancheStudioBoardView(
-  views: CodevalancheStudioBoardViews, page: CodevalancheStudioBoardPage, view: CodevalancheStudioBoardView,
-): CodevalancheStudioBoardViews {
-  return { ...views, [page]: view }
-}
-
-export function serializeCodevalancheStudioBoardViews(views: CodevalancheStudioBoardViews): string {
-  return JSON.stringify(Object.fromEntries(PAGES.map((page) => [page, views[page]])))
-}
 
 function readStored(): string | null {
   try { return window.localStorage.getItem(CODEVALANCHE_STUDIO_BOARD_VIEWS_STORAGE_KEY) } catch { return null }
@@ -57,11 +28,15 @@ export function readCodevalancheStudioBoardView(page: CodevalancheStudioBoardPag
   return parseCodevalancheStudioBoardViews(typeof window === "undefined" ? null : readStored())[page]
 }
 
-export function writeCodevalancheStudioBoardView(page: CodevalancheStudioBoardPage, view: CodevalancheStudioBoardView): void {
-  const next = serializeCodevalancheStudioBoardViews(withCodevalancheStudioBoardView(parseCodevalancheStudioBoardViews(readStored()), page, view))
+export function writeCodevalancheStudioBoardView(page: CodevalancheStudioBoardPage, view: CodevalancheStudioBoardView, order = parseCodevalancheStudioRailOrder(readStored())): void {
+  const next = serializeCodevalancheStudioBoardViews(withCodevalancheStudioBoardView(parseCodevalancheStudioBoardViews(readStored()), page, view), order)
   try { window.localStorage.setItem(CODEVALANCHE_STUDIO_BOARD_VIEWS_STORAGE_KEY, next) } catch { /* Unsaved: it stays as shown until the page closes. */ }
   announceCodevalancheDurableRendererPreference(CODEVALANCHE_STUDIO_BOARD_VIEWS_STORAGE_KEY, next)
   try { window.dispatchEvent(new Event(CHANGE_EVENT)) } catch { /* No listeners outside a window. */ }
+}
+
+export function writeCodevalancheStudioRailOrder(order: readonly CodevalancheStudioRailSection[]): void {
+  writeCodevalancheStudioBoardView("projects", readCodevalancheStudioBoardView("projects"), order)
 }
 
 function subscribe(listener: () => void): () => void {
@@ -77,4 +52,9 @@ export function useCodevalancheStudioBoardView(page: CodevalancheStudioBoardPage
   const view = useSyncExternalStore(subscribe, () => readCodevalancheStudioBoardView(page), () => CODEVALANCHE_STUDIO_BOARD_VIEW_DEFAULTS[page])
   const setView = useCallback((next: CodevalancheStudioBoardView) => writeCodevalancheStudioBoardView(page, next), [page])
   return [view, setView] as const
+}
+
+export function useCodevalancheStudioRailOrder(): readonly CodevalancheStudioRailSection[] {
+  const raw = useSyncExternalStore(subscribe, readStored, () => null)
+  return useMemo(() => parseCodevalancheStudioRailOrder(raw), [raw])
 }

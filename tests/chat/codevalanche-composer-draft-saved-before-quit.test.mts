@@ -42,7 +42,7 @@ test("the quit gate waits for the drafts as well as the preferences", async () =
   const gate = await readFile(new URL("../../app/studio/_components/CodevalancheStudioQuitGate.tsx", import.meta.url), "utf8")
   assert.match(gate, /beforeQuit: flushStudioDurableWritesBeforeQuit/u)
   // Plan fundație A1: and quits only on the store's confirmation, telling the person otherwise.
-  assert.match(gate, /confirmDraftsBeforeQuit: confirmStudioComposerDraftsBeforeQuit/u)
+  assert.match(gate, /confirmDraftsBeforeQuit: async \(\) => await prepareVideoQuit\(\) && await confirmStudioComposerDraftsBeforeQuit\(\)/u)
   assert.match(gate, /CODEVALANCHE_COMPOSER_DRAFT_NOT_SAVED_EVENT, onDraftNotSaved/u)
 })
 

@@ -27,6 +27,7 @@ import { projectCodevalancheStudioConversationReadModel } from "../../app/studio
 import { buildCodevalancheResponseTimelineParts } from "../../app/studio/_components/codevalancheResponseTimelineModel.ts"
 import { createCodevalancheTranslator } from "../../lib/localization/codevalancheLocaleMessages.ts"
 import type { StudioChatLocalEntry } from "../../app/studio/_state/studioReducer.ts"
+import { unescapeMarkup } from "../_helpers/renderedMarkup.mts"
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..")
 const nodeRequire = createRequire(import.meta.url)
@@ -214,7 +215,7 @@ test("review 10: the last piece's Copy/Branch act on the whole answer, not on th
   assert.equal(rows[3]!.props.body, SECOND, "the bubble shows its own piece")
   assert.equal(rows[3]!.props.messageBody, `${FIRST}\n\n${SECOND}`, "its footer copies and branches the whole answer")
   const timeline = readFileSync(path.join(REPO_ROOT, "app/studio/_components/CodevalancheStudioChatTimeline.tsx"), "utf8")
-  assert.match(timeline, /input\.onCopy\(input\.id, input\.messageBody \?\? input\.body\)/)
+  assert.match(timeline, /input\.onCopy\(input\.id, input\.messageBody \?\? input\.body, input\.role\)/)
   assert.match(timeline, /input\.onBranch\(input\.id, input\.messageBody \?\? input\.body,/)
 })
 
@@ -231,7 +232,7 @@ test("review 9: the status line's tooltip is the whole activity, not the 96-char
   assert.ok((live.detail ?? "").length < command.length, "the detail is the shortened form")
   const markup = renderToStaticMarkup(createElement(runRows().LiveRow as never, { part: live, providerDriverId: null } as never))
   const title = /data-testid="codevalanche-live-status-activity"[^>]*title="([^"]*)"/.exec(markup)?.[1]
-  assert.equal(title?.replaceAll("&quot;", "\"").replaceAll("&amp;", "&").replaceAll("&gt;", ">").replaceAll("&lt;", "<"), command)
+  assert.equal(unescapeMarkup(title ?? ""), command)
 })
 
 test("B02: a receipt stays on its exact conversation/run/message after the same-chat next turn", () => {

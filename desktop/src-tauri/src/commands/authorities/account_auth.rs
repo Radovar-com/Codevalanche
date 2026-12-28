@@ -405,14 +405,11 @@ pub fn project_account_list(listed: &Value) -> Value {
     if listed.get("ok") != Some(&json!(true))
         || !listed.get("accounts").is_some_and(Value::is_array)
     {
-        return json!({
-            "ok": false,
-            "reason": listed
-                .get("reason")
-                .and_then(Value::as_str)
-                .unwrap_or(STORE_UNAVAILABLE),
-            "activeAccountRef": Value::Null,
-            "accounts": [],
+        return json!(list_view::UnavailableList {
+            ok: false,
+            reason: listed.get("reason").and_then(Value::as_str).unwrap_or(STORE_UNAVAILABLE).to_owned(),
+            active_account_ref: None,
+            accounts: Vec::new(),
         });
     }
     let declared_active = listed.get("activeAccountRef").and_then(Value::as_str);
@@ -433,15 +430,15 @@ pub fn project_account_list(listed: &Value) -> Value {
             .iter()
             .any(|account| account["accountRef"].as_str() == Some(active))
     });
-    json!({
-        "ok": true,
-        "activeAccountRef": match active {
-            Some(active) => json!(active),
-            None => Value::Null,
-        },
-        "accounts": accounts,
+    json!(list_view::AccountList {
+        ok: true,
+        active_account_ref: active.map(str::to_owned),
+        accounts,
     })
 }
+
+#[path = "account_list_view.rs"]
+mod list_view;
 
 // ---------------------------------------------------------------------------
 // The authority
@@ -678,15 +675,18 @@ fn state_value(
     user: Value,
     capabilities: &AccountAuthCapabilities,
 ) -> Value {
-    json!({
-        "phase": phase,
-        "mode": mode,
-        "errorCode": error_code,
-        "user": user,
-        "offline": Value::Null,
-        "capabilities": capabilities.to_value(),
+    json!(state_view::StateView {
+        phase: phase.to_owned(),
+        mode: mode.map(str::to_owned),
+        error_code: error_code.map(str::to_owned),
+        user,
+        offline: Value::Null,
+        capabilities: capabilities.to_value(),
     })
 }
+
+#[path = "account_state_view.rs"]
+mod state_view;
 
 /// Copy the public identity allow-list. A backend answer is never filtered in
 /// place: a newly added token field therefore cannot cross by default.
@@ -899,10 +899,10 @@ impl AccountAuthAuthorityImpl {
                         "offline": state["offline"]["active"].as_bool().unwrap_or(false),
                     })),
                 );
-                json!({ "ok": true, "state": state })
+                state_view::answer(state)
             }
             "accountAuth.skip" => self.continue_without_account(),
-            "accountAuth.onState" => json!({ "ok": true, "state": self.read_state() }),
+            "accountAuth.onState" => state_view::answer(self.read_state()),
             _ => json!({ "ok": false, "error": "account_auth_not_implemented" }),
         }
     }
@@ -950,7 +950,7 @@ impl AccountAuthAuthorityImpl {
                 ),
                 true,
             );
-            return json!({ "ok": true, "state": state });
+            return state_view::answer(state);
         };
         if self.capabilities.accounts != "configured" {
             let code = format!("accounts_{}", self.capabilities.accounts);
@@ -958,7 +958,7 @@ impl AccountAuthAuthorityImpl {
                 state_value("error", None, Some(&code), Value::Null, &self.capabilities),
                 true,
             );
-            return json!({ "ok": true, "state": state });
+            return state_view::answer(state);
         }
         let available = match mode {
             "signin" => true,
@@ -979,7 +979,7 @@ impl AccountAuthAuthorityImpl {
                 ),
                 true,
             );
-            return json!({ "ok": true, "state": state });
+            return state_view::answer(state);
         }
 
         self.invalidate_operation();
@@ -1043,7 +1043,7 @@ impl AccountAuthAuthorityImpl {
             }
         });
 
-        json!({ "ok": true, "state": waiting })
+        state_view::answer(waiting)
     }
 
     /// Restore the signed-in account at boot from the stored credential.
@@ -1431,10 +1431,10 @@ impl AccountAuthAuthorityImpl {
             Some(state)
         });
         let Some(state) = outcome else {
-            return json!({ "ok": true, "state": self.read_state() });
+            return state_view::answer(self.read_state());
         };
         self.publish(&state);
-        json!({ "ok": true, "state": state })
+        state_view::answer(state)
     }
 
     fn sign_out(&self) -> Value {
@@ -1469,10 +1469,10 @@ impl AccountAuthAuthorityImpl {
                 &self.capabilities,
             );
         if !write_current_state(&self.machine, generation, state.clone(), true) {
-            return json!({ "ok": true, "state": self.read_state() });
+            return state_view::answer(self.read_state());
         }
         self.publish(&state);
-        json!({ "ok": true, "state": state })
+        state_view::answer(state)
     }
 
     fn switch_account(&self, account_ref: &str) -> Value {
@@ -1487,7 +1487,7 @@ impl AccountAuthAuthorityImpl {
                 ),
                 true,
             );
-            return json!({ "ok": true, "state": state });
+            return state_view::answer(state);
         };
         let listed = backend.list_accounts();
         let exists = listed
@@ -1518,7 +1518,7 @@ impl AccountAuthAuthorityImpl {
                 ),
                 true,
             );
-            return json!({ "ok": true, "state": state });
+            return state_view::answer(state);
         }
 
         self.invalidate_operation();
@@ -1563,7 +1563,7 @@ impl AccountAuthAuthorityImpl {
         if write_account_choice_state(&self.machine, generation, state.clone(), &self.config.binding) {
             self.publish(&state);
         }
-        json!({ "ok": true, "state": state })
+        state_view::answer(state)
     }
 
     /// "Continue as Guest": run on the local-owner session and say so.
@@ -1607,7 +1607,7 @@ impl AccountAuthAuthorityImpl {
                 return json!({ "ok": false, "error": "account_auth_skip_unavailable" });
             };
             if machine.operation.as_ref().map(|op| op.generation) != Some(generation) {
-                return json!({ "ok": true, "state": machine.state.clone() });
+                return state_view::answer(machine.state.clone());
             }
             // Local Guest may remain usable while logout cleanup is pending.
             // Welcome must survive boot until that cleanup actually completes;
@@ -1640,7 +1640,7 @@ impl AccountAuthAuthorityImpl {
         self.publish(&state);
         match error {
             Some(_) => json!({ "ok": false, "error": "account_auth_skip_unavailable" }),
-            None => json!({ "ok": true, "state": state }),
+            None => state_view::answer(state),
         }
     }
 

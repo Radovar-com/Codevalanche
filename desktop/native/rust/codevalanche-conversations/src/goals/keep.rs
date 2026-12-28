@@ -7,23 +7,32 @@ fn live(goal: &Value) -> bool {
     text(goal, "status") != "complete" && text(goal, "controlState") != "stopped"
 }
 
-pub(super) fn has_room(goals: &[Value]) -> bool {
-    goals.len() < KEPT || goals.iter().filter(|goal| live(goal)).count() < KEPT
+// An unfinished goal consumes one slot, even in a legacy ledger over the limit.
+// Only the remaining slots may be used for completed or stopped goals.
+fn history_slots(goals: &[Value]) -> usize {
+    KEPT.saturating_sub(goals.iter().filter(|goal| live(goal)).count())
 }
 
-/// Trim history only. Even an oversized legacy ledger must expose every
-/// unfinished goal so the owner can still stop or complete it.
+pub(super) fn has_room(goals: &[Value]) -> bool {
+    goals.len() < KEPT || history_slots(goals) > 0
+}
+
 pub(super) fn newest(goals: &mut Vec<Value>) {
     goals.sort_by(|a, b| text(b, "updatedAt").cmp(text(a, "updatedAt")));
-    let mut excess = goals.len().saturating_sub(KEPT);
-    let mut at = goals.len();
-    while excess > 0 && at > 0 {
-        at -= 1;
-        if !live(&goals[at]) {
-            goals.remove(at);
-            excess -= 1;
-        }
+    if goals.len() <= KEPT {
+        return;
     }
+    let mut remaining = history_slots(goals);
+    goals.retain(|goal| {
+        if live(goal) {
+            return true;
+        }
+        if remaining == 0 {
+            return false;
+        }
+        remaining -= 1;
+        true
+    });
 }
 
 #[cfg(test)]

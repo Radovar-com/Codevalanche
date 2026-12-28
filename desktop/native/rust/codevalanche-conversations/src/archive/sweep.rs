@@ -1,6 +1,6 @@
 use super::{ArchiveEvidence, ArchivePolicy, ArchiveSettings, AutomationRun};
 use crate::{
-    imports::{encode, raw::Json},
+    imports::{raw::Json, wire},
     Context, Result,
 };
 use codevalanche_conversation_import::JsString;
@@ -160,10 +160,9 @@ pub fn build(
         if !settings.auto_archive_inactive_conversations {
             continue;
         }
-        for row in rows.array() {
+        let judged = rows.array().iter().map(|row| {
             let cid = str_field(row, "id");
-            let title = row.get("title").string().cloned().unwrap_or_default();
-            if let Some(reason) = skip_reason(
+            let reason = skip_reason(
                 row,
                 now_ms,
                 settings.archive_after_days,
@@ -171,7 +170,19 @@ pub fn build(
                 pending.contains(&cid),
                 queued.contains(&cid),
                 owned(row, &runs),
-            ) {
+            );
+            (row, cid, reason)
+        }).collect::<Vec<_>>();
+        // A damaged list can hold a conversation twice. It is in the plan once,
+        // and one row that says to keep it is enough to keep it.
+        let kept = judged.iter().filter(|(_, _, reason)| reason.is_some()).map(|(_, cid, _)| cid.clone()).collect::<HashSet<_>>();
+        let mut planned = HashSet::new();
+        for (row, cid, reason) in judged {
+            if (reason.is_none() && kept.contains(&cid)) || !planned.insert(cid.clone()) {
+                continue;
+            }
+            let title = row.get("title").string().cloned().unwrap_or_default();
+            if let Some(reason) = reason {
                 plan.skipped.push(Skipped {
                     workspace_id: wid.into(),
                     conversation_id: cid,
@@ -214,6 +225,12 @@ pub fn response(
     evidence: &dyn ArchiveEvidence,
     policy: &dyn ArchivePolicy,
 ) -> Result<String> {
+    response_wire(ctx, preview, preview_days, evidence, policy).map(wire::Encoded::text)
+}
+pub(super) fn response_wire(
+    ctx: &Context, preview: bool, preview_days: Option<u32>,
+    evidence: &dyn ArchiveEvidence, policy: &dyn ArchivePolicy,
+) -> Result<wire::Encoded<wire::ArchiveSweep>> {
     let persisted = policy.settings(ctx)?;
     let settings = if preview {
         ArchiveSettings {
@@ -226,25 +243,7 @@ pub fn response(
         persisted.clone()
     };
     let (plan, unevaluated_workspace_ids) = build(ctx, &settings, evidence, policy)?;
-    #[derive(Serialize)]
-    #[serde(rename_all = "camelCase")]
-    struct Confirmation<'a> {
-        requires_confirmation: bool,
-        eligible_count: usize,
-        threshold_days: u32,
-        project_count: usize,
-        plan: &'a Plan,
-    }
-    #[derive(Serialize)]
-    #[serde(rename_all = "camelCase")]
-    struct Response<'a> {
-        ok: bool,
-        plan: &'a Plan,
-        unevaluated_workspace_ids: Vec<String>,
-        confirmation: Confirmation<'a>,
-        settings: ArchiveSettings,
-    }
-    let confirmation = Confirmation {
+    let confirmation = wire::Confirmation {
         requires_confirmation: plan.eligible_count > 0,
         eligible_count: plan.eligible_count,
         threshold_days: plan.threshold_days,
@@ -256,8 +255,8 @@ pub fn response(
             .len(),
         plan: &plan,
     };
-    encode(&Response {
-        ok: true,
+    wire::ArchiveSweep::encode(wire::Sweep {
+        ok: wire::Success,
         plan: &plan,
         unevaluated_workspace_ids,
         confirmation,

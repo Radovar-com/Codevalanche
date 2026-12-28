@@ -1,0 +1,177 @@
+{
+  "method": "POST",
+  "path": "/api/codevalanche-desktop/agent/admissions/receipt",
+  "action": "agent.run",
+  "request": {
+    "type": "object",
+    "properties": {
+      "admissionKey": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+      },
+      "workspaceRoot": {
+        "type": "string",
+        "maxLength": 1024,
+        "pattern": "\\S"
+      },
+      "workspaceId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "conversationId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9:_./-]{1,256}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "admissionKey",
+      "workspaceRoot",
+      "conversationId"
+    ]
+  },
+  "response": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "const": true
+      },
+      "admissionKey": {
+        "type": "string"
+      },
+      "workspaceRoot": {
+        "type": "string"
+      },
+      "conversationId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "workspaceId": {
+        "type": "string"
+      },
+      "received": {
+        "type": "boolean"
+      },
+      "toolCallId": {
+        "type": "string"
+      },
+      "scheduledSeq": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1
+      },
+      "claimSeq": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1
+      },
+      "deliveredSeq": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1
+      },
+      "terminalSeq": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1
+      },
+      "stopRequestedSeq": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1
+      },
+      "stopConfirmedSeq": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 1
+      },
+      "status": {
+        "enum": [
+          "accepted",
+          "pending",
+          "not_found"
+        ]
+      },
+      "runId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "ok",
+      "admissionKey",
+      "workspaceRoot",
+      "conversationId",
+      "status",
+      "runId"
+    ]
+  },
+  "policy": {
+    "errors": [
+      "admission_scope_invalid"
+    ],
+    "values": {
+      "successStatus": 200
+    },
+    "limits": {
+      "workspaceRoot": {
+        "value": 1024,
+        "unit": "unicodeScalars"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": 10000,
+        "unit": "ms"
+      },
+      "pendingStop": {
+        "value": 2500,
+        "unit": "ms"
+      }
+    }
+  }
+}

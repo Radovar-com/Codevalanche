@@ -3,6 +3,7 @@ import { canQueueAgentChatFollowUp } from "./containers/agentChatComposerAdmissi
 
 import { useEffect, useRef, type ClipboardEvent, type Dispatch, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type RefObject, type SetStateAction } from "react"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
+import { hasComposerSecret } from "./composerSecretText.ts"
 import { buildStudioLargePasteFileIdentity } from "./smartLargePaste"
 import { buildStudioComposerPasteHandle, decideStudioComposerPaste } from "./codevalancheStudioComposerPasteModel"
 import { canAgentChatStopAndRedirect } from "./containers/agentChatSteerFiles"
@@ -150,7 +151,7 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
     // What the box cannot send yet (a file still uploading) must not hold the Stop: the turn
     // stops now, and the words and the file stay in the box.
     const sendsNow = !source.explainComposerSubmitBlock?.(message)
-    if (form && sendsNow && input.isRecoveryContinuePendingNow?.() !== true && canAgentChatStopAndRedirect({ message, isRunning: input.isRunningAgent,
+    if (form && sendsNow && !hasComposerSecret(message) && input.isRecoveryContinuePendingNow?.() !== true && canAgentChatStopAndRedirect({ message, isRunning: input.isRunningAgent,
       harnessId: input.selectedChatRunModelChoice?.harnessId ?? input.selectedChatModel?.modelChoice?.harnessId,
       steerSupported: input.followUpCapability?.steerSupported === true })) {
       redirectNextSubmitRef.current = new Date().toISOString()
@@ -289,6 +290,10 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
       capturedAt: source.submissionContext?.capturedAt ?? new Date().toISOString(),
       executionContext,
     }
+    if (!githubTaskContext && !executionContext?.environment && input.claudeResume?.intercept(submittedText)) {
+      event.preventDefault()
+      return
+    }
     return { fastMode: buildFastModeSubmission(), context }
   }
 
@@ -361,6 +366,9 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
    * browser insert it as well).
    */
   function ingestComposerLargeText(text: string, consumeEvent: () => void) {
+    // A collapsed paste uploads immediately. Keep sensitive text in the editor
+    // so the owner can remove it before either a file or a message is sent.
+    if (hasComposerSecret(text)) return false
     const pasteIdentity = buildStudioLargePasteFileIdentity(text)
     // WHERE THE FULL TEXT LIVES: the decision hands the card and the full text
     // back separately, and only the full text goes into the File the attachment
@@ -496,7 +504,7 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
       if (canQueueLivePrompt || canQueuePrompt) {
         heldAlternateRef.current = null
         if (alternate) alternateNextSubmitRef.current = true
-        event.currentTarget.form?.requestSubmit()
+        try { event.currentTarget.form?.requestSubmit() } finally { alternateNextSubmitRef.current = false }
         return
       }
       // What passes by itself (a file still uploading) holds Enter as it holds Send.
@@ -645,6 +653,7 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
       bridge: readCodevalancheDesktopAttachmentPickerBridge(),
       openHtmlInput: () => (kind === "files" ? fileInputRef : folderInputRef).current?.click(),
       onFiles: (files) => input.onAddAttachmentFiles(files),
+      offerElsewhere: input.onOfferLargeAttachment,
       onNotice: (messages) => input.onAttachmentPickerNotice?.(
         messages.map((message) => studioT(message.key, message.values)).join(" "),
       ),
@@ -668,6 +677,13 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
 
 
   return {
+    canSubmitComposerPrompt,
     prepareComposerFormSubmit, handleComposerFormSubmit, handleComposerKeyDown, handlePasteAttachment, handleSelectCheckout, ingestComposerLargeText, openComposerAttachmentPicker, syncAgentPromptFromTextarea, buildFastModeSubmission, stopOrRedirect
   }
 }
+
+type SubmitActions = ReturnType<typeof useCodevalancheStudioComposerSubmitActions>
+type LocalOnly = "prepareComposerFormSubmit" | "canSubmitComposerPrompt"
+
+/** What the composer needs in order to send. A local transport handles its own submit and has no native draft to prepare. */
+export type StudioComposerSubmitActions = Omit<SubmitActions, LocalOnly> & Partial<Pick<SubmitActions, LocalOnly>>

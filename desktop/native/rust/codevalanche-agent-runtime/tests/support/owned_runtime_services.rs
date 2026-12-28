@@ -359,14 +359,20 @@ fn codex_moves_to_and_from_full_in_every_direction() {
 
 /// One message of a kept Codex conversation; `more` is added to the tool input.
 fn begin_kept_turn(f:&Fixture,tag:&str,more:Value)->(AgentContext,String) {
+    begin_turn_in(f,"conversation_kept",tag,more)
+}
+fn begin_turn_in(f:&Fixture,conversation:&str,tag:&str,more:Value)->(AgentContext,String) {
+    try_turn_in(f,conversation,tag,more).unwrap()
+}
+fn try_turn_in(f:&Fixture,conversation:&str,tag:&str,more:Value)->Result<(AgentContext,String),AgentError> {
     let mut ctx=f.ctx.clone();ctx.request_id=format!("codex-kept-{tag}");
-    let run=f.rt.admit(&ctx,&json!({"action":"start_run","workspace":{"id":"workspace_a","rootRef":format!("local:{}",f._root.path().display()),"conversationId":"conversation_kept"},"goal":"Kept turn"})).unwrap().run_id;
+    let run=f.rt.admit(&ctx,&json!({"action":"start_run","workspace":{"id":"workspace_a","rootRef":format!("local:{}",f._root.path().display()),"conversationId":conversation},"goal":"Kept turn"}))?.run_id;
     let mut input=json!({"prompt":"Kept turn","modelChoice":{"connectionId":"fixture-account","driverId":"fixture-driver","modelId":"fixture-model","harnessId":"fixture-harness"}});
     input.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
-    f.rt.request_tool(&ctx,&run,&json!({"capabilityId":"external_agent.run","providerId":"external-agent","toolInput":input})).unwrap();
+    f.rt.request_tool(&ctx,&run,&json!({"capabilityId":"external_agent.run","providerId":"external-agent","toolInput":input}))?;
     let _=f.release.try_send(true);
     let _=f.rt.execute(&ctx,&run);
-    (ctx,run)
+    Ok((ctx,run))
 }
 fn answered(f:&Fixture,ctx:&AgentContext,run:&str,why:&str) {
     until_answered(f,ctx,run,"deny");
@@ -416,6 +422,26 @@ fn codex_answers_after_its_launch_changes() {
     assert_eq!(native_launches(&f),3);
     assert!(http(&std::fs::read_to_string(&f.address_file).unwrap()),"what the agent started keeps running");
     for run in runs { let _=f.rt.revoke(&run); }
+}
+
+/// 27 Dec 2026: the same change when the app-server told to end is slow to go. The message
+/// waits for the end; one that does not go at all is closed with everything it holds. Before,
+/// that message failed (`codex_retained_session_binding_mismatch`), and one sent after it with
+/// the first settings went to the app-server that was ending.
+#[test]
+fn codex_answers_after_its_launch_changes_when_its_app_server_is_slow_to_end() {
+    for after in ["400","60000"] {
+        let f=fixture_with_extra("codex-full-locked",true,false,true,|_|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into()),("FN3_FIXTURE_END_CLI_AFTER_MS",after.into())]);
+        let mut runs=vec![];
+        for (turn,text) in ["one","two","one"].into_iter().enumerate() {
+            let (ctx,run)=begin_kept_turn(&f,&format!("slow-launch-{turn}"),json!({"probeLaunch":text}));
+            answered(&f,&ctx,&run,&format!("{after}: message {} with {text}",turn+1));
+            runs.push(run);
+        }
+        assert_eq!(native_requests(&f).iter().filter(|frame|frame["method"]=="turn/start").count(),3,"{after}: each message is sent once");
+        assert_eq!(native_launches(&f),3,"{after}");
+        for run in runs { let _=f.rt.revoke(&run); }
+    }
 }
 
 #[test]
@@ -536,6 +562,71 @@ fn codex_stop_of_a_turn_that_never_gets_an_id_ends_the_app_server() {
     answered(&f,&ctx,&next,"the message after the Stop");
     assert_eq!(native_launches(&f),2,"the silent app-server was kept");
     let _=f.rt.revoke(&next);
+}
+/// 27 Dec 2026: an app-server told to end takes a moment to go, and the next message went to it
+/// and failed (`process_closed`). It waits for the end; one that does not go at all is closed
+/// with everything it holds. Either way the message is answered, by one fresh app-server.
+#[test]
+fn codex_takes_a_message_after_a_stop_whose_app_server_is_slow_to_end() {
+    for after in ["400","60000"] {
+        let f=fixture_with_extra("codex-full-locked",true,false,true,|root|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into()),("FN3_FIXTURE_INTERRUPT_KEEPS_CLI","1".into()),("FN3_FIXTURE_END_CLI_AFTER_MS",after.into()),("FN3_FIXTURE_TURN_START_GATE",root.join("answer-turn").display().to_string())]);
+        let (ctx,stopped)=stop_an_unanswered_turn(&f);
+        // Five seconds for the turn's name, five for the end.
+        assert!(native_support::within(Duration::from_secs(20),||!f.rt.execution_status(&ctx,&stopped).unwrap().running),"{after}: the Stop never ended");
+        assert_eq!(f.rt.state(&ctx,&stopped).unwrap().try_value().unwrap()["status"],"cancelled","{after}");
+        std::fs::write(f._root.path().join("answer-turn"),"").unwrap();
+        let (ctx,next)=begin_kept_turn(&f,"next",json!({}));
+        answered(&f,&ctx,&next,&format!("the message after an end {after} ms late"));
+        assert_eq!(native_launches(&f),2,"{after}: the app-server told to end was kept");
+        let _=f.rt.revoke(&next);
+    }
+}
+/// A message sent while a stopped turn's app-server is still being ended is refused before it
+/// goes anywhere, so Studio keeps it; sent again and again, the first one after the end is answered.
+#[test]
+fn codex_message_sent_while_a_stopped_app_server_is_ending_is_refused_whole() {
+    // After the Stop: five seconds for the turn's name, then the end, 2 s late here.
+    let f=fixture_with_extra("codex-full-locked",true,false,true,|root|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into()),("FN3_FIXTURE_INTERRUPT_KEEPS_CLI","1".into()),("FN3_FIXTURE_END_CLI_AFTER_MS","2000".into()),("FN3_FIXTURE_TURN_START_GATE",root.join("answer-turn").display().to_string())]);
+    let (ctx,stopped)=stop_an_unanswered_turn(&f);
+    let since=std::time::Instant::now();
+    let (refused,last,taken)=(std::cell::Cell::new(0),std::cell::Cell::new(Duration::ZERO),std::cell::RefCell::new(None));
+    assert!(native_support::within(Duration::from_secs(20),|| {
+        match try_turn_in(&f,"conversation_kept",&format!("early-{}",refused.get()),json!({})) {
+            Ok(turn)=>{taken.replace(Some(turn));},
+            Err(error)=>{assert_eq!((error.status,error.code.as_str()),(409,"conversation_run_already_running"));refused.set(refused.get()+1);last.set(since.elapsed());},
+        }
+        taken.borrow().is_some()
+    }),"the Stop never ended");
+    assert!(last.get()>Duration::from_secs(5),"no message was tried while the app-server was being ended: {last:?}");
+    assert!(!f.rt.execution_status(&ctx,&stopped).unwrap().running,"a message was taken beside the stopping turn");
+    std::fs::write(f._root.path().join("answer-turn"),"").unwrap();
+    let (next_ctx,next)=taken.into_inner().unwrap();
+    answered(&f,&next_ctx,&next,"the message sent again after the end");
+    assert_eq!(f.rt.state(&ctx,&stopped).unwrap().try_value().unwrap()["status"],"cancelled");
+    assert_eq!(native_launches(&f),2);
+    assert_eq!(native_requests(&f).iter().filter(|frame|frame["method"]=="turn/start").count(),2,"the refused ones reached no app-server");
+    let _=f.rt.revoke(&next);
+}
+/// Two Codex conversations at once: ending the silent app-server of one leaves the other's alone,
+/// in the middle of its turn, and that one takes its next message too.
+#[test]
+fn codex_ending_one_conversations_app_server_leaves_the_other_working() {
+    for after in ["400","60000"] {
+        let f=fixture_with_extra("codex-full-locked",true,false,false,|root|{let at=|name:&str|root.join(name).display().to_string();vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into()),("FN3_FIXTURE_INTERRUPT_KEEPS_CLI","1".into()),("FN3_FIXTURE_END_CLI_AFTER_MS",after.into()),("FN3_FIXTURE_TURN_START_GATE",at("answer-turn")),("FN3_FIXTURE_NATIVE_LAUNCHES",at("native-launches.txt")),("FN3_FIXTURE_LOG",at("native-requests.jsonl"))]});
+        let started=|count:usize|native_support::wait_until(||native_requests(&f).iter().filter(|frame|frame["method"]=="turn/start").count()==count);
+        let (ctx,stopped)=stop_an_unanswered_turn(&f);
+        let (other_ctx,other)=begin_turn_in(&f,"conversation_other","other",json!({}));
+        started(2);
+        assert!(native_support::within(Duration::from_secs(20),||!f.rt.execution_status(&ctx,&stopped).unwrap().running),"{after}: the Stop never ended");
+        assert!(f.rt.execution_status(&other_ctx,&other).unwrap().running,"{after}: the other conversation's turn ended with it");
+        std::fs::write(f._root.path().join("answer-turn"),"").unwrap();
+        answered(&f,&other_ctx,&other,&format!("{after}: the other conversation's turn"));
+        assert_eq!(native_launches(&f),2,"{after}");
+        let (again_ctx,again)=begin_turn_in(&f,"conversation_other","other-again",json!({"probeResume":true}));
+        answered(&f,&again_ctx,&again,&format!("{after}: the other conversation's next message"));
+        assert_eq!(native_launches(&f),2,"{after}: the other conversation kept its app-server");
+        for run in [stopped,other,again] { let _=f.rt.revoke(&run); }
+    }
 }
 fn stop_an_unanswered_turn(f:&Fixture)->(AgentContext,String) {
     let (ctx,run)=begin_kept_turn(f,"unanswered",json!({}));

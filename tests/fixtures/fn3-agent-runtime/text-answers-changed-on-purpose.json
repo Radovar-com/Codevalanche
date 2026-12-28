@@ -1,0 +1,312 @@
+[
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/82",
+  "name": "content as a part with null",
+  "field": "outcome",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": {
+   "ok": {
+    "text": "a",
+    "usage": {
+     "provider": "moonshot",
+     "modelId": "moonshot:kimi-k3",
+     "providerRequestId": "chatcmpl-1",
+     "inputTokens": 11,
+     "outputTokens": 3,
+     "totalTokens": 14,
+     "cacheReadInputTokens": null,
+     "cacheCreationInputTokens": null,
+     "reasoningOutputTokens": null,
+     "source": "provider"
+    }
+   }
+  }
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/163",
+  "name": "stream content as a part with null",
+  "field": "deltas",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/163",
+  "name": "stream content as a part with null",
+  "field": "outcome",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": {
+   "ok": {
+    "text": "ab",
+    "usage": {
+     "provider": "moonshot",
+     "modelId": "moonshot:kimi-k3",
+     "providerRequestId": "chatcmpl-s1",
+     "inputTokens": null,
+     "outputTokens": null,
+     "totalTokens": null,
+     "cacheReadInputTokens": null,
+     "cacheCreationInputTokens": null,
+     "reasoningOutputTokens": null,
+     "source": "unavailable"
+    }
+   }
+  }
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/205",
+  "name": "stream choice null",
+  "field": "deltas",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": [
+   "x"
+  ]
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/205",
+  "name": "stream choice null",
+  "field": "outcome",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": {
+   "ok": {
+    "text": "x",
+    "usage": {
+     "provider": "moonshot",
+     "modelId": "moonshot:kimi-k3",
+     "providerRequestId": "chatcmpl-s1",
+     "inputTokens": null,
+     "outputTokens": null,
+     "totalTokens": null,
+     "cacheReadInputTokens": null,
+     "cacheCreationInputTokens": null,
+     "reasoningOutputTokens": null,
+     "source": "unavailable"
+    }
+   }
+  }
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/305",
+  "name": "content as a part with null",
+  "field": "outcome",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": {
+   "ok": {
+    "text": "a",
+    "usage": {
+     "provider": "meta",
+     "modelId": "meta:muse-spark-1.3",
+     "providerRequestId": "chatcmpl-1",
+     "inputTokens": 11,
+     "outputTokens": 3,
+     "totalTokens": 14,
+     "cacheReadInputTokens": null,
+     "cacheCreationInputTokens": null,
+     "reasoningOutputTokens": null,
+     "source": "provider"
+    }
+   }
+  }
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/386",
+  "name": "stream content as a part with null",
+  "field": "deltas",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/386",
+  "name": "stream content as a part with null",
+  "field": "outcome",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": {
+   "ok": {
+    "text": "ab",
+    "usage": {
+     "provider": "meta",
+     "modelId": "meta:muse-spark-1.3",
+     "providerRequestId": "chatcmpl-s1",
+     "inputTokens": null,
+     "outputTokens": null,
+     "totalTokens": null,
+     "cacheReadInputTokens": null,
+     "cacheCreationInputTokens": null,
+     "reasoningOutputTokens": null,
+     "source": "unavailable"
+    }
+   }
+  }
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/428",
+  "name": "stream choice null",
+  "field": "deltas",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": [
+   "x"
+  ]
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/428",
+  "name": "stream choice null",
+  "field": "outcome",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": {
+   "ok": {
+    "text": "x",
+    "usage": {
+     "provider": "meta",
+     "modelId": "meta:muse-spark-1.3",
+     "providerRequestId": "chatcmpl-s1",
+     "inputTokens": null,
+     "outputTokens": null,
+     "totalTokens": null,
+     "cacheReadInputTokens": null,
+     "cacheCreationInputTokens": null,
+     "reasoningOutputTokens": null,
+     "source": "unavailable"
+    }
+   }
+  }
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/528",
+  "name": "content as a part with null",
+  "field": "outcome",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": {
+   "ok": {
+    "text": "a",
+    "usage": {
+     "provider": "deepseek",
+     "modelId": "deepseek:deepseek-flash",
+     "providerRequestId": "chatcmpl-1",
+     "inputTokens": 11,
+     "outputTokens": 3,
+     "totalTokens": 14,
+     "cacheReadInputTokens": null,
+     "cacheCreationInputTokens": null,
+     "reasoningOutputTokens": null,
+     "source": "provider"
+    }
+   }
+  }
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/609",
+  "name": "stream content as a part with null",
+  "field": "deltas",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/609",
+  "name": "stream content as a part with null",
+  "field": "outcome",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": {
+   "ok": {
+    "text": "ab",
+    "usage": {
+     "provider": "deepseek",
+     "modelId": "deepseek:deepseek-flash",
+     "providerRequestId": "chatcmpl-s1",
+     "inputTokens": null,
+     "outputTokens": null,
+     "totalTokens": null,
+     "cacheReadInputTokens": null,
+     "cacheCreationInputTokens": null,
+     "reasoningOutputTokens": null,
+     "source": "unavailable"
+    }
+   }
+  }
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/651",
+  "name": "stream choice null",
+  "field": "deltas",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": [
+   "x"
+  ]
+ },
+ {
+  "recording": "chat-family-text-node.json",
+  "row": "/exchanges/651",
+  "name": "stream choice null",
+  "field": "outcome",
+  "why": "A null part beside good text no longer loses the whole answer: the part without text is left out.",
+  "now": {
+   "ok": {
+    "text": "x",
+    "usage": {
+     "provider": "deepseek",
+     "modelId": "deepseek:deepseek-flash",
+     "providerRequestId": "chatcmpl-s1",
+     "inputTokens": null,
+     "outputTokens": null,
+     "totalTokens": null,
+     "cacheReadInputTokens": null,
+     "cacheCreationInputTokens": null,
+     "reasoningOutputTokens": null,
+     "source": "unavailable"
+    }
+   }
+  }
+ },
+ {
+  "recording": "compatible-cloud-node.json",
+  "row": "/rows/78",
+  "name": "stream null part",
+  "field": "outcome",
+  "why": "A null part is left out, so the row ends as any answer cut before its end.",
+  "now": {
+   "error": {
+    "message": "compatible_cloud_turn_incomplete",
+    "name": "Error"
+   }
+  }
+ },
+ {
+  "recording": "text-model-route-node.json",
+  "row": "/rows/25",
+  "name": "resolve \"grok:g\"",
+  "field": "outcome",
+  "why": "A Grok refusal keeps its status, class and whether it may be tried again; they were lost on the way.",
+  "now": {
+   "error": {
+    "name": "GrokResponsesError",
+    "message": "grok_api_key_missing: XAI_API_KEY is missing.",
+    "code": "grok_api_key_missing",
+    "status": null,
+    "failureClass": "unknown",
+    "retryable": false,
+    "provider": null
+   }
+  }
+ }
+]

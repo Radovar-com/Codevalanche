@@ -1,5 +1,5 @@
 //! L5i item 1: Muse's admission against Node's own answers
-//! (`scripts/fn3/muse-admission-oracle.mts` -> `tests/fixtures/fn3-agent-runtime/muse-admission-node.json`).
+//! (the retired muse-admission oracle -> `tests/fixtures/fn3-agent-runtime/muse-admission-node.json`).
 //! Node's provider ran over a temporary profile with one Muse connection,
 //! mutated one fact at a time; the Rust admission is given the same profile and
 //! must refuse with the same code, or admit exactly where Node went on to start Pi.

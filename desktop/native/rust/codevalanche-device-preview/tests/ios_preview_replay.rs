@@ -1,4 +1,4 @@
-//! Replays tests/fixtures/fn7-l7d/ios-preview-node.json (scripts/fn7/ios-preview-oracle.mjs):
+//! Replays tests/fixtures/fn7-l7d/ios-preview-node.json (the retired ios-preview oracle):
 //! Node's real route, runtime and controller answered every step below with a
 //! scripted page; the native owner must answer the same status, headers and
 //! bytes, and make the same calls on the page.

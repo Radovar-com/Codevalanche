@@ -3,6 +3,9 @@
 use super::*;
 use codevalanche_projects::ProjectsContext;
 
+#[path = "frozen_host_artifacts_tests.rs"]
+mod frozen_answers;
+
 fn ctx() -> AgentContext {
     AgentContext {
         projects: ProjectsContext {

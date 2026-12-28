@@ -103,3 +103,37 @@ fn bringing_main_up_to_date_keeps(mine: &str) {
     fs::remove_file(root.join(mine)).unwrap();
     assert_eq!(sync()["synced"], true, "once it is out of the way");
 }
+/// Git's `index.lock` is what a branch change made in Activity holds while it writes the files.
+#[test]
+fn a_pull_request_waits_for_a_branch_change_that_is_under_way() {
+    let (_t, ctx, m, process) = fixture();
+    let root = Path::new(m["rootDir"].as_str().unwrap()).to_path_buf();
+    fixture_git(&root, &["branch", "feature/later"]);
+    let reviewed = stage_lifecycle(&root);
+    let (at_switch, reached) = std::sync::mpsc::channel();
+    *process.after_local_success.lock().unwrap() = Some(Arc::new(move |spec, _| {
+        // The last command before the switch itself.
+        if bare_args(spec) == ["rev-parse", "--show-toplevel"] {
+            let _ = at_switch.send(());
+        }
+        None
+    }));
+    let request = lifecycle_request(&m, "attach", "feature/later", &reviewed);
+    let params = params(&m, None);
+    let lock = root.join(".git/index.lock");
+    let other = codevalanche_projects::git::repository_turn(&root);
+    fs::write(&lock, "").unwrap();
+    std::thread::scope(|threads| {
+        let (answer, answered) = std::sync::mpsc::channel();
+        let ask = || GithubService::new().handle(&ctx, &request, &params);
+        threads.spawn(move || answer.send(ask()).unwrap());
+        let started = reached.recv_timeout(Duration::from_secs(60));
+        let early = answered.recv_timeout(Duration::from_secs(2));
+        fs::remove_file(&lock).unwrap();
+        drop(other);
+        started.unwrap();
+        assert!(early.is_err(), "it did not wait: {}", early.unwrap().body);
+        let published = answered.recv_timeout(Duration::from_secs(60)).unwrap();
+        assert_eq!(published.status, 201, "{}", published.body);
+    });
+}

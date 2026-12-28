@@ -1,6 +1,7 @@
 import { encodeSteerBodyIdentity, type SteerReceipt } from "@/lib/agent/codevalancheSteerWire"
 import { IndexedDbSteerClientStorage } from "@/lib/agent/codevalancheSteerClientIndexedDb"
 import { createSteerClientOutbox, isSteerClientRecordTerminal, STEER_CLIENT_LET_GO } from "@/lib/agent/codevalancheSteerClientOutbox"
+import { steerPolicy } from "../../../../lib/agent/codevalancheRunSteer.ts"
 import { createSteerClientHttpReceiptPort } from "@/lib/agent/codevalancheSteerClientReceipt"
 import { studioRequestSignal } from "@/lib/client-runtime/studioRequest"
 import type { SteerClientDraft, SteerClientIdentity, SteerClientRecord, SteerClientStorage } from "@/lib/agent/codevalancheSteerClientOutboxContract"
@@ -40,7 +41,7 @@ const boxHolds = (prompt: string, message: string) => prompt === message || prom
  * hangs is aborted and answered like any lost answer -- `indeterminate`, so the
  * words are never sent twice -- instead of holding every later message behind it.
  */
-const AGENT_CHAT_STEER_REQUEST_TIMEOUT_MS = 20_000
+const AGENT_CHAT_STEER_REQUEST_TIMEOUT_MS = steerPolicy.deadlines.clientAttempt.value
 
 /** Unconfirmed messages the person deleted here, kept for the case where the saved record could not be closed yet. */
 const letGoHere = new Set<string>()

@@ -11,14 +11,20 @@ import { formatCodevalancheDate } from "../../../lib/localization/codevalancheTi
 import { formatCodevalancheSettingsRelativeTime } from "../../../lib/localization/codevalancheSettingsLocalization.ts"
 import { createCodevalancheStudioRequestError, readCodevalancheStudioFailureReason } from "./codevalancheStudioFailureMessage.ts" // Lot G — G1 (UI-14 part 2)
 import { describeCodevalancheStudioPromptOrigin } from "./codevalancheStudioPromptOrigin.ts"
+import { isRecord } from "../../../lib/isRecord.ts"
 import { studioRequest, type StudioRequestResult } from "../../../lib/client-runtime/studioRequest.ts"
 import {
   CONVERSATION_LIST_REVISION_HEADER, CONVERSATION_LIST_STORAGE_STAMP_HEADER, parseConversationListRevision, type VisibleReadConfirmation,
 } from "./boot/codevalancheStudioVisibleRead.ts"
+import { conversationEnvelope } from "../../../lib/generated/contracts/workspace-routes/conversation-http.ts"
+import { readSidebarConversations } from "../../../lib/codevalanche/workspace/readSidebarConversations.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
 const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
+
+export const studioConversationsPath = (workspaceId: string) =>
+  codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", workspaceId)
 
 export type { CodevalancheWorkspaceConversationSearchHit }
 
@@ -34,7 +40,7 @@ export function resolveCodevalancheStudioProjectLanding(
     .find((conversation) => !conversation.archived) || null
 }
 
-type CodevalancheWorkspaceConversationSearchReport = Pick<CodevalancheWorkspaceConversationReport, "entries">
+type ConversationEntriesReport = Pick<CodevalancheWorkspaceConversationReport, "entries">
 
 export type CodevalancheConversationSearchResult = {
   conversation: CodevalancheWorkspaceConversationSummary
@@ -49,7 +55,7 @@ export type CodevalancheConversationSearchResult = {
   matchedStep?: { runId: string; stepId: string }
 }
 
-export type CodevalancheWorkspaceConversationSearchReports = Record<string, CodevalancheWorkspaceConversationSearchReport>
+export type CodevalancheWorkspaceConversationSearchReports = Record<string, ConversationEntriesReport>
 
 type CodevalancheStudioConversationRequestErrorKind =
   | "authentication"
@@ -129,7 +135,7 @@ async function sendConversationMutation(input: {
     signal: input.signal,
   })
   const payload = await response.json().catch(() => ({}))
-  if (!response.ok) {
+  if (!response.ok || !conversationEnvelope("update", response.status, payload, ["conversation"])) {
     throw createCodevalancheStudioRequestError(payload, studioT("studio.conversation.updateFailed"))
   }
   if (typeof window !== "undefined") {
@@ -141,19 +147,19 @@ async function sendConversationMutation(input: {
       : undefined
     // Publish the saved metadata so a cross-project row can update the global
     // Pinned section without re-reading every project or awaiting navigation.
-    const conversation = payload?.ok === true
-      && saved?.id === input.conversationId && saved?.workspaceId === input.workspaceId
-      ? saved as CodevalancheWorkspaceConversationSummary
-      : undefined
+    // A row the list would refuse is not shown: every list is read again instead.
+    const confirmed = payload?.ok === true && saved?.id === input.conversationId && saved?.workspaceId === input.workspaceId
+    const page = confirmed ? readSidebarConversations({ ok: true, conversations: [saved] }, input.workspaceId) : undefined
+    const conversation = page?.ok ? page.conversations[0] : undefined
     const revision = input.listRevision ? parseConversationListRevision(response.headers) : undefined
     const storageStamp = revision ? parseConversationListRevision(response.headers, CONVERSATION_LIST_STORAGE_STAMP_HEADER) : undefined
     const confirmation = revision && storageStamp && conversation && readConversation && input.body.readActivity
       && readConversation.lastActivityId === input.body.readActivity.id
       && readConversation.lastActivityOrder === input.body.readActivity.order ? { revision, storageStamp, conversation } : undefined
     window.dispatchEvent(new CustomEvent("codevalanche-conversations-changed", {
-      detail: { readConversation, conversation, ...(confirmation ? { confirmedVisibleRead: true } : {}) },
+      detail: { readConversation, conversation, ...(confirmed && !conversation ? { remoteWorkspaceId: input.workspaceId } : {}), ...(confirmation ? { confirmedVisibleRead: true } : {}) },
     }))
-    if (conversation) publishConversationChangeAcrossWindows(input.workspaceId)
+    if (confirmed) publishConversationChangeAcrossWindows(input.workspaceId)
     return confirmation
   }
 }
@@ -173,23 +179,28 @@ export async function fetchWorkspaceConversationList(input: {
   signal: AbortSignal
   /** Without it the archived ones are left out. */
   includeArchived?: boolean
+  /** The conversation whose absence the caller reads: a list without it that also has a row it could not read is refused. */
+  expecting?: string
 }): Promise<CodevalancheWorkspaceConversationSummary[]> {
   // studioRequest: a list read that never answers ends at the 15 s limit as a
   // refusal instead of leaving the tab or header waiting for good.
-  const result = await studioRequest<{
-    ok?: boolean
-    conversations?: CodevalancheWorkspaceConversationSummary[]
-    error?: string
-  }>(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", input.workspaceId) + (input.includeArchived ? "?archived=include" : ""), { signal: input.signal })
-  const payload = conversationReadBody(result)
-  if (!result.ok || !payload.ok || !Array.isArray(payload.conversations)) {
-    throw new CodevalancheStudioConversationRequestError({
+  const result = await studioRequest(studioConversationsPath(input.workspaceId)
+    + (input.includeArchived ? "?archived=include" : ""), { signal: input.signal })
+  if (!result.ok && result.failure === "aborted") throw new DOMException("The operation was aborted.", "AbortError")
+  const page = readSidebarConversations(result.body, input.workspaceId, result)
+  if (!page.ok || page.nextCursor || (page.incomplete && (!page.conversations.length
+    || (input.expecting !== undefined && !page.conversations.some(row => row.id === input.expecting))))) {
+    const body = result.body
+    const reason = body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : undefined
+    const listFailure = !result.ok && (result.failure === "network" || result.failure === "timeout")
+      ? "unavailable" : page.ok ? "invalid" : page.kind
+    throw Object.assign(new CodevalancheStudioConversationRequestError({
       status: result.status ?? 0,
-      message: payload.error || studioT("studio.conversations.loadFailed"),
-      serverReason: payload.error, // Lot G — G1 (UI-14 part 2)
-    })
+      message: reason || studioT("studio.conversations.loadFailed"),
+      serverReason: reason,
+    }), { listFailure })
   }
-  return payload.conversations
+  return page.conversations
 }
 
 type WorkspaceConversationsForSearch = {
@@ -340,7 +351,7 @@ export async function fetchWorkspaceConversationBodySearch(
     const result = await studioRequest<WorkspaceSearchPageResponse>(`${buildWorkspaceConversationSearchApiPath(workspaceId)}?${searchParams.toString()}`, { signal: options.signal, timeoutMs: remaining() })
     remaining()
     const payload = conversationReadBody(result)
-    if (!result.ok || !payload.ok || !Array.isArray(payload.results)) {
+    if (!result.ok || !conversationEnvelope("find", result.status, payload, ["nextCursor", "totalMatches"]) || !Array.isArray(payload.results)) {
       throw Object.assign(createCodevalancheStudioRequestError(payload, studioT("studio.search.messagesFailed")), { status: result.status ?? 0 })
     }
     entries.push(...payload.results)
@@ -376,12 +387,13 @@ export function mergeConversationSearchResults(input: {
   titleResults: readonly CodevalancheConversationSearchResult[]
   bodyHitsByWorkspace: readonly CodevalancheConversationBodySearchWorkspaceHits[]
 }): CodevalancheConversationSearchResult[] {
-  const ranked = input.bodyHitsByWorkspace.some(group => group.hits.some(hit => hit.relevance !== undefined))
+  const bodyHitsByWorkspace = input.bodyHitsByWorkspace.map(group => ({ ...group, hits: group.hits.filter(isReadableSearchHit) }))
+  const ranked = bodyHitsByWorkspace.some(group => group.hits.some(hit => hit.relevance !== undefined))
   const results: CodevalancheConversationSearchResult[] = input.titleResults.map(result => ranked ? { ...result, relevance: 2 } : result)
   const seen = new Set(
     results.map((result) => buildConversationSearchReportKey(result.workspace.id, result.conversation.id)),
   )
-  for (const { workspace, conversations, hits } of input.bodyHitsByWorkspace) {
+  for (const { workspace, conversations, hits } of bodyHitsByWorkspace) {
     const conversationById = new Map(conversations.map((conversation) => [conversation.id, conversation]))
     for (const hit of hits) {
       const key = buildConversationSearchReportKey(workspace.id, hit.conversationId)
@@ -406,6 +418,12 @@ export function mergeConversationSearchResults(input: {
   }
   return results.sort((left, right) => (right.relevance ?? 0) - (left.relevance ?? 0)
     || (right.matchedCreatedAt ?? right.conversation.updatedAt).localeCompare(left.matchedCreatedAt ?? left.conversation.updatedAt))
+}
+
+/** The texts a result is built from; a damaged hit is left out, the others stay. */
+function isReadableSearchHit(hit: unknown): boolean {
+  return isRecord(hit) && typeof hit.conversationId === "string" && typeof hit.messageId === "string"
+    && typeof hit.snippet === "string" && typeof (hit.createdAt ?? "") === "string"
 }
 
 /** COR-S: a hit inside a folded step names its run and step; any other hit names none. */

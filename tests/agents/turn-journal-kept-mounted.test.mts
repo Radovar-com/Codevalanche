@@ -44,11 +44,13 @@ test("after an Undo the row names the files it left as they are", async t => {
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())
   const page = await browser.newPage()
+  const posts: string[] = []
   await page.route("**/*", route => {
     const request = route.request()
     if (request.isNavigationRequest()) return route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' })
     const posted = request.method() === "POST"
     const id = posted ? request.postDataJSON().runId : new URL(request.url()).searchParams.get("runId")
+    if (posted) posts.push(id)
     return route.fulfill({ json: posted ? answers[id]!.post : answers[id]!.get })
   })
   await page.goto("http://127.0.0.1/fixture")
@@ -84,6 +86,7 @@ test("after an Undo the row names the files it left as they are", async t => {
   await row.getByText("studio.turnJournal.conflict").waitFor({ timeout: 5000 })
   assert.deepEqual(await row.getByRole("listitem").allTextContents(), ["mine.txt"])
   assert.match((await row.textContent())!, /studio\.turnJournal\.(undone|partial)/)
+  assert.deepEqual(posts.filter(id => id === "meanwhile"), ["meanwhile"], "a partial Undo is never asked again by itself")
 })
 
 test("a list of files left as they are is refused when it names one outside the folder", async () => {

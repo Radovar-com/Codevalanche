@@ -207,7 +207,7 @@ fn build_for(
     }
     let open = "[Earlier conversation history]";
     let close = "[End of earlier conversation history]";
-    let switch = delta.iter().any(|m| {
+    let switch = input["compactResume"] == true || delta.iter().any(|m| {
         // For files, only the accepted manifest binds the originating
         // provider. Legacy files with just a run ID keep their old envelope.
         let origin = if m["source"] == "material" {
@@ -358,6 +358,7 @@ pub(super) fn materialize_for(
         "windowTokens":history["windowTokens"], "estimatedWindow":history["estimatedWindow"],
         "activeContextTokens":history["activeContextTokens"], "windowSource":history["windowSource"],
         "compactCrossSessionHandoff":limits.compact || history["compactCrossSessionHandoff"] == true,
+        "compactResume":history["compactResume"],
         "requireFullConversationContext":history["requireFullConversationContext"],
         "localExtractiveSummary":history["localExtractiveSummary"]
     });

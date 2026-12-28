@@ -37,7 +37,7 @@ const buildScript = () => buildCodevalancheChromiumBundle({ stubsBySpec: {
   import{AgentChatContainer}from'@/app/studio/_components/containers/AgentChatContainer';
   import{TooltipProvider}from'@/components/ui/tooltip';
   import{refreshCodevalancheSession}from'@/lib/codevalanche/session/codevalancheSessionStore';
-  import{replayCodevalancheAgentRunState as replay}from'@/lib/agent/codevalancheAgentRunStateReducer';
+  import{windowRunState as replay}from'@/tests/_helpers/windowRunStates';
   import{writeStoredAppModelPreference}from'@/app/studio/_components/containers/studioComposerDraftStorage';
   window.codevalancheDesktop={enabled:true,source:'local-sidecar',platform:'windows'};
   const subject={tenantId:'tenant-fixture',userId:'owner-fixture'};
@@ -143,7 +143,7 @@ class Engine {
     this.run = { ...this.run!, runId: "run-2", at: new Date().toISOString(), status: "running", body: { ...this.run!.body, acceptedPrompt: "Next thing.", admissionKey: "admission-next" } }
   }
   private snapshot(conversationId: string): Json {
-    return { workspaceId: WORKSPACE, conversationId, queueGeneration: "pqg_fixture", sequence: this.rows.length, rows: conversationId === CONVERSATION ? this.rows : [],
+    return { workspaceId: WORKSPACE, conversationId, queueGeneration: "pqg_f1", sequence: this.rows.length, rows: conversationId === CONVERSATION ? this.rows : [],
       claims: [], steering: [], dispatchPaused: false, migration: null, capabilities: { liveInterjection: true } }
   }
   private answerSteer(runId: string, body: Json): Json {

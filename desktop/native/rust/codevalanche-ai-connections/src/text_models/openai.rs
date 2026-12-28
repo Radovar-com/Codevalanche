@@ -192,7 +192,7 @@ fn decode_document(data: &str) -> String {
     let bytes = STANDARD_NO_PAD.decode(&letters[..usable]).unwrap_or_default();
     String::from_utf8_lossy(&bytes).replace('\0', "")
 }
-pub(super) fn property_of_null(value: &Value, name: &str) -> Result<(), RouteError> {
+fn property_of_null(value: &Value, name: &str) -> Result<(), RouteError> {
     if value.is_null() {
         return Err(plain(format!("Cannot read properties of null (reading '{name}')")));
     }
@@ -334,28 +334,15 @@ fn responses_text(payload: &Value) -> Result<String, RouteError> {
     if let Some(Value::String(text)) = payload.get("output_text") {
         return Ok(text.clone());
     }
-    let output = match payload.get("output") {
-        None | Some(Value::Null) => return Ok(String::new()),
-        Some(Value::Array(output)) => output,
-        Some(_) => return Err(plain("payload.output?.flatMap is not a function")),
+    // An item or a part that cannot be read is left out; the words beside it stay.
+    let list = |value: Option<&Value>| match value {
+        Some(Value::Array(parts)) => parts.clone(),
+        // One part, not in a list.
+        Some(part @ Value::Object(_)) => vec![part.clone()],
+        _ => Vec::new(),
     };
-    let mut text = String::new();
-    for item in output {
-        property_of_null(item, "content")?;
-        let content = item.get("content").filter(|content| truthy(Some(content)));
-        let entries: Vec<&Value> = match content {
-            None => Vec::new(),
-            Some(Value::Array(entries)) => entries.iter().collect(),
-            Some(single) => vec![single],
-        };
-        for entry in entries {
-            property_of_null(entry, "text")?;
-            if let Some(Value::String(part)) = entry.get("text") {
-                text.push_str(part);
-            }
-        }
-    }
-    Ok(text)
+    Ok(list(payload.get("output")).iter().flat_map(|item| list(item.get("content")))
+        .filter_map(|entry| entry.get("text").and_then(Value::as_str).map(str::to_owned)).collect())
 }
 
 fn parse_body(raw: &[u8]) -> Result<Value, RouteError> {
@@ -379,7 +366,7 @@ type Partial = (RouteError, Streamed);
 
 /// `readSseStream`: every event to `handle`, until the stream ends (or, with `stop_on_done`, `[DONE]`).
 /// `broken` is what a body that fails mid-read reads as.
-pub(super) fn pump(mut body: Box<dyn Read + Send>, cancel: &Cancellation, named: bool, stop_on_done: bool, broken: &str, mut handle: impl FnMut(sse::Item) -> Result<(), RouteError>) -> Result<(), RouteError> {
+pub(super) fn pump(mut body: Box<dyn Read + Send>, cancel: &Cancellation, named: bool, stop_on_done: bool, broken: impl Fn(std::io::Error) -> RouteError, mut handle: impl FnMut(sse::Item) -> Result<(), RouteError>) -> Result<(), RouteError> {
     let check = || if cancel.is_cancelled() { Err(RouteError::Text(TextError::Aborted)) } else { Ok(()) };
     let parse = |error: sse::Error| match error {
         sse::Error::InvalidUtf8 => plain("SSE stream contains invalid UTF-8."),
@@ -391,7 +378,7 @@ pub(super) fn pump(mut body: Box<dyn Read + Send>, cancel: &Cancellation, named:
     loop {
         let read = body.read(&mut buffer);
         check()?;
-        let count = read.map_err(|_| plain(broken))?;
+        let count = read.map_err(&broken)?;
         if count == 0 {
             break;
         }
@@ -414,8 +401,15 @@ pub(super) fn pump(mut body: Box<dyn Read + Send>, cancel: &Cancellation, named:
     }
     Ok(())
 }
-fn event_json(data: &str, provider: &str) -> Result<Value, RouteError> {
-    serde_json::from_str(data).map_err(|error| plain(format!("{provider} stream returned invalid JSON: {error}")))
+/// The `message` of a provider error, when it can be read as words.
+pub(super) fn words(error: &Value) -> Option<String> {
+    error.get("message").filter(|message| truthy(Some(message)) && !message.is_object() && !message.is_array()).map(js_string)
+}
+/// One event of a stream; `null` is not an event.
+pub(super) fn event_json(data: &str, provider: &str) -> Result<Value, RouteError> {
+    let invalid = |why: String| plain(format!("{provider} stream returned invalid JSON: {why}"));
+    let event: Value = serde_json::from_str(data).map_err(|error| invalid(error.to_string()))?;
+    if event.is_null() { Err(invalid("frame is not an object".into())) } else { Ok(event) }
 }
 fn delta_text(content: Option<&Value>) -> String {
     match content {
@@ -432,7 +426,7 @@ fn read_chat_stream(body: Box<dyn Read + Send>, cancel: &Cancellation, model_id:
     let mut top: Option<Value> = None;
     let mut chosen: Option<Value> = None;
     let mut completed = false;
-    let outcome = pump(body, cancel, false, true, "terminated", |item| {
+    let outcome = pump(body, cancel, false, true, |_| plain("terminated"), |item| {
         let data = match item {
             sse::Item::Done => {
                 completed = true;
@@ -441,9 +435,8 @@ fn read_chat_stream(body: Box<dyn Read + Send>, cancel: &Cancellation, model_id:
             sse::Item::Event(data) | sse::Item::Named { data, .. } => data,
         };
         let payload = event_json(&data, "OpenAI")?;
-        property_of_null(&payload, "error")?;
         if let Some(error) = payload.get("error").filter(|error| truthy(Some(error))) {
-            let detail = error.get("message").filter(|message| truthy(Some(message))).map(js_string).unwrap_or_else(|| "unknown provider error".into());
+            let detail = words(error).unwrap_or_else(|| "unknown provider error".into());
             return Err(plain(format!("OpenAI stream failed: {detail}")));
         }
         if let Some(Value::String(found)) = payload.get("id") {
@@ -459,7 +452,6 @@ fn read_chat_stream(body: Box<dyn Read + Send>, cancel: &Cancellation, model_id:
             chosen = Some(usage.clone());
         }
         for choice in choices {
-            property_of_null(choice, "delta")?;
             let delta = delta_text(choice.get("delta").and_then(|delta| delta.get("content")));
             if !delta.is_empty() {
                 text.push_str(&delta);
@@ -494,41 +486,32 @@ fn read_chat_stream(body: Box<dyn Read + Send>, cancel: &Cancellation, model_id:
 fn read_responses_stream(body: Box<dyn Read + Send>, cancel: &Cancellation, model_id: &str, on_delta: &mut dyn FnMut(&str)) -> Result<Streamed, Partial> {
     let mut text = String::new();
     let mut finished: Option<Value> = None;
-    let outcome = pump(body, cancel, true, false, "terminated", |item| {
+    let outcome = pump(body, cancel, true, false, |_| plain("terminated"), |item| {
         let (named, data) = match item {
             sse::Item::Done | sse::Item::Event(_) => return Ok(()),
             sse::Item::Named { event, data } => (event, data),
         };
         let payload = event_json(&data, "OpenAI Responses")?;
         let kind = if named.is_empty() {
-            property_of_null(&payload, "type")?;
             payload.get("type").and_then(Value::as_str).unwrap_or_default().to_owned()
         } else {
             named
         };
         match kind.as_str() {
             "response.output_text.delta" => {
-                property_of_null(&payload, "delta")?;
-                if let Some(delta) = payload.get("delta").filter(|delta| truthy(Some(delta))) {
-                    let delta = js_string(delta);
-                    text.push_str(&delta);
-                    on_delta(&delta);
+                // A fragment that is not text is left out; the words beside it stay.
+                if let Some(delta) = payload.get("delta").and_then(Value::as_str).filter(|delta| !delta.is_empty()) {
+                    text.push_str(delta);
+                    on_delta(delta);
                 }
             }
             "response.completed" => {
-                property_of_null(&payload, "response")?;
                 finished = payload.get("response").filter(|response| !response.is_null()).cloned();
             }
             "response.incomplete" | "response.failed" | "error" => {
-                property_of_null(&payload, "error")?;
                 let detail = match payload.get("error") {
                     Some(Value::String(detail)) => detail.clone(),
-                    other => other
-                        .and_then(|error| error.get("message"))
-                        .filter(|message| truthy(Some(message)))
-                        .or_else(|| payload.get("message").filter(|message| truthy(Some(message))))
-                        .map(js_string)
-                        .unwrap_or_else(|| kind.clone()),
+                    other => other.and_then(words).or_else(|| words(&payload)).unwrap_or_else(|| kind.clone()),
                 };
                 return Err(plain(format!("OpenAI Responses stream failed: {detail}")));
             }

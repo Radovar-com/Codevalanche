@@ -15,6 +15,9 @@
 //!
 //! Only `decision` and the words shown for a new run's prompt are read from
 //! the body: a client `handoffRunId` never reaches the owner.
+pub(super) mod read;
+pub(super) mod choice_contract;
+
 use super::completion::generated_request_id;
 use super::recovery_attempts::{self as attempts, AttemptRead, AttemptScope};
 use super::service::{encoded, reply, RunsService};
@@ -38,7 +41,9 @@ use std::{
 
 const DECISIONS: [&str; 4] = ["continue", "verify", "repeat", "stop"];
 /// `CODEVALANCHE_DESKTOP_INTERRUPTED_RUN_CHOICE_START_BOUND_MS`.
-pub const START_BOUND: Duration = Duration::from_millis(30_000);
+const START_BOUND_MS: u64 = 30_000;
+pub const START_BOUND: Duration = Duration::from_millis(START_BOUND_MS);
+const INVALID_DECISION: &str = "invalid_recovery_decision";
 const START_POLL_INTERVAL: Duration = Duration::from_millis(100);
 const DISPLAY_PROMPT_MAX_UNITS: usize = 200;
 /// f67: an opening line and at most four answers with their questions
@@ -154,7 +159,7 @@ impl RunsService {
         let Some(decision) = body["decision"].as_str().filter(|d| DECISIONS.contains(d)) else {
             // The agent API's own validation of `recover_run`.
             return answer(
-                &[("requestId", json!(ctx.request_id)), ("ok", json!(false)), ("runId", json!(id)), ("error", json!("invalid_recovery_decision"))],
+                &[("requestId", json!(ctx.request_id)), ("ok", json!(false)), ("runId", json!(id)), ("error", json!(INVALID_DECISION))],
                 None,
             );
         };
@@ -280,10 +285,8 @@ impl RunsService {
             Ok((unknown, choices))
         })();
         Ok(Some(match answer {
-            Ok((unknown, choices)) => {
-                reply(200, json!({"ok":true,"outcomeUnknown":unknown,"choices":choices}), false)
-            }
-            Err(_) => reply(503, json!({"ok":false,"error":"recovery_outcome_unknown"}), false),
+            Ok((unknown, choices)) => read::success(unknown, choices),
+            Err(_) => read::unavailable(),
         }))
     }
 }
@@ -298,16 +301,46 @@ fn answer(fields: &[(&str, Value)], state: Option<&WireProjection>) -> AgentResu
         }
         envelope.insert((*key).to_owned(), value.clone());
     }
-    encoded(200, Value::Object(envelope), state, &[], false)
+    encoded(read::RECOVERY_OK, Value::Object(envelope), state, &[], false)
 }
-/// `{requestId, ok: true, runId, state, nextRunId}`.
+
+use serde::Serialize;
+
+// encoded() substitutes the exact state bytes at this slot, including any
+// numbers and strings that would be lossy through a JSON round trip.
+type StateSlot = ();
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecoveryAccepted {
+    pub request_id: String,
+    pub ok: bool,
+    pub run_id: String,
+    pub state: StateSlot,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecoveryHandOff {
+    #[serde(flatten)]
+    pub accepted: RecoveryAccepted,
+    pub next_run_id: String,
+}
+
 fn ok(ctx: &AgentContext, id: &str, state: &WireProjection, next: Option<&str>) -> AgentResult<AgentResponse> {
-    let mut fields = vec![("requestId", json!(ctx.request_id)), ("ok", json!(true)), ("runId", json!(id)), ("state", Value::Null)];
-    if let Some(next) = next {
-        fields.push(("nextRunId", json!(next)));
-    }
-    answer(&fields, Some(state))
+    let accepted = RecoveryAccepted {
+        request_id: ctx.request_id.to_owned(),
+        ok: true,
+        run_id: id.into(),
+        state: (),
+    };
+    let envelope = match next {
+        Some(next) => json!(RecoveryHandOff { accepted, next_run_id: next.into() }),
+        None => json!(accepted),
+    };
+    encoded(read::RECOVERY_OK, envelope, Some(state), &[], false)
 }
+
 fn terminal(state: &Value) -> bool {
     RunStatus::read(state).is_some_and(RunStatus::is_terminal) || state["status"] == "external_diff_decided"
 }

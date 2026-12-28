@@ -3,7 +3,7 @@ import { spawn } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import test from "node:test"
-import { readEngineHostFailureEnvelope, readEngineHostIdentity } from "../../lib/ai/engineHostContract.ts"
+import { readEngineHostFailureEnvelope, readEngineHostIdentity } from "../helpers/satelliteContracts/engineHost.ts"
 import { BACKING_SCRIPT, HOST_EXE, freePort, makeRunRoot, readEvents, sleep, waitFor } from "../_helpers/localEngineRepair/engineControlHarness.mts"
 
 test("P4/P7 direct host cancellation ends with the typed envelope and never restarts the backing PID", { timeout: 120000 }, async () => {

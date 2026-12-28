@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs"
 import test from "node:test"
 
 import {
-  CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES,
   resolveCodevalancheDesktopWhatsNewPresentation,
   selectCodevalancheDesktopWhatsNewCopy,
 } from "../../lib/desktop/codevalancheDesktopWhatsNew.ts"
+import { CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES } from "../../lib/desktop/codevalancheDesktopWhatsNewNotes.ts"
 import {
   compareCodevalancheDesktopReleaseVersions,
   parseCodevalancheDesktopReleaseHistory,
@@ -24,7 +24,7 @@ test("an update from 1.1.61 selects the dated 1.1.62 card once", () => {
   const notes = notes1162()
   const entries = parseCodevalancheDesktopReleaseHistory(readFileSync(new URL("../../CHANGELOG.md", import.meta.url), "utf8"))
   const presentation = resolveCodevalancheDesktopWhatsNewPresentation({
-    entries, currentVersion: "1.1.62", lastSeenVersion: "1.1.61",
+    entries, currentVersion: "1.1.62", lastSeenVersion: "1.1.61", notes: CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES,
   })
   assert.equal(presentation.kind, "card")
   if (presentation.kind !== "card") return
@@ -32,7 +32,7 @@ test("an update from 1.1.61 selects the dated 1.1.62 card once", () => {
   assert.equal(presentation.nextLastSeenVersion, "1.1.62")
   assert.equal(presentation.releaseDate, "2026-11-12")
   assert.deepEqual(resolveCodevalancheDesktopWhatsNewPresentation({
-    entries, currentVersion: "1.1.62", lastSeenVersion: presentation.nextLastSeenVersion,
+    entries, currentVersion: "1.1.62", lastSeenVersion: presentation.nextLastSeenVersion, notes: CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES,
   }), { kind: "noop" })
 })
 

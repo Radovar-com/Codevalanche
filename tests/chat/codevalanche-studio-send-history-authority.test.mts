@@ -1,8 +1,9 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { createEmptyCodevalancheAgentRunState, type CodevalancheAgentEvent, type CodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
-import { replayCodevalancheAgentRun } from "../../lib/agent/codevalancheAgentRunReplay.ts"
+import type { CodevalancheAgentEvent, CodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { readCodevalancheAgentStudioLifecycleStatus } from "../../lib/agent/codevalancheAgentRunStatusTable.ts"
 import { startCodevalancheAgentStudioExternalRun } from "../../lib/agent/codevalancheAgentStudioClient.ts"
 import type { CodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
@@ -112,7 +113,7 @@ function appliedDiffJournal() {
 
 test("Studio Send history omits an unknown native status and still presents the applied diff", async () => {
   const events = appliedDiffJournal()
-  const state = { ...replayCodevalancheAgentRun(events), status: "future_status" }
+  const state = { ...recordedRunState(events), status: "future_status" }
   const result = await sendToStudio({ events, final: { ok: true, state } })
 
   assert.equal(result.ok, true)
@@ -127,11 +128,11 @@ test("Studio Send keeps the applied diff while the native lifecycle moves from r
   events.push({ ...last, kind: "run.checkpointed", payload: {} }, { ...last, seq: last.seq + 1 })
   const seen: Array<{ display: string; lifecycle: string | undefined }> = []
   const result = await sendToStudio({
-    events, receiptSeq: 5, receiptState: { ...replayCodevalancheAgentRun(events.slice(0, 5)), status: "running" },
+    events, receiptSeq: 5, receiptState: { ...recordedRunState(events.slice(0, 5)), status: "running" },
     decisions: { runId, stateSeq: 6, decisions: { status: "running", cancelRequested: false,
       pendingApprovalIds: [], requestedApprovalToolIds: [], question: null, planId: null,
       runningExternalToolCallId: null, activeTool: null } },
-    final: { ok: true, state: replayCodevalancheAgentRun(events) },
+    final: { ok: true, state: recordedRunState(events) },
     onProjection: projection => seen.push({ display: projection.status, lifecycle: readCodevalancheAgentStudioLifecycleStatus(projection) }),
   })
 

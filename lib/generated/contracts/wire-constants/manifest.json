@@ -4,33 +4,210 @@
   "profile": "scripts/contracts/wire-constants-profile.mjs",
   "constants": [
     {
-      "family": "agent-api.run-steer",
-      "owner": "desktop/native/rust/codevalanche-agent-control/src/steer.rs:STEER_DEFINITE_REFUSALS",
+      "family": "desktop-host.central",
+      "owner": "desktop/src-tauri/src/commands/mod.rs:RENDERER_BOOT_MILESTONES",
       "ownerType": "&[&str]",
       "value": [
-        "run_not_live",
-        "run_not_live_or_identity_missing",
-        "message_empty",
-        "message_identity_required",
-        "message_identity_conflict",
-        "stdin_closed",
-        "turn_rejected",
-        "gemini_cli_follow_up_unsupported",
-        "pi_steer_refused",
-        "retained_cli_check_failed",
-        "actor_stopping",
-        "actor_closed",
-        "actor_handed_over",
-        "actor_mailbox_full"
+        "session.restored",
+        "selection.authorized",
+        "studio.interactive"
       ],
-      "ts": "STEER_DEFINITE_REFUSALS"
+      "ts": "RENDERER_BOOT_MILESTONES"
     },
     {
-      "family": "workspace-routes.route-table",
-      "owner": "desktop/native/rust/codevalanche-projects/src/pages_threads.rs:MAX_TEXT",
+      "family": "desktop-host.central",
+      "owner": "desktop/src-tauri/src/commands/mod.rs:BOOT_MILESTONE_MAX_DETAIL_KEYS",
+      "ownerType": "usize",
+      "value": 16,
+      "ts": "BOOT_MILESTONE_MAX_DETAIL_KEYS"
+    },
+    {
+      "family": "desktop-host.central",
+      "owner": "desktop/src-tauri/src/commands/mod.rs:BOOT_MILESTONE_MAX_DETAIL_STRING",
+      "ownerType": "usize",
+      "value": 512,
+      "ts": "BOOT_MILESTONE_MAX_DETAIL_STRING"
+    },
+    {
+      "family": "desktop-host.central",
+      "owner": "desktop/src-tauri/src/commands/mod.rs:BOOT_MILESTONE_RESERVED_DETAIL_KEYS",
+      "ownerType": "&[&str]",
+      "value": [
+        "schema",
+        "event",
+        "utc",
+        "elapsedMs",
+        "outcome"
+      ],
+      "ts": "BOOT_MILESTONE_RESERVED_DETAIL_KEYS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_MAX_ROWS",
+      "ownerType": "usize",
+      "value": 300,
+      "ts": "STEP_MAX_ROWS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_OUTPUT_LINES",
+      "ownerType": "usize",
+      "value": 40,
+      "ts": "STEP_OUTPUT_LINES"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_LINE_CHARS",
+      "ownerType": "usize",
+      "value": 300,
+      "ts": "STEP_LINE_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_LABEL_CHARS",
+      "ownerType": "usize",
+      "value": 400,
+      "ts": "STEP_LABEL_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_SNAPSHOT_OUTPUT_CHARS",
+      "ownerType": "usize",
+      "value": 400000,
+      "ts": "STEP_SNAPSHOT_OUTPUT_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_NARRATION_ITEMS",
+      "ownerType": "usize",
+      "value": 200,
+      "ts": "STEP_NARRATION_ITEMS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_NARRATION_CHARS",
       "ownerType": "usize",
       "value": 4000,
-      "ts": "PAGE_COMMENT_SCALARS"
+      "ts": "STEP_NARRATION_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_SNAPSHOT_NARRATION_CHARS",
+      "ownerType": "usize",
+      "value": 120000,
+      "ts": "STEP_SNAPSHOT_NARRATION_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_SUBAGENT_TEXT_CHARS",
+      "ownerType": "usize",
+      "value": 4000,
+      "ts": "STEP_SUBAGENT_TEXT_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/mod.rs:STEP_REVIEW_RATIONALE_CHARS",
+      "ownerType": "usize",
+      "value": 2000,
+      "ts": "STEP_REVIEW_RATIONALE_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/state.rs:FORMAT",
+      "ownerType": "&str",
+      "value": "codevalanche.agent_run_steps.v1",
+      "ts": "RUN_STEPS_FORMAT"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/state.rs:ANSWER_MARK_CHARS",
+      "ownerType": "usize",
+      "value": 80,
+      "ts": "RUN_ANSWER_MARK_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/transcripts.rs:FORMAT",
+      "ownerType": "&str",
+      "value": "codevalanche.agent_subagent_transcript.v1",
+      "ts": "SUBAGENT_TRANSCRIPT_FORMAT"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/transcripts.rs:CHILDREN",
+      "ownerType": "usize",
+      "value": 32,
+      "ts": "TRANSCRIPT_CHILDREN"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/transcripts.rs:LABEL_CHARS",
+      "ownerType": "usize",
+      "value": 200,
+      "ts": "TRANSCRIPT_LABEL_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/transcripts.rs:PROMPT_CHARS",
+      "ownerType": "usize",
+      "value": 4000,
+      "ts": "TRANSCRIPT_PROMPT_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/transcripts.rs:REPORT_CHARS",
+      "ownerType": "usize",
+      "value": 24000,
+      "ts": "TRANSCRIPT_REPORT_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/transcripts.rs:PROGRESS_CHARS",
+      "ownerType": "usize",
+      "value": 300,
+      "ts": "TRANSCRIPT_PROGRESS_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/transcripts.rs:MODEL_CHARS",
+      "ownerType": "usize",
+      "value": 120,
+      "ts": "TRANSCRIPT_MODEL_CHARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/steps/route.rs:SUBAGENT_ID_UTF16",
+      "ownerType": "usize",
+      "value": 200,
+      "ts": "SUBAGENT_ID_UTF16"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/actors/subagent.rs:CHILD_ID_SCALARS",
+      "ownerType": "usize",
+      "value": 256,
+      "ts": "CONTROL_CHILD_ID_SCALARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/actors/subagent.rs:MESSAGE_SCALARS",
+      "ownerType": "usize",
+      "value": 100000,
+      "ts": "CONTROL_MESSAGE_SCALARS"
+    },
+    {
+      "family": "agent-api.run-steps",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/actors/subagent.rs:MESSAGE_ID_BYTES",
+      "ownerType": "usize",
+      "value": 200,
+      "ts": "CONTROL_MESSAGE_ID_BYTES"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/domains/automations/src/routes.rs:AUTOMATION_OWNERSHIP_PROJECTS",
+      "ownerType": "usize",
+      "value": 64,
+      "ts": "AUTOMATION_OWNERSHIP_PROJECTS"
     },
     {
       "family": "desktop-api.other-routes",
@@ -54,18 +231,98 @@
       "ts": "AUTOMATION_STOP_CONDITION_SCALARS"
     },
     {
-      "family": "workspace-routes.route-table",
-      "owner": "desktop/native/rust/codevalanche-projects/src/registry_validation.rs:WORKSPACE_NAME_SCALARS",
-      "ownerType": "usize",
-      "value": 120,
-      "ts": "WORKSPACE_NAME_SCALARS"
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/workspace/http.rs:BROWSER_TAB_HOLD",
+      "ownerType": "&str",
+      "value": "hold",
+      "ts": "BROWSER_TAB_HOLD"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/workspace/http.rs:BROWSER_TAB_RELEASE",
+      "ownerType": "&str",
+      "value": "release",
+      "ts": "BROWSER_TAB_RELEASE"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/native/rust/codevalanche-native-host/src/terminal_shells.rs:WINDOWS_SHELLS",
+      "ownerType": "&[&str]",
+      "value": [
+        "powershell",
+        "cmd",
+        "git-bash"
+      ],
+      "ts": "CODEVALANCHE_DESKTOP_WINDOWS_SHELLS"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/native/rust/codevalanche-native-host/src/terminal_shells.rs:MACOS_SHELLS",
+      "ownerType": "&[&str]",
+      "value": [
+        "zsh",
+        "bash"
+      ],
+      "ts": "CODEVALANCHE_DESKTOP_MACOS_SHELLS"
+    },
+    {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/native/rust/codevalanche-native-host/src/terminal_shells.rs:LINUX_SHELLS",
+      "ownerType": "&[&str]",
+      "value": [
+        "bash",
+        "zsh"
+      ],
+      "ts": "CODEVALANCHE_DESKTOP_LINUX_SHELLS"
     },
     {
       "family": "workspace-routes.route-table",
-      "owner": "desktop/native/rust/codevalanche-projects/src/files_validation.rs:WORKSPACE_FILE_TITLE_SCALARS",
+      "owner": "desktop/native/rust/codevalanche-projects/src/studio_ui.rs:MAX_DRAFT_FILES",
       "ownerType": "usize",
-      "value": 120,
-      "ts": "WORKSPACE_FILE_TITLE_SCALARS"
+      "value": 64,
+      "ts": "MAX_DRAFT_FILES"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/studio_ui.rs:DRAFT_FILE_ID_UTF16",
+      "ownerType": "usize",
+      "value": 200,
+      "ts": "DRAFT_FILE_ID_UTF16"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/studio_ui.rs:DRAFT_FILE_NAME_UTF16",
+      "ownerType": "usize",
+      "value": 1000,
+      "ts": "DRAFT_FILE_NAME_UTF16"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-conversations/src/attachments/mod.rs:MAX_COUNT",
+      "ownerType": "usize",
+      "value": 12,
+      "ts": "CHAT_ATTACHMENT_MAX_COUNT"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-conversations/src/archive/http.rs:REMOVED_BATCH",
+      "ownerType": "usize",
+      "value": 500,
+      "ts": "ARCHIVE_REMOVED_BATCH"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-native-host/src/archive_conversations.rs:CATALOG_PAGE",
+      "ownerType": "usize",
+      "value": 200,
+      "ts": "ARCHIVE_CATALOG_PAGE"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-native-host/src/archive_conversations.rs:CATALOG_RESTART",
+      "ownerType": "&str",
+      "value": "archive_catalog_restart_required",
+      "ts": "ARCHIVE_CATALOG_RESTART"
     },
     {
       "family": "workspace-routes.route-table",
@@ -80,6 +337,294 @@
       "ownerType": "usize",
       "value": 20000,
       "ts": "PR_BODY_UTF16"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/pages_threads.rs:MAX_TEXT",
+      "ownerType": "usize",
+      "value": 4000,
+      "ts": "PAGE_COMMENT_SCALARS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/registry_validation.rs:WORKSPACE_NAME_SCALARS",
+      "ownerType": "usize",
+      "value": 120,
+      "ts": "WORKSPACE_NAME_SCALARS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/files.rs:WORKSPACE_FILE_TITLE_SCALARS",
+      "ownerType": "usize",
+      "value": 120,
+      "ts": "WORKSPACE_FILE_TITLE_SCALARS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/folders.rs:FOLDER_LIST_LIMIT",
+      "ownerType": "usize",
+      "value": 400,
+      "ts": "FOLDER_LIST_LIMIT"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/folders.rs:FOLDER_PATH_KEY",
+      "ownerType": "&str",
+      "value": "path",
+      "ts": "FOLDER_PATH_KEY"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/folders.rs:FOLDER_PATH_SCALARS",
+      "ownerType": "usize",
+      "value": 32768,
+      "ts": "FOLDER_PATH_SCALARS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/folders.rs:FOLDER_GROUP_KINDS",
+      "ownerType": "[&str; 3]",
+      "value": [
+        "pc",
+        "mac",
+        "system"
+      ],
+      "ts": "FOLDER_GROUP_KINDS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/search_validation.rs:QUERY_LIMIT",
+      "ownerType": "usize",
+      "value": 400,
+      "ts": "SEARCH_QUERY_UTF16"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/search_validation.rs:PATTERN_LIMIT",
+      "ownerType": "usize",
+      "value": 240,
+      "ts": "SEARCH_PATTERN_SCALARS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/search_validation.rs:PATTERN_COUNT_LIMIT",
+      "ownerType": "usize",
+      "value": 20,
+      "ts": "SEARCH_PATTERN_LIMIT"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/search_validation.rs:MATCH_LIMIT",
+      "ownerType": "u16",
+      "value": 500,
+      "ts": "SEARCH_MATCH_LIMIT"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/search_validation.rs:FILE_MATCH_LIMIT",
+      "ownerType": "u16",
+      "value": 50,
+      "ts": "SEARCH_FILE_MATCH_LIMIT"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/src-tauri/src/native_route_extensions/artifact_versions.rs:MAX_VERSIONS",
+      "ownerType": "usize",
+      "value": 50,
+      "ts": "WORKSPACE_RESULT_VERSION_LIMIT"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/src-tauri/src/native_route_extensions/artifact_versions.rs:VERSION_HEX_DIGITS",
+      "ownerType": "usize",
+      "value": 64,
+      "ts": "WORKSPACE_RESULT_VERSION_HEX_DIGITS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/src-tauri/src/native_route_extensions/artifact_versions.rs:ASKED_MAX",
+      "ownerType": "usize",
+      "value": 4000,
+      "ts": "WORKSPACE_RESULT_QUESTION_SCALARS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/snapshots.rs:SNAPSHOT_INVALID_IDS",
+      "ownerType": "usize",
+      "value": 20,
+      "ts": "SNAPSHOT_INVALID_IDS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/snapshots.rs:SNAPSHOT_WARNINGS",
+      "ownerType": "usize",
+      "value": 50,
+      "ts": "SNAPSHOT_WARNINGS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/snapshots.rs:SNAPSHOT_INVALID_ENTRIES",
+      "ownerType": "&str",
+      "value": "snapshot_index_entries_invalid",
+      "ts": "SNAPSHOT_INVALID_ENTRIES"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/snapshots.rs:SNAPSHOT_CLEANUP_INCOMPLETE",
+      "ownerType": "&str",
+      "value": "snapshot_retention_cleanup_incomplete",
+      "ts": "SNAPSHOT_CLEANUP_INCOMPLETE"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/snapshots.rs:SNAPSHOT_RESTORE_ACTION",
+      "ownerType": "&str",
+      "value": "restore",
+      "ts": "SNAPSHOT_RESTORE_ACTION"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/snapshots.rs:SNAPSHOT_RESTORE_OPERATION",
+      "ownerType": "&str",
+      "value": "snapshot-restore",
+      "ts": "SNAPSHOT_RESTORE_OPERATION"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/snapshots.rs:SNAPSHOT_REVIEW_KIND",
+      "ownerType": "&str",
+      "value": "reviewed_snapshot_conflicts",
+      "ts": "SNAPSHOT_REVIEW_KIND"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/snapshots.rs:SNAPSHOT_REVIEW_STALE",
+      "ownerType": "&str",
+      "value": "snapshot_restore_conflict_authority_stale",
+      "ts": "SNAPSHOT_REVIEW_STALE"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/snapshots.rs:SNAPSHOT_REVIEW_REQUIRED",
+      "ownerType": "&str",
+      "value": "snapshot_restore_conflicts_unreviewed",
+      "ts": "SNAPSHOT_REVIEW_REQUIRED"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/git/command.rs:GIT_COMMAND_TIMEOUT",
+      "ownerType": "Duration (ms)",
+      "value": 30000,
+      "ts": "GIT_COMMAND_MS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/git.rs:CONFIG_READ_TIMEOUT",
+      "ownerType": "Duration (ms)",
+      "value": 30000,
+      "ts": "GIT_CONFIG_READ_MS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-missions/src/merge.rs:HOOK_TIMEOUT",
+      "ownerType": "Duration (ms)",
+      "value": 600000,
+      "ts": "MERGE_HOOK_MS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-missions/src/remote.rs:FETCH_TIMEOUT",
+      "ownerType": "Duration (ms)",
+      "value": 60000,
+      "ts": "PLAN_FETCH_MS"
+    },
+    {
+      "family": "agent-api.running-work",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/history_running.rs:CHILD_ACTIVITY_DETAIL_UTF16",
+      "ownerType": "usize",
+      "value": 200,
+      "ts": "CHILD_ACTIVITY_DETAIL_MAX",
+      "rust": [
+        "desktop/native/rust/codevalanche-claude-adapter/src/activity_wire_constants.generated.rs:CHILD_ACTIVITY_DETAIL_UTF16"
+      ]
+    },
+    {
+      "family": "agent-api.running-work",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/history_running.rs:CHILD_ACTIVITY_RESULT_PREVIEW_UTF16",
+      "ownerType": "usize",
+      "value": 4000,
+      "ts": "CHILD_ACTIVITY_RESULT_PREVIEW_MAX",
+      "rust": [
+        "desktop/native/rust/codevalanche-claude-adapter/src/activity_wire_constants.generated.rs:CHILD_ACTIVITY_RESULT_PREVIEW_UTF16"
+      ]
+    },
+    {
+      "family": "agent-api.running-work",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/history_running.rs:AGENT_PLAN_STEP_TITLE_UTF16",
+      "ownerType": "usize",
+      "value": 200,
+      "ts": "AGENT_PLAN_STEP_TITLE_MAX",
+      "rust": [
+        "desktop/native/rust/codevalanche-claude-adapter/src/activity_wire_constants.generated.rs:AGENT_PLAN_STEP_TITLE_UTF16",
+        "desktop/native/rust/codevalanche-codex-adapter/src/activity_wire_constants.generated.rs:AGENT_PLAN_STEP_TITLE_UTF16",
+        "desktop/native/rust/codevalanche-acp-client/src/activity_wire_constants.generated.rs:AGENT_PLAN_STEP_TITLE_UTF16"
+      ]
+    },
+    {
+      "family": "agent-api.running-work",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/history_running.rs:AGENT_PLAN_ACTIVITY_TARGET_UTF16",
+      "ownerType": "usize",
+      "value": 200,
+      "ts": "AGENT_PLAN_ACTIVITY_TARGET_MAX",
+      "rust": [
+        "desktop/native/rust/codevalanche-claude-adapter/src/activity_wire_constants.generated.rs:AGENT_PLAN_ACTIVITY_TARGET_UTF16",
+        "desktop/native/rust/codevalanche-codex-adapter/src/activity_wire_constants.generated.rs:AGENT_PLAN_ACTIVITY_TARGET_UTF16"
+      ]
+    },
+    {
+      "family": "agent-api.running-work",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/history_running.rs:AGENT_PLAN_ACTIVITY_TOOL_NAME_UTF16",
+      "ownerType": "usize",
+      "value": 80,
+      "ts": "AGENT_PLAN_ACTIVITY_TOOL_NAME_MAX",
+      "rust": [
+        "desktop/native/rust/codevalanche-claude-adapter/src/activity_wire_constants.generated.rs:AGENT_PLAN_ACTIVITY_TOOL_NAME_UTF16",
+        "desktop/native/rust/codevalanche-codex-adapter/src/activity_wire_constants.generated.rs:AGENT_PLAN_ACTIVITY_TOOL_NAME_UTF16"
+      ]
+    },
+    {
+      "family": "agent-api.running-work",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/http/runs/history_running.rs:AGENT_PLAN_MAX_STEPS",
+      "ownerType": "usize",
+      "value": 60,
+      "ts": "AGENT_PLAN_MAX_STEPS",
+      "rust": [
+        "desktop/native/rust/codevalanche-claude-adapter/src/activity_wire_constants.generated.rs:AGENT_PLAN_MAX_STEPS",
+        "desktop/native/rust/codevalanche-codex-adapter/src/activity_wire_constants.generated.rs:AGENT_PLAN_MAX_STEPS",
+        "desktop/native/rust/codevalanche-acp-client/src/activity_wire_constants.generated.rs:AGENT_PLAN_MAX_STEPS"
+      ]
+    },
+    {
+      "family": "agent-api.run-steer",
+      "owner": "desktop/native/rust/codevalanche-agent-control/src/steer.rs:STEER_DEFINITE_REFUSALS",
+      "ownerType": "&[&str]",
+      "value": [
+        "run_not_live",
+        "run_not_live_or_identity_missing",
+        "message_empty",
+        "message_identity_required",
+        "message_identity_conflict",
+        "stdin_closed",
+        "turn_rejected",
+        "gemini_cli_follow_up_unsupported",
+        "pi_steer_refused",
+        "retained_cli_check_failed",
+        "actor_stopping",
+        "actor_closed",
+        "actor_handed_over",
+        "actor_mailbox_full"
+      ],
+      "ts": "STEER_DEFINITE_REFUSALS"
     },
     {
       "family": "native-host.session-handshake",
@@ -157,34 +702,6 @@
         "desktop/src-tauri/src/commands/authorities/power_wire_constants.generated.rs:SCOPE",
         "desktop/src-tauri/src/commands/power_wire_constants.generated.rs:POWER_REQUEST_SCOPE"
       ]
-    },
-    {
-      "family": "engine-host.identity-health-failure",
-      "owner": "desktop/native/rust/engine-host/codevalanche-engine-host/src/main/cancellation.rs:ENGINE_HOST_PROTOCOL_VERSION",
-      "ownerType": "i64",
-      "value": 1,
-      "ts": "ENGINE_HOST_PROTOCOL_VERSION"
-    },
-    {
-      "family": "engine-host.identity-health-failure",
-      "owner": "desktop/native/rust/engine-host/codevalanche-engine-host/src/main/policy.rs:ENGINE_HOST_MESSAGE_ROLES",
-      "ownerType": "[&str; 3]",
-      "value": [
-        "system",
-        "user",
-        "assistant"
-      ],
-      "ts": "ENGINE_HOST_MESSAGE_ROLES"
-    },
-    {
-      "family": "engine-host.identity-health-failure",
-      "owner": "desktop/native/rust/engine-host/codevalanche-engine-host/src/main/policy.rs:ENGINE_HOST_WIRE_DIALECTS",
-      "ownerType": "[&str; 2]",
-      "value": [
-        "codevalanche-native",
-        "openai-compatible"
-      ],
-      "ts": "ENGINE_HOST_WIRE_DIALECTS"
     },
     {
       "family": "process-supervisor.process-start-probe",
@@ -305,8 +822,8 @@
     },
     {
       "family": "engine-control.http-control-plane",
-      "owner": "lib/desktop/local-models/codevalancheDesktopManagedLocalEngineConfig.ts:CODEVALANCHE_MANAGED_ENGINE_NAME",
-      "ownerType": "string",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/provider_routes/engine.rs:ENGINE_NAME",
+      "ownerType": "&str",
       "value": "node-llama-cpp",
       "rust": [
         "desktop/native/rust/engine-host/codevalanche-engine-control/src/main_wire_constants.generated.rs:ENGINE_NAME"
@@ -314,8 +831,8 @@
     },
     {
       "family": "engine-control.http-control-plane",
-      "owner": "lib/desktop/local-models/codevalancheDesktopManagedLocalEngineConfig.ts:CODEVALANCHE_MANAGED_ENGINE_DEFAULT_PORT",
-      "ownerType": "number",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/provider_routes/engine.rs:DEFAULT_PORT",
+      "ownerType": "u16",
       "value": 11540,
       "rust": [
         "desktop/native/rust/engine-host/codevalanche-engine-control/src/main_wire_constants.generated.rs:DEFAULT_PORT"
@@ -323,65 +840,11 @@
     },
     {
       "family": "engine-control.http-control-plane",
-      "owner": "lib/desktop/local-models/codevalancheDesktopManagedLocalEngineTrust.ts:CODEVALANCHE_MANAGED_ENGINE_TOKEN_HEADER",
-      "ownerType": "string",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/provider_routes/engine.rs:TOKEN_HEADER",
+      "ownerType": "&str",
       "value": "x-codevalanche-engine-token",
       "rust": [
         "desktop/native/rust/engine-host/codevalanche-engine-control/src/main_wire_constants.generated.rs:TOKEN_HEADER"
-      ]
-    },
-    {
-      "family": "engine-control.model-installation-record",
-      "owner": "lib/desktop/codevalancheDesktopModelPackageV2.ts:CODEVALANCHE_MODEL_INSTALLATION_FORMAT",
-      "ownerType": "string",
-      "value": "codevalanche-model-installation/v1",
-      "rust": [
-        "desktop/native/rust/engine-host/codevalanche-engine-control/src/registry_wire_constants.generated.rs:INSTALLATION_FORMAT"
-      ]
-    },
-    {
-      "family": "engine-control.model-installation-record",
-      "owner": "lib/desktop/codevalancheDesktopModelPackageV2.ts:CODEVALANCHE_MODEL_REGISTRY_INSTALLATIONS_DIR",
-      "ownerType": "string",
-      "value": "installations",
-      "rust": [
-        "desktop/native/rust/engine-host/codevalanche-engine-control/src/registry_wire_constants.generated.rs:INSTALLATIONS_DIR"
-      ]
-    },
-    {
-      "family": "engine-control.model-installation-record",
-      "owner": "lib/desktop/codevalancheDesktopModelPackageV2.ts:CODEVALANCHE_MODEL_REGISTRY_BLOBS_DIR",
-      "ownerType": "string",
-      "value": "blobs",
-      "rust": [
-        "desktop/native/rust/engine-host/codevalanche-engine-control/src/registry_wire_constants.generated.rs:BLOBS_DIR"
-      ]
-    },
-    {
-      "family": "engine-control.model-installation-record",
-      "owner": "lib/desktop/codevalancheDesktopModelPackageV2.ts:CODEVALANCHE_MODEL_INSTALLATION_LEGACY_FORMAT",
-      "ownerType": "string",
-      "value": "creator-model-installation/v1",
-      "rust": [
-        "desktop/native/rust/engine-host/codevalanche-engine-control/src/registry_wire_constants.generated.rs:LEGACY_INSTALLATION_FORMAT"
-      ]
-    },
-    {
-      "family": "engine-control.model-installation-record",
-      "owner": "lib/desktop/codevalancheDesktopModelPackageV2.ts:CODEVALANCHE_MODEL_REGISTRY_BLOBS_ALGO_DIR",
-      "ownerType": "string",
-      "value": "sha256",
-      "rust": [
-        "desktop/native/rust/engine-host/codevalanche-engine-control/src/registry_wire_constants.generated.rs:BLOBS_ALGO_DIR"
-      ]
-    },
-    {
-      "family": "engine-control.model-installation-record",
-      "owner": "lib/desktop/codevalancheDesktopModelPackageV2.ts:CODEVALANCHE_MODEL_REGISTRY_STAGING_DIR",
-      "ownerType": "string",
-      "value": ".staging",
-      "rust": [
-        "desktop/native/rust/engine-host/codevalanche-engine-control/src/registry_wire_constants.generated.rs:STAGING_DIR"
       ]
     },
     {
@@ -416,12 +879,20 @@
   ],
   "rustIncludes": [
     {
-      "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/main_wire_constants.generated.rs",
-      "includedBy": "desktop/native/rust/engine-host/codevalanche-engine-control/src/main.rs"
+      "file": "desktop/native/rust/codevalanche-acp-client/src/activity_wire_constants.generated.rs",
+      "includedBy": "desktop/native/rust/codevalanche-acp-client/src/lib.rs"
     },
     {
-      "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/registry_wire_constants.generated.rs",
-      "includedBy": "desktop/native/rust/engine-host/codevalanche-engine-control/src/registry.rs"
+      "file": "desktop/native/rust/codevalanche-claude-adapter/src/activity_wire_constants.generated.rs",
+      "includedBy": "desktop/native/rust/codevalanche-claude-adapter/src/activities.rs"
+    },
+    {
+      "file": "desktop/native/rust/codevalanche-codex-adapter/src/activity_wire_constants.generated.rs",
+      "includedBy": "desktop/native/rust/codevalanche-codex-adapter/src/projection.rs"
+    },
+    {
+      "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/main_wire_constants.generated.rs",
+      "includedBy": "desktop/native/rust/engine-host/codevalanche-engine-control/src/main.rs"
     },
     {
       "file": "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime_pack_lease_wire_constants.generated.rs",
@@ -454,8 +925,10 @@
   ],
   "artifacts": {
     "desktop/bridge/wireConstants.generated.mjs": "db77bac9db7e4c14c332778793dee29266da6486d3cb7728394fe50633d2c8a4",
-    "desktop/native/rust/engine-host/codevalanche-engine-control/src/main_wire_constants.generated.rs": "64973a9cd137f0cb4a2c673a89b8c262e204666881628b556e22b267c8f58242",
-    "desktop/native/rust/engine-host/codevalanche-engine-control/src/registry_wire_constants.generated.rs": "7373c9772fc8fa9a0e38b6d8a9f4ddf29cb4b1aed60409ceea4dda57298e74b6",
+    "desktop/native/rust/codevalanche-acp-client/src/activity_wire_constants.generated.rs": "518a6732a08e94dcbf8150cb65f6c7bd1c0f77b023e71ac38abbe57271f2bb95",
+    "desktop/native/rust/codevalanche-claude-adapter/src/activity_wire_constants.generated.rs": "d15d213261fcddb08c15a8113c7baf7c82b08a34d16db54c4654ee1ae10500c3",
+    "desktop/native/rust/codevalanche-codex-adapter/src/activity_wire_constants.generated.rs": "c6c21224f3f98c93de01cf076bd5095e9f9d67d79dd53494b0dd2b797716ca28",
+    "desktop/native/rust/engine-host/codevalanche-engine-control/src/main_wire_constants.generated.rs": "60aa42b82b4701bd3849adfded0b78403fdf1524972d64a57fc61256a18e62a4",
     "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime_pack_lease_wire_constants.generated.rs": "bec5311bd22b53661242a8769b35443e45ba5919aa6cbf4d16fd3708c3ea5865",
     "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime_settings_wire_constants.generated.rs": "df42f91daad6ac44215cf5333497e6aee9052005ff8e94c4fbcee1959c0d6c33",
     "desktop/src-tauri/src/commands/authorities/cli_update_wire_constants.generated.rs": "175be372f67e25127849e9957b547dbc00e7a609374a4034c821c9db3ca812ec",
@@ -463,6 +936,6 @@
     "desktop/src-tauri/src/commands/authorities/update_wire_constants.generated.rs": "9d3239b5c6739954169f6d33aaef9a44815069c38274c5e80d9b5390b4062670",
     "desktop/src-tauri/src/commands/power_wire_constants.generated.rs": "4a3ba812aa6c85b9ab496dab8de7800be91543707dd8257664ab699c1ad0701e",
     "desktop/src-tauri/src/commands/update_wire_constants.generated.rs": "aa22a8ece917e472f204efbc77e828307be85e0c7e39b22380fc20d5ef9c7e1c",
-    "lib/generated/contracts/wire-constants/wire-constants.ts": "f025a0bf67d61eeb5de251e8fa43100e79605fb2bdc843e03932797ebab8471e"
+    "lib/generated/contracts/wire-constants/wire-constants.ts": "7005485fbf7d9cfc835887c8fd48ac7dd10bee37d1748191ba48ea1baffc05ad"
   }
 }

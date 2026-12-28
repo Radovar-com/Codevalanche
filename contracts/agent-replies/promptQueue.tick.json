@@ -1,0 +1,47 @@
+{
+  "method": "POST",
+  "path": "/api/codevalanche-desktop/prompt-queue/tick",
+  "action": "agent.run",
+  "policy": {
+    "request": {
+      "field": "wakeId",
+      "format": "uuid"
+    },
+    "response": {
+      "status": 200,
+      "fields": [
+        "ok",
+        "wakeId"
+      ],
+      "counters": [
+        "inspected",
+        "dispatched",
+        "idle",
+        "refused",
+        "unknown",
+        "executing"
+      ],
+      "counterType": "u64",
+      "refusal": [
+        "error",
+        "reason"
+      ]
+    },
+    "errors": [
+      "invalid_queue_wake",
+      "queue_wake_failed"
+    ],
+    "limits": {
+      "request": {
+        "value": 1,
+        "unit": "fields"
+      }
+    },
+    "deadlines": {
+      "engine": {
+        "value": null,
+        "unit": "ms"
+      }
+    }
+  }
+}

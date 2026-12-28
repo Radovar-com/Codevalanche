@@ -5,8 +5,10 @@ mod external;
 pub mod files;
 mod imports;
 mod lifecycle;
+mod pr_reply;
 mod pull_request_comments;
 mod pull_request_template;
+mod task_reply;
 mod transport;
 mod watches;
 pub use boundary::route_contract;
@@ -73,8 +75,8 @@ pub fn pull_request_files<'a>(
         let number = boundary::number(number)?;
         let (head, base) = boundary::file_identity(url)?;
         let mut gh = open()?;
-        let statistics = files::read(number, &head, &base, budget_ms, clock, &mut *gh)?;
-        Ok(Response::json(200, json!({"ok":true,"statistics":statistics})))
+        let statistics = files::report(number, &head, &base, budget_ms, clock, &mut *gh)?;
+        Ok(pr_reply::statistics(statistics))
     })();
     result.unwrap_or_else(|error| boundary::refusal(&error))
 }
@@ -163,23 +165,14 @@ impl GithubService {
             body = req.json().unwrap_or(Value::Null);
             if req.path.ends_with("/watch") {
                 if !boundary::watch_body(&body) {
-                    return Ok(Response::json(
-                        400,
-                        json!({"ok":false,"code":"request_invalid","error":"watch_request_invalid"}),
-                    ));
+                    return Ok(pr_reply::problem(400, "request_invalid", "watch_request_invalid"));
                 }
             } else if params.number.is_some() {
                 if !boundary::review_body(&body) && !boundary::merge_body(&body) && !boundary::line_comment_body(&body) {
-                    return Ok(Response::json(
-                        400,
-                        json!({"ok":false,"code":"request_invalid","error":"A pull request action must be a review, a merge or a line comment."}),
-                    ));
+                    return Ok(pr_reply::problem(400, "request_invalid", "A pull request action must be a review, a merge or a line comment."));
                 }
             } else if !boundary::create_body(&body) && !boundary::generate_body(&body) {
-                return Ok(Response::json(
-                    400,
-                    json!({"ok":false,"code":"request_invalid","error":"Invalid pull request creation request."}),
-                ));
+                return Ok(pr_reply::problem(400, "request_invalid", "Invalid pull request creation request."));
             }
         }
         let m = ctx
@@ -204,15 +197,15 @@ impl GithubService {
             if req.method == "POST" && body["action"] == "merge" {
                 transport::merge(ctx, req, &root, number, (body["method"].as_str().unwrap_or(""), body["headSha"].as_str().unwrap_or("")))?;
                 let local_sync = transport::sync_default_branch_after_merge(ctx, req, &root);
-                return Ok(Response::json(200, json!({"ok":true,"localSync":local_sync})));
+                return pr_reply::merged(&local_sync);
             }
             if req.method == "POST" && body["action"] == "line_comment" {
                 transport::line_comment(ctx, req, &root, number, &body)?;
-                return Ok(Response::json(200, json!({"ok":true})));
+                return Ok(pr_reply::acknowledged());
             }
             if req.method == "POST" {
                 transport::review(ctx, req, &root, number, body["event"].as_str().unwrap_or(""), body["body"].as_str().unwrap_or(""))?;
-                return Ok(Response::json(200, json!({"ok":true})));
+                return Ok(pr_reply::acknowledged());
             }
             let mut detail = transport::get(ctx, req, &root, number)?;
             let (comments, incomplete) = pull_request_comments::comments(ctx, req, &root, number);
@@ -220,20 +213,14 @@ impl GithubService {
             if incomplete {
                 detail["reviewCommentsIncomplete"] = json!(true);
             }
-            return Ok(Response::json(
-                200,
-                json!({"ok":true,"pullRequest":detail}),
-            ));
+            return pr_reply::item(&detail);
         }
         if req.method == "GET" || req.method == "HEAD" {
             if req.query("view") == Some("template") {
                 let mut draft = json!({});
                 let template = pull_request_template::fill_template(&root, &mut draft)?;
                 let model = boundary::trim(ctx.default_model_id.as_deref().unwrap_or(""));
-                return Ok(Response::json(200, json!({
-                    "ok":true, "template":template, "body":draft["body"],
-                    "canGenerate": !model.is_empty() && model != "auto"
-                })));
+                return pr_reply::preview(&template, &draft, model);
             }
             let state = boundary::state(req.query("state"))?;
             let limit = boundary::limit(req.query("limit"))?;
@@ -242,10 +229,7 @@ impl GithubService {
                 filter["headRefName"] = json!(head)
             }
             let rows = transport::list(ctx, req, &root, &filter)?;
-            return Ok(Response::json(
-                200,
-                json!({"ok":true,"state":state,"count":rows.as_array().map_or(0,Vec::len),"pullRequests":rows}),
-            ));
+            return pr_reply::page(state, &rows);
         }
         if boundary::generate_body(&body) {
             return lifecycle::generate(ctx, req, &m, &body);
@@ -270,10 +254,7 @@ impl GithubService {
         let (mut client, head) = transport::create_client(ctx, req, &root)?;
         body["head"] = json!(head);
         let url = client.create(&body)?;
-        Ok(Response::json(
-            201,
-            json!({"ok":true,"pullRequest":{"url":url,"template":template}}),
-        ))
+        Ok(pr_reply::created(&url, &template))
     }
     /// `GET pull-requests/[number]/files` over the workspace's `gh`.
     fn pull_request_files(&self, ctx: &Context, req: &Request, params: &Params) -> Response {
@@ -293,7 +274,7 @@ impl GithubService {
             .and_then(|s| s.parse::<f64>().ok())
             .is_some_and(|n| n > 100_000.0)
         {
-            return Response::json(413, json!({"ok":false,"code":"request_invalid"}));
+            return Response::json(413, task_reply::refused("request_invalid"));
         }
         let result = (|| -> Result<Response, GithubError> {
             // JSON parse errors deliberately follow the incumbent task route catch path.
@@ -303,7 +284,7 @@ impl GithubService {
             if !boundary::task_body(&body) {
                 return Ok(Response::json(
                     400,
-                    json!({"ok":false,"code":"request_invalid"}),
+                    task_reply::refused("request_invalid"),
                 ));
             }
             let m = ctx
@@ -342,14 +323,14 @@ impl GithubService {
                     boundary::trim(body["body"].as_str().unwrap()),
                     true,
                 )?;
-                Ok(Response::json(200, json!({"ok":true})))
+                Ok(Response::json(200, task_reply::posted()))
             } else {
                 let id = uuid::Uuid::new_v4().simple().to_string();
                 let task = client.read_task(&target, &id[..16])?;
-                Ok(Response::json(200, json!({"ok":true,"task":task})))
+                Ok(Response::json(200, task_reply::read(task)))
             }
         })();
-        result.unwrap_or_else(|e|Response::json(if e.code=="request_invalid"{400}else{422},json!({"ok":false,"code":if e.code=="pull_request_unavailable"{"provider_failed"}else{&e.code}})))
+        result.unwrap_or_else(|e|Response::json(if e.code=="request_invalid"{400}else{422},task_reply::refused(if e.code=="pull_request_unavailable"{"provider_failed"}else{&e.code})))
     }
 }
 #[cfg(test)]
@@ -357,6 +338,10 @@ mod tests {
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../../tests/git/fn6-github-unit.rs"
+    ));
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../../tests/git/fn6-github-credential-scope.rs"
     ));
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),

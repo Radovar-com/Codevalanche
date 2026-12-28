@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Čeká na vás",
   "desktop.terminal.stale": "Zastaralé — žádný nedávný signál",
   "desktop.terminal.stopping": "Zastavuje se",
-  "desktop.terminal.unknown": "Stav není dostupný"
+  "desktop.terminal.unknown": "Stav není dostupný",
+  "desktop.tray.background": "Vaši agenti stále pracují. Otevřete Codevalanche z oznamovací oblasti."
 }

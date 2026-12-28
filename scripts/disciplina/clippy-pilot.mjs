@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { readFileSync, realpathSync } from 'node:fs'
+import { realpathSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compilatorRustLocal } from '../testing/rustc-local.mjs'
+import { rustVersion } from '../rust-toolchain.mjs'
 
 const RUST = 'desktop/native/rust'
 const SHA256 = 'codevalanche-sha256'
@@ -32,14 +33,10 @@ const SURSE = {
 }
 export const TINTA_WINDOWS = 'x86_64-pc-windows-msvc'
 
-export function citestePinRust(repo) {
-  const text = readFileSync(path.join(repo, RUST, 'rust-toolchain.toml'), 'utf8')
-  return /^channel\s*=\s*"([^"]+)"/mu.exec(text)?.[1]
-}
+export { rustVersion as citestePinRust }
 
 function rezolvaDriver(repo) {
-  const pin = citestePinRust(repo)
-  if (!pin) throw new Error('lipsește versiunea Rust din rust-toolchain.toml.')
+  const pin = rustVersion(repo)
   const compiler = compilatorRustLocal(path.join(repo, RUST))
   if (compiler.version.split(' ')[1] !== pin) {
     throw new Error(`Clippy cere toolchain-ul Rust ${pin}; resolverul a găsit ${compiler.version}.`)

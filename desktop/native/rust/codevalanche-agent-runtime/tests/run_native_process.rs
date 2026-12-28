@@ -250,7 +250,7 @@ impl ActorPlanOwner for ProcessOwner {
                 if let Some(value) = request.input["probeLaunch"].as_str() {
                     params["config"]["probe.launch"] = json!(value);
                 }
-                let locked = self.model.launch_material(&[])?.environment.get("FN3_FIXTURE_NATIVE_THREAD_LOCK").is_some_and(|path| std::path::Path::new(path).is_file());
+                let locked = request.input["probeResume"] == true || self.model.launch_material(&[])?.environment.get("FN3_FIXTURE_NATIVE_THREAD_LOCK").is_some_and(|path| std::path::Path::new(path).is_file());
                 run.thread = if locked {
                     params["threadId"] = json!("fixture-thread");
                     codevalanche_agent_runtime::actors::codex::ThreadAction::Resume(params)
@@ -587,6 +587,19 @@ fn claude_run_in_an_untrusted_folder_starts_without_a_card_and_without_its_setti
     }
 }
 
+/// The real clock, moved ahead by as much as a test asks.
+#[derive(Default)]
+struct LaterClock(std::sync::atomic::AtomicI64);
+impl codevalanche_agent_runtime::clock::RuntimeClock for LaterClock {
+    fn now(&self) -> String {
+        let at = chrono::DateTime::from_timestamp_millis(self.unix_ms() as i64).unwrap();
+        at.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+    }
+    fn unix_ms(&self) -> u64 {
+        RealClock.unix_ms() + self.0.load(std::sync::atomic::Ordering::SeqCst) as u64
+    }
+}
+
 /// L4b: a question one of our own tools asks inside a running run (the
 /// Supabase change confirmation, the Computer Use questions) travels the
 /// harness permission road: an `approval.requested` card with its
@@ -596,6 +609,7 @@ fn claude_run_in_an_untrusted_folder_starts_without_a_card_and_without_its_setti
 #[test]
 fn a_tool_question_is_carded_on_its_run_and_answered_through_approve() {
     let _disk = disk();
+    let clock = Arc::new(LaterClock::default());
     use codevalanche_agent_runtime::runtime::tool_approvals::{kernel_grant, waiting, ToolApprovalRequest, ToolDecision};
     let temp = native_support::temporary();
     let log = Arc::new(Mutex::new(vec![]));
@@ -644,7 +658,7 @@ fn a_tool_question_is_carded_on_its_run_and_answered_through_approve() {
                 .unwrap(),
             }),
         },
-        Arc::new(RealClock),
+        clock.clone(),
     );
     let ctx = AgentContext {
         projects: codevalanche_projects::ProjectsContext {
@@ -707,6 +721,15 @@ fn a_tool_question_is_carded_on_its_run_and_answered_through_approve() {
     assert!(!rt.store.read_run(&run).unwrap().iter().any(|e| e["kind"] == "approval.batched"));
     // Answered once: a second answer finds nothing waiting.
     assert!(rt.approve(&ctx, &run, &json!({"approvalId":"native_service_supabase_a","scope":"remote.execute","grant":"auto"})).is_err());
+
+    // The wait has no clock: an hour later the question is still there and the
+    // late yes still reaches the tool.
+    let asking = ask("native_computer_use_late", "computer_use.app_access", never());
+    native_support::wait_until(|| card("native_computer_use_late").is_some());
+    clock.0.fetch_add(60 * 60_000, std::sync::atomic::Ordering::SeqCst);
+    assert!(waiting(&run, "native_computer_use_late", "remote.execute"));
+    rt.approve(&ctx, &run, &json!({"approvalId":"native_computer_use_late","scope":"remote.execute","grant":"auto"})).unwrap();
+    assert_eq!(asking.join().unwrap(), Ok(ToolDecision::AllowOnce));
 
     // A deny reaches the tool as a deny.
     let asking = ask("native_computer_use_b", "computer_use.app_access", never());

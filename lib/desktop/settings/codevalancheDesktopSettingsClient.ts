@@ -9,7 +9,7 @@ import {
   listCodevalancheDesktopProviderReadiness,
   redactCodevalancheDesktopSettings,
   type CodevalancheDesktopProviderReadiness,
-  type CodevalancheDesktopProviderReadinessStatus,
+  type CodevalancheDesktopProviderReadyState,
   type CodevalancheDesktopSettings,
 } from "../codevalancheDesktopSettings.ts"
 import type {
@@ -31,6 +31,7 @@ import {
   getCodevalancheSessionSnapshot,
   mayCodevalancheSessionBoundRequestPublish,
 } from "../../codevalanche/session/codevalancheSessionStore.ts"
+import { isConfigurationObject, NativeSettings, restoreSettingsAction } from "../../generated/contracts/workspace-routes/studio-configuration.ts"
 import { codevalancheRoutePath } from "../../generated/contracts/workspace-routes/index.ts"
 
 export type CodevalancheDesktopSettingsFetch = (
@@ -89,6 +90,10 @@ const FALLBACK_SETTINGS = createDefaultCodevalancheDesktopSettings()
 const CODEVALANCHE_DESKTOP_SETTINGS_LOAD_STATES: ReadonlySet<string> = new Set([
   "file", "defaults_unprobed", "missing_file", "invalid_file", "read_failed",
 ] satisfies readonly CodevalancheDesktopSettingsLoadState[])
+
+function knownLoadState(value: unknown): value is CodevalancheDesktopSettingsLoadState {
+  return typeof value === "string" && CODEVALANCHE_DESKTOP_SETTINGS_LOAD_STATES.has(value)
+}
 
 /** Only confirmed damage is repairable. Incompatible formats stay read-only. */
 export function isCodevalancheDesktopSettingsFileDamaged(
@@ -159,7 +164,7 @@ export async function restoreCodevalancheDesktopDamagedSettings(
     const response = await fetchImpl(codevalancheRoutePath("/api/codevalanche-desktop/settings"), {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "restore_damaged_file" }),
+      body: JSON.stringify({ action: restoreSettingsAction }),
       signal: studioRequestSignal(options.deadlineMs ?? CODEVALANCHE_DESKTOP_SETTINGS_WRITE_DEADLINE_MS),
     })
     const result = await parseCodevalancheDesktopSettingsClientResponse(response)
@@ -194,8 +199,8 @@ export async function restoreCodevalancheDesktopDamagedSettings(
 const CODEVALANCHE_DESKTOP_SETTINGS_READ_DEADLINE_MS = 20_000
 const CODEVALANCHE_DESKTOP_SETTINGS_WRITE_DEADLINE_MS = 30_000
 const CODEVALANCHE_DESKTOP_SETTINGS_TIMEOUT_ERROR = "settings_request_timed_out"
-export const CODEVALANCHE_DESKTOP_SETTINGS_REVISION_HEADER = "x-codevalanche-settings-revision"
-export const CODEVALANCHE_DESKTOP_SETTINGS_REVISION_CONFLICT = "settings_revision_conflict"
+const CODEVALANCHE_DESKTOP_SETTINGS_REVISION_HEADER = "x-codevalanche-settings-revision"
+const CODEVALANCHE_DESKTOP_SETTINGS_REVISION_CONFLICT = "settings_revision_conflict"
 
 /**
  * The last document revision THIS renderer observed.
@@ -220,7 +225,6 @@ export function resetCodevalancheDesktopSettingsRevisionForTesting(): void {
   settingsReadEpoch += 1
   settingsReadFlights = new WeakMap()
 }
-
 
 function describeFetchFailure(error: unknown): string {
   if (error instanceof Error) {
@@ -486,9 +490,11 @@ async function parseCodevalancheDesktopSettingsClientResponse(
   operation: "read" | "write" = "write",
 ): Promise<CodevalancheDesktopSettingsClientResult> {
   const rawPayload = await response.json().catch(() => null)
-  const payload = rawPayload && typeof rawPayload === "object" && !Array.isArray(rawPayload)
-    ? rawPayload as Partial<CodevalancheDesktopSettingsClientResult> & { readonly message?: unknown; readonly loadError?: unknown }
-    : null
+  const native = NativeSettings.safeParse(rawPayload)
+  // Older hosts and the short POST rejection lack the full native envelope.
+  // Read each legacy field through its existing guard, including the damage signal.
+  const legacy = isConfigurationObject(rawPayload) ? rawPayload : null
+  const payload = native.success ? native.data : legacy
   const unsupported = hasUnsupportedSettingsSchema(payload?.settings)
     || payload?.error === UNSUPPORTED_SETTINGS_SCHEMA
     || payload?.loadError === UNSUPPORTED_SETTINGS_SCHEMA
@@ -496,7 +502,7 @@ async function parseCodevalancheDesktopSettingsClientResponse(
   const settings = document ?? FALLBACK_SETTINGS
   // On a read the engine names an unreadable document by code; its English text is only for the log.
   const payloadError = operation === "read" && payload?.loadError === SETTINGS_JSON_INVALID
-    ? SETTINGS_JSON_INVALID : firstNonEmptyText(payload?.error, payload?.message)
+    ? SETTINGS_JSON_INVALID : firstNonEmptyText(payload?.error, legacy?.message)
   // A GET can return HTTP 200 with `ok: true` while the declared Desktop
   // Settings authority is unreadable. The server carries that state in
   // `error`; treating it as a writable success would let an auth callback
@@ -505,8 +511,7 @@ async function parseCodevalancheDesktopSettingsClientResponse(
   // document on a non-success status. A failed GET cannot establish damage.
   const described = response.ok || (operation === "write" && (response.status === 409 || response.status === 400))
   const readFailed = unsupported || payloadError === "settings_file_read_failed" || payloadError === "settings_document_invalid"
-  const reportedState = described && document && typeof payload?.loadState === "string"
-    && CODEVALANCHE_DESKTOP_SETTINGS_LOAD_STATES.has(payload.loadState)
+  const reportedState = described && document && knownLoadState(payload?.loadState)
     ? payload.loadState : null
   const loadState = readFailed ? "read_failed" : reportedState
   const unreadable = loadState === "invalid_file" || loadState === "read_failed"
@@ -678,7 +683,7 @@ function normalizeProviderConnection(
   value: unknown,
   row: {
     readonly providerId: string
-    readonly status: CodevalancheDesktopProviderReadinessStatus
+    readonly status: CodevalancheDesktopProviderReadyState
     readonly message: string
     readonly authMode: CodevalancheDesktopProviderReadiness["authMode"]
   },
@@ -712,9 +717,9 @@ function normalizeProviderConnection(
   })
 }
 
-function normalizeReadinessStatus(value: unknown): CodevalancheDesktopProviderReadinessStatus {
+function normalizeReadinessStatus(value: unknown): CodevalancheDesktopProviderReadyState {
   return typeof value === "string" && CODEVALANCHE_DESKTOP_PROVIDER_READINESS_STATUSES.has(value)
-    ? value as CodevalancheDesktopProviderReadinessStatus
+    ? value as CodevalancheDesktopProviderReadyState
     : "unavailable"
 }
 

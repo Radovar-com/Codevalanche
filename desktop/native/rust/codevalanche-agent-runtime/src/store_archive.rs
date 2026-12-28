@@ -301,7 +301,10 @@ impl LegacyState {
             if index["format"] != "codevalanche.journal-archive-index.v1"
                 || index["passId"] != id
                 || index["sha256"] != pass["archiveSha256"]
-                || !index["members"].is_array()
+                || index["archive"] != pass["archive"]
+                || index["records"] != pass["records"]
+                || index["bytes"] != pass["archiveBytes"]
+                || !members_whole(&index)
             {
                 return Err(failure("codevalanche_agent_journal_archive_index_mismatch"));
             }
@@ -426,6 +429,35 @@ impl LegacyState {
         Ok((restored, details_expired))
     }
 }
+/// Every part of the archive follows the one before it and names its runs, and
+/// together they are all of it. A part with no usable names would hide its lines.
+fn members_whole(index: &Value) -> bool {
+    let Some(members) = index["members"].as_array() else { return false };
+    let (mut bytes, mut records, mut last_line) = (0u64, 0u64, 0u64);
+    for member in members {
+        let field = |name: &str| number(&member[name]).ok().filter(|n| *n > 0);
+        let (Some(size), Some(count), Some(first), Some(last), Some(runs)) =
+            (field("bytes"), field("records"), field("firstLine"), field("lastLine"), member["runIds"].as_array())
+        else {
+            return false;
+        };
+        let names: HashSet<&str> = runs.iter().filter_map(Value::as_str).filter(|run| !run.is_empty()).collect();
+        if member["offset"] != bytes
+            || first <= last_line
+            || last < first
+            || count > last - first + 1
+            || runs.is_empty()
+            || names.len() != runs.len()
+            || runs.len() as u64 > count
+        {
+            return false;
+        }
+        bytes = bytes.saturating_add(size);
+        records = records.saturating_add(count);
+        last_line = last;
+    }
+    index["bytes"] == bytes && index["records"] == records
+}
 fn expiry_invalid() -> AgentError {
     failure("codevalanche_agent_journal_archive_expiry_invalid")
 }
@@ -524,10 +556,11 @@ fn recover(root: &Path, anchor: &Path, authority: &RecordVerifier) -> AgentResul
     let active = read_bytes(root, "events.jsonl", u64::MAX)?;
     let matches = active.len() as u64 == number(&tx["eventsBytes"])?
         && hash(&active) == text(&tx["eventsSha256"]);
-    let (head, ledger) = if matches {
+    let (head, ledger, whole) = if matches {
         (
             text(&tx["nextHead"]).to_owned(),
             tx["nextLedger"].as_str().map(str::to_owned),
+            true,
         )
     } else {
         let backup = text(&tx["backupDir"]);
@@ -560,6 +593,7 @@ fn recover(root: &Path, anchor: &Path, authority: &RecordVerifier) -> AgentResul
             return Err(failure("codevalanche_agent_journal_restore_backup_corrupt"));
         }
         write(root, "events.jsonl", &old)?;
+        let whole = read_bytes(root, "events.jsonl", u64::MAX)? == old;
         let ledger = if label["hadLedger"] == true {
             Some(
                 String::from_utf8(read_bytes(root, &format!("{backup}/{LEDGER}"), MAX_LEDGER)?)
@@ -568,7 +602,7 @@ fn recover(root: &Path, anchor: &Path, authority: &RecordVerifier) -> AgentResul
         } else {
             None
         };
-        (head, ledger)
+        (head, ledger, whole)
     };
     if let Some(ledger) = ledger {
         write(root, LEDGER, ledger.as_bytes())?;
@@ -581,7 +615,9 @@ fn recover(root: &Path, anchor: &Path, authority: &RecordVerifier) -> AgentResul
     write(root, "events.head.json", head.as_bytes())?;
     // Anchor path is derived by the canonical writer while its locks are held.
     codevalanche_projects::fs::write_atomic(anchor, head.as_bytes())?;
-    if matches && tx["kind"] == "compaction" && !text(&tx["backupDir"]).is_empty() {
+    // Finished or put back, the journal no longer needs the copy, which is not
+    // masked: labelled so, it goes at the next start.
+    if whole && tx["kind"] == "compaction" && !text(&tx["backupDir"]).is_empty() {
         let relative = format!("{}/backup.json", text(&tx["backupDir"]));
         if let Ok(mut label) = read_json(root, &relative, MAX_LEDGER) {
             label["state"] = json!("committed");

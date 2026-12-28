@@ -11,7 +11,7 @@ import { describeCodevalancheStudioTeamRow } from "../../app/studio/_components/
 
 const at = 1_766_500_000_000
 const closedTwice = { outcome: "failed", reason: "The run was interrupted.", code: "app_closed_twice", atMs: at, copyThere: true }
-const task = (id: string, more: object = {}) => ({ assignmentId: id, assignmentRevision: 1, conversationId: `chat-${id}`, title: id, state: "stopped", ownerStatus: { group: "can_close" }, ...more })
+const task = (id: string, more: object = {}) => ({ assignmentId: id, threadId: id, assignmentRevision: 1, conversationId: `chat-${id}`, title: id, state: "stopped", ownerStatus: { group: "can_close" }, ...more })
 const rowOf = (more: object) => buildCodevalancheStudioTeam({ workspaceId: "w1", overview: { tasks: [task("Import", more)], coordinatorConversationId: "coord" }, view: { waiting: [], waitingConversationIds: [] }, running: [], coordinatorTitle: "C" } as never).rows[0]!
 const say = (more: object) => describeCodevalancheStudioTeamRow(rowOf(more), ((key: string) => key.replace("studio.coordinator.team.", "")) as never, () => "")
 const change = (id: string, kind: string, more: object = {}) => ({ identity: `worker:${id}`, kind, agentId: id, title: id, attempt: 1, state: { attempt: 1, status: kind }, ...more })
@@ -42,7 +42,7 @@ test("'to check' is wrong once the panel shows it verified, though its result re
 })
 
 test("on the screen: a verdict replaces 'to check' by itself, and the failed line in the chat says why", async t => {
-  const view = (row: object, visit: object) => ({ visit: { since: { atMs: 1 }, changes: [visit] }, ownerDecisions: { items: [] }, missionResult: { workers: [worker] }, tasks: [row] })
+  const view = (row: object, visit: object) => ({ coordinatorConversationId: "coord", threads: [], visit: { since: { atMs: 1 }, changes: [visit] }, ownerDecisions: { items: [] }, missionResult: { workers: [worker] }, tasks: [row] })
   const { page, errors } = await openCodevalancheChromiumBundle(t, await buildCodevalancheChromiumBundle({
     stubsBySpec: { "lucide-react": CODEVALANCHE_ICON_STUB, "next/navigation": "exports.useRouter=()=>({push(){},refresh(){}});" },
     stubsByModule: { "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,

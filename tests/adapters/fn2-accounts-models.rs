@@ -78,6 +78,36 @@ fn call(
     let r = service.handle(ctx, &request).expect("owned models route");
     (r.status, serde_json::from_slice(&r.body).unwrap())
 }
+/// Asks again until the answer comes. The limit is wide, for a busy computer.
+pub(super) fn eventually<T>(what: &str, mut ask: impl FnMut() -> Option<T>) -> T {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        if let Some(answer) = ask() {
+            return answer;
+        }
+        assert!(std::time::Instant::now() < deadline, "{what}");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+/// A busy computer may answer before the local server did, and says so (`revalidating`).
+/// These tests start from the answer that lacks nothing.
+fn settled(service: &ModelsService, ctx: &Context, query: &[(&str, &str)]) -> Value {
+    eventually("The list never settles", || {
+        let (_, value) = call(service, ctx, "models", query);
+        (value["revalidating"] == false).then_some(value)
+    })
+}
+/// An earlier session that read LM Studio and left its list on disk, with none of its reads still on the way.
+fn earlier_session(ctx: &Context, transport: &Transport) {
+    settled(&ModelsService::new(), ctx, &[("fresh", "1")]);
+    eventually("The earlier session never finished its reads", || {
+        let mut requests = transport.requests.lock().unwrap();
+        let sent = |url: &str| requests.iter().filter(|sent| sent.as_str() == url).count();
+        let finished = sent("http://127.0.0.1:1234/v1/models") >= 2
+            && sent("http://127.0.0.1:1234/api/v0/models") >= 1;
+        finished.then(|| requests.clear())
+    });
+}
 fn settings(root: &std::path::Path, providers: Value) {
     fs::write(root.join("settings.json"),serde_json::to_vec(&json!({"schemaVersion":"1.0.0","defaultProviderId":null,"defaultModelId":null,"providers":providers})).unwrap()).unwrap();
 }
@@ -459,7 +489,7 @@ fn fn2_accounts_models_cache_memory_retirement_and_startup_snapshot_remain_descr
     assert_eq!(startup["revalidating"], true);
 }
 #[test]
-fn meta_key_keeps_its_connection_without_a_chat_choice() {
+fn a_meta_key_offers_its_model_through_the_bundled_codex() {
     let root = tempfile::tempdir().unwrap();
     let (mut ctx, transport) = context(root.path());
     ctx.env.insert("CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH".into(), root.path().display().to_string());
@@ -482,16 +512,35 @@ fn meta_key_keeps_its_connection_without_a_chat_choice() {
     let proofs = BTreeMap::from([("codex".into(), json!({"harnessId":"codex","executable":true}))]);
     let answer = super::projection::models(&ctx, &settings, &items, declarations, false, None, Some(proofs));
     assert!(answer["connections"].as_array().unwrap().iter().any(|c| c["driverId"] == "meta"));
-    assert!(answer["models"].as_array().unwrap().iter().any(|m| {
-        m["provider"] == "grok" && m["modelChoice"]["harnessId"] == "codex"
-    }));
-    assert!(answer["models"].as_array().unwrap().iter().all(|m| m["provider"] != "meta"));
-    assert!(answer["catalogModels"].as_array().unwrap().iter().all(|m| {
-        m["provider"] != "meta" || !m["modelChoice"].is_object()
-    }));
-    assert!(answer["selectedModelChoice"].is_null());
-    assert_eq!(answer["defaultModelSubstitution"]["reason"], "saved_default_not_offered");
+    for provider in ["grok", "meta"] {
+        assert!(answer["models"].as_array().unwrap().iter().any(|m| {
+            m["provider"] == provider && m["modelChoice"]["harnessId"] == "codex"
+        }), "{provider}");
+    }
+    // The model the person saved is the one a new conversation starts with.
+    assert_eq!(answer["selectedModelChoice"]["modelId"], "muse-spark-1.3");
+    assert!(answer["defaultModelSubstitution"].is_null());
     assert!(transport.requests.lock().unwrap().is_empty());
+}
+
+/// One OpenRouter key is enough to start: its models are offered, each through
+/// the Codex that ships with the app, with nothing else installed.
+#[test]
+fn an_openrouter_key_offers_its_models_through_the_bundled_codex() {
+    let root = tempfile::tempdir().unwrap();
+    let (mut ctx, transport) = context(root.path());
+    settings(root.path(), json!([{"providerId":"openrouter","enabled":true,"secretRef":{"secretName":"openrouter"}}]));
+    ctx.env.insert("OPENROUTER_API_KEY".into(), "fixture-openrouter".into());
+    let (_, answer) = call(&ModelsService::new(), &ctx, "models", &[("fresh", "1")]);
+    let offered = answer["models"].as_array().unwrap().iter().filter(|m| m["provider"] == "openrouter").collect::<Vec<_>>();
+    assert!(offered.iter().any(|m| m["id"] == "openrouter:~z-ai/glm-latest:free"), "{answer}");
+    for model in offered {
+        assert_eq!(model["modelChoice"]["harnessId"], "codex", "{model}");
+        assert_eq!(format!("openrouter:{}", model["modelChoice"]["modelId"].as_str().unwrap()), model["id"].as_str().unwrap());
+        assert_eq!(model["modelSource"]["name"], "OpenRouter");
+    }
+    // Showing the list never sends the key anywhere.
+    assert!(transport.requests.lock().unwrap().iter().all(|url| !url.contains("openrouter")));
 }
 
 #[test]
@@ -1120,7 +1169,6 @@ fn fn2_accounts_models_signed_catalog_verifies_signature_revision_and_live_kill_
 fn fn2_accounts_models_signed_catalog_refresh_is_native_bounded_and_six_hour_single_flight() {
     use base64::{engine::general_purpose::STANDARD, Engine};
     use ring::signature::{Ed25519KeyPair, KeyPair};
-    use std::time::{Duration, Instant};
     struct CatalogTransport {
         bytes: Vec<u8>,
         signature: Vec<u8>,
@@ -1174,26 +1222,16 @@ fn fn2_accounts_models_signed_catalog_refresh_is_native_bounded_and_six_hour_sin
     });
     ctx.transport = transport.clone();
     let service = ModelsService::new();
-    let start = Instant::now();
     let _ = call(&service, &ctx, "models", &[("fresh", "1")]);
-    let mut observed = false;
-    while start.elapsed() < Duration::from_secs(2) {
+    eventually("The native signed refresh must replace the descriptive catalog asynchronously", || {
         let (_, value) = call(&service, &ctx, "models", &[]);
-        if value["models"]
+        let refreshed = value["models"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|m| m["label"] == "Refreshed native catalog")
-        {
-            observed = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    assert!(
-        observed,
-        "The native signed refresh must replace the descriptive catalog asynchronously"
-    );
+            .any(|m| m["label"] == "Refreshed native catalog");
+        refreshed.then_some(())
+    });
     assert_eq!(transport.requests.lock().unwrap().len(), 2);
     let _ = call(&service, &ctx, "models", &[("fresh", "1")]);
     assert_eq!(transport.requests.lock().unwrap().len(), 2);
@@ -1221,23 +1259,18 @@ fn fn2_accounts_models_inventory_startup_snapshot_is_descriptive_then_replaced()
         .collect();
     expected.push("ollama");
     expected.sort_unstable();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    loop {
+    let value = eventually("The startup inventory is never replaced", || {
         let (_, value) = call(&service, &ctx, "providers/inventory", &[]);
-        if value["inventory"]["freshness"]["source"] == "observed" {
-            let mut actual: Vec<_> = value["inventory"]["providers"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|row| row["providerId"].as_str().unwrap())
-                .collect();
-            actual.sort_unstable();
-            assert_eq!(actual, expected);
-            break;
-        }
-        assert!(std::time::Instant::now() < deadline);
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
+        (value["inventory"]["freshness"]["source"] == "observed").then_some(value)
+    });
+    let mut actual: Vec<_> = value["inventory"]["providers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["providerId"].as_str().unwrap())
+        .collect();
+    actual.sort_unstable();
+    assert_eq!(actual, expected);
 }
 
 #[test]
@@ -1393,8 +1426,7 @@ fn fn2_accounts_models_compute_rotation_remains_revalidating_and_does_not_persis
     assert_eq!(value["revalidating"],true,"A retired computation must ask readers to revalidate rather than become a terminal empty catalog");
     assert!(value["models"].as_array().unwrap().is_empty());
     assert!(!root.path().join("models-route-snapshot.json").exists());
-    let (_, settled) = call(&service, &ctx, "models", &[]);
-    assert_eq!(settled["revalidating"], false);
+    settled(&service, &ctx, &[]);
 }
 #[test]
 fn fn2_accounts_models_boot_fresh_cancels_parked_revalidation() {
@@ -1405,9 +1437,7 @@ fn fn2_accounts_models_boot_fresh_cancels_parked_revalidation() {
         root.path(),
         json!([{"providerId":"lmstudio","enabled":true},{"providerId":"ollama","enabled":false},{"providerId":"openai-compatible-local","enabled":false}]),
     );
-    let warm = ModelsService::new();
-    let _ = call(&warm, &ctx, "models", &[("fresh", "1")]);
-    transport.requests.lock().unwrap().clear();
+    earlier_session(&ctx, &transport);
     let service = ModelsService::new();
     let (_, parked) = call(
         &service,
@@ -1434,9 +1464,7 @@ fn fn2_accounts_models_boot_deferral_expires_at_native_ceiling() {
         root.path(),
         json!([{"providerId":"lmstudio","enabled":true}]),
     );
-    let warm = ModelsService::new();
-    let _ = call(&warm, &ctx, "models", &[("fresh", "1")]);
-    transport.requests.lock().unwrap().clear();
+    earlier_session(&ctx, &transport);
     let service = ModelsService::new();
     service
         .boot
@@ -1448,14 +1476,9 @@ fn fn2_accounts_models_boot_deferral_expires_at_native_ceiling() {
         "models",
         &[("selected", "lmstudio:fixture-model")],
     );
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    while transport.requests.lock().unwrap().is_empty() {
-        assert!(
-            std::time::Instant::now() < deadline,
-            "Boot deferral must have a finite native ceiling"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
+    eventually("Boot deferral must have a finite native ceiling", || {
+        (!transport.requests.lock().unwrap().is_empty()).then_some(())
+    });
 }
 #[test]
 fn fn2_accounts_models_boot_snapshot_waits_for_native_interactive_signal() {
@@ -1465,9 +1488,7 @@ fn fn2_accounts_models_boot_snapshot_waits_for_native_interactive_signal() {
         root.path(),
         json!([{"providerId":"lmstudio","enabled":true}]),
     );
-    let warm = ModelsService::new();
-    let _ = call(&warm, &ctx, "models", &[("fresh", "1")]);
-    transport.requests.lock().unwrap().clear();
+    earlier_session(&ctx, &transport);
     *transport.answer.lock().unwrap() = json!({"data":[{"id":"after-interactive"}]});
     let service = ModelsService::new();
     let (_, snapshot) = call(
@@ -1483,26 +1504,21 @@ fn fn2_accounts_models_boot_snapshot_waits_for_native_interactive_signal() {
         "A snapshot that serves this selection must defer discovery until the shell is interactive"
     );
     service.mark_studio_interactive();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    loop {
+    let value = eventually("The new list never arrives", || {
         let (_, value) = call(
             &service,
             &ctx,
             "models",
             &[("selected", "lmstudio:fixture-model")],
         );
-        if value["models"]
+        let arrived = value["models"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|m| m["id"] == "lmstudio:after-interactive")
-        {
-            assert_eq!(value["revalidating"], false);
-            break;
-        }
-        assert!(std::time::Instant::now() < deadline);
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
+            .any(|m| m["id"] == "lmstudio:after-interactive");
+        arrived.then_some(value)
+    });
+    assert_eq!(value["revalidating"], false);
 }
 #[test]
 fn fn2_accounts_models_boot_bypasses_defer_for_selection_missing_from_snapshot() {
@@ -1512,9 +1528,7 @@ fn fn2_accounts_models_boot_bypasses_defer_for_selection_missing_from_snapshot()
         root.path(),
         json!([{"providerId":"lmstudio","enabled":true}]),
     );
-    let warm = ModelsService::new();
-    let _ = call(&warm, &ctx, "models", &[("fresh", "1")]);
-    transport.requests.lock().unwrap().clear();
+    earlier_session(&ctx, &transport);
     *transport.answer.lock().unwrap() = json!({"data":[{"id":"selected-new"}]});
     let service = ModelsService::new();
     let _ = call(
@@ -1523,14 +1537,9 @@ fn fn2_accounts_models_boot_bypasses_defer_for_selection_missing_from_snapshot()
         "models",
         &[("selected", "lmstudio:selected-new")],
     );
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    while transport.requests.lock().unwrap().is_empty() {
-        assert!(
-            std::time::Instant::now() < deadline,
-            "A reader whose selection was lost must discover immediately"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
+    eventually("A reader whose selection was lost must discover immediately", || {
+        (!transport.requests.lock().unwrap().is_empty()).then_some(())
+    });
 }
 #[test]
 fn fn2_accounts_models_discovers_lmstudio_and_keeps_ollama_outside_settings_disabled() {

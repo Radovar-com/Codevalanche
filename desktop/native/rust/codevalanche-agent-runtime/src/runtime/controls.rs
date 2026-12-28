@@ -7,6 +7,8 @@ use crate::{
 use std::time::Duration;
 use codevalanche_agent_control::questions as question_policy;
 
+pub(crate) const RUN_NOT_LIVE: &str = "run_not_live";
+
 /// Both kinds of answer wait for a reply to the native control command.
 pub(crate) const NATIVE_REPLY_WAIT: Duration = Duration::from_secs(6);
 /// A disconnected actor may still be writing the interrupted turn.
@@ -99,7 +101,7 @@ impl NativeRuntime {
         &self, ctx: &AgentContext, id: &str, input: &Value, harness_fallback: bool, restart_source: Option<&str>,
     ) -> AgentResult<WireProjection> {
         let transition = self.transition_for_run(id)?;
-        let _serial = transition.lock().map_err(|_| fail("run_owner_poisoned"))?;
+        let _serial = transition.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?;
         let state = self.mutable_state(ctx, id)?;
         let capability = text(&input["capabilityId"]);
         let provider = text(&input["providerId"]);
@@ -255,7 +257,7 @@ impl NativeRuntime {
         if let Some(run) = self
             .owned
             .lock()
-            .map_err(|_| fail("run_owner_poisoned"))?
+            .map_err(|_| fail(super::RUN_OWNER_POISONED))?
             .get(id)
         {
             return Ok(run.reservation.clone());
@@ -263,7 +265,7 @@ impl NativeRuntime {
         let scope = self.authorize_state(ctx, state)?;
         let events = self.store.read_run(id)?;
         let binding =
-            &events.first().ok_or_else(|| fail("run_not_found"))?["payload"]["nativeRunBinding"];
+            &events.first().ok_or_else(|| fail(super::RUN_NOT_FOUND))?["payload"]["nativeRunBinding"];
         let reservation = self.services.host.recover(ctx, &scope, binding)?;
         reservation.assert_current()?;
         self.keep_recovered_reservation(id, scope, reservation.clone(), None)?;
@@ -276,14 +278,14 @@ impl NativeRuntime {
     pub(crate) fn restore_unstarted_queue_reservation(
         &self, ctx: &AgentContext, id: &str, claim: &Value,
     ) -> AgentResult<()> {
-        if self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?.contains_key(id) {
+        if self.owned.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?.contains_key(id) {
             return Ok(());
         }
         let observed = self.state(ctx, id)?;
         let scope = self.authorize_state(ctx, observed.logic_view())?;
         let _admission = self.services.host.lock_admission(ctx, &scope)?;
         let transition = self.transition_for_scope(&scope)?;
-        let _serial = transition.lock().map_err(|_| fail("run_owner_poisoned"))?;
+        let _serial = transition.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?;
         if self.run_worker_active(id) {
             return Ok(());
         }
@@ -335,7 +337,7 @@ impl NativeRuntime {
         accepted_prompt: Option<String>) -> AgentResult<()> {
         self.owned
             .lock()
-            .map_err(|_| fail("run_owner_poisoned"))?
+            .map_err(|_| fail(super::RUN_OWNER_POISONED))?
             .insert(
                 id.into(),
                 super::admission::OwnedRun {
@@ -372,11 +374,11 @@ impl NativeRuntime {
     pub(super) fn actor(&self, id: &str) -> AgentResult<ActorHandle> {
         self.owned
             .lock()
-            .map_err(|_| fail("run_owner_poisoned"))?
+            .map_err(|_| fail(super::RUN_OWNER_POISONED))?
             .get(id)
             // S4-A02: a held actor's handle is bound to its holder now.
             .and_then(|r| r.held_handle(id))
-            .ok_or_else(|| fail("run_not_live"))
+            .ok_or_else(|| fail(RUN_NOT_LIVE))
     }
     pub fn cancel(&self,ctx:&AgentContext,id:&str,reason:&str)->AgentResult<WireProjection>{
         self.cancel_with_outcome(ctx,id,reason)?.result
@@ -445,8 +447,8 @@ impl NativeRuntime {
         }
     }
     pub fn revoke(&self, id: &str) -> AgentResult<()> {
-        let runs = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?;
-        let run = runs.get(id).ok_or_else(|| fail("run_not_live"))?;
+        let runs = self.owned.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?;
+        let run = runs.get(id).ok_or_else(|| fail(RUN_NOT_LIVE))?;
         // RV2 G3: on behalf of this run, only while it holds the actor.
         if let Some(actor) = run.held_handle(id) {
             actor.retire();
@@ -482,7 +484,7 @@ impl NativeRuntime {
         let state = self.state(ctx, id)?;
         if self.actor(id).is_err(){return Ok(ControlReply::NextTurn)}
         // A kept CLI stays in the mode it took: its next turn has to know it.
-        let kept = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?.get(id).and_then(|run| run.physical.clone());
+        let kept = self.owned.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?.get(id).and_then(|run| run.physical.clone());
         if ended(state.logic_view()) {
             // The turn is over, but Claude Code may still wait for a background
             // command and start a turn by itself: a stricter pick reaches it now.
@@ -511,7 +513,7 @@ impl NativeRuntime {
         // n11695: Claude Code took the mode live (as Shift+Tab in its
         // terminal), so the app's own questions in this turn follow it too.
         if reply == ControlReply::Accepted {
-            if let Some(run) = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?.get(id) {
+            if let Some(run) = self.owned.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?.get(id) {
                 let pick = if full { super::admission::LIVE_PICK_FULL } else { super::admission::LIVE_PICK_ASKS };
                 run.live_pick.store(pick, std::sync::atomic::Ordering::SeqCst);
             }
@@ -523,12 +525,12 @@ impl NativeRuntime {
     /// an unanswered request is `turn_rejected`, as the incumbent's timeout.
     pub fn subagent_control(&self, id: &str, command: ControlCommand) -> Result<(), String> {
         let Some(receive) = self.actor(id).ok().and_then(|actor| actor.submit(command).ok()) else {
-            return Err("run_not_live".into());
+            return Err(RUN_NOT_LIVE.into());
         };
         match receive.recv_timeout(Duration::from_secs(10)).unwrap_or(ControlReply::Indeterminate) {
             ControlReply::Accepted => Ok(()),
             ControlReply::Refused(code) => Err(code),
-            ControlReply::NextTurn => Err("run_not_live".into()),
+            ControlReply::NextTurn => Err(RUN_NOT_LIVE.into()),
             ControlReply::Indeterminate => Err("turn_rejected".into()),
         }
     }
@@ -541,7 +543,7 @@ impl NativeRuntime {
     /// Writes the owner's answer on the run. Delivering it is the caller's.
     pub(super) fn record_approval(&self, ctx: &AgentContext, id: &str, body: &Value) -> AgentResult<()> {
         let transition = self.transition_for_run(id)?;
-        let _serial = transition.lock().map_err(|_| fail("run_owner_poisoned"))?;
+        let _serial = transition.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?;
         let wire = self.state(ctx, id)?;
         wire.assert_policy_known()?;
         let state = wire.logic_view().clone();
@@ -554,13 +556,13 @@ impl NativeRuntime {
             && (!self
                 .owned
                 .lock()
-                .map_err(|_| fail("run_owner_poisoned"))?
+                .map_err(|_| fail(super::RUN_OWNER_POISONED))?
                 .get(id)
                 .is_some_and(|r| r.executing && r.actor.is_some())
                 || !self
                     .native_requests
                     .lock()
-                    .map_err(|_| fail("run_owner_poisoned"))?
+                    .map_err(|_| fail(super::RUN_OWNER_POISONED))?
                     .contains_key(&(id.into(), approval.into())))
         {
             return Err(crate::AgentError::new(409,NATIVE_APPROVAL_EXPIRED,NATIVE_APPROVAL_EXPIRED_MESSAGE));
@@ -571,7 +573,7 @@ impl NativeRuntime {
                 "run.finished" | "run.failed" | "run.cancelled"
             )
         }) {
-            return Err(fail("run_terminal"));
+            return Err(fail(super::RUN_TERMINAL));
         }
         if !state["pendingApprovalIds"]
             .as_array()
@@ -655,7 +657,7 @@ impl NativeRuntime {
             );
             self.native_requests
                 .lock()
-                .map_err(|_| fail("run_owner_poisoned"))?
+                .map_err(|_| fail(super::RUN_OWNER_POISONED))?
                 .remove(&(id.into(), approval.into()));
             if !delivered {
                 return Err(super::answer_turn::not_delivered());
@@ -680,7 +682,7 @@ impl NativeRuntime {
             )?;
             self.native_requests
                 .lock()
-                .map_err(|_| fail("run_owner_poisoned"))?
+                .map_err(|_| fail(super::RUN_OWNER_POISONED))?
                 .remove(&(id.into(), text(&body["approvalId"]).into()));
             if reply != ControlReply::Accepted {
                 return Err(super::answer_turn::not_delivered());
@@ -841,7 +843,7 @@ impl NativeRuntime {
     /// A question the working agent took back leaves the screen: nobody hears its answer any more.
     /// A Stop or a closing process settles its questions itself (one that waits can be kept).
     pub(super) fn withdraw_question(&self, id: &str, request: &str, state: &Value, now: &str) -> AgentResult<()> {
-        let ending = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?.get(id).is_none_or(|run| {
+        let ending = self.owned.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?.get(id).is_none_or(|run| {
             run.stop_requested.load(std::sync::atomic::Ordering::SeqCst)
                 || run.actor.as_ref().is_some_and(|actor| !actor.is_alive() || actor.stop_requested() || actor.retiring())
         });
@@ -850,7 +852,7 @@ impl NativeRuntime {
             return Ok(());
         };
         self.commit(id,"user_question.cancelled",&json!({"requestId":pending["requestId"],"toolCallId":pending["toolCallId"],"providerId":pending["providerId"]}),now)?;
-        self.questions.lock().map_err(|_| fail("run_owner_poisoned"))?.withdraw(Some(id), request, false, None);
+        self.questions.lock().map_err(|_| fail(super::RUN_OWNER_POISONED))?.withdraw(Some(id), request, false, None);
         Ok(())
     }
 }

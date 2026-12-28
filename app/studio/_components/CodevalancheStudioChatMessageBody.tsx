@@ -71,7 +71,7 @@ import { readArtifactLink } from "../../../lib/codevalanche/workspace/codevalanc
 import { CodevalancheStudioPageLink } from "./CodevalancheStudioPageLink.tsx"
 import { isCodevalancheStudioLocalHttpLink } from "./codevalancheStudioBrowserOpenRequest"
 import { resolveCodevalancheDesktopExternalHost } from "../../../lib/desktop/codevalancheDesktopHostContract"
-import { openCodevalancheStudioLocalLink } from "./codevalancheStudioLocalLinkOpen"
+import { StudioActionLink } from "./StudioActionLink"
 import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 // Lot G — G1 (UI-05): an attachment's Open / Preview name, Quote selection and
 // the code block's Copy / Copied say their words in the reader's language
@@ -697,24 +697,20 @@ function AssistantLink({ href, children, line }: { href?: string; children?: Rea
     handleCodevalancheStudioExternalLinkClick(event, href)
   }
   return (
-    <a
-      href={href}
+    <StudioActionLink
+      key={JSON.stringify([linkRoute?.workspaceId, linkRoute?.conversationId, linkRoute?.messageId, href])}
+      href={href ?? ""}
+      workspaceId={linkRoute?.workspaceId ?? null}
+      useStudioBrowser={isExternal && opensInBuiltInBrowser}
       className={className}
       title={linkText || href || undefined}
       rel={isExternal ? "noopener noreferrer" : undefined}
       target={isExternal ? "_blank" : undefined}
-      onClick={isExternal ? (event) => {
-        if (opensInBuiltInBrowser && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-          event.preventDefault()
-          void openCodevalancheStudioLocalLink({ url: href!, workspaceId: linkRoute?.workspaceId ?? null })
-          return
-        }
-        openExternal(event)
-      } : undefined}
+      onClick={isExternal ? openExternal : undefined}
       onAuxClick={isExternal ? openExternal : undefined}
     >
       {inner}
-    </a>
+    </StudioActionLink>
   )
 }
 

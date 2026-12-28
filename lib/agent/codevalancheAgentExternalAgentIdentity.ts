@@ -1,15 +1,5 @@
 import type { CodevalancheAgentToolCallProjection } from "./codevalancheAgentPlatformKernel.ts"
 
-export type CodevalancheAgentExternalAgentCapabilityManifest = {
-  format: "codevalanche.external_agent.capability_manifest.v1"
-  providerId: string
-  modelId: string | null
-  selectedModelId?: string | null
-  executedModelId?: string | null
-  reasoningEffort?: string | null
-  reasoningEffortEvidence?: "cli_argument" | "provider_event" | null
-}
-
 function readExternalAgentExecutionIdentity(
   toolCall: CodevalancheAgentToolCallProjection | null | undefined,
 ): {

@@ -264,7 +264,6 @@ export function presentCodevalancheAgentStudioProjection(
   const boundModelId = turnModel?.selectedModelId
   const boundDriverId = boundChoice?.driverId
   const runProviderDriverId = isCodevalancheProviderDriverId(boundDriverId) ? boundDriverId : null
-  const runFolder = readCodevalancheAgentRunFolder(state, externalTool?.input)
   const handoff = readCodevalancheAgentHandoff(externalTool, facts.answeredTools)
   const planProposal = buildCodevalancheAgentStudioPlanProposal(state.planProposals.at(-1) || null)
   const timeline = facts.timeline
@@ -312,7 +311,6 @@ export function presentCodevalancheAgentStudioProjection(
     ...(facts.contextOccupancyInvalidated ? { contextOccupancyInvalidated: true as const } : {}),
     ...(harnessPermissionMode ? { harnessPermissionMode } : {}),
     ...(runProviderDriverId ? { runProviderDriverId } : {}),
-    ...(runFolder ? { runFolder } : {}),
     ...(handoff ? { handoff } : {}),
     workspaceMutationAudit,
     ...(runFileSafety ? { runFileSafety } : {}),
@@ -519,14 +517,6 @@ function isSuccessfulCodevalancheAgentStudioExternalDiffVerification(
   if (verification.artifactId !== externalDiff.artifactId) return false
   if (typeof verification.diffSha256 !== "string" || !verification.diffSha256.trim()) return false
   return true
-}
-
-/** The folder the run's agent starts in: what its launch request named, else the run's local workspace. */
-export function readCodevalancheAgentRunFolder(state: Pick<CodevalancheAgentRunState, "workspace">, launchInput: unknown): string | null {
-  const requested = (launchInput as { workspaceRoot?: unknown } | null | undefined)?.workspaceRoot
-  if (typeof requested === "string" && requested.trim()) return requested.trim()
-  const rootRef = state.workspace?.rootRef
-  return rootRef?.startsWith("local:") ? rootRef.slice("local:".length).trim() || null : null
 }
 
 /** Tipar 3: the step the agent's launch reached, from its journal: recorded, process started, own output seen. */

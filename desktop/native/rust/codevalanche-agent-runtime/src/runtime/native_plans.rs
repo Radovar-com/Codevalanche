@@ -3,6 +3,9 @@
 use super::plan_stores::handoff_delivery::{DELIVERY_FORMAT_V1, DELIVERY_FORMAT_V2};
 #[path = "native_plans_claude_instructions.rs"]
 mod claude_instructions;
+#[path = "native_plans_coordinator.rs"]
+mod coordinator;
+pub(crate) use coordinator::{coordinator_turn, CoordinatorTurn, coordinator_instructions_in_message, apply_coordinator_to_claude, coordinates_only, COORDINATOR_WITHHELD_CLAUDE_TOOLS, restrict_claude_coordinator, enable_codex_plan_tool, restrict_codex_coordinator, apply_coordinator_to_codex};
 #[path = "native_plans_gemini.rs"]
 mod gemini_plan;
 #[path = "native_plans_materials.rs"]
@@ -261,6 +264,15 @@ pub trait NativePlanSources: Send + Sync {
         scope: &RunScope,
         run_id: &str,
     ) -> AgentResult<actors::codex::ImageStoreFactory>;
+    /// Per-run MCP tools can change on an existing Codex thread. Dynamic tools
+    /// are fixed at thread/start and cannot do that on resume or fork.
+    fn configure_codex_browser(
+        &self,
+        _scope: &RunScope,
+        _model: &dyn ModelReservation,
+        _run_id: &str,
+        _config: &mut Value,
+    ) -> AgentResult<()> { Ok(()) }
     fn mcp(
         &self,
         ctx: &AgentContext,
@@ -278,6 +290,18 @@ pub trait NativePlanSources: Send + Sync {
         request: &NativeToolRequest,
     ) -> AgentResult<Option<McpPrimitives>> {
         self.mcp(ctx, scope, model, request)
+    }
+    /// The reaction tool alone, for an agent `mcp` does not reach: a stored
+    /// Codex thread that was started without it (`codex_thread`), and Pi.
+    fn reactions(
+        &self,
+        _ctx: &AgentContext,
+        _scope: &RunScope,
+        _model: &dyn ModelReservation,
+        _request: &NativeToolRequest,
+        _codex_thread: Option<&str>,
+    ) -> AgentResult<Option<McpPrimitives>> {
+        Ok(None)
     }
     fn parked(
         &self,
@@ -315,6 +339,13 @@ pub struct NativePlans {
     deliveries: Mutex<BTreeMap<String, Value>>, // a completed run's handoff receipt, until its run records it
 }
 impl NativePlans {
+    /// A run never waits on or fails for its reaction tool: without the server
+    /// it goes on as before.
+    fn reactions(&self, ctx: &AgentContext, scope: &RunScope, model: &dyn ModelReservation, request: &NativeToolRequest, codex_thread: Option<&str>) -> Option<actors::mcp::McpOwner> {
+        let mut primitive = self.sources.reactions(ctx, scope, model, request, codex_thread).ok()??;
+        primitive.options.run_id = request.run_id.clone();
+        actors::mcp::McpOwner::prepare(primitive.options, primitive.callback).ok()
+    }
     pub fn new(
         helper: PathBuf,
         client_version: String,
@@ -673,7 +704,7 @@ impl ActorPlanOwner for NativePlans {
                 &attachments,
                 &dirs,
             )?,
-            TransportFacts::Codex(native) => {
+            TransportFacts::Codex(mut native) => {
                 let mode = permission(&request.input, "codex", "permissions")?;
                 let display = request.input["displayPrompt"]
                     .as_str()
@@ -708,6 +739,14 @@ impl ActorPlanOwner for NativePlans {
                     fresh_on_missing: None,
                     follow_default_model: launch_model(&native.wire_model).is_none()
                         && matches!(conversation.continuity, Continuity::CodexResume { .. } | Continuity::CodexFork { .. }),
+                    reactions: match &conversation.continuity {
+                        Continuity::CodexResume { thread_id } | Continuity::CodexFork { thread_id, .. }
+                            if actors::codex::late_reactions::offered(&native.dynamic_tools) =>
+                        {
+                            self.reactions(ctx, scope, model, request, Some(thread_id))
+                        }
+                        _ => None,
+                    },
                 };
                 let mut parameters =
                     json!({"cwd":scope.workspace_root,"runtimeWorkspaceRoots":roots});
@@ -718,6 +757,9 @@ impl ActorPlanOwner for NativePlans {
                     parameters["modelProvider"] = json!(provider)
                 }
                 codex_access(&mut parameters, mode, &request.input);
+                if !compact && request.input["coordinatorAccess"] != "verify" && !coordinates_only(&request.input) {
+                    self.sources.configure_codex_browser(scope, model, &request.run_id, &mut native.thread_config)?;
+                }
                 if native
                     .thread_config
                     .as_object()
@@ -750,6 +792,9 @@ impl ActorPlanOwner for NativePlans {
                         attachments: attachments[..own_attachments].to_vec(),
                         materials,
                     });
+                }
+                if let Some(owner) = &startup.reactions {
+                    actors::codex::late_reactions::add(&mut parameters, owner.server());
                 }
                 let thread = match conversation.continuity {
                     Continuity::Fresh => {
@@ -1089,6 +1134,7 @@ impl ActorPlanOwner for NativePlans {
                     prompt: content,
                     run_id: request.run_id.clone(),
                     request_timeout: crate::pi::client::REQUEST_TIMEOUT,
+                    reactions: self.reactions(ctx, scope, model, request, None),
                 })
             }
             TransportFacts::Muse(native) => {
@@ -1126,6 +1172,7 @@ impl ActorPlanOwner for NativePlans {
                     prompt: content,
                     run_id: request.run_id.clone(),
                     can_ask: can_ask_user(request),
+                    reactions: self.reactions(ctx, scope, model, request, None),
                 })
             }
             TransportFacts::Deepseek(mut input) => {
@@ -1200,103 +1247,10 @@ impl ActorPlanOwner for NativePlans {
     }
 }
 
-/// A Missions coordinator turn's standing instructions and compaction window
-/// (`coordinatorTurn`, set by the shell's `prepare_turn`).
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct CoordinatorTurn {
-    pub instructions: String,
-    pub compact_window_tokens: Option<u64>,
-}
-
-/// `coordinatorTurn` when it carries instructions; a window outside what the
-/// CLIs accept (100k to 1M tokens) is left out.
-pub(crate) fn coordinator_turn(input: &Value) -> Option<CoordinatorTurn> {
-    let turn = input.get("coordinatorTurn")?;
-    let instructions = turn["instructions"].as_str().map(str::trim).filter(|s| !s.is_empty())?;
-    let window = turn["compactWindowTokens"].as_u64().filter(|w| (100_000..=1_000_000).contains(w));
-    Some(CoordinatorTurn { instructions: instructions.to_owned(), compact_window_tokens: window })
-}
-
 /// The person's own Antigravity CLI (`agy`) while Google's consumer-terms
 /// switch is on: the app adds nothing to its runs and drives it from nowhere.
 pub(crate) fn antigravity_restricted(transport: &TransportFacts) -> bool {
     matches!(transport, TransportFacts::AcpConnection(native) if !actors::acp_connection::offers_tools(&native.admitted.agent_id))
-}
-
-/// For a harness with no system instructions: the playbook before the message.
-pub(crate) fn coordinator_instructions_in_message(instructions: &str, prompt: &str) -> String {
-    format!("{instructions}\n[End of coordinator instructions. The message follows.]\n\n{prompt}")
-}
-
-/// Claude Code: `--append-system-prompt` and the `autoCompactWindow` setting
-/// (merged with the other inline `--settings` by the adapter).
-pub(crate) fn apply_coordinator_to_claude(options: &mut Value, turn: &CoordinatorTurn) {
-    options["appendSystemPrompt"] = json!(turn.instructions);
-    if let Some(window) = turn.compact_window_tokens {
-        if !options["extraArgs"].is_array() {
-            options["extraArgs"] = json!([]);
-        }
-        if let Some(extra) = options["extraArgs"].as_array_mut() {
-            extra.push(json!("--settings"));
-            extra.push(json!(json!({"autoCompactWindow": window}).to_string()));
-        }
-    }
-}
-
-/// Maintainer, 24 Nov 2026 ("like the Claude project coordinator"): the
-/// Coordinator coordinates by what it can do, not only by a rule. It reads,
-/// searches, starts and messages agents, asks, decides and keeps memory
-/// (its Missions tools); it has no tool that changes the project's files or
-/// runs a command: such a change goes to an agent. Set by the shell on every
-/// Coordinator turn (`coordinatorAccess: "coordinate"`).
-pub(crate) fn coordinates_only(input: &Value) -> bool {
-    input["coordinatorAccess"] == "coordinate"
-}
-
-/// Claude Code's own tools that write files, run commands, make worktrees or
-/// start Claude's own sub-agents, workflows or cloud agents (which could write). Reading (Read, Grep,
-/// Glob), the web, questions and the Missions tools stay.
-pub(crate) const COORDINATOR_WITHHELD_CLAUDE_TOOLS: &[&str] =
-    &["Edit", "Write", "MultiEdit", "NotebookEdit", "Bash", "PowerShell", "Agent", "Task", "Workflow", "RemoteTrigger", "EnterWorktree", "ExitWorktree"];
-
-/// Claude Code: the tools above are removed from the session
-/// (`--disallowedTools`), in every permission mode.
-pub(crate) fn restrict_claude_coordinator(options: &mut Value) {
-    if !options["extraArgs"].is_array() {
-        options["extraArgs"] = json!([]);
-    }
-    if let Some(extra) = options["extraArgs"].as_array_mut() {
-        extra.push(json!("--disallowedTools"));
-        extra.push(json!(COORDINATOR_WITHHELD_CLAUDE_TOOLS.join(",")));
-    }
-}
-
-/// Plan in chat 1.1 (Maintainer, 7 Dec 2026): Codex's `update_plan` tool is
-/// opt-in (`tools.update_plan.enabled`, default off since 31 Aug 2026). Every
-/// Codex thread turns it on, so the agent's plan reaches the conversation.
-pub(crate) fn enable_codex_plan_tool(parameters: &mut Value) {
-    if !parameters["config"].is_object() { parameters["config"] = json!({}); }
-    parameters["config"]["tools.update_plan.enabled"] = json!(true);
-}
-
-/// Codex: its read-only profile, never asking to go beyond it, so a command
-/// reads and nothing writes.
-pub(crate) fn restrict_codex_coordinator(parameters: &mut Value) {
-    parameters["permissions"] = json!(":read-only");
-    parameters["approvalPolicy"] = json!("never");
-    parameters["approvalsReviewer"] = json!("user");
-}
-
-/// Codex: the compaction limit, and no sub-agents of Codex's own: helpers are
-/// Missions agents. The instructions go with the turn (`codex::instructions`),
-/// beside the person's own `developer_instructions`, which Codex reads itself.
-pub(crate) fn apply_coordinator_to_codex(parameters: &mut Value, turn: &CoordinatorTurn) {
-    if !parameters["config"].is_object() { parameters["config"] = json!({}); }
-    parameters["config"]["features.multi_agent"] = json!(false);
-    if let Some(window) = turn.compact_window_tokens {
-        parameters["config"]["model_auto_compact_token_limit"] =
-            json!(crate::provider_routes::codex_home::auto_compact_token_limit(window));
-    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,80 @@
+.cv-browser-record {
+  --panel: var(--cv-surface);
+  --line: var(--cv-border-subtle);
+  --ink: var(--cv-fg);
+  --muted: var(--cv-fg-secondary);
+  --surface: var(--cv-bg);
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+}
+.cv-browser-record[data-floating=true] {
+  position: fixed;
+  z-index: 100;
+  inset-inline-end: 12px;
+  bottom: 12px;
+  width: min(620px, calc(100vw - 24px));
+  border: 1px solid var(--cv-border-strong);
+  border-radius: var(--cv-radius-panel);
+  box-shadow: var(--cv-shadow-popover, 0 6px 24px rgb(0 0 0 / 20%));
+}
+.cv-browser-record .cvcut-record {
+  margin: 0;
+  max-width: none;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 0;
+  gap: 6px;
+  justify-content: flex-start;
+}
+.cv-browser-record .cvcut-record button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--cv-control-md, 32px);
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--cv-radius-control);
+  cursor: pointer;
+  font-weight: 500;
+}
+.cv-browser-record .cvcut-record button:hover { background: var(--cv-surface-hover) }
+.cv-browser-record .cvcut-record button:focus-visible { outline: 2px solid var(--cv-accent); outline-offset: 1px; box-shadow: none }
+:is(.cv-browser-record[data-floating=true] [data-slot=button], .cv-browser-record .cvcut-record [data-slot=button]:not(:has(> svg))):active:active { scale: 1 }
+.cv-browser-record .cvcut-record button.primary,
+.cv-browser-record .cvcut-record button[aria-pressed=true] {
+  color: var(--cv-accent);
+  border-color: var(--line);
+  background: var(--cv-surface-selected);
+}
+.cv-browser-record .cvcut-record button.primary:hover { border-color: var(--cv-accent) }
+.cv-browser-record .cvcut-record[data-state=recording] button.primary {
+  background: var(--cv-danger);
+  border-color: transparent;
+  color: var(--cv-bg);
+}
+.cv-browser-record .cvcut-record[data-state=recording] button.primary:hover { filter: brightness(1.12) }
+.cv-browser-record .cvcut-record svg { width: 16px; height: 16px; flex: none }
+.cv-browser-record .cvcut-record time { font-size: 13px; white-space: nowrap }
+.cv-browser-record .cvcut-record small {
+  flex: 1 1 180px;
+  margin: 0;
+  width: auto;
+  max-width: none;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.cv-browser-record .cvcut-record small[role=alert] { color: var(--cv-danger) }
+.cv-browser-record-dismiss {
+  display: block;
+  margin: 0 12px 8px auto;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--cv-radius-control);
+  color: var(--ink);
+  cursor: pointer;
+}
+.cv-browser-record-dismiss:hover { background: var(--cv-surface-hover) }

@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ChevronDown } from '@/components/ui/icons'
+import { EmptyState } from '@/components/ui/screen-states'
 import { SearchField } from '@/components/ui/search-field'
 import { SELECT_TRIGGER_CLASS } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
@@ -151,7 +152,7 @@ export function SearchSelect({ value, count, find, onValueChange, words, disable
             ))}
           </DropdownMenuRadioGroup>
           {typed !== null && rows.length === 0 ? (
-            <p role="status" className="px-3 py-2 text-platform-body text-[var(--cv-fg-muted)]">{words.nothingFound}</p>
+            <EmptyState variant="inline" role="status" className="px-3 py-2 text-platform-body text-[var(--cv-fg-muted)]" message={words.nothingFound} />
           ) : null}
         </div>
       </DropdownMenuContent>

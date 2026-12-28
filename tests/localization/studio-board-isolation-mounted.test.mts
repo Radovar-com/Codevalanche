@@ -24,7 +24,8 @@ test("P17: a failed board does not disable navigation behind its portal", async 
       import {createRoot} from "react-dom/client"
       import {CodevalancheStudioPanelBoundary as Boundary} from "@/app/studio/_components/CodevalancheStudioPanelBoundary"
       import {CodevalancheStudioProjectsBoard as Projects, CodevalancheStudioConversationsBoard as Tasks,
-        CodevalancheStudioOpenBoard as Open, CODEVALANCHE_STUDIO_BOARD_SLOT_ID as slot} from "@/app/studio/_components/CodevalancheStudioHomeBoards"
+        CodevalancheStudioOpenBoard as Open} from "@/app/studio/_components/CodevalancheStudioHomeBoards"
+      import {CODEVALANCHE_STUDIO_BOARD_SLOT_ID as slot} from "@/app/studio/_components/codevalancheStudioHomeBoardsStore"
       window.reports=0
       const noop=()=>{}
       const broken=new Proxy([], {get(target,key) {

@@ -21,8 +21,8 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { CODEVALANCHE_DESKTOP_LOCAL_AI_CATALOG } from "../lib/desktop/codevalancheDesktopLocalAiCatalog.ts"
-import { buildHuggingFaceResolveUrlAtRevision } from "../lib/desktop/local-models/codevalancheDesktopManagedLocalEngineHttp.ts"
-import { isCodevalancheEngineArchitectureRunnable } from "../lib/desktop/local-models/codevalancheDesktopManagedLocalEngineArchitecture.ts"
+import { buildHuggingFaceResolveUrlAtRevision } from "../tools/runtime-packs/codevalancheDesktopManagedLocalEngineHttp.ts"
+import { isCodevalancheEngineArchitectureRunnable } from "../tools/runtime-packs/codevalancheDesktopManagedLocalEngineArchitecture.ts"
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url))
 const OUTPUT_PATH = path.join(

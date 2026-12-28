@@ -21,6 +21,7 @@ export function CodevalancheStudioPaneIconButton(input: {
   label: string
   testId: string
   pressed?: boolean
+  disabled?: boolean
   onClick: () => void
   children: ReactNode
 } & Pick<ComponentProps<typeof Button>, "onFocus" | "onBlur" | "onMouseDown">) {
@@ -32,6 +33,7 @@ export function CodevalancheStudioPaneIconButton(input: {
         type="button"
         aria-label={input.label}
         aria-pressed={input.pressed}
+        disabled={input.disabled}
         data-testid={input.testId}
         onFocus={input.onFocus}
         onBlur={input.onBlur}
@@ -50,7 +52,8 @@ export function CodevalancheStudioPaneIconButton(input: {
  * and close. Each pane puts these at the end of its header.
  */
 export function CodevalancheStudioPaneControls(input: {
-  kind: CodevalancheStudioPaneKind
+  closeDisabled?: boolean
+  kind: CodevalancheStudioPaneKind | "mix" | "arcade"
   name: string
   maximized: boolean
   onToggleMaximized: () => void
@@ -71,6 +74,7 @@ export function CodevalancheStudioPaneControls(input: {
           label={studioT("studio.panes.closePane", { name: input.name })}
           testId={`codevalanche-pane-close-${input.kind}`}
           onClick={input.onClose}
+          disabled={input.closeDisabled}
         >
           <X aria-hidden className="size-[var(--cv-icon)]" />
         </CodevalancheStudioPaneIconButton>
@@ -83,7 +87,7 @@ export function CodevalancheStudioPaneControls(input: {
  * A pane's 40px header row: its tabs (or its name) first, its controls last. A focused control that goes away
  * hands the focus to the header's first one; `bodyFocus` says the same of one in the pane's body.
  */
-export function CodevalancheStudioPaneHeader(input: { children: ReactNode; controls: ReactNode; testId?: string; bodyFocus?: RefObject<HTMLElement | null> }) {
+export function CodevalancheStudioPaneHeader(input: { children: ReactNode; controls: ReactNode; testId?: string; bodyFocus?: RefObject<HTMLElement | null>; wrapTabs?: boolean }) {
   const headerRef = useRef<HTMLDivElement>(null)
   const lastFocused = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
@@ -93,7 +97,7 @@ export function CodevalancheStudioPaneHeader(input: { children: ReactNode; contr
     headerRef.current?.querySelector<HTMLElement>('button:not(:disabled), [href], [tabindex="0"]')?.focus()
   })
   return (
-    <div ref={headerRef} data-testid={input.testId} onFocusCapture={event => { lastFocused.current = event.target as HTMLElement }} className="cv-studio-panel-header flex box-border h-10 min-h-10 min-w-0 shrink-0 items-center gap-1 border-b border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] px-2">
+    <div ref={headerRef} data-testid={input.testId} onFocusCapture={event => { lastFocused.current = event.target as HTMLElement }} className={(input.wrapTabs ? "h-auto! " : "") + "cv-studio-panel-header flex box-border h-10 min-h-10 min-w-0 shrink-0 items-center gap-1 border-b border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] px-2"}>
       <div className="flex min-w-0 flex-1 items-center gap-1">{input.children}</div>
       {input.controls}
     </div>
@@ -133,6 +137,7 @@ export function CodevalancheStudioPaneTabs(input: {
   ariaLabel: string
   tabs: readonly CodevalancheStudioPaneTab[]
   activeId: string | null
+  compactWhenNarrow?: boolean
   formatCount?(count: number): string
   onSelect: (id: string) => void
   onClose?: (id: string) => void
@@ -186,8 +191,11 @@ export function CodevalancheStudioPaneTabs(input: {
     refs.current.get(target.id)?.focus()
   }
   return (
-    <div ref={containerRef} tabIndex={-1} className="flex min-w-0 flex-1 items-center gap-1">
-      <div role="tablist" aria-label={input.ariaLabel} data-testid={input.testId} className={"flex min-w-0 items-center overflow-x-auto [scrollbar-width:none] " + CHIP_TRACK_GAP_CLASS}>
+    <div ref={containerRef} tabIndex={-1} className={"flex min-w-0 flex-1 items-center gap-1" + (input.compactWhenNarrow ? " @container text-platform-caption" : "")}>
+      <div role="tablist" aria-label={input.ariaLabel} data-testid={input.testId} className={[
+        "min-w-0 items-center py-1 overflow-x-auto [scrollbar-width:none]", CHIP_TRACK_GAP_CLASS,
+        input.compactWhenNarrow ? "grid w-full grid-cols-[auto_auto] px-1 @[26em]:flex @[26em]:flex-wrap" : "flex",
+      ].join(" ")}>
         {input.tabs.map((tab) => {
           const active = tab.id === input.activeId
           return (
@@ -195,7 +203,8 @@ export function CodevalancheStudioPaneTabs(input: {
               key={tab.id}
               className={[
                 chipFaceClassName(active),
-                "min-w-0 max-w-[var(--cv-size-pane-chrome-max-w)] shrink-0",
+                input.compactWhenNarrow ? "min-w-max min-h-[var(--cv-size-repository-tab-min-h)] px-0!" : "min-w-0",
+                "max-w-[var(--cv-size-pane-chrome-max-w)] shrink-0",
               ].join(" ")}
             >
               <Button
@@ -214,13 +223,14 @@ export function CodevalancheStudioPaneTabs(input: {
                 title={tab.title ?? tab.label}
                 onClick={() => input.onSelect(tab.id)}
                 onKeyDown={(event) => handleKeyDown(event, tab.id)}
-                className="flex min-w-0 flex-1 items-center gap-1 self-stretch overflow-hidden text-start text-[length:inherit] leading-[inherit] [font-weight:inherit]"
+                className={"flex min-w-0 flex-1 items-center gap-1 self-stretch overflow-hidden text-[length:inherit] leading-[inherit] [font-weight:inherit] " +
+                  (input.compactWhenNarrow ? "rounded-[inherit] px-1 text-center @[26em]:px-1.5 @[30em]:px-3" : "text-start")}
               >
                 {tab.icon}<span data-pane-tab-label="" className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap"><PaneTabLabel label={tab.label} /></span>
                 {tab.marked && tab.markLabel ? <span className="sr-only"> {tab.markLabel}</span> : null}
                 {tab.count ? <span className="ms-1 inline-flex min-w-4 items-center justify-center rounded-full bg-[var(--cv-warning)]/15 px-1 text-platform-caption font-semibold tabular-nums text-[var(--cv-warning)]">{input.formatCount?.(tab.count) ?? tab.count}</span> : null}
+                {tab.marked ? <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${tab.markTone === "attention" ? "bg-[var(--cv-warning)]" : "bg-[var(--cv-accent)]"}`} /> : null}
               </Button>
-              {tab.marked ? <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${tab.markTone === "attention" ? "bg-[var(--cv-warning)]" : "bg-[var(--cv-accent)]"}`} /> : null}
               {input.onClose && tab.closable !== false ? (
                 <Button
                   variant="unstyled"

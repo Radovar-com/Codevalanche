@@ -31,7 +31,8 @@ const { createAgentChatSteerUiRuntime } = await import("../app/studio/_component
 const { selectAgentChatFollowUpAttachments } = await import("../app/studio/_components/containers/agentChatFollowUpAttachments.ts")
 const { holdAgentChatSteerFilesFor, settleAgentChatSteerFilesFor, readAgentChatSteerFilesInFlight } =
   await import("../app/studio/_components/containers/agentChatSteerFiles.ts")
-const { SteerReceiptSchema, steerBodyHash, steerIntentKey } = await import("../lib/agent/codevalancheSteerDeliveryContracts.ts")
+const { SteerReceiptSchema } = await import("../lib/agent/codevalancheSteerWire.ts")
+const { steerBodyHash, steerIntentKey } = await import("./_helpers/steerReceiptHash.mts")
 
 const CONTAINER = "app/studio/_components/containers/useAgentChatDelivery.ts"
 const KEY = "ws:conv"
@@ -82,7 +83,7 @@ function studio(chat: { agentPrompt: string; pendingChatAttachments: unknown[]; 
   const fetchImpl = (async (_url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body))
     calls.push(body)
-    return { json: async () => ({ ok: true, receipt: receipt(body.messageId, body.message) }) }
+    return Response.json({ ok: true, receipt: receipt(body.messageId, body.message) })
   }) as unknown as typeof fetch
   const runtime = createAgentChatSteerUiRuntime({
     current: () => ({ identity, conversationKey: KEY, canUseRun: () => true,

@@ -41,8 +41,9 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
 }) {
   const workspaceId = input.workspaceId ?? ""
   const readServers = useMemo(() => createCodevalancheStudioProjectLocalServerReader(workspaceId), [workspaceId])
-  const [observation, setObservation] = useState<(ProjectLocalServerObservation & { workspaceId: string }) | null>(null)
+  const [observation, setObservation] = useState<(ProjectLocalServerObservation & { workspaceId: string; retained?: boolean }) | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
+  const refreshButton = useRef<HTMLButtonElement>(null)
   const autoOpened = useRef(false)
   const current = observation?.workspaceId === workspaceId ? observation : null
   const launchServers = current?.launchServers ?? []
@@ -68,7 +69,7 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
       if (controller.signal.aborted) return
       setObservation((previous) => result.failed && previous?.workspaceId === workspaceId
         && result.servers.length === 0 && result.launchServers.length === 0
-        ? { ...previous, failed: true, autoOpenUrl: null }
+        ? { ...previous, failed: true, retained: true, autoOpenUrl: null }
         : { workspaceId, ...result })
     }, isStarting ? LOCAL_SERVERS_STARTING_REFRESH_MS : LOCAL_SERVERS_REFRESH_MS)
     return () => {
@@ -81,6 +82,12 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
     setRefreshKey((current) => current + 1)
   }
 
+  function retryFromMessage() {
+    // The message can disappear on success. Keep focus in the panel without moving it on a late response.
+    refreshButton.current?.focus()
+    retry()
+  }
+
   const runningPreviewUrl =
     input.previewSession?.workspaceId === workspaceId && input.previewSession.status === "running"
       ? input.previewSession.url
@@ -91,6 +98,7 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
   const appPorts = new Set(servers.flatMap((server) => server.ports))
   const declaredServers = launchServers.filter((server) => !appPorts.has(server.port))
   const hasRows = Boolean(runningPreviewUrl) || servers.length > 0 || declaredServers.length > 0
+  const showEmpty = !hasRows && !scanFailed && !isLoading
   const detectedUrl = runningPreviewUrl ? null : current?.autoOpenUrl
   const onOpenDetectedUrl = input.onOpenDetectedUrl
   useEffect(() => {
@@ -132,31 +140,40 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
   return (
     <div
       data-testid="codevalanche-browser-local-servers-home"
-      className="min-h-0 flex-1 overflow-auto px-8 py-8"
+      className="@container min-h-0 flex-1 overflow-auto"
     >
-      <div className="mx-auto flex min-h-full w-full max-w-[var(--cv-size-dialog-roomy)] flex-col">
-        <div className="flex shrink-0 items-center justify-between">
-          <div className="text-platform-label font-medium text-[var(--cv-fg-muted)]">{studioT("studio.remaining.local")}</div>
-          {!(isLoading) ? <Button variant="native" size="unstyled"
-            type="button"
-            aria-label={studioT("studio.remaining.refreshLocalServers")}
-            title={studioT("studio.remaining.refreshLocalServers")}
-
-            onClick={retry}
-            className="grid h-8 w-8 place-items-center rounded-[var(--cv-radius-control)] text-[var(--cv-fg-muted)] transition-colors hover:bg-[var(--codevalanche-neutral-100)] hover:text-[var(--codevalanche-neutral-700)] disabled:text-[var(--codevalanche-neutral-300)] dark:hover:bg-[var(--codevalanche-neutral-800)]"
-          >
-            <RefreshCw className="size-[var(--cv-icon)]" />
-          </Button> : ((isLoading) ? <span role="status" >{studioT("studio.core.loading")}</span> : null)}
+      <div className="mx-auto flex min-h-full w-full max-w-[var(--cv-size-local-servers-home-max-w)] flex-col px-3 py-4 @[26rem]:p-8">
+        <div className={showEmpty ? "contents" : "flex shrink-0 flex-wrap items-center justify-between gap-2"}>
+          <div className="flex min-h-8 items-center text-platform-label font-medium text-[var(--cv-fg-muted)]">{studioT("studio.remaining.local")}</div>
+          <div className={showEmpty ? "order-last flex flex-1 flex-col items-center justify-center gap-2 py-8" : "contents"}>
+            {showEmpty ? <EmptyState variant="inline" className="text-center text-platform-caption text-[var(--cv-fg-muted)]" message={studioT("studio.remaining.noLocalServers")} /> : null}
+            {!isLoading ? (
+              <Button
+                variant={showEmpty ? "outline" : "native"}
+                size={showEmpty ? "sm" : "unstyled"}
+                ref={refreshButton}
+                type="button"
+                aria-label={studioT("studio.remaining.refreshLocalServers")}
+                title={studioT("studio.remaining.refreshLocalServers")}
+                onClick={retry}
+                className={showEmpty
+                  ? "h-auto min-h-8 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+                  : "inline-flex h-8 w-8 items-center justify-center rounded-[var(--cv-radius-control)] text-[var(--cv-fg-muted)] transition-colors hover:bg-[var(--codevalanche-neutral-100)] hover:text-[var(--codevalanche-neutral-700)] dark:hover:bg-[var(--codevalanche-neutral-800)]"}
+              >
+                <RefreshCw className="size-[var(--cv-icon)]" />
+                {showEmpty ? studioT("studio.remaining.refreshLocalServers") : null}
+              </Button>
+            ) : <span aria-hidden={!hasRows} role={hasRows ? "status" : undefined}>{studioT("studio.core.loading")}</span>}
+          </div>
         </div>
 
         {workspaceId ? <CodevalancheVisualProofOption workspaceId={workspaceId} /> : null}
 
-        {scanFailed ? <ErrorState presentation="panel" message={studioT("studio.remaining.localServersScanFailed")} retryLabel={studioT("studio.core.retry")} onRetry={retry} testId="codevalanche-browser-local-servers-scan-failed" /> : null}
+        {scanFailed ? <ErrorState presentation="panel" message={studioT("studio.remaining.localServersScanFailed")} retryLabel={studioT("studio.core.retry")} onRetry={retryFromMessage} testId="codevalanche-browser-local-servers-scan-failed" /> : null}
         {!hasRows ? (
-          <div className="flex min-h-0 flex-1 flex-col justify-center py-8">
-            {isLoading ? <LoadingState label={studioT("studio.remaining.scanningLocalServers")} />
-              : !scanFailed ? <EmptyState message={studioT("studio.remaining.noLocalServers")} actionLabel={studioT("studio.remaining.refreshLocalServers")} onAction={retry} /> : null}
-          </div>
+          isLoading ? <div className="flex min-h-0 flex-1 flex-col justify-center py-8">
+            <LoadingState label={studioT("studio.remaining.scanningLocalServers")} />
+          </div> : null
         ) : (
           <div className="mt-4 flex flex-col gap-2 pb-6">
             {runningPreviewUrl ? (
@@ -178,6 +195,7 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
                   detail={server.detail}
                   thumbnailLabel={server.label}
                   thumbnailAddress={server.detail}
+                  state={current?.retained ? null : "done"}
                   processName={server.processName}
                   onOpen={server.url ? () => input.onOpenUrl(server.url!) : undefined}
                 />
@@ -194,7 +212,7 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
                   detail={`${command || studioT("studio.remaining.browserFromLaunchJson")} · localhost:${server.port}`}
                   thumbnailLabel={server.name}
                   thumbnailAddress={`localhost:${server.port}`}
-                  state={server.running ? "done" : starting ? "working" : run?.status === "failed" ? "error" : "idle"}
+                  state={server.running ? (current?.retained ? null : "done") : starting ? "working" : run?.status === "failed" ? "error" : "idle"}
                   processName={server.running ? server.processName : null}
                   statusLabel={server.running ? null : studioT(starting ? "studio.remaining.browserServerStarting" : "studio.remaining.browserServerNotRunning")}
                   failure={run?.failure && !server.running ? [studioT(run.failure.key), run.failure.detail].filter(Boolean).join(" ") : null}
@@ -218,7 +236,7 @@ function LocalServerThumbnail(input: { label: string; address: string }) {
     <span
       aria-hidden="true"
       data-glyph=""
-      className="flex h-12 w-[var(--cv-size-preview-label)] shrink-0 flex-col gap-1 overflow-hidden rounded-md border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] p-2 shadow-sm"
+      className="hidden @[21rem]:flex h-12 w-[var(--cv-size-preview-label)] shrink-0 flex-col gap-1 overflow-hidden rounded-md border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] p-2 shadow-sm"
     >
       <span className="flex gap-1">
         <span className="h-[var(--cv-size-status-dot)] w-[var(--cv-size-status-dot)] rounded-full bg-[var(--cv-color-preview-close)]" />
@@ -246,7 +264,7 @@ function LocalServerRow(input: {
   thumbnailLabel: string
   thumbnailAddress: string
   /** Defaults to running for the managed preview and terminal servers. */
-  state?: AgentState
+  state?: AgentState | null
   statusLabel?: string | null
   /** The program holding the port (`node.exe`). */
   processName?: string | null
@@ -261,11 +279,11 @@ function LocalServerRow(input: {
     <Surface padding="sm"
       data-testid={input.testId}
       onClick={input.onOpen}
-      className="flex w-full items-center gap-4"
+      className="@container flex w-full items-center gap-2"
     >
       <LocalServerThumbnail label={input.thumbnailLabel} address={input.thumbnailAddress} />
       <span className="min-w-0 flex-1">
-        <CardTitle as="span" className="truncate">
+        <CardTitle as="span" className="[overflow-wrap:anywhere]">
           {input.label}
         </CardTitle>
         <CardDescription as="span" className="[overflow-wrap:anywhere]">
@@ -279,9 +297,9 @@ function LocalServerRow(input: {
         <span className="max-w-[40%] shrink-0 truncate font-mono text-platform-caption text-[var(--cv-fg-muted)]" data-testid="codevalanche-browser-local-server-process">{input.processName}</span>
       ) : null}
       {input.statusLabel ? (
-        <span className="shrink-0 text-platform-caption text-[var(--cv-fg-muted)]">{input.statusLabel}</span>
+        <span className="max-w-[var(--cv-size-local-server-label-max-w)] shrink-0 text-platform-caption text-[var(--cv-fg-muted)] [overflow-wrap:anywhere]">{input.statusLabel}</span>
       ) : null}
-      <AgentStatusDot state={input.state ?? "done"} size={10} decorative />
+      {input.state !== null ? <AgentStatusDot state={input.state ?? "done"} size={10} decorative /> : null}
     </Surface>
   )
   if (!input.onStop) return row

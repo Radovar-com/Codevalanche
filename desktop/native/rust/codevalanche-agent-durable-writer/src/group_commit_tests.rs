@@ -142,6 +142,29 @@ fn a_crash_after_a_group_reached_the_anchor_recovers_forward_to_the_whole_group(
 }
 
 #[test]
+fn a_recovery_over_a_damaged_beginning_is_refused_and_changes_no_file() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("journal");
+    let mut j = Journal::open(&root, NOW, "owner").unwrap();
+    j.append(&event("run_d", 1), NOW).unwrap();
+    WRITE_FAULTS.lock().unwrap().push((root.clone(), "before_group_transaction_removed"));
+    assert!(j.append_batch(&batch((2..=3).map(|seq| event("run_d", seq)))).iter().all(Result::is_err));
+    WRITE_FAULTS.lock().unwrap().retain(|(r, _)| *r != root);
+    drop(j);
+    let (events, pending) = (root.join("events.jsonl"), root.join("events.transaction.json"));
+    let whole = fs::read_to_string(&events).unwrap();
+    let damaged = whole.replacen("run_d", "run_x", 1);
+    fs::write(&events, &damaged).unwrap();
+    let transaction = fs::read(&pending).unwrap();
+    assert!(Journal::open(&root, NOW, "owner").is_err());
+    assert_eq!(fs::read_to_string(&events).unwrap(), damaged);
+    assert_eq!(fs::read(&pending).unwrap(), transaction);
+    // With its beginning back, the same journal opens.
+    fs::write(&events, &whole).unwrap();
+    assert_eq!(Journal::open(&root, NOW, "owner").unwrap().verified_events().unwrap().len(), 3);
+}
+
+#[test]
 fn the_writer_commits_queued_appends_of_one_run_together_and_answers_each_in_order() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("journal");

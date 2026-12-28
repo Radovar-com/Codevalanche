@@ -169,7 +169,7 @@ mod effective_permission_tests {
             };
             let plan = NativeActorPlan::Pi(crate::actors::pi::PiRun {
                 helper: Default::default(), admitted, prompt: String::new(), run_id: "run".into(),
-                request_timeout: std::time::Duration::from_secs(1),
+                request_timeout: std::time::Duration::from_secs(1), reactions: None,
             });
             assert_eq!(EffectivePermission::from_plan(&plan).unwrap().full(), full);
         }

@@ -20,15 +20,17 @@ use super::validation::{
 
 pub const PATHS: &[&str] = &["notifications.publish", "onMenuAction"];
 
-const REQUEST_INVALID: &str = "activity_notification_request_invalid";
+pub(super) const REQUEST_INVALID: &str = "activity_notification_request_invalid";
+
+pub(super) const RESULT_INVALID: &str = "activity_notification_result_invalid";
 
 /// `normalizeBoundedNotificationIdentity` bounds in activity-notifications.cjs.
-const MAX_EVENT_IDENTITY: usize = 240;
-const MAX_WORKSPACE_IDENTITY: usize = 160;
+pub(super) const MAX_EVENT_IDENTITY: usize = 240;
+pub(super) const MAX_WORKSPACE_IDENTITY: usize = 160;
 /// `normalizeWorkspaceName` slices to 80; the request itself is bounded here.
-const MAX_WORKSPACE_NAME: usize = 256;
+pub(super) const MAX_WORKSPACE_NAME: usize = 256;
 
-const EVENTS: &[&str] = &["approval", "question", "finished", "failure"];
+pub(super) const EVENTS: &[&str] = &["approval", "question", "finished", "failure"];
 
 /// Every action `application-menu.cjs` dispatches, plus the one the Studio
 /// switch recognises but the current template routes in-process.
@@ -131,11 +133,11 @@ pub fn validate_response(response: &Value) -> Checked<()> {
     let flag = |key: &str| object.get(key).and_then(Value::as_bool).unwrap_or(false);
     let (delivered, deduplicated, muted) = (flag("delivered"), flag("deduplicated"), flag("muted"));
     if (muted && (delivered || deduplicated)) || (deduplicated && delivered) {
-        return Err(Refusal("activity_notification_result_invalid"));
+        return Err(Refusal(RESULT_INVALID));
     }
     match object.get("href").and_then(Value::as_str) {
         Some(href) if is_studio_href(href) => Ok(()),
-        _ => Err(Refusal("activity_notification_result_invalid")),
+        _ => Err(Refusal(RESULT_INVALID)),
     }
 }
 

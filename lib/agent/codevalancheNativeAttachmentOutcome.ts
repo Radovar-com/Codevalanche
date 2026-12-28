@@ -16,9 +16,9 @@
  * the transcript, none of which may import the localization layer.
  */
 export const CODEVALANCHE_NATIVE_ATTACHMENTS_DELIVERED_FORMAT = "codevalanche.native_attachments.delivered.v1"
-export const CODEVALANCHE_NATIVE_ATTACHMENTS_UNCONFIRMED_FORMAT = "codevalanche.native_attachments.unconfirmed.v1"
+const CODEVALANCHE_NATIVE_ATTACHMENTS_UNCONFIRMED_FORMAT = "codevalanche.native_attachments.unconfirmed.v1"
 
-export type CodevalancheNativeAttachmentsOutcomeFormat =
+type CodevalancheNativeAttachmentsOutcomeFormat =
   | typeof CODEVALANCHE_NATIVE_ATTACHMENTS_DELIVERED_FORMAT
   | typeof CODEVALANCHE_NATIVE_ATTACHMENTS_UNCONFIRMED_FORMAT
 

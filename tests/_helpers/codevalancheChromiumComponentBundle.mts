@@ -163,7 +163,11 @@ function transpile(file: string, source: string): string {
 const TRANSLATED_TEXT = /^lib\/localization\/texts\/((?!en\/)[^/]+\/[^/]+\.json)$/u
 const MARKED_TEXT = /^\/\* texts (\S+) \*\/\nmodule\.exports = [^\n]*;/gmu
 
-function requestTextsWhenLoaded(script: string): string {
+/**
+ * A test that writes its own page adds the script through this: the texts of every language with it would close
+ * Chromium. Reading a language other than English then needs the /__texts route.
+ */
+export function requestTextsWhenLoaded(script: string): string {
   return script.replace(MARKED_TEXT, (_, file: string) => `
     const request = new XMLHttpRequest();
     request.open("GET", ${JSON.stringify(`/__texts/${file}`)}, false);

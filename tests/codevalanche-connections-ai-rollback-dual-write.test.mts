@@ -7,7 +7,6 @@ import path from "node:path"
 import test from "node:test"
 import { z } from "zod"
 
-import { patchWorkspaceConversationModelPreference } from "../lib/codevalanche/workspace/workspaceConversationModelPreferences.ts"
 import { getStudioAppUiStatePath, writeStudioAppUiState } from "../lib/codevalanche/studio/studioUiStateStore.ts"
 import { mergeCodevalancheDesktopDefaultModelPreference, mergeCodevalancheDesktopPinnedModelPreference } from "../lib/desktop/codevalancheDesktopSettingsModelPreferences.ts"
 import { registerRepositoryImportResolution, withEnv } from "./_helpers/sessionTestHelpers.mts"
@@ -17,15 +16,6 @@ registerRepositoryImportResolution()
 // Shipped 1.0.1 (af922978a) zod shapes, copied verbatim for the model fields and
 // parsed NON-strict exactly like 1.0.1: unknown keys (modelPreference,
 // lastModelChoicePreference) are silently dropped.
-//   lib/codevalanche/workspace/workspaceConversations.ts CodevalancheWorkspaceConversationSummarySchema
-//   lib/codevalanche/workspace/schemas/reasoning-effort.ts CodevalancheWorkspaceAgentReasoningEffortSchema
-const BaseReasoningEffortSchema = z.string().min(1).max(64)
-const BaseConversationModelShape = z.object({
-  id: z.string().min(1).max(96),
-  modelId: z.string().min(1).nullable().default(null),
-  reasoningEffort: BaseReasoningEffortSchema.nullable().default(null),
-  permissionMode: z.string().min(1).max(256).nullable().default(null),
-})
 //   lib/codevalanche/studio/studioUiStateDocument.ts StudioUiModelPreferenceSchema / StudioAppUiStateDocumentSchema
 const BaseStudioUiModelPreferenceSchema = z.object({
   modelId: z.string().trim().min(1).max(200),
@@ -39,19 +29,6 @@ const BaseAppUiModelShape = z.object({
 
 const exact = { modelChoice: { connectionId: "a".repeat(32), driverId: "codex", harnessId: "codex", modelId: "gpt-5.6" }, reasoningEffort: "high" } as const
 const automatic = { modelChoice: { kind: "agent_default", connectionId: "a".repeat(32), driverId: "codex", harnessId: "codex" }, reasoningEffort: null } as const
-
-test("rollback: an exact conversation pick also persists the legacy modelId that 1.0.1 reads", () => {
-  const row = { id: "conversation", modelId: null, reasoningEffort: "high", permissionMode: null }
-  const persisted = JSON.parse(JSON.stringify({ ...row, ...patchWorkspaceConversationModelPreference(row, { modelPreference: exact as never }) }))
-  assert.equal(persisted.modelId, "codex:gpt-5.6", "dual write: legacy field carries the exact model")
-  assert.deepEqual(persisted.modelPreference.modelChoice, exact.modelChoice)
-  const rolledBack = BaseConversationModelShape.parse(persisted)
-  assert.equal(rolledBack.modelId, "codex:gpt-5.6")
-  assert.equal("modelPreference" in rolledBack, false, "1.0.1 drops the canonical field")
-  // agent_default names no exact model: only it writes null.
-  assert.equal(patchWorkspaceConversationModelPreference(row, { modelPreference: automatic as never }).modelId, null)
-  assert.equal(patchWorkspaceConversationModelPreference(row, { modelPreference: null }).modelId, null)
-})
 
 test("rollback: the canonical app choice mirrors into lastModelPreference and a 1.0.1 parse recovers it", async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "codevalanche-rollback-dual-write-"))

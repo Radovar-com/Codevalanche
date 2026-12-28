@@ -1,3 +1,5 @@
+import { readCodevalancheDesktopLocalAiReply } from "@/lib/ui/settings/codevalancheDesktopLocalAiReply.ts"
+import { readLocalActionReceipt } from "@/lib/generated/contracts/local-action-view.ts"
 import type { Dispatch, MutableRefObject, SetStateAction } from "react"
 import type {
   CodevalancheDesktopLocalAiClientAction,
@@ -67,7 +69,7 @@ export async function reclaimCodevalancheLocalAiOrphanedDirectory(input: {
         confirmationToken: CODEVALANCHE_LOCAL_MODEL_REMOVE_CONFIRMATION_TOKEN,
       }),
     })
-    const payload = await response.json().catch(() => ({})) as CodevalancheDesktopLocalAiClientResponse
+    const payload = readCodevalancheDesktopLocalAiReply(await response.json().catch(() => null))
     input.applyResponsePayload(payload)
     if (!response.ok || payload.ok !== true) {
       input.setError(payload.error
@@ -109,7 +111,7 @@ export async function removeCodevalancheLocalAiImportedInstallation(input: {
         confirmationToken: CODEVALANCHE_LOCAL_MODEL_REMOVE_CONFIRMATION_TOKEN,
       }),
     })
-    const payload = await response.json().catch(() => ({})) as CodevalancheDesktopLocalAiClientResponse
+    const payload = readCodevalancheDesktopLocalAiReply(await response.json().catch(() => null))
     input.applyResponsePayload(payload)
     if (!response.ok || payload.ok !== true) {
       return {
@@ -154,7 +156,7 @@ export async function runCodevalancheLocalAiImportedLifecycleAction(input: {
     const response = await postCodevalancheDesktopLocalAi({
       body: JSON.stringify({ action: input.action, modelId: input.installation.modelId }),
     })
-    const payload = await response.json().catch(() => ({})) as CodevalancheDesktopLocalAiClientResponse
+    const payload = readCodevalancheDesktopLocalAiReply(await response.json().catch(() => null))
     input.applyResponsePayload(payload)
     input.settleLifecycleAction(input.action, response)
     if (!response.ok || payload.ok !== true) {
@@ -298,8 +300,8 @@ export async function revealCodevalancheLocalAiInstalledModel(input: {
     const response = await postCodevalancheDesktopLocalAi({
       body: JSON.stringify({ action: "reveal_model", modelId: input.modelId }),
     })
-    const payload = await response.json().catch(() => ({})) as CodevalancheDesktopLocalAiClientResponse
-    if (!response.ok || payload.ok !== true) {
+    const payload = await readLocalActionReceipt(response)
+    if (!payload.ok) {
       input.setError(createCodevalancheDesktopLocalAiErrorMessage(payload))
     }
   } catch (actionError) {
@@ -324,7 +326,7 @@ export async function runCodevalancheLocalAiRuntimePaneAction(input: {
     const response = await postCodevalancheDesktopLocalAi({
       body: JSON.stringify({ action: input.action, ...(resolvedModelId ? { modelId: resolvedModelId } : {}), ...(input.replan ? { replan: true } : {}) }),
     })
-    const payload = await response.json().catch(() => ({})) as CodevalancheDesktopLocalAiClientResponse
+    const payload = readCodevalancheDesktopLocalAiReply(await response.json().catch(() => null))
     input.applyResponsePayload(payload)
     input.settleLifecycleAction(input.action, response)
     if (!response.ok || payload.ok !== true) {
@@ -355,7 +357,7 @@ export async function saveCodevalancheLocalAiRuntimeSettingsAction(input: {
     const response = await postCodevalancheDesktopLocalAi({
       body: serializeCodevalancheLocalAiSettingsCommand(input.patch),
     })
-    const payload = await response.json().catch(() => ({})) as CodevalancheDesktopLocalAiClientResponse
+    const payload = readCodevalancheDesktopLocalAiReply(await response.json().catch(() => null))
     input.applyResponsePayload(payload)
     if (!response.ok || payload.ok !== true) {
       const rawMessage = presentCodevalancheDesktopLocalAiError(payload)

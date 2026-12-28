@@ -21,6 +21,7 @@ import test from "node:test"
 import { CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
 import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { shotsFolder } from "../_helpers/shotsFolder.mts"
 
 const ENTRY = `
   import React from "react";
@@ -62,7 +63,7 @@ const ENTRY = `
       readOnlyReason: state.readOnly,
       chatInputRef, agentPrompt: value, onChangeAgentPrompt: setValue, onStopAgentRun: () => { window.__events.runStops += 1; },
       composerReferences: [], queuedPrompts: [],
-      pendingAttachments: [], attachmentFeedback: null, attachmentCapabilityNotice: null, composerAnnotationChips: null,
+      pendingAttachments: state.withFile ? [{ localId: "kept", name: "draft.txt", mimeType: "text/plain", size: 12, status: "ready" }] : [], attachmentFeedback: null, attachmentCapabilityNotice: null, composerAnnotationChips: null,
       onRemoveAttachment: noop, onDismissAttachmentFeedback: noop, onDismissAttachmentCapabilityNotice: noop, onAddAttachmentFiles: noop,
       selectedChatModel: model, selectedChatModelId: model.id, defaultChatModelId: model.id,
       nativePermissionCatalog: catalog, nativePermissionDiscoveryStatus: "ready", nativePermissionPolicyReady: true,
@@ -374,19 +375,79 @@ test("Send keeps its hit target when a run finishes, and one button stands at th
 // A task (worker) agent panel keeps dictation only: no round voice start, so its send slot holds just Send/Stop.
 const COORDINATOR_CONTEXT_STUB = `const React=require('react');exports.CodevalancheStudioCoordinatorContext=React.createContext(null);
   exports.useCodevalancheStudioCoordinator=()=>window.__coordinator??null;exports.useCodevalancheStudioCoordinatorModelPicker=()=>undefined;`
-for (const panel of ["task", "coordinator", "plain chat"] as const) {
-  test(`voice conversation in a ${panel} composer: ${panel === "task" ? "dictation only" : "offered"}`, async t => {
-    const coordinator = panel === "plain chat" ? null : { workspaceId: "workspace", workspaceName: "Fixture", conversationId: panel === "coordinator" ? "conversation" : "coordinator-chat",
+for (const panel of ["task", "task window", "coordinator", "plain chat"] as const) {
+  test(`voice conversation in a ${panel} composer: ${panel.startsWith("task") ? "dictation only" : "offered"}`, async t => {
+    const worker = panel === "task" || panel === "task window"
+    const coordinator = panel === "plain chat" || panel === "task window" ? null : { workspaceId: "workspace", workspaceName: "Fixture", conversationId: panel === "coordinator" ? "conversation" : "coordinator-chat",
       summary: null, overview: { tasks: [], threads: [] }, discovery: null, modelPickerRequest: null }
     const { page, errors } = await mountMotionRegression(t, { entry: `window.__coordinator=${JSON.stringify(coordinator)};` + ENTRY, stubsBySpec: { "lucide-react": CODEVALANCHE_ICON_STUB },
-      stubsByModule: { ...STUBS, "app/studio/_components/codevalancheStudioCoordinatorContext": COORDINATOR_CONTEXT_STUB } },
+      stubsByModule: { ...STUBS, "app/studio/_components/codevalancheStudioCoordinatorContext": COORDINATOR_CONTEXT_STUB,
+        ...(panel === "task window" ? { "app/studio/_components/CodevalancheStudioAgentWindowCoordinator":
+          'exports.useCodevalancheStudioAgentWindowCoordinator=()=>({workspaceId:"workspace",conversationId:"coordinator-chat",overview:{tasks:[{conversationId:"conversation"}]}})' } : {}) } },
       { origin: "https://codevalanche-voice-states.test", viewport: { width: 820, height: 420 } } as never)
     await page.waitForSelector("[data-testid='composer-voice-record']")
     await page.evaluate(surface => { (window as any).__voiceSurface = surface; (window as any).__composer.repaint() }, { active: false, starting: false, phase: "idle", level: 0, blocked: null, refusal: null, speechFailed: false, speechAvailability: { kind: "available" } })
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     assert.equal(await page.getByTestId("composer-voice-record").count(), 1, "the dictation microphone is always there")
-    assert.equal(await page.getByTestId("composer-voice-mode-start").count(), panel === "task" ? 0 : 1)
-    if (panel === "task") {
+    assert.equal(await page.getByTestId("composer-voice-mode-start").count(), worker ? 0 : 1)
+    const start = page.getByTestId("composer-voice-mode-start")
+    const stopRun = page.getByTestId("playlist-composer-stop")
+    const events = () => page.evaluate(() => ({ ...(window as any).__events }))
+    await page.evaluate(() => (window as any).__composer.set({ running: true, width: 390 }))
+    await stopRun.waitFor()
+    assert.equal(await start.count(), panel === "coordinator" ? 1 : 0, "only the project coordinator can start Voice during work")
+    if (panel === "coordinator") {
+      const voice = await start.boundingBox(), run = await stopRun.boundingBox()
+      assert.ok(voice && run && (voice.x + voice.width <= run.x || run.x + run.width <= voice.x))
+      const before = await events()
+      await start.press("Enter")
+      assert.deepEqual(await events(), { ...before, voiceStarts: before.voiceStarts + 1 })
+      await page.evaluate(() => {
+        Object.assign((window as any).__voiceSurface, { active: true, phase: "listening" })
+        ;(window as any).__composer.repaint()
+      })
+      await page.getByTestId("voice-live-stop").click()
+      assert.deepEqual(await events(), { ...before, voiceStarts: before.voiceStarts + 1, voiceStops: before.voiceStops + 1 })
+      await page.evaluate(() => (window as any).__composer.set({ value: "ciornă păstrată" }))
+      await page.getByTestId("voice-live-stop-voice").click()
+      assert.equal(await page.locator("#codevalanche-agent-composer textarea").inputValue(), "ciornă păstrată")
+      assert.equal((await events()).runStops, before.runStops)
+      await stopRun.click()
+      assert.equal((await events()).runStops, before.runStops + 1)
+      assert.equal((await events()).voiceStops, before.voiceStops + 2)
+      await page.evaluate(() => {
+        Object.assign((window as any).__voiceSurface, { active: false, phase: "idle" })
+        ;(window as any).__composer.repaint()
+      })
+      assert.equal(await start.count(), 1, "an existing draft keeps Voice beside Send")
+      const send = page.locator("[data-testid=codevalanche-composer-send-slot] button[type=submit]")
+      assert.equal(await send.count(), 1)
+      for (const value of ["ciornă păstrată", ""]) {
+        await page.evaluate(value => (window as any).__composer.set({ value, withFile: true }), value)
+        assert.equal(await start.count(), 1)
+        if (value) assert.equal(await send.count(), 1)
+        const held = await events()
+        await start.click()
+        await page.evaluate(() => {
+          Object.assign((window as any).__voiceSurface, { active: true, phase: "listening" })
+          ;(window as any).__composer.repaint()
+        })
+        await page.getByTestId("voice-live-stop-voice").click()
+        assert.deepEqual(await events(), { ...held, voiceStarts: held.voiceStarts + 1, voiceStops: held.voiceStops + 1 },
+          "a parked draft neither holds the microphone nor submits anything")
+        assert.equal(await page.locator("#codevalanche-agent-composer textarea").inputValue(), value)
+        await page.evaluate(() => {
+          Object.assign((window as any).__voiceSurface, { active: false, phase: "idle" })
+          ;(window as any).__composer.repaint()
+        })
+      }
+      await page.evaluate(() => {
+        ;(window as any).__coordinator.workspaceId = "other"
+        ;(window as any).__composer.set({ value: "", withFile: false })
+      })
+      assert.equal(await start.count(), 0, "a conversation id from a different workspace cannot opt in")
+    }
+    if (worker) {
       // Nothing reserves the slot: Stop alone stands at its end while a run goes.
       await page.evaluate(() => (window as any).__composer.set({ running: true }))
       const stop = await page.locator("[data-testid=playlist-composer-stop]").boundingBox(), slot = await page.locator("[data-testid=codevalanche-composer-send-slot]").boundingBox()
@@ -396,3 +457,100 @@ for (const panel of ["task", "coordinator", "plain chat"] as const) {
     assert.deepEqual(errors, [])
   })
 }
+
+test("voice 07 and 16 show the full microphone failure and preparing hint at 390 and 760 px", async t => {
+  const shots = shotsFolder
+  if (shots) await fs.mkdir(shots, { recursive: true })
+  const problems: string[] = []
+  for (const theme of ["dark", "light"] as const) {
+    const { page, errors } = await mountMotionRegression(t, {
+      entry: ENTRY, stubsBySpec: { "lucide-react": CODEVALANCHE_ICON_STUB }, stubsByModule: STUBS,
+    }, { origin: "https://codevalanche-voice-states.test", viewport: { width: 820, height: 420 }, theme })
+    try {
+      await page.getByTestId("composer-voice-record").waitFor()
+      for (const width of [390, 760]) {
+        // Enter 16 from Listening with an unchanged empty draft, width and Stop face.
+        // A resize or a typed character here could hide the missing placeholder reflow.
+        for (const id of ["07", "09", "16"] as const) {
+          const state = STATES.find(row => row.name.startsWith(id + " "))!
+          await page.evaluate(({ width, voice }) => {
+            const host = window as unknown as {
+              __voiceSurface: unknown
+              __composer: { set(patch: unknown): void; repaint(): void }
+            }
+            host.__voiceSurface = { active: false, starting: false, phase: "idle", level: 0,
+              blocked: null, refusal: null, speechFailed: false, speechAvailability: { kind: "available" }, ...voice }
+            host.__composer.set({ width, value: "", running: false, readOnly: null })
+            host.__composer.repaint()
+          }, { width, voice: state.voice })
+          if (id === "07") await page.getByTestId("composer-voice-mode-notice").waitFor()
+          else await page.waitForFunction(text =>
+            document.querySelector<HTMLTextAreaElement>("#codevalanche-agent-composer textarea")?.placeholder === text,
+          state.expect.placeholder!)
+          await page.evaluate(async () => {
+            const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+            await document.fonts.ready
+            await frame()
+            await frame()
+            await Promise.all([...document.querySelectorAll(".cv-voice-live-face")]
+              .flatMap(el => el.getAnimations()).map(animation => animation.finished.catch(() => null)))
+            await frame()
+          })
+          if (id === "09") continue
+          const label = `voice-${id}-${theme}-${width}`
+          const shown = await read(page)
+          assert.equal(shown.slot, state.expect.slot, label)
+          assert.equal(shown.notice, state.expect.notice, label)
+          assert.deepEqual(shown.problems, [], label)
+          if (shots) await page.screenshot({ path: path.join(shots, label + ".png"), clip: { x: 0, y: 0, width, height: 420 } })
+
+          if (id === "07") {
+            // A title/accessible description alone cannot make ellipsized text visible.
+            const box = await page.getByTestId("composer-voice-mode-notice").evaluate(el => {
+              const bounds = el.getBoundingClientRect()
+              const text = document.createRange()
+              text.selectNodeContents(el)
+              const ink = text.getBoundingClientRect()
+              return { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom,
+                inkLeft: ink.left, inkRight: ink.right, inkTop: ink.top, inkBottom: ink.bottom,
+                horizontalOverflow: el.scrollWidth - el.clientWidth, verticalOverflow: el.scrollHeight - el.clientHeight }
+            })
+            if (box.horizontalOverflow > 1 || box.verticalOverflow > 1 || box.inkLeft < box.left - 1 ||
+                box.inkRight > box.right + 1 || box.inkTop < box.top - 1 || box.inkBottom > box.bottom + 1 ||
+                box.left < -1 || box.right > width + 1) problems.push(label + " clipped refusal " + JSON.stringify(box))
+          } else {
+            // The textarea can report a single line even when its native placeholder wraps.
+            // Measure the exact text at the same width in a hidden copy, never editing the real draft.
+            const field = page.locator("#codevalanche-agent-composer textarea")
+            assert.equal(await field.inputValue(), "", label)
+            assert.equal(shown.placeholder, state.expect.placeholder, label)
+            const box = await field.evaluate(node => {
+              const el = node as HTMLTextAreaElement
+              const bounds = el.getBoundingClientRect()
+              const stop = document.querySelector('[data-testid="voice-live-stop"]')!.getBoundingClientRect()
+              const mirror = el.cloneNode(false) as HTMLTextAreaElement
+              mirror.removeAttribute("id")
+              mirror.removeAttribute("data-testid")
+              mirror.setAttribute("aria-hidden", "true")
+              const hint = getComputedStyle(el, "::placeholder")
+              Object.assign(mirror.style, { position: "fixed", visibility: "hidden", pointerEvents: "none",
+                boxSizing: "border-box", width: bounds.width + "px", minHeight: "0", height: "0", maxHeight: "none",
+                overflow: "hidden", fontFamily: hint.fontFamily, fontSize: hint.fontSize, fontStyle: hint.fontStyle,
+                fontWeight: hint.fontWeight, lineHeight: hint.lineHeight, letterSpacing: hint.letterSpacing })
+              mirror.value = el.placeholder
+              el.after(mirror)
+              try {
+                return { needed: mirror.scrollHeight, available: el.clientHeight, excessWidth: mirror.scrollWidth - mirror.clientWidth,
+                  left: bounds.left, right: bounds.right, stopLeft: stop.left, stopRight: stop.right }
+              } finally { mirror.remove() }
+            })
+            if (box.needed <= 0 || box.needed > box.available + 1 || box.excessWidth > 1 || box.left < -1 ||
+                box.right > box.stopLeft + 1 || box.stopRight > width + 1) problems.push(label + " clipped preparing hint " + JSON.stringify(box))
+          }
+        }
+      }
+      assert.deepEqual(errors, [])
+    } finally { await page.close() }
+  }
+  assert.deepEqual(problems, [], "Both voice messages must be readable without hovering, typing or resizing")
+})

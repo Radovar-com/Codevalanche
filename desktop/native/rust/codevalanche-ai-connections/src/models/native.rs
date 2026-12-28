@@ -194,7 +194,8 @@ pub(super) fn codex_models_with_refresh(
     let expected = key.clone();
     let answer = CACHE
         .get_or_init(Default::default)
-        .resolve(ctx, key, force, false, 8, || discover_codex_models(ctx, &home, account));
+        // The tests of this crate share one process and push each other out of a list of 8.
+        .resolve(ctx, key, force, false, if cfg!(test) { 4096 } else { 8 }, || discover_codex_models(ctx, &home, account));
     if discovery_key_at(ctx, Provider::Codex, &executable.path, &home)? != expected
         || crate::accounts::profiles::codex_identity(source, ctx.now_ms).is_none_or(|v| v["accountRef"] != account)
         || crate::accounts::profiles::codex_identity(&home, ctx.now_ms).is_none_or(|v| v["accountRef"] != account)

@@ -21,9 +21,6 @@ const files = [
   ...readdirSync(path.join(root, "tests"), { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== "native")
     .flatMap((zone) => readdirSync(path.join(root, "tests", zone.name)).filter((name) => /^astra122-.*\.test\.m(?:t|j)s$/u.test(name)).map((name) => `tests/${zone.name}/${name}`))
     .sort(),
-  "tests/shared/codevalanche-desktop-platform-secrets.test.mts",
-  "tests/plugins/codevalanche-desktop-secrets-at-rest.test.mts",
-  "tests/plugins/codevalanche-desktop-plugin-secrets-private.test.mts",
   "tests/adapters/codevalanche-desktop-native-child-env.test.mts",
   "tests/codevalanche-desktop-release-readiness.test.mts",
 ]

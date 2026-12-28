@@ -6,8 +6,8 @@
 //! (executable re-verification) and `codevalancheDedicatedSessionPreparation.ts`
 //! (the session record), plus the admission checks of `acpExternalAgentProvider.ts`.
 //!
-//! Every function is pure over its inputs so each replays against Node
-//! (`scripts/fn3/acp-connections-oracle.mts`).
+//! Every function is pure over its inputs so each replays against Node's
+//! frozen answers (tests/fixtures/fn3-agent-runtime/acp-connections-node.json).
 pub mod admission;
 pub(crate) mod disk_cache;
 #[cfg(all(test, windows))]

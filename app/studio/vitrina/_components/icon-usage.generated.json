@@ -8,7 +8,8 @@
     "app/studio/_components/CodevalancheStudioAgentActivityLedger.tsx"
   ],
   "AlarmClock": [
-    "app/studio/_components/CodevalancheConversationMenuGroups.tsx"
+    "app/studio/_components/CodevalancheConversationMenuGroups.tsx",
+    "app/studio/_components/CodevalancheConversationOptionsMenu.tsx"
   ],
   "AndroidBrand": [
     "app/studio/settings/_components/CodevalancheMobileBridgeDeviceList.tsx"
@@ -53,6 +54,7 @@
     "app/studio/_components/CodevalancheStudioProjectsMemory.tsx",
     "app/studio/_components/CodevalancheStudioRemotePcViews.tsx",
     "app/studio/_components/CodevalancheStudioShellChatHeader.tsx",
+    "app/studio/_components/SubagentPane.tsx",
     "web-remote/ui/WebRemoteConversationView.tsx"
   ],
   "ArrowLeftRight": [
@@ -74,9 +76,11 @@
     "app/studio/_components/CodevalancheStudioArtifactTable.tsx",
     "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx",
     "app/studio/_components/CodevalancheStudioMissingWorkspace.tsx",
+    "app/studio/_components/CodevalancheStudioNewProjectPicture.tsx",
     "app/studio/_components/CodevalancheStudioPageAskBar.tsx",
     "app/studio/_components/CodevalancheStudioPageEditor.tsx",
-    "app/studio/_components/CodevalancheStudioRemotePcViews.tsx"
+    "app/studio/_components/CodevalancheStudioRemotePcViews.tsx",
+    "app/studio/_components/SubagentConversation.tsx"
   ],
   "ArrowUpDown": [
     "app/studio/_components/CodevalancheStudioArtifactTable.tsx",
@@ -183,6 +187,7 @@
     "app/studio/_components/CodevalancheStudioAssistantTable.tsx",
     "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx",
     "app/studio/_components/CodevalancheStudioBoard.tsx",
+    "app/studio/_components/CodevalancheStudioChatAwayLine.tsx",
     "app/studio/_components/CodevalancheStudioChatProjectContextPicker.tsx",
     "app/studio/_components/CodevalancheStudioChatTimeline.tsx",
     "app/studio/_components/CodevalancheStudioCommandPalette.tsx",
@@ -196,6 +201,7 @@
     "app/studio/_components/CodevalancheStudioModelPicker.tsx",
     "app/studio/_components/CodevalancheStudioNativeDefaultModelOptions.tsx",
     "app/studio/_components/CodevalancheStudioNativePermissionPicker.tsx",
+    "app/studio/_components/CodevalancheStudioNewProjectPicture.tsx",
     "app/studio/_components/CodevalancheStudioPageComments.tsx",
     "app/studio/_components/CodevalancheStudioPageComparison.tsx",
     "app/studio/_components/CodevalancheStudioPageEditor.tsx",
@@ -207,7 +213,6 @@
     "app/studio/_components/CodevalancheStudioResultComparison.tsx",
     "app/studio/_components/CodevalancheStudioSidebarDecisions.tsx",
     "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
-    "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
     "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
     "app/studio/_components/onboarding/CodevalancheOnboardingStateBadge.tsx",
     "app/studio/settings/_components/AiConnectionFields.tsx",
@@ -239,6 +244,7 @@
     "app/studio/_components/CodevalancheStudioPageComparison.tsx",
     "app/studio/_components/CodevalancheStudioPageToolbar.tsx",
     "app/studio/_components/CodevalancheStudioPaneConversationPicker.tsx",
+    "app/studio/_components/CodevalancheStudioProjectTools.tsx",
     "app/studio/_components/CodevalancheStudioPublishedPageCards.tsx",
     "app/studio/_components/CodevalancheStudioRemotePcViews.tsx",
     "app/studio/_components/CodevalancheStudioResultComparison.tsx",
@@ -249,6 +255,7 @@
     "app/studio/_components/CodevalancheStudioTerminalFindBar.tsx",
     "app/studio/_components/CodevalancheStudioTurnUndoSelection.tsx",
     "app/studio/_components/CodevalancheStudioUiStatePicker.tsx",
+    "app/studio/_components/CodevalancheSuggestedTasks.tsx",
     "app/studio/_components/project-settings/ProjectSettingsCoordinatorTab.tsx",
     "app/studio/settings/_components/CodevalancheDesktopImportSection.tsx",
     "app/studio/settings/_components/CodevalancheDesktopSettingsBrowserHistoryPage.tsx",
@@ -278,7 +285,9 @@
     "app/studio/_components/CodevalancheStudioProjectSidebarList.tsx",
     "app/studio/_components/CodevalancheStudioSidebarFocusSection.tsx",
     "app/studio/_components/CodevalancheStudioVisualDock.tsx",
+    "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
     "app/studio/_components/CodevalancheSubscriptionRingCard.tsx",
+    "app/studio/_components/SubagentPane.tsx",
     "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
     "app/studio/settings/_components/AiConnectionWizard.tsx",
     "app/studio/settings/_components/CodevalancheAppArchiveSection.tsx",
@@ -292,6 +301,7 @@
   "ChevronUp": [
     "app/studio/_components/CodevalancheStudioBrowserFigmaBar.tsx",
     "app/studio/_components/CodevalancheStudioTerminalFindBar.tsx",
+    "app/studio/_components/CollapsibleProviderQuestion.tsx",
     "app/studio/settings/_components/SettingsNavigationScroll.tsx",
     "components/ui/select.tsx"
   ],
@@ -379,7 +389,8 @@
     "app/studio/_components/CodevalancheStudioAssistantLiveVisual.tsx",
     "app/studio/_components/CodevalancheStudioCodeWorkspace.tsx",
     "app/studio/_components/CodevalancheStudioOpenInEditorMenu.tsx",
-    "app/studio/_components/CodevalancheStudioPageToolbar.tsx"
+    "app/studio/_components/CodevalancheStudioPageToolbar.tsx",
+    "app/studio/_components/codevalancheStudioNewProjectLooks.ts"
   ],
   "Columns2": [
     "app/studio/_components/CodevalancheStudioArtifactsPane.tsx",
@@ -388,6 +399,7 @@
   ],
   "Compass": [
     "app/studio/_components/CodevalancheStudioFromCoordinator.tsx",
+    "app/studio/_components/CodevalancheStudioProjectExchange.tsx",
     "app/studio/_components/CodevalancheStudioProjectSidebarCardParts.tsx",
     "app/studio/_components/CodevalancheStudioProjectsActionCard.tsx",
     "app/studio/_components/ProjectCoordinatorRow.tsx",
@@ -462,6 +474,7 @@
     "app/studio/_components/CodevalancheStudioBrowserTabChrome.tsx",
     "app/studio/_components/CodevalancheStudioCommandPalette.tsx",
     "app/studio/_components/CodevalancheStudioPaneBar.tsx",
+    "app/studio/_components/codevalancheStudioNewProjectLooks.ts",
     "app/studio/settings/_components/CodevalancheDesktopSettingsBrowserHistoryPage.tsx",
     "app/studio/settings/_components/CodevalancheDesktopSettingsBrowserSection.tsx",
     "app/studio/settings/_components/codevalancheDesktopSettingsNavigation.ts"
@@ -476,6 +489,7 @@
     "app/studio/_components/CodevalancheStudioMidRunMessage.tsx",
     "app/studio/_components/CodevalancheStudioPageToolbar.tsx",
     "app/studio/_components/CodevalancheStudioProjectOptionsMenu.tsx",
+    "app/studio/_components/CodevalancheStudioProjectTools.tsx",
     "app/studio/settings/_components/CodevalancheAppArchiveSection.tsx",
     "app/studio/settings/_components/CodevalancheDesktopLocalAiLibraryRow.tsx",
     "app/studio/settings/_components/CodevalancheDesktopSettingsBrowserHistoryPage.tsx"
@@ -499,6 +513,7 @@
     "app/studio/_components/CodevalancheStudioRunPlanHud.tsx",
     "app/studio/_components/CodevalancheStudioSidebarDecisions.tsx",
     "app/studio/_components/CodevalancheStudioTurnImages.tsx",
+    "app/studio/_components/StudioActionError.tsx",
     "components/ui/agent-activity.tsx",
     "components/ui/banner.tsx",
     "components/ui/host-load.tsx"
@@ -558,14 +573,16 @@
     "app/studio/_components/CodevalancheResponseTimelineRunRows.tsx",
     "app/studio/_components/CodevalancheStudioEnvironmentChangesRow.tsx",
     "app/studio/_components/CodevalancheStudioPaneBar.tsx",
-    "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx"
+    "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
+    "app/studio/_components/codevalancheStudioNewProjectLooks.ts"
   ],
   "FileDown": [
     "app/studio/_components/CodevalancheStudioProjectOptionsMenu.tsx"
   ],
   "FileImage": [
     "app/studio/_components/CodevalancheFileRowIcon.tsx",
-    "app/studio/_components/CodevalancheStudioBoard.tsx"
+    "app/studio/_components/CodevalancheStudioBoard.tsx",
+    "app/studio/_components/CodevalancheStudioPagesBoard.tsx"
   ],
   "FileJson": [
     "app/studio/_components/CodevalancheFileRowIcon.tsx"
@@ -589,7 +606,8 @@
     "app/studio/_components/CodevalancheStudioConversationSidebarButtons.tsx",
     "app/studio/_components/CodevalancheStudioNavigationRail.tsx",
     "app/studio/_components/CodevalancheStudioPagesBoard.tsx",
-    "app/studio/_components/CodevalancheStudioPaneBar.tsx"
+    "app/studio/_components/CodevalancheStudioPaneBar.tsx",
+    "app/studio/_components/codevalancheStudioNewProjectLooks.ts"
   ],
   "FileText": [
     "app/studio/_components/CodevalancheAgentRunSteps.tsx",
@@ -608,7 +626,9 @@
     "app/studio/_components/CodevalancheStudioCodeWorkspace.tsx",
     "app/studio/_components/CodevalancheStudioFromAgentBox.tsx",
     "app/studio/_components/CodevalancheStudioPageToolbar.tsx",
+    "app/studio/_components/CodevalancheStudioPagesBoard.tsx",
     "app/studio/_components/CodevalancheStudioProjectsAgentLinks.tsx",
+    "app/studio/_components/codevalancheStudioNewProjectLooks.ts",
     "app/studio/settings/_components/CodevalancheDesktopPluginIcons.tsx"
   ],
   "FileType": [
@@ -628,7 +648,11 @@
   ],
   "Film": [
     "app/studio/_components/CodevalancheStudioAssistantVideoEmbedCard.tsx",
-    "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx"
+    "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx",
+    "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
+    "app/studio/_components/CodevalancheStudioConversationVideo.tsx",
+    "app/studio/_components/CodevalancheStudioPaneBar.tsx",
+    "app/studio/_components/codevalancheStudioNewProjectLooks.ts"
   ],
   "Filter": [
     "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
@@ -644,7 +668,6 @@
   ],
   "Folder": [
     "app/studio/_components/CodevalancheConversationHoverCard.tsx",
-    "app/studio/_components/CodevalancheRunFolderLine.tsx",
     "app/studio/_components/CodevalancheStudioChangedFilesTree.tsx",
     "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
     "app/studio/_components/CodevalancheStudioChatProjectContextPicker.tsx",
@@ -652,6 +675,7 @@
     "app/studio/_components/CodevalancheStudioProjectSidebarCardParts.tsx",
     "app/studio/_components/CodevalancheStudioSidebarOrganizerViews.tsx",
     "app/studio/_components/CodevalancheStudioSidebarOverlays.tsx",
+    "app/studio/_components/codevalancheStudioNewProjectLooks.ts",
     "app/studio/_components/project-settings/ProjectSettingsFoldersTab.tsx"
   ],
   "FolderArchive": [
@@ -681,6 +705,7 @@
     "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
     "app/studio/_components/CodevalancheStudioProjectOptionsMenu.tsx",
     "app/studio/_components/CodevalancheStudioSidebarAccountMenu.tsx",
+    "app/studio/_components/codevalancheStudioNewProjectLooks.ts",
     "app/studio/_components/onboarding/CodevalancheOnboardingCards.tsx",
     "app/studio/_components/project-settings/CodevalancheStudioProjectSettingsWindow.tsx",
     "app/studio/_components/storage/CodevalancheStorageDialog.tsx",
@@ -693,10 +718,15 @@
     "app/studio/_components/CodevalancheStudioHomeBoards.tsx"
   ],
   "FoldVertical": [
-    "app/studio/_components/CodevalancheAgentRunSteps.tsx"
+    "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+    "app/studio/_components/CodevalancheAgentRunStepsNotes.tsx"
   ],
   "Gamepad2": [
-    "app/studio/_components/CodevalancheStudioProjectIcon.tsx"
+    "app/studio/_components/CodevalancheArcadeBreak.tsx",
+    "app/studio/_components/CodevalancheStudioConversationSidebarButtons.tsx",
+    "app/studio/_components/CodevalancheStudioNavigationRail.tsx",
+    "app/studio/_components/CodevalancheStudioProjectIcon.tsx",
+    "app/studio/_components/codevalancheStudioNewProjectLooks.ts"
   ],
   "Gauge": [
     "app/studio/_components/CodevalancheStudioActivityMachineLoadSection.tsx",
@@ -759,8 +789,10 @@
   "Globe": [
     "app/studio/_components/CodevalancheAgentRunSteps.tsx",
     "app/studio/_components/CodevalancheAgentTurnActivity.tsx",
+    "app/studio/_components/CodevalancheConnectedBrowser.tsx",
     "app/studio/_components/CodevalancheStudioActivityConversationSections.tsx",
     "app/studio/_components/CodevalancheStudioAssistantLinkDecor.tsx",
+    "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
     "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
     "app/studio/_components/CodevalancheStudioProjectIcon.tsx",
     "app/studio/settings/_components/AiConnectionFields.tsx",
@@ -846,6 +878,7 @@
     "app/studio/settings/_components/codevalancheDesktopSettingsNavigation.ts"
   ],
   "KeyRound": [
+    "app/studio/_components/CustodyPrompt.tsx",
     "app/studio/_components/codevalancheChatModelEmptyStateRoutesRenderer.ts",
     "app/studio/_components/onboarding/CodevalancheOnboardingModelsCard.tsx",
     "app/studio/settings/_components/AiConnectionWizard.tsx",
@@ -950,6 +983,7 @@
   "Maximize2": [
     "app/studio/_components/CodevalancheStudioAssistantTable.tsx",
     "app/studio/_components/CodevalancheStudioAssistantVideoEmbedCard.tsx",
+    "app/studio/_components/CodevalancheStudioDiagramViewer.tsx",
     "app/studio/_components/CodevalancheStudioImageCompare.tsx",
     "app/studio/_components/CodevalancheStudioPaneChrome.tsx"
   ],
@@ -960,9 +994,11 @@
   "MessageCircleQuestion": [
     "app/studio/_components/CodevalancheAgentRunSteps.tsx",
     "app/studio/_components/CodevalancheAgentTurnActivity.tsx",
+    "app/studio/_components/CodevalancheStudioChatAwayLine.tsx",
     "app/studio/_components/CodevalancheStudioProjectSidebarCardParts.tsx",
     "app/studio/_components/CodevalancheStudioSidebarCard.tsx",
-    "app/studio/_components/CodevalancheStudioSidebarDecisions.tsx"
+    "app/studio/_components/CodevalancheStudioSidebarDecisions.tsx",
+    "app/studio/_components/CollapsibleProviderQuestion.tsx"
   ],
   "MessageSquare": [
     "app/studio/_components/CodevalancheConversationLinkChip.tsx",
@@ -975,7 +1011,6 @@
     "app/studio/_components/CodevalancheStudioProjectTabBar.tsx",
     "app/studio/_components/CodevalancheStudioProjectTabList.tsx",
     "app/studio/_components/CodevalancheStudioSidebarAccountMenu.tsx",
-    "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
     "app/studio/settings/_components/codevalancheDesktopSettingsNavigation.ts"
   ],
   "MessageSquarePlus": [
@@ -1000,6 +1035,7 @@
     "app/studio/settings/_components/codevalancheDesktopSettingsNavigation.ts"
   ],
   "MicOff": [
+    "app/studio/_components/CodevalancheComposerVoiceMenu.tsx",
     "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx"
   ],
   "Minimize": [
@@ -1010,6 +1046,8 @@
   ],
   "Minus": [
     "app/studio/_components/CodevalancheStudioChatAttachmentPreviewDialog.tsx",
+    "app/studio/_components/CodevalancheStudioDiagramViewer.tsx",
+    "app/studio/_components/CodevalancheStudioPaneWorkspace.tsx",
     "app/studio/_components/onboarding/CodevalancheOnboardingStateBadge.tsx",
     "app/studio/settings/_components/CodevalancheAppearanceSettingsPanel.tsx"
   ],
@@ -1111,6 +1149,10 @@
     "app/studio/_components/CodevalancheStudioPageEditor.tsx",
     "app/studio/_components/CodevalancheStudioProjectOptionsMenu.tsx",
     "app/studio/_components/CodevalancheStudioProjectsMemory.tsx",
+    "app/studio/_components/CodevalancheStudioResultCard.tsx",
+    "app/studio/_components/ComposerImageDrawing.tsx",
+    "app/studio/_components/SentMessageEditor.tsx",
+    "app/studio/_components/VideoAnnotation.tsx",
     "app/studio/settings/_components/AiConnectionDetails.tsx",
     "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx"
   ],
@@ -1139,8 +1181,10 @@
     "app/studio/_components/CodevalancheStudioAssistantVideoEmbedCard.tsx",
     "app/studio/_components/CodevalancheStudioAssistantVideoFilePlayer.tsx",
     "app/studio/_components/CodevalancheStudioGoalCard.tsx",
+    "app/studio/_components/CodevalancheStudioResultCard.tsx",
     "app/studio/_components/CodevalancheVoiceModeDock.tsx",
-    "app/studio/_components/codevalancheStudioAutomationList.tsx"
+    "app/studio/_components/codevalancheStudioAutomationList.tsx",
+    "app/studio/_components/video/VideoCard.tsx"
   ],
   "Plug": [
     "app/studio/_components/CodevalancheStudioCoordinatorNotices.tsx",
@@ -1159,10 +1203,12 @@
     "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
     "app/studio/_components/CodevalancheStudioChatProjectContextPicker.tsx",
     "app/studio/_components/CodevalancheStudioComposerEnvironmentPicker.tsx",
+    "app/studio/_components/CodevalancheStudioDiagramViewer.tsx",
     "app/studio/_components/CodevalancheStudioHomeBoards.tsx",
     "app/studio/_components/CodevalancheStudioIndividualTasksSidebar.tsx",
     "app/studio/_components/CodevalancheStudioMissingWorkspace.tsx",
     "app/studio/_components/CodevalancheStudioNewHubDialog.tsx",
+    "app/studio/_components/CodevalancheStudioNewProjectPicture.tsx",
     "app/studio/_components/CodevalancheStudioPageToolbar.tsx",
     "app/studio/_components/CodevalancheStudioPaneChrome.tsx",
     "app/studio/_components/CodevalancheStudioProjectTabBar.tsx",
@@ -1248,6 +1294,7 @@
     "app/studio/_components/CodevalancheStudioCodeWorkspace.tsx"
   ],
   "ScreenShare": [
+    "app/studio/_components/CodevalancheStudioChatTimeline.tsx",
     "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx"
   ],
   "Search": [
@@ -1261,6 +1308,7 @@
     "app/studio/_components/CodevalancheStudioSearchReplacePanel.tsx",
     "app/studio/_components/CodevalancheStudioSidebarListsView.tsx",
     "app/studio/settings/_components/AiConnectionWizard.tsx",
+    "app/studio/settings/_components/ImportConversationSearch.tsx",
     "components/ui/search-field.tsx"
   ],
   "SearchCheck": [
@@ -1309,7 +1357,8 @@
     "app/studio/_components/CodevalancheStudioOwnerApprovalCard.tsx",
     "app/studio/_components/CodevalancheStudioProjectSidebarCardParts.tsx",
     "app/studio/_components/CodevalancheStudioSidebarCard.tsx",
-    "app/studio/_components/CodevalancheStudioSidebarDecisions.tsx"
+    "app/studio/_components/CodevalancheStudioSidebarDecisions.tsx",
+    "app/studio/_components/useComposerSecretWarning.tsx"
   ],
   "ShieldBan": [
     "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx"
@@ -1370,7 +1419,7 @@
     "app/studio/_components/CodevalancheStudioGoalCard.tsx",
     "app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx",
     "app/studio/_components/CodevalancheStudioRemotePcViews.tsx",
-    "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
+    "app/studio/_components/SubagentConversation.tsx",
     "app/studio/_components/codevalancheStudioAutomationList.tsx",
     "app/studio/settings/_components/CodevalancheDesktopSettingsComputerUseSection.tsx",
     "components/ui/computer-use-presence.tsx"
@@ -1390,6 +1439,7 @@
   "SquareTerminal": [
     "app/studio/_components/CodevalancheStudioCommandPalette.tsx",
     "app/studio/_components/CodevalancheStudioPaneBar.tsx",
+    "app/studio/_components/codevalancheStudioNewProjectLooks.ts",
     "app/studio/settings/_components/codevalancheDesktopSettingsNavigation.ts"
   ],
   "Star": [
@@ -1432,8 +1482,7 @@
     "app/studio/_components/CodevalancheStudioCoordinatorEventRow.tsx",
     "app/studio/_components/CodevalancheStudioGoalCard.tsx",
     "app/studio/_components/CodevalancheStudioProjectSidebarCardParts.tsx",
-    "app/studio/_components/CodevalancheStudioSidebarCard.tsx",
-    "app/studio/_components/CodevalancheSubagentGroupRow.tsx"
+    "app/studio/_components/CodevalancheStudioSidebarCard.tsx"
   ],
   "StatusWorking": [
     "app/studio/_components/CodevalancheStudioProjectSidebarCardParts.tsx",
@@ -1540,6 +1589,7 @@
   ],
   "Warning": [
     "app/studio/_components/CodevalancheAgentRunSteps.tsx",
+    "app/studio/_components/CodevalancheAgentRunStepsHeader.tsx",
     "app/studio/_components/CodevalancheComposerVoiceInstallDialog.tsx",
     "app/studio/_components/CodevalancheDamagedSettingsNotice.tsx",
     "app/studio/_components/CodevalancheResponseTimelineRecoveryRows.tsx",
@@ -1549,6 +1599,7 @@
     "app/studio/_components/CodevalancheStudioAssistantBlocks.tsx",
     "app/studio/_components/CodevalancheStudioBrowserPanelOverlays.tsx",
     "app/studio/_components/CodevalancheStudioBrowserPanelView.tsx",
+    "app/studio/_components/CodevalancheStudioChatAwayLine.tsx",
     "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
     "app/studio/_components/CodevalancheStudioConversationPullRequestBar.tsx",
     "app/studio/_components/CodevalancheStudioCoordinatorEventRow.tsx",
@@ -1597,13 +1648,16 @@
     "app/studio/_components/CodevalancheStudioBrowserPanelOverlays.tsx",
     "app/studio/_components/CodevalancheStudioBrowserTabChrome.tsx",
     "app/studio/_components/CodevalancheStudioChatAttachmentPreviewDialog.tsx",
+    "app/studio/_components/CodevalancheStudioChatAwayLine.tsx",
     "app/studio/_components/CodevalancheStudioChatComposerAttachments.tsx",
     "app/studio/_components/CodevalancheStudioChatComposerView.tsx",
     "app/studio/_components/CodevalancheStudioChatCoordinationPanels.tsx",
     "app/studio/_components/CodevalancheStudioCompanionPet.tsx",
     "app/studio/_components/CodevalancheStudioComposerAnnotationChips.tsx",
     "app/studio/_components/CodevalancheStudioComposerFigmaChip.tsx",
+    "app/studio/_components/CodevalancheStudioConversationVideo.tsx",
     "app/studio/_components/CodevalancheStudioDecisionsPopover.tsx",
+    "app/studio/_components/CodevalancheStudioDiagramViewer.tsx",
     "app/studio/_components/CodevalancheStudioElicitationCard.tsx",
     "app/studio/_components/CodevalancheStudioNewHubDialog.tsx",
     "app/studio/_components/CodevalancheStudioPageCommentComposer.tsx",
@@ -1625,7 +1679,9 @@
     "app/studio/_components/CodevalancheStudioTerminalDisplayMenu.tsx",
     "app/studio/_components/CodevalancheStudioTerminalFindBar.tsx",
     "app/studio/_components/CodevalancheStudioUiStatePicker.tsx",
-    "app/studio/_components/CodevalancheSubagentGroupRow.tsx",
+    "app/studio/_components/CodevalancheSuggestedTasks.tsx",
+    "app/studio/_components/StudioActionError.tsx",
+    "app/studio/_components/VideoAnnotation.tsx",
     "app/studio/_components/onboarding/CodevalancheOnboardingOverlay.tsx",
     "app/studio/_components/onboarding/CodevalancheOnboardingStateBadge.tsx",
     "app/studio/_components/project-settings/CodevalancheStudioProjectSettingsWindow.tsx",

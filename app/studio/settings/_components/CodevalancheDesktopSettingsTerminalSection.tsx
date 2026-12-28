@@ -1,4 +1,7 @@
 "use client"
+import { gitSettingsSurface } from "../../../../lib/generated/contracts/workspace-routes/git-preferences.ts"
+import { gitReadMethod, gitViews } from "../../../../lib/generated/contracts/workspace-routes/git-reads.ts"
+import { readWorkspaceGitSettings, type WorkspaceGitPreferences } from "../../../../lib/codevalanche/workspace/git/readGitPreferences.ts"
 import { CodevalancheSettingsCannotSaveBanner } from "@/app/studio/settings/_components/CodevalancheDesktopSettingsAtoms"
 
 import { CodevalancheSettingsRow } from "@/app/studio/settings/_components/CodevalancheSettingsRow"
@@ -283,7 +286,7 @@ const GIT_FIELDS: readonly GitField[] = [
   { key: "pullRequestInstructions", kind: "textarea", label: "settings.git.pullRequestInstructionsLabel", description: "settings.git.pullRequestInstructionsDescription", placeholder: "settings.git.instructionsPlaceholder" },
 ]
 
-type GitSettingsSources = Readonly<Record<keyof CodevalancheDesktopGitSettings, "workspace" | "app">>
+type GitSettingsSources = WorkspaceGitPreferences["sources"]
 
 /**
  * One Git field, rendered the same way in the app-wide card and in the
@@ -346,6 +349,7 @@ function GitFieldRow(input: {
           value={draft}
           disabled={input.disabled}
           aria-label={settingsT(field.label)}
+          dir={field.key === "branchPrefix" ? "ltr" : undefined}
           placeholder={field.placeholder ? settingsT(field.placeholder) : undefined}
           data-testid={`${input.testIdPrefix}-${field.key}`}
           className="w-[calc(var(--cv-u)*208)]"
@@ -425,16 +429,6 @@ export function CodevalancheDesktopSettingsGitCard(input: {
   )
 }
 
-type WorkspaceGitSettingsResponse = {
-  ok?: boolean
-  settings?: {
-    effective: CodevalancheDesktopGitSettings
-    sources: GitSettingsSources
-    overrides: Partial<CodevalancheDesktopGitSettings>
-  }
-  error?: string
-}
-
 /**
  * The per-workspace override card. It reads and writes THROUGH the workspace
  * git route, which is the one resolver every workflow uses, so what this card
@@ -454,10 +448,11 @@ export function CodevalancheDesktopSettingsWorkspaceGitCard(input: {
   }, [scope])
   const [view, setView] = useState<{
     scope: typeof scope | null
-    settings: NonNullable<WorkspaceGitSettingsResponse["settings"]> | null
+    readFailed: boolean
+    settings: WorkspaceGitPreferences | null
     error: string | null
     saving: ReadonlySet<string>
-  }>({ scope: null, settings: null, error: null, saving: new Set() })
+  }>({ scope: null, settings: null, readFailed: false, error: null, saving: new Set() })
   const { settings, error } = view.scope === scope ? view : { settings: null, error: null }
   const busy = workspaceId !== null && view.saving.has(workspaceId)
 
@@ -465,12 +460,11 @@ export function CodevalancheDesktopSettingsWorkspaceGitCard(input: {
     if (!workspaceId || activeScope.current !== scope) return
     const token = scope.order.begin()
     try {
-      const response = await requestCodevalancheRoute(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=settings`, { cache: "no-store" })
-      const payload = await response.json().catch(() => ({})) as WorkspaceGitSettingsResponse
-      if (!response.ok || !payload.ok || !payload.settings) throw new CodevalancheSettingsError(payload.error || "unreadable")
-      const settings = payload.settings
+      const response = await requestCodevalancheRoute(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=${gitViews.settings}`, { method: gitReadMethod, cache: "no-store" })
+      const settings = readWorkspaceGitSettings(await response.json().catch(() => null), response.ok)
+      if (!settings) throw new CodevalancheSettingsError("unreadable")
       if (activeScope.current !== scope || !scope.order.isCurrent(token)) return
-      setView((previous) => ({ ...previous, scope, settings, error: null }))
+      setView((previous) => ({ ...previous, scope, settings, readFailed: false, error: null }))
     } catch {
       if (activeScope.current !== scope || !scope.order.isCurrent(token)) return
       // What this workspace already showed is still the last thing read.
@@ -478,6 +472,7 @@ export function CodevalancheDesktopSettingsWorkspaceGitCard(input: {
         ...previous,
         scope,
         settings: previous.scope === scope ? previous.settings : null,
+        readFailed: true,
         error: settingsT("settings.git.overridesFailed"),
       }))
     }
@@ -487,16 +482,15 @@ export function CodevalancheDesktopSettingsWorkspaceGitCard(input: {
   useCodevalancheWorkspaceGitSettingsRefresh(workspaceId, load)
 
   const patch = useCallback(async (key: keyof CodevalancheDesktopGitSettings, value: string | boolean | null) => {
-    if (!workspaceId || busy || activeScope.current !== scope) return
+    if (!workspaceId || busy || view.readFailed || !settings || activeScope.current !== scope) return
     setView((previous) => ({ ...previous, saving: new Set(previous.saving).add(workspaceId) }))
     const saved = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId), {
       method: "POST",
       headers: { "content-type": "application/json" },
       cache: "no-store",
-      body: JSON.stringify({ surface: "git_settings", patch: { [key]: value } }),
+      body: JSON.stringify({ surface: gitSettingsSurface, patch: { [key]: value } }),
     }).then(async response => {
-      const payload = await response.json() as WorkspaceGitSettingsResponse | null
-      return response.ok && payload?.ok ? payload.settings ?? null : null
+      return readWorkspaceGitSettings(await response.json(), response.ok, { key, value })
     }).catch(() => null)
     const current = activeScope.current
     const writerScope = current?.workspaceId === workspaceId ? current : null
@@ -510,11 +504,12 @@ export function CodevalancheDesktopSettingsWorkspaceGitCard(input: {
       return {
         scope: writerScope,
         settings: saved ?? previousSettings,
+        readFailed: !saved && previous.readFailed,
         error: saved ? null : settingsT("settings.git.overridesFailed"),
         saving,
       }
     })
-  }, [busy, scope, workspaceId])
+  }, [busy, scope, settings, view.readFailed, workspaceId])
 
   return (
     <section className={SETTINGS_GROUP_CLASS} data-testid="git-workspace-settings">
@@ -539,7 +534,7 @@ export function CodevalancheDesktopSettingsWorkspaceGitCard(input: {
               field={field}
               value={settings.effective[field.key]}
               source={settings.sources[field.key]}
-              disabled={input.disabled || busy}
+              disabled={input.disabled || busy || view.readFailed}
               testIdPrefix="git-workspace-setting"
               onChange={(value) => void patch(field.key, value)}
               onUseAppDefault={() => void patch(field.key, null)}

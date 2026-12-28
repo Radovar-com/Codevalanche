@@ -1,7 +1,4 @@
-import type {
-  CodevalancheHarnessBackgroundWork,
-  CodevalancheHarnessBackgroundWorkState,
-} from "../../../lib/agent/codevalancheAgentHarnessTelemetry.ts"
+import type { CodevalancheHarnessBackgroundWork } from "../../../lib/agent/codevalancheAgentHarnessTelemetry.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 
 /**
@@ -39,7 +36,7 @@ type CodevalancheStudioBackgroundWorkAction = {
 }
 
 export type CodevalancheStudioBackgroundWorkRow = {
-  readonly state: CodevalancheHarnessBackgroundWorkState
+  readonly state: CodevalancheHarnessBackgroundWork["state"]
   readonly label: string
   readonly actions: readonly CodevalancheStudioBackgroundWorkAction[]
   /** n10 M0-8: work that was stopped under a finished run is a warning, never a grey "done" line. */

@@ -225,6 +225,10 @@ export function readCodevalancheAgentStudioDisplayStatus(
     const claimsLifecycle = shown === "idle" || shown === "interrupted" || hasCodevalancheAgentRunStatusCapability(shown, "terminal")
     if (!claimsLifecycle) return shown
   }
+  return projectNativeRunStatus(native)
+}
+
+export function projectNativeRunStatus(native: NonNullable<CodevalancheAgentStudioProjection["nativeRunStatus"]>): CodevalancheAgentStudioProjectionStatus {
   return native === "waiting_approval" ? "running" : native
 }
 

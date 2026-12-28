@@ -1,8 +1,11 @@
 import { readExactSerializableRecord } from "./readExactSerializableRecord.ts"
-
 import { z } from "zod"
+import type { DisplayRefusal, InstallMetadata, ObserveResult, QuitArmed, QuitAvailable, RestartObservation } from "../../generated/contracts/desktop-host/update-outcome-view.ts"
 
-const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/u
+/** One reader for each member the shell writes, no more and no fewer. */
+type Members<Receipt> = { readonly [Key in keyof Receipt]-?: z.ZodType }
+
+const UPDATE_VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/u
 const ERROR_PATTERN = /^[a-z0-9_:-]+$/u
 const HEX_40_UPPER = /^[0-9A-F]{40}$/u
 const HEX_48_LOWER = /^[0-9a-f]{48}$/u
@@ -29,7 +32,7 @@ function exactRecord<const Shape extends z.ZodRawShape>(shape: Shape) {
   }).pipe(z.object(shape).strict())
 }
 
-const version = z.string().regex(VERSION_PATTERN)
+const version = z.string().regex(UPDATE_VERSION_PATTERN)
 const optionalVersionState = z.union([version, z.literal("")])
 const boundedError = z.string().min(1).max(MAX_ERROR_LENGTH).regex(ERROR_PATTERN)
 const boundedDetail = z.string().min(1).max(MAX_DETAIL_LENGTH)
@@ -48,7 +51,7 @@ const CodevalancheDesktopHostUpdateRestartObservationSchema = exactRecord({
   rollback: z.boolean(),
   activeTaskCount: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   observedAtMs: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-})
+} satisfies Members<RestartObservation<string, number>>)
 
 const CodevalancheDesktopHostUpdateChecksSchema = exactRecord({
   size: z.enum(["pass", "fail", "not_evaluated"]),
@@ -110,19 +113,19 @@ const CodevalancheDesktopHostUpdateUnsignedOpenSuccessSchema = exactRecord({
   updaterVerification: CodevalancheDesktopHostUpdateUnsignedVerificationSchema,
   handoffIdentity: z.null(),
   processId: z.number().int().positive().max(0xffff_ffff),
-})
+} satisfies Members<Omit<InstallMetadata, "audited">>)
 const CodevalancheDesktopHostUpdateUnsignedOpenUnauditedSuccessSchema = exactRecord({
   ok: z.literal(true), version, audited: z.literal(false),
   updaterVerification: CodevalancheDesktopHostUpdateUnsignedVerificationSchema,
   handoffIdentity: z.null(),
   processId: z.number().int().positive().max(0xffff_ffff),
-})
+} satisfies Members<InstallMetadata>)
 const CodevalancheDesktopHostUpdateUnsignedInstallSuccessSchema = exactRecord({
   ok: z.literal(true), version, audited: z.boolean(),
   updaterVerification: CodevalancheDesktopHostUpdateUnsignedVerificationSchema,
   handoffIdentity: z.null(),
   processId: z.number().int().positive().max(0xffff_ffff),
-})
+} satisfies Members<InstallMetadata>)
 
 const CodevalancheDesktopHostUpdateOpenSuccessSchema = exactRecord({
   ok: z.literal(true),
@@ -130,7 +133,7 @@ const CodevalancheDesktopHostUpdateOpenSuccessSchema = exactRecord({
   updaterVerification: CodevalancheDesktopHostUpdateAdmittedVerificationSchema,
   handoffIdentity: CodevalancheDesktopHostUpdateHandoffIdentitySchema,
   processId: z.number().int().positive().max(0xffff_ffff),
-})
+} satisfies Members<Omit<InstallMetadata, "audited">>)
 
 const CodevalancheDesktopHostUpdateOpenUnauditedSuccessSchema = exactRecord({
   ok: z.literal(true),
@@ -139,7 +142,7 @@ const CodevalancheDesktopHostUpdateOpenUnauditedSuccessSchema = exactRecord({
   updaterVerification: CodevalancheDesktopHostUpdateAdmittedVerificationSchema,
   handoffIdentity: CodevalancheDesktopHostUpdateHandoffIdentitySchema,
   processId: z.number().int().positive().max(0xffff_ffff),
-})
+} satisfies Members<InstallMetadata>)
 
 const CodevalancheDesktopHostUpdateInstallSuccessSchema = exactRecord({
   ok: z.literal(true),
@@ -149,23 +152,23 @@ const CodevalancheDesktopHostUpdateInstallSuccessSchema = exactRecord({
   updaterVerification: CodevalancheDesktopHostUpdateAdmittedVerificationSchema,
   handoffIdentity: CodevalancheDesktopHostUpdateHandoffIdentitySchema,
   processId: z.number().int().positive().max(0xffff_ffff),
-})
+} satisfies Members<InstallMetadata>)
 
 const CodevalancheDesktopHostUpdateSimpleFailureSchema = exactRecord({
   ok: z.literal(false),
   error: boundedError,
-})
+} satisfies Members<DisplayRefusal>)
 
 const CodevalancheDesktopHostUpdateObservationSuccessSchema = exactRecord({
   ok: z.literal(true),
   observation: CodevalancheDesktopHostUpdateRestartObservationSchema,
-})
+} satisfies Members<ObserveResult>)
 
 const CodevalancheDesktopHostUpdateObservationFailureSchema = exactRecord({
   ok: z.literal(false),
   error: boundedError,
   observation: CodevalancheDesktopHostUpdateRestartObservationSchema,
-})
+} satisfies Members<ObserveResult & DisplayRefusal>)
 
 export const CodevalancheDesktopHostUpdateEmptyRequestSchema = z.undefined()
 export const CodevalancheDesktopHostUpdateVersionRequestSchema = exactRecord({ version })
@@ -201,11 +204,11 @@ const CodevalancheDesktopHostUpdateInstallOnQuitArmedSchema = exactRecord({
   ok: z.literal(true),
   version,
   armed: z.literal(true),
-})
+} satisfies Members<QuitArmed>)
 
 export const CodevalancheDesktopHostUpdateInstallOnQuitResultSchema = z.union([
   CodevalancheDesktopHostUpdateInstallOnQuitArmedSchema,
-  exactRecord({ ok: z.literal(true), version, available: z.literal(true) }),
+  exactRecord({ ok: z.literal(true), version, available: z.literal(true) } satisfies Members<QuitAvailable>),
   CodevalancheDesktopHostUpdateSimpleFailureSchema,
 ])
 
@@ -224,7 +227,7 @@ const CodevalancheDesktopHostUpdateLastInstallSchema = exactRecord({
   attemptId: z.string().regex(/^(?:journal|journal-[0-9A-Za-z._-]{1,120}|audit-[0-9]{1,20})$/u),
 })
 
-export const CodevalancheDesktopHostUpdateStateEventSchema = exactRecord({
+const updateStateSchema = exactRecord({
   status: z.enum([
     "idle",
     "checking",
@@ -251,7 +254,7 @@ export const CodevalancheDesktopHostUpdateStateEventSchema = exactRecord({
 })
 
 export const CodevalancheDesktopHostUpdateStateResultSchema = z.union([
-  CodevalancheDesktopHostUpdateStateEventSchema,
+  updateStateSchema,
   CodevalancheDesktopHostUpdateSimpleFailureSchema,
 ])
 export const CodevalancheDesktopHostUpdateOpenResultSchema = z.union([
@@ -298,7 +301,6 @@ export const CODEVALANCHE_DESKTOP_HOST_UPDATE_SCHEMAS = Object.freeze({
   CodevalancheDesktopHostUpdateObserveRequest: CodevalancheDesktopHostUpdateObserveRequestSchema,
   CodevalancheDesktopHostUpdateOpenResult: CodevalancheDesktopHostUpdateOpenResultSchema,
   CodevalancheDesktopHostUpdateRestartResult: CodevalancheDesktopHostUpdateRestartResultSchema,
-  CodevalancheDesktopHostUpdateStateEvent: CodevalancheDesktopHostUpdateStateEventSchema,
   CodevalancheDesktopHostUpdateStateResult: CodevalancheDesktopHostUpdateStateResultSchema,
   CodevalancheDesktopHostUpdateVersionRequest: CodevalancheDesktopHostUpdateVersionRequestSchema,
 })
@@ -308,18 +310,7 @@ export const CODEVALANCHE_DESKTOP_HOST_UPDATE_CONCRETE_SCHEMA_IDS = Object.freez
   "updates.installAndRestart": Object.freeze(["CodevalancheDesktopHostUpdateInstallRequest", "CodevalancheDesktopHostUpdateRestartResult"]),
   "updates.installOnQuit": Object.freeze(["CodevalancheDesktopHostUpdateInstallOnQuitRequest", "CodevalancheDesktopHostUpdateInstallOnQuitResult"]),
   "updates.observeRestart": Object.freeze(["CodevalancheDesktopHostUpdateObserveRequest", "CodevalancheDesktopHostUpdateRestartResult"]),
-  "updates.onEvent": Object.freeze(["CodevalancheDesktopHostUpdateEmptyRequest", "CodevalancheDesktopHostUpdateStateEvent"]),
   "updates.openStagedInstaller": Object.freeze(["CodevalancheDesktopHostUpdateVersionRequest", "CodevalancheDesktopHostUpdateOpenResult"]),
-})
-
-export const CODEVALANCHE_DESKTOP_HOST_UPDATE_SUBSCRIPTION_TRANSPORT = Object.freeze({
-  path: "updates.onEvent" as const,
-  channel: "codevalanche-desktop:update-event" as const,
-  subscribeTransport: "ipcRenderer.on" as const,
-  callbackPayloadPosition: 1 as const,
-  callbackPayloadSchema: "CodevalancheDesktopHostUpdateStateEvent" as const,
-  unsubscribeTransport: "ipcRenderer.removeListener" as const,
-  returnTransport: "preload_local_unsubscribe_function" as const,
 })
 
 export const CODEVALANCHE_DESKTOP_HOST_UPDATE_METHOD_ASSESSMENTS = Object.freeze([
@@ -327,6 +318,5 @@ export const CODEVALANCHE_DESKTOP_HOST_UPDATE_METHOD_ASSESSMENTS = Object.freeze
   Object.freeze({ path: "updates.installAndRestart", status: "cutover_ready", reason: "Version, optional acknowledgement, activity reconciliation, native handoff result, and audit status are exact." }),
   Object.freeze({ path: "updates.installOnQuit", status: "cutover_ready", reason: "Only a bounded version with an optional literal quitConfirmed or check, or a bounded skip code, cross; the armed and available answers are exact and the shell re-verifies at exit." }),
   Object.freeze({ path: "updates.observeRestart", status: "cutover_ready", reason: "The observation request and bounded nonce/fingerprint response are exact." }),
-  Object.freeze({ path: "updates.onEvent", status: "blocked", reason: "Preload subscribes and unsubscribes exactly, but no production publisher currently sends this channel." }),
   Object.freeze({ path: "updates.openStagedInstaller", status: "cutover_ready", reason: "Only a bounded version crosses; Rust handoff identity and PID are explicit in success." }),
 ] as const)

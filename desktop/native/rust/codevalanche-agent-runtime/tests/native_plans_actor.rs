@@ -35,6 +35,7 @@ fn real_session_private_result_and_native_startup_are_not_journaled() {
                 local_prompt_tokens: None,
                 fresh_on_missing: None,
                 follow_default_model: false,
+                reactions: None,
             },
             operation: CodexOperation::Turn,
             known_secrets: vec!["fixture-private-api-key".into()],
@@ -375,4 +376,17 @@ fn a_resumed_thread_the_server_lost_starts_the_fresh_thread_once_or_fails_not_fo
             assert_eq!(json!(methods), json!(["thread/resume"]));
         }
     }
+}
+
+#[test]
+fn a_reaction_server_does_not_change_which_cli_takes_the_next_turn() {
+    let stored = || json!({"threadId":"t","config":{"fixture.setting":"same"}});
+    let key = |params: Value| plan(ThreadAction::Resume(params), CodexOperation::Turn).reuse_key();
+    let mut served = stored();
+    actors::codex::late_reactions::add(&mut served, &json!({"command":"tools","args":[],"env":{"TOKEN":"one"}}));
+    assert_ne!(served, stored());
+    assert!(key(served) == key(stored()));
+    let mut other = stored();
+    other["config"]["mcp_servers.person.command"] = json!("theirs");
+    assert!(key(other) != key(stored()), "the person's own servers still count");
 }

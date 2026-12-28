@@ -1,5 +1,5 @@
 //! The broker replays the incumbent's scenarios (fixture recorded by
-//! `scripts/fn3/workspace-owners-oracle.mts`) and keeps Node's bounds.
+//! the retired workspace-owners oracle) and keeps Node's bounds.
 use super::*;
 use std::{thread, time::Duration};
 
@@ -249,3 +249,6 @@ fn stop_ends_a_command_that_waits_for_the_persons_tab() {
     stop.store(true, Ordering::Release);
     assert_eq!(click.join().unwrap(), json!({ "ok": false, "error": "embedded_browser_run_cancelled" }));
 }
+
+#[path = "frozen_browser_queue_tests.rs"]
+mod frozen_answers;

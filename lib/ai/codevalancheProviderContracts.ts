@@ -3,6 +3,7 @@ import {
   type CodevalancheProviderDriverId,
 } from "./providerIdentity.ts"
 import type { CodevalancheHarnessId } from "./codevalancheHarnessIds.ts"
+import type { ModelChoice } from "../generated/contracts/agent-message/run-notices.ts"
 
 /**
  * Minimal contracts for naming a provider connection and a model selection.
@@ -110,64 +111,6 @@ export type CodevalancheProviderInstanceId = string & {
 /** @deprecated Wire-compatible name retained while connectionId fields migrate. */
 export type CodevalancheConnectionId = CodevalancheProviderInstanceId
 
-export type CodevalancheProviderInstanceBinding =
-  | { readonly kind: "account"; readonly accountRef: string | null }
-  | { readonly kind: "endpoint"; readonly endpointRef: string }
-
-/** Stable identity input only. It carries no credential, scope or authority. */
-export type CodevalancheProviderInstanceIdentity = {
-  readonly driverId: CodevalancheProviderDriverId
-  readonly binding: CodevalancheProviderInstanceBinding
-}
-
-export type CodevalancheProviderInstance = {
-  readonly providerInstanceId: CodevalancheProviderInstanceId
-  readonly driverId: CodevalancheProviderDriverId
-  readonly binding: CodevalancheProviderInstanceBinding
-}
-
-export type CodevalancheProviderInstanceRefusal =
-  | "binding_kind_invalid"
-  | "account_ref_invalid"
-  | "endpoint_ref_invalid"
-  | "endpoint_ref_empty"
-
-export class CodevalancheProviderInstanceError extends Error {
-  readonly code: CodevalancheProviderInstanceRefusal
-
-  constructor(code: CodevalancheProviderInstanceRefusal, detail: string) {
-    super(`codevalanche_provider_instance_${code}: ${detail}`)
-    this.name = "CodevalancheProviderInstanceError"
-    this.code = code
-  }
-}
-
-/**
- * Which account, and whether its credential has since changed.
- *
- * Carries no token, no refresh token and no secret path. `credentialScope` is an
- * opaque digest supplied by whoever already computes one — it answers "must this
- * be re-verified", never "what is the credential".
- */
-export type CodevalancheAccountIdentity = {
-  /** The driver this account belongs to. */
-  readonly driverId: CodevalancheProviderDriverId
-  /** A stable name for the account, or null when the driver cannot name one. */
-  readonly accountRef: string | null
-  /** Changes whenever the credential rotates. Not an identity, and not a secret. */
-  readonly credentialScope: string
-}
-
-export type CodevalancheProviderConnection = {
-  readonly connectionId: CodevalancheConnectionId
-  readonly driverId: CodevalancheProviderDriverId
-  readonly account: CodevalancheAccountIdentity
-}
-
-// deriveCodevalancheProviderConnection lives in codevalancheProviderConnectionDerivation.ts:
-// it is the one crypto consumer in this family, and this module is imported by
-// client components, whose bundler must never be handed a node builtin.
-
 // ---------------------------------------------------------------------------
 // The operational choice: connection + model + options.
 // ---------------------------------------------------------------------------
@@ -179,30 +122,35 @@ export type CodevalancheProviderConnection = {
  * field is plain JSON data; `options` is absent rather than undefined so the
  * choice survives a JSON round-trip byte-for-byte (Mobile reads it over the
  * wire).
+ *
+ * The keys and their types are Rust's; here plain text becomes this app's
+ * closed names. `connectionId` is a legacy wire key: its value is the canonical
+ * provider-instance id. `modelId` is the driver-local id, byte-for-byte (the
+ * qualified id's suffix).
+ *
+ * `harnessId` is the EXPLICIT harness family this run executes through (owner
+ * decision 2026-08-17: selection is `connection × model × harness`, exact, no
+ * alias, no silent fallback). Rust always has one; it is absent on legacy
+ * choices, which keep today's driver-derived routing. A present value must name
+ * one registered harness (`CODEVALANCHE_HARNESS_IDS`) and is validated at the
+ * runtime boundary, never coerced.
+ *
+ * `harnessConnectionId` is the harness's OWN connection when it differs from
+ * the model connection: two distinct authorities (a local model can run through
+ * a separately authenticated Claude Code). Absent means the harness runs on its
+ * default installed identity. `options` are opaque per-run options named by the
+ * caller; never interpreted here.
  */
-export type CodevalancheModelChoice = {
-  /** Legacy wire key; its value is the canonical provider-instance id. */
-  readonly connectionId: CodevalancheProviderInstanceId
-  readonly driverId: CodevalancheProviderDriverId
-  /** The driver-local model id, byte-for-byte (the qualified id's suffix). */
-  readonly modelId: string
-  /**
-   * The EXPLICIT harness family this run executes through (owner decision
-   * 2026-08-17: selection is `connection × model × harness`, exact, no alias,
-   * no silent fallback). Absent on legacy choices, which keep today's
-   * driver-derived routing; a present value must name one registered harness
-   * (`CODEVALANCHE_HARNESS_IDS`) and is validated at the runtime boundary, never coerced.
-   */
-  readonly harnessId?: CodevalancheHarnessId
-  /**
-   * The harness's OWN connection when it differs from the model connection —
-   * the two are distinct authorities (a local model can run through a
-   * separately authenticated Claude Code). Absent means the harness runs on
-   * its default installed identity.
-   */
-  readonly harnessConnectionId?: CodevalancheProviderInstanceId
-  /** Opaque per-run options named by the caller; never interpreted here. */
-  readonly options?: Readonly<Record<string, unknown>>
+export type CodevalancheModelChoice = Omit<NamedChoice, "harnessId"> & Partial<Pick<NamedChoice, "harnessId">>
+
+type ModelChoiceNames = {
+  connectionId: CodevalancheProviderInstanceId
+  driverId: CodevalancheProviderDriverId
+  harnessId: CodevalancheHarnessId
+  harnessConnectionId: CodevalancheProviderInstanceId
+}
+type NamedChoice = {
+  [K in keyof ModelChoice]: K extends keyof ModelChoiceNames ? ModelChoiceNames[K] | Exclude<ModelChoice[K], string> : ModelChoice[K]
 }
 
 /** Stable native default intent. Configuration evidence is captured privately at admission. */
@@ -224,98 +172,4 @@ export type CodevalancheRunModelChoice = CodevalancheModelChoice | CodevalancheA
 /** Discriminator only. A tag does not validate the default tuple or grant execution. */
 export function isCodevalancheAgentDefaultRunChoice(value: unknown): value is CodevalancheAgentDefaultChoice {
   return Boolean(value && typeof value === "object" && "kind" in value && value.kind === "agent_default")
-}
-
-export type CodevalancheModelChoiceRefusal =
-  | "selection_not_qualified"
-  | "driver_mismatch"
-  | "target_ambiguous"
-  | "target_missing"
-
-export class CodevalancheModelChoiceError extends Error {
-  readonly code: CodevalancheModelChoiceRefusal
-  constructor(code: CodevalancheModelChoiceRefusal, detail: string) {
-    super(`codevalanche_model_choice_${code}: ${detail}`)
-    this.name = "CodevalancheModelChoiceError"
-    this.code = code
-  }
-}
-
-/**
- * Bind one provider instance to a qualified model selection.
- *
- * Refuses rather than repairs: a selection that names no single model
- * (auto, unqualified, unknown prefix, empty model) cannot become a run input,
- * and a selection naming a different driver than the connection would bind a
- * run to an executor its account does not belong to. Both are typed throws so
- * no caller can read a refusal as a permissive default.
- *
- * Accepts exactly one identity target: a canonical `providerInstance` carrying
- * `providerInstanceId` + `driverId`, or a legacy `connection` carrying
- * `connectionId` + `driverId`. The output remains the legacy wire choice, so
- * callers never have to carry binding or account material just to name a run.
- */
-export type CodevalancheModelChoiceTarget =
-  | {
-      readonly providerInstance: Pick<
-        CodevalancheProviderInstance,
-        "providerInstanceId" | "driverId"
-      >
-      readonly connection?: never
-    }
-  | {
-      readonly providerInstance?: never
-      readonly connection: Pick<CodevalancheProviderConnection, "connectionId" | "driverId">
-    }
-
-export function buildCodevalancheModelChoice(input: {
-  readonly selection: CodevalancheModelSelection
-  readonly options?: Readonly<Record<string, unknown>>
-  readonly harnessId?: CodevalancheModelChoice["harnessId"]
-  readonly harnessConnectionId?: CodevalancheModelChoice["harnessConnectionId"]
-} & CodevalancheModelChoiceTarget): CodevalancheModelChoice {
-  const hasProviderInstance = input.providerInstance != null
-  const hasConnection = input.connection != null
-  if (hasProviderInstance && hasConnection) {
-    throw new CodevalancheModelChoiceError(
-      "target_ambiguous",
-      "A model choice must name exactly one provider instance or legacy connection, not both.",
-    )
-  }
-  if (!hasProviderInstance && !hasConnection) {
-    throw new CodevalancheModelChoiceError(
-      "target_missing",
-      "A model choice must name one provider instance or legacy connection.",
-    )
-  }
-
-  const target = hasProviderInstance
-    ? input.providerInstance!
-    : {
-        providerInstanceId: input.connection!.connectionId,
-        driverId: input.connection!.driverId,
-      }
-  const { selection } = input
-  if (selection.kind !== "qualified") {
-    throw new CodevalancheModelChoiceError(
-      "selection_not_qualified",
-      `A "${selection.kind}" selection names no single model, so it cannot name a run input.`,
-    )
-  }
-  if (selection.driverId !== target.driverId) {
-    throw new CodevalancheModelChoiceError(
-      "driver_mismatch",
-      `The selection names driver "${selection.driverId}" but the provider instance belongs to "${target.driverId}".`,
-    )
-  }
-  return {
-    connectionId: target.providerInstanceId,
-    driverId: selection.driverId,
-    modelId: selection.modelId,
-    ...(input.harnessId !== undefined ? { harnessId: input.harnessId } : {}),
-    ...(input.harnessConnectionId !== undefined
-      ? { harnessConnectionId: input.harnessConnectionId }
-      : {}),
-    ...(input.options !== undefined ? { options: input.options } : {}),
-  }
 }

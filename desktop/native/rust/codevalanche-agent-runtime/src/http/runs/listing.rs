@@ -22,6 +22,10 @@ mod attachment_delivery;
 mod observation;
 pub use observation::{RunningWorkFrame, RunningWorkObservation};
 
+pub(super) mod history_contract;
+pub(super) mod live_contract;
+pub(super) mod running_contract;
+
 pub const RUNS_PATH: &str = "/api/codevalanche-desktop/agent/runs";
 pub const RUNNING_PATH: &str = "/api/codevalanche-desktop/agent/running";
 const NO_STORE: &str = "no-store, max-age=0";
@@ -161,6 +165,11 @@ struct HistoryKept {
     asked_disk: bool,
     /// How many runs were read from the journal so far (a run read twice counts twice).
     read_from_journal: u64,
+    /// A run that ended was read and its row is not on disk yet; a request that failed after
+    /// reading it leaves this for the next one.
+    unwritten: bool,
+    /// How many times the kept rows were written to disk so far.
+    written_to_disk: u64,
 }
 
 /// A text that stands for an exact UTF-16 string lives only as long as its process
@@ -241,6 +250,27 @@ fn history_cache(store: &crate::RuntimeStore) -> std::sync::MutexGuard<'static, 
         .entry(store.journal_root().to_owned())
         .or_insert_with(|| Box::leak(Box::default()));
     cache.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Only an ended run is kept on disk (it never changes again), so the file is written when a run
+/// that ended was read, not on every event of a run at work. Facts worked out before the
+/// journal's past was last rewritten (a compaction, expired archive details) are left out: the
+/// next start reads those runs from the journal. A write that fails costs the next start its
+/// speed and nothing else.
+fn keep_ended_runs(store: &crate::RuntimeStore) {
+    let mut cache = history_cache(store);
+    if !std::mem::take(&mut cache.unwritten) {
+        return;
+    }
+    let epoch = store.history_epoch();
+    let rows = cache
+        .runs
+        .iter()
+        .filter(|(_, run)| run.epoch == epoch)
+        .filter_map(|(id, run)| Some((id.clone(), run.count, kept_facts(run)?)))
+        .collect();
+    cache.written_to_disk += 1;
+    let _ = store.save_history_rows(epoch, rows);
 }
 
 fn not_authorized(error: &AgentError) -> bool {
@@ -357,10 +387,14 @@ impl RunsService {
             .map(|(k, v)| (k.clone(), Value::String(v.clone())))
             .collect();
         let query = Value::Object(query);
-        let parsed = edge::schema("RunHistoryQuerySchema", &query, "run_history_query_invalid", None, &[]);
+        let parsed = edge::schema(history_contract::QUERY, &query, history_contract::INVALID_QUERY, None, &[]);
         if parsed["ok"] != true {
-            return Ok(reply(400, parsed["body"].clone(), true));
+            return Ok(history_contract::invalid_query(&parsed["body"]));
         }
+        Ok(self.history_list_page(ctx, &query).unwrap_or_else(history_contract::failure))
+    }
+
+    fn history_list_page(&self, ctx: &AgentContext, query: &Value) -> AgentResult<AgentResponse> {
         let workspace_root = query["workspaceRoot"].as_str();
         let capability = query["capabilityId"].as_str();
         let filter = history::normalize_root(workspace_root);
@@ -441,7 +475,6 @@ impl RunsService {
                 let row = history::row(&values);
                 (HistoryRun { count, epoch: 0, start, terminal: ended, row }, attachment_delivery::receipt_events(values))
             })?;
-            let mut ended = false;
             for (run_id, (mut run, receipt_events)) in folded {
                 // Signature verification acquires the store lock used by the fold itself.
                 if let (Ok(row), Some(events)) = (&mut run.row, receipt_events) {
@@ -451,23 +484,9 @@ impl RunsService {
                         row["item"]["confirmedAttachments"] = references;
                     }
                 }
-                ended |= run.terminal;
+                cache.unwritten |= run.terminal;
                 run.epoch = epoch;
                 cache.runs.insert(run_id, run);
-            }
-            // Only an ended run is kept on disk (it never changes again), so the file is written
-            // when a run that ended was read, not on every event of a run at work. Facts worked
-            // out before the journal's past was last rewritten (a compaction, expired archive
-            // details) are left out: the next start reads those runs from the journal. A write
-            // that fails costs the next start its speed and nothing else.
-            if ended {
-                let rows = cache
-                    .runs
-                    .iter()
-                    .filter(|(_, run)| run.epoch == epoch)
-                    .filter_map(|(id, run)| Some((id.clone(), run.count, kept_facts(run)?)))
-                    .collect();
-                let _ = store.save_history_rows(epoch, rows);
             }
             Ok(())
         };
@@ -504,6 +523,9 @@ impl RunsService {
         mark("reconcile", &mut at);
         refresh(&mut admitted.iter().filter(|(_, terminal)| !terminal).map(|(id, _)| id))?;
         mark("refreshOpen", &mut at);
+        // Once per request, after both reads: the whole file is signed and written again each time.
+        keep_ended_runs(store);
+        mark("keep", &mut at);
         let mut rows = vec![];
         let shadows = (!admitted.is_empty()).then(|| store.wire_shadows()).transpose()?;
         for (id, _) in &admitted {
@@ -516,11 +538,7 @@ impl RunsService {
             }
         }
         rows.sort_by(history::compare);
-        let body = json!({"ok":true,"runs":rows});
-        let raw = match shadows {
-            Some(shadows) => crate::projection_legacy_strings::encode(&body, &shadows),
-            None => codevalanche_projects::fs::json_stringify(&body, false),
-        };
+        let response = history_contract::page(&rows, shadows.as_deref());
         mark("rows", &mut at);
         // How many runs this answer read from the journal: 0 or a few after a start that found
         // its kept rows, every run of the project after one that did not.
@@ -529,7 +547,7 @@ impl RunsService {
         if let Some(details) = slow_list_trace(began.elapsed(), phases, admitted.len()) {
             crate::runtime::run_trace::trace("runtime-store", "history_list.slow", details);
         }
-        Ok(raw_json(200, raw, &[("cache-control", NO_STORE)]))
+        Ok(response)
     }
 
     /// For the restart test: how many runs this journal's history read from the journal so far.
@@ -538,13 +556,19 @@ impl RunsService {
         history_cache(&self.runtime.store).read_from_journal
     }
 
+    /// For the tests: how many times this journal's kept rows were written to disk so far.
+    #[doc(hidden)]
+    pub fn history_rows_written_to_disk(&self) -> u64 {
+        history_cache(&self.runtime.store).written_to_disk
+    }
+
     /// For the restart test: what a process that just started knows about the history, which
     /// is nothing in memory; the file on disk stays.
     #[doc(hidden)]
     pub fn forget_history_kept_in_memory(&self) {
         let mut cache = history_cache(&self.runtime.store);
-        let read_from_journal = cache.read_from_journal;
-        *cache = HistoryKept { read_from_journal, ..Default::default() };
+        let (read_from_journal, written_to_disk) = (cache.read_from_journal, cache.written_to_disk);
+        *cache = HistoryKept { read_from_journal, written_to_disk, ..Default::default() };
     }
 
     fn worker_active(&self, id: &str) -> bool {
@@ -559,21 +583,22 @@ impl RunsService {
     /// run ledger (`readAutomationOriginsForRoots`), read natively from the
     /// project's metadata storage root (see `automation_origins`).
     fn running_list(&self, ctx: &AgentContext, request: &AgentRequest) -> AgentResult<Option<AgentResponse>> {
-        let running = self.read_running_work(ctx, false)?;
+        let running = match self.read_running_work(ctx, false) {
+            Ok(running) => running,
+            Err(error) => return Ok(Some(running_contract::respond_running_failure(&error.message))),
+        };
         let etag = running.etag();
-        let presented = request
+        let if_none_match = request
             .headers
             .iter()
             .find(|(k, _)| k.eq_ignore_ascii_case("if-none-match"))
-            .map(|(_, v)| js_trim(v))
-            .unwrap_or("");
-        let headers = [("cache-control", "no-store, max-age=0"), ("etag", etag.as_str())];
-        if !presented.is_empty() && presented == etag {
-            let mut response = raw_json(304, String::new(), &headers);
-            response.headers.remove("content-type");
-            return Ok(Some(response));
-        }
-        Ok(Some(raw_json(200, running.stringify(&running.payload), &headers)))
+            .map(|(_, v)| v.as_str());
+        Ok(Some(running_contract::respond_running(
+            &running.payload,
+            &etag,
+            if_none_match,
+            |value| running.stringify(value),
+        )))
     }
 
     fn read_running_work(&self, ctx: &AgentContext, observation: bool) -> AgentResult<RunningWorkRead> {
@@ -707,14 +732,15 @@ impl RunsService {
         }
         let live = items.iter().filter(|i| i["liveness"] == "live").count();
         let stale = items.iter().filter(|i| i["liveness"] == "stale").count();
-        let payload = json!({
-            "ok": true,
-            "serverNowMs": snapshot["serverNowMs"],
-            "staleAfterMs": snapshot["staleAfterMs"],
-            "runs": items,
-            "counts": {"live": live, "stale": stale},
-            "scanned": snapshot["scanned"],
-        });
+        let payload = running_contract::running_payload(
+            snapshot["serverNowMs"].as_i64().unwrap_or(now_ms),
+            snapshot["staleAfterMs"].as_i64().unwrap_or(history::STALE_AFTER_MS),
+            &items,
+            live,
+            stale,
+            snapshot["scanned"]["runs"].as_u64().unwrap_or(ids.len() as u64),
+            snapshot["scanned"]["replayed"].as_u64().unwrap_or(0),
+        );
         Ok(RunningWorkRead { payload, shadows })
     }
 }

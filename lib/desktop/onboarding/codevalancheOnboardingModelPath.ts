@@ -1,3 +1,4 @@
+import type { CodexDisplay } from "../../generated/contracts/cli-account-display.ts"
 /**
  * Where models run — the four ways, what each one looks like on THIS machine,
  * and the live probe that decides whether the chosen one actually works.
@@ -37,6 +38,7 @@
  * card translates the second kind and prints the first untouched.
  */
 
+import { readProviderModelCount } from "../../generated/contracts/workspace-routes/provider-counts.ts"
 import type { CodevalancheStudioLocaleKey } from "../../localization/codevalancheStudioLocaleKeys.ts"
 import { localAiApplicationError } from "../codevalancheDesktopLocalAiErrors.ts"
 import {
@@ -63,6 +65,7 @@ import {
   type CodevalancheOnboardingEvidence,
   type CodevalancheOnboardingHarnessId,
 } from "./codevalancheOnboardingEvidence.ts"
+import { readOnboardingUsageWindow } from "./codevalancheOnboardingUsageWindow.ts"
 import { readCodevalancheOnboardingDetectedClis } from "./codevalancheOnboardingSources.ts"
 
 /** The four ways every new user is offered, whatever is on the computer. */
@@ -165,8 +168,8 @@ export function resolveCodevalancheOnboardingApiKeyRunner(providerId: string): C
 
 /**
  * The API-key providers the walk offers: the secrets bridge's list, minus every
- * provider no program here can run a coding task with (OpenRouter has no model
- * catalogue; "Groq (speech)" feeds dictation, not chat), with the providers the
+ * provider no program here can run a coding task with ("Groq (speech)" feeds
+ * dictation, not chat), with the providers the
  * bundled Codex runs listed first because they work with nothing else
  * installed. A key saved here still lands exactly where Settings puts it.
  */
@@ -986,7 +989,7 @@ function resolveClaudeVerification(reading: CodevalancheOnboardingVerificationRe
 
 function resolveCodexVerification(reading: CodevalancheOnboardingVerificationReading): CodevalancheOnboardingVerification {
   const body = isRecord(reading.codexAuth) ? reading.codexAuth : null
-  const auth = body && isRecord(body.auth) ? body.auth : null
+  const auth: Partial<Record<keyof CodexDisplay, unknown>> | null = body && isRecord(body.auth) ? body.auth : null
   if (!auth) return failed("studio.onboarding.verify.failed.noAnswer", {}, null, reading.observedAt)
   const status = readString(auth.status)
   const message = readString(auth.message)
@@ -1021,7 +1024,6 @@ function resolveApiKeyVerification(reading: CodevalancheOnboardingVerificationRe
   if (!row) return failed("studio.onboarding.verify.failed.noAnswer", {}, null, reading.observedAt)
   const status = readString(row.status)
   const message = readString(row.message)
-  const modelCount = typeof row.modelCount === "number" ? row.modelCount : null
   // The provider can accept a key that nothing on this computer can run (R3
   // F3): Anthropic answers "ready" to a key Claude Code would need to use.
   const runner = resolveCodevalancheOnboardingApiKeyRunner(providerId)
@@ -1032,6 +1034,7 @@ function resolveApiKeyVerification(reading: CodevalancheOnboardingVerificationRe
     return failed("studio.onboarding.verify.failed.needsTool", { provider, tool: runner.label }, null, reading.observedAt)
   }
   if (status === "ready") {
+    const modelCount = readProviderModelCount(row)
     return {
       state: "verified",
       headlineKey: "studio.onboarding.verify.ok.apiKey",
@@ -1113,11 +1116,7 @@ function readQuota(
   usage: unknown,
   providerId: string,
 ): CodevalancheOnboardingVerification["quota"] {
-  const body = isRecord(usage) ? usage : null
-  const providers = body && isRecord(body.providers) ? body.providers : null
-  const row = providers && isRecord(providers[providerId]) ? providers[providerId] : null
-  const windows = row && Array.isArray(row.rateLimitWindows) ? row.rateLimitWindows.filter(isRecord) : []
-  const window = windows.find((entry) => typeof entry.usedPercent === "number") ?? null
+  const { row, window } = readOnboardingUsageWindow(usage, providerId)
   if (!window) return null
   const name = readString(window.windowName)
   const windowKey: CodevalancheStudioLocaleKey = name === "five_hour"
@@ -1130,7 +1129,7 @@ function readQuota(
     values: {
       percent: Math.round(window.usedPercent as number),
       window: name ?? "",
-      plan: readString(row?.planType) ?? readString(row?.plan) ?? "",
+      plan: readString(row?.planTier) ?? "",
     },
   }
 }

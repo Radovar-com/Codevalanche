@@ -78,7 +78,7 @@ fn never_value<'a>(schema: &Value, value: &'a Value, path: &Value) -> Option<&'a
         .is_some_and(|v| v.as_object().is_some_and(|o| o.is_empty()))
         .then_some(value)
 }
-pub(super) const INVALID_REQUEST_BODY: &str = "Invalid request body";
+pub(crate) const INVALID_REQUEST_BODY: &str = "Invalid request body";
 pub(super) const INVALID_JSON: &str = "invalid_json";
 
 fn malformed() -> Value {
@@ -132,7 +132,7 @@ pub fn schema(
                     let options = i["values"].as_array();
                     let message: String =
                         if let Some(value) = request_schema(name).and_then(|schema| never_value(schema, value, &i["path"])) {
-                            code = "invalid_type";
+                            code = codevalanche_projects::studio::history::ISSUE_INVALID_TYPE;
                             let kind = match value {
                                 Value::Null => "null",
                                 Value::Bool(_) => "boolean",

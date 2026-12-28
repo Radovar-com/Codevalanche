@@ -10,12 +10,10 @@ Dependențe locale: `codevalanche-fs-journal` pentru publicarea atomică durabil
 
 `worker_leases::WorkerLeases` oferă separat claim, refresh și release pentru `worker-leases/*.worker.json`. API-ul este legat de procesul curent și fingerprint-ul său canonic; păstrează TTL-ul de 2.000 ms, comparația tokenului și clasificarea missing/live/dead/unknown. Funcția `command` păstrează codurile și rezultatele comenzilor de lease ale workerului existent. Apelantul programează heartbeat-ul de 500 ms; nici constructorul, nici Drop nu creează un timer implicit. Testul extern `fn3a-durable-leases.rs` compară validarea și mutațiile cu TypeScript pe aceleași fișiere.
 
-Harnessul extern Rust este declarat explicit în Cargo și locuiește în `tests/agents/fn3a-durable-writer.rs`. Harnessul Node `tests/agents/fn3a-durable-writer.test.mts` invocă exemplul `journal-probe` și codul TypeScript neschimbat pentru citire, semnături, continuare, mascarea secretelor și recuperare. Exemplul este o probă de test, nu un worker conectat la produs.
+Harnessul extern Rust este declarat explicit în Cargo și locuiește în `tests/agents/fn3a-durable-writer.rs`.
 
 ```powershell
 cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-durable-writer
-cargo +1.100.1 build --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-durable-writer --example journal-probe
-node --test tests/agents/fn3a-durable-writer.test.mts
 ```
 
 Apelantul setează directorul Cargo de test și folosește Node 24.24.0. Testele creează și șterg propriile directoare temporare.

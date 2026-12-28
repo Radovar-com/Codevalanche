@@ -1,5 +1,13 @@
-import type { WebRemoteAccountIdentity } from '../../web-remote/account.mjs';
 import type { WebRemoteSnapshot, WebRemoteInvitation } from '../../lib/desktop/codevalancheDesktopWebRemoteContracts.ts';
+interface WebRemoteAccountIdentity {
+  version: 1;
+  scope: 'web-remote';
+  userId: string;
+  sessionId: string;
+  aal: 'aal1' | 'aal2';
+  mfaRequired: boolean;
+  expiresAt: number;
+}
 export interface WebRemoteService {
   enable(): Promise<Omit<WebRemoteSnapshot, 'available'>>;
   disable(): void;

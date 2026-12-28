@@ -96,6 +96,7 @@ export function CodevalancheOnboardingGate() {
    * the one they had just chosen.
    */
   const chosenProjectId = useRef<string | null>(null)
+  const walkRevision = useRef(0)
   const studio = useCodevalancheOnboardingStudioContext()
   const router = useRouter()
   // The composer draft is keyed by the signed-in subject, so the first task
@@ -127,6 +128,7 @@ export function CodevalancheOnboardingGate() {
     // wrong slide and could write that stale position back over the real one.
     let active = true
     const openSetupGuide = (event: Event) => {
+      walkRevision.current += 1
       const detail = (event as CustomEvent<CodevalancheOnboardingOpenDetail | null>).detail
       const slideId = detail?.slideId
       void (async () => {
@@ -190,6 +192,7 @@ export function CodevalancheOnboardingGate() {
   }, [router])
 
   const close = useCallback((reason: "finished" | "resume_later" | "settings_target") => {
+    walkRevision.current += 1
     leftThisSession.current = true
     if (chosenProjectId.current) openProjectDraft(chosenProjectId.current)
     setOpen(false)
@@ -209,20 +212,26 @@ export function CodevalancheOnboardingGate() {
    * screen makes for a standalone task. Returns false when the draft could not
    * be kept, and the walk stays open with the reason.
    */
-  const runFirstTask = useCallback(async (task: { readonly workspaceId: string; readonly prompt: string; readonly modelBinding: CodevalancheStudioFirstRunModelBinding }) => {
-    if (!session) return false
-    const seeded = seedCodevalancheOnboardingFirstTask({
+  const runFirstTask = useCallback(async (task: { readonly workspaceId: string; readonly prompt: string; readonly modelBinding: CodevalancheStudioFirstRunModelBinding; readonly isCurrent: () => boolean }) => {
+    if (!session || studio.selectedWorkspaceId !== task.workspaceId) return false
+    const revision = walkRevision.current
+    const search = window.location.search
+    const generation = getCodevalancheSessionSnapshot().sessionGeneration
+    const seeded = await seedCodevalancheOnboardingFirstTask({
       subject: { tenantId: session.tenantId, userId: session.userId },
       workspaceId: task.workspaceId,
       prompt: task.prompt,
       modelBinding: task.modelBinding,
+      isCurrent: () => task.isCurrent() && walkRevision.current === revision && window.location.search === search
+        && getCodevalancheSessionSnapshot().sessionGeneration === generation,
     })
     if (!seeded.ok) return false
     openProjectDraft(task.workspaceId)
     return true
-  }, [openProjectDraft, session])
+  }, [openProjectDraft, session, studio.selectedWorkspaceId])
 
   const projectRegistered = useCallback((workspace: { readonly id: string; readonly name: string; readonly rootDir: string }) => {
+    walkRevision.current += 1
     studio.adopt(workspace)
     chosenProjectId.current = workspace.id
     // The sidebar's project list is server-rendered; a refresh shows the new

@@ -23,7 +23,7 @@ mock.module(new URL("../../lib/localization/codevalancheStudioLocalization.ts", 
     translateCodevalancheStudio: (key: string, values?: Readonly<Record<string, string | number>>) => romanian.t(key, values),
   },
 })
-const { formatStudioComposerPasteCardSummary, resolveStudioComposerPasteCardTitle } = await import("../../app/studio/_components/codevalancheStudioComposerPasteModel.ts")
+const { formatStudioComposerPasteCardSummary, resolveStudioComposerPasteCardTitle, resolveStudioComposerPastedAttachmentInlineText } = await import("../../app/studio/_components/codevalancheStudioComposerPasteModel.ts")
 
 const require = createRequire(import.meta.url)
 const icons = await build({
@@ -47,14 +47,15 @@ const loaded = { exports: {} as Record<string, unknown> }
 new Function("require", "module", "exports", compiled)((specifier: string) => {
   if (specifier === "react" || specifier === "react/jsx-runtime" || specifier === "lucide-react") return require(specifier)
   // Menu-only dependencies must never render in the attachment card.
-  if (["./CodevalancheStudioComposerPluginPicker", "./ProjectActions", "@/lib/localization/codevalancheSettingsLocalization.ts"].includes(specifier)) return {}
+  if (["./CodevalancheConnectedBrowser", "./CodevalancheStudioComposerPluginPicker", "./CodevalancheStudioPaneMix", "./ComposerImageDrawing", "./ProjectActions", "@/lib/localization/codevalancheSettingsLocalization.ts"].includes(specifier)) return {}
   if (specifier.includes("codevalancheStudioLocalization")) return { translateCodevalancheStudio: (key: string) => key }
-  if (specifier.includes("codevalancheStudioComposerPasteModel")) return { formatStudioComposerPasteCardSummary, resolveStudioComposerPasteCardTitle }
+  if (specifier.includes("codevalancheStudioComposerPasteModel")) return { formatStudioComposerPasteCardSummary, resolveStudioComposerPasteCardTitle, resolveStudioComposerPastedAttachmentInlineText }
   if (specifier.includes("codevalancheStudioChatTimelineFormat")) return { formatAttachmentSize: (bytes: number) => `${bytes} B` }
   if (specifier.includes("inline-chip-styles")) return { INLINE_CHIP_ICON_CLASS: "", INLINE_CHIP_ICON_GAP_CLASS: "", INLINE_CHIP_STRIP_CLASS: "" }
   if (specifier.includes("status-tone-styles")) return { STATUS_TONE_BORDER_BG_TEXT: { warning: "" } }
   if (specifier.includes("codevalancheStudioComposerReferenceModel")) return { formatStudioComposerReferenceChipLabel: () => "" }
   if (specifier.includes("InlineChip")) return { InlineChip: ({ label, title, children }: { label: string; title?: string; children?: unknown }) => createElement("span", { title }, label, children as never) }
+  if (specifier.endsWith("/screen-states")) return { BusyIndicator: () => null }
   if (specifier.includes("Spinner") || specifier.includes("SkillsPicker")) return { Spinner: () => null, CodevalancheStudioSkillsPicker: () => null }
   if (specifier.includes("components/ui/button")) return { Button: ({ children, ...props }: { children?: unknown }) => createElement("button", props, children as never) }
   if (specifier.includes("components/ui/input")) return { Input: () => null }
@@ -66,7 +67,9 @@ new Function("require", "module", "exports", compiled)((specifier: string) => {
   if (specifier.includes("components/ui/transient-panel")) return { TransientPanel: ({ children }: { children?: unknown }) => children as never }
   // 28 Nov 2026: a refused attachment says why in the reader's language; here the reason passes through as given.
   if (specifier.includes("codevalancheLocalizedFailure")) return { localizeCodevalancheFailureReason: (reason: string | null | undefined) => reason ?? null }
+  if (specifier === "@/lib/contracts/mix/names.ts") return { mixName: "Mix" }
   if (specifier === "@/components/ui/icons") return loadedIcons.exports
+  if (specifier.includes("ComposerImageDrawing")) return { ComposerImageDrawing: () => null }
   throw new Error(`Unmocked component dependency: ${specifier}`)
 }, loaded, loaded.exports)
 
@@ -80,7 +83,7 @@ function render(attachment: Record<string, unknown>, extra: Record<string, unkno
 }
 /** The text a reader SEES: markup without its attributes (a tooltip is not a visible line). */
 function visibleText(html: string) {
-  return html.replace(/<[^>]*>/gu, " ").replace(/\s+/gu, " ").trim()
+  return html.split(/<[^>]*>/u).join(" ").replace(/\s+/gu, " ").trim()
 }
 
 const PASTE = {
@@ -115,6 +118,14 @@ test("the paste card: file icon, first words on one truncated line, scaled width
   assert.equal(title![2], "Raport de sesiune: pașii de reproducere și restul", "the paste's first words, whitespace collapsed")
   assert.match(html, /data-testid="studio-composer-pasted-text-show-in-field"[^>]*>[\s\S]*studio\.composer\.pastedText\.showInTextField/u)
   assert.match(html, /data-testid="studio-composer-attachment-remove"[^>]*aria-label="studio\.composer\.attachmentRemove"/u)
+})
+
+test("a partial paste needs a stored id, a complete paste can be restored while uploading", () => {
+  const button = /data-testid="studio-composer-pasted-text-show-in-field"[^>]*disabled=""/u
+  const actions = { onShowAttachmentInTextField: () => {} }
+  assert.match(render({ ...PASTE, status: "uploading" }, actions), button)
+  assert.doesNotMatch(render({ ...PASTE, id: "stored" }, actions), button)
+  assert.doesNotMatch(render({ ...PASTE, status: "uploading", previewText: "a".repeat(6000) }, actions), button)
 })
 
 test("the paste card offers no conversion where the draft cannot be edited", () => {

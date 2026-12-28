@@ -13,7 +13,9 @@ type Answer = "taken" | "refused" | "lost"
 function conversation(id: string, answer: Answer) {
   const f = composerFixture()
   const asked: { id: string; body: string; files: string[] }[] = []
+  const references: string[][] = []
   f.input.queueAuthority.enqueue = async (draft: any) => {
+    references.push(draft.references ?? [])
     asked.push({ id: draft.id, body: draft.body, files: draft.attachments.map((file: any) => file.localId) })
     if (answer === "lost") throw new Error("lost answer")
     return answer === "taken"
@@ -31,7 +33,7 @@ function conversation(id: string, answer: Answer) {
   const bubbles = () => readAgentChatLostFollowUps("ws", id)
   const kept = keepAgentChatLostFollowUp({ conversationKey: context.conversationKey, words: "A", send: { sentMessage: "A", reason: "run_live",
     retryOf: null, fastModeSubmission: null, capturedAt: undefined, executionContext: undefined, attachments: [readyFile("file-A")] } })!
-  return { ...f, controller, rowB, asked, bubbles, identity: kept.send.draftId,
+  return { ...f, controller, rowB, asked, bubbles, references, identity: kept.send.draftId,
     sendAgain: async () => {
       assert.equal(sendAgentChatLostFollowUpAgain(kept.id), true)
       await followUpPorts.queueHandOverChainRef.current.get(context.conversationKey)
@@ -58,6 +60,14 @@ for (const answer of ["taken", "refused", "lost"] as const) {
     })
   }
 }
+
+test("Send again on an older bubble without a reference list leaves the next draft's references alone", async () => {
+  const c = conversation("legacy-bubble", "taken")
+  c.chat.composerReferences = ["file://other.md"]
+  await c.sendAgain()
+  assert.deepEqual(c.references, [[]])
+  assert.deepEqual(c.chat.composerReferences, ["file://other.md"])
+})
 
 test("Send again while the box holds the same words with another file: the box keeps both", async () => {
   const c = conversation("same-words", "taken")

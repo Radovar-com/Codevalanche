@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url"
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 
-export const TARGETS = Object.freeze([
+const TARGETS = Object.freeze([
   { id: "accounts", label: "Accounts", env: "CODEVALANCHE_HEALTH_ACCOUNTS_URL", expect: "ok" },
   { id: "relay", label: "Companion relay", env: "CODEVALANCHE_HEALTH_RELAY_URL", expect: "reachable" },
   { id: "feed", label: "Update feed", env: "CODEVALANCHE_HEALTH_FEED_URL", expect: "feed" },

@@ -238,10 +238,10 @@ export function CompanionMemoryGame(props: CompanionGameProps) {
   const [done, setDone] = useState(false)
 
   useEffect(() => {
-    if (!state.resolving) return
+    if (!state.resolving || props.paused) return
     const timer = setTimeout(() => setState((current) => settleCompanionMemory(current)), COMPANION_MEMORY_REVEAL_MS)
     return () => clearTimeout(timer)
-  }, [state.resolving])
+  }, [state.resolving, props.paused])
 
   useEffect(() => {
     if (done || !isCompanionMemoryComplete(state)) return
@@ -291,12 +291,22 @@ export function CompanionMemoryGame(props: CompanionGameProps) {
 
 export function CompanionCatchTheBugGame(props: CompanionGameProps) {
   const [state, setState] = useState(() => createCompanionBugState({ nowMs: Date.now() }))
+  const pausedAt = useRef<number | null>(null)
   const reported = useRef(false)
 
   useEffect(() => {
     // Paused means a run wants the user's attention; a reaction game that keeps
     // running while the answer arrives is a game that costs you the answer.
-    if (state.over || props.paused) return
+    if (state.over) return
+    if (props.paused) {
+      pausedAt.current ??= Date.now()
+      return
+    }
+    if (pausedAt.current !== null) {
+      const elapsed = Math.max(0, Date.now() - pausedAt.current)
+      pausedAt.current = null
+      setState(current => ({ ...current, hopAtMs: current.hopAtMs + elapsed }))
+    }
     const timer = setInterval(() => {
       setState((current) => tickCompanionBug({ state: current, nowMs: Date.now() }))
     }, 120)

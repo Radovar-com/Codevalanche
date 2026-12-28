@@ -4,7 +4,7 @@
   "variantRule": "References and levels describe source-defined capabilities, not execution success. Eligibility comes from current listed source declarations, exact platform/driver/harness/model/account scope and required capability; unknown/unsupported refuses. Current Windows/Codex observations never qualify all variants. Protection/readiness must be derived externally from current source/environment/artifact evidence. Contract changes increment contractVersion and require independent review.",
   "variantSources": {
     "harness": "lib/ai/codevalancheHarnessRegistry.ts",
-    "providerCapabilities": "lib/ai/codevalancheProviderCapabilityRegistry.ts"
+    "providerCapabilities": "lib/ai/providers/capabilities.ts"
   },
   "commonLimits": {
     "physical": "Source-defined unit/seam/mounted/conditional-native refs are not executed installed or physical proof; require current source/environment/artifact-bound release evidence.",
@@ -122,7 +122,7 @@
         },
         {
           "scenarioId": "CF02-peer-identity",
-          "test": "tests/codevalanche-provider-peer-connections.test.mts",
+          "test": "tests/adapters/fn2-accounts.rs",
           "level": "unit",
           "scope": "Peer rules; no live auth."
         }
@@ -180,14 +180,14 @@
       "id": "CF04",
       "name": "Chat admission, Stop and recovery",
       "owner": "app/studio/_components/containers/agentChatStopRunActions.ts",
-      "contractVersion": 1,
+      "contractVersion": 2,
       "reviewRequired": true,
-      "changeReason": "Initial mandate contract",
+      "changeReason": "The Node process stopper was retired; the Rust run owner stops a run and proves that its processes ended",
       "sourcePaths": [
         "app/studio/_components/containers/agentChatStopRunActions.ts",
         "app/studio/_components/containers/agentChatSubmitAdmissionActions.ts",
         "app/studio/_components/containers/agentChatRunReceipts.ts",
-        "lib/codevalanche/recovery/runStopVerification.ts"
+        "desktop/native/rust/codevalanche-agent-runtime/src/runtime/lifecycle.rs"
       ],
       "states": [
         "draft",
@@ -238,7 +238,7 @@
       "changeReason": "Initial mandate contract",
       "sourcePaths": [
         "app/studio/_components/containers/agentChatFollowUpQueueActions.ts",
-        "lib/desktop/codevalancheDesktopPeerTools.ts"
+        "desktop/src-tauri/src/native_composition/agents_tools_peer.rs"
       ],
       "states": [
         "queued",
@@ -437,7 +437,7 @@
       "changeReason": "Initial mandate contract",
       "sourcePaths": [
         "app/studio/_components/containers/FileEditorContainer.tsx",
-        "lib/codevalanche/workspace/workspaceSnapshots.ts"
+        "desktop/native/rust/codevalanche-projects/src/snapshots.rs"
       ],
       "states": [
         "opened",
@@ -475,12 +475,12 @@
     {
       "id": "CF10",
       "name": "Git, worktrees, review and PRs",
-      "owner": "lib/codevalanche/workspace/workspaceGit.ts",
+      "owner": "desktop/native/rust/codevalanche-projects/src/git.rs",
       "contractVersion": 1,
       "reviewRequired": true,
       "changeReason": "Initial mandate contract",
       "sourcePaths": [
-        "lib/codevalanche/workspace/workspaceGit.ts",
+        "desktop/native/rust/codevalanche-projects/src/git.rs",
         "app/studio/_components/containers/agentChatAiReviewDecisions.ts"
       ],
       "states": [
@@ -502,7 +502,7 @@
       "criticalScenarios": [
         {
           "scenarioId": "CF10-worktree",
-          "test": "tests/git/codevalanche-worktree-operations.test.mts",
+          "test": "desktop/native/rust/codevalanche-projects/src/git_panel_tests.rs",
           "level": "seam",
           "scope": "Real Git/files; link variants scoped."
         }
@@ -527,8 +527,8 @@
       "changeReason": "Owner 12 Oct 2026 removes the bottom panel's command runner and its session client; the terminal is the side panel's interactive shell; plugin and MCP behavior retained",
       "sourcePaths": [
         "lib/desktop/codevalancheDesktopPtyClient.ts",
-        "lib/agent/codevalancheAgentMcpContracts.ts",
-        "lib/desktop/plugins/codevalancheDesktopPluginLaunch.ts"
+        "desktop/native/rust/codevalanche-ai-connections/src/plugin_mcp_health.rs",
+        "desktop/native/rust/codevalanche-agent-runtime/src/runtime/plugin_launch.rs"
       ],
       "states": [
         "selected",
@@ -555,7 +555,7 @@
         },
         {
           "scenarioId": "CF11-mcp",
-          "test": "tests/plugins/codevalanche-agent-mcp-authority.test.mts",
+          "test": "desktop/native/rust/codevalanche-agent-runtime/tests/mcp_call_approval.rs",
           "level": "seam",
           "scope": "Real owner; controlled MCP port."
         }
@@ -630,7 +630,6 @@
       "reviewRequired": true,
       "changeReason": "The owner file was retired; the native automation runtime now ticks, claims through the Authority, starts the run and settles it. Scenarios, levels and invariants unchanged. Version 2 retargeted CF13-slot from the uncalled TS planner to the source-built Rust calendar/Authority and the public native JSON door.",
       "sourcePaths": [
-        "lib/desktop/codevalancheDesktopAutomationStore.ts",
         "desktop/native/rust/codevalanche-automation-delivery/src/authority.rs",
         "desktop/native/rust/codevalanche-automation-delivery/src/schedule.rs",
         "desktop/domains/automations/src/runtime.rs"
@@ -729,13 +728,12 @@
     {
       "id": "CF15",
       "name": "Permissions, security, native IPC and trusted mobile",
-      "owner": "lib/agent/codevalancheAuthorityGrant.ts",
+      "owner": "desktop/native/rust/codevalanche-agent-runtime/src/runtime/tool_approvals.rs",
       "contractVersion": 1,
       "reviewRequired": true,
       "changeReason": "Initial mandate contract",
       "sourcePaths": [
-        "lib/agent/codevalancheAuthorityGrant.ts",
-        "lib/desktop/codevalancheDesktopNativeApprovalBridge.ts",
+        "desktop/native/rust/codevalanche-agent-runtime/src/runtime/tool_approvals.rs",
         "desktop/src-tauri/src/commands/authorities/mobile_bridge.rs"
       ],
       "states": [
@@ -756,9 +754,9 @@
       "criticalScenarios": [
         {
           "scenarioId": "CF15-once",
-          "test": "tests/codevalanche-codex-permissions-approval-ct03.test.mts",
+          "test": "desktop/native/rust/codevalanche-agent-runtime/tests/approval_cards_security.rs",
           "level": "seam",
-          "scope": "Real grant policy; app-server stub, no OS."
+          "scope": "Real grant policy; no OS."
         },
         {
           "scenarioId": "CF15-phone-state",
@@ -892,12 +890,12 @@
     {
       "id": "CF18",
       "name": "Usage, quotas, resources and power",
-      "owner": "lib/desktop/codevalancheDesktopUsageStore.ts",
+      "owner": "desktop/native/rust/codevalanche-ai-connections/src/usage/mod.rs",
       "contractVersion": 1,
       "reviewRequired": true,
       "changeReason": "Initial mandate contract",
       "sourcePaths": [
-        "lib/desktop/codevalancheDesktopUsageStore.ts",
+        "desktop/native/rust/codevalanche-ai-connections/src/usage/mod.rs",
         "lib/desktop/codevalancheDesktopPowerSources.ts",
         "app/studio/_components/containers/useCodevalancheDesktopUsageLimitWarning.ts"
       ],
@@ -919,7 +917,7 @@
       "criticalScenarios": [
         {
           "scenarioId": "CF18-cache-usage",
-          "test": "tests/limits/codevalanche-desktop-usage-cache-tokens-persistence.test.mts",
+          "test": "tests/limits/fn2-usage.rs",
           "level": "seam",
           "scope": "Real isolated store."
         },
@@ -944,13 +942,13 @@
     {
       "id": "CF19",
       "name": "Computer Use and application control",
-      "owner": "lib/desktop/codevalancheDesktopComputerUseAuthority.ts",
+      "owner": "desktop/domains/computer-use/src/runtime.rs",
       "contractVersion": 1,
       "reviewRequired": true,
       "changeReason": "Initial mandate contract",
       "sourcePaths": [
-        "lib/desktop/codevalancheDesktopComputerUseAuthority.ts",
-        "lib/desktop/codevalancheDesktopComputerUseRuntime.ts",
+        "desktop/domains/computer-use/src/native.rs",
+        "desktop/domains/computer-use/src/runtime.rs",
         "desktop/src-tauri/src/commands/authorities/computer_use.rs",
         "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/lib.rs"
       ],
@@ -972,13 +970,13 @@
       "criticalScenarios": [
         {
           "scenarioId": "CF19-app-authority",
-          "test": "tests/adapters/codevalanche-desktop-computer-use-authority.test.mts",
+          "test": "desktop/domains/computer-use/tests/service.rs",
           "level": "seam",
           "scope": "Host/session ports; no OS input."
         },
         {
           "scenarioId": "CF19-late-grant",
-          "test": "tests/agents/codevalanche-desktop-computer-use-approval-lifetime.test.mts",
+          "test": "desktop/domains/api/tests/computer_use_lifetime.rs",
           "level": "seam",
           "scope": "Real late-settlement fence."
         },

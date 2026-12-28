@@ -1,6 +1,17 @@
 
     use super::*;
 
+    /// The names on the wire. Prediction (another crate) reads `readyOnlyPrediction` by name.
+    #[test]
+    fn runtime_replies_keep_the_names_their_readers_use() {
+        let runtime = json!({"status":"ready"});
+        assert_eq!(json!(RuntimeStarted { ok: true, replan_deferred: true, runtime: runtime.clone() }),
+            json!({"ok":true,"replanDeferred":true,"runtime":runtime}));
+        let engine = EngineObservation { alive: true, pid: 7, port: 8 };
+        assert_eq!(json!(RuntimeReport { ok: true, ready_only_prediction: true, engine, runtime: runtime.clone() }),
+            json!({"ok":true,"readyOnlyPrediction":true,"engine":{"alive":true,"pid":7,"port":8},"runtime":runtime}));
+    }
+
     /// Each real settings-reader probe gets an explicit process environment.
     /// Other parallel tests may change their own process's settings locator.
     pub(crate) fn settings_probe(test_name:&str,file:&Path,mode:&str)->std::process::Output {
@@ -22,7 +33,7 @@
         let state = Arc::new(AppState {
             config:Config {port,engine_root:root.join("engine"),model_store_root:root.join("models")},
             token:"synthetic-round-rpc-token".into(), identity:ProcessIdentity::capture(now_ms().unwrap(),1).unwrap(),
-            catalog:catalog_fixture(),transfers:Mutex::new(HashMap::new()),runtime:RuntimeSupervisor::new(),
+            catalog:catalog_fixture(),runtime:RuntimeSupervisor::new(),
             round_claims:Mutex::new(round_rpc::Registry::default()),
             shutdown:AtomicBool::new(false),server:Arc::clone(&server),
         });
@@ -50,7 +61,7 @@
         let state=Arc::new(AppState {
             config:Config {port,engine_root:root.join("engine"),model_store_root:root.join("models")},
             token:"synthetic-round-rpc-token".into(),identity:ProcessIdentity::capture(now_ms().unwrap(),1).unwrap(),
-            catalog:catalog_fixture(),transfers:Mutex::new(HashMap::new()),runtime:RuntimeSupervisor::new(),
+            catalog:catalog_fixture(),runtime:RuntimeSupervisor::new(),
             round_claims:Mutex::new(round_rpc::Registry::default()),shutdown:AtomicBool::new(false),server:Arc::clone(&server),
         });
         let handler_state=Arc::clone(&state);
@@ -93,7 +104,7 @@
         let server=Arc::new(tiny_http::Server::http(("127.0.0.1",0)).unwrap());let port=server.server_addr().to_ip().unwrap().port();
         let state=Arc::new(AppState {
             config:Config {port,engine_root:root.join("engine"),model_store_root:root.join("models")},token:"synthetic-start-token".into(),
-            identity:ProcessIdentity::capture(now_ms().unwrap(),1).unwrap(),catalog:catalog_fixture(),transfers:Mutex::new(HashMap::new()),
+            identity:ProcessIdentity::capture(now_ms().unwrap(),1).unwrap(),catalog:catalog_fixture(),
             runtime:RuntimeSupervisor::new(),round_claims:Mutex::new(round_rpc::Registry::default()),shutdown:AtomicBool::new(false),server:Arc::clone(&server),
         });
         let handler_state=Arc::clone(&state);

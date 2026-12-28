@@ -1,8 +1,8 @@
 import {
   DEFAULT_CODEVALANCHE_APP_ICON_ID,
-  normalizeCodevalancheAppIconId,
   type CodevalancheAppIconId,
 } from "../ui/codevalanche-app-icon.ts"
+import { desktopAppIconSurfaces, invokeDesktopIconGet, invokeDesktopIconSet } from "../generated/contracts/desktop-host/index.ts"
 
 /**
  * The renderer half of the app-icon setting.
@@ -29,18 +29,14 @@ import {
  * anything else, and a PATH in one of these would leak where the icons live
  * -- the same thing the `iconPath` ban across the bridge exists for.
  */
-export const CODEVALANCHE_DESKTOP_APP_ICON_SURFACES = Object.freeze([
-  "window",
-  "taskbar",
-  "shortcut",
-  "dock",
-] as const)
+export const CODEVALANCHE_DESKTOP_APP_ICON_SURFACES = Object.freeze(desktopAppIconSurfaces)
 
 type CodevalancheDesktopAppIconSurface =
   (typeof CODEVALANCHE_DESKTOP_APP_ICON_SURFACES)[number]
 
 export type CodevalancheDesktopAppIconResult = {
   readonly ok: boolean
+  readonly kind?: "invalid" | "refused" | "unavailable"
   readonly iconId: CodevalancheAppIconId
   /**
    * Surfaces the host says now wear `iconId`. Empty when the answer named none.
@@ -84,49 +80,20 @@ function isCodevalancheDesktopAppIconSurface(value: unknown): value is Codevalan
     && (CODEVALANCHE_DESKTOP_APP_ICON_SURFACES as readonly string[]).includes(value)
 }
 
-function asObject(response: unknown): Record<string, unknown> | null {
-  return response && typeof response === "object" ? (response as Record<string, unknown>) : null
-}
-
-function readIconIdFromResponse(response: unknown): CodevalancheAppIconId {
-  return normalizeCodevalancheAppIconId(asObject(response)?.iconId ?? null)
-}
-
-/**
- * The surface names the host listed under `field`, in the host's order, with
- * anything the contract does not name dropped. An unknown surface is not an
- * error worth failing the whole answer over -- it is one the panel has no
- * label for, so it is simply not shown.
- *
- * Defensive rather than trusting: this array crossed a process boundary, and
- * a caller that rendered whatever arrived would be painting host-supplied
- * strings into the settings panel.
- */
+/** Filter a single list for display without accepting an incomplete reply as a successful apply. */
 export function readCodevalancheDesktopAppIconSurfaces(
   response: unknown,
   field: "applied" | "skipped",
 ): readonly CodevalancheDesktopAppIconSurface[] {
-  const raw = asObject(response)?.[field]
+  if (!response || typeof response !== "object") return []
+  const raw: unknown = Object.getOwnPropertyDescriptor(response, field)?.value
   if (!Array.isArray(raw)) return []
-  const surfaces: CodevalancheDesktopAppIconSurface[] = []
-  for (const entry of raw) {
-    if (isCodevalancheDesktopAppIconSurface(entry) && !surfaces.includes(entry)) surfaces.push(entry)
-  }
-  return surfaces
+  return [...new Set(raw.filter(isCodevalancheDesktopAppIconSurface))]
 }
 
-function readPersisted(response: unknown): boolean | null {
-  const value = asObject(response)?.persisted
-  return typeof value === "boolean" ? value : null
-}
-
-function readError(response: unknown): string | null {
-  const value = asObject(response)?.error
-  return typeof value === "string" && value.length > 0 ? value : null
-}
-
-function unavailable(iconId: CodevalancheAppIconId, error: string): CodevalancheDesktopAppIconResult {
-  return { ok: false, iconId, applied: [], skipped: [], persisted: null, error }
+function unavailable(iconId: CodevalancheAppIconId, error: string,
+  kind: "invalid" | "refused" | "unavailable" = "unavailable"): CodevalancheDesktopAppIconResult {
+  return { ok: false, kind, iconId, applied: [], skipped: [], persisted: null, error }
 }
 
 /**
@@ -144,12 +111,14 @@ export async function readCodevalancheDesktopAppIconFromGlobal(
     return unavailable(DEFAULT_CODEVALANCHE_APP_ICON_ID, "app_icon_bridge_unavailable")
   }
   try {
-    const response = await bridge.get()
+    const response = await invokeDesktopIconGet(bridge.get.bind(bridge))
+    if ("kind" in response) return unavailable(DEFAULT_CODEVALANCHE_APP_ICON_ID,
+      "error" in response ? response.error : "app_icon_read_failed", response.kind)
     // A read applies nothing, so both lists are empty by construction --
     // never copied from the answer, which does not carry them.
     return {
       ok: true,
-      iconId: readIconIdFromResponse(response),
+      iconId: response.iconId,
       applied: [],
       skipped: [],
       persisted: null,
@@ -176,21 +145,18 @@ export async function setCodevalancheDesktopAppIconFromGlobal(
   if (!isCodevalancheDesktopAppIconSupported(globalLike) || typeof bridge?.set !== "function") {
     return unavailable(DEFAULT_CODEVALANCHE_APP_ICON_ID, "app_icon_bridge_unavailable")
   }
-  const requested = normalizeCodevalancheAppIconId(iconId)
   try {
-    const response = await bridge.set(requested)
-    const accepted = asObject(response)?.ok === true
+    const response = await invokeDesktopIconSet(bridge.set.bind(bridge), iconId)
+    if (!("persisted" in response)) return unavailable(DEFAULT_CODEVALANCHE_APP_ICON_ID,
+      "error" in response ? response.error : "app_icon_apply_failed", response.kind)
     return {
-      ok: accepted,
-      iconId: readIconIdFromResponse(response),
-      // A REFUSED apply reached nothing, whatever it claims. The host's own
-      // failure branches already send empty `applied` lists, but a caller
-      // that trusted the array over `ok` would tell the user the taskbar
-      // changed on the one answer that says it did not.
-      applied: accepted ? readCodevalancheDesktopAppIconSurfaces(response, "applied") : [],
-      skipped: readCodevalancheDesktopAppIconSurfaces(response, "skipped"),
-      persisted: readPersisted(response),
-      error: accepted ? null : readError(response) ?? "app_icon_apply_failed",
+      ok: response.ok,
+      ...(!response.ok ? { kind: response.kind } : {}),
+      iconId: response.iconId,
+      applied: response.ok ? [...new Set(response.applied)] : [],
+      skipped: [...new Set(response.skipped)],
+      persisted: response.persisted,
+      error: response.ok ? null : response.error,
     }
   } catch {
     return unavailable(DEFAULT_CODEVALANCHE_APP_ICON_ID, "app_icon_apply_failed")

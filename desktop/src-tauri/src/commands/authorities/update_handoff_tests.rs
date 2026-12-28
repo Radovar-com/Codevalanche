@@ -1,5 +1,9 @@
 use super::fixtures::*;
 use super::*;
+use creator_native_updates::{
+    test_support::{TestPublisher, TEST_FEED_URL},
+    FeedAuthority, NativeUpdateService, UpdateConfig,
+};
 use tempfile::tempdir;
 
 #[path = "update_handoff_tests/native_protocol.rs"]
@@ -36,47 +40,23 @@ fn a_ready_staged_record_resolves_to_the_artifact_beside_it() {
 }
 
 #[test]
-fn typescript_service_ready_metadata_resolves_to_its_canonical_final_installer() {
+fn what_the_update_service_prepares_resolves_to_its_canonical_final_installer() {
     let directory = tempdir().expect("tempdir");
-    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let repository = manifest_dir
-        .parent()
-        .and_then(Path::parent)
-        .expect("repository root");
-    let harness = manifest_dir
-        .join("tests")
-        .join("update_service_to_rust_resolver_harness.mjs");
-    let service = repository
-        .join("lib")
-        .join("desktop")
-        .join("updates")
-        .join("codevalancheDesktopUpdateService.ts");
-    let output = std::process::Command::new("node")
-        .args([
-            "--experimental-strip-types",
-            "--experimental-specifier-resolution=node",
-        ])
-        .arg(harness)
-        .arg(directory.path())
-        .arg(service)
-        .output()
-        .expect("service harness");
-    assert!(
-        output.status.success(),
-        "service harness failed: stdout={} stderr={}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr),
-    );
-    let produced: Value = serde_json::from_slice(&output.stdout).expect("harness JSON");
-    let version = produced["version"].as_str().expect("version");
-    let file_name = produced["fileName"].as_str().expect("file name");
-    let resolved = resolve_staged_installer(directory.path(), version).expect("Rust resolve");
+    let bytes = b"MZ service-to-shell canonical installer fixture\n";
+    let version = "9.9.9";
+    let file_name = "Codevalanche-Setup-9.9.9.exe";
+    let publisher = TestPublisher::new(bytes.to_vec());
+    let service = update_service(directory.path(), "0.2.0", &publisher);
+    publisher.publish(release(version, file_name, bytes)).expect("signed feed");
+    assert!(service.check().ok, "{}", service.snapshot());
+    assert!(service.download().ok, "{}", service.snapshot());
+    service.settle();
+    assert_eq!(service.snapshot()["status"], "ready_to_install", "{}", service.snapshot());
+
+    let resolved = resolve_staged_installer(directory.path(), version).expect("resolve");
     assert_eq!(resolved.file_name, file_name);
-    assert_eq!(
-        resolved.size_bytes,
-        produced["bytes"].as_u64().expect("bytes")
-    );
-    assert_eq!(resolved.sha512, produced["sha512"]);
+    assert_eq!(resolved.size_bytes, bytes.len() as u64);
+    assert_eq!(resolved.sha512, base64_sha512(bytes));
     assert_eq!(
         resolved.package_path,
         directory
@@ -91,6 +71,46 @@ fn typescript_service_ready_metadata_resolves_to_its_canonical_final_installer()
         .join(version)
         .join("installer.part")
         .exists());
+}
+
+/// The real update service over the shell's own staging root.
+pub(super) fn update_service(
+    user_data: &Path,
+    current_version: &str,
+    publisher: &std::sync::Arc<TestPublisher>,
+) -> std::sync::Arc<NativeUpdateService> {
+    // The service refuses a linked ancestor, which the macOS temporary folder has.
+    let user_data = dunce::canonicalize(user_data).expect("user data");
+    let mut config = UpdateConfig::new(user_data.join(STAGING_DIR), current_version);
+    config.feed = Some(FeedAuthority::new(TEST_FEED_URL, "stable", Some(signer_pins())));
+    NativeUpdateService::new_for_test(
+        config,
+        vec![TestPublisher::public_key().expect("test key")],
+        publisher.clone(),
+    )
+}
+
+pub(super) fn release(version: &str, file_name: &str, bytes: &[u8]) -> Value {
+    json!({
+        "version": version,
+        "commit": "0123456789abcdef0123456789abcdef01234567",
+        "channel": "stable",
+        "issuedAt": "2026-10-28T10:00:00Z",
+        "autoUpdateReady": true,
+        "rolloutStage": "general",
+        "signerSubjectSha256": signer_pins()["subjectSha256"],
+        "signerThumbprintSha256": signer_pins()["thumbprintSha256"],
+        "installer": {
+            "fileName": file_name,
+            "url": format!("https://releases.example.test/{file_name}"),
+            "sizeBytes": bytes.len(),
+            "sha512": base64_sha512(bytes),
+        },
+    })
+}
+
+fn signer_pins() -> Value {
+    json!({ "subjectSha256": "a".repeat(64), "thumbprintSha256": "b".repeat(64) })
 }
 
 #[test]

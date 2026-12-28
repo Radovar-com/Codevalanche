@@ -32,22 +32,5 @@
 /** Codevalanche's qualified selection id. */
 export const META_MUSE_SPARK_MODEL_ID = "meta:muse-spark-1.3"
 
-/** The id sent as `model` on the wire. */
-export const META_MUSE_SPARK_API_MODEL_ID = "muse-spark-1.3"
-
-/** Vendor-documented 1M context window (dev.meta.ai/docs model table). */
-export const META_MUSE_SPARK_CONTEXT_WINDOW_TOKENS = 1_048_576
-
-/**
- * The ceiling Codevalanche will accept for `max_completion_tokens`.
- *
- * The vendor's model table publishes the context window and leaves "Max
- * output" unspecified, so this is NOT a vendor-published output ceiling: it is
- * the context window used as the only defensible upper bound, exactly as the
- * Moonshot contract does. A request above it is refused locally rather than
- * dispatched to be refused remotely.
- */
-export const META_MUSE_SPARK_MAX_COMPLETION_TOKENS_CEILING = 1_048_576
-
 /** Picker label for the single attested Meta route. */
 export const META_MUSE_SPARK_DISPLAY_NAME = "Muse Spark 1.3"

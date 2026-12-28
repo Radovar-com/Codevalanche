@@ -12,9 +12,10 @@
 //!     until EOF, even though CRLF and bare CR are legal line terminators
 //!     (<https://html.spec.whatwg.org/multipage/server-sent-events.html#parsing-an-event-stream>).
 //!
-//! `lib/ai/providers/sseStream.ts` already does this correctly in TypeScript.
-//! The corpus in `tests/fixtures/codevalanche-sse-parity-fixtures.json` is read
-//! by BOTH, so the two can never drift apart again.
+//! `codevalanche-ai-connections/src/compatible_cloud/sse.rs` reads the same format
+//! from cloud providers. The corpus in
+//! `tests/fixtures/codevalanche-sse-parity-fixtures.json` is read by BOTH, so the
+//! two can never drift apart.
 //!
 //! ## What this contract guarantees
 //!

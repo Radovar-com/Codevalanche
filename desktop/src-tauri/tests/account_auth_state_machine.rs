@@ -162,8 +162,7 @@ impl CapturedFrames {
             let remaining = deadline.saturating_duration_since(Instant::now());
             assert!(
                 notifications.recv_timeout(remaining).is_ok(),
-                "timed out waiting for captured publication: {:?}",
-                self.read().expect("frames"),
+                "timed out waiting for captured publication",
             );
         }
     }
@@ -195,7 +194,7 @@ fn wait_for_phase(authority: &AccountAuthAuthorityImpl, phase: &str) -> Value {
         if answer["state"]["phase"] == json!(phase) {
             return answer;
         }
-        assert!(Instant::now() < deadline, "timed out waiting for {phase}: {answer}");
+        assert!(Instant::now() < deadline, "timed out waiting for {phase}");
         std::thread::sleep(Duration::from_millis(10));
     }
 }

@@ -7,13 +7,16 @@
 //! Mounted only when the composition has supplied the wakeup's ports
 //! ([`RunsService::with_queue_tick`]); until then this answers nothing and the
 //! request keeps its incumbent owner.
+pub(super) mod contract;
+pub(crate) use contract::summary;
+
 use super::service::RunsService;
 use crate::{
     http::{response::AgentResponse, AgentRequest, RequestLease},
     workspace::{queue_tick, BodyState},
     AgentContext,
 };
-use serde_json::{json, Value};
+use serde_json::Value;
 
 pub const PROMPT_QUEUE_TICK_PATH: &str = "/api/codevalanche-desktop/prompt-queue/tick";
 
@@ -59,17 +62,14 @@ impl RunsService {
         }
         let header = |name: &str| request.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str());
         if header("origin").is_some() || header("referer").is_some() || header("cookie").is_none_or(str::is_empty) {
-            return Some(reply(403, &json!({"ok":false,"reason":"native_current_session_required"})));
+            return Some(contract::refused(403, "native_current_session_required"));
         }
-        let wake_id = match &request.body {
-            BodyState::Json(Value::Object(body)) if body.len() == 1 => body.get("wakeId").and_then(Value::as_str).filter(|id| zod_uuid(id)),
-            _ => None,
-        };
+        let wake_id = contract::wake_id(&request.body);
         let Some(wake_id) = wake_id.map(str::to_owned) else {
-            return Some(reply(400, &json!({"ok":false,"reason":"invalid_queue_wake"})));
+            return Some(contract::refused(400, contract::INVALID_WAKE));
         };
         if let Err(error) = lease.assert_current() {
-            return Some(reply(error.status, &json!({"ok":false,"error":error.message})));
+            return Some(contract::failed(error.status, &error.message));
         }
         // THE SHELL IS ANSWERED BEFORE THE RUNS THIS WAKEUP STARTED HAVE ENDED:
         // once every selected job ended or handed its head to its run. The
@@ -85,11 +85,11 @@ impl RunsService {
             }))
         });
         Some(match answered.recv() {
-            Ok(Ok(body)) => reply(200, &body),
+            Ok(Ok(body)) => reply(contract::SUCCESS, &body),
             Ok(Err(reason @ (queue_tick::SESSION_EXPIRED_REFUSAL | "authenticated_session_required"))) =>
-                reply(401, &json!({"ok":false,"error":reason})),
-            Ok(Err(reason)) => reply(500, &json!({"ok":false,"error":reason})),
-            Err(_) => reply(500, &json!({"ok":false,"error":"queue_wake_failed"})),
+                contract::failed(401, reason),
+            Ok(Err(reason)) => contract::failed(500, reason),
+            Err(_) => contract::failed(500, contract::WAKE_FAILED),
         })
     }
 }

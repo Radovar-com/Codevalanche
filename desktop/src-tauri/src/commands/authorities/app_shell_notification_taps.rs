@@ -108,7 +108,10 @@ fn bind(
                     return;
                 };
                 crate::desktop_integration::show_studio(&studio);
-                crate::desktop_integration::studio_inbox::deliver(&studio, message);
+                // The first background notice just raises the existing window.
+                if !matches!(&message, InboxMessage::Open { href } if href == crate::desktop_integration::background::BACKGROUND_NOTICE) {
+                    crate::desktop_integration::studio_inbox::deliver(&studio, message);
+                }
             });
         })
         .is_ok();

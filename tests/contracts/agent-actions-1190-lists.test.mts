@@ -1,13 +1,12 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { sendCodevalancheAgentApprovalAnswer } from "../../app/studio/_components/containers/agentChatHumanAnswerSend.ts"
-import { parseCodevalancheAgentEventLine } from "../../lib/agent/codevalancheAgentDurableEventLogFileUtils.ts"
-import { replayCodevalancheAgentRun } from "../../lib/agent/codevalancheAgentRunReplay.ts"
 import {
   findCodevalancheAgentStudioOlderPendingApprovals,
   findCodevalancheAgentStudioPendingApproval,
   listCodevalancheAgentStudioPendingApprovals,
 } from "../../lib/agent/codevalancheAgentStudioPendingApproval.ts"
+import { sharedRunJournal } from "../_helpers/sharedRunStates.mts"
 import { ProjectsAttentionViewSchema, readProjectsAttentionView } from "../../lib/projects/codevalancheProjectsAttentionView.ts"
 
 const runId = "run_fixture"
@@ -97,16 +96,7 @@ test("a broken Projects revision remains an error", () => {
 
 for (const approvalId of ["native_codex_fixture", "approval_remote_execute_1"]) {
   test(`Studio keeps ${approvalId} visible without inferring an approval scope from its ID`, async () => {
-    const records = [
-      { kind: "run.started", payload: { actor: { id: "fixture", kind: "local_user" }, workspace: { id: "fixture" }, permissionSnapshot: [] } },
-      ...[["a", "network"], [approvalId, "future.permission"], ["b", "terminal.exec"]].map(([id, scope]) => ({
-        kind: "approval.requested", payload: { approvalId: id, scope, grant: "auto", boundary: "run" },
-      })),
-    ]
-    const events = records.map((event, i) => parseCodevalancheAgentEventLine(JSON.stringify({
-      v: 1, runId, seq: i + 1, ts: "2026-01-01T00:00:00.000Z", payloadV: 1, ...event,
-    }), i + 1))
-    const state = replayCodevalancheAgentRun(events)
+    const { events, state } = sharedRunJournal(`three approvals around ${approvalId}`)
     assert.deepEqual(state.effectivePermissions, [])
     const projection = {
       runId, pendingRemoteApproval: null, pendingUserQuestion: null,
@@ -117,8 +107,8 @@ for (const approvalId of ["native_codex_fixture", "approval_remote_execute_1"]) 
     assert.deepEqual(cards.map(card => [card.approvalId, card.scope]), [
       ["a", "network"], [approvalId, "unsupported"], ["b", "terminal.exec"],
     ])
-    const prefix = events.slice(0, -1)
-    const active = findCodevalancheAgentStudioPendingApproval(replayCodevalancheAgentRun(prefix), prefix)
+    const earlier = sharedRunJournal(`three approvals around ${approvalId}`, 3)
+    const active = findCodevalancheAgentStudioPendingApproval(earlier.state, earlier.events)
     assert.equal(active?.approvalId, approvalId)
     assert.equal(active?.scope, "unsupported")
     const withoutHistory = findCodevalancheAgentStudioPendingApproval({ pendingApprovalIds: [approvalId], toolCalls: [] }, [])

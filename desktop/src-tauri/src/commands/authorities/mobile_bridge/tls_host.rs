@@ -91,7 +91,7 @@ pub(super) fn validate_tls_material_paths(
 }
 
 /// SHA-256 in standard base64 with padding — the pin shape iOS and OkHttp
-/// compare against, and the one `codevalancheDesktopBridgeTlsContract.cjs`
+/// compare against, and the one `satelliteContracts/bridgeTls.ts`
 /// grades the satellite by.
 pub(super) fn is_spki_pin(value: &str) -> bool {
     value.len() == 44

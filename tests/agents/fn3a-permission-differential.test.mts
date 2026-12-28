@@ -5,12 +5,12 @@ import test from 'node:test'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { createServer } from 'node:http'
-import { mkdtemp, rm, readFile } from 'node:fs/promises'
-import os from 'node:os'
-import path from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { gradeObservation, prepareRustSatellite, satelliteSpawnEnvironment, startSatelliteProcess } from "../helpers/rustSatelliteHarness.mts"
-import { prepareCodevalancheDesktopClaudePermissionBridge, __resetCodevalancheDesktopClaudePermissionBridgeHostForTests as reset } from '../../lib/desktop/codevalancheDesktopClaudePermissionBridge.ts'
-import { catalog, projectHost } from './fn3a-permission-tools.mts'
+type Tool = { name: string, description: string }
+const catalog = JSON.parse(await readFile(new URL('../../desktop/native/rust/codevalanche-claude-permission-bridge/src/catalog.json', import.meta.url), 'utf8')) as
+  Record<'computer' | 'browser' | 'peer' | 'preview' | 'android' | 'wake' | 'automation' | 'supabase' | 'missions' | 'pages' | 'reactions', Tool[]>
+  & { summaries: Record<string, string>, guide: Tool & { inputSchema: { properties: { name: { enum: string[] } } } } }
 const satellite = "claude-permission-bridge"
 const binary = prepareRustSatellite(satellite).then(result => result["codevalanche-claude-permission-bridge"])
 
@@ -77,42 +77,59 @@ function rpc(command: string, args: string[], env: Record<string, string>) {
 const message=(id:any,method:string,params?:any)=>({jsonrpc:'2.0',id,method,...(params?{params}:{})})
 function normalized(body:any){const copy=structuredClone(body);if(copy?.callNonce){assert.match(copy.callNonce,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);copy.callNonce='<nonce>'}return copy}
 
-test('Rust stdio matches the actual TS-generated MCP server across lists, dispatch, failures, guide and cancellation',{timeout:60000},async(t)=>{
+/** The tools one set of flags offers, in the order the server lists them, and the kind each call travels under. */
+function offer(env: Record<string, string>) {
+  const on = (name: string) => env[`CODEVALANCHE_${name}_ENABLED`] === '1'
+  const groups = [
+    ['computer', 'computer_use', on('COMPUTER_USE')], ['browser', 'browser', on('BROWSER_TOOLS')], ['peer', 'peer', on('PEER_TOOLS')],
+    ['preview', 'preview', on('PREVIEW_TOOLS')], ['wake', 'wake', on('WAKE_TOOLS')], ['supabase', 'supabase', on('SUPABASE')],
+  ] as const
+  const hidden = new Set([
+    ...(on('BROWSER_SCREENSHOT') ? [] : ['browser_screenshot']), ...(on('VERCEL_PUBLISH') ? [] : ['vercel_publish']), ...(on('MONITOR_TOOLS') ? [] : ['monitor_start']),
+  ])
+  return groups.filter(([, , enabled]) => enabled)
+    .flatMap(([group, kind]) => catalog[group].filter(tool => !hidden.has(tool.name)).map(tool => ({ kind, tool })))
+}
+/** With progressive tools the long descriptions are shortened and one guide tool gives them back. */
+function listing(env: Record<string, string>) {
+  const tools = offer(env).map(({tool}) => tool)
+  if (env.CODEVALANCHE_PROGRESSIVE_TOOLS !== '1') return tools
+  const guide = structuredClone(catalog.guide)
+  guide.inputSchema.properties.name.enum = tools.map(tool => tool.name).filter(name => Object.hasOwn(catalog.summaries, name))
+  return [...tools.map(tool => ({...tool, description: catalog.summaries[tool.name] ?? tool.description})), guide]
+}
+
+test('the native stdio server lists, dispatches, refuses, explains and cancels only what its run was offered',{timeout:60000},async(t)=>{
  const built = await binary
- const root=await mkdtemp(path.join(os.tmpdir(),'fn3a-permission-differential-'));const old=process.env.CODEVALANCHE_DESKTOP_USER_DATA_DIR;process.env.CODEVALANCHE_DESKTOP_USER_DATA_DIR=root
- const calls: string[] = []
- const plan = await prepareCodevalancheDesktopClaudePermissionBridge({
-   runId: 'differential', workspaceRoot: root, emit: {} as never,
-   peerHost: { projects: projectHost, async request() { throw new Error('test peer port') } },
-   previewHost: { async request({tool}) { calls.push(tool); throw new Error('test preview port') } },
-   omitIosPreview: true,
- })
- const hostEnv = plan.mcpServer!.env
- const script=plan.mcpServer!.args[0]!
  const requests:any[]=[];const pending=new Map<string,any>();let mode='echo'
  const server=createServer((req,res)=>{let body='';req.on('data',b=>body+=b);req.on('end',()=>{assert.equal(req.headers.authorization,'Bearer fixture-token');const value=JSON.parse(body);requests.push(value);res.setHeader('content-type','application/json');if(mode==='malformed'){res.end('invalid json');return}if(value.kind==='computer_use_cancel'){const waiting=pending.get(value.callNonce);waiting?.end(JSON.stringify({isError:true,content:[{type:'text',text:'interrupted'}]}));res.end('{"ok":true}');return}if(mode==='wait'){pending.set(value.callNonce,res);return}if(mode==='refused'){res.statusCode=500;res.end('{"message":"refused"}');return}res.end(JSON.stringify({content:[{type:'text',text:'approved'}],structuredContent:normalized(value)}))})})
  await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));const port=(server.address() as any).port
  const transport={CODEVALANCHE_PERMISSION_URL:`http://127.0.0.1:${port}/permission`,CODEVALANCHE_PERMISSION_TOKEN:'fixture-token'}
- // Run the two transports in succession. Keep the entire wire transcript so
- // a missing, duplicated or reordered permission request fails the comparison.
- async function exercise(command: string, args: string[], env: Record<string, string>) {
-   const session = rpc(command, args, env)
-   const replies: unknown[] = []
+ // The whole wire transcript is kept, so a missing, duplicated or reordered
+ // request fails the comparison.
+ async function exercise(env: Record<string, string>) {
+   const session = rpc(built, [], env)
+   const replies: any[] = []
+   const expected: unknown[] = []
+   const echoed = (kind: string, tool: string, args: unknown, id: string) => ({kind, tool, arguments:args, callId:id, callNonce:'<nonce>'})
    requests.length = 0
    pending.clear()
    mode = 'echo'
    async function exchange(value: ReturnType<typeof message>) {
      session.send(value)
-     replies.push(await session.answer(value.id))
+     const reply = await session.answer(value.id)
+     replies.push(reply)
+     return reply
    }
    try {
      await exchange(message(1, 'initialize'))
-     await exchange(message(2, 'tools/list'))
+     assert.deepEqual((await exchange(message(2, 'tools/list'))).result, {tools:listing(env)})
      for (const name of ['ios_preview', 'codevalanche_step_done', 'android_device', 'missions_start_agents', 'codevalanche_list_automations']) {
        const allowed = name === 'codevalanche_step_done' && env.CODEVALANCHE_PEER_TOOLS_ENABLED === '1'
        const before = requests.length
        await exchange(message('cap-' + name, 'tools/call', {name, arguments:{step:1, done:false}}))
        if (allowed) {
+         expected.push(echoed('peer', name, {step:1, done:false}, 'cap-' + name))
          assert.equal(requests.length, before + 1)
          assert.equal(requests[before].kind, 'peer')
          assert.equal(requests[before].tool, name)
@@ -122,25 +139,36 @@ test('Rust stdio matches the actual TS-generated MCP server across lists, dispat
          assert.equal(requests.length, before, 'unoffered tool reached the host: ' + name)
        }
      }
-     await exchange(message(3, 'absent'))
-     await exchange(message('unknown', 'tools/call', {name:'absent'}))
+     assert.deepEqual((await exchange(message(3, 'absent'))).error, {code:-32601, message:'Method not found'})
+     assert.deepEqual((await exchange(message('unknown', 'tools/call', {name:'absent'}))).error, {code:-32602, message:'Unknown Codevalanche MCP tool'})
      session.send('{broken')
      session.send({method:'notifications/initialized'})
      if (env.CODEVALANCHE_COMPUTER_USE_ENABLED === '1') {
-       for (const tools of [catalog.computer, catalog.browser, catalog.peer, catalog.preview, catalog.wake, catalog.supabase]) {
+       for (const [kind, tools] of [['computer_use', catalog.computer], ['browser', catalog.browser], ['peer', catalog.peer], ['preview', catalog.preview], ['wake', catalog.wake], ['supabase', catalog.supabase]] as const) {
          const name = tools[0].name
-         await exchange(message('call-' + name, 'tools/call', {name, arguments:{sample:true}}))
+         const answered = echoed(kind, name, {sample:true}, 'call-' + name)
+         expected.push(answered)
+         assert.deepEqual((await exchange(message('call-' + name, 'tools/call', {name, arguments:{sample:true}}))).result,
+           {content:[{type:'text', text:'approved'}], structuredContent:answered})
        }
        mode = 'refused'
-       await exchange(message('refused', 'tools/call', {name:catalog.peer[0].name}))
+       expected.push(echoed('peer', catalog.peer[0].name, {}, 'refused'))
+       assert.deepEqual((await exchange(message('refused', 'tools/call', {name:catalog.peer[0].name}))).result,
+         {isError:true, content:[{type:'text', text:'{"message":"refused"}'}]})
        mode = 'echo'
        if (env.CODEVALANCHE_PROGRESSIVE_TOOLS === '1') {
          for (const name of [catalog.computer[0].name, 'codevalanche_step_done', 'ios_preview', ' absent ']) {
-           await exchange(message(name, 'tools/call', {name:'read_tool_guide', arguments:{name}}))
+           const wanted = name.trim()
+           const known = offer(env).map(({tool}) => tool)
+           const tool = known.find(tool => tool.name === wanted)
+           assert.deepEqual((await exchange(message(name, 'tools/call', {name:'read_tool_guide', arguments:{name}}))).result, tool
+             ? {content:[{type:'text', text:`${wanted}\n\n${tool.description}`}]}
+             : {isError:true, content:[{type:'text', text:`Unknown Codevalanche tool. Known tools: ${known.map(tool => tool.name).join(', ')}.`}]})
          }
        }
        mode = 'wait'
        const id = 'cancel'
+       expected.push(echoed('computer_use', catalog.computer[0].name, {}, id), {kind:'computer_use_cancel', callNonce:'<nonce>'})
        session.send(message(id, 'tools/call', {name:catalog.computer[0].name, arguments:{}}))
        const deadline = performance.now() + 10_000
        while (!requests.some(x => x.callId === id)) {
@@ -150,41 +178,15 @@ test('Rust stdio matches the actual TS-generated MCP server across lists, dispat
        session.send({method:'notifications/cancelled', params:{requestId:id}})
        const cancelled = await session.answer(id)
        assert.deepEqual(cancelled.result, {isError:true, content:[{type:'text', text:'interrupted'}]})
-       replies.push(cancelled)
      }
    } finally {
      await session.stop()
    }
 
-   return {replies, requests:requests.map(normalized)}
+   assert.deepEqual(requests.map(normalized), expected)
+   return replies
  }
  try {
-   await t.test('a forged preview post cannot reach the restricted host', async () => {
-     const response = await fetch(hostEnv.CODEVALANCHE_PERMISSION_URL, {
-       method: 'POST', headers: {authorization: 'Bearer ' + hostEnv.CODEVALANCHE_PERMISSION_TOKEN},
-       body: JSON.stringify({kind:'preview', tool:'ios_preview', arguments:{}}),
-     })
-     assert.equal(response.status, 500)
-     assert.deepEqual(await response.json(), {message:'claude_permission_bridge_tool_unknown'})
-     assert.deepEqual(calls, [])
-   })
-   await t.test('ordinary TS preview still lists iOS without any project offer', async () => {
-     const web = await prepareCodevalancheDesktopClaudePermissionBridge({
-       runId:'web', workspaceRoot:root, emit:{} as never,
-       previewHost:{async request() { throw new Error('test web port') }},
-     })
-     try {
-       assert.equal(web.mcpServer!.env.CODEVALANCHE_OMIT_IOS_PREVIEW, undefined)
-       assert.equal(web.preAllowedToolNames, undefined)
-       const child = rpc(process.execPath, [web.mcpServer!.args[0]!], {...web.mcpServer!.env})
-       try {
-         child.send(message(1, 'tools/list'))
-         const list = await child.answer(1)
-         assert.deepEqual(list.result.tools.map((tool:{name:string}) => tool.name),
-           ['preview_start', 'preview_status', 'preview_stop', 'ios_preview'])
-       } finally { await child.stop() }
-     } finally { await web.cleanup() }
-   })
    const variants = {
      peerOnly: {CODEVALANCHE_PEER_TOOLS_ENABLED:'1'},
      previewOnly: {CODEVALANCHE_PREVIEW_TOOLS_ENABLED:'1'},
@@ -196,18 +198,12 @@ test('Rust stdio matches the actual TS-generated MCP server across lists, dispat
    for (const [label, variant] of Object.entries(variants)) {
      await t.test(label, async () => {
        const env = {...Object.fromEntries(Object.keys(flags).map(k=>[k,'0'])), ...variant, ...transport}
-       const expected = await exercise(process.execPath, [script], {
-         ...env,
-         CODEVALANCHE_PEER_TOOL_OFFER_PATH: hostEnv.CODEVALANCHE_PEER_TOOL_OFFER_PATH,
-         CODEVALANCHE_OMIT_IOS_PREVIEW: hostEnv.CODEVALANCHE_OMIT_IOS_PREVIEW,
-       })
-       const actual = await exercise(built, [], env)
-       assert.deepEqual(actual.requests, expected.requests)
-       assert.deepEqual(actual.replies, expected.replies)
+       const replies = await exercise(env)
+       assert.equal(new Set(replies.map(reply => reply.id)).size, replies.length)
      })
    }
-   // Native-only groups have no TS transport. Check each full list, then
-   // use the synthetic echo receiver to verify the family and exact payload.
+   // The other groups travel alone: the full list, then the family and the
+   // exact payload at the synthetic echo receiver.
    const groups = [
      ['android', 'CODEVALANCHE_ANDROID_TOOLS_ENABLED', 'android_device', {action:'status'}],
      ['automation', 'CODEVALANCHE_AUTOMATION_TOOLS_ENABLED', 'codevalanche_list_automations', {limit:1}],
@@ -219,7 +215,8 @@ test('Rust stdio matches the actual TS-generated MCP server across lists, dispat
      await t.test('native capability isolation: ' + kind, async () => {
        requests.length = 0
        mode = 'echo'
-       const child = rpc(built, [], {...transport, [flag]:'1'})
+       // Task suggestions are listed beside the reaction only where offered.
+       const child = rpc(built, [], {...transport, [flag]:'1', CODEVALANCHE_TASK_SUGGESTIONS_ENABLED:'1'})
        try {
          child.send(message(1, 'tools/list'))
          assert.deepEqual((await child.answer(1)).result.tools, catalog[kind])
@@ -234,10 +231,5 @@ test('Rust stdio matches the actual TS-generated MCP server across lists, dispat
        } finally { await child.stop() }
      })
    }
- }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));await plan.cleanup();await reset();if(old===undefined)delete process.env.CODEVALANCHE_DESKTOP_USER_DATA_DIR;else process.env.CODEVALANCHE_DESKTOP_USER_DATA_DIR=old;await rm(root,{recursive:true,force:true})}
-})
-
-test('compiled native catalog must equal TS exports', async () => {
-  const source = new URL('../../desktop/native/rust/codevalanche-claude-permission-bridge/src/catalog.json', import.meta.url)
-  assert.deepEqual(JSON.parse(await readFile(source, 'utf8')), catalog)
+ }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()))}
 })

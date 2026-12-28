@@ -1,6 +1,9 @@
 //! The kernel host pool: a full pool queues for a slot until the request's
 //! own deadline, and a request whose page went away gives its place back.
-use super::{acquire_slot, pools, Lease, PoolKey, Session, MAX_SESSIONS};
+use super::{
+    acquire_slot, pools, Lease, PoolKey, Session, API_VERSION, BULK_PROTOCOL_VERSION, MAX_SESSIONS,
+    PROTOCOL_VERSION,
+};
 use crate::proxy::http_ingress::client_gone::{serving_until, Watch};
 use std::{
     process::{Command, Stdio},
@@ -185,4 +188,57 @@ fn an_abandoned_request_mid_call_frees_its_slot_and_closes_the_session() {
         pool.idle.is_empty(),
         "a session left mid-request is closed, never reused"
     );
+}
+
+/// What the shell makes of a host that answers its hello with `ack`.
+fn greeted_with(ack: Option<serde_json::Value>) -> Result<(), &'static str> {
+    let (mut session, replies) = silent_session();
+    replies
+        .send(ack.map(|ack| serde_json::to_vec(&ack).unwrap()))
+        .unwrap();
+    let verdict = session.handshake("workspace_read");
+    session.close();
+    verdict
+}
+
+#[test]
+fn only_a_host_of_this_very_version_is_accepted() {
+    let ack = |protocol: u64, api: u64, capabilities: &[&str]| {
+        Some(serde_json::json!({
+            "type": "hello_ack", "protocolVersion": protocol, "apiVersion": api,
+            "bulkProtocolVersion": BULK_PROTOCOL_VERSION, "host": "fake-host",
+            "hostVersion": "0.0.0", "capabilities": capabilities, "pid": 7,
+        }))
+    };
+    let (protocol, api) = (PROTOCOL_VERSION, API_VERSION);
+    assert_eq!(greeted_with(ack(protocol, api, &["workspace_read"])), Ok(()));
+    // A newer host is no more compatible than an older one.
+    for other in [protocol + 1, protocol - 1] {
+        assert_eq!(greeted_with(ack(other, api, &["workspace_read"])), Err("kernel_protocol"));
+    }
+    assert_eq!(greeted_with(ack(protocol, api + 1, &["workspace_read"])), Err("kernel_protocol"));
+    assert_eq!(greeted_with(ack(protocol, api, &[])), Err("kernel_protocol"));
+    assert_eq!(greeted_with(None), Err("kernel_unavailable"), "a host that died answers nothing");
+}
+
+#[test]
+fn a_host_that_dies_mid_session_is_a_named_refusal_and_is_never_reused() {
+    let key = key("died");
+    assert_eq!(acquire_within(&key, Duration::ZERO), Ok(true));
+    let (session, replies) = silent_session();
+    let mut lease = Lease {
+        key: key.clone(),
+        session: Some(session),
+        healthy: true,
+        gone: Arc::new(AtomicBool::new(false)),
+    };
+    replies.send(None).unwrap();
+    assert_eq!(
+        lease.request("desktopReleaseHistoryRead", serde_json::json!({}), "desktopReleaseHistory"),
+        Err("kernel_unavailable")
+    );
+    drop(lease);
+    let pools = pools();
+    assert_eq!(pools[&key].busy, 0);
+    assert!(pools[&key].idle.is_empty(), "a dead host is not handed to the next call");
 }

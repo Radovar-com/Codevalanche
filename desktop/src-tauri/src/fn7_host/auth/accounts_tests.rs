@@ -1,6 +1,6 @@
 //! `accounts`, `accounts/events` and `accounts/feedback` against Node's: every
 //! request of tests/fixtures/fn7-l7b/accounts-node.json (Node's real
-//! `handleAccountOperation`, scripts/fn7/accounts-oracle.mjs) replayed over the
+//! `handleAccountOperation`, the retired accounts oracle) replayed over the
 //! shell's custody with the same clock and the same scripted account service.
 //! Status, headers, body bytes, the calls made to the account service and
 //! whether the session's credential is still held must be Node's. Where the

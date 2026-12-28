@@ -22,7 +22,7 @@
 //!   runner's grace (`armCodevalancheDesktopAutomationCancelEscalation`).
 //!
 //! The vectors in `tests/fixtures/fn7-automations/automation-executor-node.json`
-//! are Node's own answers (`scripts/fn7/automation-executor-oracle.mts`).
+//! are Node's own answers (the retired automation-executor oracle).
 use codevalanche_agent_runtime::{runtime::{hosted_runs::HostedStartError, NativeRuntime}, AgentContext};
 use codevalanche_desktop_domain_api::automations::{
     self as domain, delivery::CompletionOutcomeV1, delivery::DeliveryLeaseV1, AdmittedContext,

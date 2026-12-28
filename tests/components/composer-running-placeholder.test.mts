@@ -23,6 +23,7 @@ function placeholder(capability: unknown, overrides: Record<string, unknown> = {
     studioT: (key: string) => key,
     resolveCodevalancheStudioNewTaskPlaceholderKey: () => "new-task",
     useCodevalancheStudioComposerRecipient: () => null,
+    useContext: () => false, WorkshopBeside: null,
     buildCodevalancheStudioComposerRunningPlaceholder: placeholderOnWindows,
   })
   fixture.render({ input: { selectedWorkspace: { id: "project" }, isRunningAgent: true, agentPrompt: "", onChangeAgentPrompt() {}, followUpCapability: capability, ...overrides },
@@ -44,4 +45,14 @@ test("idle and projectless composers keep their existing context-specific wordin
   assert.equal(placeholder({ effectiveBehavior: "queue" }, { isRunningAgent: false }), "studio.core.describeWhatToChangeInThisProject")
   assert.equal(placeholder(null, { selectedWorkspace: null }), "studio.core.selectOrCreateAProjectFirst")
   assert.equal(placeholder(null, { isRunningAgent: false, selectedWorkspace: { id: "task", reservedRole: "tasks_home" } }), "studio.core.askCodevalancheAnything")
+})
+
+test("an attachment that has to wait cannot promise to steer or an alternate keyboard shortcut", () => {
+  for (const behavior of ["steer", "queue"]) {
+    const cap = { effectiveBehavior: behavior, steerSupported: true }
+    for (const status of ["pending", "ready"]) {
+      assert.equal(placeholder(cap, {pendingAttachments:[{status}]}), "studio.composer.placeholderWhileQueued")
+    }
+    assert.equal(placeholder(cap,{pendingAttachments:[{status:"error"}]}), placeholder(cap))
+  }
 })

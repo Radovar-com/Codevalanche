@@ -16,7 +16,7 @@
 //! recreated by the next sync of its definition, but the proof keeps that from
 //! happening at all.
 //!
-//! The vectors are Node's own answers (`scripts/fn7/stale-authority-oracle.mts`).
+//! The vectors are Node's own answers (the retired stale-authority oracle).
 use crate::*;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};

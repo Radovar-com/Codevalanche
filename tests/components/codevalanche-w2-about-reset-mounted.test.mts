@@ -6,9 +6,11 @@ import { createRequire } from "node:module"
 import path from "node:path"
 import test from "node:test"
 import { chromium } from "@playwright/test"
+import { build } from "esbuild"
 import ts from "typescript"
 import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../helpers/localizedTexts.mts"
 import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../helpers/localizedTexts.mts"
+import { scriptLiteral } from "../_helpers/scriptLiteral.mts"
 const ROOT = path.join(import.meta.dirname, "..", "..")
 const requireRuntime = createRequire(import.meta.url)
 const ABOUT = "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx"
@@ -35,7 +37,7 @@ async function openHarness(kind: "about" | "reset" | "updates" | "card", locale 
   factories["@/lib/ui/settings-layout-styles"] = compile(await source("lib/ui/settings-layout-styles.ts"))
   factories["@/lib/ui/surface-styles"] = compile(await source("lib/ui/surface-styles.ts"))
   const messages = locale === "ro" ? CODEVALANCHE_LOCALE_BUNDLE_RO.messages : CODEVALANCHE_LOCALE_BUNDLE_EN.messages
-  factories["copy"] = `const M=${JSON.stringify(messages)}; const t=(k,v)=>{let s=M[k];if(typeof s!=='string')s=s?.other||k;for(const [n,x]of Object.entries(v||{}))s=s.split('{'+n+'}').join(x);return s;};exports.t=t;`
+  factories["copy"] = `const M=${scriptLiteral(messages)}; const t=(k,v)=>{let s=M[k];if(typeof s!=='string')s=s?.other||k;for(const [n,x]of Object.entries(v||{}))s=s.split('{'+n+'}').join(x);return s;};exports.t=t;`
   factories["@/lib/localization/codevalancheSettingsLocalization"] = `const {t}=require('copy');exports.translateCodevalancheSettings=t;exports.createCodevalancheSettingsMessage=(key,values)=>({key,values});exports.translateCodevalancheSettingsMessage=m=>t(m.key,m.values);`
   factories["@/lib/localization/codevalancheLocalizationRuntime"] = `exports.useCodevalancheLocalization=()=>({translator:{t:require('copy').t}});`
   factories["@/lib/desktop/updates/codevalancheDesktopUpdateAutoDownload"] = `exports.createCodevalancheDesktopUpdateSettings=(on,previous)=>({...previous,automaticDownload:on});`
@@ -53,10 +55,15 @@ async function openHarness(kind: "about" | "reset" | "updates" | "card", locale 
     const slice = full.slice(full.indexOf("export function CodevalancheDesktopUpdateDownloadCard("), full.indexOf("const CODEVALANCHE_NOTIFICATION_FREQUENCY_OPTIONS:"))
     factories["product"] = compile(`import {useEffect,useState,useRef} from 'react';import {Button} from '@/components/ui/button';const settingsT=require('copy').t;const EMPTY_CODEVALANCHE_DESKTOP_UPDATE_STATE={enabled:true,status:"idle"};const useCodevalancheRestartGate=()=>({dialog:null});const useCodevalancheDesktopSettingsSectionActive=()=>true;const decideCodevalancheDesktopSettingsObservation=()=>({observe:true});const isCodevalancheDesktopUpdateStateActive=()=>false;const readCodevalancheDesktopPowerStatus=async()=>({ok:true,activityState:'active'});const planCodevalancheDesktopPoll=()=>({intervalMs:5000});const readCodevalancheDesktopUpdateState=async()=>({enabled:true});const owner={snapshot:()=>({state:EMPTY_CODEVALANCHE_DESKTOP_UPDATE_STATE,observedAtMs:Date.now()}),subscribe:()=>()=>{},observe:()=>({setIntervalMs(){},release(){}})};const getCodevalancheDesktopUpdateStateOwner=()=>owner;const isCodevalancheDesktopUpdateSurfaceAvailable=()=>true;const presentCodevalancheDesktopUpdateCheckQuietly=state=>state;const readCodevalancheDesktopUpdateCheckFailureStreak=()=>0;const buildCodevalancheDesktopUpdateTransferView=()=>({statusLabel:'Up to date',tone:'neutral',primaryAction:'check',primaryActionLabel:'Check for updates',secondaryActions:[]});const studioT=require('copy').t;const describeCodevalancheRestartRefusal=()=>({key:'studio.update.ready.action',values:{}});const useCodevalancheDesktopUpdateInstallCoordinator=()=>({snapshot:{version:'',phase:'idle',remainingSeconds:0,error:''},active:false,request:async()=>({outcome:'cancelled'}),defer(){}});const CodevalancheDesktopUpdateCountdown=()=>null;${slice.replace('export function CodevalancheDesktopUpdateDownloadCard(', 'export function Product(')}`)
   } else factories["product"] = compile(await source(kind === "reset" ? RESET : UPDATES)) + `\nexports.Product=exports.${kind === "reset" ? "CodevalancheDesktopSafeResetSection" : "CodevalancheDesktopSettingsUpdatesSection"};`
+  if (kind === "reset") {
+    // The whole contract as one module, so that a new import inside it cannot leave the page unable to start.
+    const contract = await build({ entryPoints: [path.join(ROOT, "lib/generated/contracts/desktop-host/index.ts")], bundle: true, format: "cjs", write: false, logLevel: "silent", alias: { "@": ROOT } })
+    factories["../../../../lib/generated/contracts/desktop-host/index.ts"] = contract.outputFiles[0]!.text
+  }
   for (const [id, code] of Object.entries(await buildSharedBrowserDependencies())) if (!(id in factories)) factories[id] = code
   const props = kind === "about" ? { open: true, buildInfo: { version: "0.2.9089", generatedAt: "" } } : kind === "reset" ? { currentProjectName: "Demo", currentProjectPath: "C:\\project" } : kind === "card" ? { inline: true } : { settings: { automaticDownload: true }, canSave: true, isSaving: false, deliveryAvailability: "available" }
-  const factoryCode = Object.entries(factories).map(([name, body]) => `${JSON.stringify(name)}:function(module,exports,require){${body}\n}`).join(",")
-  const script = `const process={env:{NODE_ENV:'development'}};const F={${factoryCode}}, C={};function require(id){if(C[id])return C[id].exports;if(!F[id])throw Error('unmocked '+id);const m={exports:{}};C[id]=m;F[id](m,m.exports,require);return m.exports;}const R=require('react');require('react-dom/client').createRoot(document.getElementById('root')).render(R.createElement(require('product').Product,{...${JSON.stringify(props)},onClose:()=>{},onChange:()=>{}}));`
+  const factoryCode = Object.entries(factories).map(([name, body]) => `${scriptLiteral(name)}:function(module,exports,require){${body}\n}`).join(",")
+  const script = `const process={env:{NODE_ENV:'development'}};const F={${factoryCode}}, C={};function require(id){if(C[id])return C[id].exports;if(!F[id])throw Error('unmocked '+id);const m={exports:{}};C[id]=m;F[id](m,m.exports,require);return m.exports;}const R=require('react');require('react-dom/client').createRoot(document.getElementById('root')).render(R.createElement(()=>{const [extra,change]=R.useState({});globalThis.__changeProps=change;return R.createElement(require('product').Product,{...${scriptLiteral(props)},...extra,onClose:()=>{},onChange:()=>{}})}));`
   const browser = await chromium.launch({ headless: true })
   const page = await browser.newPage()
   const failures: string[] = []
@@ -68,7 +75,7 @@ async function openHarness(kind: "about" | "reset" | "updates" | "card", locale 
     host.__unsafe = false
     host.codevalancheDesktop = { openExternal: async (url: string) => { host.__calls.push(["external", url]); return { ok: true } }, safeReset: {
       preview: async (paths: string[]) => { host.__calls.push(["preview", paths]); return { ok: true, plan: { schemaVersion: 1, planId, targets: host.__unsafe ? [{ path: "C:\\project", category: "selected_project", kind: "directory", fingerprint: "project" }] : [{ path: "C:\\state\\settings.json", category: "settings", kind: "file", fingerprint: "settings" }], preserved: [{ path: "C:\\state\\webview2", category: "settings", reason: "window_storage_preserved" }], refused: [] } } },
-      apply: async (paths: string[], id: string) => { host.__calls.push(["apply", paths, id]); return { ok: true, report: { schemaVersion: 1, planId, completed: true, removed: [{ path: "C:\\state\\agent-turns", category: "conversation_state", reason: "removed_at_next_start" }], preserved: [], refused: [] } } },
+      apply: async (paths: string[], id: string) => { host.__calls.push(["apply", paths, id]); return { ok: true, report: { schemaVersion: 1, planId: id, completed: true, removed: [{ path: "C:\\state\\agent-turns", category: "conversation_state", reason: "removed_at_next_start" }], preserved: [{ path: "C:\\state\\webview2", category: "settings", reason: "window_storage_preserved" }], refused: [] } } },
     } }
   })
   await page.route("http://w2-settings.test/**", route => route.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8"><div id="root"></div><script>${script.replaceAll("</script", "<\\/script")}</script>` }))
@@ -187,7 +194,7 @@ test("W2 mounted reset brings its answer, a refusal or the report, into view", a
     assert.equal(await text.count(), 1)
     const box = await text.boundingBox()
     // The page scrolls by whole pixels.
-    assert.ok(box && box.y > -1 && box.y + box.height < 421, `${shown} is off screen: ${JSON.stringify(box)}`)
+    assert.ok(box && box.y > -1 && box.y + box.height < 421, `${shown} is off screen: ${scriptLiteral(box)}`)
   }
 })
 test("W2 mounted reset shows the new list when what it deletes changed, and applies it once confirmed", async t => {
@@ -226,7 +233,7 @@ test("W2 mounted reset stopped by a file in use names the file and does not say 
   const h = await openHarness("reset"); t.after(h.close)
   await h.page.evaluate(() => {
     const bridge = (globalThis as unknown as { codevalancheDesktop: { safeReset: { apply: unknown } } }).codevalancheDesktop.safeReset
-    bridge.apply = async () => ({ ok: true, report: { schemaVersion: 1, planId: "a".repeat(64), completed: false, removed: [], preserved: [],
+    bridge.apply = async () => ({ ok: true, report: { schemaVersion: 1, planId: "a".repeat(64), completed: false, removed: [], preserved: [{ path: "C:\\state\\webview2", category: "settings", reason: "window_storage_preserved" }],
       refused: [{ path: "C:\\state\\settings.json", category: "settings", reason: "delete_failed:32" }] } })
   })
   await h.page.locator("[data-action=preview-safe-reset]").click()
@@ -234,4 +241,44 @@ test("W2 mounted reset stopped by a file in use names the file and does not say 
   await h.page.locator("[data-action=apply-safe-reset]").click()
   await h.page.getByText("Reset could not delete settings.json. Close other programs that may be using it, then reset again.", { exact: true }).waitFor({ timeout: 5_000 })
   assert.equal(await h.page.getByText("will close after", { exact: false }).count(), 0)
+})
+for (const changes of [false, true]) test(`W2 mounted reset says what it deleted${changes ? " when the open project changes while it runs" : ""}`, async t => {
+  const h = await openHarness("reset"); t.after(h.close)
+  await h.page.evaluate(() => {
+    type Bridge = { apply: (paths: string[], id: string) => Promise<unknown> }
+    const g = globalThis as unknown as { codevalancheDesktop: { safeReset: Bridge }; __finish: () => void }
+    const bridge = g.codevalancheDesktop.safeReset, apply = bridge.apply
+    bridge.apply = (paths, id) => new Promise(resolve => { g.__finish = () => resolve(apply(paths, id)) })
+  })
+  await h.page.locator("[data-action=preview-safe-reset]").click()
+  await h.page.locator("[data-action=confirm-safe-reset-plan]").click()
+  await h.page.locator("[data-action=apply-safe-reset]").click()
+  if (changes) {
+    await h.page.evaluate(() => (globalThis as unknown as { __changeProps: (next: object) => void }).__changeProps({ currentProjectPath: null, currentProjectName: null }))
+    await h.page.locator("[data-action=preview-safe-reset]:disabled").waitFor()
+  }
+  await h.page.evaluate(() => (globalThis as unknown as { __finish: () => void }).__finish())
+  await h.page.getByText(String(CODEVALANCHE_LOCALE_BUNDLE_EN.messages["settings.restore.resetCompleted"])).waitFor({ timeout: 5_000 })
+})
+
+for (const first of ["result", "project"] as const) test(`W2 mounted reset keeps its report when the result and a new project arrive together, ${first} first`, async t => {
+  const h = await openHarness("reset"); t.after(h.close)
+  await h.page.evaluate(() => {
+    type Bridge = { apply: (paths: string[], id: string) => Promise<unknown> }
+    const g = globalThis as unknown as { codevalancheDesktop: { safeReset: Bridge }; __finish: () => void }
+    const bridge = g.codevalancheDesktop.safeReset, apply = bridge.apply
+    bridge.apply = async (paths, id) => { const reply = await apply(paths, id); return new Promise(resolve => { g.__finish = () => resolve(reply) }) }
+  })
+  await h.page.locator("[data-action=preview-safe-reset]").click()
+  await h.page.locator("[data-action=confirm-safe-reset-plan]").click()
+  await h.page.locator("[data-action=apply-safe-reset]").click()
+  await h.page.waitForFunction(() => "__finish" in globalThis)
+  await h.page.evaluate(order => {
+    const g = globalThis as unknown as { __finish: () => void; __changeProps: (next: object) => void }
+    const change = () => g.__changeProps({ currentProjectPath: null, currentProjectName: null })
+    if (order === "result") { g.__finish(); change() } else { change(); g.__finish() }
+  }, first)
+  // It must stay: a report cleared right after it was drawn is gone before anyone reads it.
+  await h.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  assert.equal(await h.page.getByText(String(CODEVALANCHE_LOCALE_BUNDLE_EN.messages["settings.restore.resetCompleted"])).count(), 1)
 })

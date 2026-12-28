@@ -1,0 +1,60 @@
+{
+  "prepared": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "preview": {
+        "files": [
+          {
+            "path": "versions.json"
+          }
+        ]
+      }
+    }
+  },
+  "discarded": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "download": {
+    "status": 200,
+    "type": "application/zip"
+  },
+  "failed": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "diagnostic_export_failed"
+    }
+  },
+  "invalid": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "diagnostic_request_invalid"
+    }
+  },
+  "invalidJson": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": "diagnostic_request_invalid",
+      "issues": [
+        {
+          "code": "invalid_json",
+          "path": [],
+          "message": "Request body is not valid JSON."
+        }
+      ]
+    }
+  },
+  "busy": {
+    "status": 409,
+    "body": {
+      "ok": false
+    }
+  }
+}

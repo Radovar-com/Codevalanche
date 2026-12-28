@@ -24,7 +24,7 @@ export const CODEVALANCHE_DESKTOP_LOCAL_AI_LLAMA_RUNTIME_PACK_ID = "llama-cpp-vu
 export const CODEVALANCHE_DESKTOP_LOCAL_AI_INFERENCE_RUNTIME_MISSING_ERROR =
   "codevalanche_llama_server_executable_missing"
 
-export type CodevalancheDesktopLocalAiInferenceRuntimeStatus =
+type CodevalancheDesktopLocalAiInferencePackState =
   /** A verified executable is resolvable right now. */
   | "ready"
   /** This platform has a pinned distribution, but no verified pack is active. */
@@ -34,7 +34,7 @@ export type CodevalancheDesktopLocalAiInferenceRuntimeStatus =
 
 export type CodevalancheDesktopLocalAiInferenceRuntimeState = {
   readonly engineVersion?: string | null
-  readonly status: CodevalancheDesktopLocalAiInferenceRuntimeStatus
+  readonly status: CodevalancheDesktopLocalAiInferencePackState
   /** The pack the user would install; `null` when there is nothing to offer. */
   readonly packId: string | null
   /** True only when an approved pack exists AND is not already active. */

@@ -1,3 +1,5 @@
+import { readPrHead } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
+import { gitMergeMethods, gitSettingsDefaults } from "../../../lib/generated/contracts/workspace-routes/git-preferences.ts"
 import { scopeCodevalancheAgentCopyUrl } from "./codevalancheStudioAgentCopyScope.ts"
 import { CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
@@ -7,9 +9,9 @@ import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspac
  * inline comment on a changed line of the pull request, at the commit the
  * person was looking at. The native route runs `gh` as the person.
  */
-export type CodevalancheStudioPullRequestMergeMethod = "merge" | "squash" | "rebase"
+export type CodevalancheStudioPullRequestMergeMethod = typeof gitMergeMethods[number]
 
-export const CODEVALANCHE_STUDIO_PULL_REQUEST_MERGE_METHODS: readonly CodevalancheStudioPullRequestMergeMethod[] = ["merge", "squash", "rebase"]
+export const CODEVALANCHE_STUDIO_PULL_REQUEST_MERGE_METHODS: readonly CodevalancheStudioPullRequestMergeMethod[] = gitMergeMethods
 
 export const CODEVALANCHE_STUDIO_PULL_REQUEST_MERGE_METHOD_KEYS = {
   merge: "studio.git.merge.methodMerge",
@@ -19,7 +21,7 @@ export const CODEVALANCHE_STUDIO_PULL_REQUEST_MERGE_METHOD_KEYS = {
 
 /** The Settings default when it is one GitHub knows, else a plain merge. */
 export function resolveCodevalancheStudioPullRequestMergeMethod(setting: string | null | undefined): CodevalancheStudioPullRequestMergeMethod {
-  return CODEVALANCHE_STUDIO_PULL_REQUEST_MERGE_METHODS.find((method) => method === setting) ?? "merge"
+  return CODEVALANCHE_STUDIO_PULL_REQUEST_MERGE_METHODS.find((method) => method === setting) ?? gitSettingsDefaults.pullRequestMergeMethod
 }
 
 /** Merge is offered on an open pull request that is not a draft (GitHub refuses a draft). */
@@ -45,8 +47,8 @@ export async function readCodevalancheStudioPullRequestMergeRefusal(workspaceId:
 Promise<"studio.snapshot.filesChanged" | "studio.git.merge.failed"> {
   try {
     const response = await requestCodevalancheRoute(pullRequestUrl(workspaceId, number), { cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS })
-    const now = (await response.json() as { pullRequest?: { headSha?: unknown } } | null)?.pullRequest?.headSha
-    return typeof now === "string" && now !== seenHeadSha ? "studio.snapshot.filesChanged" : "studio.git.merge.failed"
+    const now = await readPrHead(response, number)
+    return typeof now === "string" && now !== seenHeadSha.toLowerCase() ? "studio.snapshot.filesChanged" : "studio.git.merge.failed"
   } catch {
     return "studio.git.merge.failed"
   }

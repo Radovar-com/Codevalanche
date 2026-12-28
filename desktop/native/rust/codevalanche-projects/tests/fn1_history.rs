@@ -169,45 +169,6 @@ fn fn1_git_freshness_and_containment() {
     );
 }
 #[test]
-fn fn1_checkpoint_capture_and_restore_rescue() {
-    let (_dir, ctx, m) = sandbox();
-    let root = ctx.root(&m).unwrap();
-    std::fs::write(root.join("hello.txt"), "hello\n").unwrap();
-    let bundle = snapshots::capture_checkpoint(&ctx, &m).unwrap();
-    assert_eq!(bundle["version"], 2);
-    std::fs::write(root.join("hello.txt"), "changed\n").unwrap();
-    std::fs::write(root.join("new.txt"), "new\n").unwrap();
-    let plan = snapshots::plan_checkpoint(&ctx, &m, bundle["id"].as_str().unwrap()).unwrap();
-    assert_eq!(plan["summary"]["restoreReplace"], 1);
-    assert_eq!(plan["summary"]["restoreDelete"], 1);
-    let bad = snapshots::apply_checkpoint(
-        &ctx,
-        &m,
-        bundle["id"].as_str().unwrap(),
-        Some(&"0".repeat(64)),
-    )
-    .unwrap_err();
-    assert_eq!(bad.code, "checkpoint_restore_plan_stale");
-    let result = snapshots::apply_checkpoint(
-        &ctx,
-        &m,
-        bundle["id"].as_str().unwrap(),
-        plan["planSha256"].as_str(),
-    )
-    .unwrap();
-    assert_eq!(result["status"], "restored");
-    assert_eq!(
-        std::fs::read_to_string(root.join("hello.txt")).unwrap(),
-        "hello\n"
-    );
-    assert!(!root.join("new.txt").exists());
-    let rescued =
-        snapshots::plan_checkpoint(&ctx, &m, result["rescue"]["bundleId"].as_str().unwrap())
-            .unwrap();
-    assert_eq!(rescued["summary"]["restoreAdd"], 1);
-}
-
-#[test]
 fn fn1_running_review_returns_bounded_summary_with_the_legacy_preview_totals() {
     use codevalanche_projects::{compare, fs::json_stringify};
     use serde_json::json;
@@ -380,42 +341,6 @@ fn fn1_replace_apply_undo_and_mixed_newline_verification() {
     }
 }
 #[test]
-fn fn1_checkpoint_route_requires_owner_projection() {
-    let (_dir, ctx, m) = sandbox();
-    let body = serde_json::json!({"action":"capture-checkpoint-bundle"});
-    assert_eq!(
-        snapshots::handle(&ctx, &m, "POST", "snapshots", &BTreeMap::new(), &body)
-            .unwrap_err()
-            .code,
-        "checkpoint_runtime_sources_unavailable"
-    );
-    let projection = serde_json::json!({"state":"not-collected","note":"No validated events were observed.","artifacts":[]});
-    let sources = snapshots::CheckpointRuntimeSources {
-        tool_approval: projection.clone(),
-        usage_budget: projection.clone(),
-        runtime_generation: projection.clone(),
-        mcp_operations: projection,
-    };
-    let captured = snapshots::handle_with_sources(
-        &ctx,
-        &m,
-        "POST",
-        "snapshots",
-        &BTreeMap::new(),
-        &body,
-        Some(&sources),
-    )
-    .unwrap();
-    assert_eq!(
-        captured["bundle"]["surfaces"][6]["note"],
-        "No Agent tool/approval receipts were observed for this workspace."
-    );
-    assert_eq!(
-        captured["bundle"]["surfaces"][6]["artifacts"],
-        serde_json::json!([])
-    );
-}
-#[test]
 fn fn1_git_worktrees_refuse_unreviewed_work() {
     let (_dir, ctx, mut m) = sandbox();
     let root = ctx.root(&m).unwrap();
@@ -558,7 +483,28 @@ fn fn1_retention_never_joins_untrusted_snapshot_ids() {
         .iter()
         .all(|s| !s["id"].as_str().unwrap().contains('/')));
 }
-#[cfg(windows)]
+/// A link to a file, as this system makes it.
+fn link_file(target: &str, link: &std::path::Path) {
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_file(target, link).expect(
+        "Windows Developer Mode/file-symlink privilege is required for this real containment regression",
+    );
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).unwrap();
+}
+/// A link to a folder: a junction on Windows, a symbolic link elsewhere.
+fn link_folder(target: &std::path::Path, link: &std::path::Path) {
+    #[cfg(windows)]
+    {
+        let made = std::process::Command::new("cmd")
+            .args(["/d", "/c", "mklink", "/J", link.to_str().unwrap(), target.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    }
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).unwrap();
+}
 #[test]
 fn fn1_final_links_bind_link_bytes_and_discard_never_follows_targets() {
     let (_dir, ctx, m) = sandbox();
@@ -567,61 +513,44 @@ fn fn1_final_links_bind_link_bytes_and_discard_never_follows_targets() {
     git::run(&root, &["config", "core.symlinks", "true"]).unwrap();
     let outside = root.parent().unwrap().join("outside.txt");
     std::fs::write(&outside, "outside preserved\n").unwrap();
-    std::os::windows::fs::symlink_file("../outside.txt",root.join("file-link")).expect("Windows Developer Mode/file-symlink privilege is required for this real containment regression");
+    link_file("../outside.txt", &root.join("file-link"));
     let target = root.parent().unwrap().join("outside-dir");
     std::fs::create_dir(&target).unwrap();
     std::fs::write(target.join("kept.txt"), "target preserved\n").unwrap();
-    let cmd = std::process::Command::new("cmd")
-        .args([
-            "/d",
-            "/c",
-            "mklink",
-            "/J",
-            root.join("junction").to_str().unwrap(),
-            target.to_str().unwrap(),
-        ])
-        .output()
-        .unwrap();
-    assert!(
-        cmd.status.success(),
-        "{}",
-        String::from_utf8_lossy(&cmd.stderr)
-    );
-    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../..")
-        .canonicalize()
-        .unwrap();
-    let oracle = std::process::Command::new(support::pinned_node(&repo))
-        .args([
-            "scripts/fn1-git-status-oracle.mts",
-            root.to_str().unwrap(),
-            "--identities",
-        ])
-        .current_dir(&repo)
-        .output()
-        .unwrap();
-    assert!(
-        oracle.status.success(),
-        "{}",
-        String::from_utf8_lossy(&oracle.stderr)
-    );
-    let expected: Value = serde_json::from_slice(&oracle.stdout).unwrap();
-    for (p, e) in expected["identities"].as_object().unwrap() {
-        assert_eq!(
-            serde_json::json!(git::untracked_identity(&root, p)),
-            *e,
-            "{p}"
-        );
-    }
-    // The token is this side's own: it also names the folder and the branch, which the oracle's does not.
-    let (mut current, mut oracle) = (git::status(&root).unwrap(), expected["status"].clone());
-    assert!(current["statusToken"].is_string() && current["statusToken"] != oracle["statusToken"]);
-    oracle["statusToken"] = current["statusToken"].clone();
-    assert_eq!(current, oracle);
-    current = git::status(&root).unwrap();
-    assert_eq!(current["statusToken"], oracle["statusToken"], "nothing changed between the two");
+    link_folder(&target, &root.join("junction"));
+
+    // A link is known by its own bytes: the file it names can change without a trace,
+    // and the same name pointing elsewhere is another link.
+    let links = || ["file-link", "junction"].map(|name| git::untracked_identity(&root, name));
+    let reviewed = links();
+    assert!(reviewed.iter().all(Option::is_some), "{reviewed:?}");
+    assert_ne!(reviewed[0], reviewed[1]);
+    // Nothing behind the folder link has an identity, so nothing there can be discarded.
+    assert_eq!(git::untracked_identity(&root, "junction/kept.txt"), None);
+    let token = git::status(&root).unwrap()["statusToken"].clone();
+    std::fs::write(&outside, "outside changed\n").unwrap();
+    assert_eq!(links(), reviewed, "a link never takes the bytes of its target");
+    assert_eq!(git::status(&root).unwrap()["statusToken"], token);
+    std::fs::write(&outside, "outside preserved\n").unwrap();
+    std::fs::remove_file(root.join("file-link")).unwrap();
+    link_file("../elsewhere.txt", &root.join("file-link"));
+    assert_ne!(git::untracked_identity(&root, "file-link"), reviewed[0]);
+    let stale=git::handle(&ctx,&m,"POST","git",&BTreeMap::new(),&serde_json::json!({"action":"discard","paths":["file-link"],"statusToken":token,"confirm":true})).unwrap_err();
+    assert_eq!(stale.code, "status_stale");
+    std::fs::remove_file(root.join("file-link")).unwrap();
+    link_file("../outside.txt", &root.join("file-link"));
+
+    let current = git::status(&root).unwrap();
+    let untracked: Vec<&str> =
+        current["untracked"].as_array().unwrap().iter().map(|e| e["path"].as_str().unwrap()).collect();
+    assert!(untracked.contains(&"file-link"), "{untracked:?}");
+    assert!(untracked.iter().any(|path| path.starts_with("junction")), "{untracked:?}");
+    assert_eq!(current["branch"], "main");
+    assert_eq!((&current["headSha"], &current["detached"]), (&Value::Null, &serde_json::json!(false)));
+    assert_eq!((&current["staged"], &current["unstaged"]), (&serde_json::json!([]), &serde_json::json!([])));
     let refuse=git::handle(&ctx,&m,"POST","git",&BTreeMap::new(),&serde_json::json!({"action":"discard","paths":["junction/kept.txt"],"statusToken":current["statusToken"],"confirm":true})).unwrap_err();
-    assert_eq!(refuse.code, "path_through_link");
+    // Git on Windows looks through a junction and lists what is behind it; elsewhere it lists only the link.
+    assert_eq!(refuse.code, if cfg!(windows) { "path_through_link" } else { "path_not_changed" });
     assert_eq!(
         std::fs::read_to_string(target.join("kept.txt")).unwrap(),
         "target preserved\n"

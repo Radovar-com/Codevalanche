@@ -58,6 +58,19 @@ export function readStudioConversationAddressFromSearch(search: string): StudioC
 const sameAddress = (a: StudioConversationAddress, b: StudioConversationAddress) =>
   a.workspaceId === b.workspaceId && a.conversationId === b.conversationId
 
+/** Enter can reach the old box even after a second switch. Only a return to that box reclaims the words. */
+export function isLeavingComposerSend(workspaceId: string | undefined, conversationId: string, body: string) {
+  const carry = pendingCarry
+  if (!carry || carry.source.workspaceId !== workspaceId || carry.source.conversationId !== conversationId
+    || carry.body !== body || typeof window === "undefined") return false
+  const current = readStudioConversationAddressFromSearch(window.location.search)
+  if (!current) return false
+  if (!sameAddress(carry.source, current)) return true
+  // Sending here cancels the transfer, or the abandoned destination would reopen with the sent text.
+  pendingCarry = null
+  return false
+}
+
 /** Called for every edit of the box's text; returns the carry to keep (or null). */
 export function noteLeavingComposerEdit(input: {
   readonly previous: LeavingComposerCarry | null

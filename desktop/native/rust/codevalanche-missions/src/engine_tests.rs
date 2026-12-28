@@ -135,6 +135,8 @@ pub(crate) struct World {
     pub(crate) reads: HashMap<String, Vec<String>>,
     /// n10 F2: the project's name and folder, and the branch and commit agents start from.
     pub(crate) place: Option<(String, String)>,
+    /// The names of projects by workspace, where a test has more than one.
+    pub(crate) names: HashMap<String, String>,
     pub(crate) base: Option<(String, String)>,
     /// n10 E2: how often the open owner cards (the "approvals" signal) changed.
     pub(crate) owner_cards_changes: u32,
@@ -355,8 +357,9 @@ impl Ports for Fake {
     fn files_read(&self, _project: &Project, run_id: &str) -> Option<Vec<String>> {
         self.w().reads.get(run_id).cloned()
     }
-    fn project_place(&self, _project: &Project) -> Option<(String, String)> {
-        self.w().place.clone()
+    fn project_place(&self, project: &Project) -> Option<(String, String)> {
+        let w = self.w();
+        w.names.get(&project.workspace_id).map(|name| (name.clone(), String::new())).or_else(|| w.place.clone())
     }
     fn start_base(&self, _project: &Project, _folder: Option<&str>) -> Option<(String, String)> {
         self.w().base.clone()
@@ -2083,7 +2086,7 @@ fn rename_and_mentions_name_agents_as_links_with_their_state() {
     let project = missions.store.project(WS).unwrap().unwrap();
     let playbook = text::playbook(&project, true);
     assert!(playbook.contains("missions_close_agents") && playbook.contains("missions_reopen_agent") && playbook.contains("#agent-"));
-    assert_eq!(tools::NAMES.len(), 28, "A36 adds save, list and read for the result library; f26 the answer to a helper");
+    assert_eq!(tools::NAMES.len(), 29, "A36 adds save, list and read for the result library; f26 the answer to a helper; the message to another project");
 }
 
 #[test]

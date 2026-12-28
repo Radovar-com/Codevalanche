@@ -134,6 +134,12 @@
           ],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "running",
+            "outcome": null,
+            "finishedAt": null
+          },
           "errors": [],
           "messageParts": [
             {
@@ -169,8 +175,7 @@
                 "exitCode": null
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -387,7 +392,8 @@
           "runs": 1,
           "replayed": 1
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "cancelled",
@@ -558,6 +564,12 @@
           ],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "cancelled",
+            "outcome": "stopped",
+            "finishedAt": "2026-10-29T09:00:00.000Z"
+          },
           "errors": [],
           "messageParts": [
             {
@@ -594,20 +606,6 @@
               }
             },
             {
-              "id": "part:run_fixture:3",
-              "runId": "run_fixture",
-              "seq": 3,
-              "kind": "text",
-              "eventKind": "run.cancel.requested",
-              "title": "Cancel requested",
-              "body": "user",
-              "status": "blocked",
-              "relatedId": "run_fixture",
-              "changedPaths": [],
-              "createdAt": "2026-10-29T09:00:00.000Z",
-              "metadata": {}
-            },
-            {
               "id": "part:run_fixture:4",
               "runId": "run_fixture",
               "seq": 4,
@@ -627,21 +625,22 @@
               }
             },
             {
-              "id": "part:run_fixture:5",
+              "id": "part:run_fixture:run-state",
               "runId": "run_fixture",
               "seq": 5,
               "kind": "text",
-              "eventKind": "run.cancelled",
+              "eventKind": "run.state",
               "title": "Run cancelled",
-              "body": "safe_boundary_reached",
+              "body": "run_cancelled_before_tool_start",
               "status": "failed",
               "relatedId": "run_fixture",
               "changedPaths": [],
               "createdAt": "2026-10-29T09:00:00.000Z",
-              "metadata": {}
+              "metadata": {
+                "engineStatus": "cancelled"
+              }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -831,7 +830,8 @@
           "runs": 1,
           "replayed": 0
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "native",
@@ -959,6 +959,12 @@
           ],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "running",
+            "outcome": null,
+            "finishedAt": null
+          },
           "errors": [],
           "messageParts": [
             {
@@ -994,8 +1000,7 @@
                 "exitCode": null
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -1212,7 +1217,8 @@
           "runs": 1,
           "replayed": 1
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "native-tools",
@@ -1457,6 +1463,12 @@
           ],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "finished",
+            "outcome": "succeeded",
+            "finishedAt": "2026-10-29T09:00:00.000Z"
+          },
           "errors": [],
           "messageParts": [
             {
@@ -1590,21 +1602,22 @@
               }
             },
             {
-              "id": "part:run_fixture:8",
+              "id": "part:run_fixture:run-state",
               "runId": "run_fixture",
               "seq": 8,
               "kind": "text",
-              "eventKind": "run.finished",
+              "eventKind": "run.state",
               "title": "Run finished",
-              "body": "completed",
+              "body": null,
               "status": "completed",
               "relatedId": "run_fixture",
               "changedPaths": [],
               "createdAt": "2026-10-29T09:00:00.000Z",
-              "metadata": {}
+              "metadata": {
+                "engineStatus": "finished"
+              }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -1823,7 +1836,8 @@
           "runs": 1,
           "replayed": 0
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "human-controls",
@@ -2097,13 +2111,19 @@
               }
             }
           ],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "failed",
+            "outcome": "failed",
+            "finishedAt": "2026-10-29T09:00:00.000Z"
+          },
           "errors": [
             {
-              "id": "error:run_fixture:8",
+              "id": "error:run_fixture:run",
               "source": "run",
+              "recoverable": false,
               "code": "fixture_failure",
-              "message": "fixture_failure",
-              "recoverable": false
+              "message": "fixture_failure"
             }
           ],
           "messageParts": [
@@ -2231,24 +2251,22 @@
               }
             },
             {
-              "id": "part:run_fixture:8",
+              "id": "part:run_fixture:run-state",
               "runId": "run_fixture",
               "seq": 8,
-              "kind": "verification",
-              "eventKind": "error.raised",
-              "title": "fixture_failure",
-              "body": null,
+              "kind": "text",
+              "eventKind": "run.state",
+              "title": "Run failed",
+              "body": "fixture_failure",
               "status": "failed",
-              "relatedId": null,
+              "relatedId": "run_fixture",
               "changedPaths": [],
               "createdAt": "2026-10-29T09:00:00.000Z",
               "metadata": {
-                "source": "run",
-                "recoverable": false
+                "engineStatus": "failed"
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -2500,7 +2518,8 @@
           "runs": 1,
           "replayed": 0
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "diff-and-unknown",
@@ -2662,6 +2681,12 @@
           "tools": [],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "running",
+            "outcome": null,
+            "finishedAt": null
+          },
           "errors": [],
           "messageParts": [
             {
@@ -2723,8 +2748,7 @@
                 "errorCode": null
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -2941,7 +2965,8 @@
           "runs": 1,
           "replayed": 1
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "engine-permissions",
@@ -3213,6 +3238,12 @@
           ],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "finished",
+            "outcome": "succeeded",
+            "finishedAt": "2026-10-29T09:00:00.000Z"
+          },
           "errors": [],
           "messageParts": [
             {
@@ -3346,21 +3377,22 @@
               }
             },
             {
-              "id": "part:run_fixture:8",
+              "id": "part:run_fixture:run-state",
               "runId": "run_fixture",
               "seq": 8,
               "kind": "text",
-              "eventKind": "run.finished",
+              "eventKind": "run.state",
               "title": "Run finished",
-              "body": "completed",
+              "body": null,
               "status": "completed",
               "relatedId": "run_fixture",
               "changedPaths": [],
               "createdAt": "2026-10-29T09:00:00.000Z",
-              "metadata": {}
+              "metadata": {
+                "engineStatus": "finished"
+              }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -3579,7 +3611,8 @@
           "runs": 1,
           "replayed": 0
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "failed-tools",
@@ -3800,13 +3833,19 @@
             }
           ],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "failed",
+            "outcome": "failed",
+            "finishedAt": "2026-10-29T09:00:00.000Z"
+          },
           "errors": [
             {
-              "id": "error:run_fixture:7",
+              "id": "error:run_fixture:run",
               "source": "run",
+              "recoverable": false,
               "code": "denied",
-              "message": "denied",
-              "recoverable": false
+              "message": "denied"
             }
           ],
           "messageParts": [
@@ -3918,24 +3957,22 @@
               }
             },
             {
-              "id": "part:run_fixture:7",
+              "id": "part:run_fixture:run-state",
               "runId": "run_fixture",
               "seq": 7,
-              "kind": "verification",
-              "eventKind": "error.raised",
-              "title": "denied",
-              "body": null,
+              "kind": "text",
+              "eventKind": "run.state",
+              "title": "Run failed",
+              "body": "denied",
               "status": "failed",
-              "relatedId": null,
+              "relatedId": "run_fixture",
               "changedPaths": [],
               "createdAt": "2026-10-29T09:00:00.000Z",
               "metadata": {
-                "source": "run",
-                "recoverable": false
+                "engineStatus": "failed"
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -4164,7 +4201,8 @@
           "runs": 1,
           "replayed": 0
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "diff-ready",
@@ -4326,6 +4364,12 @@
           ],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "running",
+            "outcome": null,
+            "finishedAt": null
+          },
           "errors": [],
           "messageParts": [
             {
@@ -4380,8 +4424,7 @@
                 "exitCode": null
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -4598,7 +4641,8 @@
           "runs": 1,
           "replayed": 1
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "diff-applied",
@@ -4817,6 +4861,12 @@
           ],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "running",
+            "outcome": null,
+            "finishedAt": null
+          },
           "errors": [],
           "messageParts": [
             {
@@ -4916,8 +4966,7 @@
                 "errorCode": null
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -5111,7 +5160,8 @@
           "runs": 1,
           "replayed": 1
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "diff-verified",
@@ -5366,6 +5416,12 @@
           ],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "finished",
+            "outcome": "succeeded",
+            "finishedAt": "2026-10-29T09:00:00.000Z"
+          },
           "errors": [],
           "messageParts": [
             {
@@ -5459,21 +5515,22 @@
               }
             },
             {
-              "id": "part:run_fixture:6",
+              "id": "part:run_fixture:run-state",
               "runId": "run_fixture",
               "seq": 6,
               "kind": "text",
-              "eventKind": "run.finished",
+              "eventKind": "run.state",
               "title": "Run finished",
-              "body": "completed",
+              "body": null,
               "status": "completed",
               "relatedId": "run_fixture",
               "changedPaths": [],
               "createdAt": "2026-10-29T09:00:00.000Z",
-              "metadata": {}
+              "metadata": {
+                "engineStatus": "finished"
+              }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -5681,7 +5738,8 @@
           "runs": 1,
           "replayed": 0
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "identity-and-waiver",
@@ -5872,6 +5930,12 @@
           ],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "finished",
+            "outcome": "succeeded",
+            "finishedAt": "2026-10-29T09:00:00.000Z"
+          },
           "errors": [],
           "messageParts": [
             {
@@ -5927,21 +5991,22 @@
               }
             },
             {
-              "id": "part:run_fixture:5",
+              "id": "part:run_fixture:run-state",
               "runId": "run_fixture",
               "seq": 5,
               "kind": "text",
-              "eventKind": "run.finished",
+              "eventKind": "run.state",
               "title": "Run finished",
-              "body": "completed",
+              "body": null,
               "status": "completed",
               "relatedId": "run_fixture",
               "changedPaths": [],
               "createdAt": "2026-10-29T09:00:00.000Z",
-              "metadata": {}
+              "metadata": {
+                "engineStatus": "finished"
+              }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -6131,7 +6196,8 @@
           "runs": 1,
           "replayed": 0
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "waiting-approval",
@@ -6282,6 +6348,12 @@
             }
           ],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "waiting_approval",
+            "outcome": null,
+            "finishedAt": null
+          },
           "errors": [],
           "messageParts": [
             {
@@ -6335,8 +6407,7 @@
                 "boundary": "run"
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -6569,7 +6640,8 @@
           "runs": 1,
           "replayed": 1
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "waiting-remote",
@@ -6717,6 +6789,12 @@
             }
           ],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "waiting_approval",
+            "outcome": null,
+            "finishedAt": null
+          },
           "errors": [],
           "messageParts": [
             {
@@ -6770,8 +6848,7 @@
                 "boundary": "run"
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -7004,7 +7081,8 @@
           "runs": 1,
           "replayed": 1
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "waiting-question",
@@ -7198,6 +7276,12 @@
               "answers": null
             }
           ],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "waiting_user_input",
+            "outcome": null,
+            "finishedAt": null
+          },
           "errors": [],
           "messageParts": [
             {
@@ -7251,8 +7335,7 @@
                 "blocksExecution": true
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -7492,7 +7575,8 @@
           "runs": 1,
           "replayed": 1
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event"
     },
     {
       "name": "live-plan-and-children",
@@ -7652,6 +7736,12 @@
           ],
           "approvals": [],
           "questions": [],
+          "droppedEvents": [],
+          "lifecycle": {
+            "status": "running",
+            "outcome": null,
+            "finishedAt": null
+          },
           "errors": [],
           "messageParts": [
             {
@@ -7744,8 +7834,7 @@
                 "exitCode": null
               }
             }
-          ],
-          "droppedEvents": []
+          ]
         },
         "receipts": {
           "runId": "run_fixture",
@@ -7953,6 +8042,7 @@
               "target": "cargo test"
             },
             "currentStepTitle": "Run the tests",
+            "currentStepAt": "2026-10-29T09:00:00.000Z",
             "planStepsDone": 0,
             "planStepsTotal": 1,
             "activeChildCount": 1,
@@ -7975,7 +8065,8 @@
           "runs": 1,
           "replayed": 1
         }
-      }
+      },
+      "changed": "how the run stands is one line and one record read from its state, no longer one line for each start, stop and end event; a plan says when its current step began"
     }
   ]
 }

@@ -169,7 +169,7 @@ export function scrollToAssistantAnchor(link: HTMLElement, href: string): boolea
     ?? root.querySelector<HTMLElement>(`[data-cv-anchor="${escaped.toLowerCase()}"]`)
   if (!target) return false
   target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" })
-  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1")
+  if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1")
   target.focus({ preventScroll: true })
   return true
 }

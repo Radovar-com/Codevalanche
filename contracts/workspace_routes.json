@@ -3,11 +3,6 @@
   "source": "scripts/contracts/workspace-routes-gen.mjs: renderer routes declared in Rust, plus selected operations generated directly from Rust",
   "routes": [
     {
-      "path": "/api/chat",
-      "params": 0,
-      "rust": "desktop/native/rust/engine-host/codevalanche-engine-control/src/main.rs"
-    },
-    {
       "path": "/api/codevalanche-desktop/agent/admissions/receipt",
       "params": 0,
       "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
@@ -653,16 +648,6 @@
       "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
     },
     {
-      "path": "/api/codevalanche/workspaces/:param/agent-tools/history",
-      "params": 1,
-      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
-    },
-    {
-      "path": "/api/codevalanche/workspaces/:param/agent-tools/manifest",
-      "params": 1,
-      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
-    },
-    {
       "path": "/api/codevalanche/workspaces/:param/agent-turns",
       "params": 1,
       "rust": "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs"
@@ -903,11 +888,6 @@
       "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
     },
     {
-      "path": "/api/codevalanche/workspaces/:param/snapshots",
-      "params": 1,
-      "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
-    },
-    {
       "path": "/api/codevalanche/workspaces/:param/snapshots/:param",
       "params": 2,
       "rust": "desktop/native/rust/codevalanche-projects/src/http.rs"
@@ -936,16 +916,6 @@
       "path": "/api/codevalanche/workspaces/import-github",
       "params": 0,
       "rust": "desktop/src-tauri/src/fn6_native_routes.rs"
-    },
-    {
-      "path": "/api/health",
-      "params": 0,
-      "rust": "desktop/src-tauri/src/proxy/http_ingress/routes.rs"
-    },
-    {
-      "path": "/api/runtime/:param",
-      "params": 1,
-      "rust": "desktop/native/rust/codevalanche-agent-runtime/src/provider_routes/engine.rs"
     }
   ]
 }

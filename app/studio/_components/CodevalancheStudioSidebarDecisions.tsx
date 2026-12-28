@@ -1,4 +1,5 @@
 "use client"
+import type { ProjectTaskAction } from "../../../lib/generated/contracts/workspace-routes/project-commands.ts"
 
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { Ban, Check, StatusPending, Clock, GitMerge, Info, MessageCircleQuestion, ShieldAlert, ErrorNotice } from "@/components/ui/icons"
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { CompactDecisionCards, DecisionButton } from "@/components/ui/decision-surface"
 import { StatusPill } from "@/components/ui/status"
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/screen-states"
+import { ClampedMessage } from "@/components/ui/clamped-message"
 import { EventLine } from "@/components/ui/event-line"
 import { cn } from "@/lib/utils"
 import { studioRunDecisionRef, studioTaskDecisionRef } from "./codevalancheStudioRequestAnchor"
@@ -37,7 +39,6 @@ import { codevalancheStudioOwnerCardWaitsForOwner, retryCodevalancheStudioOwnerC
 import { markCodevalancheStudioOwnerSettlement, refreshCodevalancheStudioOwnerApprovals } from "./useCodevalancheStudioOwnerApprovals"
 import { codevalancheStudioCheckRequestCards, codevalancheStudioOwnerUnknownActionCards } from "./codevalancheStudioOwnerApprovalsModel"
 import { codevalancheStudioAcceptKey, UncheckedWork, UncheckedWorkProof } from "./CodevalancheStudioUncheckedWork"
-import type { ProjectsOverviewView } from "@/lib/projects/codevalancheProjectsView"
 import { codevalancheStudioAppliedDecision } from "./codevalancheStudioAppliedDecision"
 import type { DecisionApprovalCard, DecisionCard, DecisionCoordinatorQuestionCard, DecisionOwnerCard, DecisionQuestionCard, DecisionsView } from "./codevalancheStudioDecisionsModel"
 import { codevalancheStudioCoordinatorQuestionProjection, readCodevalancheStudioAppliedAnswer, readCodevalancheStudioCoordinatorAnswer } from "./codevalancheStudioCoordinatorQuestionModel"
@@ -91,7 +92,7 @@ async function ownerTaskAction(workspaceId: string, card: DecisionOwnerCard, tas
   } catch (error) {
     // Refused: when the task no longer waits for this choice, the line says how it was decided.
     const [read] = await Promise.allSettled(error instanceof CodevalancheProjectsClientError
-      ? [fetchCodevalancheStudioProjectsView<ProjectsOverviewView>(workspaceId, "overview")] : [])
+      ? [fetchCodevalancheStudioProjectsView(workspaceId, "overview")] : [])
     const now = read?.status === "fulfilled" ? read.value : null
     const applied = codevalancheStudioAppliedDecision(now?.tasks?.find(task => task.assignmentId === card.task.assignmentId))
     if (!applied) return { ok: false, notNeeded: false, message: t("studio.coordinator.band.failed") }
@@ -272,7 +273,7 @@ export function CodevalancheStudioSidebarDecisions(input: Props) {
     {answerTooLongFor === card.key ? <p role="alert" className="mt-2 text-platform-caption text-[var(--cv-danger)]" data-testid="decision-answer-too-long">{t("studio.decisions.answerTooLong")}</p> : null}</>
   const renderOwner = (card: DecisionOwnerCard, merge: MergeCardSpec | null) => {
     const act = (taskAction: string, result: string) => schedule(card.key, result, card.title, card.conversationId, () => ownerTaskAction(input.workspaceId, card, taskAction))
-    const button = (label: string, taskAction: string, testId: string, primary = false) =>
+    const button = (label: string, taskAction: ProjectTaskAction, testId: string, primary = false) =>
       <DecisionButton variant={primary ? "default" : "outline"} data-testid={testId} onClick={() => act(taskAction, label)}>{label}</DecisionButton>
     if (card.need === "accept_or_send_back") {
       const { check } = card.task
@@ -346,6 +347,13 @@ export function CodevalancheStudioSidebarDecisions(input: Props) {
     const elicitation = card.kind === "question" ? readCodevalancheAgentElicitation(card.question.elicitation) : null
     if (card.kind === "question" && elicitation) {
       return requestCard(t("studio.runCard.elicitation.title", { server: elicitation.serverName }), <MessageCircleQuestion />, waitingAnswer, renderElicitation(card, elicitation))
+    }
+    if (card.kind === "coordinator_question" && card.question.projectMessage) {
+      const { project, message } = card.question.projectMessage
+      return requestCard(t("studio.coordinator.projectMessage.prompt", { project }), <MessageCircleQuestion />, waitingAnswer, <>
+        <ClampedMessage showAllLabel={t("studio.coordinator.fromBox.showAll")} showLessLabel={t("studio.coordinator.fromBox.showLess")}>{message}</ClampedMessage>
+        {renderCoordinatorQuestion(card, codevalancheStudioCoordinatorQuestionProjection(card.question), true)}
+      </>)
     }
     const projection = card.kind === "question" ? card.question : codevalancheStudioCoordinatorQuestionProjection(card.question)
     const prompt = projection.questions.length === 1 ? projection.questions[0]?.prompt : null

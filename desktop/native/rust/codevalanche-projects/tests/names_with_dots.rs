@@ -89,3 +89,23 @@ fn retained_bytes_12_nested_optional_route_and_dotted_sibling_are_searchable() {
     let found = search::handle(&ctx, &m, "GET", "", &query, &Value::Null).unwrap();
     assert_eq!(found["report"]["fileCount"], 3);
 }
+
+#[test]
+fn a_commit_takes_a_file_in_a_catch_all_route_and_never_one_from_outside() {
+    use codevalanche_projects::git;
+    let (_t, ctx, m, root) = project();
+    std::fs::create_dir_all(root.join("app/[...slug]")).unwrap();
+    std::fs::write(root.join("app/[...slug]/page.tsx"), "text\n").unwrap();
+    std::fs::write(root.parent().unwrap().join("outside.txt"), "outside\n").unwrap();
+    for args in [&["init"][..], &["config", "user.name", "Fixture"], &["config", "user.email", "fixture@example.test"], &["config", "core.autocrlf", "false"]] {
+        git::run(&root, args).unwrap();
+    }
+    let commit = |paths: Value| {
+        let token = git::status(&root).unwrap()["statusToken"].clone();
+        git::handle(&ctx, &m, "POST", "git", &BTreeMap::new(), &json!({"action":"commit","message":"Save","paths":paths,"statusToken":token}))
+    };
+    assert!(commit(json!(["app/[...slug]/page.tsx", "../outside.txt"])).is_err());
+    let saved = commit(json!(["app/[...slug]/page.tsx", "plain.txt"])).unwrap();
+    assert_eq!(saved["commit"]["committedPaths"], json!(["app/[...slug]/page.tsx", "plain.txt"]));
+    assert_eq!(git::run(&root, &["ls-files"]).unwrap(), "app/[...slug]/page.tsx\nplain.txt\n");
+}

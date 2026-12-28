@@ -9620,16 +9620,57 @@
      ]
     }
    ],
-   "materializeCalls": [],
+   "materializeCalls": [
+    {
+     "workspaceRoot": "/fixture/workspace",
+     "runId": "run_target",
+     "attachmentBatchId": "batch_pic",
+     "attachmentIds": [
+      "pic",
+      "note"
+     ],
+     "expectedAttachments": [
+      {
+       "id": "pic",
+       "batchId": "batch_pic",
+       "fileName": "pic.png",
+       "mimeType": "image/png",
+       "kind": "image",
+       "sizeBytes": 12,
+       "sha256": "2255c8b55faa7d4faa430f4da70b8ed6ac49d27bf13e84031901b74c281f399b"
+      },
+      {
+       "id": "note",
+       "batchId": "batch_pic",
+       "fileName": "note.txt",
+       "mimeType": "text/plain",
+       "kind": "document",
+       "sizeBytes": 12,
+       "sha256": "edb465624291e4053c6c5ea4b7eb320dec773e10a57d26b95dcf0564f8e310f8"
+      }
+     ]
+    }
+   ],
    "result": {
-    "attachments": [],
-    "refused": [
+    "attachments": [
      {
-      "messageId": "msg_1",
-      "reason": "attachment_image_modality_unsupported"
+      "kind": "image-as-file",
+      "fileName": "pic.png",
+      "absolutePath": "/fixture/workspace/.creator/chat-attachments/native/run_target/pic",
+      "workspaceRelativePath": ".creator/chat-attachments/native/run_target/pic",
+      "mimeType": "image/png"
+     },
+     {
+      "kind": "document",
+      "fileName": "note.txt",
+      "absolutePath": "/fixture/workspace/.creator/chat-attachments/native/run_target/note",
+      "workspaceRelativePath": ".creator/chat-attachments/native/run_target/note",
+      "mimeType": "text/plain"
      }
-    ]
-   }
+    ],
+    "refused": []
+   },
+   "changed": "since 1.1.37 an earlier picture is never refused: a model that cannot see it is given the file"
   },
   {
    "name": "document-without-images",
@@ -13857,6 +13898,35 @@
        "sha256": "139d544b821b13ebea14f1b0fe18577222e415c2966e3a3511c4196055232202"
       }
      ]
+    },
+    {
+     "workspaceRoot": "/fixture/workspace",
+     "runId": "run_target",
+     "attachmentBatchId": "batch_pic",
+     "attachmentIds": [
+      "pic",
+      "note"
+     ],
+     "expectedAttachments": [
+      {
+       "id": "pic",
+       "batchId": "batch_pic",
+       "fileName": "pic.png",
+       "mimeType": "image/png",
+       "kind": "image",
+       "sizeBytes": 12,
+       "sha256": "2255c8b55faa7d4faa430f4da70b8ed6ac49d27bf13e84031901b74c281f399b"
+      },
+      {
+       "id": "note",
+       "batchId": "batch_pic",
+       "fileName": "note.txt",
+       "mimeType": "text/plain",
+       "kind": "document",
+       "sizeBytes": 12,
+       "sha256": "edb465624291e4053c6c5ea4b7eb320dec773e10a57d26b95dcf0564f8e310f8"
+      }
+     ]
     }
    ],
    "result": {
@@ -13867,19 +13937,30 @@
       "absolutePath": "/fixture/workspace/.creator/chat-attachments/native/run_target/doc",
       "workspaceRelativePath": ".creator/chat-attachments/native/run_target/doc",
       "mimeType": "text/plain"
+     },
+     {
+      "kind": "image-as-file",
+      "fileName": "pic.png",
+      "absolutePath": "/fixture/workspace/.creator/chat-attachments/native/run_target/pic",
+      "workspaceRelativePath": ".creator/chat-attachments/native/run_target/pic",
+      "mimeType": "image/png"
+     },
+     {
+      "kind": "document",
+      "fileName": "note.txt",
+      "absolutePath": "/fixture/workspace/.creator/chat-attachments/native/run_target/note",
+      "workspaceRelativePath": ".creator/chat-attachments/native/run_target/note",
+      "mimeType": "text/plain"
      }
     ],
     "refused": [
-     {
-      "messageId": "msg_2",
-      "reason": "attachment_image_modality_unsupported"
-     },
      {
       "messageId": "msg_3",
       "reason": "attachment_receipt_mismatch"
      }
     ]
-   }
+   },
+   "changed": "since 1.1.37 an earlier picture is never refused: a model that cannot see it is given the file"
   },
   {
    "name": "empty",

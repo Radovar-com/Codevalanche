@@ -134,9 +134,7 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | @floating-ui/dom | 1.8.0 | MIT |
 | @floating-ui/react-dom | 2.1.9 | MIT |
 | @floating-ui/utils | 0.2.12 | MIT |
-| @google/genai | 1.52.0 | Apache-2.0 |
 | @hono/node-server | 2.1.6 | MIT |
-| @hookform/resolvers | 5.4.0 | MIT |
 | @iconify/types | 2.0.0 | MIT |
 | @iconify/utils | 3.1.7 | MIT |
 | @img/colour | 1.1.0 | MIT |
@@ -256,7 +254,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | @radix-ui/react-use-size | 1.1.5 | MIT |
 | @radix-ui/react-visually-hidden | 1.2.13 | MIT |
 | @radix-ui/rect | 1.1.3 | MIT |
-| @standard-schema/utils | 0.3.0 | MIT |
 | @swc/helpers | 0.5.23 | Apache-2.0 |
 | @types/d3 | 7.4.3 | MIT |
 | @types/d3-array | 3.2.2 | MIT |
@@ -301,7 +298,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | @types/qrcode | 1.5.6 | MIT |
 | @types/react | 19.3.0 | MIT |
 | @types/react-dom | 19.3.0 | MIT |
-| @types/retry | 0.12.0 | MIT |
 | @types/trusted-types | 2.0.7 | MIT |
 | @types/unist | 3.0.3 | MIT |
 | @types/unist | 2.0.11 | MIT |
@@ -311,7 +307,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | @xterm/xterm | 5.5.0 | MIT |
 | accepts | 2.0.0 | MIT |
 | adm-zip | 0.6.1 | MIT |
-| agent-base | 7.1.4 | MIT |
 | ajv | 8.20.0 | MIT |
 | ajv-formats | 3.0.1 | MIT |
 | ansi-regex | 5.0.1 | MIT |
@@ -320,11 +315,8 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | atomic-sleep | 1.0.0 | MIT |
 | babel-plugin-react-compiler | 1.0.0 | MIT |
 | bail | 2.0.2 | MIT |
-| base64-js | 1.5.1 | MIT |
 | baseline-browser-mapping | 2.11.32 | Apache-2.0 |
-| bignumber.js | 9.3.1 | MIT |
 | body-parser | 2.4.0 | MIT |
-| buffer-equal-constant-time | 1.0.1 | BSD-3-Clause |
 | bytes | 3.1.2 | MIT |
 | call-bind-apply-helpers | 1.0.2 | MIT |
 | call-bound | 1.0.4 | MIT |
@@ -395,7 +387,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | d3-transition | 3.0.1 | ISC |
 | d3-zoom | 3.0.0 | ISC |
 | dagre-d3-es | 7.0.14 | MIT |
-| data-uri-to-buffer | 4.0.1 | MIT |
 | dayjs | 1.11.23 | MIT |
 | debug | 4.4.3 | MIT |
 | decamelize | 1.2.0 | MIT |
@@ -411,7 +402,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | dijkstrajs | 1.0.3 | MIT |
 | dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
 | dunder-proto | 1.0.1 | MIT |
-| ecdsa-sig-formatter | 1.0.11 | Apache-2.0 |
 | ee-first | 1.1.1 | MIT |
 | effect | 4.0.5 | MIT |
 | elkjs | 0.9.3 | EPL-2.0 |
@@ -437,25 +427,18 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | extend | 3.0.2 | MIT |
 | fast-deep-equal | 3.1.3 | MIT |
 | fast-uri | 3.1.9 | BSD-3-Clause |
-| fetch-blob | 3.2.0 | MIT |
 | finalhandler | 2.1.1 | MIT |
 | find-up | 4.1.0 | MIT |
-| formdata-polyfill | 4.0.10 | MIT |
 | forwarded | 0.2.0 | MIT |
 | fresh | 2.0.0 | MIT |
 | function-bind | 1.1.2 | MIT |
-| gaxios | 7.3.1 | Apache-2.0 |
-| gcp-metadata | 8.1.2 | Apache-2.0 |
 | get-caller-file | 2.0.5 | ISC |
 | get-intrinsic | 1.3.0 | MIT |
 | get-nonce | 1.0.1 | MIT |
 | get-proto | 1.0.1 | MIT |
 | global-agent | 4.1.3 | BSD-3-Clause |
 | globalthis | 1.0.4 | MIT |
-| google-auth-library | 10.9.1 | Apache-2.0 |
-| google-logging-utils | 1.1.3 | Apache-2.0 |
 | gopd | 1.2.0 | MIT |
-| graceful-fs | 4.2.11 | ISC |
 | hachure-fill | 0.5.2 | MIT |
 | has-property-descriptors | 1.0.2 | MIT |
 | has-symbols | 1.1.0 | MIT |
@@ -473,7 +456,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | hono | 4.13.27 | MIT |
 | html-url-attributes | 3.0.1 | MIT |
 | http-errors | 2.0.1 | MIT |
-| https-proxy-agent | 7.0.6 | MIT |
 | iconv-lite | 0.6.3 | MIT |
 | iconv-lite | 0.7.3 | MIT |
 | import-meta-resolve | 4.2.0 | MIT |
@@ -492,11 +474,8 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | is-promise | 4.0.0 | MIT |
 | isexe | 2.0.0 | ISC |
 | jose | 6.2.12 | MIT |
-| json-bigint | 1.0.0 | MIT |
 | json-schema-traverse | 1.0.0 | MIT |
 | json-schema-typed | 8.0.2 | BSD-2-Clause |
-| jwa | 2.0.1 | MIT |
-| jws | 4.0.1 | MIT |
 | katex | 0.19.0 | MIT |
 | khroma | 2.1.0 | MIT |
 | layout-base | 2.0.1 | MIT |
@@ -564,8 +543,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | nanoid | 3.3.20 | MIT |
 | negotiator | 1.1.0 | MIT |
 | next | 16.4.5 | MIT |
-| node-domexception | 1.0.0 | MIT |
-| node-fetch | 3.3.2 | MIT |
 | object-assign | 4.1.1 | MIT |
 | object-inspect | 1.13.4 | MIT |
 | object-keys | 1.1.1 | MIT |
@@ -576,7 +553,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | onnxruntime-node | 1.30.0 | MIT |
 | p-limit | 2.3.0 | MIT |
 | p-locate | 4.1.0 | MIT |
-| p-retry | 4.6.2 | MIT |
 | p-try | 2.2.0 | MIT |
 | package-manager-detector | 1.9.0 | MIT |
 | parse-entities | 4.0.2 | MIT |
@@ -587,7 +563,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | path-key | 3.1.1 | MIT |
 | path-to-regexp | 8.4.2 | MIT |
 | pdfjs-dist | 6.4.299 | Apache-2.0 |
-| pend | 1.2.0 | MIT |
 | pg | 8.23.1 | MIT |
 | pg-cloudflare | 1.4.1 | MIT |
 | pg-connection-string | 2.14.1 | MIT |
@@ -612,7 +587,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | postgres-date | 1.0.7 | MIT |
 | postgres-interval | 1.2.0 | MIT |
 | process-warning | 5.1.0 | MIT |
-| proper-lockfile | 4.1.2 | MIT |
 | property-information | 7.2.0 | MIT |
 | protobufjs | 7.6.6 | BSD-3-Clause |
 | proxy-addr | 2.0.8 | MIT |
@@ -623,7 +597,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | raw-body | 3.0.2 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |
-| react-hook-form | 7.91.0 | MIT |
 | react-markdown | 10.1.0 | MIT |
 | react-remove-scroll | 2.7.2 | MIT |
 | react-remove-scroll-bar | 2.3.8 | MIT |
@@ -638,13 +611,10 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | require-directory | 2.1.1 | MIT |
 | require-from-string | 2.0.2 | MIT |
 | require-main-filename | 2.0.0 | ISC |
-| retry | 0.12.0 | MIT |
-| retry | 0.13.1 | MIT |
 | robust-predicates | 3.0.3 | Unlicense |
 | roughjs | 4.6.6 | MIT |
 | router | 2.2.0 | MIT |
 | rw | 1.3.3 | BSD-3-Clause |
-| safe-buffer | 5.2.1 | MIT |
 | safe-stable-stringify | 2.5.0 | MIT |
 | safer-buffer | 2.1.2 | MIT |
 | scheduler | 0.28.0 | MIT |
@@ -661,7 +631,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | side-channel-list | 1.0.1 | MIT |
 | side-channel-map | 1.0.1 | MIT |
 | side-channel-weakmap | 1.0.2 | MIT |
-| signal-exit | 3.0.7 | ISC |
 | sonic-boom | 4.2.1 | MIT |
 | sonner | 2.0.8 | MIT |
 | source-map-js | 1.2.2 | BSD-3-Clause |
@@ -671,7 +640,6 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | string-width | 4.2.3 | MIT |
 | stringify-entities | 4.0.4 | MIT |
 | strip-ansi | 6.0.1 | MIT |
-| strip-json-comments | 5.0.3 | MIT |
 | style-mod | 4.1.4 | MIT |
 | style-to-js | 1.1.21 | MIT |
 | style-to-object | 1.0.14 | MIT |
@@ -708,18 +676,15 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | vfile-message | 4.0.3 | MIT |
 | w3c-keyname | 2.2.8 | MIT |
 | web-namespaces | 2.0.1 | MIT |
-| web-streams-polyfill | 3.3.3 | MIT |
 | which | 2.0.2 | ISC |
 | which-module | 2.0.1 | ISC |
 | wrap-ansi | 6.2.0 | MIT |
 | wrappy | 1.0.2 | ISC |
-| ws | 8.23.1 | MIT |
 | xtend | 4.0.2 | MIT |
 | y18n | 4.0.3 | ISC |
 | yaml | 2.9.1 | ISC |
 | yargs | 15.4.1 | MIT |
 | yargs-parser | 18.1.3 | ISC |
-| yauzl | 3.4.0 | MIT |
 | zod | 4.6.7 | MIT |
 | zod-to-json-schema | 3.25.2 | ISC |
 | zwitch | 2.0.4 | MIT |

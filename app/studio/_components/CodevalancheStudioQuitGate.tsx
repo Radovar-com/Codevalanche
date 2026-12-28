@@ -20,6 +20,7 @@
  * silently, with no relaunch and no elevation; the shell decides at exit.
  */
 import { useEffect } from "react"
+import { prepareVideoQuit } from "./video/quit.ts"
 
 import { publishCodevalancheDesktopPowerActivitySnapshotNow } from "@/app/studio/_components/useCodevalancheDesktopPowerActivity"
 import { useCodevalancheRestartGate } from "@/app/studio/_components/useCodevalancheRestartGate"
@@ -45,6 +46,7 @@ import {
 import { codevalancheStudioDecisionSends as decisions } from "./codevalancheStudioDecisionSends.ts"
 import {
   CODEVALANCHE_DESKTOP_CLOSE_REQUESTED_EVENT,
+  onDesktopCloseRequest,
   createCodevalancheStudioQuitGate,
   readCodevalancheDesktopCloseGate,
   type CodevalancheQuitGateSignal,
@@ -114,8 +116,12 @@ export function CodevalancheStudioQuitGate() {
     }
     const gate = createCodevalancheStudioQuitGate({
       send,
-      confirm,
-      confirmDraftsBeforeQuit: confirmStudioComposerDraftsBeforeQuit,
+      // The window is still on screen. Save the active edit before asking
+      // about running tasks. A failed write is never permission to discard.
+      confirm: async (reason, options) => await prepareVideoQuit() ? confirm(reason, options) : "declined",
+      // Recheck after the native window is hidden, closing the race with a
+      // final edit or a page switch during the running-task check.
+      confirmDraftsBeforeQuit: async () => await prepareVideoQuit() && await confirmStudioComposerDraftsBeforeQuit(),
       confirmDecisionsBeforeQuit: () => decisions.flush(),
       draftsNotSaved: () => showToast({ kind: "error", message: t("studio.composer.draftNotSavedOnQuit") }),
       beforeQuit: flushStudioDurableWritesBeforeQuit,
@@ -123,7 +129,7 @@ export function CodevalancheStudioQuitGate() {
       prepareUpdateInstallOnQuit: prepareUpdateInstallOnQuitFromTheQuitGate,
       updateInstallOnQuitTimedOut: reportUpdateInstallOnQuitTimedOut,
     })
-    const onCloseRequested = () => gate.onCloseRequested()
+    const onCloseRequested = onDesktopCloseRequest(() => gate.onCloseRequested())
     // Plan fundație A1/A2: the one place that tells the person a draft is not saved.
     const onDraftNotSaved = (event: Event) => {
       const reason = (event as CustomEvent<{ reason?: CodevalancheComposerDraftNotSavedReason }>).detail?.reason

@@ -9,6 +9,9 @@ use std::{
     time::Duration,
 };
 
+#[path = "frozen_browser_tools_tests.rs"]
+mod frozen_answers;
+
 fn call(run_id: &str, workspace_id: &str, tool: &str, arguments: Value) -> ToolCall {
     ToolCall {
         run_id: run_id.into(),

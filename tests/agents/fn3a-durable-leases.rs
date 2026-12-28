@@ -62,88 +62,37 @@ fn claim_fails_closed_for_live_expired_or_corrupt_owners_and_self_identity_only(
     assert!(leases.claim("run", " ", "runtime", NOW).is_err());
 }
 
-fn reference(input: serde_json::Value) -> serde_json::Value {
-    use std::io::Write;
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(4)
-        .unwrap();
-    let node = std::env::var_os("FN3A_NODE_EXE")
-        .or_else(|| std::env::var_os("FN3A_NODE"))
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| {
-            let local = root.join(".fn3a-tools/node-v24.24.0-win-x64/node.exe");
-            if local.is_file() {
-                local
-            } else {
-                std::path::PathBuf::from("node")
-            }
-        });
-    let version = std::process::Command::new(&node)
-        .arg("--version")
-        .output()
-        .expect("Node 24.24.0 is required");
-    assert_eq!(String::from_utf8_lossy(&version.stdout).trim(), "v24.24.0");
-    let mut child = std::process::Command::new(node)
-        .arg(root.join("tests/agents/fn3a-durable-leases-reference.mts"))
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(input.to_string().as_bytes())
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    serde_json::from_slice(&out.stdout).unwrap()
+/// A lease as every version of the app has written it, for a process that lives now.
+fn written_by_another_version(leases: &WorkerLeases, run: &str) -> serde_json::Value {
+    json!({"v":1,"runId":run,"ownerId":"other-owner","runtimeInstanceId":"other-runtime",
+        "processId":std::process::id(),"processScope":"shared_runtime","processStartFingerprint":leases.fingerprint(),
+        "token":"0f1e2d3c-4b5a-4978-8765-43210fedcba9","acquiredAt":NOW,"heartbeatAt":NOW,"expiresAt":"2026-10-28T15:00:02.000Z"})
 }
 #[test]
-fn unchanged_typescript_reads_refreshes_and_releases_native_snapshot_and_native_continues_ts_snapshot(
-) {
+fn a_lease_of_another_version_is_read_refreshed_and_released_and_ours_has_the_same_form() {
     let tmp = tempfile::tempdir().unwrap();
     let leases = WorkerLeases::current(tmp.path()).unwrap();
-    let native = leases
-        .claim("native", "rust-owner", "rust-runtime", NOW)
-        .unwrap();
-    let inspected = reference(
-        json!({"action":"inspect","root":tmp.path(),"runId":"native","snapshot":native,"now":NOW}),
-    );
-    assert_eq!(inspected["ok"], true);
-    assert_eq!(inspected["result"]["valid"], true);
-    assert_eq!(inspected["result"]["liveness"], "live");
-    assert_eq!(inspected["result"]["fingerprint"], leases.fingerprint());
-    assert_eq!(
-        reference(json!({"action":"refresh","root":tmp.path(),"snapshot":native}))["result"],
-        "refreshed"
-    );
-    let disk: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(leases.path("native").unwrap()).unwrap()).unwrap();
-    assert_eq!(disk["token"], native["token"]);
-    assert_eq!(disk["acquiredAt"], native["acquiredAt"]);
-    assert_eq!(leases.refresh(&native, NOW).unwrap(), "refreshed");
-    assert_eq!(
-        reference(json!({"action":"release","root":tmp.path(),"snapshot":native}))["result"],
-        "released"
-    );
-    let ts = reference(json!({"action":"claim","root":tmp.path(),"runId":"typescript"}));
-    assert_eq!(ts["ok"], true);
-    let ts = &ts["result"];
-    assert!(valid_snapshot(ts));
-    assert_eq!(ts["processId"], std::process::id());
-    assert_eq!(ts["processStartFingerprint"], leases.fingerprint());
-    assert_eq!(leases.refresh(ts, NOW).unwrap(), "refreshed");
-    assert_eq!(leases.release(ts).unwrap(), "released");
+    let native = leases.claim("native", "rust-owner", "rust-runtime", NOW).unwrap();
+    let other = written_by_another_version(&leases, "other");
+    let keys = |lease: &serde_json::Value| {
+        lease.as_object().unwrap().keys().cloned().collect::<std::collections::BTreeSet<_>>()
+    };
+    assert_eq!(keys(&native), keys(&other), "an extra or missing field makes the other version refuse the lease");
+    assert_eq!(native["token"].as_str().unwrap().len(), 36);
+    assert!(valid_snapshot(&other));
+    let path = leases.path("other").unwrap();
+    std::fs::write(&path, serde_json::to_vec_pretty(&other).unwrap()).unwrap();
+    assert_eq!(leases.liveness("other", NOW).unwrap(), "live");
+    assert_eq!(leases.claim("other", "owner", "runtime", NOW).unwrap_err(), "run_worker_lease_held:other");
+    assert_eq!(leases.refresh(&other, "2026-10-28T15:00:01.000Z").unwrap(), "refreshed");
+    let disk: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!((&disk["token"], &disk["acquiredAt"]), (&other["token"], &other["acquiredAt"]));
+    assert_eq!(disk["expiresAt"], "2026-10-28T15:00:03.000Z");
+    assert_eq!(leases.release(&other).unwrap(), "released");
+    assert!(!path.exists());
 }
 #[test]
-fn snapshot_validation_and_four_way_liveness_match_unchanged_typescript_on_same_files() {
+fn snapshot_validation_and_four_way_liveness_stay_as_every_version_reads_them() {
     let tmp = tempfile::tempdir().unwrap();
     let leases = WorkerLeases::current(tmp.path()).unwrap();
     let snapshot = leases.claim("validation", "owner", "runtime", NOW).unwrap();
@@ -172,11 +121,13 @@ fn snapshot_validation_and_four_way_liveness_match_unchanged_typescript_on_same_
     let mut legacy = snapshot.clone();
     legacy.as_object_mut().unwrap().shift_remove("processScope");
     variants.push(legacy);
-    let expected = reference(json!({"action":"validate","snapshots":variants}));
-    assert_eq!(
-        expected["result"],
-        json!(variants.iter().map(valid_snapshot).collect::<Vec<_>>())
-    );
+    // Only the lease itself, a blank but present owner and the form without a scope are read.
+    let mut expected = vec![false; variants.len()];
+    for (index, variant) in variants.iter().enumerate() {
+        expected[index] = *variant == snapshot || variant["ownerId"] == " " || index == variants.len() - 1;
+    }
+    assert_eq!(variants.iter().map(valid_snapshot).collect::<Vec<_>>(), expected);
+    assert_eq!(expected.iter().filter(|read| **read).count(), 3);
     let mut cases = vec![("missing", None), ("unknown", Some(json!({})))];
     let mut expired_live = snapshot.clone();
     expired_live["expiresAt"] = json!(NOW);
@@ -202,10 +153,6 @@ fn snapshot_validation_and_four_way_liveness_match_unchanged_typescript_on_same_
         } else {
             let _ = std::fs::remove_file(&path);
         }
-        let observed = reference(
-            json!({"action":"inspect","root":tmp.path(),"runId":"classification","snapshot":snapshot,"now":NOW}),
-        );
-        assert_eq!(observed["result"]["liveness"], expected);
         assert_eq!(leases.liveness("classification", NOW).unwrap(), expected);
         let before = std::fs::read(&path).ok();
         let claim = leases.claim("classification", "next-owner", "next-runtime", NOW);

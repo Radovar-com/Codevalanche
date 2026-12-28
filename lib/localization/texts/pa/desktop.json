@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "ਤੁਹਾਡੀ ਉਡੀਕ ਵਿੱਚ",
   "desktop.terminal.stale": "ਪੁਰਾਣਾ — ਕੋਈ ਹਾਲੀਆ ਸੰਕੇਤ ਨਹੀਂ",
   "desktop.terminal.stopping": "ਰੁਕ ਰਿਹਾ ਹੈ",
-  "desktop.terminal.unknown": "ਸਥਿਤੀ ਉਪਲਬਧ ਨਹੀਂ"
+  "desktop.terminal.unknown": "ਸਥਿਤੀ ਉਪਲਬਧ ਨਹੀਂ",
+  "desktop.tray.background": "ਤੁਹਾਡੇ ਏਜੰਟ ਅਜੇ ਵੀ ਕੰਮ ਕਰ ਰਹੇ ਹਨ। ਸਿਸਟਮ ਟ੍ਰੇ ਤੋਂ Codevalanche ਖੋਲ੍ਹੋ।"
 }

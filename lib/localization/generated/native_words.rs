@@ -26,6 +26,7 @@
             quick_ask: "Quick Ask",
             quit: "Quit Codevalanche",
             working: "Agent working",
+            background: "Your agents are still working. Open Codevalanche from the system tray.",
         },
     },
     Entry {
@@ -54,6 +55,7 @@
             quick_ask: "ፈጣን ጥያቄ",
             quit: "ከCodevalanche ይውጡ",
             working: "ወኪሉ እየሠራ ነው",
+            background: "ወኪሎችዎ አሁንም እየሠሩ ነው። Codevalancheን ከsystem tray ይክፈቱ።",
         },
     },
     Entry {
@@ -82,6 +84,7 @@
             quick_ask: "سؤال سريع",
             quit: "إنهاء \u{2066}Codevalanche\u{2069}",
             working: "الوكيل يعمل",
+            background: "لا يزال وكلاؤك يعملون. افتح Codevalanche من منطقة الإعلام.",
         },
     },
     Entry {
@@ -110,6 +113,7 @@
             quick_ask: "Tez sual",
             quit: "Codevalanche-dan çıxın",
             working: "Agent işləyir",
+            background: "Agentləriniz hələ işləyir. Codevalanche-ı sistem treyindən açın.",
         },
     },
     Entry {
@@ -138,6 +142,7 @@
             quick_ask: "Бърз въпрос",
             quit: "Изход от Codevalanche",
             working: "Агент работи",
+            background: "Вашите агенти все още работят. Отворете Codevalanche от системната област.",
         },
     },
     Entry {
@@ -166,6 +171,7 @@
             quick_ask: "দ্রুত জিজ্ঞাসা",
             quit: "Codevalanche থেকে প্রস্থান করুন",
             working: "এজেন্ট কাজ করছে",
+            background: "আপনার এজেন্টরা এখনও কাজ করছে। সিস্টেম ট্রে থেকে Codevalanche খুলুন।",
         },
     },
     Entry {
@@ -194,6 +200,7 @@
             quick_ask: "Rychlý dotaz",
             quit: "Ukončit Codevalanche",
             working: "Agent pracuje",
+            background: "Vaši agenti stále pracují. Otevřete Codevalanche z oznamovací oblasti.",
         },
     },
     Entry {
@@ -222,6 +229,7 @@
             quick_ask: "Hurtigt spørgsmål",
             quit: "Afslut Codevalanche",
             working: "Agenten arbejder",
+            background: "Dine agenter arbejder stadig. Åbn Codevalanche fra systembakken.",
         },
     },
     Entry {
@@ -250,6 +258,7 @@
             quick_ask: "Schnellfrage",
             quit: "Codevalanche beenden",
             working: "Agent arbeitet",
+            background: "Deine Agenten arbeiten noch. Öffne Codevalanche über den Infobereich.",
         },
     },
     Entry {
@@ -275,9 +284,10 @@
         tray: TrayWords {
             open: "Άνοιγμα του Codevalanche",
             new_conversation: "Νέα συνομιλία",
-            quick_ask: "Quick Ask",
+            quick_ask: "Γρήγορη ερώτηση",
             quit: "Έξοδος από το Codevalanche",
             working: "Ο πράκτορας εργάζεται",
+            background: "Οι πράκτορές σας εργάζονται ακόμη. Ανοίξτε το Codevalanche από την περιοχή ειδοποιήσεων.",
         },
     },
     Entry {
@@ -306,6 +316,7 @@
             quick_ask: "Pregunta rápida",
             quit: "Salir de Codevalanche",
             working: "Agente trabajando",
+            background: "Tus agentes siguen trabajando. Abre Codevalanche desde la bandeja del sistema.",
         },
     },
     Entry {
@@ -334,6 +345,7 @@
             quick_ask: "Pregunta rápida",
             quit: "Salir de Codevalanche",
             working: "Agente trabajando",
+            background: "Tus agentes siguen trabajando. Abre Codevalanche desde la bandeja del sistema.",
         },
     },
     Entry {
@@ -362,6 +374,7 @@
             quick_ask: "پرسش سریع",
             quit: "خروج از Codevalanche",
             working: "عامل در حال کار",
+            background: "عامل‌های شما هنوز مشغول کارند. Codevalanche را از سینی سیستم باز کنید.",
         },
     },
     Entry {
@@ -390,6 +403,7 @@
             quick_ask: "Pikakysymys",
             quit: "Lopeta Codevalanche",
             working: "Agentti työskentelee",
+            background: "Agenttisi työskentelevät yhä. Avaa Codevalanche ilmaisinalueelta.",
         },
     },
     Entry {
@@ -415,9 +429,10 @@
         tray: TrayWords {
             open: "Buksan ang Codevalanche",
             new_conversation: "Bagong pag-uusap",
-            quick_ask: "Quick Ask",
+            quick_ask: "Mabilisang Tanong",
             quit: "Umalis sa Codevalanche",
             working: "Gumagana ang agent",
+            background: "Gumagana pa ang mga agent mo. Buksan ang Codevalanche mula sa system tray.",
         },
     },
     Entry {
@@ -446,6 +461,7 @@
             quick_ask: "Question rapide",
             quit: "Quitter Codevalanche",
             working: "Agent au travail",
+            background: "Vos agents travaillent encore. Ouvrez Codevalanche depuis la zone de notification.",
         },
     },
     Entry {
@@ -474,6 +490,7 @@
             quick_ask: "ઝડપથી પૂછો",
             quit: "Codevalanche બંધ કરો",
             working: "એજન્ટ કામ કરે છે",
+            background: "તમારા એજન્ટ હજી કામ કરી રહ્યા છે. સિસ્ટમ ટ્રેમાંથી Codevalanche ખોલો.",
         },
     },
     Entry {
@@ -502,6 +519,7 @@
             quick_ask: "Tambaya cikin sauri",
             quit: "Fita daga Codevalanche",
             working: "Wakili yana aiki",
+            background: "Wakilanka suna aiki har yanzu. Buɗe Codevalanche daga system tray.",
         },
     },
     Entry {
@@ -530,6 +548,7 @@
             quick_ask: "שאלה מהירה",
             quit: "יציאה מ-Codevalanche",
             working: "סוכן עובד",
+            background: "הסוכנים שלך עדיין עובדים. אפשר לפתוח את Codevalanche ממגש המערכת.",
         },
     },
     Entry {
@@ -558,6 +577,7 @@
             quick_ask: "क्विक आस्क",
             quit: "Codevalanche से बाहर निकलें",
             working: "एजेंट काम कर रहा है",
+            background: "आपके एजेंट अभी भी काम कर रहे हैं। Codevalanche को सिस्टम ट्रे से खोलें।",
         },
     },
     Entry {
@@ -586,6 +606,7 @@
             quick_ask: "Brzo pitanje",
             quit: "Zatvori Codevalanche",
             working: "Agent radi",
+            background: "Vaši agenti još rade. Otvorite Codevalanche iz programske trake.",
         },
     },
     Entry {
@@ -614,6 +635,7 @@
             quick_ask: "Gyors kérdés",
             quit: "Kilépés a Codevalanche-ból",
             working: "Az ügynök dolgozik",
+            background: "Az ügynökei még dolgoznak. Nyissa meg a Codevalanche-ot az értesítési területről.",
         },
     },
     Entry {
@@ -642,6 +664,7 @@
             quick_ask: "Tanya cepat",
             quit: "Keluar dari Codevalanche",
             working: "Agen sedang bekerja",
+            background: "Agen Anda masih bekerja. Buka Codevalanche dari baki sistem.",
         },
     },
     Entry {
@@ -670,6 +693,7 @@
             quick_ask: "Ajụjụ ọsọ",
             quit: "Pụọ na Codevalanche",
             working: "Agent na-arụ ọrụ",
+            background: "Agent gị ka na-arụ ọrụ. Mepee Codevalanche site na system tray.",
         },
     },
     Entry {
@@ -698,6 +722,7 @@
             quick_ask: "Domanda rapida",
             quit: "Esci da Codevalanche",
             working: "Agente al lavoro",
+            background: "I tuoi agenti stanno ancora lavorando. Apri Codevalanche dall’area di notifica.",
         },
     },
     Entry {
@@ -726,6 +751,7 @@
             quick_ask: "クイック質問",
             quit: "Codevalanche を終了",
             working: "エージェントが作業中",
+            background: "エージェントはまだ作業中です。システムトレイから Codevalanche を開けます。",
         },
     },
     Entry {
@@ -754,6 +780,7 @@
             quick_ask: "Takon Cepet",
             quit: "Metu saka Codevalanche",
             working: "Agen lagi nyambut gawe",
+            background: "Agen sampeyan isih nyambut gawe. Bukak Codevalanche saka system tray.",
         },
     },
     Entry {
@@ -782,6 +809,7 @@
             quick_ask: "Жылдам сұрақ",
             quit: "Codevalanche-тен шығу",
             working: "Агент жұмыс істеп жатыр",
+            background: "Агенттеріңіз әлі жұмыс істеп жатыр. Codevalanche қолданбасын жүйелік трейден ашыңыз.",
         },
     },
     Entry {
@@ -810,6 +838,7 @@
             quick_ask: "សួររហ័ស",
             quit: "ចាកចេញពី Codevalanche",
             working: "ភ្នាក់ងារកំពុងធ្វើការ",
+            background: "ភ្នាក់ងាររបស់អ្នកនៅតែកំពុងធ្វើការ។ បើក Codevalanche ពី system tray។",
         },
     },
     Entry {
@@ -838,6 +867,7 @@
             quick_ask: "ತ್ವರಿತ ಪ್ರಶ್ನೆ",
             quit: "Codevalanche ನಿಂದ ನಿರ್ಗಮಿಸಿ",
             working: "ಏಜೆಂಟ್ ಕೆಲಸ ಮಾಡುತ್ತಿದೆ",
+            background: "ನಿಮ್ಮ ಏಜೆಂಟ್‌ಗಳು ಇನ್ನೂ ಕೆಲಸ ಮಾಡುತ್ತಿವೆ. ಸಿಸ್ಟಂ ಟ್ರೇನಿಂದ Codevalanche ತೆರೆಯಿರಿ.",
         },
     },
     Entry {
@@ -866,6 +896,7 @@
             quick_ask: "빠른 질문",
             quit: "Codevalanche 종료",
             working: "에이전트 작업 중",
+            background: "에이전트가 아직 작업 중입니다. 시스템 트레이에서 Codevalanche를 여세요.",
         },
     },
     Entry {
@@ -891,9 +922,10 @@
         tray: TrayWords {
             open: "Sokafy ny Codevalanche",
             new_conversation: "Resaka vaovao",
-            quick_ask: "Quick Ask",
+            quick_ask: "Fanontaniana haingana",
             quit: "Mivoaha amin'ny Codevalanche",
             working: "Miasa ny agent",
+            background: "Mbola miasa ny agent-nao. Sokafy ny Codevalanche avy amin'ny system tray.",
         },
     },
     Entry {
@@ -922,6 +954,7 @@
             quick_ask: "ക്വിക്ക് ആസ്ക്",
             quit: "Codevalanche-ൽ നിന്ന് പുറത്തുകടക്കുക",
             working: "ഏജന്റ് പ്രവർത്തിക്കുന്നു",
+            background: "നിങ്ങളുടെ ഏജന്റുകൾ ഇപ്പോഴും പ്രവർത്തിക്കുന്നു. സിസ്റ്റം ട്രേയിൽ നിന്ന് Codevalanche തുറക്കുക.",
         },
     },
     Entry {
@@ -950,6 +983,7 @@
             quick_ask: "झटपट विचारा",
             quit: "Codevalanche मधून बाहेर पडा",
             working: "एजंट काम करत आहे",
+            background: "तुमचे एजंट अजूनही काम करत आहेत. सिस्टम ट्रे मधून Codevalanche उघडा.",
         },
     },
     Entry {
@@ -978,6 +1012,7 @@
             quick_ask: "Tanya Pantas",
             quit: "Keluar daripada Codevalanche",
             working: "Ejen sedang bekerja",
+            background: "Ejen anda masih bekerja. Buka Codevalanche dari dulang sistem.",
         },
     },
     Entry {
@@ -1006,6 +1041,7 @@
             quick_ask: "အမြန်မေးရန်",
             quit: "Codevalanche မှ ထွက်ရန်",
             working: "အေးဂျင့် အလုပ်လုပ်နေ",
+            background: "သင့်အေးဂျင့်များ အလုပ်လုပ်နေဆဲဖြစ်ပါသည်။ system tray မှ Codevalanche ကို ဖွင့်ပါ။",
         },
     },
     Entry {
@@ -1034,6 +1070,7 @@
             quick_ask: "Hurtigspørsmål",
             quit: "Avslutt Codevalanche",
             working: "Agenten arbeider",
+            background: "Agentene dine jobber fortsatt. Åpne Codevalanche fra systemfeltet.",
         },
     },
     Entry {
@@ -1062,6 +1099,7 @@
             quick_ask: "द्रुत सोधाइ",
             quit: "Codevalanche बन्द गर्नुहोस्",
             working: "एजेन्ट काम गर्दै",
+            background: "तपाईंका एजेन्टहरू अझै काम गरिरहेका छन्। सिस्टम ट्रेबाट Codevalanche खोल्नुहोस्।",
         },
     },
     Entry {
@@ -1090,6 +1128,7 @@
             quick_ask: "Snel vragen",
             quit: "Codevalanche afsluiten",
             working: "Agent aan het werk",
+            background: "Je agents zijn nog aan het werk. Open Codevalanche via het systeemvak.",
         },
     },
     Entry {
@@ -1118,6 +1157,7 @@
             quick_ask: "Gaaffii saffisaa",
             quit: "Codevalanche keessaa ba'i",
             working: "Ejentiin hojjechaa jira",
+            background: "Ejentiiwwan kee ammallee hojjechaa jiru. Codevalanche system tray irraa bani.",
         },
     },
     Entry {
@@ -1143,9 +1183,10 @@
         tray: TrayWords {
             open: "Codevalanche ଖୋଲନ୍ତୁ",
             new_conversation: "ନୂଆ ବାର୍ତ୍ତାଳାପ",
-            quick_ask: "Quick Ask",
+            quick_ask: "କୁଇକ୍ ପ୍ରଶ୍ନ",
             quit: "Codevalanche ରୁ ବାହାରନ୍ତୁ",
             working: "ଏଜେଣ୍ଟ କାମ କରୁଛି",
+            background: "ଆପଣଙ୍କ ଏଜେଣ୍ଟମାନେ ଏବେ ବି କାମ କରୁଛନ୍ତି। ସିଷ୍ଟମ୍ ଟ୍ରେରୁ Codevalanche ଖୋଲନ୍ତୁ।",
         },
     },
     Entry {
@@ -1174,6 +1215,7 @@
             quick_ask: "ਫੌਰੀ ਪੁੱਛੋ",
             quit: "Codevalanche ਬੰਦ ਕਰੋ",
             working: "ਏਜੰਟ ਕੰਮ ਕਰ ਰਿਹਾ ਹੈ",
+            background: "ਤੁਹਾਡੇ ਏਜੰਟ ਅਜੇ ਵੀ ਕੰਮ ਕਰ ਰਹੇ ਹਨ। ਸਿਸਟਮ ਟ੍ਰੇ ਤੋਂ Codevalanche ਖੋਲ੍ਹੋ।",
         },
     },
     Entry {
@@ -1202,6 +1244,7 @@
             quick_ask: "Szybkie pytanie",
             quit: "Zakończ Codevalanche",
             working: "Agent pracuje",
+            background: "Twoi agenci nadal pracują. Otwórz Codevalanche z zasobnika systemowego.",
         },
     },
     Entry {
@@ -1230,6 +1273,7 @@
             quick_ask: "چټکه پوښتنه",
             quit: "له Codevalanche ووځئ",
             working: "اجنټ کار کوي",
+            background: "ستاسو اجنټان لا هم کار کوي. Codevalanche د سیسټم له ټرې څخه پرانیزئ.",
         },
     },
     Entry {
@@ -1258,6 +1302,7 @@
             quick_ask: "Pergunta rápida",
             quit: "Sair do Codevalanche",
             working: "Agente trabalhando",
+            background: "Seus agentes ainda estão trabalhando. Abra o Codevalanche pela bandeja do sistema.",
         },
     },
     Entry {
@@ -1286,6 +1331,7 @@
             quick_ask: "Pergunta rápida",
             quit: "Sair do Codevalanche",
             working: "Agente a trabalhar",
+            background: "Os seus agentes ainda estão a trabalhar. Abra o Codevalanche na área de notificação.",
         },
     },
     Entry {
@@ -1314,6 +1360,7 @@
             quick_ask: "Întrebare rapidă",
             quit: "Închide Codevalanche",
             working: "Agentul lucrează",
+            background: "Agenții tăi încă lucrează. Deschide Codevalanche din zona de notificare.",
         },
     },
     Entry {
@@ -1342,6 +1389,7 @@
             quick_ask: "Быстрый вопрос",
             quit: "Выйти из Codevalanche",
             working: "Агент работает",
+            background: "Ваши агенты ещё работают. Откройте Codevalanche из области уведомлений.",
         },
     },
     Entry {
@@ -1370,6 +1418,7 @@
             quick_ask: "تڪڙو سوال",
             quit: "Codevalanche مان نڪرو",
             working: "ايجنٽ ڪم ۾ آهي",
+            background: "توهان جا ايجنٽ اڃا ڪم ڪري رهيا آهن. Codevalanche کي سسٽم ٽري مان کوليو.",
         },
     },
     Entry {
@@ -1398,6 +1447,7 @@
             quick_ask: "ක්ෂණික ඇසීම",
             quit: "Codevalanche වෙතින් ඉවත් වන්න",
             working: "ඒජන්තයා වැඩ කරයි",
+            background: "ඔබේ ඒජන්තවරු තවමත් වැඩ කරති. පද්ධති තැටියෙන් Codevalanche විවෘත කරන්න.",
         },
     },
     Entry {
@@ -1426,6 +1476,7 @@
             quick_ask: "Rýchla otázka",
             quit: "Ukončiť Codevalanche",
             working: "Agent pracuje",
+            background: "Vaši agenti stále pracujú. Otvorte Codevalanche z oblasti oznámení.",
         },
     },
     Entry {
@@ -1454,6 +1505,7 @@
             quick_ask: "Брзо питање",
             quit: "Изађи из Codevalanche-а",
             working: "Агент ради",
+            background: "Ваши агенти и даље раде. Отворите Codevalanche из системске траке.",
         },
     },
     Entry {
@@ -1482,6 +1534,7 @@
             quick_ask: "Snabbfråga",
             quit: "Avsluta Codevalanche",
             working: "Agenten arbetar",
+            background: "Dina agenter arbetar fortfarande. Öppna Codevalanche från systemfältet.",
         },
     },
     Entry {
@@ -1510,6 +1563,7 @@
             quick_ask: "Uliza Haraka",
             quit: "Ondoka kwenye Codevalanche",
             working: "Wakala anafanya kazi",
+            background: "Mawakala wako bado wanafanya kazi. Fungua Codevalanche kutoka kwenye trei ya mfumo.",
         },
     },
     Entry {
@@ -1538,6 +1592,7 @@
             quick_ask: "விரைவுக் கேள்வி",
             quit: "Codevalanche-இலிருந்து வெளியேறவும்",
             working: "Agent வேலை செய்கிறது",
+            background: "உங்கள் Agents இன்னும் வேலை செய்கின்றன. சிஸ்டம் ட்ரேயிலிருந்து Codevalanche-ஐத் திறக்கவும்.",
         },
     },
     Entry {
@@ -1566,6 +1621,7 @@
             quick_ask: "త్వరిత ప్రశ్న",
             quit: "Codevalanche నుండి నిష్క్రమించండి",
             working: "ఏజెంట్ పని చేస్తోంది",
+            background: "మీ ఏజెంట్లు ఇంకా పని చేస్తున్నాయి. సిస్టమ్ ట్రే నుండి Codevalancheను తెరవండి.",
         },
     },
     Entry {
@@ -1594,6 +1650,7 @@
             quick_ask: "ถามด่วน",
             quit: "ออกจาก Codevalanche",
             working: "เอเจนต์กำลังทำงาน",
+            background: "เอเจนต์ของคุณยังทำงานอยู่ เปิด Codevalanche จากถาดระบบ",
         },
     },
     Entry {
@@ -1622,6 +1679,7 @@
             quick_ask: "Hızlı soru",
             quit: "Codevalanche'tan çık",
             working: "Ajan çalışıyor",
+            background: "Ajanlarınız hâlâ çalışıyor. Codevalanche’ı sistem tepsisinden açın.",
         },
     },
     Entry {
@@ -1650,6 +1708,7 @@
             quick_ask: "Швидкий запит",
             quit: "Вийти з Codevalanche",
             working: "Агент працює",
+            background: "Ваші агенти ще працюють. Відкрийте Codevalanche з області сповіщень.",
         },
     },
     Entry {
@@ -1678,6 +1737,7 @@
             quick_ask: "فوری سوال",
             quit: "Codevalanche سے باہر نکلیں",
             working: "ایجنٹ کام کر رہا ہے",
+            background: "آپ کے ایجنٹس ابھی کام کر رہے ہیں۔ Codevalanche کو سسٹم ٹرے سے کھولیں۔",
         },
     },
     Entry {
@@ -1706,6 +1766,7 @@
             quick_ask: "Tezkor soʻrov",
             quit: "Codevalancheʼdan chiqish",
             working: "Agent ishlayapti",
+            background: "Agentlaringiz hali ishlamoqda. Codevalancheʼni tizim treyidan oching.",
         },
     },
     Entry {
@@ -1734,6 +1795,7 @@
             quick_ask: "Hỏi nhanh",
             quit: "Thoát Codevalanche",
             working: "Tác tử đang làm việc",
+            background: "Các tác nhân của bạn vẫn đang làm việc. Hãy mở Codevalanche từ khay hệ thống.",
         },
     },
     Entry {
@@ -1759,9 +1821,10 @@
         tray: TrayWords {
             open: "Ṣí Codevalanche",
             new_conversation: "Ìbánisọ̀rọ̀ tuntun",
-            quick_ask: "Quick Ask",
+            quick_ask: "Ìbéèrè kíákíá",
             quit: "Jáde nínú Codevalanche",
             working: "Aṣojú ń ṣiṣẹ́",
+            background: "Àwọn aṣojú rẹ ṣì ń ṣiṣẹ́. Ṣí Codevalanche láti inú system tray.",
         },
     },
     Entry {
@@ -1790,6 +1853,7 @@
             quick_ask: "快速提问",
             quit: "退出 Codevalanche",
             working: "智能体正在工作",
+            background: "你的智能体仍在工作。请从系统托盘打开 Codevalanche。",
         },
     },
     Entry {
@@ -1818,6 +1882,7 @@
             quick_ask: "快速提問",
             quit: "結束 Codevalanche",
             working: "代理程式正在工作",
+            background: "你的代理仍在工作。請從系統匣開啟 Codevalanche。",
         },
     },
     Entry {
@@ -1843,9 +1908,10 @@
         tray: TrayWords {
             open: "Vula i-Codevalanche",
             new_conversation: "Ingxoxo entsha",
-            quick_ask: "Quick Ask",
+            quick_ask: "Ukubuza okusheshayo",
             quit: "Phuma ku-Codevalanche",
             working: "I-ejenti iyasebenza",
+            background: "Ama-ejenti akho asasebenza. Vula i-Codevalanche ku-system tray.",
         },
     },
 ]

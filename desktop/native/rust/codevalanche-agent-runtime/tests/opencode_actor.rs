@@ -20,13 +20,14 @@ use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, HashSet},
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant},
 };
 static SERIAL: Mutex<()> = Mutex::new(());
 const KEY: &str = "synthetic-dedicated-key-0001";
 
-const PASSWORD: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+/// As the app makes it: new for every run.
+static PASSWORD: LazyLock<String> = LazyLock::new(|| format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple()));
 struct Key;
 impl Credentials for Key {
     fn lease(&self, _connection: &str, _provider: &str) -> Option<Lease> {
@@ -97,7 +98,7 @@ impl World {
         admit(
             &Request { input: &self.request["input"], policy_context: &self.request["policyContext"], run_id: self.request["runId"].as_str(), workspace: &workspace, env: &self.env },
             credentials,
-            PASSWORD,
+            &PASSWORD,
         )
     }
 }
@@ -138,9 +139,15 @@ struct Ran {
     cards: Vec<Value>,
     record: Option<Value>,
 }
+/// The app's reaction tool, as a run is given it.
+fn reaction_tool(root: &Path) -> actors::mcp::McpOwner {
+    let options = codevalanche_claude_permission_bridge::host::RunOptions::new(root, "tools-server".into(), "run").enable("CODEVALANCHE_REACTION_TOOL_ENABLED");
+    actors::mcp::McpOwner::prepare(options, Arc::new(|_, _| Ok(json!({})))).unwrap()
+}
 /// What the person does with each card, in order: `{"decision": ..}` or `{"ignore": true}`.
 fn run(world: &World, admitted: Admitted, steps: Vec<Value>, extra: Value, decisions: Vec<Value>) -> Ran {
     let dir = &world.dir;
+    let extra_reactions = extra["reactions"] == true;
     let mut script = json!({"version": "1.19.3", "provider": "openai", "connected": ["openai"], "directory": admitted.cwd, "steps": steps});
     for (key, value) in extra.as_object().cloned().unwrap_or_default() {
         script[key] = value;
@@ -160,9 +167,10 @@ fn run(world: &World, admitted: Admitted, steps: Vec<Value>, extra: Value, decis
         ("FN3_FIXTURE_LOG".to_owned(), log.to_string_lossy().into_owned()),
     ]);
     resources.model = Arc::new(Probe { inner: resources.model.clone(), executable: probe_path(), env });
+    let reactions = (extra_reactions).then(|| reaction_tool(dir));
     let home = admitted.session_home.clone();
     let prompt = "  Exact %LITERAL% prompt\n".to_owned();
-    let actor = actors::opencode::spawn(resources, OpenCodeRun { helper: support::helper(), run_id: admitted.run_id.clone(), admitted, prompt, can_ask: true }, 8);
+    let actor = actors::opencode::spawn(resources, OpenCodeRun { reactions, helper: support::helper(), run_id: admitted.run_id.clone(), admitted, prompt, can_ask: true }, 8);
     let mut next = 0;
     let mut seen = HashSet::new();
     let mut cards = vec![];
@@ -218,7 +226,7 @@ impl Ran {
         assert!(self.done.closure_confirmed, "the child's tree is closed");
         let everything = json!({"events": self.events().iter().filter(|e| e["kind"] != "native_request").collect::<Vec<_>>(), "cards": self.cards}).to_string();
         assert!(!everything.contains(KEY), "the key never leaves the run");
-        assert!(!everything.contains(PASSWORD), "the server's password never leaves the run");
+        assert!(!everything.contains(PASSWORD.as_str()), "the server's password never leaves the run");
         assert!(self.requests.iter().all(|r| r["authorized"] == true), "every request carries the server's password");
     }
 }
@@ -395,4 +403,22 @@ fn a_session_error_keeps_the_reason_opencode_gave() {
     assert_eq!(ran.done.failure.as_deref(), Some("opencode_native_error"), "{:?}", ran.events());
     assert!(ran.events().contains(&json!({"kind":"failure_message","message":"the model refused"})), "{:?}", ran.events());
     ran.assert_clean();
+}
+
+/// OpenCode starts with the app's server in its configuration, and only then.
+#[test]
+fn opencode_is_started_with_the_apps_reaction_tool() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    for offered in [true, false] {
+        let world = world();
+        let admitted = world.admit(&Key).unwrap();
+        let ran = run(&world, admitted, answer_steps("done"), json!({"reactions": offered}), vec![]);
+        assert_eq!(ran.done.failure, None, "{:?}", ran.sink.0.lock().unwrap());
+        let started = ran.requests.iter().find_map(|request| request.get("configured"));
+        assert_eq!(started.is_some(), offered);
+        if let Some(content) = started {
+            assert_eq!(content["mcp"]["codevalanche_peer"]["command"], json!(["tools-server"]));
+            assert_eq!(content["permission"], json!({"*": "ask", "codevalanche_peer_codevalanche_react": "allow"}));
+        }
+    }
 }

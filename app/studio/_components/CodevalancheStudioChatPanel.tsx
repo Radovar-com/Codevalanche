@@ -11,6 +11,7 @@ import { CodevalancheQuotaRecoveryRow } from "./CodevalancheQuotaRecoveryRow"
 import { CodevalanchePlanReadyRow } from "./CodevalanchePlanReadyRow"
 import { buildCodevalancheStudioPlanImplementationMessage, resolveCodevalancheStudioPlanImplementationOffer } from "./codevalancheStudioPlanImplementation.ts"
 import { buildCodevalancheStudioPlanImplementationEntries } from "./codevalancheConversationAdvisory"
+import { useCodevalancheCoordinatorVoiceSend } from "./useCodevalancheCoordinatorVoiceSend.ts"
 import { mayCodevalancheVoiceModeReplaceComposer, type CodevalancheVoiceModeComposerDraft } from "./codevalancheVoiceModeComposerDraft"
 import { canQueueAgentChatFollowUp } from "./containers/agentChatComposerAdmission"
 import { projectCodevalancheStudioComposerQuoteSources } from "./codevalancheStudioComposerQuoteSources"
@@ -22,6 +23,7 @@ import { normalizeConversationSearchNeedle } from "../../../lib/codevalanche/wor
 import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import { describeCodevalancheStudioProjectSwitch } from "@/app/studio/_components/codevalancheStudioProjectSwitchStatus" // Lot G — G1 (UI-14)
 import { CodevalancheStudioChatTranscriptView } from "./CodevalancheStudioChatTranscriptView"
+import { ConnectedBrowserEntry } from "./CodevalancheConnectedBrowser"
 import { CodevalancheStudioChatComposerView } from "./CodevalancheStudioChatComposerView"
 import { CodevalancheStudioProjectsAgentLinks } from "./CodevalancheStudioProjectsAgentLinks.tsx"
 import { CodevalancheStudioContinueLocalOffer } from "./CodevalancheStudioContinueLocalOffer" // W7-CONT-LOCAL
@@ -53,9 +55,8 @@ import {
 } from "@/app/studio/_components/codevalancheStudioComposerTriggerModel"
 import {
   formatStudioComposerReferenceRefusalNotice,
-  parseStudioComposerReference,
 } from "@/app/studio/_components/codevalancheStudioComposerReferenceModel"
-import { revalidateStudioComposerQuoteReferences } from "@/app/studio/_components/codevalancheStudioComposerQuoteModel"
+import { readStudioComposerReferences } from "@/app/studio/_components/codevalancheStudioComposerReferences"
 import {
   getChatModelAvailableIntelligence,
   toCodevalancheChatModelPolicyOption,
@@ -315,12 +316,12 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
   const voiceModeReplyRef = useCodevalancheStudioVoiceReply(visibleConversationTurns)
 
   /**
-   * Sending what the user just said. The draft goes through the SAME textarea
-   * and the SAME form the keyboard uses, so a spoken message takes every path
-   * a typed one does - attachments, references, the fast-mode parameter. The
+   * A Coordinator follow-up uses the submission handler without taking over
+   * the textarea. Other voice messages go through the form like typing. The
    * submit waits a frame because setting `.value` fires no input event, and
    * submitting before React has the new draft sends the previous one.
    */
+  const sendToCoordinator = useCodevalancheCoordinatorVoiceSend(input)
   const voiceModeOwnerId = `${input.selectedWorkspace?.id ?? ""}:${input.conversationId}`
   const dictationOwnerId = input.dictationOwnerId ?? voiceModeOwnerId
   const dictationOwnerRef = useRef({ id: dictationOwnerId })
@@ -336,6 +337,8 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     const textarea = input.chatInputRef?.current
     if (!form?.isConnected || input.isSubmittingPrompt || pendingFolderPath || voiceFinishRef.current) return "busy"
     const currentBody = textarea?.value ?? input.agentPrompt
+    const spoken = sendToCoordinator(body, currentBody, buildFastModeSubmission, context)
+    if (spoken) return spoken
     if (!mayCodevalancheVoiceModeReplaceComposer(currentBody, owner, voiceDraftRef.current)) return "busy"
     voiceDraftRef.current = { owner, body }
     if (textarea) textarea.value = body
@@ -354,16 +357,7 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     return outcome ?? "accepted"
   }
 
-  const composerReferenceEntries = composerReferences.map((spelling) => {
-    const parsed = parseStudioComposerReference(spelling)
-    if (!parsed.ok) return { spelling, reference: null, stale: false }
-    const revalidated = revalidateStudioComposerQuoteReferences([parsed.reference], composerQuoteSources)
-    return { spelling, reference: parsed.reference, stale: revalidated.stale.length > 0 }
-  })
-  const composerReferenceRefusals = composerReferences.flatMap((spelling) => {
-    const parsed = parseStudioComposerReference(spelling)
-    return parsed.ok ? [] : [parsed.refusal]
-  })
+  const { entries: composerReferenceEntries, refusals: composerReferenceRefusals } = readStudioComposerReferences(composerReferences, composerQuoteSources)
   const staleComposerReferenceCount = composerReferenceEntries.filter((entry) => entry.stale).length
   // BEFORE Send, not after it (audit #14). No harness declares native delivery
   // of a Codevalanche-authored composer reference, so every `@` chip was
@@ -515,7 +509,9 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
   })
   useCodevalancheStudioMessageReader({ workspaceId: input.selectedWorkspace?.id ?? null, conversationId: input.conversationId ?? null, olderRemaining: input.historyOlderRemaining ?? 0,
     loading: input.historyLoading === true, incomplete: input.historyIncomplete === true, requestWhole: input.onRequestWholeHistory,
-    messageOfRun: runId => transcriptTurnMessageIds[visibleConversationTurns.findLastIndex(turn => turn.role === "assistant" && turn.runId === runId)] ?? null })
+    messageOfRun: (runId, owner) => transcriptTurnMessageIds[owner
+      ? visibleConversationTurns.findIndex(turn => turn.role === "user" && turn.runId === runId)
+      : visibleConversationTurns.findLastIndex(turn => turn.role === "assistant" && turn.runId === runId)] ?? null })
   const { renderedConversationTurns, collapsedConversationTurns } = useCodevalancheStudioTranscriptTurnSplit(visibleConversationTurns, transcriptWindow.window)
   // The mount decision is about what will actually be RENDERED, not about how
   // long the conversation is: with the window in place a long thread mounts the
@@ -971,6 +967,7 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
         </CodevalancheStudioPanelBoundary>
 
         <CodevalancheStudioPanelBoundary name="composer" editorRef={input.chatInputRef} resetKey={input.conversationId ?? ""}>
+        <ConnectedBrowserEntry input={input} isDraft={isNewConversationDraft} harnessId={selectedPermissionHarnessId}>
         <CodevalancheStudioChatComposerView {...{
           compaction,
           input, attachmentPreviewState, projectContextOwner, referenceActions, submitActions,
@@ -988,6 +985,7 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
           slashCommandsDisabledReason, slashCommandNotice, slashMenuCommands, studioTranslator, sendVoiceModeUtterance, tasksHomeWorkspace,
           voiceDictation, voiceFinishRef, voiceModeOwnerId, voiceModeReplyRef,
         }} />
+        </ConnectedBrowserEntry>
         </CodevalancheStudioPanelBoundary>
       </section>
     </div>

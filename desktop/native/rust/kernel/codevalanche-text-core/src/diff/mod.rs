@@ -75,8 +75,8 @@ impl DiffOp {
 }
 
 /// How a diff should treat material the algorithm may legitimately ignore.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// Internal to the kernel: the wire twin is the host API's `WireDiffPresentation`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DiffOptions {
     /// Number of unchanged lines kept on each side of a change.
     pub context_lines: usize,

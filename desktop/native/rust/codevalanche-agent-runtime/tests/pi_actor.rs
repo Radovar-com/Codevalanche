@@ -158,7 +158,7 @@ fn run(world: &World, admitted: Admitted, steps: Vec<Value>, extra: Value, decis
     let prompt = "  Exact %LITERAL% prompt\n".to_owned();
     let actor = actors::pi::spawn(
         resources,
-        PiRun { helper: support::helper(), run_id: admitted.run_id.clone(), admitted, prompt, request_timeout: Duration::from_secs(5) },
+        PiRun { helper: support::helper(), run_id: admitted.run_id.clone(), admitted, prompt, request_timeout: Duration::from_secs(5), reactions: None },
         8,
     );
     let mut next = 0;

@@ -1,11 +1,14 @@
+import { isBootstrapProject, readBootstrapProjects } from "../../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { CODEVALANCHE_STUDIO_BOOTSTRAP_RECOVERY_URL, createCodevalancheStudioBootstrapReadAhead } from './codevalancheStudioBootstrapReadAhead.ts'
 import { isPermanentlyDeletedConversation, isTransientStudioReadFailure, readStudioJson, StudioReadFailure } from './codevalancheStudioReadRecovery.ts'
 import { DRAFT_WORKSPACE_CONVERSATION_ID } from "../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { buildWorkspacePromptTemplateProjectIntake } from "../../../../lib/codevalanche/workspace/workspaceProjectIntake.ts"
 import type { CodevalancheWorkspaceConversationSummary } from "../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
-import type { CodevalancheWorkspaceSummary, CodevalancheWorkspaceManifest } from "../../../../lib/codevalanche/workspace/workspaceTypes.ts"
-import type { CodevalancheWorkspaceConversationSlicePayload } from "../../../../lib/codevalanche/workspace/workspaceConversationSliceTypes.ts"
+import type { CodevalancheWorkspaceManifest } from "../../../../lib/codevalanche/workspace/workspaceTypes.ts"
+import { readConversationSliceResponse } from "../../../../lib/generated/contracts/workspace-routes/conversation-report.ts"
+import { readSidebarConversations } from "../../../../lib/codevalanche/workspace/readSidebarConversations.ts"
+import { readBootstrapSavedSelection, readBootstrapSubject } from "./codevalancheStudioBootstrapReplies.ts"
 import type { CodevalancheWorkspaceStudioModelPreference } from "../../../../lib/codevalanche/workspace/workspaceSchemas.ts"
 import { resolveWorkspaceConversationReportEntryWindow } from "../../../../lib/codevalanche/workspace/workspaceConversationEntryBound.ts"
 import {
@@ -42,14 +45,6 @@ type BootstrapInput = {
   shownWorkspaceId?: string
 }
 
-type TranscriptPayload = {
-  slice: CodevalancheWorkspaceConversationSlicePayload
-  page?: { total?: number; olderRemaining?: number }
-}
-type BootstrapWorkspace = {
-  workspace: CodevalancheWorkspaceManifest
-  studioModelPreference: CodevalancheWorkspaceStudioModelPreference | null
-}
 
 /**
  * The static entry's first selection, assembled entirely through existing GET
@@ -69,9 +64,9 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
     ? createCodevalancheStudioBootstrapReadAhead({ fetcher: request, searchParams: params })
     : request
   const checkActive = () => input.signal?.throwIfAborted()
-  async function read<T>(url: string, receiveHeaders?: (headers: Headers) => void, transport = fetcher): Promise<T> {
+  async function read(url: string, receiveHeaders?: (headers: Headers) => void, transport = fetcher) {
     checkActive()
-    return readStudioJson<T>(url, {
+    return readStudioJson(url, {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store",
@@ -83,12 +78,11 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
     } : transport)
   }
 
-  const subject = input.subject ?? (await read<{ session: CodevalancheStudioBootstrapSubject }>(codevalancheRoutePath("/api/codevalanche/auth/session"))).session
+  const subject = input.subject ?? readBootstrapSubject(await read(codevalancheRoutePath("/api/codevalanche/auth/session")))
   if (!subject?.tenantId || !subject.userId) throw new Error("studio_bootstrap_identity_unavailable")
-  const { workspaces: listed, unavailableWorkspaces: unavailable = [] } = await read<{
-    workspaces: CodevalancheWorkspaceSummary[]; unavailableWorkspaces?: CodevalancheWorkspaceSummary[]
-  }>(codevalancheRoutePath("/api/codevalanche/workspaces"))
-  if (!Array.isArray(listed)) throw new Error("studio_bootstrap_workspace_list_unavailable")
+  const projects = readBootstrapProjects(await read(codevalancheRoutePath("/api/codevalanche/workspaces")))
+  if (!projects) throw new Error("studio_bootstrap_workspace_list_unavailable")
+  const { listed, unavailable } = projects
   // Bug 9: an answer that left the server before a delete does not bring the project back.
   // A project whose folder is not where it was keeps its place in every list; it opens on the reason.
   const workspaces = withoutCodevalancheStudioRemovedWorkspaces(unavailable.length > 0 ? [...listed, ...unavailable] : listed)
@@ -103,19 +97,15 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
   // conversation. A conversation-only link can use the saved workspace.
   if (!workspaceId) {
     try {
-      const recovery = await read<{
-        configured?: boolean
-        plan?: { session?: { project?: { workspaceId?: string } | null; conversationId?: string | null } }
-      }>(CODEVALANCHE_STUDIO_BOOTSTRAP_RECOVERY_URL)
-      const saved = recovery.configured === true ? recovery.plan?.session : null
-      const savedWorkspaceId = saved?.project?.workspaceId
+      const saved = readBootstrapSavedSelection(await read(CODEVALANCHE_STUDIO_BOOTSTRAP_RECOVERY_URL))
+      const savedWorkspaceId = saved.workspaceId
       // A temporarily incomplete registry must not silently replace the saved
       // project with the first unrelated one. Its missing state remains scoped.
       // A project known to be gone (deleted here, or not found after the wait)
       // is not the selection: the window opens without it.
       if (savedWorkspaceId && !wasCodevalancheStudioWorkspaceRemoved(savedWorkspaceId)) {
         workspaceId = savedWorkspaceId
-        conversationId ??= saved?.conversationId || undefined
+        conversationId ??= saved.conversationId
         restoredConversationId = typeof conversationId === "string" ? conversationId.trim() : undefined
       }
     } catch (error) {
@@ -171,7 +161,7 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
   const speculativeConversationId = earlyConversationId ?? (params.get("workspaceId")?.trim() === workspaceRoute.workspaceId ? conversationId : undefined)
   const restoredTranscriptUrl = input.parallelReads && speculativeConversationId ? transcriptHref(speculativeConversationId) : undefined
   const restoredTranscript = restoredTranscriptUrl
-    ? Promise.allSettled([read<TranscriptPayload>(restoredTranscriptUrl)])
+    ? Promise.allSettled([read(restoredTranscriptUrl)])
     : undefined
   let deletionConfirmed: boolean | undefined
   void restoredTranscript?.then(([result]) => {
@@ -180,23 +170,26 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
   })
   let workspace: CodevalancheWorkspaceManifest
   let studioModelPreference: CodevalancheWorkspaceStudioModelPreference | null
-  let allConversations: CodevalancheWorkspaceConversationSummary[]
+  let allConversations: CodevalancheWorkspaceConversationSummary[] | null
   let listRevision: string | undefined
   try {
     const [manifest, conversations] = await Promise.all([
-      read<BootstrapWorkspace>(resource),
-      read<{ conversations: CodevalancheWorkspaceConversationSummary[] }>(`${resource}/conversations?archived=include`, headers => {
+      read(resource),
+      read(`${resource}/conversations?archived=include`, headers => {
         listRevision = parseConversationListRevision(headers)
       }),
     ])
+    if (!isBootstrapProject(manifest, workspaceRoute.workspaceId)) throw new Error("studio_bootstrap_workspace_unavailable")
     workspace = manifest.workspace
-    studioModelPreference = manifest.studioModelPreference
-    allConversations = conversations.conversations
+    studioModelPreference = manifest.studioModelPreference ?? null
+    const list = readSidebarConversations(conversations, workspaceRoute.workspaceId)
+    // Rows that cannot be read are not an empty project.
+    allConversations = list.ok && !(list.incomplete && !list.conversations.length) ? list.conversations : null
   } catch (error) {
     if (error instanceof StudioReadFailure && error.status === 404) return { kind: "ready", ...(isProjectNotFound(error) ? { projectNotFound: true } : {}), props: { ...props, missingIdentity: { kind: "workspace", id: workspaceRoute.workspaceId } } }
     throw nameFailedProject(error, workspaceRoute.workspaceId)
   }
-  if (!workspace || !Array.isArray(allConversations)) throw new Error("studio_bootstrap_workspace_unavailable")
+  if (!allConversations) throw new Error("studio_bootstrap_workspace_unavailable")
 
   const liveConversations = allConversations.filter((conversation) => !conversation.archived)
   const conversationRoute = resolveCodevalancheStudioConversationRoute({
@@ -214,7 +207,7 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
   }
 
   const transcriptUrl = transcriptHref(conversationRoute.conversationId)
-  let payload: TranscriptPayload
+  let payload: Record<string, unknown>
   try {
     if (restoredTranscript && transcriptUrl === restoredTranscriptUrl) {
       const [result] = await restoredTranscript
@@ -222,12 +215,12 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
         payload = result.value
       } else if (earlyConversationId && isTransientStudioReadFailure(result.reason)) {
         // The project may have become ready since the early read. Bypass this load's rejected memo entry.
-        payload = await read<TranscriptPayload>(transcriptUrl, undefined, request)
+        payload = await read(transcriptUrl, undefined, request)
       } else {
         throw result.reason
       }
     } else {
-      payload = await read<TranscriptPayload>(transcriptUrl)
+      payload = await read(transcriptUrl)
     }
   } catch (error) {
     // A cached list can still contain a conversation the native reader has already retired.
@@ -240,12 +233,12 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
     }
     throw nameFailedProject(error, workspaceRoute.workspaceId)
   }
-  const { slice, page: slicePage } = payload
-  if (!slice?.conversationReport || !Array.isArray(slice.agentLoopHistory)) throw new Error("studio_bootstrap_conversation_unavailable")
+  const transcript = readConversationSliceResponse(true, payload, { workspaceId: workspaceRoute.workspaceId, conversationId: conversationRoute.conversationId })
+  if (!transcript) throw new Error("studio_bootstrap_conversation_unavailable")
+  const { slice, page: slicePage } = transcript
   checkActive()
   const draft = conversationRoute.kind === "draft"
-  const entryTotal = slice.conversationReport.entryTotal ?? slicePage?.total
-    ?? slice.conversationReport.entries.length + (slicePage?.olderRemaining ?? 0)
+  const entryTotal = slice.conversationReport.entryTotal ?? slicePage.total ?? slice.conversationReport.entries.length
   const reportWindow = resolveWorkspaceConversationReportEntryWindow(entryTotal)
   const archived = conversationRoute.kind === "archived"
   const selectedConversation = allConversations.find((conversation) => conversation.id === conversationRoute.conversationId)
@@ -271,7 +264,7 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
     selectedPathRequested: Boolean(requestedPath?.trim()),
     selectedFileContent: null,
     selectedFileUnsupported: null,
-    panelsRequestUrl: `${resource}/studio-panels`,
+    panelsRequestUrl: codevalancheRoutePath("/api/codevalanche/workspaces/:param/studio-panels", workspace.id),
     previewSession: null,
     conversationReport: draft ? {
       workspaceId: workspace.id,

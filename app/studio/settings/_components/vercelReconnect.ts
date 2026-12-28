@@ -1,11 +1,12 @@
+import { z } from "zod"
+import { vercelSettingsReply } from "../../../../lib/generated/contracts/service-settings-view.ts"
+import { readFields } from "../../../../lib/core/keepExtras.ts"
 import { codevalancheRoutePath } from "@/lib/generated/contracts/workspace-routes/index.ts"
 import { CODEVALANCHE_SETTINGS_ERROR_CODE, CodevalancheSettingsError } from "./codevalancheSettingsErrors.ts"
 
-export type VercelLink = {project:string;scope:string;revision:string}
-export type VercelSettingsState = {
-  installed:boolean; encryptionAvailable:boolean; authenticated:boolean
-  scopes:string[]; projects:string[]; link:VercelLink|null
-}
+type VercelReply = z.infer<typeof vercelSettingsReply>
+export type VercelLink = NonNullable<VercelReply["link"]>
+export type VercelSettingsState = Omit<VercelReply, "ok">
 export type VercelReview = {target:string;link?:string;close:(done:boolean)=>void}
 
 export function sameVercelLink(link:VercelLink|null, expected:VercelLink) {
@@ -21,7 +22,13 @@ export function matchesVercelRequest(link:VercelLink|null, request:VercelReview)
     || (!!request.link && request.target === link.project)
 }
 
-const valid = (name:unknown) => typeof name==="string" && /^[a-z0-9][a-z0-9._-]{0,99}$/u.test(name)
+const valid = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/u)
+const names = z.array(z.unknown()).transform(rows => rows.filter((name):name is string => typeof name==="string"))
+const settings = readFields(vercelSettingsReply, {
+  ok:z.literal(true),scopes:names,projects:names,
+  link:readFields(vercelSettingsReply.shape.link.unwrap(), {scope:valid,project:valid,revision:z.string().regex(/^[0-9a-f]{64}$/u)}).nullable(),
+})
+
 export async function readVercelSettings(
   fetchImpl:(url:string, init?:RequestInit)=>Promise<Response>,
   signal:AbortSignal, workspaceId:string|null, scope?:string,
@@ -30,13 +37,12 @@ export async function readVercelSettings(
   if(workspaceId)query.set("workspaceId",workspaceId)
   if(scope)query.set("scope",scope)
   const response=await fetchImpl(`${codevalancheRoutePath("/api/codevalanche-desktop/vercel")}?${query}`,{signal,cache:"no-store"})
-  const {ok,authenticated,installed,encryptionAvailable,scopes,projects,link}=await response.json()
+  const body:unknown=await response.json()
+  const {data} = settings.safeParse(body)
   signal.throwIfAborted()
-  if(!response.ok || ok!==true || typeof authenticated!=="boolean" || typeof installed!=="boolean"
-    || typeof encryptionAvailable!=="boolean" || !Array.isArray(scopes) || !Array.isArray(projects)
-    || (link!==null && (!valid(link?.scope) || !valid(link.project)
-      || typeof link.revision!=="string" || !/^[0-9a-f]{64}$/u.test(link.revision)))) {
+  if(!response.ok || !data) {
     throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.vercelStateRequestFailed,"")
   }
-  return {authenticated,installed,encryptionAvailable,scopes,projects,link:link ? {scope:link.scope,project:link.project,revision:link.revision} : null}
+  const {ok:_ok,...state} = data
+  return state
 }

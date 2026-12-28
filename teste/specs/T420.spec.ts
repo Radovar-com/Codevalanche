@@ -5,12 +5,7 @@ import { test, expect } from '../fixtures/installed.ts'
 import { readMissionJournal } from '../lib/mission-scenario.mjs'
 import { assertPlainPath, runEnvironment } from '../lib/report-files.mjs'
 import { api, health, history, journey, seedBaseline } from '../lib/user-journeys.ts'
-import {
-  createJsonlCodevalancheAgentEventStore,
-  readCodevalancheAgentDurableEventLogManifest,
-  resolveCodevalancheAgentDurableEventLogPaths,
-} from '../../lib/agent/codevalancheAgentDurableEventLog.ts'
-import { createCodevalancheProjectsControlJournal } from '../../lib/projects/codevalancheProjectsControlJournal.ts'
+import { legacyControlJournalPaths, writeLegacyControlJournal } from '../lib/legacy-control-journal.ts'
 
 const code = 'T420'
 const goal = 'QA T420 — Obiectivul vechi rămâne exact.'
@@ -51,25 +46,16 @@ test('T420 @P2 — Misiunea Node veche se deschide nativ, iar fișierele sursă 
     expect(conversation.workspaceId).toBe(workspace.id)
 
     // The harness configuration refuses any unexpected turn. Only a stopped QA
-    // instance permits the old Node writer to populate the signed control stream.
+    // instance permits the frozen Node format to populate the signed control stream.
     await app.stop()
     await app.waitForExit(30_000)
     const timestamp = new Date().toISOString()
-    const paths = resolveCodevalancheAgentDurableEventLogPaths(await assertPlainPath(path.join(live, 'agent-events-v2')))
+    const paths = legacyControlJournalPaths(await assertPlainPath(path.join(live, 'agent-events-v2')))
     for (const file of [paths.manifestPath, paths.eventsPath, paths.auditPath, paths.headPath, paths.auditKeyPath, paths.anchorPath, paths.transactionPath]) {
       await assertPlainPath(file)
     }
-    const manifest = readCodevalancheAgentDurableEventLogManifest(paths.rootDir)
-    if (!manifest.audit || manifest.audit.keyStorage === 'external_file' || manifest.audit.keyPath) {
-      throw new Error('T420 cere un jurnal QA semnat cu material local profilului.')
-    }
-    const store = createJsonlCodevalancheAgentEventStore({
-      rootDir: paths.rootDir, createdAt: timestamp, leaseOwnerId: 'playlist-t420-legacy-node',
-    })
     const scope = { tenantId: 'local-dev', principalId: 'local-user', projectId: workspace.id }
-    const journal = createCodevalancheProjectsControlJournal({ store, scope, now: () => timestamp })
-    expect(journal.read()).toHaveLength(0)
-    journal.append({ operationId: 't420-create', expectedRevision: 0, expectedControllerTerm: 0, data: {
+    const streamId = writeLegacyControlJournal({ rootDir: paths.rootDir, ownerId: 'playlist-t420-legacy-node', scope, ts: timestamp, changes: [{ operationId: 't420-create', data: {
       kind: 'projects.transition', change: {
         project: { scope, mode: 'coordinator', lifecycle: 'active', coordinatorThreadId: 'thread:t420-coordinator', initialGoal: goal },
         threads: {
@@ -79,14 +65,15 @@ test('T420 @P2 — Misiunea Node veche se deschide nativ, iar fișierele sursă 
         },
         assignments: { 'assignment:t420-worker': { instructions: 'T420 — instrucțiuni sintetice.' } },
       },
-    } })
-    journal.append({ operationId: 't420-finish', expectedRevision: 1, expectedControllerTerm: 1, data: {
+    } }, { operationId: 't420-finish', data: {
       kind: 'projects.transition', change: {
         project: { lifecycle: 'paused' },
         threads: { 'thread:t420-worker': { status: 'resolved' } },
       },
-    } })
-    expect(journal.read().map(record => record.revision)).toEqual([1, 2])
+    } }] })
+    const controlRevisions = (await fs.readFile(paths.eventsPath, 'utf8')).trimEnd().split('\n')
+      .map(line => JSON.parse(line)).filter(event => event.runId === streamId).map(event => event.payload.revision)
+    expect(controlRevisions).toEqual([1, 2])
 
     // Adopted projects keep conversation metadata in the tenant sidecar.
     const sidecar = await assertPlainPath(path.join(live, 'projects', scope.tenantId, workspace.id, '.creator'))
@@ -145,7 +132,7 @@ test('T420 @P2 — Misiunea Node veche se deschide nativ, iar fișierele sursă 
     expect((await readMissionJournal(run, code)).filter(event => event.type === 'turn')).toHaveLength(0)
 
     await info.attach('Migrarea Node și octeții sursă', {
-      body: Buffer.from(JSON.stringify({ streamId: journal.streamId, workerConversationId, ...first, agentTurns: 0,
+      body: Buffer.from(JSON.stringify({ streamId, workerConversationId, ...first, agentTurns: 0,
         legacySha256: Object.fromEntries(Object.entries(before).map(([key, bytes]) => [key, sha256(bytes)])) })),
       contentType: 'application/json',
     })

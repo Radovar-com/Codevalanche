@@ -17,7 +17,7 @@ import {
   preloadCodevalancheVoiceSpokenPhrases,
   resolveCodevalancheVoiceSpokenPhrases,
 } from "../app/studio/_components/codevalancheVoiceSpokenPhrases.ts"
-import { CODEVALANCHE_STUDIO_LOCALE_KEYS } from "../lib/localization/codevalancheStudioLocaleKeys.ts"
+import { textKeys } from "./helpers/localizedTexts.mts"
 import { loadCodevalancheLocaleBundle } from "../lib/localization/codevalancheLocaleBundleRegistry.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../lib/localization/codevalancheLocaleCatalog.ts"
 
@@ -148,7 +148,7 @@ test("an ordinary run is untouched", async () => {
 
 test("the spoken phrases exist in every language and are said in the language that was spoken", async () => {
   for (const key of Object.values(CODEVALANCHE_VOICE_SPOKEN_PHRASE_KEYS)) {
-    assert.ok((CODEVALANCHE_STUDIO_LOCALE_KEYS as readonly string[]).includes(key), key)
+    assert.ok((textKeys("studio.") as readonly string[]).includes(key), key)
   }
   for (const tag of CODEVALANCHE_UI_LOCALE_TAGS) {
     const bundle = await loadCodevalancheLocaleBundle(tag)

@@ -11,7 +11,7 @@ import {
 const page = (pageId: string, title: string, createdAt: string, conversationId: string | null = null) =>
   ({ pageId, title, latestVersion: 1, kind: "html", supported: true, createdAt, createdBy: { agent: "codex", conversationId } })
 const board = (boardId: string, title: string, frames: [string, string][]) =>
-  ({ boardId, title, version: 1, notes: [], frames: frames.map(([pageId, name], index) => ({ pageId, name, x: index * 100, y: 0, width: 90, height: 60 })) })
+  ({ boardId, title, version: 1, notes: [], frames: frames.map(([pageId, name], index) => ({ pageId, name, version: 1, locked: false, agentChanged: false, x: index * 100, y: 0, width: 90, height: 60 })) })
 const answer = (workspaceId: string, pages: unknown[], boards: unknown[] = []) => ({ ok: true, workspaceId, documents: [], pages, boards })
 const shop = answer("shop", [page("p1", "Weekly plan", "2026-12-20T10:00:00Z", "chat-1"), page("p2", "Hero A", "2026-12-22T10:00:00Z")], [board("b1", "Landing", [["p2", "Hero A"]])])
 const api = answer("api", [page("p3", "Latency report", "2026-12-21T10:00:00Z")])
@@ -45,6 +45,7 @@ const stubs = {
   stubsBySpec: { "lucide-react": CODEVALANCHE_ICON_STUB },
   stubsByModule: {
     "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
+    "lib/localization/codevalancheLocalizationRuntime": "exports.useCodevalancheTextDirection=()=>'ltr'",
     "app/studio/_components/CodevalancheStudioProjectTabBar": `exports.useCodevalancheStudioProjectStatuses=()=>()=>({waiting:0,errors:0,working:false});`,
     "app/studio/_components/CodevalancheStudioVisualPicker": `exports.ProjectCover=()=>null;`,
     "app/studio/_components/CodevalancheStudioProjectIcon": `exports.CodevalancheStudioProjectIcon=()=>null;`,
@@ -60,7 +61,12 @@ async function openBoard(t: any, answers: Record<string, unknown>) {
     import {CodevalancheStudioPagesBoard} from '@/app/studio/_components/CodevalancheStudioPagesBoard';
     window.__answers=${JSON.stringify(answers)};window.__urls=[];window.__opened=[];
     window.fetch=async url=>{window.__urls.push(String(url));const value=window.__answers[String(url).split('/workspaces/')[1].split('/')[0]];
-      return new Response(JSON.stringify(value??{ok:false,code:'boom'}),{status:value?200:500,headers:{'content-type':'application/json'}})};
+      if(!value) return Response.json({ok:false,code:'boom'},{status:500});
+      const refusal=value.refusal??(String(url).endsWith("recordedMedia=1")?value.mediaRefusal:null);
+      if(refusal) return Response.json({ok:false,code:refusal[1]},{status:refusal[0]});
+      if(String(url).endsWith("includePages=only")) return Response.json({...value,documents:[]});
+      if(String(url).endsWith("recordedMedia=1")) return Response.json({ok:true,workspaceId:value.workspaceId,documents:value.documents});
+      throw Error("Unexpected board request")};
     const slot=document.createElement('div');slot.id='codevalanche-studio-board-slot';document.body.appendChild(slot);
     const projects=[{id:'shop',name:'Shop'},{id:'api',name:'API'}];
     createRoot(document.getElementById('root')).render(<CodevalancheStudioPagesBoard projects={projects} onOpen={item=>window.__opened.push(item.key)}/>);globalThis.__ready=true;
@@ -73,10 +79,16 @@ test("board: every project's pages in one list, filtered by project and by text,
   await page.getByTitle("Weekly plan").waitFor()
   await page.getByTitle("Latency report").waitFor()
   assert.deepEqual(await titles(page), ["Landing", "Latency report", "Weekly plan"])
-  assert.ok((await page.evaluate(() => (window as any).__urls)).every((url: string) => url.includes("includePages=only")), "the projects' files are not scanned")
-  await page.getByRole("radio", { name: /API/ }).click()
+  await page.waitForFunction(() => (window as any).__urls.length >= 4)
+  assert.deepEqual(await page.evaluate(() => (window as any).__urls.map((url: string) => url.split("/workspaces/")[1])), [
+    "shop/artifacts?expectedWorkspaceId=shop&includePages=only", "api/artifacts?expectedWorkspaceId=api&includePages=only",
+    "shop/artifacts?expectedWorkspaceId=shop&recordedMedia=1", "api/artifacts?expectedWorkspaceId=api&recordedMedia=1",
+  ], "only scoped lists, all pages before recorded media")
+  await page.getByTestId("board-project").click()
+  await page.getByRole("option", { name: /API/ }).click()
   assert.deepEqual(await titles(page), ["Latency report"])
-  await page.getByRole("radio", { name: /^All/ }).click()
+  await page.getByTestId("board-project").click()
+  await page.getByRole("option", { name: "All projects" }).click()
   await page.getByRole("searchbox").or(page.getByRole("textbox")).first().fill("weekly")
   assert.deepEqual(await titles(page), ["Weekly plan"])
   await page.getByTestId("board-page").click()
@@ -95,6 +107,42 @@ test("board: one unreadable project is said and retried, the others stay; no pag
   await page.getByTestId("board-pages-incomplete").waitFor({ state: "detached" })
   const empty = await openBoard(t, { shop: answer("shop", []), api: answer("api", []) })
   await empty.page.getByTestId("board-pages-first").waitFor()
+})
+
+test("board: a project says something only when the person can do something about it", async t => {
+  const silent: [string, unknown][] = [
+    ["folder moved, deleted or on a missing drive", { refusal: [409, "folder_unavailable"] }],
+    ["another folder in its place", { refusal: [409, "folder_replaced"] }],
+    ["project removed meanwhile", { refusal: [404, "workspace_not_found"] }],
+    ["someone else's project", { refusal: [403, "forbidden"] }],
+    ["no pages yet", answer("api", [])],
+    ["damaged pages", { refusal: [409, "page_data_invalid"] }],
+    ["damaged history", { ...answer("api", []), mediaRefusal: [400, "artifact_path_refused"] }],
+  ]
+  const said: [string, unknown][] = [
+    ["folder kept closed", { refusal: [423, "folder_access_denied"] }],
+    ["folder could not be opened", { refusal: [500, "folder_open_failed"] }],
+  ]
+  for (const [name, api] of [...silent, ...said]) await t.test(name, async t => {
+    const { page, errors } = await openBoard(t, { shop, api })
+    await page.getByTitle("Weekly plan").waitFor()
+    await page.waitForFunction(() => (window as any).__urls.some((url: string) => url.endsWith("recordedMedia=1")))
+    const note = page.getByTestId("board-pages-incomplete")
+    if (said.some(([other]) => other === name)) {
+      await note.waitFor()
+      const text = (await note.innerText()).replace(/[\u2068\u2069]/g, "")
+      assert.match(text, /Couldn't read: API\. If another app is using the folder, close it, then try again\./)
+      assert.doesNotMatch(text, /Shop/)
+    } else {
+      // Both lists are answered at once; two painted frames show whatever they lead to.
+      await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+      assert.equal(await note.count(), 0)
+    }
+    assert.deepEqual(await titles(page), ["Landing", "Weekly plan"])
+    assert.deepEqual(errors.filter(line => !/Failed to load resource/.test(line)), [])
+  })
+  const none = await openBoard(t, { shop: { refusal: [409, "folder_unavailable"] }, api: { refusal: [409, "folder_unavailable"] } })
+  await none.page.getByTestId("board-pages-first").waitFor()
 })
 
 test("a chosen page waits for its project and conversation, then opens once in the artifacts pane", async t => {
@@ -128,7 +176,7 @@ test("a chosen page waits for its project and conversation, then opens once in t
   assert.deepEqual(errors, [])
 })
 
-test("left bar: Pages sits between Tasks and Automations and opens its screen", async t => {
+test("left bar: Pages sits after Tasks and opens its screen", async t => {
   const { page, errors } = await openCodevalancheChromiumBundle(t, await buildCodevalancheChromiumBundle({ ...stubs, entry: `
     import React from 'react';import {createRoot} from 'react-dom/client';
     import {CodevalancheStudioNavigationRail} from '@/app/studio/_components/CodevalancheStudioNavigationRail';
@@ -137,7 +185,7 @@ test("left bar: Pages sits between Tasks and Automations and opens its screen", 
     createRoot(document.getElementById('root')).render(<App/>);globalThis.__ready=true;
   ` }))
   const buttons = page.getByTestId("studio-navigation-rail").getByRole("button")
-  assert.deepEqual(await buttons.evaluateAll((nodes: Element[]) => nodes.map(node => node.getAttribute("title"))), ["Projects", "Tasks", "Pages", "Automations"])
+  assert.deepEqual(await buttons.evaluateAll((nodes: Element[]) => nodes.map(node => node.getAttribute("title"))), ["Projects", "Tasks", "Pages", "Arcade", "Automations"])
   await page.getByTestId("sidebar-board-pages").click()
   assert.equal(await page.getByTestId("sidebar-board-pages").getAttribute("aria-current"), "page")
   assert.deepEqual(errors, [])
@@ -199,7 +247,7 @@ test("a page whose saved file changed can be deleted, and the version before it 
     import React from 'react';import {createRoot} from 'react-dom/client';
     import {CodevalancheStudioPublishedPage} from '@/app/studio/_components/CodevalancheStudioPublishedPage';
     window.__calls=[];
-    window.fetch=async(url,init)=>{if(init?.method==="POST"){window.__calls.push([JSON.parse(init.body).action,JSON.parse(init.body).pageId]);return Response.json({ok:true})}
+    window.fetch=async(url,init)=>{if(init?.method==="POST"){window.__calls.push([JSON.parse(init.body).action,JSON.parse(init.body).pageId]);return Response.json({ok:true,workspaceId:"shop",pageId:"p1"})}
       return Response.json({ok:false,code:"page_data_invalid"},{status:409})};
     createRoot(document.getElementById('root')).render(<CodevalancheStudioPublishedPage workspaceId="shop" page={{pageId:"p1",title:"Weekly plan",latestVersion:3}}/>);globalThis.__ready=true;
   ` }))
@@ -242,4 +290,59 @@ test("results pane: a damaged page is a line that says so, beside the good ones"
   await lines.nth(1).waitFor()
   assert.equal(await page.getByText("No documents yet").count(), 0, "a damaged page is not an empty list")
   assert.deepEqual(errors, [])
+})
+
+test("Pages opens a recorded file once with the exact source copy, and rejects an invalid path", async t => {
+  const { page, errors } = await openCodevalancheChromiumBundle(t, await buildCodevalancheChromiumBundle({ ...stubs, entry: `
+    import React from 'react';import {createRoot} from 'react-dom/client';
+    import {useCodevalancheStudioArtifacts} from '@/app/studio/_components/useCodevalancheStudioArtifacts';
+    import {requestCodevalancheStudioPageOpen} from '@/app/studio/_components/codevalancheStudioPageOpenRequest';
+    window.__opens=0;window.__lists=[];
+    window.fetch=async(url,init)=>{
+      const request=new URL(String(url),location.href)
+      window.__lists.push([(init?.method??"GET"),request.pathname,request.search])
+      if(request.pathname!=="/api/codevalanche/workspaces/shop/artifacts" ||
+         request.search!=="?expectedWorkspaceId=shop&conversationId=abc&includePages=1") throw Error("Unexpected request")
+      return Response.json({ok:true,workspaceId:"shop",canOpenExternally:true,pages:[],boards:[],documents:[
+        {path:"maps/trail.pdf",conversationId:"abc",fromAgentCopy:true,missing:false,size:32,modifiedAt:null,createdAt:"",agent:"codex"}
+      ]})
+    }
+    window.__request = path=>requestCodevalancheStudioPageOpen({workspaceId:'shop',conversationId:'abc',
+      target:{file:{path,conversationId:'abc',fromAgentCopy:true}}})
+    function App(){
+      const state=useCodevalancheStudioArtifacts({workspaceId:'shop',workspaceRoot:'/shop',conversationId:'abc',visible:false,onOpen:()=>{window.__opens++},onShowInFiles(){}})
+      return <output>{JSON.stringify([state.selected,state.selectedOrigin])}</output>
+    }
+    createRoot(document.getElementById('root')).render(<App/>);globalThis.__ready=true;
+  ` }))
+  const request = (path: string) => page.evaluate(file => (window as unknown as {__request:(s:string)=>void}).__request(file),path)
+  await request("../other/report.pdf")
+  await request("maps/trail.pdf")
+  await page.waitForFunction(()=>Reflect.get(window,"__opens")>0)
+  assert.deepEqual(JSON.parse(await page.locator("output").innerText()),["maps/trail.pdf",{artifactConversationId:"abc",artifactFromCopy:"1"}])
+  assert.equal(await page.evaluate(()=>Reflect.get(window,"__opens")),1)
+  assert.deepEqual(await page.evaluate(()=>Reflect.get(window,"__lists")),[
+    ["GET","/api/codevalanche/workspaces/shop/artifacts","?expectedWorkspaceId=shop&conversationId=abc&includePages=1"],
+  ])
+  assert.deepEqual(errors,[])
+})
+
+test("Pages combines name and type across chats, ignores unrecorded kinds and keeps same-name copies separate", () => {
+  const projects = [{ id: "shop", name: "Shop" }, { id: "api", name: "API" }]
+  const document = {path:"maps/Trail.PNG",conversationId:"chat-1",agent:"codex",createdAt:"2026-12-23T12:31:00Z",size:21,missing:false,modifiedAt:null}
+  const a = readCodevalancheStudioPagesBoardRows({...shop,documents:[document,
+    {...document,fromAgentCopy:true,conversationId:"other"},
+    {...document,path:"notes.docx"}, {...document,path:"../other.png"},
+    {...document,path:"maps/gone.pdf",missing:true}, {...document,path:"doc.pdf",fromAgentCopy:true,conversationId:""},
+  ]},"shop")!
+  const b = readCodevalancheStudioPagesBoardRows({...api,documents:[{...document,path:"Trail.pdf",conversationId:"chat-2"}]},"api")!
+  const all = listCodevalancheStudioPagesBoard(projects,new Map([["shop",a],["api",b]]))
+  const search = (kind:"page"|"image"|"pdf"|"all",query = "") =>
+    filterCodevalancheStudioPagesBoard(all,{projectId:null,search:query,kind})
+  assert.deepEqual(search("pdf").map(item=>item.title),["Trail.pdf"])
+  assert.equal(search("image","traIL").length,2)
+  assert.equal(search("page","trail").length,0)
+  assert.equal(search("page","hero")[0]?.kind,"board")
+  assert.equal(search("all","trail").length,3)
+  assert.equal(new Set(all.map(item=>item.key)).size,6)
 })

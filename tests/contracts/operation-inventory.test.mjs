@@ -115,21 +115,17 @@ test("an unbound example cannot claim extra coverage", () => {
 })
 
 test("missing DOM listeners and missing local engine handlers are detected", () => {
-  const { operations } = inventory(files)
+  const { operations, outside } = inventory(files)
   const event = operations.find(row => row.transport === "window-event")
   const [listener] = event.witnesses
   assert.throws(() => inventory(changed(listener.file, "addEventListener(" + listener.marker, "addEventListener(lost")), /Unpaired DOM event/)
-  const pull = operations.find(row => row.id === "POST /api/pull")
-  assert.equal(pull.authority, "local-engine")
-  assert.equal(pull.stream, "model-pull-stream")
-  assert.throws(() => inventory(changed(pull.native[0].file, '("POST", "/api/pull")', '("POST", "/api/lost")')), /Missing composed URL/)
+  const stop = operations.find(row => row.id === "POST /shutdown")
+  assert.throws(() => inventory(changed(stop.native[0].file, '("POST", "/shutdown")', '("POST", "/api/lost")')), /Missing composed URL/)
 })
 
 test("alternate streams retain their method, route and native witness in the inventory", () => {
   const { operations, outside } = inventory(files)
   for (const [id, stream, marker] of [
-    ["POST /api/chat", "model-chat-stream", "fn handle_chat("],
-    ["POST /api/pull", "model-pull-stream", "fn handle_pull("],
     [key("GET", workspace + "android-device"), "device-stream", "EventStream::start("],
     ["PATCH /api/codevalanche-desktop/providers/acp/connections", "authentication-ndjson", 'Some("application/x-ndjson")'],
   ]) {

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "بانتظار ردّك",
   "desktop.terminal.stale": "لا توجد إشارة حديثة",
   "desktop.terminal.stopping": "جارٍ الإيقاف",
-  "desktop.terminal.unknown": "الحالة غير متاحة"
+  "desktop.terminal.unknown": "الحالة غير متاحة",
+  "desktop.tray.background": "لا يزال وكلاؤك يعملون. افتح Codevalanche من منطقة الإعلام."
 }

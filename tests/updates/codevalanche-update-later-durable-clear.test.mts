@@ -57,6 +57,8 @@ async function fixture(t: test.TestContext) {
     "@/lib/desktop/codevalancheDesktopUpdateUiContract": {},
     "@/lib/desktop/updates/codevalancheDesktopUpdateStateOwner": {},
     "./useCodevalancheDesktopPowerActivity": {},
+    "./useCodevalancheStudioMixUpdateGuard": { guardMixWork: (input: unknown) => input,
+      useCodevalancheStudioMixUpdateGuard: () => ({ dialog: null, ask: async () => true, forget: () => {} }) },
     "@/lib/ui/codevalancheRenamedWebStorage.ts": renamedStorage,
     "@/lib/ui/codevalancheDurableRendererPreferenceEvents.ts": preferenceEvents,
   }

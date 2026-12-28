@@ -18,7 +18,7 @@ test("all 18 locales explain the saved destination and have a return action", as
 })
 
 test("the Studio form shows checkout activity without offering a refused launch and recovers a saved draft explicitly", async t => {
-  const bundle = await build({ bundle: true, charset: "utf8", write: false, define: { "process.env": "{}" }, format: "esm", jsx: "automatic", stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
+  const bundle = await build({ bundle: true, loader: { ".css": "empty" }, charset: "utf8", write: false, define: { "process.env": "{}" }, format: "esm", jsx: "automatic", stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
     import React from "react"
     import {createRoot} from "react-dom/client"
     import {TooltipProvider} from "./components/ui/tooltip"

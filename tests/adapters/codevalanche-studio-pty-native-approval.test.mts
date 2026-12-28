@@ -72,7 +72,7 @@ test("no renderer file claims approval on its own initiative", () => {
   }
   // The type makes it unrepresentable rather than merely absent; `false` is
   // still the host's deny and stays expressible.
-  assert.match(read(BRIDGE_TYPES), /approved\?: false/)
+  assert.match(read("lib/generated/contracts/desktop-host/index.ts"), /start\(request:[^\n]*approved\?: false/)
 })
 
 test("the spawn request carries a viewport and no approval claim", () => {

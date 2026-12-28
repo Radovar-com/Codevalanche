@@ -117,8 +117,8 @@ mod registry_tables {
     //! as evidence that reading them from the registry changed no answer.
     use super::*;
 
-    const DRIVER_IDS_1_1_36: [&str; 19] = [
-        "openai", "codex", "anthropic", "anthropic-cli", "gemini", "deepseek", "grok", "zai", "zai-plan", "moonshot", "meta", "creator-local",
+    const DRIVER_IDS_1_1_36: [&str; 20] = [
+        "openai", "codex", "anthropic", "anthropic-cli", "gemini", "deepseek", "grok", "zai", "zai-plan", "moonshot", "meta", "openrouter", "creator-local",
         "lmstudio", "openai-compatible-local", "openai-compatible-cloud", "acp", "opencode", "pi", "muse",
     ];
     const HARNESS_IDS_1_1_36: [&str; 10] = ["claude-code", "codex", "deepseek-harness", "gemini-cli", "zcode", "grok", "acp", "opencode", "pi", "muse"];
@@ -129,7 +129,7 @@ mod registry_tables {
         ("acp", &[], &["acp"]),
         ("zcode", &[], &["zai-plan"]),
         ("claude-code", &["creator-local", "lmstudio", "openai-compatible-local"], &["anthropic-cli", "anthropic", "deepseek", "zai", "moonshot"]),
-        ("codex", &["creator-local", "lmstudio", "openai-compatible-local"], &["codex", "openai", "grok", "meta"]),
+        ("codex", &["creator-local", "lmstudio", "openai-compatible-local"], &["codex", "openai", "grok", "meta", "openrouter"]),
         ("gemini-cli", &[], &["gemini"]),
     ];
     fn old_resolve(value: &str) -> Option<&'static str> {

@@ -1,0 +1,1223 @@
+{
+  "requests": {
+    "pty.list": {
+      "type": "null"
+    },
+    "pty.subscribe": {
+      "type": "null"
+    },
+    "pty.close": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId"
+      ],
+      "optional": [],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "format": "pty-session-id"
+        }
+      },
+      "invalid": "codevalanche_pty_invalid_session_id"
+    },
+    "pty.interrupt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId"
+      ],
+      "optional": [],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "format": "pty-session-id"
+        }
+      },
+      "invalid": "codevalanche_pty_invalid_session_id"
+    },
+    "pty.plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspaceRoot"
+      ],
+      "optional": [
+        "workspaceId",
+        "cwd",
+        "shell",
+        "cols",
+        "rows"
+      ],
+      "properties": {
+        "workspaceRoot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32767,
+          "unit": "utf16",
+          "noNul": true
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "unit": "utf16",
+          "noNul": true
+        },
+        "cwd": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32767,
+          "unit": "utf16",
+          "noNul": true
+        },
+        "shell": {
+          "type": "string",
+          "enum": [
+            "powershell",
+            "cmd",
+            "git-bash",
+            "zsh",
+            "bash"
+          ]
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "invalid": "codevalanche_pty_invalid_input"
+    },
+    "pty.replay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId",
+        "fromOffset"
+      ],
+      "optional": [
+        "maxBytes"
+      ],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "format": "pty-session-id"
+        },
+        "fromOffset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807,
+          "unit": "bytes"
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536,
+          "unit": "bytes"
+        }
+      },
+      "invalid": "codevalanche_pty_invalid_input"
+    },
+    "pty.resize": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId",
+        "cols",
+        "rows"
+      ],
+      "optional": [],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "format": "pty-session-id"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "invalid": "codevalanche_pty_invalid_input"
+    },
+    "pty.start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId"
+      ],
+      "optional": [
+        "approved",
+        "cols",
+        "rows"
+      ],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "format": "pty-session-id"
+        },
+        "approved": {
+          "type": "boolean"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "invalid": "codevalanche_pty_invalid_input",
+      "paired": [
+        "cols",
+        "rows"
+      ]
+    },
+    "pty.write": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId",
+        "data"
+      ],
+      "optional": [],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "format": "pty-session-id"
+        },
+        "data": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65536,
+          "unit": "utf16"
+        }
+      },
+      "invalid": "codevalanche_pty_invalid_input"
+    }
+  },
+  "replies": {
+    "routes": {
+      "pty.write": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            }
+          }
+        }
+      ],
+      "pty.resize": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "cols",
+            "rows"
+          ],
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "cols": {
+              "type": "integer"
+            },
+            "rows": {
+              "type": "integer"
+            }
+          }
+        }
+      ],
+      "pty.interrupt": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "escalated"
+          ],
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "escalated": {
+              "type": "boolean"
+            }
+          }
+        }
+      ],
+      "pty.close": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "cancelledBeforeSpawn",
+            "sessionId",
+            "closed",
+            "pid"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "cancelledBeforeSpawn": {
+              "type": "boolean"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "closed": {
+              "const": true
+            },
+            "pid": {
+              "type": "integer"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "cancelledBeforeSpawn",
+            "sessionId",
+            "closed",
+            "reason"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "cancelledBeforeSpawn": {
+              "type": "boolean"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "closed": {
+              "const": false
+            },
+            "reason": {
+              "const": "unknown_session"
+            }
+          }
+        }
+      ],
+      "pty.plan": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "sessionId",
+            "plan"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "plan": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "workspaceRoot",
+                "cwd",
+                "shell",
+                "invocation",
+                "risk",
+                "reason",
+                "cols",
+                "rows",
+                "owner"
+              ],
+              "properties": {
+                "workspaceRoot": {
+                  "type": "string"
+                },
+                "cwd": {
+                  "type": "string"
+                },
+                "shell": {
+                  "type": "string",
+                  "enum": [
+                    "powershell",
+                    "cmd",
+                    "git-bash",
+                    "zsh",
+                    "bash"
+                  ]
+                },
+                "invocation": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "executable",
+                    "args"
+                  ],
+                  "properties": {
+                    "executable": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "risk": {
+                  "type": "string"
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cols": {
+                  "type": "integer"
+                },
+                "rows": {
+                  "type": "integer"
+                },
+                "owner": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "seam",
+                        "agentId",
+                        "agentLabel",
+                        "agentRunId"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "seam": {
+                          "type": "string"
+                        },
+                        "agentId": {
+                          "type": "null"
+                        },
+                        "agentLabel": {
+                          "type": "null"
+                        },
+                        "agentRunId": {
+                          "type": "null"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "seam",
+                        "agentId",
+                        "agentLabel",
+                        "agentRunId"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "seam": {
+                          "type": "string"
+                        },
+                        "agentId": {
+                          "type": "string"
+                        },
+                        "agentLabel": {
+                          "type": "string"
+                        },
+                        "agentRunId": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "pty.start": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "sessionId",
+            "pid",
+            "startedAt",
+            "owner",
+            "environment"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "pid": {
+              "type": "integer"
+            },
+            "startedAt": {
+              "type": "string"
+            },
+            "owner": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "seam",
+                    "agentId",
+                    "agentLabel",
+                    "agentRunId"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "seam": {
+                      "type": "string"
+                    },
+                    "agentId": {
+                      "type": "null"
+                    },
+                    "agentLabel": {
+                      "type": "null"
+                    },
+                    "agentRunId": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "seam",
+                    "agentId",
+                    "agentLabel",
+                    "agentRunId"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "seam": {
+                      "type": "string"
+                    },
+                    "agentId": {
+                      "type": "string"
+                    },
+                    "agentLabel": {
+                      "type": "string"
+                    },
+                    "agentRunId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "environment": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "allowedNames",
+                "withheldCount",
+                "refusedNames"
+              ],
+              "properties": {
+                "allowedNames": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "withheldCount": {
+                  "type": "integer"
+                },
+                "refusedNames": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "error",
+            "reason",
+            "message"
+          ],
+          "properties": {
+            "ok": {
+              "const": false
+            },
+            "error": {
+              "const": "codevalanche_pty_start_failed"
+            },
+            "reason": {
+              "const": "startup_ordering_unavailable"
+            },
+            "message": {
+              "type": "null"
+            }
+          }
+        }
+      ],
+      "pty.list": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "sessions",
+            "ended",
+            "supportsBoundedReplay"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "sessions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sessionId",
+                  "pid",
+                  "cwd",
+                  "workspaceRoot",
+                  "workspaceId",
+                  "shell",
+                  "owner",
+                  "startedAt",
+                  "scrollbackBytes",
+                  "producedBytes",
+                  "retainedFromOffset",
+                  "totalDrops",
+                  "redactedSpans",
+                  "nativeOperationResults",
+                  "redactionFingerprints",
+                  "redactionFailedBytes"
+                ],
+                "properties": {
+                  "sessionId": {
+                    "type": "string"
+                  },
+                  "pid": {
+                    "type": "integer"
+                  },
+                  "cwd": {
+                    "type": "string"
+                  },
+                  "workspaceRoot": {
+                    "type": "string"
+                  },
+                  "workspaceId": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "shell": {
+                    "type": "string",
+                    "enum": [
+                      "powershell",
+                      "cmd",
+                      "git-bash",
+                      "zsh",
+                      "bash"
+                    ]
+                  },
+                  "owner": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "kind",
+                          "seam",
+                          "agentId",
+                          "agentLabel",
+                          "agentRunId"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "seam": {
+                            "type": "string"
+                          },
+                          "agentId": {
+                            "type": "null"
+                          },
+                          "agentLabel": {
+                            "type": "null"
+                          },
+                          "agentRunId": {
+                            "type": "null"
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "kind",
+                          "seam",
+                          "agentId",
+                          "agentLabel",
+                          "agentRunId"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "seam": {
+                            "type": "string"
+                          },
+                          "agentId": {
+                            "type": "string"
+                          },
+                          "agentLabel": {
+                            "type": "string"
+                          },
+                          "agentRunId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "startedAt": {
+                    "type": "string"
+                  },
+                  "scrollbackBytes": {
+                    "type": "integer"
+                  },
+                  "producedBytes": {
+                    "type": "integer"
+                  },
+                  "retainedFromOffset": {
+                    "type": "integer"
+                  },
+                  "totalDrops": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "droppedBytes",
+                      "droppedChunks"
+                    ],
+                    "properties": {
+                      "droppedBytes": {
+                        "type": "integer"
+                      },
+                      "droppedChunks": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "redactedSpans": {
+                    "type": "integer"
+                  },
+                  "nativeOperationResults": {
+                    "type": "array",
+                    "items": {
+                      "type": "null"
+                    },
+                    "maxItems": 0
+                  },
+                  "redactionFingerprints": {
+                    "type": "array",
+                    "items": {
+                      "type": "null"
+                    },
+                    "maxItems": 0
+                  },
+                  "redactionFailedBytes": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "ended": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sessionId",
+                  "state",
+                  "owner",
+                  "shell",
+                  "cwd",
+                  "workspaceRoot",
+                  "workspaceId",
+                  "pid",
+                  "startedAt",
+                  "endedAt",
+                  "exitCode",
+                  "signal",
+                  "closedByUser",
+                  "producedBytes",
+                  "totalDrops",
+                  "redactedSpans",
+                  "nativeOperationResults"
+                ],
+                "properties": {
+                  "sessionId": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "const": "ended"
+                  },
+                  "owner": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "kind",
+                          "seam",
+                          "agentId",
+                          "agentLabel",
+                          "agentRunId"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "seam": {
+                            "type": "string"
+                          },
+                          "agentId": {
+                            "type": "null"
+                          },
+                          "agentLabel": {
+                            "type": "null"
+                          },
+                          "agentRunId": {
+                            "type": "null"
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "kind",
+                          "seam",
+                          "agentId",
+                          "agentLabel",
+                          "agentRunId"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "seam": {
+                            "type": "string"
+                          },
+                          "agentId": {
+                            "type": "string"
+                          },
+                          "agentLabel": {
+                            "type": "string"
+                          },
+                          "agentRunId": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "shell": {
+                    "type": "string",
+                    "enum": [
+                      "powershell",
+                      "cmd",
+                      "git-bash",
+                      "zsh",
+                      "bash"
+                    ]
+                  },
+                  "cwd": {
+                    "type": "string"
+                  },
+                  "workspaceRoot": {
+                    "type": "string"
+                  },
+                  "workspaceId": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pid": {
+                    "type": "integer"
+                  },
+                  "startedAt": {
+                    "type": "string"
+                  },
+                  "endedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "exitCode": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "signal": {
+                    "type": "null"
+                  },
+                  "closedByUser": {
+                    "type": "boolean"
+                  },
+                  "producedBytes": {
+                    "type": "integer"
+                  },
+                  "totalDrops": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "droppedBytes",
+                      "droppedChunks"
+                    ],
+                    "properties": {
+                      "droppedBytes": {
+                        "type": "integer"
+                      },
+                      "droppedChunks": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "redactedSpans": {
+                    "type": "integer"
+                  },
+                  "nativeOperationResults": {
+                    "type": "array",
+                    "items": {
+                      "type": "null"
+                    },
+                    "maxItems": 0
+                  }
+                }
+              }
+            },
+            "supportsBoundedReplay": {
+              "const": true
+            }
+          }
+        }
+      ],
+      "pty.replay": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ok",
+            "replay"
+          ],
+          "properties": {
+            "ok": {
+              "const": true
+            },
+            "replay": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "status",
+                "requestedFromOffset",
+                "fromOffset",
+                "toOffset",
+                "data",
+                "missingBytes",
+                "producedBytes",
+                "retainedFromOffset"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "exact",
+                    "gap",
+                    "ahead_of_production",
+                    "unaligned_cursor",
+                    "unknown_session"
+                  ]
+                },
+                "requestedFromOffset": {
+                  "type": "integer"
+                },
+                "fromOffset": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "toOffset": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "data": {
+                  "type": "string"
+                },
+                "missingBytes": {
+                  "type": "integer"
+                },
+                "producedBytes": {
+                  "type": "integer"
+                },
+                "retainedFromOffset": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "pty.subscribe": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "sessionId",
+            "data",
+            "fromOffset",
+            "toOffset",
+            "drops"
+          ],
+          "properties": {
+            "type": {
+              "const": "data"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "data": {
+              "type": "string"
+            },
+            "fromOffset": {
+              "type": "integer"
+            },
+            "toOffset": {
+              "type": "integer"
+            },
+            "drops": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "droppedBytes",
+                    "droppedChunks"
+                  ],
+                  "properties": {
+                    "droppedBytes": {
+                      "type": "integer"
+                    },
+                    "droppedChunks": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "sessionId",
+            "exitCode",
+            "signal",
+            "endedAt",
+            "closedByUser",
+            "totalDrops",
+            "redactedSpans",
+            "nativeOperationResults",
+            "redactionFailedBytes"
+          ],
+          "properties": {
+            "type": {
+              "const": "exit"
+            },
+            "sessionId": {
+              "type": "string"
+            },
+            "exitCode": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "signal": {
+              "type": "null"
+            },
+            "endedAt": {
+              "type": "string"
+            },
+            "closedByUser": {
+              "type": "boolean"
+            },
+            "totalDrops": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "droppedBytes",
+                "droppedChunks"
+              ],
+              "properties": {
+                "droppedBytes": {
+                  "type": "integer"
+                },
+                "droppedChunks": {
+                  "type": "integer"
+                }
+              }
+            },
+            "redactedSpans": {
+              "type": "integer"
+            },
+            "nativeOperationResults": {
+              "type": "array",
+              "items": {
+                "type": "null"
+              },
+              "maxItems": 0
+            },
+            "redactionFailedBytes": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "error",
+        "message"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "type": "string"
+        },
+        "message": {
+          "type": "null"
+        }
+      }
+    },
+    "unauthorized": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "const": "codevalanche_pty_unauthorized_sender"
+        }
+      }
+    }
+  }
+}

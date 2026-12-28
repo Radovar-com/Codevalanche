@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type Ref } from "react"
+import { StudioActionError } from "./StudioActionError"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import type { CodevalancheRunningWorkItem } from "@/lib/agent/codevalancheAgentRunningWork.ts"
@@ -19,26 +20,38 @@ export function CodevalancheStudioProjectTabCard(input: {
   running: readonly CodevalancheRunningWorkItem[]
   unread: readonly { workspaceId: string; conversationId: string; title: string; updatedAt: string }[]
   openConversationId: string | null
+  cardRef?: Ref<HTMLDivElement>
+  onClose?: () => void
 }) {
   const { t: studioT, translator } = useCodevalancheStudioLocalization()
-  const [conversations, setConversations] = useState<readonly CodevalancheWorkspaceConversationSummary[]>([])
+  const [result, setResult] = useState<{ workspaceId: string; conversations: readonly CodevalancheWorkspaceConversationSummary[] | null }>()
+  const [attempt, setAttempt] = useState(0)
+  const conversations = result?.workspaceId === input.workspaceId ? result.conversations : undefined
+  const failed = conversations === null
   useEffect(() => {
     const controller = new AbortController()
-    void fetchWorkspaceConversationList({ workspaceId: input.workspaceId, signal: controller.signal }).then(setConversations).catch(() => {})
+    const { workspaceId } = input
+    const finish = (conversations: readonly CodevalancheWorkspaceConversationSummary[] | null) => {
+      if (!controller.signal.aborted) setResult({ workspaceId, conversations })
+    }
+    void fetchWorkspaceConversationList({ workspaceId, signal: controller.signal }).then(finish, () => finish(null))
     return () => controller.abort()
-  }, [input.workspaceId])
+  }, [input.workspaceId, attempt])
   const { running, unread, workspaceId, openConversationId } = input
-  const card = useMemo(() => buildCodevalancheStudioProjectTabCard({ workspaceId, running, unread, conversations, openConversationId }),
+  const card = useMemo(() => buildCodevalancheStudioProjectTabCard({ workspaceId, running, unread, conversations: conversations ?? [], openConversationId }),
     [conversations, openConversationId, running, unread, workspaceId])
   const locale = translator.formattingLocale
   const lastActivity = formatCodevalancheStudioTimeAgo(card.lastActivityAt, Date.now(), locale)
-  const hasDetails = Boolean(input.problem || card.waiting.length || card.working.length || card.openTitle || lastActivity)
+  const hasDetails = Boolean(failed || input.problem || card.waiting.length || card.working.length || card.openTitle || lastActivity)
   return (
     <div
-      className="pointer-events-none fixed z-[var(--cv-layer-tooltip)] w-max max-w-[min(calc(var(--cv-u)*216),calc(100vw-32px))] space-y-1 rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-[var(--cv-space-2)] text-start text-platform-caption leading-[calc(var(--cv-u)*16)] text-[var(--cv-fg)] shadow-md"
+      ref={input.cardRef}
+      className="fixed z-[var(--cv-layer-tooltip)] w-max max-w-[min(calc(var(--cv-u)*216),calc(100vw-32px))] space-y-1 rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-[var(--cv-space-2)] text-start text-platform-caption leading-[calc(var(--cv-u)*16)] text-[var(--cv-fg)] shadow-md"
       data-testid="project-tab-card"
       data-codevalanche-floating-layer="card"
-      role="tooltip"
+      role={failed ? "group" : "tooltip"}
+      onPointerLeave={failed ? undefined : input.onClose}
+      aria-label={failed ? input.name : undefined}
       style={{ insetInlineStart: input.left, top: input.top }}
     >
       <div className="flex min-w-0 items-center gap-1.5">
@@ -47,6 +60,12 @@ export function CodevalancheStudioProjectTabCard(input: {
       </div>
       {hasDetails ? (
         <div className="space-y-0.5 border-t border-[var(--cv-border-subtle)] pt-1 text-[var(--cv-fg-secondary)]">
+          {failed ? <StudioActionError message={studioT("studio.conversations.loadFailed")}
+            onRetry={() => setAttempt(current => current + 1)}
+            onDismiss={() => {
+              setResult({ workspaceId, conversations: [] })
+              input.onClose?.()
+            }} /> : null}
           {input.problem ? <Banner tone="danger">{input.problem}</Banner> : null}
           {card.waiting.length ? (
             <div className="min-w-0">

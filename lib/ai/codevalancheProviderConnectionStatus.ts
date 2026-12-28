@@ -1,12 +1,10 @@
-import { resolveCodevalancheProviderDriverAlias } from "./providerIdentity.ts"
-
 /**
  * The exhaustive typed connection status for one provider connection.
  *
  * This is a CONTRACT consumed by the product (Settings, model resolution, the
  * provider-status API, the mode capability matrix, and Mobile mirror surfaces).
  * The existing string vocabularies (`CodevalancheDesktopRuntimeProviderStatus.status`,
- * `CodevalancheDesktopProviderReadinessStatus`) are not deleted; producers emit this
+ * `CodevalancheDesktopProviderReadyState`) are not deleted; producers emit this
  * union alongside them and consumers migrate to reading the union.
  *
  * Owner rules this contract encodes (locked, do not re-litigate):
@@ -255,7 +253,7 @@ export function buildCodevalancheProviderConnectionChecking(
   return { kind: "checking", providerId, reason }
 }
 
-export function buildCodevalancheProviderConnectionRunnable(input: {
+function buildCodevalancheProviderConnectionRunnable(input: {
   readonly providerId: string
   readonly authMode?: CodevalancheProviderConnectionAuthMode
   readonly capabilities?: {
@@ -334,13 +332,6 @@ export function buildCodevalancheProviderConnectionNeedsScope(input: {
   }
 }
 
-export function buildCodevalancheProviderConnectionNotInstalled(input: {
-  readonly providerId: string
-  readonly installHint: string
-}): CodevalancheProviderConnectionStatus {
-  return { kind: "not-installed", providerId: input.providerId, installHint: input.installHint }
-}
-
 export function buildCodevalancheProviderConnectionDisabled(input: {
   readonly providerId: string
   readonly source: "settings" | "environment" | "mode"
@@ -366,13 +357,6 @@ export function buildCodevalancheProviderConnectionUnavailable(input: {
   }
 }
 
-export function buildCodevalancheProviderConnectionStale(input: {
-  readonly providerId: string
-  readonly detail: string
-}): CodevalancheProviderConnectionStatus {
-  return { kind: "stale", providerId: input.providerId, detail: input.detail }
-}
-
 export function buildCodevalancheProviderConnectionUnknownDriver(input: {
   readonly providerId: string
   readonly detail: string
@@ -389,7 +373,7 @@ export function buildCodevalancheProviderConnectionUnknownDriver(input: {
  * Deliberately structural so this contract file has no lib/desktop import and
  * so foreign snapshots (tests, Mobile, older producers) adapt without casts.
  */
-export type CodevalancheProviderRuntimeStatusLike = {
+type CodevalancheProviderRuntimeRecord = {
   readonly providerId: string
   readonly status: string
   readonly message?: string
@@ -437,7 +421,7 @@ export type CodevalancheProviderReadinessLike = {
  * (error is never runnable; unknown vocabulary grants nothing).
  */
 export function deriveCodevalancheProviderConnectionStatusFromRuntimeStatus(
-  source: CodevalancheProviderRuntimeStatusLike,
+  source: CodevalancheProviderRuntimeRecord,
 ): CodevalancheProviderConnectionStatus {
   const attached = source.connection
   if (attached) {
@@ -496,30 +480,6 @@ export function deriveCodevalancheProviderConnectionStatusFromRuntimeStatus(
     code: `unrecognized_status:${source.status}`,
     message: source.message ?? `The provider published an unrecognized status "${source.status}".`,
   })
-}
-
-/**
- * Provider lookup over a status snapshot -> the union.
- *
- * - An id that names no registered driver is `unknown-driver` even when an
- *   entry exists for it: this build cannot execute a driver it cannot name.
- * - A missing snapshot or missing entry is `checking`/`no-evidence`: absent is
- *   unknown and grants nothing. Being listed in settings, in a catalog, or in
- *   a model picker is never evidence of auth.
- */
-export function deriveCodevalancheProviderConnectionStatusFromRuntimeStatusList(
-  providerId: string,
-  statuses: readonly CodevalancheProviderRuntimeStatusLike[] | null | undefined,
-): CodevalancheProviderConnectionStatus {
-  if (resolveCodevalancheProviderDriverAlias(providerId) === null) {
-    return buildCodevalancheProviderConnectionUnknownDriver({
-      providerId,
-      detail: `"${providerId}" is not a provider driver this version of Codevalanche recognizes.`,
-    })
-  }
-  const entry = (statuses ?? []).find((status) => status.providerId === providerId)
-  if (!entry) return buildCodevalancheProviderConnectionChecking(providerId, "no-evidence")
-  return deriveCodevalancheProviderConnectionStatusFromRuntimeStatus(entry)
 }
 
 /**
@@ -793,7 +753,7 @@ export function projectCodevalancheProviderConnectionStatusToRuntimeStatusWord(
 }
 
 /**
- * The legacy `CodevalancheDesktopProviderReadinessStatus` vocabulary as a projection.
+ * The legacy `CodevalancheDesktopProviderReadyState` vocabulary as a projection.
  * Same law: `runnable` alone yields "ready"; every other arm yields a word that
  * denies. `disabled` keeps its source distinction because the readiness
  * vocabulary happens to carry one; where it cannot, the projection denies.

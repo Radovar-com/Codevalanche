@@ -13,7 +13,7 @@
 //! every string of an error before it leaves (`redactConnectionCredentialError`).
 use super::{
     classify,
-    zai::{count, escape_attribute, is_space, js_string, number, summarize_with, MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES, TOTAL_TIMEOUT_MS},
+    zai::{count, escape_attribute, is_space, number, summarize_with, MAX_REQUEST_BYTES, MAX_RESPONSE_BYTES, TOTAL_TIMEOUT_MS},
     DiagnosticRedaction, ProviderFailure, RouteError, Scope,
 };
 use crate::{
@@ -186,17 +186,9 @@ fn buffered(raw: &[u8], model_id: &str) -> Result<TextResult, RouteError> {
     }
     let text = match payload.get("content") {
         None | Some(Value::Null) => String::new(),
-        Some(Value::Array(parts)) => {
-            let mut text = String::new();
-            for part in parts {
-                if part.is_null() {
-                    return Err(plain("Cannot read properties of null (reading 'text')"));
-                }
-                text.push_str(&part.get("text").map(js_string).unwrap_or_default());
-            }
-            text
-        }
-        Some(_) => return Err(plain("payload.content?.map is not a function")),
+        // A part that cannot be read is left out; the words beside it stay.
+        Some(Value::Array(parts)) => parts.iter().filter_map(|part| part.get("text").and_then(Value::as_str)).collect(),
+        Some(_) => String::new(),
     };
     if text.chars().all(is_space) {
         return Err(empty());
@@ -207,14 +199,6 @@ fn buffered(raw: &[u8], model_id: &str) -> Result<TextResult, RouteError> {
 // ---------------------------------------------------------------------------
 // The stream.
 // ---------------------------------------------------------------------------
-
-/// A property read of a decoded event: a `null` payload is a TypeError.
-fn property<'a>(payload: &'a Value, name: &str) -> Result<Option<&'a Value>, RouteError> {
-    if payload.is_null() {
-        return Err(plain(format!("Cannot read properties of null (reading '{name}')")));
-    }
-    Ok(payload.get(name))
-}
 
 /// `mergeAnthropicStreamUsage`: only a reported number overwrites.
 fn merge(previous: &mut Map<String, Value>, reported: Option<&Value>) {
@@ -244,9 +228,9 @@ fn read_stream(mut body: Box<dyn Read + Send>, cancel: &Cancellation, on_delta: 
                 sse::Item::Done | sse::Item::Event(_) => return Ok(()),
                 sse::Item::Named { event, data } => (event, data),
             };
-            let payload: Value = serde_json::from_str(&data).map_err(|error| plain(format!("Anthropic stream returned invalid JSON: {error}")))?;
+            let payload = super::openai::event_json(&data, "Anthropic")?;
             let kind = if named.is_empty() {
-                match property(&payload, "type")? {
+                match payload.get("type") {
                     Some(Value::String(kind)) => kind.clone(),
                     _ => String::new(),
                 }
@@ -255,7 +239,7 @@ fn read_stream(mut body: Box<dyn Read + Send>, cancel: &Cancellation, on_delta: 
             };
             match kind.as_str() {
                 "message_start" => {
-                    let message = property(&payload, "message")?.filter(|message| !message.is_null());
+                    let message = payload.get("message").filter(|message| !message.is_null());
                     if let Some(Value::String(found)) = message.and_then(|message| message.get("id")) {
                         if !found.chars().all(is_space) {
                             id = Some(found.clone());
@@ -264,27 +248,21 @@ fn read_stream(mut body: Box<dyn Read + Send>, cancel: &Cancellation, on_delta: 
                     merge(&mut usage, message.and_then(|message| message.get("usage")));
                 }
                 "content_block_delta" => {
-                    let delta = property(&payload, "delta")?.filter(|delta| !delta.is_null());
+                    let delta = payload.get("delta").filter(|delta| !delta.is_null());
                     if delta.and_then(|delta| delta.get("type")).and_then(Value::as_str) == Some("text_delta") {
-                        let fragment = delta.and_then(|delta| delta.get("text"));
-                        if truthy(fragment) {
-                            let fragment = js_string(fragment.expect("truthy"));
-                            text.push_str(&fragment);
-                            on_delta(&fragment);
+                        // A fragment that is not text is left out; the words beside it stay.
+                        if let Some(fragment) = delta.and_then(|delta| delta.get("text")).and_then(Value::as_str).filter(|fragment| !fragment.is_empty()) {
+                            text.push_str(fragment);
+                            on_delta(fragment);
                         }
                     }
                 }
-                "message_delta" => merge(&mut usage, property(&payload, "usage")?),
+                "message_delta" => merge(&mut usage, payload.get("usage")),
                 "message_stop" => completed = true,
                 "error" => {
-                    let error = property(&payload, "error")?;
-                    let detail = match error {
+                    let detail = match payload.get("error") {
                         Some(Value::String(detail)) => detail.clone(),
-                        Some(Value::Null) | None => "unknown provider error".to_owned(),
-                        Some(error) => match error.get("message").filter(|message| truthy(Some(message))) {
-                            Some(message) => js_string(message),
-                            None => "unknown provider error".to_owned(),
-                        },
+                        error => error.and_then(super::openai::words).unwrap_or_else(|| "unknown provider error".to_owned()),
                     };
                     return Err(plain(format!("Anthropic stream failed: {detail}")));
                 }
@@ -346,6 +324,7 @@ pub(super) fn hide(error: RouteError, key: &str) -> RouteError {
     let scrub = |text: &str| text.replace(key, "[redacted]");
     match error {
         RouteError::Text(TextError::Code(message)) => RouteError::Text(TextError::Code(scrub(&message))),
+        RouteError::Provider(failure) => RouteError::Provider(super::ProviderFailure { message: scrub(&failure.message), ..failure }),
         RouteError::Text(TextError::Partial { partial_text, usage, aborted }) => {
             let usage = usage.map(|usage| serde_json::from_str(&scrub(&usage.to_string())).unwrap_or(Value::Null));
             RouteError::Text(TextError::Partial { partial_text: scrub(&partial_text), usage, aborted })

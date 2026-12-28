@@ -224,6 +224,8 @@ impl Stream {
     ) -> Result<(), String> {
         self.diagnostics.push(raw);
         self.collector.push(raw);
+        // Whose session answers is known before any of its words is shown.
+        self.identity(resources, inbox)?;
         for delta in self.collector.take_deltas() {
             let delta=self.private_delta.push(&delta,false);
             let delta=self.shown.push(&delta);
@@ -235,7 +237,6 @@ impl Stream {
             let rest=self.shown.flush();
             if !rest.is_empty(){self.say(&rest,resources)?;}
         }
-        self.identity(resources, inbox)?;
         inbox.completed_answer.store(
             self.collector.snapshot()["resultStatus"] == "success",
             Ordering::Release,

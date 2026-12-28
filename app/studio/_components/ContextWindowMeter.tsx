@@ -1,5 +1,6 @@
 "use client"
 import { Button } from "@/components/ui/button"
+import { SimpleTooltip } from "@/components/ui/tooltip"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 
 import { useEffect, useRef, useState } from "react"
@@ -134,6 +135,9 @@ export function ContextWindowMeter(input: {
       setOpen(nextOpen)
       if (nextOpen) input.compaction?.onOpen()
     }}>
+      <SimpleTooltip suppressed={open} side="top" label={autoCompactThreshold
+        ? <>{studioT("studio.core.contextWindow")}<br />{autoCompactThreshold}</>
+        : studioT("studio.core.contextWindow")}>
       <DropdownMenuTrigger asChild>
         <Button variant="native" size="unstyled"
           type="button"
@@ -146,6 +150,7 @@ export function ContextWindowMeter(input: {
           <ContextWindowRing occupancyPercent={effectivePercent} fill={meterFill} />
         </Button>
       </DropdownMenuTrigger>
+      </SimpleTooltip>
       <DropdownMenuContent align="end" side="top" className="w-80 p-0" data-testid="codevalanche-context-usage-popover">
         <div className="px-4 py-3" data-testid="codevalanche-context-usage-section">
           <div className="flex min-w-0 items-baseline justify-between gap-3 text-platform-caption text-[var(--cv-fg-muted)]">

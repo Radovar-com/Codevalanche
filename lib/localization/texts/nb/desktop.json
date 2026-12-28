@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Venter på deg",
   "desktop.terminal.stale": "Utdatert – ingen nylige signaler",
   "desktop.terminal.stopping": "Stopper",
-  "desktop.terminal.unknown": "Tilstanden er ikke tilgjengelig"
+  "desktop.terminal.unknown": "Tilstanden er ikke tilgjengelig",
+  "desktop.tray.background": "Agentene dine jobber fortsatt. Åpne Codevalanche fra systemfeltet."
 }

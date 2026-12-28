@@ -182,6 +182,9 @@ impl MissionsStore {
                 params![workspace, agent, kind.name(), body, now])?;
             let id = conn.last_insert_rowid();
             let intent = intent.unwrap_or_else(|| hex(&format!("missions-steer\0{workspace}\0{agent}\0{id}"), 64));
+            if kind == SteerKind::Message {
+                crate::requests::bind_inbox(conn, now, &workspace, id, &intent)?;
+            }
             let reserved = ReservedSteer { id, agent, run, intent, phase: "pending".into(), body, kind, handled: true, fresh: true };
             conn.execute("UPDATE missions_inbox SET delivered_run_id=?2 WHERE id=?1", params![id, reserved.tag("pending")])?;
             Ok(reserved)

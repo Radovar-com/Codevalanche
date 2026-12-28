@@ -38,7 +38,7 @@ async function navigationFixture() {
     useCallback: (fn: unknown) => fn,
     acknowledgePrivacyRef: { current: async () => {} },
     setActionMessage: () => {}, setProgress: (value: unknown) => shown.push(value),
-    setIsLeaving: () => {}, setExitFailed: () => {}, studioT: (key: string) => key,
+    setIsLeaving: () => {}, setExitFailed: () => {}, cancelFirstTask: () => {}, studioT: (key: string) => key,
     persist: (next: typeof progress) => new Promise<boolean>((resolve) => writes.push({ next, resolve })),
     input: { onClose: (reason: string) => closed.push(reason) },
   })

@@ -49,6 +49,7 @@ async fn start(runtime: &BridgeRuntime, profile: &std::path::Path) -> (Value, u1
 }
 
 fn assert_loopback(state: &Value) {
+    assert!(shell_validators::state_ok(state, true), "the shell refuses {state}");
     assert_eq!(state["status"], "ready", "{state}");
     assert_eq!(state["boundHost"], "127.0.0.1", "{state}");
     assert_eq!(state["endpoints"], json!([]), "{state}");
@@ -56,6 +57,7 @@ fn assert_loopback(state: &Value) {
 }
 
 fn assert_lan(state: &Value, port: u16) {
+    assert!(shell_validators::state_ok(state, true), "the shell refuses {state}");
     assert_eq!(state["status"], "ready", "{state}");
     assert_eq!(state["boundHost"], "0.0.0.0", "{state}");
     assert_eq!(state["endpoints"], json!([format!("https://192.168.1.20:{port}")]), "{state}");

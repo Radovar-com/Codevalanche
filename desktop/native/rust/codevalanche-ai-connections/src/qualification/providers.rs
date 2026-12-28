@@ -1,7 +1,7 @@
 //! Provider discovery and the public CLI qualification entry point.
 use crate::{Context, Request, Response};
 use codevalanche_local_ai::qualification::operations;
-pub use operations::{read_auto_update_report, QualificationLog};
+pub use operations::{read_auto_update_report, QualificationLog, UpdateAcquired, UpdateReleased};
 use std::{path::PathBuf, sync::Arc};
 pub use codevalanche_local_ai::qualification::{
     manifest, packs, timestamp, CliActivity, UpdateLeaseGate,
@@ -26,7 +26,7 @@ pub use discovery::{qualify_cli, resolve_trusted_codex, runtime_executable, Trus
 /// The person's own installed program of a third-party CLI (`gemini`, `kimi`): the entrypoint they
 /// would run themselves (an npm shim or a native program), re-derived now, never a prior report.
 pub fn user_cli_program(ctx: &Context, id: &str) -> Option<PathBuf> {
-    if !["gemini", "kimi"].contains(&id) {
+    if !["gemini", "kimi"].contains(&id) || launch::named_and_missing(ctx, id) {
         return None;
     }
     discovery::user_cli_entrypoint(ctx, id, codevalanche_platform::WINDOWS)

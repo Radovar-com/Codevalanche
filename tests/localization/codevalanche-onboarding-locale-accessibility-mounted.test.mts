@@ -19,7 +19,6 @@ const COPY = {
   ar: CODEVALANCHE_LOCALE_BUNDLE_AR.messages as Record<string, string>,
 }
 type Locale = keyof typeof COPY
-type Settings = ReturnType<typeof createDefaultCodevalancheDesktopSettings>
 const SLIDES = ["welcome", "appearance", "models", "project", "import", "task"] as const
 
 let browser: Browser
@@ -30,6 +29,14 @@ before(async () => {
       import { createRoot } from "react-dom/client"
       import { CodevalancheOnboardingGate } from "../../app/studio/_components/onboarding/CodevalancheOnboardingGate"
       import { refreshCodevalancheSession } from "../../lib/codevalanche/session/useCodevalancheSession"
+      import { fetchCodevalancheDesktopSettings, saveCodevalancheDesktopSettings } from "../../lib/desktop/settings/codevalancheDesktopSettingsClient"
+      // The language changes as in Settings: a save through the app's own client, then the event.
+      window.changeLanguage = async (uiLocale) => {
+        const { settings } = await fetchCodevalancheDesktopSettings()
+        const saved = await saveCodevalancheDesktopSettings({ ...settings, localization: { ...settings.localization, uiLocale } })
+        window.dispatchEvent(new Event("codevalanche-desktop-settings-changed"))
+        return saved.ok
+      }
       refreshCodevalancheSession().then(() => createRoot(document.querySelector("main")).render(<><button id="behind">Studio</button><CodevalancheOnboardingGate /></>))
     ` },
     bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
@@ -62,6 +69,10 @@ async function openWalk(t: TestContext, locale: Locale, theme: "light" | "dark" 
     if (path === "/api/codevalanche/workspaces") return route.fulfill({ json: { ok: true, workspaces: [] } })
     if (path === "/api/codevalanche-desktop/settings") {
       if (request.method() === "PUT") {
+        // Like the real service: a save made from an older document is refused, and the app makes it again on the current one.
+        const from = request.headers()["x-codevalanche-settings-revision"]
+        if (from && from !== `r${disk.revision}`) return route.fulfill({ status: 409, json: { settings: disk.settings, ok: false,
+          error: "settings_revision_conflict", source: "file", loadState: "file", writable: true, runtimeInventoryPending: false, revision: `r${disk.revision}` } })
         const sent = request.postDataJSON()
         disk.settings = sent.settings ?? sent
         disk.revision += 1
@@ -171,6 +182,9 @@ test("Tab never leaves the walk, and Escape keeps the place for later", async (t
     stops.add(stop!)
   }
   for (const control of ["continue", "back", "skip", "close"]) assert.ok(stops.has(`codevalanche-onboarding-${control}`), `${control} is reachable by keyboard`)
+  // On Close its label is showing; it does not take the key for itself.
+  await page.getByTestId("codevalanche-onboarding-close").focus()
+  await page.getByRole("tooltip").waitFor({ state: "attached" })
   await page.keyboard.press("Escape")
   await overlay(page).waitFor({ state: "detached" })
   assert.equal(disk.settings.onboarding?.progress.status, "dismissed")
@@ -179,15 +193,13 @@ test("Tab never leaves the walk, and Escape keeps the place for later", async (t
 })
 
 test("the language changing in the middle of the walk keeps the step, the typed key and the caret", async (t) => {
-  const { page, errors, disk } = await openWalk(t, "en", "light", true)
+  const { page, errors } = await openWalk(t, "en", "light", true)
   await toModels(page, "en")
   await page.getByRole("radio", { name: COPY.en["studio.onboarding.models.apiKey.title"]! }).focus()
   await page.keyboard.press("Space")
   const key = page.getByTestId("codevalanche-onboarding-api-key-input")
   await key.fill("sk-draft")
-  disk.settings = { ...disk.settings, localization: { ...disk.settings.localization, uiLocale: "ar" } } as Settings
-  disk.revision += 1
-  await page.evaluate(() => window.dispatchEvent(new Event("codevalanche-desktop-settings-changed")))
+  assert.equal(await page.evaluate("changeLanguage('ar')"), true)
   await onSlide(page, "models", "ar")
   assert.equal(await key.getAttribute("aria-label"), COPY.ar["studio.onboarding.models.apiKey.inputLabel"])
   await page.keyboard.type("-kept")

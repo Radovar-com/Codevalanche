@@ -919,19 +919,23 @@ test("hands-free is local only: a cloud engine (the user's own key) shows where 
 // Owner, 9 Nov 2026: during an agent run with voice mode off and an empty
 // composer, no voice-mode button beside the run's Stop. Typed text still
 // shows Send; a voice mode already on keeps its pill.
-test("during a run the send slot shows no voice start beside Stop, and keeps a voice mode already on", () => {
-  const slot = loadModule(SLOT_PATH) as { resolveCodevalancheComposerSendSlotFace: (slot: unknown, hasContent: boolean, agentRunning?: boolean) => string }
+test("during a run the send slot offers voice start beside Stop only to a project Coordinator", () => {
+  const slot = loadModule(SLOT_PATH) as { resolveCodevalancheComposerSendSlotFace: (slot: unknown, hasContent: boolean, agentRunning?: boolean, projectCoordinator?: boolean) => string }
   const off = { running: false, start: () => {} }
   const on = { running: true, start: () => {} }
   assert.equal(slot.resolveCodevalancheComposerSendSlotFace(off, false, true), "send", "voice start beside Stop")
   assert.equal(slot.resolveCodevalancheComposerSendSlotFace(off, true, true), "send")
   assert.equal(slot.resolveCodevalancheComposerSendSlotFace(on, false, true), "voice-stop")
   assert.equal(slot.resolveCodevalancheComposerSendSlotFace(on, true, true), "voice-split")
+  assert.equal(slot.resolveCodevalancheComposerSendSlotFace(off, false, true, true), "voice-start")
+  assert.equal(slot.resolveCodevalancheComposerSendSlotFace(off, true, true, true), "send")
+  assert.equal(slot.resolveCodevalancheComposerSendSlotFace(null, false, true, true), "send")
+  assert.equal(slot.resolveCodevalancheComposerSendSlotFace(on, true, true, true), "voice-split")
   // Without a run nothing changes: the round voice button shows when the composer is empty.
   assert.equal(slot.resolveCodevalancheComposerSendSlotFace(off, false, false), "voice-start")
   assert.equal(slot.resolveCodevalancheComposerSendSlotFace(off, false), "voice-start")
   // The composer row hands the run's state to the rule.
   const row = readFileSync(path.join(REPO_ROOT, "app", "studio", "_components", "CodevalancheStudioComposerEditorRow.tsx"), "utf8")
   // (`slotContent`: what the person typed while voice mode runs; anything in the box while it is off.)
-  assert.match(row, /resolveCodevalancheComposerSendSlotFace\(slot, slotContent, props\.input\.isRunningAgent === true\)/)
+  assert.match(row, /resolveCodevalancheComposerSendSlotFace\(slot, slotContent, props\.input\.isRunningAgent === true, projectCoordinator\)/)
 })

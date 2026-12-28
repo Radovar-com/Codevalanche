@@ -1,0 +1,14 @@
+{
+  "image/png": ["png"],
+  "image/jpeg": ["jpg", "jpeg"],
+  "image/webp": ["webp"],
+  "application/pdf": ["pdf"],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ["docx"],
+  "image/svg+xml": ["svg"],
+  "application/svg+xml": ["svg"],
+  "text/plain": ["txt", "yaml", "yml", "xml", "csv", "log", "ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "css", "html", "sql", "toml"],
+  "text/markdown": ["md", "markdown"],
+  "text/x-markdown": ["md", "markdown"],
+  "application/markdown": ["md", "markdown"],
+  "application/json": ["json"]
+}

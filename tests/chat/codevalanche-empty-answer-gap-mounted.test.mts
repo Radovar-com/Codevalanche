@@ -7,8 +7,7 @@ import { CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB } f
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
 
 /**
- * Maintainer, 23 Dec 2026: "look how big a gap is shown" -- between "Working in
- * <folder>" and "Working · 14s". The run's answer already stood in the
+ * Maintainer, 23 Dec 2026: "look how big a gap is shown" -- above "Working · 14s". The run's answer already stood in the
  * conversation without a word in it, and took the air of a message on both
  * sides. The real transcript, its stylesheet and the live line, in Chromium.
  *
@@ -80,7 +79,7 @@ const ENTRY = `
   window.__ready = true
 `
 
-test("an answer without a word in it takes no room between the folder line and the live line", async t => {
+test("an answer without a word in it takes no room between the message and the live line", async t => {
   const { page, errors } = await mountMotionRegression(t, {
     entry: ENTRY,
     stubsBySpec: {
@@ -100,12 +99,11 @@ test("an answer without a word in it takes no room between the folder line and t
   const shots = getEnvironment().CODEVALANCHE_EMPTY_ANSWER_SHOTS
   const gaps = () => page.evaluate(() => {
     const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
-    const folder = box("[data-testid='codevalanche-run-folder-line']")
+    const asked = box(".cv-user-bubble")
     const live = box("[data-testid='codevalanche-response-timeline']")
     const answer = box("[data-testid='studio-chat-message-assistant']")
-    return { aboveFolder: folder.top - box(".cv-user-bubble").bottom, folderToLive: live.top - folder.bottom, folderToAnswer: answer.top - folder.bottom, answer: answer.height, answerToLive: live.top - answer.bottom }
+    return { askedToLive: live.top - asked.bottom, askedToAnswer: answer.top - asked.bottom, answer: answer.height, answerToLive: live.top - answer.bottom }
   })
-  await page.getByTestId("codevalanche-run-folder-line").waitFor()
   await page.getByTestId("codevalanche-response-timeline").waitFor()
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   const empty = await gaps()
@@ -116,10 +114,9 @@ test("an answer without a word in it takes no room between the folder line and t
   if (shots) await page.screenshot({ path: path.join(shots, "written.png") })
 
   assert.equal(empty.answer, 0, "the answer stands there without a word")
-  assert.ok(empty.folderToLive === 12, `the two lines stand together: ${JSON.stringify(empty)}`)
-  assert.equal(written.aboveFolder, empty.aboveFolder, "nothing above moves when the first words come")
+  assert.equal(empty.askedToLive, 36, `the live line keeps one message gap: ${JSON.stringify(empty)}`)
   // With words in it the answer has a message's air, as before.
-  assert.ok(written.answer > 0 && written.folderToAnswer === 24 && written.answerToLive === 36, JSON.stringify(written))
+  assert.ok(written.answer > 0 && written.askedToAnswer === 36 && written.answerToLive === 36, JSON.stringify(written))
   assert.deepEqual(await page.evaluate(() => (window as unknown as { __unanswered: string[] }).__unanswered), [], "every request is answered by the test")
   assert.deepEqual(errors, [])
 })

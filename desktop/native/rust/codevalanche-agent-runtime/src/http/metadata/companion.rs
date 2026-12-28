@@ -414,73 +414,34 @@ impl CompanionService {
             "../../../../../../bridge/companionProtocol.contract.json"
         ))
         .map_err(|_| "companion_protocol_invalid")?;
-        bound_history(json!({"ok":true,"workspaces":projected_workspaces,"conversations":conversations,"defaults":{"workspaceRoot":null,"modelId":null},"messageHistory":{"omittedMessageCount":left_out}}),&protocol,16*1024*1024,16*1024*1024).map_err(str::to_string)
+        #[derive(serde::Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Catalog {
+            ok: bool,
+            workspaces: Vec<Value>,
+            conversations: Vec<Value>,
+            defaults: Defaults,
+            message_history: History,
+        }
+        #[derive(serde::Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Defaults {
+            workspace_root: Option<String>,
+            model_id: Option<String>,
+        }
+        #[derive(serde::Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct History {
+            omitted_message_count: usize,
+        }
+        let catalog = Catalog {
+            ok: true,
+            workspaces: projected_workspaces,
+            conversations,
+            defaults: Defaults { workspace_root: None, model_id: None },
+            message_history: History { omitted_message_count: left_out },
+        };
+        bound_history(json!(catalog), &protocol, 16 * 1024 * 1024, 16 * 1024 * 1024)
+            .map_err(str::to_string)
     }
-}
-
-/// The build's public default of the phone companion, compiled from the one
-/// file the incumbent and the desktop shell read
-/// (`lib/desktop/codevalancheFeatureFlagDefaults.json`).
-pub fn phone_companion_default() -> bool {
-    serde_json::from_str::<Value>(include_str!(
-        "../../../../../../../lib/desktop/codevalancheFeatureFlagDefaults.json"
-    ))
-    .is_ok_and(|defaults| defaults["phoneCompanion"] == true)
-}
-/// `parseCodevalancheFeatureFlagOverride` of `CODEVALANCHE_FEATURE_PHONE_COMPANION`.
-pub fn parse_flag_override(value: Option<&str>) -> Option<bool> {
-    match crate::projection::js_trim(value?).to_lowercase().as_str() {
-        "1" | "on" | "true" => Some(true),
-        "0" | "off" | "false" => Some(false),
-        _ => None,
-    }
-}
-/// The owner's local choice in `<user data>/feature-flags.json`; None when
-/// the file is missing, damaged or of another schema (the default decides).
-pub fn read_local_phone_choice(user_data_dir: Option<&std::path::Path>) -> Option<bool> {
-    let dir = user_data_dir.filter(|dir| dir.is_absolute())?;
-    let text = std::fs::read(dir.join("feature-flags.json")).ok()?;
-    let text = String::from_utf8_lossy(&text);
-    let document: Value =
-        serde_json::from_str(text.strip_prefix('\u{feff}').unwrap_or(&text)).ok()?;
-    if document["schema"] != "codevalanche.feature-flags@1" {
-        return None;
-    }
-    document["flags"]["phoneCompanion"].as_bool()
-}
-/// `resolveCodevalancheFeatureFlag(...).enabled`: a verified remote kill
-/// switch wins, then the environment override; a local choice can only
-/// switch off a feature whose public default is on.
-pub fn resolve_phone_companion(
-    local_choice: Option<bool>,
-    environment_override: Option<bool>,
-    remotely_disabled: bool,
-    default_enabled: bool,
-) -> bool {
-    if remotely_disabled {
-        return false;
-    }
-    if let Some(value) = environment_override {
-        return value;
-    }
-    if local_choice == Some(false) && default_enabled {
-        return false;
-    }
-    default_enabled
-}
-/// `isCodevalanchePhoneCompanionEnabled` from the facts this crate can read.
-/// `remotely_disabled` is the signed remote kill-switch feed's verdict, owned
-/// by the desktop shell (a port); an unreadable feed is not a kill for this
-/// feature in the incumbent.
-pub fn phone_companion_enabled(
-    user_data_dir: Option<&std::path::Path>,
-    environment_override: Option<&str>,
-    remotely_disabled: bool,
-) -> bool {
-    resolve_phone_companion(
-        read_local_phone_choice(user_data_dir),
-        parse_flag_override(environment_override),
-        remotely_disabled,
-        phone_companion_default(),
-    )
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
+import { isRecord } from "@/lib/isRecord.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { subscribeToCodevalancheWake } from "@/lib/ui/codevalancheWakeSignal.ts"
@@ -13,9 +14,8 @@ import {
   resolveCodevalancheStudioFigmaConnection,
   type CodevalancheStudioFigmaConnection,
 } from "./codevalancheStudioFigmaModel"
-import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
-
-const PLUGINS_ROUTE = codevalancheRoutePath("/api/codevalanche-desktop/plugins")
+import { listPlugins, pluginsRoute as PLUGINS_ROUTE } from "../../../lib/generated/contracts/workspace-routes/plugin-operations.ts"
+import { readPluginRegistry, readPluginReceipt } from "../../../lib/desktop/plugins/index.ts"
 
 // The registry belongs to Settings. Registration never proves that an agent
 // has signed in to Figma or can read a particular file.
@@ -42,22 +42,25 @@ export function useCodevalancheStudioFigmaConnection(input: { workspaceId: strin
     })
     const request = async (body?: Record<string, unknown>) => {
       signal.throwIfAborted()
-      const query = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ""
-      const response = body
-        ? await post(body)
-        : await requestCodevalancheRoute(`${PLUGINS_ROUTE}${query}`, { cache: "no-store", signal })
-      const data = await response.json() as CodevalancheDesktopPluginsSnapshot | null
+      if (!body) {
+        const response = await requestCodevalancheRoute(...listPlugins(workspaceId, signal))
+        const page = await readPluginRegistry(response, workspaceId || null)
+        signal.throwIfAborted()
+        if (!page || page.incomplete) throw new CodevalancheStudioError("figma_connect_failed")
+        return page.snapshot
+      }
+      const response = await post(body)
+      const data = await readPluginReceipt(response, workspaceId || null, body)
       signal.throwIfAborted()
-      if (!response.ok || !data?.ok || !Array.isArray(data.catalog) || !Array.isArray(data.registry?.entries)
-        || (data.workspaceId ?? "") !== workspaceId) throw new CodevalancheStudioError("figma_connect_failed")
+      if (!data.ok) throw new CodevalancheStudioError("figma_connect_failed")
       return data
     }
     try {
       if (action === "login") {
         const response = await post({ action: "sign_in_figma_codex" })
-        const receipt = await response.json()
+        const receipt: unknown = await response.json()
         if (!isCurrent()) return null
-        if (!response.ok || receipt?.ok !== true || receipt.figmaCodexSignedIn !== true
+        if (!response.ok || !isRecord(receipt) || receipt.ok !== true || receipt.figmaCodexSignedIn !== true
           || (receipt.workspaceId ?? "") !== workspaceId) throw new CodevalancheStudioError("figma_connect_failed")
         setProgress({ state: "signed_in" })
         return current

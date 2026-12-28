@@ -114,3 +114,29 @@ pub fn dedicated_integration(agent_id: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn the_studio_chooses_the_same_distribution() {
+        let cases: Value = serde_json::from_str(include_str!(
+            "../../../../../../tests/fixtures/contracts/shared-calculations/acp-distribution.json"
+        ))
+        .unwrap();
+        for case in cases["cases"].as_array().unwrap() {
+            let selected = match select(case, case["platform"].as_str().unwrap(), case["arch"].as_str().unwrap()) {
+                Distribution::Binary { archive, command, args, env, publisher_checksum, sha256 } => {
+                    assert_eq!(publisher_checksum, sha256.is_some());
+                    json!({"kind":"binary","archive":archive,"command":command,"args":args,"env":env,"sha256":sha256})
+                }
+                Distribution::Npx { package, args, env } => json!({"kind":"npx","package":package,"args":args,"env":env}),
+                Distribution::Uvx { package, args, env } => json!({"kind":"uvx","package":package,"args":args,"env":env}),
+                Distribution::Unavailable(reason) => json!({"kind":"unavailable","reason":reason}),
+            };
+            assert_eq!(selected, case["expected"], "{case}");
+        }
+    }
+}

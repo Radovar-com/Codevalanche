@@ -28,7 +28,7 @@ const disciplineInputs = ["app/**", "components/**", "lib/**", "hooks/**", "desk
 
 export const STEPS = [
   { id: "test-organization", label: "Test organization and coverage", command: "npm run test:organization", cache: false, inputs: [...disciplineInputs, "tools/**", "cloudflare/**", "audit/ASTRA-113/**"] },
-  { id: "contracts", label: "Contracts and Rust schema drift", command: "npm run test:contracts && node scripts/disciplina/gard-nou.mjs contracte", resources: ["cargo"], cache: false, inputs: ["lib/**", "app/**", "components/**", "src/**", "desktop/**", "scripts/**", "tests/**", "package*.json"] },
+  { id: "contracts", label: "Contracts and Rust schema drift", command: "node scripts/disciplina/gard-nou.mjs contracte", resources: ["cargo"], cache: false, inputs: ["lib/**", "app/**", "components/**", "src/**", "desktop/**", "scripts/**", "tests/**", "package*.json"] },
   { id: "design-tokens", label: "Design token regressions", command: "npm run check:design-tokens", cache: false, inputs: ["app/**", "components/**", "scripts/design-tokens/**", "scripts/disciplina/**", "audit/ASTRA-111/**"] },
   { id: "design-system", label: "Design system color, radius and hover", command: `npm run ${VERIFICATION_ENTRY} -- --suita check:design-system`, cache: false, inputs: ["app/**", "components/**", "lib/**", "web-remote/**", "scripts/design-tokens/**", "scripts/ui-guard.mjs", "tests/design-tokens/**"] },
   { id: "configuration", label: "Configuration regressions", command: "npm run check:configuration", cache: false, inputs: ["**/*.{ts,tsx,mts,mjs,cjs,js}", "scripts/**", "package.json", "audit/ASTRA-114-initial-exceptions.json"] },

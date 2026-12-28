@@ -181,6 +181,8 @@ export function CodevalancheNaturalVoicePanel(input: { readonly voiceURI: string
         </div>
       ) : error?.operation === "status" ? (
         <Button type="button" variant="outline" size="sm" onClick={() => { void load() }}>{settingsT("common.retry")}</Button>
+      ) : !status ? (
+        <span role="status" className="text-platform-caption text-[var(--cv-fg-muted)]">{settingsT("common.loading")}</span>
       ) : (
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { void act("install") }}>
           {status?.state === "failed" ? settingsT("common.retry")

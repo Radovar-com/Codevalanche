@@ -1,5 +1,6 @@
 //! `codevalancheChatStepsState.ts` and `codevalancheAgentRunSteps.ts`: the
 //! steps of one agent turn, folded from its journal.
+use super::wire;
 use super::codex_subagents::{self, Fold as CodexFold};
 use super::describe::{self, Seed};
 use super::harness_calls::{self, Frame, Reader as HarnessReader};
@@ -64,7 +65,7 @@ pub(crate) struct Narration {
     pub text: String,
     pub message_id: Option<String>,
     pub before_step_id: Option<String>,
-    pub run_limit: Option<Value>,
+    pub run_limit: Option<wire::Limit>,
     /// A `warning` only: a run notice's code (`run_notice`); the
     /// conversation says it in the person's language.
     pub notice: Option<&'static str>,
@@ -222,8 +223,8 @@ fn js_number(text: &str) -> f64 {
     text.parse::<f64>().unwrap_or(f64::NAN)
 }
 /// `readCodevalancheAgentBudgetNote`.
-fn budget_note(payload: &Map<String, Value>) -> Option<Value> {
-    fn run_note(p: &Map<String, Value>, budget_id: &Value) -> Option<Value> {
+fn budget_note(payload: &Map<String, Value>) -> Option<wire::Limit> {
+    fn run_note(p: &Map<String, Value>, budget_id: &Value) -> Option<wire::Limit> {
         let metric = if budget_id == "run.steps" {
             "steps"
         } else if budget_id == "run.tokens" {
@@ -234,7 +235,7 @@ fn budget_note(payload: &Map<String, Value>) -> Option<Value> {
         let severity = get(p, "severity").as_str().filter(|s| *s == "warning" || *s == "blocked")?;
         let current = js::finite(get(p, "current"))?;
         let limit = js::finite(get(p, "limit"))?;
-        Some(json!({"metric":metric,"severity":severity,"current":js::num(current),"limit":js::num(limit)}))
+        Some(wire::Limit { metric, severity: severity.to_owned(), current, limit, scope: None })
     }
     if let Some(note) = run_note(payload, get(payload, "budgetId")) {
         return Some(note);
@@ -243,7 +244,7 @@ fn budget_note(payload: &Map<String, Value>) -> Option<Value> {
         return None;
     }
     let mut note = run_note(payload, &json!("run.tokens"))?;
-    note["scope"] = json!("workspace");
+    note.scope = Some("workspace");
     Some(note)
 }
 
@@ -913,7 +914,7 @@ impl StepsState {
         }
         true
     }
-    fn note(&mut self, event: &Value, kind: &'static str, text: Option<String>, run_limit: Option<Value>) -> bool {
+    fn note(&mut self, event: &Value, kind: &'static str, text: Option<String>, run_limit: Option<wire::Limit>) -> bool {
         let Some(text) = text.filter(|t| !t.is_empty()) else {
             return false;
         };
@@ -1258,63 +1259,38 @@ impl StepsState {
 
     // ── the public row ────────────────────────────────────────────────────
 
-    fn present(&self, step: &Step, output_allowed: bool) -> Result<Value, String> {
+    fn present(&self, step: &Step, output_allowed: bool) -> Result<wire::Step, String> {
         let root = self.root_pattern.as_ref();
         let duration = step.reported_duration_ms.or_else(|| match (step.started_at_ms, step.ended_at_ms) {
             (Some(s), Some(e)) if step.status != "running" && e >= s => Some(e - s),
             _ => None,
         });
-        let mut value = json!({
-            "id": step.id,
-            "kind": step.kind,
-            "fileAction": step.file_action,
-            "label": text::label(&step.raw_label, root, LIMITS.label_chars),
-            "toolName": step.tool_name.as_ref().map(|t| text::label(t, None, 120)),
-            "status": step.status,
-            "startedAt": match step.started_at_ms { Some(ms) => Value::String(js::iso(ms)?), None => Value::Null },
-            "durationMs": duration.map(js::num),
-            "exitCode": step.exit_code.map(js::num),
-            "output": if output_allowed && !step.output_hidden {
+        Ok(wire::Step {
+            id: step.id.clone(), kind: step.kind, file_action: step.file_action,
+            label: text::label(&step.raw_label, root, LIMITS.label_chars),
+            tool_name: step.tool_name.as_ref().map(|t| text::label(t, None, 120)),
+            status: step.status, started_at: step.started_at_ms.map(js::iso).transpose()?,
+            duration_ms: duration, exit_code: step.exit_code,
+            output: if output_allowed && !step.output_hidden {
                 step.output.as_ref().and_then(|o| o.present(root))
             } else { None },
-            "outputHidden": step.output_hidden,
-        });
-        let m = value.as_object_mut().unwrap();
-        if !step.raw_description.is_empty() {
-            m.insert("description".into(), json!(text::label(&step.raw_description, root, LIMITS.label_chars)));
-        }
-        if let Some(b) = step.background {
-            m.insert("background".into(), json!(b));
-        }
-        if let Some(q) = &step.question {
-            m.insert("questions".into(), present_question(q, &|t| text::label(t, root, LIMITS.label_chars)));
-        }
-        if step.kind == "subagent" {
-            if let Some((path, task, result)) = &step.subagent {
-                m.insert(
-                    "subagent".into(),
-                    json!({
-                        "path": path.as_ref().map(|p| text::label(p, None, LIMITS.label_chars)),
-                        "task": text::prose(task.as_deref(), root, LIMITS.subagent_text_chars),
-                        "result": text::prose(result.as_deref(), root, LIMITS.subagent_text_chars),
-                    }),
-                );
-            }
-        }
-        if let Some((status, rationale)) = &step.review {
-            m.insert(
-                "review".into(),
-                json!({
-                    "reviewer": "codex_auto_review",
-                    "status": text::label(status, None, 64),
-                    "rationale": text::prose(rationale.as_deref(), root, LIMITS.review_rationale_chars),
-                }),
-            );
-        }
-        Ok(value)
+            output_hidden: step.output_hidden,
+            description: (!step.raw_description.is_empty()).then(|| text::label(&step.raw_description, root, LIMITS.label_chars)),
+            background: step.background,
+            questions: step.question.as_ref().map(|q| present_question(q, &|t| text::label(t, root, LIMITS.label_chars))),
+            subagent: step.subagent.as_ref().filter(|_| step.kind == "subagent").map(|(path, task, result)| wire::Child {
+                path: path.as_ref().map(|p| text::label(p, None, LIMITS.label_chars)),
+                task: text::prose(task.as_deref(), root, LIMITS.subagent_text_chars),
+                result: text::prose(result.as_deref(), root, LIMITS.subagent_text_chars),
+            }),
+            review: step.review.as_ref().map(|(status, rationale)| wire::Review {
+                reviewer: "codex_auto_review", status: text::label(status, None, 64),
+                rationale: text::prose(rationale.as_deref(), root, LIMITS.review_rationale_chars),
+            }),
+        })
     }
 
-    fn present_narration(&self) -> (Vec<Value>, usize, Vec<Value>) {
+    fn present_narration(&self) -> (Vec<wire::Narration>, usize, Vec<wire::Mark>) {
         let finished = self.settled_kind.as_deref() == Some("run.finished");
         let is_answer = |n: &Narration| {
             (finished && (Some(&n.id) == self.last_message_id.as_ref() || self.claude_answer_ids.contains(&n.id)))
@@ -1346,25 +1322,18 @@ impl StepsState {
             }
             let head: String = chars.iter().take(ANSWER_MARK_CHARS).collect();
             let tail: String = chars[chars.len().saturating_sub(ANSWER_MARK_CHARS)..].iter().collect();
-            marks.push(json!({"head":head,"tail":tail,"beforeStepId":n.before_step_id,"afterNarrationId":after}));
+            marks.push(wire::Mark { head, tail, before_step_id: n.before_step_id.clone(), after_narration_id: after.clone() });
         }
         let mut budget = LIMITS.snapshot_narration_chars as isize;
-        let mut kept: Vec<Value> = vec![];
+        let mut kept = vec![];
         for n in shown.iter().rev() {
             let text = text::narration(&n.text, LIMITS.narration_chars);
             let length = js::ulen(&text) as isize;
-            let mut value = json!({"id":n.id,"kind":n.kind,"text":text,"beforeStepId":n.before_step_id});
-            if n.kind == "steer" {
-                if let Some(m) = &n.message_id {
-                    value["messageId"] = json!(m);
-                }
-            }
-            if let Some(r) = &n.run_limit {
-                value["runLimit"] = r.clone();
-            }
-            if let Some(code) = n.notice {
-                value["notice"] = json!(code);
-            }
+            let value = wire::Narration {
+                id: n.id.clone(), kind: n.kind, text, before_step_id: n.before_step_id.clone(),
+                message_id: if n.kind == "steer" { n.message_id.clone() } else { None },
+                run_limit: n.run_limit.clone(), notice: n.notice,
+            };
             if !kept.is_empty() && budget - length < 0 {
                 break;
             }
@@ -1377,31 +1346,24 @@ impl StepsState {
     }
 
     /// `snapshot()`.
-    pub(crate) fn snapshot(&self) -> Result<Value, String> {
+    pub(crate) fn snapshot(&self) -> Result<wire::Snapshot, String> {
         let mut budget = LIMITS.snapshot_output_chars as isize;
-        let mut presented = vec![Value::Null; self.order.len()];
-        for (index, i) in self.order.iter().enumerate().rev() {
-            let value = self.present(&self.arena[*i], budget > 0)?;
-            if let Some(lines) = value["output"]["lines"].as_array() {
-                budget -= lines.iter().map(|l| js::ulen(l.as_str().unwrap_or("")) as isize + 1).sum::<isize>();
+        let mut steps = Vec::with_capacity(self.order.len());
+        for i in self.order.iter().rev() {
+            let step = self.present(&self.arena[*i], budget > 0)?;
+            if let Some(output) = &step.output {
+                budget -= output.lines.iter().map(|line| js::ulen(line) as isize + 1).sum::<isize>();
             }
-            presented[index] = value;
+            steps.push(step);
         }
-        let (narration, omitted, marks) = self.present_narration();
-        let mut value = json!({
-            "format": FORMAT,
-            "runId": self.run_id,
-            "steps": presented,
-            "totalStepCount": self.order.len() + self.omitted_step_count,
-            "omittedStepCount": self.omitted_step_count,
-            "settled": self.settled,
-            "narration": narration,
-            "omittedNarrationCount": omitted,
-        });
-        if !marks.is_empty() {
-            value["answerMarks"] = Value::Array(marks);
-        }
-        Ok(value)
+        steps.reverse();
+        let (narration, omitted_narration, marks) = self.present_narration();
+        Ok(wire::Snapshot {
+            format: FORMAT, run_id: self.run_id.clone(), steps,
+            total: self.order.len() + self.omitted_step_count, omitted: self.omitted_step_count,
+            settled: self.settled, narration, omitted_narration,
+            marks: (!marks.is_empty()).then_some(marks), expired: None,
+        })
     }
 }
 
@@ -1504,9 +1466,8 @@ fn read_answers(value: &Value) -> Option<HashMap<String, (Vec<String>, String)>>
     }
     Some(answers)
 }
-fn present_question(q: &Question, present: &dyn Fn(&str) -> String) -> Value {
-    Value::Array(
-        q.questions
+fn present_question(q: &Question, present: &dyn Fn(&str) -> String) -> Vec<wire::Question> {
+    q.questions
             .iter()
             .map(|(id, prompt, options)| {
                 let answer = q.answers.as_ref().and_then(|a| a.get(id));
@@ -1521,14 +1482,13 @@ fn present_question(q: &Question, present: &dyn Fn(&str) -> String) -> Value {
                     }
                     out.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>()
                 });
-                json!({
-                    "prompt": present(prompt),
-                    "options": options.iter().map(|(_, l)| present(l)).filter(|s| !s.is_empty()).collect::<Vec<_>>(),
-                    "answer": chosen,
-                })
+                wire::Question {
+                    prompt: present(prompt),
+                    options: options.iter().map(|(_, l)| present(l)).filter(|s| !s.is_empty()).collect(),
+                    answer: chosen,
+                }
             })
-            .collect(),
-    )
+            .collect()
 }
 
 // ── the fold over a journal ──────────────────────────────────────────────
@@ -1592,13 +1552,17 @@ impl StepFold {
         }
         changed
     }
-    pub(crate) fn snapshot(&self) -> Result<Value, String> {
+    pub(crate) fn snapshot(&self) -> Result<wire::Snapshot, String> {
         self.state.snapshot()
     }
 }
 
 /// `foldCodevalancheAgentRunSteps`.
 pub(crate) fn fold_steps(events: &[Value], workspace_root: Option<&str>) -> Result<Value, String> {
+    fold_snapshot(events, workspace_root).map(|row| json!(row))
+}
+
+pub(super) fn fold_snapshot(events: &[Value], workspace_root: Option<&str>) -> Result<wire::Snapshot, String> {
     let mut fold = StepFold::new(workspace_root);
     for event in super::by_seq(events) {
         fold.accept(event);

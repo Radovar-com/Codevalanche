@@ -707,3 +707,69 @@ test("a cache entry alone never opens the publish, and a fabricated default is n
     { seed: null, mirrorAllowed: true, publishAllowed: true },
   )
 })
+
+test("durable receipt: an unreadable organizer response cannot authorize overwriting the saved groups", async () => {
+  resetHarness()
+  const client = loadRepoModule(path.join(ROOT, "app/studio/_components/containers/studioDurableUiStateClient.ts")) as {
+    resetStudioDurableUiStateBootReadForTests(): void
+    hydrateStudioAppSidebarOrganizerState(): Promise<{ serialized: string | null; durableWritesAllowed: boolean }>
+  }
+  const doc = { schemaVersion: 1, tenantId: "test", userId: "reader", updatedAt: "2026-01-01T00:00:00Z", sidebarOrganizerState: "{}" }
+  const before = globalThis.fetch
+  try {
+    for (const body of [
+      { ok: true }, { ok: true, studioUiState: null }, { ok: "true", studioUiState: doc },
+      { ok: true, studioUiState: { ...doc, schemaVersion: 2 } }, { ok: true, studioUiState: { ...doc, sidebarOrganizerState: [] } },
+      { ok: true, error: "unavailable", studioUiState: doc }, { ok: true, code: "failed", studioUiState: doc },
+    ]) {
+      client.resetStudioDurableUiStateBootReadForTests()
+      globalThis.fetch = async () => Response.json(body)
+      assert.deepEqual(await client.hydrateStudioAppSidebarOrganizerState(), { serialized: null, durableWritesAllowed: false })
+      globalThis.fetch = async () => Response.json({ ok: true, studioUiState: doc })
+      assert.deepEqual(await client.hydrateStudioAppSidebarOrganizerState(), { serialized: "{}", durableWritesAllowed: true })
+    }
+  } finally { globalThis.fetch = before }
+})
+
+test("durable receipt: a draft belongs to the requested project even with a matching conversation key", async () => {
+  resetHarness()
+  const client = loadRepoModule(path.join(ROOT, "app/studio/_components/containers/studioDurableUiStateClient.ts")) as {
+    fetchStudioWorkspaceComposerDraft(input: { workspaceId: string; conversationId: string }, saved: () => void): Promise<{body: string} | null>
+    connectStudioWorkspaceStoredDraftsReader(reader: { needs(): boolean; read(): void }): void
+  }
+  let reads = 0, saved = 0
+  client.connectStudioWorkspaceStoredDraftsReader({ needs: () => true, read: () => { reads++ } })
+  const before = globalThis.fetch
+  const draft = { body: "still editing", updatedAt: "2026-01-01T00:00:00Z" }
+  const good = { ok: true, workspaceId: "project", composerDrafts: { chat: draft, other: 42 } }
+  const read = () => client.fetchStudioWorkspaceComposerDraft({ workspaceId: "project", conversationId: "chat" }, () => { saved++ })
+  try {
+    for (const change of [{ workspaceId: "other" }, { ok: 1 }, { error: "failed" }, { code: "failed" }, { composerDrafts: [] }, { composerDrafts: null }]) {
+      globalThis.fetch = async () => Response.json({ ...good, ...change })
+      assert.equal(await read(), null)
+      assert.deepEqual([reads, saved], [0, 0])
+    }
+    for (const workspaceId of [undefined, "project"]) {
+      globalThis.fetch = async () => Response.json({ ...good, workspaceId })
+      assert.equal((await read())?.body, draft.body)
+    }
+    assert.deepEqual([reads, saved], [2, 2])
+  } finally { globalThis.fetch = before }
+})
+
+test("durable receipt: a contradictory sidebar acknowledgement cannot claim the groups were saved", async () => {
+  resetHarness()
+  const client = loadRepoModule(path.join(ROOT, "app/studio/_components/containers/studioDurableUiStateClient.ts")) as {
+    saveStudioAppSidebarOrganizerStateConfirmed(serialized: string): Promise<boolean>
+  }
+  const before = globalThis.fetch
+  const studioUiState = { sidebarOrganizerState: "{}" }
+  try {
+    for (const error of [{ code: "failed" }, { error: "failed" }]) {
+      globalThis.fetch = async () => Response.json({ ok: true, studioUiState, ...error })
+      assert.equal(await client.saveStudioAppSidebarOrganizerStateConfirmed("{}"), false)
+    }
+    globalThis.fetch = async () => Response.json({ ok: true, studioUiState })
+    assert.equal(await client.saveStudioAppSidebarOrganizerStateConfirmed("{}"), true)
+  } finally { globalThis.fetch = before }
+})

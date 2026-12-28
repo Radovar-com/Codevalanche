@@ -8,7 +8,7 @@ import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalanche
 import { loadCodevalancheLocaleBundle } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 import { installCodevalancheLocalizationSource, refreshCodevalancheLocalization } from "../../lib/localization/codevalancheLocalizationRuntime.ts"
 
-import { applyCodevalancheChatKernelEvent, createEmptyCodevalancheChatKernelState } from "../../lib/agent/codevalancheChatKernelState.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
 
 const reason = "claude_cli_executed_model_mismatch"
@@ -24,7 +24,6 @@ test("the restored refusal labels a separate provider reply without approving th
     uiLocale = tag
     await refreshCodevalancheLocalization({ invalidate: true })
     const runId = "run_example"
-    const state = { ...createEmptyCodevalancheChatKernelState(), runId }
     const recorded = [
       { kind: "tool.failed", payload: {
         toolCallId: "tool", capabilityId: "external_agent.run", providerId: "external-agent",
@@ -32,9 +31,8 @@ test("the restored refusal labels a separate provider reply without approving th
       } },
       { kind: "run.failed", payload: { reason } },
     ]
-    for (const [index, item] of recorded.entries()) {
-      applyCodevalancheChatKernelEvent(state, JSON.parse(JSON.stringify({ runId, seq: index + 1, payloadV: 1, ...item })))
-    }
+    const events = recorded.map((item, index) => JSON.parse(JSON.stringify({ runId, seq: index + 1, payloadV: 1, ...item })))
+    const state = { ...recordedRunState(events), runId }
     const projection = buildCodevalancheAgentStudioProjection({ state })
     assert.equal(projection.status, "failed")
     assert.equal(projection.failedDetail?.observedReply, observedReply)

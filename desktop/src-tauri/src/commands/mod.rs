@@ -38,6 +38,7 @@ pub mod account_auth;
 /// Studio window instead of WebView2's own file chooser.
 pub mod attachment_selection;
 pub mod app_shell;
+mod appearance;
 pub(crate) mod host_answer;
 /// The production authorities the shims delegate into. See `authorities/mod.rs`.
 pub mod authorities;
@@ -53,6 +54,17 @@ pub mod host_load;
 /// New Window), for the renderer's desktop-menu keyboard door. A SHELL
 /// operation, not a DesktopHost contract method — see the module header.
 pub mod menu_shell;
+pub mod mix_post;
+pub mod mix_projects;
+#[cfg(windows)]
+pub mod mix_export;
+#[cfg(windows)]
+#[path = "mix_export/host.rs"]
+pub mod mix_export_host;
+#[cfg(not(windows))]
+#[path = "mix_export/unavailable.rs"]
+pub mod mix_export_host;
+pub(crate) mod shell_reply;
 pub mod mobile_bridge;
 pub mod platform;
 pub mod power;
@@ -70,6 +82,11 @@ pub mod voice_synthesis;
 pub mod user_browser;
 pub mod validation;
 pub mod workspace_selection;
+pub mod selection_reply;
+
+use selection_reply::{
+    EditorList, Editors, Flag, ListError, OpenError, OpenReply, RevealError, RevealReply,
+};
 
 /// The six DesktopHost methods this module implements directly.
 ///
@@ -175,15 +192,6 @@ pub fn shell_admits_path(
 }
 
 #[derive(Debug, Serialize)]
-pub struct ActionResult {
-    ok: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    error: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    url: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
 pub struct MenuGetResult {
     ok: bool,
     keymap: BTreeMap<String, MenuKeymapBinding>,
@@ -224,45 +232,30 @@ pub fn open_external(
     window: WebviewWindow,
     state: State<ShellState>,
     target_url: String,
-) -> ActionResult {
+) -> Value {
+    use shell_reply::{External, ExternalOpened, Flag, Refused};
     if let Err(error) = authorize(&window, &state) {
-        return ActionResult {
-            ok: false,
-            error: Some(error),
-            url: None,
-        };
+        return External::send(Refused::new(error));
     }
     let Some(url) = normalize_external_url(&target_url) else {
-        return ActionResult {
-            ok: false,
-            error: Some("invalid_url".into()),
-            url: None,
-        };
+        return External::send(Refused::new("invalid_url"));
     };
     match open_uri(&url) {
-        Ok(()) => ActionResult {
-            ok: true,
-            error: None,
-            url: Some(url),
-        },
-        Err(_) => ActionResult {
-            ok: false,
-            error: Some("open_failed".into()),
-            url: None,
-        },
+        Ok(()) => External::send(ExternalOpened { ok: Flag, url }),
+        Err(_) => External::send(Refused::new("open_failed")),
     }
 }
 
 /// f45: which of the editors the page offers are installed here. Read only.
 #[tauri::command]
-pub fn list_workspace_editors(window: WebviewWindow, state: State<ShellState>) -> serde_json::Value {
+pub fn list_workspace_editors(window: WebviewWindow, state: State<ShellState>) -> EditorList {
     if let Err(error) = authorize(&window, &state) {
-        return serde_json::json!({ "ok": false, "error": error });
+        return EditorList::Refused { ok: Flag, error: ListError(error) };
     }
-    serde_json::json!({
-        "ok": true,
-        "editors": crate::contract::installed_workspace_editors(&editor_installed),
-    })
+    EditorList::Installed {
+        ok: Flag,
+        editors: Editors(crate::contract::installed_workspace_editors(&editor_installed)),
+    }
 }
 
 #[tauri::command]
@@ -271,34 +264,25 @@ pub fn open_workspace_in_editor(
     state: State<ShellState>,
     path: String,
     editor: String,
-) -> ActionResult {
+) -> OpenReply {
     if let Err(error) = authorize(&window, &state) {
-        return ActionResult {
-            ok: false,
-            error: Some(error),
-            url: None,
-        };
+        return OpenReply::Refused { ok: Flag, error: OpenError(error) };
     }
     let prepared = match prepare_workspace_editor_open(&path, &editor, &|candidate| {
         state.admits_path(candidate)
     }) {
         Ok(prepared) => prepared,
         Err(error) => {
-            return ActionResult {
-                ok: false,
-                error: Some(error.to_string()),
-                url: None,
-            }
+            return OpenReply::Refused { ok: Flag, error: OpenError(error.to_string()) }
         }
     };
     // f45: an editor that is not installed gets its own answer instead of the
     // shell's "pick an app" dialog or a vague failure.
     let scheme = prepared.url.split("://").next().unwrap_or_default();
     if !editor_installed(scheme) {
-        return ActionResult {
-            ok: false,
-            error: Some("workspace_editor_not_installed".into()),
-            url: None,
+        return OpenReply::Refused {
+            ok: Flag,
+            error: OpenError(crate::contract::DesktopHostError::WorkspaceEditorNotInstalled.to_string()),
         };
     }
     // The editor asks about every link, so its program is started on the path;
@@ -306,15 +290,10 @@ pub fn open_workspace_in_editor(
     let opened = codevalanche_platform::editor::open_in_editor(scheme, &prepared.path)
         .or_else(|()| open_uri(&prepared.url));
     match opened {
-        Ok(()) => ActionResult {
-            ok: true,
-            error: None,
-            url: None,
-        },
-        Err(_) => ActionResult {
-            ok: false,
-            error: Some("workspace_editor_open_failed".into()),
-            url: None,
+        Ok(()) => OpenReply::Opened { ok: Flag },
+        Err(_) => OpenReply::Refused {
+            ok: Flag,
+            error: OpenError(crate::contract::DesktopHostError::WorkspaceEditorOpenFailed.to_string()),
         },
     }
 }
@@ -324,36 +303,23 @@ pub fn reveal_workspace(
     window: WebviewWindow,
     state: State<ShellState>,
     path: String,
-) -> ActionResult {
+) -> RevealReply {
     if let Err(error) = authorize(&window, &state) {
-        return ActionResult {
-            ok: false,
-            error: Some(error),
-            url: None,
-        };
+        return RevealReply::Refused { ok: Flag, error: RevealError(error) };
     }
     let canonical = match prepare_reveal_workspace(&path, &|candidate| {
         state.admits_path(candidate)
     }) {
         Ok(canonical) => canonical,
         Err(error) => {
-            return ActionResult {
-                ok: false,
-                error: Some(error.to_string()),
-                url: None,
-            }
+            return RevealReply::Refused { ok: Flag, error: RevealError(error.to_string()) }
         }
     };
     match reveal_item(&canonical) {
-        Ok(()) => ActionResult {
-            ok: true,
-            error: None,
-            url: None,
-        },
-        Err(_) => ActionResult {
-            ok: false,
-            error: Some("workspace_reveal_failed".into()),
-            url: None,
+        Ok(()) => RevealReply::Revealed { ok: Flag },
+        Err(_) => RevealReply::Refused {
+            ok: Flag,
+            error: RevealError(crate::contract::DesktopHostError::WorkspaceRevealFailed.to_string()),
         },
     }
 }
@@ -426,11 +392,10 @@ const BOOT_MILESTONE_MAX_DETAIL_STRING: usize = 512;
 /// `recorded` is FALSE on a duplicate rather than an error: a reload legitimately
 /// re-runs every emitter, and answering it with a failure would turn correct
 /// renderer behaviour into console noise the next reader has to dismiss.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct BootMilestoneReportResult {
     pub ok: bool,
     pub recorded: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
 
@@ -527,10 +492,10 @@ pub fn report_boot_milestone(
         return BootMilestoneReportResult::refused(&error);
     }
     let Some(index) = renderer_boot_milestone_index(event) else {
-        return BootMilestoneReportResult::refused("boot_milestone_unknown");
+        return BootMilestoneReportResult::refused(appearance::UNKNOWN_EVENT);
     };
     let Some(detail) = admit_boot_milestone_detail(extra) else {
-        return BootMilestoneReportResult::refused("boot_milestone_detail_invalid");
+        return BootMilestoneReportResult::refused(appearance::INVALID_DETAIL);
     };
     // Claim and test in one atomic step, so two renderer calls racing on the
     // same milestone produce one log line rather than two.
@@ -575,25 +540,13 @@ pub fn boot_report_milestone(
 
 #[tauri::command]
 pub fn menu_keymap_get(window: WebviewWindow, state: State<ShellState>) -> MenuGetResult {
-    if let Err(error) = authorize(&window, &state) {
-        return MenuGetResult {
-            ok: false,
-            keymap: BTreeMap::new(),
-            error: Some(error),
-        };
-    }
-    match state.keymap_store.get() {
-        Ok(keymap) => MenuGetResult {
-            ok: true,
-            keymap,
-            error: None,
-        },
-        Err(error) => MenuGetResult {
-            ok: false,
-            keymap: BTreeMap::new(),
-            error: Some(error.to_string()),
-        },
-    }
+    let result = authorize(&window, &state)
+        .and_then(|_| state.keymap_store.get().map_err(|error| error.to_string()));
+    let (keymap, error) = match result {
+        Ok(rows) => (rows, None),
+        Err(reason) => (BTreeMap::new(), Some(reason)),
+    };
+    MenuGetResult { ok: error.is_none(), keymap, error }
 }
 
 #[tauri::command]
@@ -604,10 +557,12 @@ pub fn menu_keymap_set(
     keymap: BTreeMap<String, MenuKeymapBinding>,
 ) -> serde_json::Value {
     if let Err(error) = authorize(&window, &state) {
-        return serde_json::json!({ "ok": false, "error": error });
+        return shell_reply::KeymapSet::send(shell_reply::Refused::new(error));
     }
     serde_json::to_value(state.keymap_store.set(overrides, keymap)).unwrap_or_else(
-        |_| serde_json::json!({ "ok": false, "persisted": false, "count": 0, "keymapCount": 0 }),
+        |_| serde_json::json!(crate::contract::MenuKeymapSetResult {
+            ok: false, persisted: false, count: 0, keymap_count: 0, accelerators: BTreeMap::new(),
+        }),
     )
 }
 

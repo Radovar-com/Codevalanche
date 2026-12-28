@@ -79,7 +79,7 @@ async function prepareModules() {
   const submittedClear = await sourceParts("app/studio/_components/containers/agentChatSubmittedDraftRestore.ts", ["clearAgentChatSubmittedComposerDraft"])
   // P3 (28 Nov 2026): a saved draft the transcript already holds as sent is not restored.
   const alreadySent = await sourceParts("app/studio/_components/containers/agentChatDurableDraftAlreadySent.ts", ["CLOCK_SLACK_MS", "isDurableDraftAlreadySent"], false, ["keepUnsentDraftFiles"])
-  const draftFiles = await sourceParts("app/studio/_components/containers/studioComposerDraftAttachmentStorage.ts", ["normalizeStoredComposerDraftAttachment"])
+  const draftFiles = await sourceParts("app/studio/_components/containers/studioComposerDraftAttachmentStorage.ts", ["isStoredText", "normalizeStoredComposerDraftAttachment"])
   const storage = await sourceParts("app/studio/_components/containers/studioComposerDraftStorage.ts", ["buildStudioChatComposerDraft", "buildStudioChatComposerDraftId", "patchStudioChatComposerDraft", "normalizeWorkspaceRevisionToken", "normalizeStoredWorkspaceModelPreference", "normalizeStoredComposerDraftReasoning", "normalizeStoredComposerDraftMode",
     // The local restore keeps the chips already on screen (bug #4, 9 Oct 2026).
     "mergeRestoredComposerDraftAttachments", "mergeRestoredAttachmentLists"])
@@ -170,6 +170,7 @@ async function prepareModules() {
     ${alreadySent.keepUnsentDraftFiles ?? ""}
     const STUDIO_CHAT_TEXT_ATTACHMENT_PROMPT_PREVIEW_MAX_CHARS=4000;const isPreviewableStoredChatAttachmentMimeType=type=>type.startsWith('image/');
     const buildStoredChatAttachmentPreviewUrl=(workspaceId,id)=>'preview:'+workspaceId+'/'+id;
+    ${draftFiles.isStoredText}
     ${draftFiles.normalizeStoredComposerDraftAttachment}
     const normalizeStudioUiModelPreference=value=>value?.modelId?value:null;
     ${preference.resolveStudioModelPreference}

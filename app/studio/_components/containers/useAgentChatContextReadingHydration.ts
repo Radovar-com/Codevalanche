@@ -22,7 +22,7 @@ export function useAgentChatContextReadingHydration(input: {
   runHistory: readonly CodevalancheAgentStudioRunHistoryItem[]
   captureModelAuthorityTicket: () => StudioConversationChatAuthorityTicket
   isModelAuthorityTicketCurrent: (ticket: StudioConversationChatAuthorityTicket) => boolean
-  setSettledContextOccupancy: (conversationKey: string, occupancy: CodevalancheAgentStudioProjection["contextOccupancy"]) => void
+  setSettledContextOccupancy: (conversationKey: string, occupancy: CodevalancheAgentStudioProjection["contextOccupancy"], runId: string) => void
 }) {
   // Only the latest settled authority is needed per conversation and run.
   const settledReads = useRef(new Map<string, string>())
@@ -53,7 +53,7 @@ export function useAgentChatContextReadingHydration(input: {
         settledReads.current.set(attemptKey, ticket.modelAuthorityIdentity)
         if (result.ok && result.projection.runId === runId && result.projection.contextOccupancy
           && isAgentChatRunHydrationTerminalStatus(result.nativeRunStatus ?? result.projection.status)) {
-          latest.current.setSettledContextOccupancy(conversationKey, result.projection.contextOccupancy)
+          latest.current.setSettledContextOccupancy(conversationKey, result.projection.contextOccupancy, runId)
         }
       })
       .catch(() => {})

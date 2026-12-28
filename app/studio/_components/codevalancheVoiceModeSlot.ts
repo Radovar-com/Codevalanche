@@ -30,6 +30,7 @@ export type CodevalancheVoiceModeSlotSnapshot = {
   readonly preparing?: boolean
   /** Starts voice mode; null when the selected model cannot hold a hands-free turn. */
   readonly start: (() => void) | null
+  readonly startHeld?: boolean
   readonly prepare?: () => () => void
   readonly stop: () => void
   /** The live level for the light and the bars. */
@@ -64,7 +65,7 @@ function subscribe(listener: () => void) {
 function same(a: CodevalancheVoiceModeSlotSnapshot | undefined, b: CodevalancheVoiceModeSlotSnapshot | null): boolean {
   if (!a || !b) return !a && !b
   return a.running === b.running && a.mood === b.mood && a.paused === b.paused && a.preparing === b.preparing
-    && (a.start === null) === (b.start === null) && a.start === b.start && a.prepare === b.prepare && a.stop === b.stop
+    && a.startHeld === b.startHeld && a.start === b.start && a.prepare === b.prepare && a.stop === b.stop
     && a.readLevel === b.readLevel && a.shortcutLabel === b.shortcutLabel && a.stopTitle === b.stopTitle && a.noticeId === b.noticeId
     && a.setTyping === b.setTyping && a.isSpoken === b.isSpoken
 }
@@ -127,15 +128,14 @@ export function resolveCodevalancheVoiceModePlaceholderKey(slot: Pick<Codevalanc
 /**
  * What the send slot shows. `hasContent`: text, an attachment or pasted text
  * in the composer. Voice unavailable (`start` null, no slot): the plain Send.
- * `agentRunning`: a run is going and its Stop sits beside the slot. Voice mode
- * off and nothing typed: no voice button next to that Stop (owner, 9 Nov
- * 2026); a voice mode already on keeps its pill.
+ * While a run is going only the project Coordinator offers a new voice
+ * conversation beside Stop. A voice mode already on keeps its pill.
  */
 export type CodevalancheComposerSendSlotFace = "send" | "voice-start" | "voice-stop" | "voice-split"
 
-export function resolveCodevalancheComposerSendSlotFace(slot: Pick<CodevalancheVoiceModeSlotSnapshot, "running" | "start"> | null, hasContent: boolean, agentRunning = false): CodevalancheComposerSendSlotFace {
+export function resolveCodevalancheComposerSendSlotFace(slot: Pick<CodevalancheVoiceModeSlotSnapshot, "running" | "start"> | null, hasContent: boolean, agentRunning = false, projectCoordinator = false): CodevalancheComposerSendSlotFace {
   if (slot?.running) return hasContent ? "voice-split" : "voice-stop"
-  if (!hasContent && slot?.start && !agentRunning) return "voice-start"
+  if (!hasContent && slot?.start && (!agentRunning || projectCoordinator)) return "voice-start"
   return "send"
 }
 

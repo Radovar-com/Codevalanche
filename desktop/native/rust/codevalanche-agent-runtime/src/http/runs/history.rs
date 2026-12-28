@@ -36,16 +36,25 @@ pub fn running_from_candidates(
     )
 }
 
-pub(super) fn by_seq(events: &[Value]) -> Vec<Value> {
+/// The journal gives a run's events in order already: only a list out of order is copied.
+pub(super) fn by_seq(events: &[Value]) -> std::borrow::Cow<'_, [Value]> {
+    let seq = |event: &Value| event["seq"].as_f64().unwrap_or(0.0);
+    if events.is_sorted_by_key(seq) {
+        return events.into();
+    }
     let mut sorted = events.to_vec();
-    sorted.sort_by(|a, b| {
-        a["seq"]
-            .as_f64()
-            .unwrap_or(0.0)
-            .partial_cmp(&b["seq"].as_f64().unwrap_or(0.0))
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    sorted
+    sorted.sort_by(|a, b| seq(a).partial_cmp(&seq(b)).unwrap_or(std::cmp::Ordering::Equal));
+    sorted.into()
+}
+
+#[cfg(test)]
+#[test]
+fn events_in_order_are_not_copied_and_others_are_sorted() {
+    let event = |seq: u64, kind: &str| json!({"seq": seq, "kind": kind});
+    let ordered = [event(1, "a"), event(2, "b"), event(2, "c")];
+    assert!(matches!(by_seq(&ordered), std::borrow::Cow::Borrowed(_)));
+    let mixed = [event(2, "b"), event(1, "a"), event(2, "c")];
+    assert_eq!(by_seq(&mixed).as_ref(), ordered);
 }
 
 pub(super) fn latest_external(state: &Value) -> Option<&Value> {
@@ -573,7 +582,10 @@ pub fn row(events: &[Value]) -> AgentResult<Value> {
     let state = &core.state;
     let root_ref = non_empty(&state["workspace"]["rootRef"]);
     let selected = js_trim(text(&state["engine"]["selectedModelId"]));
-    let engine_label = if selected.is_empty() {
+    // The agent's own choice of model reads the same as in the open conversation.
+    let engine_label = if state["engine"]["modelChoice"]["kind"] == "agent_default" {
+        json!("Automatic")
+    } else if selected.is_empty() {
         Value::Null
     } else {
         match engine_posture(&state["engine"]) {

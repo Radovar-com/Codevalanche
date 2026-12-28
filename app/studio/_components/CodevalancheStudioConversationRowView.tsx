@@ -18,7 +18,7 @@ import { deriveSidebarConversationSignal, sidebarCardNeedsYou, type SidebarCardS
 import type { CodevalancheStudioProjectCardFacts } from "./CodevalancheStudioProjectSidebarCardParts"
 
 export type ConversationRowPresentation = {
-  conversation: { id: string; title: string; titleSource?: CodevalancheWorkspaceConversationTitleSource; updatedAt?: string; sideChat?: boolean; forkedFromConversationId?: string | null; lastReplyRecap?: string }
+  conversation: { id: string; title: string; titleSource?: CodevalancheWorkspaceConversationTitleSource; updatedAt?: string; sideChat?: boolean; forkedFromConversationId?: string | null; lastReplyRecap?: string; reasoningEffort?: string | null }
   /** A side chat drawn under its conversation, joined to it by a line (owner, 2 Nov 2026). */
   sideChatNested?: boolean
   href: string; tabIndex: number; isActive: boolean
@@ -56,8 +56,11 @@ export type ConversationRowPresentation = {
  * state for Pin and ⋯.
  */
 export function CodevalancheStudioConversationRowView({ presentation: input, ...rootProps }: { presentation: ConversationRowPresentation } & ComponentProps<"div">) {
-  const { conversation, isPinned, isUnread, isNavigating, forkLineageTitle, agentDriverId, agentId } = input
-  const rowTabIndex = input.tabIndex
+  const { conversation: source, isPinned, isUnread, isNavigating, forkLineageTitle, agentDriverId, agentId } = input
+  // Never leak the machine-readable envelope in the last-reply line or its tooltip.
+  const conversation = source.lastReplyRecap && /^ARCADE_BUILD_[a-f0-9-]{36}(?:\s|$)/.test(source.lastReplyRecap)
+    ? { ...source, lastReplyRecap: "Companion Arcade" } : source
+  const rowTabIndex = input.boardCard ? -1 : input.tabIndex
   const signal = input.signal !== undefined ? input.signal
     : deriveSidebarConversationSignal({ isRunning: !!input.isRunning, isAwaitingApproval: !!input.isAwaitingApproval, attention: null })
   const working = signal?.kind === "working"
@@ -87,13 +90,13 @@ export function CodevalancheStudioConversationRowView({ presentation: input, ...
               onClick={input.onClick}
               {...sidebarCardDataAttributes({ selected: input.isActive || isNavigating, unread: isUnread, signal, ultra: input.ultra, cooling })}
               data-testid="sidebar-conversation-card"
-              className={cn(input.boardCard ? "cv-tb ui-hover-card ui-hover-inset" : "cv-sbc", "group/task-item select-none", PLATFORM_FOCUS_RING_INSET_CLASS)}
+              className={cn(input.boardCard ? "cv-tb" : "cv-sbc", "group/task-item select-none", !input.boardCard && PLATFORM_FOCUS_RING_INSET_CLASS)}
             >
               {isPinned ? <span className="sr-only">{studioT("studio.core.pinnedConversations")}</span> : null}
               {boardTitle ? <CodevalancheStudioTaskBoardBody title={boardTitle.title}
                 recap={boardTitle.fromRecap ? null : conversation.lastReplyRecap} signal={signal} unread={isUnread} branch={input.branch} labels={input.labels}
                 time={updatedLabel ? { label: updatedLabel, title: updatedTitle, dateTime: conversation.updatedAt } : null}
-                model={{ provider: agentDriverId ?? null, agentId, label: input.modelLabel ?? "" }} />
+                model={{ provider: agentDriverId ?? null, agentId, label: input.modelLabel ?? "", effort: conversation.reasoningEffort }} />
               : <CodevalancheStudioSidebarCardBody
                 title={displayCodevalancheStudioListedConversationTitle(conversation)}
                 signal={signal}

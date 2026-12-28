@@ -60,9 +60,9 @@ impl TurnStore {
         }
         // n10-G2b: a zone turn hands its zone over with its writer.
         let scope = previous.record.scope.clone();
-        let (mut boundary, volatile, outside) = self.stable_capture_in(&self.blobs.remembering(), &scope, !previous.outside_unwatched)?;
+        let (mut boundary, volatile, outside, ignored) = self.stable_capture_in(&self.blobs.remembering(), &scope, !previous.outside_unwatched)?;
         previous.volatile.extend(volatile);
-        self.keep_baseline(&previous.before, &mut boundary, &mut previous.volatile)?;
+        self.keep_baseline(&previous.before, &previous.ignored, &mut boundary, &ignored, &mut previous.volatile)?;
         self.check_quota()?;
         previous.record.changes = diff(&previous.before, &boundary, &previous.volatile);
         if !scope.is_empty() {
@@ -90,6 +90,7 @@ impl TurnStore {
             after: None,
             rekeyed_from: None,
             volatile: previous.volatile.clone(),
+            ignored,
             shared: previous.shared,
             outside_before: outside,
             outside_unwatched: previous.outside_unwatched,

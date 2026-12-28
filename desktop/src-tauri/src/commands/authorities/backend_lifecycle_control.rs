@@ -18,9 +18,7 @@ pub(crate) const RESPONSE_SIGNATURE_HEADER: &str = "x-codevalanche-backend-respo
 /// A `spawnProcess` carries the harness child's whole environment plus its
 /// argv, which on a developer machine is well past 16 KiB; the first cut's
 /// limit refused the owner's runs on 0.2.7717 as
-/// "backend_lifecycle_request_invalid" with nothing logged. Mirrors
-/// CODEVALANCHE_DESKTOP_BACKEND_LIFECYCLE_MAX_REQUEST_BYTES in
-/// lib/desktop/codevalancheDesktopBackendLifecycleClient.ts.
+/// "backend_lifecycle_request_invalid" with nothing logged.
 pub(crate) const MAX_BODY_BYTES: usize = 262_144;
 pub(crate) const MAX_BROWSER_WIRE_BODY_BYTES: usize = MAX_BODY_BYTES * 2 + 4096;
 const SIGNING_DOMAIN: &[u8] = b"codevalanche-backend-lifecycle-v1\0";

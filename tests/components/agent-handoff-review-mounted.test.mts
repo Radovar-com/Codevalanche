@@ -11,6 +11,9 @@ test('handoff dialog reviews omitted sources, transfers exactly once, cancels an
       import {createRoot} from 'react-dom/client'
       import {CodevalancheAgentHandoff} from '@/app/studio/_components/CodevalancheAgentHandoff'
       import {createAgentHandoffStudioActions} from '@/app/studio/_components/containers/agentHandoffStudioActions'
+      import {registerStudioMixProtection} from '@/app/studio/_components/codevalancheStudioMixProtection'
+      window.asked=0
+      registerStudioMixProtection(()=>window.unfinished?'Discard edits?':null,()=>{window.asked++;return true})
       const model = (id,driverId)=>({id,label:id,providerStatus:'ready',modelChoice:{harnessId:id,driverId},
         harnessAvailability:[{harnessId:id,executable:true,reason:null}]})
       const options=[model('codex','codex'),model('claude-code','anthropic')]
@@ -53,7 +56,16 @@ test('handoff dialog reviews omitted sources, transfers exactly once, cancels an
   }
   const exact='Exact handoff message'
   const start='Hand off and start'
+  // A new conversation asks about unfinished work before the review window covers the question.
+  await page.evaluate(()=>{(window as any).unfinished=true})
+  await button('Hand off to another agent').click()
+  await page.getByRole('menuitem',{name:'claude-code'}).nth(1).click()
+  await page.getByRole('menu').waitFor({state:'detached'})
+  assert.equal(await page.evaluate(()=>(window as any).asked),1)
+  assert.equal(await page.getByRole('dialog').count(),0)
   await open(0)
+  assert.equal(await page.evaluate(()=>(window as any).asked),1,'the same conversation needs no question')
+  await page.evaluate(()=>{(window as any).unfinished=false})
   const summary=page.getByLabel('Handoff summary')
   assert(!(await summary.inputValue()).includes('Original decision'))
   assert((await summary.inputValue()).includes('Omitted messages'))

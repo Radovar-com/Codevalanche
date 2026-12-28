@@ -8,14 +8,14 @@ import { limitApprovalReason } from "../../lib/agent/codevalancheAgentApprovalIn
 import { readCodevalancheAgentElicitation, buildCodevalancheAgentElicitationContent } from "../../lib/agent/codevalancheAgentElicitation.ts"
 import { describeAgentChatAnswerRefusal, describeAgentChatQuestionRefusal, isAgentChatInvalidForm,
   isAgentChatStopRefusalRunEnded } from "../../app/studio/_components/containers/agentChatRunRefusalMessage.ts"
-import { isApprovalId, operationContracts } from "../../lib/generated/contracts/agent-actions/index.ts"
-import { parseCodevalancheDesktopNativeApprovalDecisionInput, type CodevalancheDesktopNativeApprovalScope } from "../../lib/desktop/codevalancheDesktopNativeApprovalBridge.ts"
-import type { CodevalancheStudioApprovalScope } from "../../lib/codevalanche/workspace/studioAgentLoopApprovalStore.ts"
-import type { ApprovalScope as StoreAddress } from "../../lib/codevalanche/workspace/studioAgentLoopApprovalStoreTypes.ts"
-import type { ApprovalScope as NativeScope } from "../../lib/generated/contracts/agent-actions/index.ts"
+import { isApprovalId, isApprovalScope, operationContracts } from "../../lib/generated/contracts/agent-actions/index.ts"
 import { buildCodevalancheStudioDecisions } from "../../app/studio/_components/codevalancheStudioDecisionsModel.ts"
 import { sendCodevalancheAgentApprovalAnswer, sendCodevalancheAgentQuestionAnswer,
   sendCodevalancheAgentElicitationAnswer } from "../../app/studio/_components/containers/agentChatHumanAnswerSend.ts"
+
+/** The address of an approval record on disk. It has no approval scope in it. */
+type StoreAddress = { tenantId: string; userId: string; workspaceId: string }
+type CodevalancheStudioApprovalScope = StoreAddress
 
 function ask(seq: number, approvalId: string, scope: unknown): CodevalancheAgentEvent {
   return { v: 1, runId: "run", seq, ts: "", kind: "approval.requested", payloadV: 1,
@@ -91,29 +91,11 @@ test("a denial counts scalar values and the id counts UTF-16 units", async () =>
 })
 
 test("the native decision accepts every engine scope and rejects storage and application selectors", () => {
-  const parse = (scope: unknown) => parseCodevalancheDesktopNativeApprovalDecisionInput({ approvalId: "a", grant: "auto", scope })
-  const fromEngine = (value: NativeScope): CodevalancheDesktopNativeApprovalScope => value
-  const toEngine = (value: CodevalancheDesktopNativeApprovalScope): NativeScope => value
-  for (const scope of operationContracts["runs.approve"].policy.values.approvalScopes) {
-    const result = parse(fromEngine(scope))
-    assert.ok(result.ok)
-    assert.equal(toEngine(result.scope), scope)
-  }
+  for (const scope of operationContracts["runs.approve"].policy.values.approvalScopes) assert.equal(isApprovalScope(scope), true)
   const address: StoreAddress = { tenantId: "tenant", userId: "owner", workspaceId: "workspace" }
   const studio: CodevalancheStudioApprovalScope = address
-  assert.equal(parse(studio).ok, false)
-  assert.equal(parse({ grantId: "app-grant" }).ok, false)
-})
-
-test("the native bridge preserves supplied occurrence fields and rejects unknown grants and scopes", () => {
-  const parse = parseCodevalancheDesktopNativeApprovalDecisionInput
-  const body = { approvalId: "a", scope: "network", grant: "auto", expectedRequestEventRef: "native-request:run:1", expectedRequestRevision: 1 }
-  for (const [grant, decision] of [["auto", "allow_once"], ["batch", "allow_session"], ["deny", "deny"]]) {
-    assert.deepEqual(parse({ ...body, grant }), { ok: true, ...body, grant, decision })
-  }
-  assert.deepEqual(parse({ ...body, expectedRequestRevision: null }), { ok: true, ...body, expectedRequestRevision: null, decision: "allow_once" })
-  assert.equal(parse({ ...body, scope: "future" }).ok, false)
-  assert.equal(parse({ ...body, grant: "future" }).ok, false)
+  assert.equal(isApprovalScope(studio), false)
+  assert.equal(isApprovalScope({ grantId: "app-grant" }), false)
 })
 
 test("an unconfirmed decision is neither replayed nor treated as closed", async () => {

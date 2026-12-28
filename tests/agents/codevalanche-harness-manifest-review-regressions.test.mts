@@ -30,7 +30,7 @@ function childEnvironment(root:string) {
 }
 function freshRead(root:string) {
   const keyFile=path.join(root,"public.pem");fs.writeFileSync(keyFile,publicKeyPem)
-  const source=`import fs from 'node:fs';import {createCodevalancheHarnessManifestStore} from './lib/desktop/codevalancheDesktopHarnessManifestStore.ts';const store=createCodevalancheHarnessManifestStore({stateRoot:process.argv[1],appVersion:'0.2.9000',now:()=>${clock}},{publicKeyPem:fs.readFileSync(process.argv[2],'utf8'),fetchImpl:async()=>{throw Error('offline')}});console.log(JSON.stringify(await store.refresh({fresh:true})));`
+  const source=`import fs from 'node:fs';import {createCodevalancheHarnessManifestStore} from './tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts';const store=createCodevalancheHarnessManifestStore({stateRoot:process.argv[1],appVersion:'0.2.9000',now:()=>${clock}},{publicKeyPem:fs.readFileSync(process.argv[2],'utf8'),fetchImpl:async()=>{throw Error('offline')}});console.log(JSON.stringify(await store.refresh({fresh:true})));`
   const result=spawnSync(process.execPath,["--experimental-strip-types","--input-type=module","-e",source,root,keyFile],{cwd:repo,encoding:"utf8",env:childEnvironment(root)})
   assert.equal(result.status,0,result.stderr)
   return JSON.parse(result.stdout.trim()) as {status:string;canActivate:boolean;manifest?:{revision:number};errorCode:string|null}
@@ -44,7 +44,7 @@ test("an interrupted signature publication durably retains its floor and repairs
     if(failSignatureRename && String(to).endsWith("accepted.sig")) throw Object.assign(new Error("synthetic sharing failure"),{code:"EACCES"})
     return fs.renameSync(from,to)
   }}})
-  const {createCodevalancheHarnessManifestStore} = await import("../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts?independent_pair_failure")
+  const {createCodevalancheHarnessManifestStore} = await import("../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts?independent_pair_failure")
   let revision = 1
   const store = createCodevalancheHarnessManifestStore({stateRoot:root,appVersion:"0.2.9000",now:()=>clock}, {
     publicKeyPem,fetchImpl:async url=>new Response(url.endsWith(".sig")?sign(encode(revision)):encode(revision))
@@ -71,7 +71,7 @@ test("an interrupted signature publication durably retains its floor and repairs
 
 test("a real Windows signature sharing violation keeps activation closed until restart repair", async () => {
   if(process.platform!=="win32") return
-  const {createCodevalancheHarnessManifestStore}=await import("../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts?real_sharing_failure")
+  const {createCodevalancheHarnessManifestStore}=await import("../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts?real_sharing_failure")
   const root=path.join(scratch,crypto.randomUUID());let revision=1
   const store=createCodevalancheHarnessManifestStore({stateRoot:root,appVersion:"0.2.9000",now:()=>clock},{publicKeyPem,
     fetchImpl:async url=>new Response(url.endsWith(".sig")?sign(encode(revision)):encode(revision))})
@@ -97,7 +97,7 @@ test("a real Windows signature sharing violation keeps activation closed until r
 })
 
 test("fresh-process rollback of aliases cannot lower a durable signed high-water record", async () => {
-  const {createCodevalancheHarnessManifestStore}=await import("../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts?rollback_floor")
+  const {createCodevalancheHarnessManifestStore}=await import("../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts?rollback_floor")
   const root=path.join(scratch,crypto.randomUUID())
   const store=createCodevalancheHarnessManifestStore({stateRoot:root,appVersion:"0.2.9000",now:()=>clock},{publicKeyPem,
     fetchImpl:async url=>new Response(url.endsWith(".sig")?sign(encode(3)):encode(3))})
@@ -110,7 +110,7 @@ test("fresh-process rollback of aliases cannot lower a durable signed high-water
 })
 
 test("malformed or hard-linked high-water files fail closed even beside a valid alias pair", async () => {
-  const {createCodevalancheHarnessManifestStore}=await import("../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts?invalid_floor")
+  const {createCodevalancheHarnessManifestStore}=await import("../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts?invalid_floor")
   for(const kind of ["malformed","unknown-key","tampered","hardlink","oversized"]) {
     const root=path.join(scratch,crypto.randomUUID())
     const store=createCodevalancheHarnessManifestStore({stateRoot:root,appVersion:"0.2.9000",now:()=>clock},{publicKeyPem,
@@ -162,7 +162,7 @@ test("hyphenated prerelease identifiers retain their full version identity", () 
 })
 
 test("equal-revision conflicting aliases repair to the signed floor and CRLF aliases preserve the same identity", async () => {
-  const {createCodevalancheHarnessManifestStore}=await import("../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts?equal_identity")
+  const {createCodevalancheHarnessManifestStore}=await import("../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts?equal_identity")
   const root=path.join(scratch,crypto.randomUUID())
   const store=createCodevalancheHarnessManifestStore({stateRoot:root,appVersion:"0.2.9000",now:()=>clock},{publicKeyPem,
     fetchImpl:async url=>new Response(url.endsWith(".sig")?sign(encode(2)):encode(2))})
@@ -177,7 +177,7 @@ test("equal-revision conflicting aliases repair to the signed floor and CRLF ali
 })
 
 test("bounded descriptor reads reject a growing high-water file and a redirected manifest directory", async (t) => {
-  const {createCodevalancheHarnessManifestStore}=await import("../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts?growth_setup")
+  const {createCodevalancheHarnessManifestStore}=await import("../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts?growth_setup")
   const root=path.join(scratch,crypto.randomUUID())
   const store=createCodevalancheHarnessManifestStore({stateRoot:root,appVersion:"0.2.9000",now:()=>clock},{publicKeyPem,
     fetchImpl:async url=>new Response(url.endsWith(".sig")?sign(encode(2)):encode(2))})
@@ -188,7 +188,7 @@ test("bounded descriptor reads reject a growing high-water file and a redirected
     if(matches&&!expanded){expanded=true;fs.appendFileSync(store.paths.highWater," ".repeat(6_001_513))}
     const count=fs.readSync(fd,buffer,offset,length,position);if(matches)readBytes+=count;return count
   }}})
-  const {createCodevalancheHarnessManifestStore:readGrowing}=await import("../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts?growing_floor")
+  const {createCodevalancheHarnessManifestStore:readGrowing}=await import("../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts?growing_floor")
   const growing=readGrowing({stateRoot:root,appVersion:"0.2.9000",now:()=>clock},{publicKeyPem}).read()
   assert.equal(expanded,true)
   assert.equal(growing.canActivate,false)
@@ -200,7 +200,7 @@ test("bounded descriptor reads reject a growing high-water file and a redirected
 })
 
 test("a dangling high-water link is invalid state rather than an absent legacy floor", async () => {
-  const {createCodevalancheHarnessManifestStore}=await import("../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts?dangling_floor")
+  const {createCodevalancheHarnessManifestStore}=await import("../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts?dangling_floor")
   const root=path.join(scratch,crypto.randomUUID())
   const store=createCodevalancheHarnessManifestStore({stateRoot:root,appVersion:"0.2.9000",now:()=>clock},{publicKeyPem,
     fetchImpl:async url=>new Response(url.endsWith(".sig")?sign(encode(2)):encode(2))})
@@ -214,7 +214,7 @@ test("a dangling high-water link is invalid state rather than an absent legacy f
 })
 
 test("raising the compiled minimum blocks the old floor but still accepts a newer signed revision", async () => {
-  const {createCodevalancheHarnessManifestStore}=await import("../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts?raised_minimum")
+  const {createCodevalancheHarnessManifestStore}=await import("../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts?raised_minimum")
   const root=path.join(scratch,crypto.randomUUID())
   const old=createCodevalancheHarnessManifestStore({stateRoot:root,appVersion:"0.2.9000",now:()=>clock},{publicKeyPem,
     fetchImpl:async url=>new Response(url.endsWith(".sig")?sign(encode(1)):encode(1))})

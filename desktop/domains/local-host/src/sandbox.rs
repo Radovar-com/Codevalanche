@@ -1,3 +1,5 @@
+mod display;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -165,28 +167,19 @@ impl SandboxDomain<'_> {
     }
 
     pub fn get(&self) -> crate::HttpReply {
-        use serde_json::json;
         let binding = match self.binding.bind() {
             Ok(Some(binding)) => binding,
-            Ok(None) => return crate::HttpReply::json(200, json!({"ok":true,"supported":false})),
-            Err(_) => {
-                return crate::HttpReply::json(
-                    200,
-                    json!({"ok":false,"supported":true,"error":"status_unavailable"}),
-                );
-            }
+            Ok(None) => return display::unsupported(),
+            Err(_) => return display::unavailable(),
         };
         let whole = Instant::now() + READ_TIMEOUT;
         let result = self
             .session(binding, whole)
             .and_then(|mut session| read_status(session.0.as_mut(), whole));
-        crate::HttpReply::json(
-            200,
-            match result {
-                Ok(status) => json!({"ok":true,"supported":true,"status":status}),
-                Err(_) => json!({"ok":false,"supported":true,"error":"status_unavailable"}),
-            },
-        )
+        match result {
+            Ok(status) => display::observed(status),
+            Err(_) => display::unavailable(),
+        }
     }
 
     fn setup(&self, binding: MetadataBinding) -> Result<Value, String> {
@@ -200,7 +193,7 @@ impl SandboxDomain<'_> {
             whole,
         )?;
         if started.get("started").and_then(Value::as_bool) != Some(true) {
-            return Ok(json!({"ok":false,"error":"setup_not_started"}));
+            return Ok(display::failed("setup_not_started"));
         }
         loop {
             if Instant::now() >= whole {
@@ -218,28 +211,27 @@ impl SandboxDomain<'_> {
                     .map(crate::js_trim)
                     .filter(|e| !e.is_empty())
                     .unwrap_or("setup_failed");
-                return Ok(json!({"ok":false,"error":error}));
+                return Ok(display::failed(error));
             }
-            return Ok(json!({"ok":true,"status":read_status(session.0.as_mut(),whole)?}));
+            return Ok(display::completed(read_status(session.0.as_mut(), whole)?));
         }
     }
 
     pub fn post(&self, body: &[u8]) -> crate::HttpReply {
-        use serde_json::json;
         let body = serde_json::from_slice::<Value>(body).unwrap_or(Value::Null);
         if body.get("action").and_then(Value::as_str) != Some("setup") {
-            return crate::HttpReply::json(400, json!({"ok":false,"error":"unsupported_action"}));
+            return crate::HttpReply::json(400, display::failed("unsupported_action"));
         }
         let binding = match self.binding.bind() {
             Ok(Some(binding)) => binding,
             Ok(None) => {
                 return crate::HttpReply::json(
                     409,
-                    json!({"ok":false,"error":"unsupported_platform"}),
+                    display::failed("unsupported_platform"),
                 );
             }
             Err(_) => {
-                return crate::HttpReply::json(200, json!({"ok":false,"error":"setup_failed"}));
+                return crate::HttpReply::json(200, display::failed("setup_failed"));
             }
         };
         let result = match self.setup(binding) {
@@ -247,7 +239,7 @@ impl SandboxDomain<'_> {
                 self.cache.invalidate();
                 result
             }
-            Err(_) => json!({"ok":false,"error":"setup_failed"}),
+            Err(_) => display::failed("setup_failed"),
         };
         crate::HttpReply::json(200, result)
     }

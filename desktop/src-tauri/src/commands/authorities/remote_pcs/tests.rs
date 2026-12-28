@@ -73,7 +73,7 @@ fn remote_pcs_shell_list_completes_an_offline_withdrawal_after_restart() {
     let key = call("openPairing", Value::Null)["pairingKey"].clone();
     assert_eq!(call("getState", Value::Null)["boundHost"], "0.0.0.0", "a key opens the home network");
     let paired = dispatch(&Shim(&client), "remotePcs.connect", &json!({ "key": key }));
-    assert_eq!(paired["pc"]["state"], "waitingForApproval");
+    assert_eq!(paired["pc"]["state"], "waitingForApproval", "{paired}");
     let listed = call("listDevices", Value::Null);
     assert!(paired["pc"]["matchNumber"].is_string());
     assert_eq!(paired["pc"]["matchNumber"], listed["devices"][0]["matchNumber"]);
@@ -376,4 +376,38 @@ fn a_list_that_cannot_be_read_is_an_error_not_an_empty_list() {
     let answer = dispatch(&Shim(&authority), "remotePcs.list", &Value::Null);
     assert_eq!(answer, json!({ "ok": false, "error": "host_authority_unavailable" }));
     assert!(validate_response("remotePcs.list", &answer).is_ok());
+}
+
+/// Each word the window shows a sentence for is one the boundary lets through.
+#[test]
+fn every_reason_the_authority_gives_is_in_the_contract() {
+    use codevalanche_remote_pc::store::PcStoreFailure as Store;
+    let key = PcConnectFailure::Key;
+    for failure in [
+        key(KeyRefusal::NotAKey), key(KeyRefusal::VersionUnsupported), key(KeyRefusal::Expired), key(KeyRefusal::Invalid),
+        PcConnectFailure::Unreachable, PcConnectFailure::WrongPc, PcConnectFailure::KeyRefused, PcConnectFailure::UpdateHost,
+        PcConnectFailure::TurnedOffOnHost, PcConnectFailure::HostRefused, PcConnectFailure::Store(Store::Io),
+    ] {
+        let answer = refusal(connect_error(failure));
+        assert_eq!(validate_response("remotePcs.connect", &answer), Ok(()), "{answer}");
+    }
+    for failure in [PcReadFailure::UnknownPc, PcReadFailure::NotConnected, PcReadFailure::HostError, PcReadFailure::Store(Store::Io)] {
+        let answer = refusal(read_error(failure));
+        assert_eq!(validate_response("remotePcs.readConversations", &answer), Ok(()), "{answer}");
+    }
+    for failure in [PcWriteFailure::UnknownPc, PcWriteFailure::NotConnected, PcWriteFailure::Invalid, PcWriteFailure::Unsent, PcWriteFailure::Store(Store::Io)] {
+        let answer = write_result("cmd_0123456789", Some(Err(failure)));
+        assert_eq!(validate_response("remotePcs.send", &answer), Ok(()), "{answer}");
+    }
+    for reason in [
+        PlacementCause::LeastBusy, PlacementCause::ThisPcLeastBusy, PlacementCause::ThisPcWithinTie,
+        PlacementCause::OthersBusyOrOffline, PlacementCause::NoOtherPc,
+    ] {
+        let word = reason_word(reason);
+        let answer = json!({ "ok": true, "ranOn": "thisPc", "reason": word });
+        assert_eq!(validate_response("remotePcs.startRun", &answer), Ok(()), "{word}");
+    }
+    for word in include_str!("../remote_pcs.rs").split("cannot_run(&name, \"").skip(1).map(|rest| rest.split('"').next().unwrap()) {
+        assert_eq!(validate_response("remotePcs.startRun", &cannot_run("Desk", word)), Ok(()), "{word}");
+    }
 }

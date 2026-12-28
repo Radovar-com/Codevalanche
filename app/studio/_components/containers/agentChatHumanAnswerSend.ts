@@ -3,7 +3,7 @@ import { isApprovalId, isApprovalScope, operationContracts } from "../../../../l
 import type { AgentMessageResponses } from "../../../../lib/agent/codevalancheAgentMessage.generated.ts"
 import { listCodevalancheAgentStudioPendingApprovals } from "../../../../lib/agent/codevalancheAgentStudioPendingApproval.ts"
 import type { CodevalancheAgentStudioProjection } from "../../../../lib/agent/codevalancheAgentStudioProjection.ts"
-import type { CodevalancheAgentHumanResponseExpectedRequest } from "../../../../lib/agent/codevalancheAgentHumanResponseProvenance.ts"
+import type { CodevalancheAgentHumanResponseExpectedRequest } from "../../../../lib/agent/codevalancheAgentHumanRequestOccurrence.ts"
 import type { CodevalancheAgentElicitationAnswer, CodevalancheAgentUserQuestionAnswers } from "../../../../lib/agent/codevalancheAgentWireTypes.ts"
 import { answerCodevalancheAgentElicitation, answerCodevalancheAgentUserQuestion, approveCodevalancheAgentRun, rejectCodevalancheAgentRunApproval } from "../../../../lib/agent/codevalancheAgentProtocolClient.ts"
 import { createCodevalancheStudioMessage, translateCodevalancheStudioMessage, type CodevalancheStudioDisplayMessage, type CodevalancheStudioLocaleKey } from "../../../../lib/localization/codevalancheStudioLocalization.ts"

@@ -6,8 +6,8 @@ use codevalanche_agent_runtime::provider_routes::engine::{self, acquire, Ready, 
 use serde_json::json;
 use std::{
     sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering},
-        Arc, Barrier,
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
+        Arc, Barrier, Condvar, Mutex,
     },
     time::{Duration, Instant},
 };
@@ -188,4 +188,122 @@ fn a_run_already_stopped_opens_nothing() {
     let script = Script::default();
     assert_eq!(request("http://127.0.0.1:1::/stopped", &script, true, &|| true), aborted());
     assert_eq!(script.opened.load(Ordering::SeqCst), 0);
+}
+
+/// The engine's late answer: whoever asked blocks until it is given.
+#[derive(Default)]
+struct Answer {
+    given: Mutex<bool>,
+    signal: Condvar,
+}
+impl Answer {
+    fn wait(&self) {
+        drop(self.signal.wait_while(self.given.lock().unwrap(), |given| !*given).unwrap());
+    }
+    fn give(&self) {
+        *self.given.lock().unwrap() = true;
+        self.signal.notify_all();
+    }
+    fn given(&self) -> bool {
+        *self.given.lock().unwrap()
+    }
+}
+
+/// An engine whose answer hangs until `answer` is given. Its clock moves only by the waits asked of it.
+struct Hung {
+    on_start: bool,
+    entered: Arc<AtomicUsize>,
+    answer: Arc<Answer>,
+    abandoned: Arc<AtomicBool>,
+    clock_ms: AtomicU64,
+}
+impl Hung {
+    fn hang(&self) {
+        self.entered.fetch_add(1, Ordering::SeqCst);
+        self.answer.wait();
+    }
+}
+impl ReadyDeps for Hung {
+    fn read(&self) -> RuntimeState {
+        if !self.on_start {
+            self.hang();
+        }
+        state(false, false)
+    }
+    fn start(&self, _: &str, _: bool) -> StartOutcome {
+        self.hang();
+        StartOutcome { ok: true, error: None, message: None, runtime: state(false, true) }
+    }
+    fn sleep(&self, ms: u64) {
+        self.clock_ms.fetch_add(ms, Ordering::SeqCst);
+    }
+    fn now_ms(&self) -> u64 {
+        self.clock_ms.load(Ordering::SeqCst)
+    }
+    fn cancelled(&self) -> bool {
+        self.abandoned.load(Ordering::SeqCst)
+    }
+}
+
+/// Stop does not wait for a status read or a Start the engine has not answered.
+#[test]
+fn a_stop_leaves_while_the_engine_still_owes_an_answer() {
+    for on_start in [false, true] {
+        let surface = format!("http://127.0.0.1:1::/hung-{on_start}");
+        let (entered, answer) = (Arc::new(AtomicUsize::new(0)), Arc::new(Answer::default()));
+        let stop = Arc::new(AtomicBool::new(false));
+        let run = {
+            let (surface, entered, answer, stop) = (surface.clone(), entered.clone(), answer.clone(), stop.clone());
+            std::thread::spawn(move || {
+                acquire::acquire(&surface, &input(false), move |abandoned| Box::new(Hung { on_start, entered, answer, abandoned, clock_ms: AtomicU64::new(0) }), &|| stop.load(Ordering::SeqCst))
+            })
+        };
+        wait_for("the engine is asked", || entered.load(Ordering::SeqCst) == 1);
+        stop.store(true, Ordering::SeqCst);
+        wait_for("the stopped run leaves", || run.is_finished());
+        assert!(!answer.given());
+        assert_eq!(run.join().unwrap(), aborted());
+        // The next run is not held by the answer that never came.
+        let next = Script { loaded: Arc::new(AtomicBool::new(true)), ..Script::default() };
+        assert!(matches!(request(&surface, &next, false, &|| false), Ready::Ok { .. }));
+        answer.give();
+        assert_eq!(entered.load(Ordering::SeqCst), 1, "the abandoned wait asks for nothing more");
+    }
+}
+
+/// Every run waiting on one load sees it move, a late one from where it is.
+#[test]
+fn each_waiting_run_is_told_what_the_engine_answers() {
+    let script = Script::default();
+    let surface = "http://127.0.0.1:1::/progress";
+    let run = || {
+        let script = script.clone();
+        let told = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = told.clone();
+        let thread = std::thread::spawn(move || {
+            let open = script.clone();
+            acquire::acquire_observed(
+                surface,
+                &input(false),
+                move |abandoned| {
+                    open.opened.fetch_add(1, Ordering::SeqCst);
+                    Box::new(Scripted { script: open, abandoned, started: Instant::now() })
+                },
+                &|| false,
+                &mut |progress| seen.lock().unwrap().push((progress.status.clone(), progress.tag.clone())),
+            )
+        });
+        (thread, told)
+    };
+    let loading = ("starting".to_owned(), Some(TAG.to_owned()));
+    let (first, first_told) = run();
+    wait_for("the first run sees the load", || first_told.lock().unwrap().contains(&loading));
+    let (second, second_told) = run();
+    wait_for("the second run sees the load", || second_told.lock().unwrap().contains(&loading));
+    script.loaded.store(true, Ordering::SeqCst);
+    for (thread, told) in [(first, first_told), (second, second_told)] {
+        assert!(matches!(thread.join().unwrap(), Ready::Ok { .. }));
+        assert_eq!(told.lock().unwrap().last(), Some(&("ready".to_owned(), Some(TAG.to_owned()))));
+    }
+    assert_eq!((script.opened.load(Ordering::SeqCst), script.starts.load(Ordering::SeqCst)), (1, 1));
 }

@@ -15,8 +15,10 @@
 //!   (public addresses only, no redirect, a deadline).
 //!
 //! Without the Supabase configuration the row is absent and nothing is sent.
+use crate::commands::shell_reply::Refused;
 use crate::fn7_auth::custody::{AccountService, ServiceDoor, ServiceRequest};
 use crate::proxy::http_ingress::extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse};
+use serde::Serialize;
 use serde_json::{json, Map, Value};
 use std::{collections::HashMap, sync::Arc};
 
@@ -128,7 +130,26 @@ pub struct ErrorReportsRoute {
     pub app_version: &'static str,
 }
 
-fn json_answer(status: u16, body: Value) -> ExtensionResponse {
+const ACCEPTED: u16 = 200;
+const REJECTED: u16 = 400;
+const THROTTLED: u16 = 429;
+const OFFLINE: u16 = 503;
+const INVALID_REPORTS: &str = "invalid_reports";
+const REFUSED: &str = "refused";
+const RATE_LIMITED: &str = "rate_limited";
+const UNAVAILABLE: &str = "unavailable";
+
+#[derive(Serialize)]
+pub struct ReportAccepted {
+    pub ok: bool,
+    pub accepted: usize,
+}
+
+fn rejection(status: u16, error: &str) -> ExtensionResponse {
+    json_answer(status, Refused::new(error))
+}
+
+fn json_answer(status: u16, body: impl Serialize) -> ExtensionResponse {
     ExtensionResponse {
         status,
         headers: vec![
@@ -142,7 +163,7 @@ fn json_answer(status: u16, body: Value) -> ExtensionResponse {
 impl ErrorReportsRoute {
     pub fn post(&self, body: &[u8]) -> ExtensionResponse {
         let Some(reports) = checked_batch(body) else {
-            return json_answer(400, json!({"ok": false, "error": "invalid_reports"}));
+            return rejection(REJECTED, INVALID_REPORTS);
         };
         let count = reports.len();
         let outgoing = serde_json::to_vec(&json!({"appVersion": self.app_version, "reports": reports})).expect("JSON value");
@@ -159,10 +180,10 @@ impl ErrorReportsRoute {
             max_response_bytes: 0,
         };
         match self.service.send(&request) {
-            Ok(response) if (200..300).contains(&response.status) => json_answer(200, json!({"ok": true, "accepted": count})),
-            Ok(response) if response.status == 429 => json_answer(429, json!({"ok": false, "error": "rate_limited"})),
-            Ok(response) if (400..500).contains(&response.status) => json_answer(400, json!({"ok": false, "error": "refused"})),
-            _ => json_answer(503, json!({"ok": false, "error": "unavailable"})),
+            Ok(response) if (200..300).contains(&response.status) => json_answer(ACCEPTED, ReportAccepted { ok: true, accepted: count }),
+            Ok(response) if response.status == 429 => rejection(THROTTLED, RATE_LIMITED),
+            Ok(response) if (400..500).contains(&response.status) => rejection(REJECTED, REFUSED),
+            _ => rejection(OFFLINE, UNAVAILABLE),
         }
     }
 }

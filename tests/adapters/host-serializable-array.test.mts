@@ -1,30 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { isBoundedArray, readExactSerializableArray } from "../../lib/desktop/host-contract/readExactSerializableArray.ts"
-import { isCodevalancheDesktopMenuKeymapGetResult, isCodevalancheDesktopMenuKeymapSetRequest } from "../../lib/desktop/codevalancheDesktopHostContract.ts"
-
-test("menu keymap records require dense modifier arrays without reading accessors", () => {
-  const check = (modifiers: unknown, expected: boolean, key = "Enter") => {
-    const chord = { modifiers, key }
-    const keymap = { submit: { chord, condition: null } }
-    assert.equal(isCodevalancheDesktopMenuKeymapGetResult({ ok: true, keymap }), expected)
-    assert.equal(isCodevalancheDesktopMenuKeymapSetRequest({ action: "set", overrides: {}, keymap }), expected)
-    assert.equal(isCodevalancheDesktopMenuKeymapSetRequest({ action: "set", overrides: { submit: chord }, keymap: {} }), expected)
-  }
-  check(Object.freeze(["ctrl", "shift"]), true)
-  check([], true, "F1")
-  const bare = { chord: { modifiers: [], key: "Enter" }, condition: null }
-  assert.equal(isCodevalancheDesktopMenuKeymapGetResult({ ok: true, keymap: { submit: bare } }), false)
-  check(new Array(2), false)
-  check(Object.assign(["ctrl"], { unexpected: true }), false)
-  check([42], false)
-  let invoked = false
-  const getter = Object.defineProperty([], "0", {
-    enumerable: true, get() { invoked = true; return "shift" },
-  })
-  check(getter, false)
-  assert.equal(invoked, false)
-})
+import { isBoundedArray, readExactSerializableArray } from "../../lib/core/readExactSerializableArray.ts"
 
 test("the array reader copies data entries, enforces length and applies the item predicate", () => {
   const values = Object.freeze([1, 2])

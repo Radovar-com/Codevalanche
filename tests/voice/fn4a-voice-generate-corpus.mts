@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
-import { resolveCodevalancheWindowsSystemExecutable } from "../../lib/desktop/codevalancheWindowsExecutablePaths.ts"
+import { resolveCodevalancheWindowsSystemExecutable } from "../_helpers/windowsSystemExecutable.ts"
 
 const out = path.resolve(process.env.FN4A_CORPUS_OUT || "scratchpad/fn4a-voice-corpus")
 mkdirSync(out, { recursive: true })

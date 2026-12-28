@@ -19,8 +19,7 @@ export type CodevalancheEnvironmentHarness = "codex" | "claude-code" | "gemini-c
 // AI_USAGE_DIGEST_SECRET per launch) and the app's NEXT_PUBLIC_CODEVALANCHE_*.
 const APP_PREFIX = /^(?:CODEVALANCHE_|CREATOR_|AI_USAGE_|NEXT_PUBLIC_CODEVALANCHE_)/u
 // The sidecar's own Next/Turbopack runtime (the standalone server writes
-// __NEXT_PRIVATE_STANDALONE_CONFIG into its process); the same shape as
-// isHostNextRuntimeEnvKey in workspaceCommandRunner.ts. Left in place they
+// __NEXT_PRIVATE_STANDALONE_CONFIG into its process). Left in place they
 // would point the person's own Next project at Codevalanche's build.
 const SIDECAR_RUNTIME_PREFIX = /^(?:NEXT_PRIVATE_|__NEXT)/u
 const SIDECAR_RUNTIME = new Set(["NEXT_RUNTIME", "TURBOPACK", "TURBOPACK_ROOT"])
@@ -94,25 +93,5 @@ export function createCodevalancheHarnessEnvironment(input: {
   for (const name of PROVIDER_CREDENTIALS) {
     if (!credentials.has(name)) withholdCodevalancheDesktopAppProvidedCredential(input.source, result, name)
   }
-  return result
-}
-
-/** N1: lays a trusted, explicitly selected overlay over a base environment on a
- * fresh clone. Windows environment names are case-insensitive, so a base entry
- * that is only a case alias of an overlay name is dropped and the overlay wins;
- * elsewhere names are distinct and only the exact name is replaced. Inputs are
- * never mutated. */
-export function overlayCodevalancheHarnessEnvironment(
-  base: Readonly<Record<string, string | undefined>>,
-  overlay: Readonly<Record<string, string | undefined>>,
-  platform: NodeJS.Platform = process.platform,
-): Record<string, string | undefined> {
-  const overlayNames = new Set(Object.keys(overlay).map(key => platform === "win32" ? key.toUpperCase() : key))
-  const result: Record<string, string | undefined> = {}
-  for (const [key, value] of Object.entries(base)) {
-    if (overlayNames.has(platform === "win32" ? key.toUpperCase() : key)) continue
-    result[key] = value
-  }
-  for (const [key, value] of Object.entries(overlay)) result[key] = value
   return result
 }

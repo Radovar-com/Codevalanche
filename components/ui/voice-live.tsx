@@ -128,6 +128,7 @@ export function VoiceLevelBars(props: {
 
 /** The round button that starts voice mode; always enabled. */
 export function VoiceStartButton(props: {
+  readonly unavailable?: string
   readonly label: string
   /** Shown in the tooltip after the label, e.g. "Ctrl+Shift+Space". */
   readonly shortcut?: string | null
@@ -140,23 +141,24 @@ export function VoiceStartButton(props: {
   const cancel = () => { leave.current?.(); leave.current = undefined }
   const enter = () => { leave.current ??= props.onIntent?.() }
   useEffect(() => cancel, [props.onIntent])
-  const tooltip = props.shortcut ? `${props.label} · ${props.shortcut}` : props.label
+  const tooltip = props.unavailable ?? (props.shortcut ? `${props.label} · ${props.shortcut}` : props.label)
   return (
-    <SimpleTooltip label={tooltip} side="top" variant="surface" sideOffset={TOOLTIP_OFFSET_INSIDE_CARD}>
+    <SimpleTooltip label={tooltip} side="top" align={props.unavailable ? "end" : undefined} variant="surface" sideOffset={TOOLTIP_OFFSET_INSIDE_CARD}>
       <Button
         variant="unstyled"
         size="unstyled"
         type="button"
         data-testid={props.testId ?? "voice-start"}
         aria-label={props.label}
+        aria-disabled={props.unavailable ? true : undefined}
         aria-keyshortcuts={props.shortcut ?? undefined}
         aria-describedby={props.describedBy}
         onPointerEnter={enter}
         onPointerLeave={cancel}
         onFocus={enter}
         onBlur={cancel}
-        onClick={() => { cancel(); props.onClick() }}
-        className="cv-voice-start ui-hover-surface"
+        onClick={() => { cancel(); if (!props.unavailable) props.onClick() }}
+        className={props.unavailable ? "cv-voice-start cursor-default opacity-60" : "cv-voice-start ui-hover-surface"}
       >
         <AudioLines aria-hidden className="size-[var(--cv-icon)]" />
       </Button>

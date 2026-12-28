@@ -1,6 +1,6 @@
 //! L5a: admission of an external local server at launch, and the provider
 //! activation a live run is gated on, against Node's real code
-//! (`scripts/fn3/local-server-launch-oracle.mts` ->
+//! (the retired local-server-launch oracle ->
 //! `tests/fixtures/fn3-agent-runtime/local-server-launch-node.json`). Node
 //! answered over real loopback servers; here a transport serves the same
 //! answers and counts the same requests.
@@ -345,7 +345,7 @@ fn grok_codex_home_selects_responses() {
 }
 
 #[test]
-fn meta_chat_requires_a_compatible_transport() {
+fn meta_codex_home_selects_metas_own_responses_endpoint() {
     use codevalanche_agent_runtime::{ports::ModelChoice, provider_routes::launch};
     let dir = private_platform_fixture::temporary();
     let profile = dir.path().join("profile");
@@ -364,9 +364,52 @@ fn meta_chat_requires_a_compatible_transport() {
     let mut input = launch_input(&ctx, &raw, &choice);
     input.connections = Arc::new(codevalanche_ai_connections::connections_runtime::RuntimeAuthority::new());
     let route = launch::route_of(&choice.harness_id, &choice.driver_id).unwrap();
-    let refused = launched(route, &input).unwrap_err();
-    assert_eq!(refused.code, "model_choice_not_offered");
-    assert!(!profile.join("codex-local-homes").exists());
+    let env = launched(route, &input).unwrap();
+    let config = std::fs::read_to_string(Path::new(&env["CODEX_HOME"]).join("config.toml")).unwrap();
+    for line in [
+        "model = \"muse-spark-1.3\"",
+        "base_url = \"https://api.meta.ai/v1\"",
+        "env_key = \"META_API_KEY\"",
+        "wire_api = \"responses\"",
+    ] {
+        assert!(config.lines().any(|actual| actual == line), "missing {line}");
+    }
+    assert!(!config.contains("synthetic-gateway-token"));
+    assert_eq!(env["META_API_KEY"], "synthetic-gateway-token");
+}
+
+#[test]
+fn openrouter_codex_home_keeps_the_alias_and_sends_the_key_only_by_name() {
+    use codevalanche_agent_runtime::{ports::ModelChoice, provider_routes::launch};
+    let dir = private_platform_fixture::temporary();
+    let profile = dir.path().join("profile");
+    std::fs::create_dir_all(&profile).unwrap();
+    let raw = BTreeMap::from([
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), profile.to_string_lossy().into_owned()),
+        ("OPENROUTER_API_KEY".into(), "synthetic-gateway-token".into()),
+    ]);
+    let ctx = context(&World::default(), &profile, raw.clone());
+    let choice = ModelChoice {
+        connection_id: "codevalanche-secret://openrouter".into(),
+        driver_id: "openrouter".into(),
+        model_id: "~z-ai/glm-latest:free".into(),
+        harness_id: "codex".into(),
+    };
+    let mut input = launch_input(&ctx, &raw, &choice);
+    input.connections = Arc::new(codevalanche_ai_connections::connections_runtime::RuntimeAuthority::new());
+    let route = launch::route_of(&choice.harness_id, &choice.driver_id).unwrap();
+    let env = launched(route, &input).unwrap();
+    let config = std::fs::read_to_string(Path::new(&env["CODEX_HOME"]).join("config.toml")).unwrap();
+    for line in [
+        "model = \"~z-ai/glm-latest:free\"",
+        "base_url = \"https://openrouter.ai/api/v1\"",
+        "env_key = \"OPENROUTER_API_KEY\"",
+        "wire_api = \"responses\"",
+    ] {
+        assert!(config.lines().any(|actual| actual == line), "missing {line}");
+    }
+    assert!(!config.contains("synthetic-gateway-token"));
+    assert_eq!(env["OPENROUTER_API_KEY"], "synthetic-gateway-token");
 }
 
 #[test]

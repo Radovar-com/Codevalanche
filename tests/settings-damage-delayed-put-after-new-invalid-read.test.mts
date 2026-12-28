@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
@@ -8,13 +9,9 @@ mock.module("../lib/config/environment.ts", { exports: { getEnvironment: () => O
 mock.module("../lib/observability/logger.ts", { exports: {
   createLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }),
 } })
-mock.module("../lib/desktop/codevalancheDesktopModelsRouteCache.ts", { exports: {
-  retireCodevalancheDesktopModelsRouteStaleAnswers: () => {},
-} })
-const { createDefaultCodevalancheDesktopSettings, exportCodevalancheDesktopSettingsForBackup } =
+const { createDefaultCodevalancheDesktopSettings, decodeCodevalancheDesktopSettingsBackup, exportCodevalancheDesktopSettingsForBackup,
+  listCodevalancheDesktopProviderReadiness, mergeCodevalancheDesktopSettingsBackup } =
   await import("../lib/desktop/codevalancheDesktopSettings.ts")
-const { executeCodevalancheDesktopSettingsGet, executeCodevalancheDesktopSettingsPut } =
-  await import("../compat/motor-node/workspace-activity-git/codevalancheDesktopSettingsApiContract.mts")
 const { fetchCodevalancheDesktopSettings, saveCodevalancheDesktopSettings,
   readObservedCodevalancheDesktopSettingsFileDamage, resetCodevalancheDesktopSettingsRevisionForTesting } =
   await import("../lib/desktop/settings/codevalancheDesktopSettingsClient.ts")
@@ -34,6 +31,40 @@ async function waitForDelivery(gate: Promise<void>, signal?: AbortSignal) {
     void gate.then(() => { signal?.removeEventListener("abort", abort); resolve() }, reject)
   })
 }
+type SettingsIo = {
+  env: { CODEVALANCHE_DESKTOP_SETTINGS_PATH: string }
+  readText: (file: string) => Promise<string>
+  writeText: (file: string, text: string) => Promise<void>
+}
+/** A file that is not whole JSON is answered with the defaults, as the settings authority does (desktop/domains/settings). */
+async function readSettingsFile(io: SettingsIo) {
+  const settingsPath = io.env.CODEVALANCHE_DESKTOP_SETTINGS_PATH
+  const raw = await io.readText(settingsPath)
+  let saved: unknown
+  try { saved = JSON.parse(raw) } catch {
+    return { settings: createDefaultCodevalancheDesktopSettings(), source: "default", state: "invalid_file", settingsPath, error: "Failed to parse JSON" }
+  }
+  const parsed = decodeCodevalancheDesktopSettingsBackup(saved)
+  assert.ok(parsed.settings)
+  return { settings: parsed.settings, source: "file", state: "file", settingsPath, error: null }
+}
+/** What the settings authority (desktop/domains/settings) answers for the file on the disk. */
+async function readSettingsAnswer(io: SettingsIo) {
+  const loaded = await readSettingsFile(io)
+  return {
+    ok: true, statusCode: 200, settings: loaded.settings, source: loaded.source, loadState: loaded.state,
+    revision: createHash("sha256").update(exportCodevalancheDesktopSettingsForBackup(loaded.settings), "utf8").digest("hex").slice(0, 32),
+    providerReadiness: listCodevalancheDesktopProviderReadiness(loaded.settings),
+    settingsPath: loaded.settingsPath, writable: loaded.state === "file", error: loaded.error,
+  }
+}
+async function writeSettingsAnswer(io: SettingsIo, expectedRevision: string | undefined, body: unknown) {
+  const current = await readSettingsAnswer(io)
+  if (!current.writable || expectedRevision !== current.revision) return { ...current, ok: false, statusCode: 409 }
+  const merged = mergeCodevalancheDesktopSettingsBackup(current.settings, body as typeof current.settings)
+  await io.writeText(io.env.CODEVALANCHE_DESKTOP_SETTINGS_PATH, exportCodevalancheDesktopSettingsForBackup(merged))
+  return await readSettingsAnswer(io)
+}
 async function delayedPutCase(input: { customBase: boolean; corruptAfterCommit: boolean }) {
   const root = await fs.mkdtemp(path.join(fixtureBase, "put-ack-"))
   const settingsPath = path.join(root, "settings.json")
@@ -48,32 +79,28 @@ async function delayedPutCase(input: { customBase: boolean; corruptAfterCommit: 
       persistenceWrites++
       await fs.writeFile(file, text)
     },
-    ensureDir: async () => {},
   }
   let persistenceWrites = 0, puts = 0
-  const respond = (result: Awaited<ReturnType<typeof executeCodevalancheDesktopSettingsGet>>) => ({
+  const respond = (result: Awaited<ReturnType<typeof readSettingsAnswer>>) => ({
     ok: result.statusCode >= 200 && result.statusCode < 300, status: result.statusCode,
     json: async () => structuredClone(result),
   })
   const ordinary: CodevalancheDesktopSettingsFetch = async (_url, init) => {
     assert.equal(init?.method, "GET")
-    return respond(await executeCodevalancheDesktopSettingsGet(io))
+    return respond(await readSettingsAnswer(io))
   }
   resetCodevalancheDesktopSettingsRevisionForTesting()
   const base = await fetchCodevalancheDesktopSettings(ordinary, { attempts: 1 })
   assert.equal(base.ok, true)
   assert.equal(readObservedCodevalancheDesktopSettingsFileDamage(), false)
-  const committed = deferred<Awaited<ReturnType<typeof executeCodevalancheDesktopSettingsPut>>>(), delivery = deferred<void>()
+  const committed = deferred<Awaited<ReturnType<typeof readSettingsAnswer>>>(), delivery = deferred<void>()
   let putSignal: AbortSignal | undefined
   const transport: CodevalancheDesktopSettingsFetch = async (_url, init) => {
     assert.equal(init?.method, "PUT")
     puts++
     putSignal = init?.signal
-    const result = await executeCodevalancheDesktopSettingsPut({ ...io,
-      expectedRevision: init.headers?.["x-codevalanche-settings-revision"], body: JSON.parse(init.body!),
-      // One synthetic writer; external corruption occurs only AFTER this returns.
-      withWriteLock: async perform => perform(),
-    })
+    // One synthetic writer; external corruption occurs only AFTER this returns.
+    const result = await writeSettingsAnswer(io, init.headers?.["x-codevalanche-settings-revision"], JSON.parse(init.body!))
     assert.equal(result.ok, true)
     committed.resolve(result)
     return { ...respond(result), json: async () => {
@@ -97,7 +124,7 @@ async function delayedPutCase(input: { customBase: boolean; corruptAfterCommit: 
     const receipt = await pending
     assert.equal(receipt.ok, true, "the committed older PUT keeps its truthful outcome")
     assert.equal(receipt.loadState, "file")
-    const disk = await executeCodevalancheDesktopSettingsGet(io)
+    const disk = await readSettingsAnswer(io)
     assert.equal(disk.loadState, input.corruptAfterCommit ? "invalid_file" : "file")
     assert.equal(puts, 1)
     assert.equal(persistenceWrites, 1)

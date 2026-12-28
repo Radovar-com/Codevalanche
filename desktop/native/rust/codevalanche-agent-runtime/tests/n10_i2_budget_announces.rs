@@ -41,6 +41,8 @@ fn used_up(budget_id: &str) {
     let events = rt.store.read_run(&run).unwrap();
     assert!(events.iter().any(|e| e["kind"] == "budget.updated"), "the announcement stays in the log");
     assert!(!events.iter().any(|e| e["payload"]["error"]["code"].as_str().is_some_and(|c| c.ends_with("budget_exhausted"))));
+    let stopped = |e: &Value| e["kind"] == "run.cancel.requested" || e["kind"] == "run.cancelled";
+    assert!(!events.iter().any(stopped), "{budget_id}: a used-up budget asks for no Stop: {events:?}");
 }
 
 #[test]

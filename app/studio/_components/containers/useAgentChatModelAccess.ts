@@ -168,7 +168,7 @@ export function useAgentChatModelAccess(
   const nativePermissionEntryPoint = input.conversation?.projectlessTask === true
     ? "projectless-task" as const
     : "project" as const
-  const { nativePermission, nativePermissionPreferredProfileId, nativePermissionAdmission, nativePermissionHasPendingSelection, shouldSuppressNativePermissionReport,
+  const { nativePermission, nativePermissionPreferredProfileId, nativePermissionAdmission, nativePermissionHasPendingSelection, dismissPermissionSaveError, shouldSuppressNativePermissionReport,
     handleSelectNativePermission, readNativePermissionForSubmit, finalizeNativePermissionForSubmit, adoptNativePermissionSelectionsForConversation } = useAgentChatNativePermissionPreference({
     input, selectedHarnessId, nativePermissionEntryPoint, modelAuthorityIdentity, discovery: nativeDiscovery, runningPrompt: chat.pendingPrompt,
     readReportedRunId: () => readDesktopAgentProjection(activeConversationKey)?.runId ?? null, coordinator: Boolean(coordinatorSurface), coordinatorOwn: !!coordinatorSurface && coordinatorSurface.conversationId === input.conversationId,
@@ -223,7 +223,7 @@ export function useAgentChatModelAccess(
     selectedChatModelId, nativeDiscovery, codevalancheFirstSurface, permissionDiscovery,
     nativePermissionCatalog, nativePermissionDiscoveryStatus, chatModelHarnessAvailability,
     selectedHarnessLabel, nativePermissionEntryPoint, nativePermission, nativePermissionPreferredProfileId,
-    nativePermissionAdmission, nativePermissionHasPendingSelection, shouldSuppressNativePermissionReport,
+    nativePermissionAdmission, nativePermissionHasPendingSelection, dismissPermissionSaveError, shouldSuppressNativePermissionReport,
     handleSelectNativePermission, readNativePermissionForSubmit, finalizeNativePermissionForSubmit,
     adoptNativePermissionSelectionsForConversation, selectedChatModelIntelligence, conversationGoals,
     activeGoal, resolveRunnableActiveGoalForRun, goalListVisible, goalActionPending, setGoalActionPending,

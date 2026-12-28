@@ -8,12 +8,8 @@ import path from "node:path"
 import readline from "node:readline"
 import { once } from "node:events"
 import { startFakeCloud, responsesTurn } from "../nativeRunRepair/fakeCloud.mts"
-import { prepareCodevalancheDesktopPluginLaunchArgs } from "../../../lib/desktop/plugins/codevalancheDesktopPluginLaunch.ts"
-import { buildCodevalancheDesktopPluginCodexThreadConfig, createCodevalancheDesktopUserMcpPluginEntry, createDefaultCodevalancheDesktopPluginRegistryDocument, upsertCodevalancheDesktopPluginEntry } from "../../../lib/desktop/codevalancheDesktopPluginRegistry.ts"
-import { buildCodevalancheDesktopCodexCliAppServerArgs } from "../../../lib/desktop/codevalancheDesktopCodexCliAppServerContract.ts"
-import { CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION, CODEVALANCHE_DESKTOP_CODEX_CLI_TRUSTED_CLI_SHA256_BY_TARGET } from "../../../lib/desktop/codevalancheDesktopCodexCliIdentity.ts"
-import { prepareCodexRunThread } from "../../../lib/desktop/codexCliRunThread.ts"
-import type { CodevalancheDesktopCodexCliAppServerSession } from "../../../lib/desktop/codevalancheDesktopCodexCliAppServerProcess.ts"
+import { buildCodevalancheDesktopCodexCliAppServerArgs } from "../../../tools/codex-pack/codevalancheDesktopCodexCliAppServerContract.ts"
+import { CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION, CODEVALANCHE_DESKTOP_CODEX_CLI_TRUSTED_CLI_SHA256_BY_TARGET } from "../../../tools/codex-pack/codevalancheDesktopCodexCliIdentity.ts"
 
 const fixtureSource = `import readline from 'node:readline';
 const token=process.argv[2];
@@ -121,16 +117,15 @@ export async function proveNativeCodexMcpChannel() {
     try { await bootstrap.initialize() } finally { await bootstrap.close() }
     const settled = await Promise.allSettled(["A", "B"].map(async lane => {
       const token = `synthetic-private-${lane}`
-      let document = createDefaultCodevalancheDesktopPluginRegistryDocument()
-      for (const [name, transport] of [
-        ["Audit_stdio", { type: "stdio" as const, command: process.execPath, args: [script, token], env: {} }],
-        ["Audit_http", { type: "http" as const, url: `http://127.0.0.1:${mcpPort}/mcp?token=${token}`, headers: {} }],
-      ] as const) document = upsertCodevalancheDesktopPluginEntry(document, createCodevalancheDesktopUserMcpPluginEntry({ name, transport })!)
-      const launch = await prepareCodevalancheDesktopPluginLaunchArgs({ harness: "codex", workspaceId: lane, document, codexHome: home })
-      const config = buildCodevalancheDesktopPluginCodexThreadConfig(launch.plan)
-      const argv = [...buildCodevalancheDesktopCodexCliAppServerArgs(), ...launch.extraArgs]
+      // The thread configuration the engine projects for these two servers (ai-connections
+      // services/launch.rs; its secrecy: fn2-services-registry.rs). The command line gets nothing.
+      const config = {
+        "mcp_servers.Audit_stdio.enabled": true, "mcp_servers.Audit_stdio.command": process.execPath, "mcp_servers.Audit_stdio.args": [script, token],
+        "mcp_servers.Audit_http.enabled": true, "mcp_servers.Audit_http.url": `http://127.0.0.1:${mcpPort}/mcp?token=${token}`,
+      }
+      const argv = [...buildCodevalancheDesktopCodexCliAppServerArgs()]
       assert.ok(!JSON.stringify(argv).includes(token))
-      const env = { ...baseEnv, ...launch.plan.codexSecretEnv }
+      const env = baseEnv
       let threadId = "", lastTurnId = ""
       const times: Record<string, number> = {}
       for (const operation of ["start", "resume", "fork"] as const) {
@@ -138,17 +133,18 @@ export async function proveNativeCodexMcpChannel() {
         try {
           const began = performance.now()
           await session.initialize()
-          const prepared = await prepareCodexRunThread({ session: session as unknown as CodevalancheDesktopCodexCliAppServerSession,
-            stored: operation === "resume" ? { threadId } : null, fork: operation === "fork" ? { threadId, lastTurnId } : null,
-            parameters: { cwd: workspace, model: "gpt-5.6-sol", approvalPolicy: "never", sandbox: "danger-full-access", config },
-            dynamicTools: [], permissionProfileId: null, askForApprovalSettings: null, personalConfig: null, timeoutMs: 20_000, traceRunId: `custody-${lane}-${operation}` })
-          if (operation === "fork") { assert.equal(prepared.fork?.kind, "forked"); assert.notEqual(prepared.threadId, threadId) }
+          // The requests the engine sends (actors/codex.rs): the private definitions travel with each one.
+          const parameters = { cwd: workspace, model: "gpt-5.6-sol", approvalPolicy: "never", sandbox: "danger-full-access", config }
+          const { thread } = await session.request(`thread/${operation}`, operation === "start" ? parameters
+            : { threadId, ...parameters, excludeTurns: true, ...(operation === "fork" ? { lastTurnId, ephemeral: false } : {}) })
+          if (operation === "fork") assert.notEqual(thread.id, threadId)
+          else if (operation === "resume") assert.equal(thread.id, threadId)
           if (operation !== "start") {
-            const history = JSON.stringify(await session.request("thread/read", { threadId: prepared.threadId, includeTurns: true }))
+            const history = JSON.stringify(await session.request("thread/read", { threadId: thread.id, includeTurns: true }))
             assert.ok(history.includes(`lane-${lane}-start`), "native history survives a new process")
             if (operation === "fork") assert.ok(history.includes(`lane-${lane}-resume`), "fork retains the resumed turn")
           }
-          threadId = prepared.threadId
+          threadId = thread.id
           lastTurnId = await session.turn(threadId, `lane-${lane}-${operation}`)
           times[operation] = Math.round(performance.now() - began)
           const status = await session.request("mcpServerStatus/list", { threadId })
@@ -156,7 +152,6 @@ export async function proveNativeCodexMcpChannel() {
           assert.ok(status.data.every((s: any) => s.runtimeStatus === "connected" && s.tools.echo))
         } finally { await session.close() }
       }
-      await launch.cleanup()
       return { lane, times }
     }))
     const results = settled.map(result => { if (result.status === "rejected") throw result.reason; return result.value })

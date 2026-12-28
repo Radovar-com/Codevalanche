@@ -1,6 +1,6 @@
 //! L5e item 6: what a managed connection run is launched with, against Node's
 //! real `bindCodevalancheConnectionRunEnvironment`
-//! (`scripts/fn3/managed-bind-oracle.mts` ->
+//! (the retired managed-bind oracle ->
 //! `tests/fixtures/fn3-agent-runtime/managed-bind-node.json`): the bound
 //! environment, the lease or the refusal code, the two continuity
 //! fingerprints, and the sentences. Every key in the fixture is synthetic.
@@ -100,4 +100,27 @@ fn a_pending_run_loses_admission_on_a_metadata_fence_and_a_dispatched_one_does_n
     let refused = pending.admit_turn().expect_err("a fenced connection starts no new task");
     assert_eq!((refused.code.as_str(), refused.message.as_str()), ("connection_new_run_unavailable", managed::NEW_RUN_UNAVAILABLE_MESSAGE));
     dispatched.assert_current().expect("the dispatched run keeps its authority");
+}
+
+/// A run that started on the terminal's own key, before the saved connections were read, ends as
+/// soon as they are: it cannot go on with a key nobody chose.
+#[test]
+fn a_run_on_the_terminals_key_ends_when_a_saved_connection_takes_its_place() {
+    let authority = Arc::new(RuntimeAuthority::new());
+    let doc = fixture();
+    let run = ConnectionRun::new(authority.clone(), "anthropic", None, true);
+    run.assert_current().expect("nothing is saved yet");
+    let incarnation = authority.apply(&json!({"operation": "challenge"}))["incarnationId"].as_str().unwrap().to_owned();
+    let mut taken = false;
+    for frame in doc["setup"].as_array().unwrap() {
+        let mut frame = with_incarnation(frame, &incarnation);
+        if frame["operation"] == "snapshot" {
+            frame["legacyDefaults"] = json!({"anthropic": doc["leases"]["anthropic"]});
+            taken = true;
+        }
+        assert_eq!(authority.apply(&frame)["ok"], true, "{frame}");
+    }
+    assert!(taken, "the setup publishes a snapshot");
+    let refused = run.assert_current().expect_err("the saved connection owns this provider now");
+    assert_eq!(refused.code, "claude_cli_credential_rotated");
 }

@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Czeka na Ciebie",
   "desktop.terminal.stale": "Nieaktualne — brak niedawnego sygnału",
   "desktop.terminal.stopping": "Zatrzymywanie",
-  "desktop.terminal.unknown": "Stan niedostępny"
+  "desktop.terminal.unknown": "Stan niedostępny",
+  "desktop.tray.background": "Twoi agenci nadal pracują. Otwórz Codevalanche z zasobnika systemowego."
 }

@@ -10,6 +10,7 @@ export const CODEVALANCHE_PROVIDER_DRIVER_IDS = [
   "zai-plan",
   "moonshot",
   "meta",
+  "openrouter",
   "creator-local",
   "lmstudio",
   "openai-compatible-local",

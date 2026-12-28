@@ -1,5 +1,5 @@
 use super::{
-    engine::EngineHost, response, text, transport::NativeTransport, TargetResolution, VoiceOwners,
+    engine::EngineHost, text, transport::NativeTransport, TargetResolution, VoiceOwners,
 };
 use crate::{
     http::{Request, Response},
@@ -9,7 +9,7 @@ use base64::Engine;
 use codevalanche_voice::transcription::{self, Decoding, Request as AudioRequest};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-const CACHE: &str = "no-store, max-age=0";
+use super::replies::{Availability, Available, Cold, Flag, Refused, TimedText, Transcript, TranscribeGet, TranscribePost, Unavailable, Warm};
 static ACTIVE: AtomicUsize = AtomicUsize::new(0);
 struct Admission;
 impl Drop for Admission {
@@ -18,11 +18,7 @@ impl Drop for Admission {
     }
 }
 fn fail(message: &str, reason: Option<&str>, status: u16) -> Result<Response> {
-    let mut body = json!({"ok":false,"error":message});
-    if let Some(reason) = reason {
-        body["reason"] = json!(reason)
-    }
-    response(&body, status, CACHE)
+    TranscribePost::Failed(Refused { ok: Flag, error: message.into(), reason: reason.map(str::to_owned) }).send(status)
 }
 fn selection(body: &Value) -> Value {
     let route = text(body, "route").trim();
@@ -44,7 +40,7 @@ fn selection(body: &Value) -> Value {
         json!({"preference":if ["local","provider","auto"].contains(&pref){pref}else{"auto"},"modelId":model})
     }
 }
-fn availability(resolved: TargetResolution) -> Value {
+fn availability(resolved: TargetResolution) -> Availability {
     match resolved {
         TargetResolution::Available {
             target,
@@ -58,16 +54,24 @@ fn availability(resolved: TargetResolution) -> Value {
                     .as_deref()
                     .filter(|p| ["groq", "openai"].contains(p))
             };
-            json!({"ok":true,"available":true,"engine":engine,"providerId":provider_id,"label":target.label,"destination":destination,"startsOnDemand":false})
+            Availability::Yes(Available {
+                ok: Flag, available: Flag, engine, destination: destination.map(str::to_owned),
+                provider_id, label: target.label, starts_on_demand: false, raw_wav: None,
+            })
         }
         TargetResolution::Unavailable {
             starts_on_demand: Some((_, label)),
             ..
         } => {
-            json!({"ok":true,"available":true,"engine":"local","providerId":null,"label":label,"destination":"local","startsOnDemand":true})
+            Availability::Yes(Available {
+                ok: Flag, available: Flag, engine: "local".into(), provider_id: None,
+                label, destination: Some("local".into()), starts_on_demand: true, raw_wav: None,
+            })
         }
         TargetResolution::Unavailable { message, code, .. } => {
-            json!({"ok":true,"available":false,"engine":null,"label":null,"destination":null,"reason":message,"reasonCode":code})
+            Availability::No(Unavailable {
+                ok: Flag, available: Flag, engine: (), label: (), destination: (), reason: message, reason_code: code,
+            })
         }
     }
 }
@@ -207,6 +211,60 @@ fn live_audio_ctx(duration_ms: f64) -> Option<f64> {
     let positions = ((duration_ms / 20.).ceil() + 64.).max(500.);
     (positions < 1500.).then_some(positions)
 }
+// An absent list is "unknown" to the page, never "no words".
+fn timed_texts(found: Vec<transcription::TimedText>) -> Option<Vec<TimedText>> {
+    (!found.is_empty()).then(|| found.into_iter()
+        .map(|t| TimedText { start_ms: t.start_ms, end_ms: t.end_ms, text: t.text }).collect())
+}
+// Count PCM frames in this upload, not the duration of the entire project.
+fn pcm_duration_ms(wav: &[u8]) -> Option<u32> {
+    let mut chunks = wav.get(12..)?;
+    let mut format = None;
+    while chunks.len() >= 8 {
+        let size = u32::from_le_bytes(chunks[4..8].try_into().ok()?) as usize;
+        let data = chunks.get(8..)?.get(..size)?;
+        match &chunks[..4] {
+            b"fmt " if size >= 16 => {
+                let channels = u16::from_le_bytes(data[2..4].try_into().ok()?);
+                let rate = u32::from_le_bytes(data[4..8].try_into().ok()?);
+                if data[..2] != [1, 0] || data[14..16] != [16, 0] || channels == 0 || rate == 0 {
+                    return None;
+                }
+                format = Some((u64::from(rate), u64::from(channels) * 2));
+            }
+            b"data" => {
+                let (rate, stride) = format?;
+                let frames = size as u64 / stride;
+                return u32::try_from((frames * 1000 + rate / 2) / rate).ok();
+            }
+            _ => {}
+        }
+        chunks = chunks.get(8 + size + size % 2..)?;
+    }
+    None
+}
+
+fn local_timing_route(body: &Value) -> bool {
+    body["route"] == "local"
+        && (body.get("fallback").is_none() || body["fallback"] == false || body["fallback"] == "0")
+}
+
+// Only the canonical mono 16 kHz PCM16 WAV emitted by Studio. No metadata from
+// the caller may select a provider, relax the duration limit or change models.
+fn raw_clip_ms(wav: &[u8]) -> Option<u32> {
+    let bytes = wav.len().checked_sub(44)?;
+    if !(9_600..=960_000).contains(&bytes) || bytes % 2 != 0
+        || &wav[..4] != b"RIFF" || wav[4..8] != ((bytes + 36) as u32).to_le_bytes()
+        || &wav[8..16] != b"WAVEfmt " || wav[16..20] != 16u32.to_le_bytes()
+        || wav[20..24] != [1, 0, 1, 0] || wav[24..28] != 16_000u32.to_le_bytes()
+        || wav[28..32] != 32_000u32.to_le_bytes() || wav[32..36] != [2, 0, 16, 0]
+        || &wav[36..40] != b"data" || wav[40..44] != (bytes as u32).to_le_bytes()
+    {
+        return None;
+    }
+    pcm_duration_ms(wav)
+}
+
 pub fn handle(
     engine: &EngineHost,
     ctx: &Context,
@@ -220,12 +278,16 @@ pub fn handle(
     }
     if request.method == "GET" {
         let target = engine.resolve(ctx, &selection(&query), false, cancelled, owners)?;
-        return response(&availability(target), 200, CACHE);
+        return TranscribeGet::Probe(availability(target)).send(200);
     }
     if request.method != "POST" {
         return Err(Error::new(405, "", "Method not allowed."));
     }
-    if !request
+    if cancelled.load(Ordering::Acquire) {
+        return fail("Cancelled.", Some("cancelled"), 499);
+    }
+    let raw = request.header("content-type").is_some_and(|s| s.eq_ignore_ascii_case("audio/wav"));
+    if !raw && !request
         .header("content-type")
         .is_some_and(|s| s.contains("application/json"))
     {
@@ -247,9 +309,20 @@ pub fn handle(
     if request.body.len() > 2 * 1024 * 1024 {
         return fail("Recording too large.", None, 413);
     }
-    let body = match serde_json::from_slice::<Value>(request.body) {
-        Ok(v) => v,
-        Err(_) => return fail("Expected a multipart form with an audio part.", None, 400),
+    let body = if raw {
+        if query != json!({"route":"local","fallback":"0","timestamps":"1"}) {
+            return fail("voice_local_wav_required", Some("local-only"), 400);
+        }
+        let Some(ms) = raw_clip_ms(request.body) else {
+            return fail("voice_wav_16k_required", Some("invalid-metadata"), 400);
+        };
+        json!({"action":"transcribe","route":"local","fallback":false,"modelId":"",
+               "timestamps":true,"purpose":"final","decode":"full","detectLanguage":"1","durationMs":ms})
+    } else {
+        match serde_json::from_slice::<Value>(request.body) {
+            Ok(v) => v,
+            Err(_) => return fail("Expected a multipart form with an audio part.", None, 400),
+        }
     };
     let route = body["route"]
         .as_str()
@@ -264,6 +337,10 @@ pub fn handle(
     {
         return fail("Expected a multipart form with an audio part.", None, 400);
     }
+    let timed = body["timestamps"] == true;
+    if timed && !local_timing_route(&body) {
+        return fail("voice_timestamps_local_only", Some("local-only"), 400);
+    }
     let mut selected = json!({"modelId":body["modelId"]});
     if let Some(route) = route {
         selected["route"] = json!(route);
@@ -273,23 +350,21 @@ pub fn handle(
         selected["preference"] = json!(pref.unwrap())
     }
     if body["action"] == "probe" {
-        return response(
-            &availability(engine.resolve(ctx, &selected, false, cancelled, owners)?),
-            200,
-            CACHE,
-        );
+        let mut found = availability(engine.resolve(ctx, &selected, false, cancelled, owners)?);
+        if let Availability::Yes(here) = &mut found {
+            here.raw_wav = (timed && here.destination.as_deref() == Some("local")).then_some(true);
+        }
+        return TranscribePost::Probe(found).send(200);
     }
     if body["action"] == "warm" {
         let _lease = engine.lease();
         return match engine.resolve(ctx, &selected, true, cancelled, owners)? {
             TargetResolution::Available { engine, .. } => {
-                response(&json!({"ok":true,"warm":true,"engine":engine}), 200, CACHE)
+                TranscribePost::Warm(Warm { ok: Flag, warm: Flag, engine }).send(200)
             }
-            TargetResolution::Unavailable { message, .. } => response(
-                &json!({"ok":false,"warm":false,"error":message,"reason":"no-engine"}),
-                503,
-                CACHE,
-            ),
+            TargetResolution::Unavailable { message, .. } => TranscribePost::Cold(Cold {
+                ok: Flag, warm: Flag, error: message, reason: "no-engine".into(),
+            }).send(503),
         };
     }
     let duration = body["durationMs"].as_f64();
@@ -298,15 +373,27 @@ pub fn handle(
     {
         return fail("Expected a multipart form with an audio part.", None, 400);
     }
-    let Some(bytes) = body["contentBase64"].as_str().and_then(decode) else {
+    let bytes = if raw {
+        request.body.to_vec()
+    } else if let Some(decoded) = body["contentBase64"].as_str().and_then(decode) {
+        decoded
+    } else {
         return fail("Expected a multipart form with an audio part.", None, 400);
     };
+    if cancelled.load(Ordering::Acquire) {
+        return fail("Cancelled.", Some("cancelled"), 499);
+    }
     let _lease = engine.lease();
     let resolved = engine.resolve(ctx, &selected, true, cancelled, owners)?;
     if cancelled.load(Ordering::Acquire) {
         return fail("Cancelled.", Some("cancelled"), 499);
     }
     let target = match resolved {
+        TargetResolution::Available { ref target, ref engine, .. }
+            if timed && (engine != "local" || !transcription::is_loopback(&target.base_url)) =>
+        {
+            return fail("voice_timestamps_engine_required", Some("local-only"), 409);
+        }
         TargetResolution::Available { target, .. } => target,
         TargetResolution::Unavailable { message, .. } => {
             return fail(&message, Some("no-engine"), 503)
@@ -365,34 +452,34 @@ pub fn handle(
         decoding: live.decoding(duration.unwrap_or(0.)),
     };
     let started = std::time::Instant::now();
-    let outcome = transcription::transcribe(&mut NativeTransport, &target, &audio, cancelled);
+    let outcome = if timed {
+        let Some(ms) = pcm_duration_ms(&audio.wav).filter(|ms| (1..=30_000).contains(ms)) else {
+            return fail("voice_wav_required", Some("invalid-metadata"), 400);
+        };
+        transcription::transcribe_local_timed(&mut NativeTransport, &target, &audio, cancelled, ms)
+    } else {
+        transcription::transcribe(&mut NativeTransport, &target, &audio, cancelled)
+            .map(|text| (text, transcription::Timings::default()))
+    };
     let processing_ms = started.elapsed().as_millis() as u64;
+    if cancelled.load(Ordering::Acquire) {
+        return fail("Cancelled.", Some("cancelled"), 499);
+    }
     match outcome {
-        Ok(transcript) => {
-            let mut value = json!({"ok":true,"text":transcript.text,"detectedLanguage":transcript.detected_language,"engine":transcript.engine});
-            // How sure the engine is of that language, only when it said: absent is "unknown" to the page.
-            if let Some(confidence) = transcript.detected_language_confidence {
-                value["detectedLanguageConfidence"] = json!(confidence);
-            }
-            if let Some(no_speech) = transcript.no_speech_probability {
-                value["noSpeechProbability"] = json!(no_speech);
-            }
-            if let Some(avg_logprob) = transcript.avg_logprob {
-                value["avgLogprob"] = json!(avg_logprob);
-            }
-            if live.purpose.is_some() {
-                value["processingMs"] = json!(processing_ms);
-            }
-            response(&value, 200, CACHE)
-        }
+        Ok((transcript, timings)) => TranscribePost::Words(Transcript {
+            ok: Flag, text: transcript.text, detected_language: transcript.detected_language, engine: transcript.engine,
+            confidence: transcript.detected_language_confidence,
+            no_speech: transcript.no_speech_probability, avg_logprob: transcript.avg_logprob,
+            segments: timed_texts(timings.segments), words: timed_texts(timings.words),
+            processing_ms: live.purpose.is_some().then_some(processing_ms),
+        }).send(200),
         Err(_) if cancelled.load(Ordering::Acquire) => fail("Cancelled.", Some("cancelled"), 499),
         // A live phrase that held no words is an empty phrase, not a failed
         // dictation: the speaker breathed, or the preview caught a pause.
-        Err(error) if live.purpose.is_some() && error.kind == "empty" => response(
-            &json!({"ok":true,"text":"","detectedLanguage":null,"engine":target.label,"processingMs":processing_ms}),
-            200,
-            CACHE,
-        ),
+        Err(error) if live.purpose.is_some() && error.kind == "empty" => TranscribePost::Words(Transcript {
+            ok: Flag, text: String::new(), detected_language: None, engine: target.label,
+            confidence: None, no_speech: None, avg_logprob: None, processing_ms: Some(processing_ms), segments: None, words: None,
+        }).send(200),
         Err(error) => fail(&error.message, Some(&error.kind), 502),
     }
 }
@@ -403,6 +490,52 @@ mod live_tests {
     //! test `codevalanche-voice-live-transcribe-request.test.mts`), number for number.
     use super::{context_prompt, live_audio_ctx, Live, VOCABULARY_HINT};
     use serde_json::json;
+
+    #[test]
+    fn raw_wav_accepts_only_complete_studio_clips_within_the_bounds() {
+        for bytes in [9_598usize, 9_600, 32_000, 32_001, 768_000, 960_000, 960_002] {
+            let mut wav = b"RIFF".to_vec();
+            wav.extend_from_slice(&((bytes + 36) as u32).to_le_bytes());
+            wav.extend_from_slice(b"WAVEfmt \x10\0\0\0\x01\0\x01\0");
+            wav.extend_from_slice(&16000u32.to_le_bytes());
+            wav.extend_from_slice(&32000u32.to_le_bytes());
+            wav.extend_from_slice(b"\x02\0\x10\0data");
+            wav.extend_from_slice(&(bytes as u32).to_le_bytes());
+            wav.resize(44 + bytes, 0);
+            let expected = ((9_600..=960_000).contains(&bytes) && bytes % 2 == 0)
+                .then_some((bytes / 32) as u32);
+            assert_eq!(super::raw_clip_ms(&wav), expected);
+            for index in [0, 4, 8, 16, 20, 22, 24, 28, 32, 34, 36, 40] {
+                wav[index] ^= 1;
+                assert!(super::raw_clip_ms(&wav).is_none());
+                wav[index] ^= 1;
+            }
+        }
+        assert_eq!(super::raw_clip_ms(&[]), None);
+    }
+
+    #[test]
+    fn timing_requests_require_explicit_local_route_without_fallback() {
+        use super::local_timing_route;
+        assert!(local_timing_route(&json!({"route":"local","fallback":false})));
+        assert!(!local_timing_route(&json!({"route":"local","fallback":true})));
+        assert!(!local_timing_route(&json!({"route":"local","fallback":"1"})));
+        assert!(!local_timing_route(&json!({"preference":"auto"})));
+        assert!(!local_timing_route(&json!({"route":"openai","fallback":false})));
+    }
+
+    #[test]
+    fn clip_duration_comes_from_pcm_frames_even_with_extra_chunks() {
+        let mut wav = b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0".to_vec();
+        wav.extend_from_slice(&16000u32.to_le_bytes());
+        wav.extend_from_slice(&32000u32.to_le_bytes());
+        wav.extend_from_slice(b"\x02\0\x10\0JUNK\x01\0\0\0x\0data");
+        wav.extend_from_slice(&16000u32.to_le_bytes());
+        wav.resize(wav.len() + 16000, 0);
+        assert_eq!(super::pcm_duration_ms(&wav), Some(500));
+        wav.pop();
+        assert_eq!(super::pcm_duration_ms(&wav), None);
+    }
 
     fn knobs(live: &Live, duration_ms: f64) -> Option<(Option<f64>, Option<f64>, String)> {
         live.decoding(duration_ms)

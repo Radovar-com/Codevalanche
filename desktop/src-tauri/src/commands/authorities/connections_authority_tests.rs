@@ -77,8 +77,8 @@ fn exports_native_inventory_trace() {
     let mut steps = Vec::new();
     let mut call = |name: &str, path: &str, request: Value| {
         let answer = native.invoke(path, &request);
-        assert_eq!(answer["ok"], true, "{name}: {answer}");
-        assert!(crate::commands::security_state::validate_response(path, &request, &answer).is_ok(), "invalid bridge result: {answer}");
+        assert_eq!(answer["ok"], true, "{name}");
+        assert!(crate::commands::security_state::validate_response(path, &request, &answer).is_ok(), "invalid bridge result");
         steps.push(json!({"name":name,"path":path,"request":request,"answer":answer,
             "frames":std::mem::take(&mut *frames.lock().unwrap())}));
         answer
@@ -163,7 +163,7 @@ fn a_missing_fence_ack_cannot_activate_prepared_disk_state() {
     let row = create(&a);
     let id = &row["connectionId"];
     let prep=a.invoke("secrets.connectionPrepare",&json!({"connectionId":id,"expectedRevision":0,"expectedActivationId":null,"patch":{},"secret":{"operation":"set","value":"native-synthetic-only"}}));
-    assert_eq!(prep["ok"], true, "{prep}");
+    assert_eq!(prep["ok"], true);
     let activation=a.invoke("secrets.connectionActivate",&json!({"connectionId":id,"expectedRevision":0,"expectedActivationId":null,"mutationId":prep["mutationId"]}));
     assert_eq!(activation["error"], "connection_publication_failed");
     let cold = super::super::connections_store::ConnectionStore::load(temp.path()).unwrap();
@@ -216,7 +216,7 @@ fn fence_precedes_disk_switch_and_failed_publish_reports_pending_without_old_env
     let id = &row["connectionId"];
     let prep=a.invoke("secrets.connectionPrepare",&json!({"connectionId":id,"expectedRevision":0,"expectedActivationId":null,"patch":{},"secret":{"operation":"set","value":"native-synthetic-only"}}));
     let activation=a.invoke("secrets.connectionActivate",&json!({"connectionId":id,"expectedRevision":0,"expectedActivationId":null,"mutationId":prep["mutationId"]}));
-    assert_eq!(activation["ok"], true, "{activation}");
+    assert_eq!(activation["ok"], true);
     assert_eq!(activation["runtimeState"], "mutation_pending");
     assert_eq!(activation["connection"]["configRevision"], 1);
     assert!(!activation.to_string().contains("native-synthetic-only"));
@@ -291,7 +291,7 @@ fn cold_cache_recovery_precedes_first_activation_and_parallel_instances_remain_d
             let row=a.invoke("secrets.connectionCreate",&json!({"requestId":uuid::Uuid::new_v4().to_string(),"providerId":"openai","label":label}))["connection"].clone();let id=row["connectionId"].clone();
             let prep=a.invoke("secrets.connectionPrepare",&json!({"connectionId":id,"expectedRevision":0,"expectedActivationId":null,"patch":{},"secret":{"operation":"set","value":format!("native-synthetic-{label}")}}));
             let result=a.invoke("secrets.connectionActivate",&json!({"connectionId":id,"expectedRevision":0,"expectedActivationId":null,"mutationId":prep["mutationId"]}));
-            assert_eq!(result["runtimeState"],"ready","{result}");id
+            assert_eq!(result["runtimeState"],"ready");id
         }));
     }
     let ids: Vec<Value> = threads.into_iter().map(|t| t.join().unwrap()).collect();
@@ -413,7 +413,7 @@ fn discard_after_fence_crash_reconciles_only_owned_draft_tombstone() {
         "secrets.connectionDiscard",
         &json!({"connectionId":id,"mutationId":prep["mutationId"]}),
     );
-    assert_eq!(discarded["ok"], true, "{discarded}");
+    assert_eq!(discarded["ok"], true);
     assert_eq!(discarded["connection"]["activation"], Value::Null);
     assert_eq!(discarded["connection"]["mutationState"], "idle");
     assert!(recovery_seen.load(Ordering::SeqCst));
@@ -493,7 +493,7 @@ fn corrections_a3_offline_legacy_save_replace_and_delete_survive_failed_prepared
     let native = authority(temp.path(), Arc::new(|_| None));
     for value in ["first", "second"] {
         let result = native.invoke("secrets.set", &json!({"providerId":"openai","value":value}));
-        assert_eq!(result["ok"], true, "{result}");
+        assert_eq!(result["ok"], true);
         assert_eq!(result["runtimeState"], "restart_required");
         let entries = secrets_store::read_store(temp.path()).unwrap();
         let custody = OsCryptCustody::open(temp.path()).unwrap();
@@ -506,9 +506,9 @@ fn corrections_a3_offline_legacy_save_replace_and_delete_survive_failed_prepared
     store.prepare(&json!({"connectionId":id,"expectedRevision":row["configRevision"],"expectedActivationId":row["activation"]["activationId"],"patch":{"label":"Abandoned draft"},"secret":{"operation":"set","value":"abandoned"}}), &custody).unwrap();
     store.save(temp.path()).unwrap();
     let result = native.invoke("secrets.set", &json!({"providerId":"openai","value":"replacement-after-pending"}));
-    assert_eq!(result["ok"], true, "{result}");
+    assert_eq!(result["ok"], true);
     let result = native.invoke("secrets.delete", &json!("openai"));
-    assert_eq!(result["ok"], true, "{result}");
+    assert_eq!(result["ok"], true);
     assert_eq!(result["runtimeState"], "restart_required");
     assert!(secrets_store::read_store(temp.path()).unwrap().is_empty());
 }
@@ -528,16 +528,16 @@ fn corrections_a4_default_environment_reload_follows_durable_activation_and_clea
         true
     });
     let result = native.invoke("secrets.set", &json!({"providerId":"openai","value":"first"}));
-    assert_eq!(result["runtimeState"], "ready", "{result}");
+    assert_eq!(result["runtimeState"], "ready");
     // The Connections editor can rotate the same default; this must also reload env.
     let store = super::super::connections_store::ConnectionStore::load(temp.path()).unwrap();
     let id = store.document["legacyDefaults"]["openai"].as_str().unwrap();
     let row = store.connection(id).unwrap();
     let prepared = native.invoke("secrets.connectionPrepare", &json!({"connectionId":id,"expectedRevision":row["configRevision"],"expectedActivationId":row["activation"]["activationId"],"patch":{},"secret":{"operation":"set","value":"second"}}));
     let result = native.invoke("secrets.connectionActivate", &json!({"connectionId":id,"expectedRevision":row["configRevision"],"expectedActivationId":row["activation"]["activationId"],"mutationId":prepared["mutationId"]}));
-    assert_eq!(result["runtimeState"], "ready", "{result}");
+    assert_eq!(result["runtimeState"], "ready");
     let result = native.invoke("secrets.delete", &json!("openai"));
-    assert_eq!(result["runtimeState"], "ready", "{result}");
+    assert_eq!(result["runtimeState"], "ready");
     assert_eq!(*observed.lock().unwrap(), vec![("set".into(),"openai".into(),Some("first".into())),("set".into(),"openai".into(),Some("second".into())),("delete".into(),"openai".into(),None)]);
 }
 
@@ -572,7 +572,7 @@ fn corrections_b_connections_list_is_read_only_and_legacy_ids_survive_first_muta
     assert_ne!(rotated_row["credentialRef"], row["credentialRef"], "credential rotation reused the old version");
     secrets_store::write_document(temp.path(), &serde_json::from_slice::<Value>(&before).unwrap()).unwrap();
     let changed = native.invoke("secrets.connectionCreate", &json!({"requestId":uuid::Uuid::new_v4().to_string(),"providerId":"anthropic","label":"First real mutation"}));
-    assert_eq!(changed["ok"], true, "{changed}");
+    assert_eq!(changed["ok"], true);
     let cold = super::super::connections_store::ConnectionStore::load(temp.path()).unwrap();
     assert_eq!(cold.connection(row["connectionId"].as_str().unwrap()).unwrap()["activation"], row["activation"]);
     let saved = std::fs::read(secrets_store::store_path(temp.path())).unwrap();
@@ -582,7 +582,7 @@ fn corrections_b_connections_list_is_read_only_and_legacy_ids_survive_first_muta
     #[cfg(windows)]
     {
         let prepared = native.invoke("secrets.connectionPrepare", &json!({"connectionId":row["connectionId"],"expectedRevision":row["configRevision"],"expectedActivationId":row["activation"]["activationId"],"patch":{},"secret":{"operation":"preserve"}}));
-        assert_eq!(prepared["ok"], true, "list-to-prepare lost its stable CAS: {prepared}");
+        assert_eq!(prepared["ok"], true, "list-to-prepare lost its stable CAS");
     }
 }
 

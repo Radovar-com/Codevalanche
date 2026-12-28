@@ -1,10 +1,10 @@
 "use client"
+import { PageCapture } from "../../../lib/generated/contracts/workspace-routes/artifact-replies.ts"
 import { createContext, useContext, useLayoutEffect, useRef } from "react"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import { classifyCodevalancheModelSelection } from "@/lib/ai/codevalancheProviderContracts.ts"
-import { resolveCodevalancheProviderCapability } from "@/lib/ai/codevalancheProviderCapabilityRegistry.ts"
 import { SUPPORTED_AI_PROVIDER_IDS } from "@/lib/ai/textModelProviderIds.ts"
-import { resolveTextModelCapabilityProfile } from "@/lib/ai/providers/capabilities.ts"
+import { providerReadsImages, textModelReadsImages } from "@/lib/ai/providers/capabilities.ts"
 import type { PageThread } from "@/lib/desktop/codevalanchePageThreads.ts"
 import type { CodevalancheSideChatParentModel } from "./codevalancheStudioSideChatModelRecovery.ts"
 
@@ -24,6 +24,8 @@ function region(excerpt: string) {
 type Viewport = NonNullable<ReturnType<typeof region>>["viewport"]
 type DocumentId = { workspaceId: string; pageId: string; version: number }
 
+const captured = PageCapture.loose().partial({ width: true, height: true })
+
 async function screenshot({ workspaceId, pageId, version }: DocumentId, viewport: Viewport, signal: AbortSignal) {
   const theme = document.documentElement.classList.contains("dark") ? "dark" : "light"
   const response = await postStudioPage({
@@ -32,9 +34,9 @@ async function screenshot({ workspaceId, pageId, version }: DocumentId, viewport
     timeoutMs: 15_000, signal,
   })
   if (!response.ok || signal.aborted) return null
-  const body = await response.json()
+  const body = captured.safeParse(await response.json()).data
   if (body?.ok !== true || body.workspaceId !== workspaceId || body.pageId !== pageId || body.version !== version ||
-    typeof body.png !== "string" || body.png.length > 32_000_000 || !body.png.startsWith("iVBORw0KGgo")) return null
+    body.png.length > 32_000_000 || !body.png.startsWith("iVBORw0KGgo")) return null
   const binary = atob(body.png)
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i)
@@ -83,7 +85,7 @@ async function captureRegions(doc: DocumentId, threads: readonly PageThread[], i
 }
 
 // Native subscriptions such as Codex are not generic text runtimes. Their
-// declaration lives in the same capability registry as the API families.
+// declaration lives in the same provider catalog as the API families.
 // A local model reads images only with its vision adapter, which the host
 // reports on the model row (`seesImages`), never by the driver's capability.
 export function pageCommentModelSeesImages(model: { modelId: string | null; seesImages?: boolean }) {
@@ -93,9 +95,9 @@ export function pageCommentModelSeesImages(model: { modelId: string | null; sees
 function seesImages(modelId: string) {
   const selection = classifyCodevalancheModelSelection(modelId)
   if (selection.kind === "qualified" && !SUPPORTED_AI_PROVIDER_IDS.some(id => id === selection.driverId)) {
-    return resolveCodevalancheProviderCapability(selection.driverId, "vision").status === "granted"
+    return providerReadsImages(selection.driverId)
   }
-  try { return resolveTextModelCapabilityProfile(modelId).nativeMultipartInput } catch { return false }
+  try { return textModelReadsImages(modelId) } catch { return false }
 }
 
 export function usePageCommentImages(workspaceId: string, conversationId: string | null, pageId: string) {

@@ -1,4 +1,6 @@
 //! Read-only Project notification projections. Runtime-domain providers can supply validated views in-process.
+pub mod panel;
+use panel::{InboxRow, Attentiveness, UnreadRow};
 use crate::{fs, readiness, registry, ProjectsContext, ProjectsError, ProjectsResult};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -114,8 +116,26 @@ fn href(w: &str, c: &str, form: bool) -> String {
         encode(c, form)
     )
 }
-fn unread(w: &Workspace, conversations: &[Conversation]) -> Vec<Value> {
-    conversations.iter().filter(|c|!c.archived&&c.deleted_at.is_none()&&c.last_activity_id.as_ref().is_some_and(|s|!s.is_empty())&&c.read_at.is_none()&&c.last_activity_order.as_ref().map(|s|s.split('|').nth(1)==Some("1")).unwrap_or(c.last_run_id.as_ref().is_some_and(|s|!s.is_empty()))).map(|c|json!({"workspaceId":w.id,"conversationId":c.id,"workspaceName":w.name,"title":c.title,"updatedAt":c.updated_at,"lastActivityId":c.last_activity_id,"lastActivityOrder":c.last_activity_order,"href":href(&w.id,&c.id,false)})).collect()
+fn unread(w: &Workspace, conversations: &[Conversation]) -> Vec<UnreadRow> {
+    conversations.iter().filter_map(|c| {
+        let activity = c.last_activity_id.as_ref().filter(|s| !s.is_empty())?;
+        if c.archived || c.deleted_at.is_some() || c.read_at.is_some()
+            || !c.last_activity_order.as_ref().map(|s| s.split('|').nth(1) == Some("1"))
+                .unwrap_or(c.last_run_id.as_ref().is_some_and(|s| !s.is_empty()))
+        {
+            return None;
+        }
+        Some(UnreadRow {
+            workspace_id: w.id.clone(),
+            conversation_id: c.id.clone(),
+            workspace_name: w.name.clone(),
+            title: c.title.clone(),
+            updated_at: c.updated_at.clone(),
+            last_activity_id: activity.clone(),
+            last_activity_order: c.last_activity_order.clone(),
+            href: href(&w.id, &c.id, false),
+        })
+    }).collect()
 }
 pub fn project_unread(workspace: &Value, conversations: &[Value]) -> ProjectsResult<Value> {
     let w: Workspace = serde_json::from_value(workspace.clone())?;
@@ -124,7 +144,7 @@ pub fn project_unread(workspace: &Value, conversations: &[Value]) -> ProjectsRes
 }
 struct Candidate {
     key: String,
-    item: Value,
+    item: InboxRow,
 }
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -145,48 +165,62 @@ fn candidate(
     key: String,
     run: Option<&str>,
     driver: Option<&str>,
-    status: &str,
+    status: Attentiveness,
     title: &str,
     detail: &str,
     at: &str,
     matches: bool,
 ) -> Candidate {
     Candidate {
-        item: json!({"id":format!("codevalanche-activity-inbox:{key}"),"href":href(&p.workspace.id,&c.id,true),"workspaceId":p.workspace.id,"workspaceName":p.workspace.name,"conversationId":c.id,"conversationTitle":c.title,"runId":run,"driverRunId":driver,"status":status,"title":title,"detail":detail,"occurredAt":at,"lastActivityId":c.last_activity_id,"unread":matches&&c.last_activity_id.as_ref().is_some_and(|s|!s.is_empty())&&c.read_at.is_none()}),
+        item: InboxRow {
+            id: format!("codevalanche-activity-inbox:{key}"),
+            href: href(&p.workspace.id, &c.id, true),
+            workspace_id: p.workspace.id.clone(),
+            workspace_name: p.workspace.name.clone(),
+            conversation_id: c.id.clone(),
+            conversation_title: c.title.clone(),
+            run_id: run.map(str::to_owned),
+            driver_run_id: driver.map(str::to_owned),
+            status,
+            title: title.into(),
+            detail: detail.into(),
+            occurred_at: at.into(),
+            last_activity_id: c.last_activity_id.clone(),
+            unread: matches && has_unread_activity(c),
+            waiting_for: None,
+        },
         key,
     }
 }
 fn in_scope(i: &InboxInput, w: &str, c: &str) -> bool {
     let current = i.current_workspace_id.as_deref() == Some(w)
         && i.current_conversation_id.as_deref() == Some(c);
-    if i.scope.as_deref() == Some("selected-conversation") {
+    if i.scope.as_deref() == Some(panel::SELECTED) {
         current
     } else {
         !current
     }
 }
-fn rank(s: &str) -> usize {
+fn rank(s: Attentiveness) -> usize {
     match s {
-        "working" => 0,
-        "done" => 1,
-        "needs_attention" => 2,
-        "error" => 3,
-        _ => 0,
+        Attentiveness::Working => 0,
+        Attentiveness::Done => 1,
+        Attentiveness::NeedsAttention => 2,
+        Attentiveness::Error => 3,
     }
 }
-fn order(s: &str) -> usize {
+fn order(s: Attentiveness) -> usize {
     match s {
-        "needs_attention" => 0,
-        "working" => 1,
-        "error" => 2,
-        "done" => 3,
-        _ => 3,
+        Attentiveness::NeedsAttention => 0,
+        Attentiveness::Working => 1,
+        Attentiveness::Error => 2,
+        Attentiveness::Done => 3,
     }
 }
-fn action_priority(item: &Value) -> u8 {
-    if item["waitingFor"] == "input" {
+fn action_priority(item: &InboxRow) -> u8 {
+    if item.waiting_for.is_some() {
         0
-    } else if item["status"] == "error" && item["unread"] == true {
+    } else if item.status == Attentiveness::Error && item.unread {
         1
     } else {
         2
@@ -233,8 +267,8 @@ fn retain_inbox_conversations(
                     .is_some_and(|run_id| failed.contains(&(c.id.as_str(), run_id))))
     });
 }
-fn inbox(i: InboxInput) -> Vec<Value> {
-    let prioritize_actions = i.scope.as_deref() == Some("other-conversations");
+fn inbox(i: InboxInput) -> Vec<InboxRow> {
+    let prioritize_actions = i.scope.as_deref() == Some(panel::OTHER);
     let mut candidates = vec![];
     for p in &i.workspaces {
         let conversations = p
@@ -259,7 +293,7 @@ fn inbox(i: InboxInput) -> Vec<Value> {
                 format!("driver:{}:{}", p.workspace.id, run.driver_run_id),
                 None,
                 Some(&run.driver_run_id),
-                "working",
+                Attentiveness::Working,
                 "Task is working",
                 "Agent run in progress",
                 run.heartbeat_at
@@ -292,7 +326,7 @@ fn inbox(i: InboxInput) -> Vec<Value> {
                 format!("paused:{}:{}", p.workspace.id, run.paused_run_id),
                 Some(&run.paused_run_id),
                 None,
-                "needs_attention",
+                Attentiveness::NeedsAttention,
                 if run.state == "resume_in_progress" {
                     "Task is resuming"
                 } else {
@@ -307,7 +341,7 @@ fn inbox(i: InboxInput) -> Vec<Value> {
                 latest_run_matches || c.last_run_id.is_none(),
             );
             if prioritize_actions && run.state == "waiting_for_answers" {
-                paused.item["waitingFor"] = json!("input");
+                paused.item.waiting_for = Some(panel::Input);
             }
             candidates.push(paused);
         }
@@ -325,9 +359,9 @@ fn inbox(i: InboxInput) -> Vec<Value> {
                 represented.insert(c.id.clone());
             }
             let (status, title) = match run.status.as_str() {
-                "failed" => ("error", "Task failed"),
-                "completed_with_warnings" => ("needs_attention", "Task completed with warnings"),
-                _ => ("done", "Task completed"),
+                "failed" => (Attentiveness::Error, "Task failed"),
+                "completed_with_warnings" => (Attentiveness::NeedsAttention, "Task completed with warnings"),
+                _ => (Attentiveness::Done, "Task completed"),
             };
             let key = run
                 .driver_run_id
@@ -357,11 +391,11 @@ fn inbox(i: InboxInput) -> Vec<Value> {
             }
             let started = activity_started(c);
             let (status, title, detail) = if started {
-                ("working", "Task is working", "Agent run in progress")
+                (Attentiveness::Working, "Task is working", "Agent run in progress")
             } else if prioritize_actions && c.last_run_failed {
-                ("error", "Task failed", "Conversation updated")
+                (Attentiveness::Error, "Task failed", "Conversation updated")
             } else {
-                ("done", "New task activity", "Conversation updated")
+                (Attentiveness::Done, "New task activity", "Conversation updated")
             };
             candidates.push(candidate(
                 p,
@@ -381,13 +415,9 @@ fn inbox(i: InboxInput) -> Vec<Value> {
     for c in candidates {
         if let Some(index) = kept.iter().position(|k| k.key == c.key) {
             let previous = &kept[index];
-            let a = rank(registry::text(&c.item, "status"));
-            let b = rank(registry::text(&previous.item, "status"));
-            if a > b
-                || (a == b
-                    && registry::text(&c.item, "occurredAt")
-                        > registry::text(&previous.item, "occurredAt"))
-            {
+            let a = rank(c.item.status);
+            let b = rank(previous.item.status);
+            if a > b || (a == b && c.item.occurred_at > previous.item.occurred_at) {
                 kept[index] = c;
             }
         } else {
@@ -401,20 +431,17 @@ fn inbox(i: InboxInput) -> Vec<Value> {
             std::cmp::Ordering::Equal
         };
         priority
+            .then_with(|| order(a.item.status).cmp(&order(b.item.status)))
+            .then(b.item.unread.cmp(&a.item.unread))
             .then_with(|| {
-                order(registry::text(&a.item, "status"))
-                    .cmp(&order(registry::text(&b.item, "status")))
-            })
-            .then(b.item["unread"].as_bool().cmp(&a.item["unread"].as_bool()))
-            .then_with(|| {
-                let left = registry::text(&a.item, "occurredAt");
-                let right = registry::text(&b.item, "occurredAt");
+                let left = a.item.occurred_at.as_str();
+                let right = b.item.occurred_at.as_str();
                 if prioritize_actions {
                     // Match the renderer's ordinal string order before truncating the report.
                     right.encode_utf16().cmp(left.encode_utf16()).then_with(|| {
-                        registry::text(&a.item, "conversationId")
+                        a.item.conversation_id
                             .encode_utf16()
-                            .cmp(registry::text(&b.item, "conversationId").encode_utf16())
+                            .cmp(b.item.conversation_id.encode_utf16())
                     })
                 } else {
                     right.cmp(left)
@@ -422,7 +449,7 @@ fn inbox(i: InboxInput) -> Vec<Value> {
             })
     });
     kept.into_iter()
-        .take(i.limit.unwrap_or(50).clamp(1, 50))
+        .take(i.limit.unwrap_or(panel::DEFAULT_ITEMS).clamp(panel::MIN_ITEMS, panel::MAX_ITEMS))
         .map(|c| c.item)
         .collect()
 }
@@ -431,9 +458,9 @@ pub fn project_inbox(input: &Value) -> ProjectsResult<Value> {
 }
 fn bounded(q: &BTreeMap<String, String>, name: &str) -> Option<String> {
     q.get(name)
-        .filter(|s| s.chars().count() <= 4096)
+        .filter(|s| s.chars().count() <= panel::ADDRESS_SCALARS)
         .map(|s| s.trim())
-        .filter(|s| !s.is_empty() && s.encode_utf16().count() <= 160)
+        .filter(|s| !s.is_empty() && s.encode_utf16().count() <= panel::ADDRESS_UTF16)
         .map(str::to_string)
 }
 pub fn handle(
@@ -462,19 +489,31 @@ pub fn handle_with_sources_and_root_guard(
     method: &str,
     tail: &str,
     query: &BTreeMap<String, String>,
-    _: &Value,
+    body: &Value,
     sources: &dyn NotificationSources,
     root_guard: Option<&dyn Fn(&std::path::Path, Option<&str>) -> ProjectsResult<()>>,
 ) -> ProjectsResult<Value> {
-    if method != "GET" {
+    Ok(http_reply(ctx, method, tail, query, body, sources, root_guard)?.body)
+}
+
+pub(crate) fn http_reply(
+    ctx: &ProjectsContext,
+    method: &str,
+    tail: &str,
+    query: &BTreeMap<String, String>,
+    _: &Value,
+    sources: &dyn NotificationSources,
+    root_guard: Option<&dyn Fn(&std::path::Path, Option<&str>) -> ProjectsResult<()>>,
+) -> ProjectsResult<crate::http::NativeResponse> {
+    if method != panel::GET {
         return Err(ProjectsError::new(
-            405,
+            panel::METHOD_REFUSED,
             "method_not_allowed",
             "Method not allowed",
         ));
     }
     match tail.trim_matches('/') {
-        "unread-notifications" => {
+        name if panel::UNREAD.tail() == name => {
             let mut items = vec![];
             // Speed audit item 8 (2026-11-08): each project used to be opened
             // twice per scan, once by the list and again by `get`, which is
@@ -490,26 +529,25 @@ pub fn handle_with_sources_and_root_guard(
                 let w: Workspace = serde_json::from_value(workspace)?;
                 items.extend(unread(&w, &sources.conversations(ctx, &m)?));
             }
-            items
-                .sort_by(|a, b| registry::text(b, "updatedAt").cmp(registry::text(a, "updatedAt")));
-            Ok(json!({"ok":true,"unreadCount":items.len(),"items":items}))
+            items.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+            Ok(unread_reply(items))
         }
-        "activity-inbox" => (|| -> ProjectsResult<Value> {
-            let w = bounded(query, "currentWorkspaceId");
-            let c = bounded(query, "currentConversationId");
+        name if panel::INBOX.tail() == name => (|| -> ProjectsResult<crate::http::NativeResponse> {
+            let w = bounded(query, panel::WORKSPACE);
+            let c = bounded(query, panel::CURRENT);
             let limit = query
-                .get("limit")
-                .filter(|s| s.chars().count() <= 32)
+                .get(panel::LIMIT)
+                .filter(|s| s.chars().count() <= panel::LIMIT_SCALARS)
                 .and_then(|s| js_number(s))
                 .filter(|n| {
-                    n.is_finite() && n.fract() == 0.0 && *n > 0.0 && *n <= 9_007_199_254_740_991.0
+                    n.is_finite() && n.fract() == 0.0 && *n > 0.0 && *n <= panel::MAX_INTEGER as f64
                 })
                 .map(|n| n as usize)
-                .unwrap_or(50)
-                .clamp(1, 50);
-            let scope = match query.get("scope").map(String::as_str) {
-                Some("other-conversations") => "other-conversations",
-                _ => "selected-conversation",
+                .unwrap_or(panel::DEFAULT_ITEMS)
+                .clamp(panel::MIN_ITEMS, panel::MAX_ITEMS);
+            let scope = match query.get(panel::SCOPE).map(String::as_str) {
+                Some(panel::OTHER) => panel::OTHER,
+                _ => panel::SELECTED,
             };
             let mut projections = vec![];
             if let Some(id) = &w {
@@ -520,13 +558,13 @@ pub fn handle_with_sources_and_root_guard(
                 }
                 let m = registry::get(ctx, id)?;
                 let mut conversations = sources.conversations(ctx, &m)?;
-                if scope != "other-conversations" {
+                if scope != panel::OTHER {
                     conversations.truncate(RECENT_INBOX_CONVERSATIONS);
                 }
                 let active_runs = serde_json::from_value(readiness::list_active_runs(ctx, &m)?)?;
                 let paused_runs = sources.paused_runs(ctx, &m)?;
                 let terminal_runs = sources.terminal_runs(ctx, &m)?;
-                if scope == "other-conversations" {
+                if scope == panel::OTHER {
                     retain_inbox_conversations(&mut conversations, &paused_runs, &terminal_runs);
                 }
                 projections.push(WorkspaceProjection {
@@ -544,11 +582,8 @@ pub fn handle_with_sources_and_root_guard(
                 limit: Some(limit),
                 scope: Some(scope.into()),
             });
-            let count = items.iter().filter(|i| i["unread"] == true).count();
-            Ok(
-                json!({"ok":true,"unreadCount":count,"truncated":items.len()>=limit,"items":items,"generatedAt":ctx.timestamp()?}),
-            )
-        })().map_err(|_| ProjectsError::new(500,"","Failed to load Activity inbox.")),
+            Ok(inbox_reply(items, limit, ctx.timestamp()?))
+        })().map_err(|_| ProjectsError::new(panel::FAILED, "", "Failed to load Activity inbox.")),
         _ => Err(ProjectsError::new(
             404,
             "projects_route_not_found",
@@ -556,6 +591,24 @@ pub fn handle_with_sources_and_root_guard(
         )),
     }
 }
+fn unread_reply(items: Vec<UnreadRow>) -> crate::http::NativeResponse {
+    panel::UNREAD.send(panel::Unread {
+        ok: panel::Success,
+        unread_count: items.len(),
+        items,
+    })
+}
+
+fn inbox_reply(items: Vec<InboxRow>, limit: usize, generated_at: String) -> crate::http::NativeResponse {
+    panel::INBOX.send(panel::Inbox {
+        ok: panel::Success,
+        unread_count: items.iter().filter(|i| i.unread).count(),
+        truncated: items.len() >= limit,
+        items,
+        generated_at,
+    })
+}
+
 fn js_number(s: &str) -> Option<f64> {
     let s = s.trim();
     for (prefix, radix) in [

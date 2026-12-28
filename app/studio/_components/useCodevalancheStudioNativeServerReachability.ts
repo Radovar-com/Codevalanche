@@ -1,9 +1,11 @@
 "use client"
 
+import { replyJson } from "./replyJson.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { useEffect, useMemo, useState } from "react"
 import { parseCodevalancheLocalBrowserReachabilityTarget } from "@/lib/codevalanche/browser/codevalancheLocalBrowserReachability.ts"
 import { startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
+import { readServerObservation } from "../../../lib/codevalanche/workspace/readLocalServers.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
@@ -30,10 +32,9 @@ export function useCodevalancheStudioNativeServerReachability(input: { url: stri
           cache: "no-store",
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(2_500)]),
         })
-        if (!response.ok) return
-        const payload = await response.json() as { ok?: boolean; origin?: string; reachable?: boolean }
-        if (!cancelled && payload.ok === true && payload.origin === target.origin && typeof payload.reachable === "boolean") {
-          setObserved({ activation, reachable: payload.reachable })
+        const result = readServerObservation(await replyJson(response), target.origin, response.status)
+        if (!cancelled && result.kind === "observed") {
+          setObserved({ activation, reachable: result.observation.reachable })
         }
       } catch {
         // A failed Studio read cannot establish that the project's listener stopped.

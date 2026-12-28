@@ -12,6 +12,14 @@ import {
   type CodevalancheLocalEngineContextWindowProjection,
 } from "./codevalancheDesktopLocalEngineContextWindowContract.ts"
 
+import { ModelSource } from "../generated/contracts/model-picker-display.ts"
+import { z } from "zod"
+
+// Legacy hosts and configured options also use these presentation-only labels.
+const displaySource = ModelSource.extend({
+  kind: z.union([ModelSource.shape.kind, z.enum(["google-account", "vertex-ai", "connected"])]),
+})
+
 export type CodevalancheDesktopModelApiResponse = {
   source: "live" | "fallback" | "mixed"
   degraded: boolean
@@ -72,6 +80,11 @@ export function mapCodevalancheDesktopModelsToUiOptions(
   const result = addCodevalancheConfiguredKeyModels(JSON.parse(JSON.stringify(modelsResponse)) as CodevalancheDesktopModelApiResponse)
 
   const mapModel = (model: CodevalancheChatModelOption) => {
+    if (model.modelSource !== undefined) {
+      const source = displaySource.safeParse(model.modelSource)
+      if (source.success) model.modelSource = source.data
+      else delete model.modelSource
+    }
     let label = model.label
     const providerStatus = statusResponse?.providers.find((provider) => provider.providerId === model.provider)
     const badges: string[] = []

@@ -387,3 +387,7 @@ mod feature_flags_tests {
         let _ = std::fs::remove_dir(&directory);
     }
 }
+
+#[cfg(test)]
+#[path = "frozen_feature_flags_tests.rs"]
+mod frozen_answers;

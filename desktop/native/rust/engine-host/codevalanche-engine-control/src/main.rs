@@ -15,7 +15,7 @@
 //!     pre-flight requires before it ever offers the token.
 //!
 //! Contract compatibility is LITERAL, mirrored from:
-//!   - `lib/desktop/codevalancheDesktopManagedLocalEngineConfig.ts`   (paths, port)
+//!   - `tools/runtime-packs/codevalancheDesktopManagedLocalEngineConfig.ts`   (paths, port)
 //!   - `lib/desktop/codevalancheDesktopManagedLocalEngineTrust.ts`    (gate, lock)
 //!   - this crate's `write_engine_descriptor`                    (engine.json)
 //!   - `lib/desktop/codevalancheDesktopManagedLocalEngineModelStore.ts` (receipts)
@@ -37,17 +37,70 @@
 //!     nothing is invented.
 
 mod advertised_context;
-mod catalog;
-mod discovery;
+use codevalanche_engine_control::{catalog, registry, store, transfer};
+mod engine_lock;
 mod engine_proof;
-use discovery::parse_pull_artifact;
-#[cfg(test)]
-use discovery::MAX_ARTIFACT_SIZE_BYTES;
+use engine_lock::{next_generation, write_engine_json, write_engine_lock_release_marker, write_private_text_durable};
 mod chat_template_launch;
 mod facade_anthropic;
 mod facade_log;
 mod facade_responses;
 mod generation_progress;
+
+use serde::Serialize;
+
+#[derive(Serialize)]
+pub struct ShutdownReceipt {
+    pub ok: bool,
+}
+
+#[derive(Serialize)]
+pub struct ModelTags {
+    pub models: Vec<Value>,
+    pub lifecycle: Value,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineObservation {
+    pub alive: bool,
+    pub pid: u32,
+    pub port: u16,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimeReport {
+    pub ok: bool,
+    pub ready_only_prediction: bool,
+    pub engine: EngineObservation,
+    pub runtime: Value,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimeStarted {
+    pub ok: bool,
+    pub replan_deferred: bool,
+    pub runtime: Value,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimeChanged {
+    pub ok: bool,
+    pub runtime: Value,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimeFailure {
+    pub code: String,
+    pub error: String,
+    pub runtime: Value,
+}
+
+mod transfer_input;
 mod hardware;
 mod local_response_guard;
 mod orphans;
@@ -61,7 +114,6 @@ mod prompt_prefix {
     #[cfg(test)]
     mod tests;
 }
-mod registry;
 mod runtime;
 mod runtime_settings;
 mod round_rpc;
@@ -69,13 +121,12 @@ pub(crate) use runtime_settings::{saved_model_runtime_setting, saved_model_runti
     saved_load_guardrail_mode, saved_load_guardrail_mode_checked};
 mod instance_binding;
 mod stream_sse;
-mod transfer;
-mod store;
 use store::{list_store_runtime_entries,list_store_models};
 #[cfg(test)]
-use store::{read_store_entry,read_store_receipt_entry};
+use codevalanche_engine_control::discovery::{parse_pull_artifact, MAX_ARTIFACT_SIZE_BYTES};
+#[cfg(test)]
+use store::read_store_entry;
 
-use std::collections::HashMap;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -89,10 +140,8 @@ use serde_json::{json, Value};
 
 use catalog::{find_by_tag, load_catalog, CatalogEntry};
 use runtime::{
-    proxy_chat_buffered, proxy_chat_stream, proxy_openai_chat_buffered, proxy_openai_chat_stream,
-    RuntimeSupervisor,
+    proxy_openai_chat_buffered, proxy_openai_chat_stream, RuntimeSupervisor,
 };
-use transfer::{run_transfer, DiskShortfall, TransferControl, TransferOutcome, TransferRequest};
 
 // Contract constants projected from their owners by scripts/contracts/generate-wire-constants.mjs.
 include!("main_wire_constants.generated.rs");
@@ -323,15 +372,12 @@ fn load_config() -> Result<Config, String> {
     })
 }
 
-/// Everything a request handler thread needs, shared behind one Arc. The
-/// transfers map is the pause/cancel switchboard: /api/pull registers its
-/// control there, /api/pull/control flips it, and completion unregisters.
+/// Everything a request handler thread needs, shared behind one Arc.
 struct AppState {
     config: Config,
     token: String,
     identity: ProcessIdentity,
     catalog: Vec<CatalogEntry>,
-    transfers: Mutex<HashMap<String, Arc<TransferControl>>>,
     runtime: RuntimeSupervisor,
     round_claims: Mutex<round_rpc::Registry<runtime::RoundLease>>,
     shutdown: AtomicBool,
@@ -378,7 +424,6 @@ fn run() -> Result<(), String> {
         token,
         identity,
         catalog,
-        transfers: Mutex::new(HashMap::new()),
         runtime: RuntimeSupervisor::new(),
         round_claims: Mutex::new(round_rpc::Registry::default()),
         shutdown: AtomicBool::new(false),
@@ -544,9 +589,9 @@ fn handle_request(mut request: tiny_http::Request, state: &Arc<AppState>) {
             respond_json(
                 request,
                 200,
-                &json!({
-                    "models": models,
-                    "lifecycle": state.runtime.snapshot(state.identity.generation),
+                &json!(ModelTags {
+                    models,
+                    lifecycle: state.runtime.snapshot(state.identity.generation),
                 }),
             );
         }
@@ -554,15 +599,15 @@ fn handle_request(mut request: tiny_http::Request, state: &Arc<AppState>) {
             respond_json(
                 request,
                 200,
-                &json!({
-                    "ok": true,
-                    "readyOnlyPrediction": true,
-                    "engine": {
-                        "alive": true,
-                        "pid": state.identity.pid,
-                        "port": state.config.port,
+                &json!(RuntimeReport {
+                    ok: true,
+                    ready_only_prediction: true,
+                    engine: EngineObservation {
+                        alive: true,
+                        pid: state.identity.pid,
+                        port: state.config.port,
                     },
-                    "runtime": runtime_status_snapshot(state),
+                    runtime: runtime_status_snapshot(state),
                 }),
             );
         }
@@ -575,10 +620,10 @@ fn handle_request(mut request: tiny_http::Request, state: &Arc<AppState>) {
             let body = read_json_body(&mut request);
             let tag = string_field(&body, "model");
             let Some(entry) = resolve_startable_entry(state, &tag) else {
-                respond_json_error(request, 400, "codevalanche_managed_model_unknown", &json!({
-                    "code": "codevalanche_managed_model_unknown",
-                    "error": "Choose an installed local model first.",
-                    "runtime": state.runtime.snapshot(state.identity.generation),
+                respond_json_error(request, 400, "codevalanche_managed_model_unknown", &json!(RuntimeFailure {
+                    code: "codevalanche_managed_model_unknown".to_owned(),
+                    error: "Choose an installed local model first.".to_owned(),
+                    runtime: state.runtime.snapshot(state.identity.generation),
                 }));
                 return;
             };
@@ -586,15 +631,15 @@ fn handle_request(mut request: tiny_http::Request, state: &Arc<AppState>) {
             // Ok(true): the held model is busy and kept its window for now.
             let started = start_runtime_with_settings(state, &entry, replan);
             match started {
-                Ok(replan_deferred) => respond_json(request, 200, &json!({
-                    "ok": true,
-                    "replanDeferred": replan_deferred,
-                    "runtime": runtime_status_snapshot(state),
+                Ok(replan_deferred) => respond_json(request, 200, &json!(RuntimeStarted {
+                    ok: true,
+                    replan_deferred,
+                    runtime: runtime_status_snapshot(state),
                 })),
-                Err(refusal) => respond_json_error(request, refusal.http_status, refusal.code, &json!({
-                    "code": refusal.code,
-                    "error": refusal.message,
-                    "runtime": state.runtime.snapshot(state.identity.generation),
+                Err(refusal) => respond_json_error(request, refusal.http_status, refusal.code, &json!(RuntimeFailure {
+                    code: refusal.code.to_owned(),
+                    error: refusal.message,
+                    runtime: state.runtime.snapshot(state.identity.generation),
                 })),
             }
         }
@@ -602,30 +647,30 @@ fn handle_request(mut request: tiny_http::Request, state: &Arc<AppState>) {
             let body = read_json_body(&mut request);
             let tag = string_field(&body, "model");
             if tag.trim().is_empty() {
-                respond_json_error(request, 400, "codevalanche_engine_stop_model_required", &json!({
-                    "code": "codevalanche_engine_stop_model_required",
-                    "error": "Choose the model to stop.",
-                    "runtime": state.runtime.snapshot(state.identity.generation),
+                respond_json_error(request, 400, "codevalanche_engine_stop_model_required", &json!(RuntimeFailure {
+                    code: "codevalanche_engine_stop_model_required".to_owned(),
+                    error: "Choose the model to stop.".to_owned(),
+                    runtime: state.runtime.snapshot(state.identity.generation),
                 }));
                 return;
             }
             match state.runtime.stop_model(&tag) {
-                Ok(()) => respond_json(request, 200, &json!({
-                    "ok": true,
-                    "runtime": state.runtime.snapshot(state.identity.generation),
+                Ok(()) => respond_json(request, 200, &json!(RuntimeChanged {
+                    ok: true,
+                    runtime: state.runtime.snapshot(state.identity.generation),
                 })),
-                Err(refusal) => respond_json_error(request, refusal.http_status, refusal.code, &json!({
-                    "code": refusal.code,
-                    "error": refusal.message,
-                    "runtime": state.runtime.snapshot(state.identity.generation),
+                Err(refusal) => respond_json_error(request, refusal.http_status, refusal.code, &json!(RuntimeFailure {
+                    code: refusal.code.to_owned(),
+                    error: refusal.message,
+                    runtime: state.runtime.snapshot(state.identity.generation),
                 })),
             }
         }
         ("POST", "/api/runtime/recover") => {
             state.runtime.recover();
-            respond_json(request, 200, &json!({
-                "ok": true,
-                "runtime": state.runtime.snapshot(state.identity.generation),
+            respond_json(request, 200, &json!(RuntimeChanged {
+                ok: true,
+                runtime: state.runtime.snapshot(state.identity.generation),
             }));
         }
         // --- OpenAI-compatible surface, for EXTERNAL harnesses (North Star
@@ -651,27 +696,9 @@ fn handle_request(mut request: tiny_http::Request, state: &Arc<AppState>) {
             let store_entries = inventory.runtime_entries();
             let entries = advertised_context::listing(&state.catalog, &store_entries);
             let windows = advertised_context::advertised_all(&state.runtime, &entries, &inventory);
-            let data: Vec<Value> = entries
-                .iter()
-                .zip(windows)
-                .map(|(entry, window)| {
-                    let mut model = json!({
-                        "id": entry.tag,
-                        "label": entry.label,
-                        "object": "model",
-                        "created": 0,
-                        "owned_by": "creator-local",
-                    });
-                    if let Some((context_window, kv_cache_type)) = window {
-                        model["codevalanche"] = json!({
-                            "contextWindowTokens": context_window,
-                            "kvCacheType": kv_cache_type,
-                        });
-                    }
-                    model
-                })
-                .collect();
-            respond_json(request, 200, &json!({ "object": "list", "data": data }));
+            #[path = "models_reply.rs"]
+            mod models_reply;
+            respond_json(request, 200, &json!(models_reply::list(&entries, windows)));
         }
         ("POST", "/v1/chat/completions") => handle_openai_chat(request, state),
         // --- Protocol facades (owner-approved): the Anthropic Messages wire
@@ -686,77 +713,6 @@ fn handle_request(mut request: tiny_http::Request, state: &Arc<AppState>) {
         }
         ("GET", "/generation-progress") => respond_json(request, 200, &generation_progress::read(raw_query.as_deref())),
         ("POST", "/v1/responses") => facade_responses::handle_responses(request, state),
-        ("POST", "/api/chat") => handle_chat(request, state),
-        ("POST", "/api/pull") => handle_pull(request, state),
-        ("POST", "/api/pull/control") | ("POST", "/api/pull/pause") | ("POST", "/api/pull/cancel") => {
-            let body = read_json_body(&mut request);
-            let tag = string_field(&body, "model");
-            let op = match url.as_str() {
-                "/api/pull/pause" => "pause".to_string(),
-                "/api/pull/cancel" => "cancel".to_string(),
-                _ => string_field(&body, "op"),
-            };
-            let transfers = state.transfers.lock().expect("transfers lock");
-            let control = transfers.get(&tag).cloned();
-            drop(transfers);
-            match (op.as_str(), control) {
-                ("pause", Some(control)) => {
-                    control.pause.store(true, Ordering::SeqCst);
-                    respond_json(request, 200, &json!({ "status": "paused" }));
-                }
-                ("pause", None) => respond_json(request, 200, &json!({ "status": "not_running" })),
-                ("cancel", Some(control)) => {
-                    control.cancel.store(true, Ordering::SeqCst);
-                    respond_json(request, 200, &json!({ "status": "canceling" }));
-                }
-                ("cancel", None) => respond_json(request, 200, &json!({ "status": "not_running" })),
-                _ => respond_json(request, 400, &json!({ "error": "unsupported_control_op" })),
-            }
-        }
-        ("DELETE", "/api/delete") => {
-            let body = read_json_body(&mut request);
-            let tag = string_field(&body, "model");
-            let Some(entry) = resolve_startable_entry(state, &tag) else {
-                respond_json(request, 500, &json!({ "ok": false, "error": "Unknown Codevalanche local model." }));
-                return;
-            };
-            // A model whose bytes are mid-download must not be deleted from
-            // under its own transfer; the download owns the staging tree.
-            if state.transfers.lock().expect("transfers lock").contains_key(&tag) {
-                respond_json(request, 409, &json!({ "ok": false, "error": "codevalanche_managed_model_lifecycle_busy" }));
-                return;
-            }
-            // A loaded model's files must not be changed under the runtime:
-            // the engine, not the UI, is the authority that refuses.
-            if state.runtime.holds(&tag) {
-                respond_json(request, 409, &json!({
-                    "ok": false,
-                    "error": "Unload this model before changing its files.",
-                }));
-                return;
-            }
-            if let Some(record) = runtime_registry_record(&state.config.model_store_root, &entry) {
-                match registry::registry_remove(&state.config.model_store_root, &record.installation_id) {
-                    Ok(_) => respond_json(request, 200, &json!({ "status": "deleted" })),
-                    Err(refusal) => respond_json(request, refusal.http_status, &json!({
-                        "ok": false, "error": refusal.message, "code": refusal.code,
-                    })),
-                }
-                return;
-            }
-            let model_dir = transfer::final_model_dir(&state.config.model_store_root, &entry);
-            match fs::remove_dir_all(&model_dir) {
-                Ok(()) => respond_json(request, 200, &json!({ "status": "deleted" })),
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    respond_json(request, 200, &json!({ "status": "deleted" }));
-                }
-                Err(error) => respond_json(
-                    request,
-                    500,
-                    &json!({ "ok": false, "error": format!("delete failed: {error}") }),
-                ),
-            }
-        }
         // ------------------------------------------------ F1 registry surface
         // The installation registry (WO-LOCAL-RUNTIME-BUS F1): Rust writes the
         // records TypeScript reads. Same trust gate as every other route; the
@@ -831,7 +787,7 @@ fn handle_request(mut request: tiny_http::Request, state: &Arc<AppState>) {
             // backing process tree have already been stopped and reaped.
             state.runtime.stop();
             state.shutdown.store(true, Ordering::SeqCst);
-            respond_json(request, 200, &json!({ "ok": true }));
+            respond_json(request, 200, &json!(ShutdownReceipt { ok: true }));
             state.server.unblock();
         }
         _ => {
@@ -847,95 +803,8 @@ fn handle_request(mut request: tiny_http::Request, state: &Arc<AppState>) {
 
 // ------------------------------------------------------------------- chat
 
-/// POST /api/chat — the sidecar's prompt door: an unloaded model is started on
-/// demand (exactly promptModel's behavior), then the prompt is proxied to the
-/// supervised engine host's codevalanche-native `/api/chat` with tokens relayed as
-/// flushed chunks.
-fn handle_chat(mut request: tiny_http::Request, state: &Arc<AppState>) {
-    let mut body = read_json_body(&mut request);
-    let tag = string_field(&body, "model");
-    let Some(entry) = resolve_startable_entry(state, &tag) else {
-        respond_json_error(request, 400, "codevalanche_managed_model_unknown", &json!({
-            "code": "codevalanche_managed_model_unknown",
-            "error": "Unknown Codevalanche local model.",
-        }));
-        return;
-    };
-    let already_holds = state
-        .runtime
-        .chat_target()
-        .map(|(_, _, held)| held == entry.tag)
-        .unwrap_or(false);
-    if !already_holds {
-        if let Err(refusal) = start_runtime_with_settings(state, &entry, false) {
-            respond_json_error(
-                request,
-                refusal.http_status,
-                refusal.code,
-                &json!({ "code": refusal.code, "error": refusal.message }),
-            );
-            return;
-        }
-    }
-    // F-02: the lease is taken HERE and dropped only when this function
-    // returns - after the last streamed byte, not when the upstream call
-    // returns. While it lives the model cannot be evicted or switched away.
-    let Some((host_port, token, _, _lease)) = state.runtime.chat_lease(&entry.tag) else {
-        respond_json_error(
-            request,
-            503,
-            "codevalanche_local_engine_runtime_unavailable",
-            &json!({
-                "code": "codevalanche_local_engine_runtime_unavailable",
-                "error": "codevalanche_local_engine_runtime_unavailable",
-            }),
-        );
-        return;
-    };
-    if let Err(refusal) = local_response_guard::prepare_request(&state.runtime, &entry, &mut body) {
-        respond_json_error(request, refusal.http_status, refusal.code, &json!({"code":refusal.code,"error":refusal.message}));
-        return;
-    }
-    let stream = body.get("stream").and_then(Value::as_bool).unwrap_or(true);
-    if !stream {
-        match proxy_chat_buffered(&state.runtime, host_port, &token, &tag, body) {
-            Ok(translated) => respond_json(request, 200, &translated),
-            Err(failure) => {
-                if let Some(overflow) = runtime::read_context_window_exceeded(&failure) {
-                    respond_json(request, 400, &json!({
-                        "error": "context_window_exceeded", "requestedTokens": overflow.requested_tokens,
-                        "effectiveContextTokens": overflow.effective_tokens,
-                    }));
-                } else {
-                    respond_json(request, 502, &json!({ "error": failure.detail }));
-                }
-            }
-        }
-        return;
-    }
-    let mut client = request.into_writer();
-    if write_flushed(
-        client.as_mut(),
-        b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n",
-    )
-    .is_err()
-    {
-        return;
-    }
-    if let Err(failure) = proxy_chat_stream(&state.runtime, client.as_mut(), host_port, &token, &tag, body) {
-        // Headers are already on the wire; the failure is reported as a
-        // terminal frame instead of a silent truncation.
-        let terminal = if let Some(overflow) = runtime::read_context_window_exceeded(&failure) {
-            json!({ "error": "context_window_exceeded", "done": true,
-                "requestedTokens": overflow.requested_tokens, "effectiveContextTokens": overflow.effective_tokens })
-        } else { json!({ "error": failure.detail, "done": true }) };
-        let _ = write_ndjson_chunk(client.as_mut(), &terminal);
-        let _ = write_flushed(client.as_mut(), b"0\r\n\r\n");
-    }
-}
-
-/// POST /v1/chat/completions — the OpenAI-compatible prompt door. Start-on-
-/// demand and refusal shapes mirror /api/chat; the response is whatever the
+/// POST /v1/chat/completions — the OpenAI-compatible prompt door: an
+/// unloaded model is started on demand. The response is whatever the
 /// upstream engine host answers, because BOTH backing modes already answer in
 /// the OpenAI dialect — only the REQUEST needs per-mode translation
 /// (`openai_chat_upstream`). Streaming relays the upstream's SSE bytes
@@ -1064,170 +933,6 @@ fn handle_openai_chat(mut request: tiny_http::Request, state: &Arc<AppState>) {
     }
 }
 
-// ------------------------------------------------------------------- pull
-
-/// POST /api/pull — the sidecar's exact envelope:
-///   stream:true  -> 200 x-ndjson progress lines then a terminal line
-///                   ({status:"success"|"paused"|"canceled"|"error"});
-///   stream:false -> one JSON body after the transfer settles.
-/// Busy and not-downloadable are refused BEFORE any header is written, so the
-/// caller always gets a typed status for them.
-fn handle_pull(mut request: tiny_http::Request, state: &Arc<AppState>) {
-    let body = read_json_body(&mut request);
-    let tag = string_field(&body, "model");
-    let stream = body.get("stream").and_then(Value::as_bool).unwrap_or(true);
-
-    // Catalog entries first; otherwise a discovery pull may carry its own
-    // fully-specified, validated artifact (LM Studio parity, 20260829).
-    let resolved = match find_by_tag(&state.catalog, &tag).cloned() {
-        Some(entry) => Some((entry, None)),
-        None => match parse_pull_artifact(
-            &state.catalog,
-            &state.config.model_store_root,
-            &tag,
-            &body,
-        ) {
-            Ok(Some((entry, extras))) => Some((entry, Some(extras))),
-            Ok(None) => None,
-            Err((status, code)) => {
-                respond_json(request, status, &json!({ "error": code }));
-                return;
-            }
-        },
-    };
-    let Some((entry, receipt_extras)) = resolved else {
-        respond_json(
-            request,
-            400,
-            &json!({ "error": "This model is not available as a Codevalanche-managed GGUF download." }),
-        );
-        return;
-    };
-
-    // Replacing files the runtime is running from is refused with the same
-    // actionable message as a remove.
-    if state.runtime.holds(&tag) {
-        respond_json(request, 409, &json!({ "error": "Unload this model before changing its files." }));
-        return;
-    }
-
-    // One transfer per model: a second press while bytes are moving is the
-    // lifecycle-busy refusal, exactly as the TypeScript store answers it.
-    let control = {
-        let mut transfers = state.transfers.lock().expect("transfers lock");
-        if transfers.contains_key(&tag) {
-            drop(transfers);
-            respond_json(request, 409, &json!({ "error": "codevalanche_managed_model_lifecycle_busy" }));
-            return;
-        }
-        let control = TransferControl::new();
-        transfers.insert(tag.clone(), Arc::clone(&control));
-        control
-    };
-
-    let outcome_state = Arc::clone(state);
-    let unregister = |state: &Arc<AppState>, tag: &str| {
-        state.transfers.lock().expect("transfers lock").remove(tag);
-    };
-
-    if !stream {
-        let transfer_request = TransferRequest {
-            entry: &entry,
-            model_store_root: &outcome_state.config.model_store_root,
-            control,
-            receipt_extras: receipt_extras.clone(),
-        };
-        let outcome = run_transfer(&transfer_request, |_, _| {});
-        unregister(state, &tag);
-        match outcome {
-            TransferOutcome::Published { sha256 } => {
-                respond_json(request, 200, &json!({ "status": "success", "digest": sha256 }));
-            }
-            TransferOutcome::Paused => respond_json(request, 200, &json!({ "status": "paused" })),
-            TransferOutcome::Canceled => respond_json(request, 200, &json!({ "status": "canceled" })),
-            TransferOutcome::Refused { code, detail, disk } => {
-                respond_json(request, 502, &transfer_refusal_body(code, &detail, disk));
-            }
-        }
-        return;
-    }
-
-    // Streaming mode over the RAW writer, the engine-host's own idiom:
-    // tiny_http's chunked encoder accumulates up to 8KiB before emitting
-    // anything, so a Response-based stream held the headers AND the progress
-    // lines hostage until the transfer ended (measured: the client's fetch
-    // resolved only at body completion on a 1MB fixture). Hand-written chunked
-    // framing with a flush per line puts the head on the wire immediately and
-    // every progress line after it as it happens — exactly what the TS
-    // sidecar's writeHead(200) + response.write() gave its callers.
-    let mut client = request.into_writer();
-    let head_ok = write_flushed(
-        client.as_mut(),
-        b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n",
-    )
-    .is_ok();
-    let mut client_alive = head_ok;
-    let mut last_emitted: u64 = 0;
-    let mut emitted_any = false;
-    let transfer_request = TransferRequest {
-        entry: &entry,
-        model_store_root: &state.config.model_store_root,
-        control,
-        receipt_extras,
-    };
-    let outcome = run_transfer(&transfer_request, |completed, total| {
-        if !emitted_any || completed == total || completed >= last_emitted + 1024 * 1024 {
-            emitted_any = true;
-            last_emitted = completed;
-            if client_alive {
-                let line = json!({ "status": "Downloading GGUF", "completed": completed, "total": total });
-                // A client that went away must not kill the install: the TS
-                // sidecar's response.write on a closed socket is a no-op and
-                // the download continues — same posture here.
-                client_alive = write_ndjson_chunk(client.as_mut(), &line).is_ok();
-            }
-        }
-    });
-    let terminal = match &outcome {
-        TransferOutcome::Published { .. } => {
-            json!({ "status": "success", "completed": entry.size_bytes, "total": entry.size_bytes })
-        }
-        TransferOutcome::Paused => json!({ "status": "paused" }),
-        TransferOutcome::Canceled => json!({ "status": "canceled" }),
-        TransferOutcome::Refused { code, detail, disk } => {
-            let mut line = transfer_refusal_body(code, detail, *disk);
-            line["status"] = json!("error");
-            line
-        }
-    };
-    if client_alive {
-        let _ = write_ndjson_chunk(client.as_mut(), &terminal);
-        let _ = write_flushed(client.as_mut(), b"0\r\n\r\n");
-    }
-    unregister(state, &tag);
-}
-
-/// One transfer refusal on the wire. `error` keeps the exact
-/// `code: detail` string the shipped TypeScript readers already parse; `code`
-/// is added beside it so a reader can switch on the STABLE class instead of
-/// a localized OS sentence, and `needed`/`free` carry the measured bytes when
-/// the disk-full class could measure them (F-05).
-fn transfer_refusal_body(code: &str, detail: &str, disk: Option<DiskShortfall>) -> Value {
-    let mut body = json!({
-        "code": code,
-        "error": format!("{code}: {detail}"),
-    });
-    if let Some(shortfall) = disk {
-        if let Some(needed) = shortfall.needed_bytes {
-            body["needed"] = json!(needed);
-        }
-        if let Some(free) = shortfall.free_bytes {
-            body["free"] = json!(free);
-        }
-    }
-    body
-}
-
 /// Raw bytes out to the client, flushed immediately. The flush IS the feature:
 /// without it the bytes wait in a buffer while the caller's progress bar and
 /// fetch resolution starve (the engine-host's documented lesson).
@@ -1236,17 +941,8 @@ fn write_flushed(client: &mut dyn std::io::Write, bytes: &[u8]) -> std::io::Resu
     client.flush()
 }
 
-/// One NDJSON line as a single HTTP chunk, flushed. Never called with an empty
-/// payload — a zero-length chunk is the chunked-encoding TERMINATOR.
-fn write_ndjson_chunk(client: &mut dyn std::io::Write, line: &Value) -> std::io::Result<()> {
-    let payload = format!("{line}\n");
-    write_flushed(client, format!("{:x}\r\n", payload.len()).as_bytes())?;
-    write_flushed(client, payload.as_bytes())?;
-    write_flushed(client, b"\r\n")
-}
-
-/// One SSE `data:` event as a single HTTP chunk, flushed. Same non-empty rule
-/// as `write_ndjson_chunk`.
+/// One SSE `data:` event as a single HTTP chunk, flushed. Never called with
+/// an empty payload: a zero-length chunk is the chunked-encoding TERMINATOR.
 fn write_sse_data_chunk(client: &mut dyn std::io::Write, payload: &str) -> std::io::Result<()> {
     let event = format!("data: {payload}\n\n");
     write_flushed(client, format!("{:x}\r\n", event.len()).as_bytes())?;
@@ -1673,50 +1369,28 @@ impl ProcessIdentity {
     }
 
     fn health_document(&self) -> Value {
-        json!({
-            "ok": true,
-            "engineName": ENGINE_NAME,
-            "pid": self.pid,
-            "generation": self.generation,
-            "processStartedAtMs": self.process_started_at_ms,
-            "executable": self.executable,
-            "executableIdentity": self.executable_identity,
+        json!(HealthyEngine {
+            ok: true,
+            engine_name: ENGINE_NAME,
+            pid: self.pid,
+            generation: self.generation,
+            process_started_at_ms: self.process_started_at_ms,
+            executable: &self.executable,
+            executable_identity: &self.executable_identity,
         })
     }
 }
 
-/// What replaces engine.lock when this process ends on purpose — W3-F6.
-///
-/// A tombstone, never a lock: it carries the generation this process held, the
-/// reason and the moment, and NOTHING that could be read as a grant. The
-/// product's strict reader requires pid, port, token, startedAt, engineName,
-/// script, processStartedAtMs, executable and executableIdentity, all of which
-/// are absent here, so the file reads as "no lock" — the same answer deletion
-/// gave — while `next_generation` can still advance past it.
-fn write_engine_lock_release_marker(
-    config: &Config,
-    identity: &ProcessIdentity,
-) -> Result<(), String> {
-    let marker = json!({
-        "reclaimed": true,
-        "reason": "engine_control_shutdown",
-        "reclaimedAt": iso8601_utc_ms(now_ms().unwrap_or_default()),
-        "generation": identity.generation,
-    });
-    write_text_durable(
-        &config.engine_root.join("engine.lock"),
-        &format!("{marker:#}"),
-    )
-}
-
-/// Staleness marker only: previous lock's generation + 1 when readable, 1
-/// otherwise. This native control plane is the sole product lock writer.
-fn next_generation(engine_root: &Path) -> u64 {
-    let previous = fs::read_to_string(engine_root.join("engine.lock"))
-        .ok()
-        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
-        .and_then(|value| value.get("generation")?.as_u64());
-    previous.map(|value| value.saturating_add(1)).unwrap_or(1)
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HealthyEngine<'a> {
+    pub ok: bool,
+    pub engine_name: &'a str,
+    pub pid: u32,
+    pub generation: u64,
+    pub process_started_at_ms: u64,
+    pub executable: &'a str,
+    pub executable_identity: &'a str,
 }
 
 fn write_engine_lock(
@@ -1743,38 +1417,6 @@ fn write_engine_lock(
     // user's own profile, whose inherited ACL already admits only the user,
     // SYSTEM and administrators.
     write_private_text_durable(&config.engine_root.join("engine.lock"), &format!("{lock:#}"))
-}
-
-fn write_private_text_durable(path: &Path, content: &str) -> Result<(), String> {
-    #[cfg(unix)]
-    {
-        // The canonical private door stages at 0600 and publishes at 0600, so
-        // an older lock created with the default mode does not keep it.
-        codevalanche_fs_atomic::atomic::replace_private_file(path, content.as_bytes())
-            .map_err(|error| format!("write_failed: {}: {error}", path.display()))
-    }
-    #[cfg(not(unix))]
-    {
-        write_text_durable(path, content)
-    }
-}
-
-fn write_engine_json(config: &Config) -> Result<(), String> {
-    let document = json!({
-        "name": ENGINE_NAME,
-        "version": env!("CARGO_PKG_VERSION"),
-        "baseUrl": format!("http://127.0.0.1:{}", config.port),
-        "modelStoreRoot": config.model_store_root.to_string_lossy(),
-        "managedBy": "Codevalanche",
-        "externalProgramsInstalled": [],
-        "updatedAt": iso8601_utc_ms(now_ms()?),
-    });
-    write_text_durable(&config.engine_root.join("engine.json"), &format!("{document:#}\n"))
-}
-
-fn write_text_durable(path: &Path, content: &str) -> Result<(), String> {
-    codevalanche_fs_atomic::atomic::replace_file(path, content.as_bytes())
-        .map_err(|error| format!("write_failed: {}: {error}", path.display()))
 }
 
 #[cfg(test)]

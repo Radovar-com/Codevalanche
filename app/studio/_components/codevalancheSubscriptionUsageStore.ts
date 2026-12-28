@@ -35,6 +35,7 @@
  */
 
 import { codevalancheRouteFetch } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { backgroundDemandHeaders, backgroundRetryMs } from "../../../lib/client-runtime/backgroundDemand.ts"
 import { joinRuntimeInventoryChange } from "../../../lib/desktop/codevalancheDesktopRuntimeInventoryClient.ts"
 import { runAfterCodevalancheStudioBootAdmission } from "../../../lib/ui/codevalancheStudioBackgroundReads.ts"
 import { subscribeToCodevalancheWake } from "../../../lib/ui/codevalancheWakeSignal.ts"
@@ -52,7 +53,9 @@ import {
 import { isRecord } from "../../../lib/isRecord.ts"
 import { readAntigravityQuotaFromUsageRow, readAntigravityQuotaSnapshot } from "./codevalancheAntigravityQuota.ts"
 import { ANTIGRAVITY_CONSUMER_TOS_STRICT } from "../../../lib/ai/antigravityPolicy.ts"
+import type { CliAccountList } from "../../../lib/generated/contracts/workspace-routes/cli-account-list.ts"
 import { CODEVALANCHE_LINKED_ACCOUNT_ROUTES } from "../../../lib/desktop/onboarding/codevalancheOnboardingLinkedAccounts.ts"
+import type { UsageAnswer, UsageFields } from "../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 export const CODEVALANCHE_SUBSCRIPTION_USAGE_ENDPOINTS = {
@@ -77,7 +80,7 @@ export const CODEVALANCHE_SUBSCRIPTION_USAGE_MOUNT_REUSE_MS = 10_000
  * already running, and they never count as activity, so a refresh as long as the idle window cannot
  * keep Node awake. A refused read leaves the last answer standing.
  */
-export const CODEVALANCHE_SUBSCRIPTION_USAGE_BACKGROUND_HEADERS: Readonly<Record<string, string>> = { "x-codevalanche-demand": "background" }
+export const CODEVALANCHE_SUBSCRIPTION_USAGE_BACKGROUND_HEADERS = backgroundDemandHeaders
 
 export type CodevalancheSubscriptionUsageState = {
   /** The usage route has answered at least once. */
@@ -98,7 +101,7 @@ const EMPTY_STATE: CodevalancheSubscriptionUsageState = {
 type WakeListener = (info: { readonly signal: AbortSignal }) => unknown
 
 type CodevalancheSubscriptionUsageStoreDeps = {
-  readonly fetchImpl?: (input: string, init?: { method?: string; cache?: RequestCache; signal?: AbortSignal; headers?: Readonly<Record<string, string>> }) => Promise<{ ok: boolean; json(): Promise<unknown> }>
+  readonly fetchImpl?: (input: string, init?: { method?: string; cache?: RequestCache; signal?: AbortSignal; headers?: Readonly<Record<string, string>> }) => Promise<{ ok: boolean; json(): Promise<unknown> } & Partial<Pick<Response, "headers" | "status">>>
   readonly now?: () => number
   readonly setTimer?: (callback: () => void, ms: number) => unknown
   readonly clearTimer?: (handle: unknown) => void
@@ -114,14 +117,15 @@ type CodevalancheSubscriptionUsageStoreDeps = {
 
 function parseUsage(body: unknown): CodevalancheSubscriptionUsagePayload | null {
   if (!isRecord(body) || body.ok === false) return null
+  const answer: UsageFields<UsageAnswer> = body
   return {
     ...(process.env.NODE_ENV === "development" && "antigravityQuota" in body
       ? { antigravityQuota: readAntigravityQuotaSnapshot(body.antigravityQuota) }
-      : isRecord(body.providers) && isRecord(body.providers.antigravity)
-        ? { antigravityQuota: readAntigravityQuotaFromUsageRow(body.providers.antigravity) } : {}),
-    ...(isRecord(body.codexResetCredits) ? { codexResetCredits: body.codexResetCredits } : {}),
-    ...(isRecord(body.providers) ? { providers: body.providers as CodevalancheSubscriptionUsagePayload["providers"] } : {}),
-    ...(isRecord(body.connections) ? { connections: body.connections as CodevalancheSubscriptionUsagePayload["connections"] } : {}),
+      : isRecord(answer.providers) && isRecord(answer.providers.antigravity)
+        ? { antigravityQuota: readAntigravityQuotaFromUsageRow(answer.providers.antigravity) } : {}),
+    ...(isRecord(answer.codexResetCredits) ? { codexResetCredits: answer.codexResetCredits } : {}),
+    ...(isRecord(answer.providers) ? { providers: answer.providers as CodevalancheSubscriptionUsagePayload["providers"] } : {}),
+    ...(isRecord(answer.connections) ? { connections: answer.connections as CodevalancheSubscriptionUsagePayload["connections"] } : {}),
   }
 }
 
@@ -137,13 +141,16 @@ function parseRuntime(body: unknown): RuntimeFacts | null {
   return { claude: find("anthropic-cli"), codex: find("codex") }
 }
 
-function parsePeers(body: unknown): readonly CodevalancheSubscriptionPeerRow[] | null {
+type DisplayPeers = CliAccountList<CodevalancheSubscriptionPeerRow>["accounts"]
+
+function parsePeers(body: unknown): DisplayPeers | null {
   if (!isRecord(body) || !Array.isArray(body.accounts)) return null
-  return body.accounts.filter(isRecord) as CodevalancheSubscriptionPeerRow[]
+  return body.accounts.filter(isRecord) as DisplayPeers
 }
 
 export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubscriptionUsageStoreDeps = {}) {
   const now = deps.now ?? Date.now
+  const elapsed = deps.now ?? (() => performance.now())
   const setTimer = deps.setTimer ?? ((callback, ms) => globalThis.setTimeout(callback, ms))
   const clearTimer = deps.clearTimer ?? ((handle) => globalThis.clearTimeout(handle as ReturnType<typeof globalThis.setTimeout>))
   const isVisible = deps.isVisible ?? (() => typeof document === "undefined" || document.visibilityState !== "hidden")
@@ -165,6 +172,7 @@ export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubsc
   let lastReadStartedAtMs = Number.NEGATIVE_INFINITY
   let lastAnsweredAtMs = Number.NEGATIVE_INFINITY
   let nextPollMs = refreshMs
+  let retryAt: number | null = null
   let unsubscribeWake: (() => void) | null = null
   let unsubscribeChanges: (() => void) | null = null
   let reads = 0
@@ -197,6 +205,10 @@ export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubsc
         const response = await fetchImpl(url, background
           ? { method: "GET", cache: "no-store", signal, headers: CODEVALANCHE_SUBSCRIPTION_USAGE_BACKGROUND_HEADERS }
           : { method: "GET", cache: "no-store", signal })
+        if (background && !signal.aborted && controller?.signal === signal) {
+          const delay = backgroundRetryMs(response)
+          if (delay !== undefined) retryAt = Math.max(retryAt ?? 0, elapsed() + delay)
+        }
         return response.ok ? response.json() : undefined
       }, signal)
     } catch {
@@ -220,6 +232,7 @@ export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubsc
     else wakeSignal?.addEventListener("abort", forward, { once: true })
     lastReadStartedAtMs = now()
     nextPollMs = refreshMs
+    retryAt = null
     reads += 1
     // 1.1.70.4 Astra #10: after a sign-in or sign-out the old account's usage
     // is not this account's. It is dropped at once (shown as unknown), and a
@@ -235,7 +248,7 @@ export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubsc
         const parsedRuntime = landed.inventory === undefined ? null : parseRuntime(landed.inventory)
         const parsedClaude = landed.claude === undefined ? null : parsePeers(landed.claude)
         const parsedCodex = landed.codex === undefined ? null : parsePeers(landed.codex)
-        const peers: Partial<Record<CodevalancheSubscriptionProvider, readonly CodevalancheSubscriptionPeerRow[] | null>> = {
+        const peers: Partial<Record<CodevalancheSubscriptionProvider, DisplayPeers | null>> = {
           claude: parsedClaude ?? previous.peers.claude ?? null,
           codex: parsedCodex ?? previous.peers.codex ?? null,
         }
@@ -260,6 +273,7 @@ export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubsc
       ])
       // Stopped (or superseded) while reading: nobody is looking at this answer.
       if (own.signal.aborted || !started || controller !== own) return
+      if (retryAt !== null && !Object.keys(landed).length) return
       lastAnsweredAtMs = now()
       const { facts, usageParsed } = compose()
       publishFacts(facts, state.loaded || usageParsed)
@@ -273,7 +287,14 @@ export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubsc
     })().catch(() => undefined).finally(() => {
       wakeSignal?.removeEventListener("abort", forward)
       if (inFlight === operation) inFlight = null
-      if (controller === own) controller = null
+      if (controller === own) {
+        controller = null
+        if (retryAt !== null) {
+          if (timer !== null) clearTimer(timer)
+          timer = null
+          arm()
+        }
+      }
     })
     inFlight = operation
     return operation
@@ -281,7 +302,9 @@ export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubsc
 
   function arm() {
     if (!started || timer !== null || !isVisible()) return
-    timer = setTimer(onTick, tickMs)
+    // Continue aging the display while the four reads share one retry.
+    const delay = retryAt === null || inFlight ? tickMs : Math.min(tickMs, Math.max(0, Math.ceil(retryAt - elapsed())))
+    timer = setTimer(onTick, delay)
   }
 
   function onTick() {
@@ -290,7 +313,7 @@ export function createCodevalancheSubscriptionUsageStore(deps: CodevalancheSubsc
     // PARKED while hidden: no request, and no timer left running. A wake resumes it.
     if (!isVisible()) return
     publishClock()
-    if (now() - lastReadStartedAtMs >= nextPollMs) void read(undefined, false, true)
+    if (retryAt === null ? now() - lastReadStartedAtMs >= nextPollMs : elapsed() >= retryAt) void read(undefined, false, true)
     arm()
   }
 

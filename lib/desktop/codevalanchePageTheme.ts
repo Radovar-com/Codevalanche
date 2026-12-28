@@ -56,6 +56,6 @@ export function codevalanchePageThemeCss(theme: CodevalanchePageTheme, mode: "li
 export function exportCodevalanchePageHtml(source: string, themes = readCodevalanchePageThemes()): string {
   const css = pageDocumentDefaults(source) + codevalanchePageThemeCss(themes.light, "light")
     + "@media (prefers-color-scheme:dark){" + codevalanchePageThemeCss(themes.dark, "dark") + "}"
-  const prefix = /^(?:\s|<!--[\s\S]*?-->)*(?:<!doctype\s+html(?:[^>"']|"[^"]*"|'[^']*')*>\s*)?(?:<html(?:\s(?:[^>"']|"[^"]*"|'[^']*')*|)>\s*)?(?:<head(?:\s(?:[^>"']|"[^"]*"|'[^']*')*|)>|)/iu.exec(source)?.[0] ?? ""
+  const prefix = /^(?:\s|<!--(?:(?!-->)[\s\S])*-->)*(?:<!doctype\s+html(?:[^>"']|"[^"]*"|'[^']*')*>\s*)?(?:<html(?:\s(?:[^>"']|"[^"]*"|'[^']*')*|)>\s*)?(?:<head(?:\s(?:[^>"']|"[^"]*"|'[^']*')*|)>|)/iu.exec(source)?.[0] ?? ""
   return prefix + "<style>" + css + "</style>" + source.slice(prefix.length)
 }

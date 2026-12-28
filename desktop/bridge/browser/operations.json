@@ -914,7 +914,8 @@
       },
       "payload": {
         "title": "string",
-        "sourceMessageId": "string"
+        "sourceMessageId": "string",
+        "beforeSourceMessage": "boolean"
       },
       "requiredPayload": [],
       "query": [],

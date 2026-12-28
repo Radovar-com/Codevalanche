@@ -436,6 +436,54 @@ fn a_choice_made_before_the_cli_account_was_read_runs_on_the_named_connection() 
     assert_eq!(offered_model(&two, &choice).unwrap_err().code, "model_choice_not_offered");
 }
 
+/// The id an account's connection has kept since before the Rust engine: saved
+/// chats, automations and accounts hold it, so its bytes may not move. It names
+/// the account to nobody and is not split back into an agent.
+#[test]
+fn an_accounts_connection_id_never_moves_and_tells_nothing_about_the_account() {
+    use crate::runtime::plan_stores::codex_threads::connection_id;
+    use fn2::{accounts::profiles, connections_runtime::legacy_alias};
+    let alpha = connection_id("codex", Some("acct_alpha"));
+    assert_eq!(alpha, "95ea49f37526e7f887ee9469bf539c2a");
+    assert_eq!(connection_id("codex", Some("acct_alpha")), alpha);
+    assert_eq!(profiles::connection_id("codex", "acct_alpha"), alpha, "both derivations give the saved id");
+    let ids = [
+        alpha,
+        connection_id("codex", Some("acct_beta")),
+        connection_id("codex", Some("")),
+        connection_id("codex", None),
+        connection_id("anthropic-cli", Some("acct_alpha")),
+        connection_id("openai", None),
+    ];
+    assert_eq!(legacy_alias("openai").as_deref(), Some(ids[5].as_str()));
+    assert_eq!(ids.iter().collect::<std::collections::BTreeSet<_>>().len(), ids.len());
+    for id in &ids {
+        assert!(id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')), "{id}");
+    }
+}
+
+/// A run is bound only to a model its own connection offers: another agent's
+/// connection, a name in other letters, or a name that is no single model is refused.
+#[test]
+fn a_choice_that_names_another_agent_or_no_single_model_is_refused() {
+    use fn2::json::json;
+    let metadata = json!({"models":[{"label":"Local","modelChoice":{"connectionId":"local","driverId":"creator-local","modelId":"Qwen2.5:0.5B","harnessId":"codex"}}],
+        "connections":[{"connectionId":"local","driverId":"creator-local"},{"connectionId":"claude","driverId":"anthropic-cli"}]});
+    let choice = |connection: &str, driver: &str, model: &str| ModelChoice {
+        connection_id: connection.into(), driver_id: driver.into(), model_id: model.into(), harness_id: "codex".into(),
+    };
+    let (model, _) = offered_model(&metadata, &choice("local", "creator-local", "Qwen2.5:0.5B")).unwrap();
+    assert_eq!(model["modelChoice"]["modelId"], "Qwen2.5:0.5B");
+    for (connection, driver, model) in [
+        ("claude", "creator-local", "Qwen2.5:0.5B"), ("local", "anthropic-cli", "Qwen2.5:0.5B"),
+        ("local", "creator-local", "qwen2.5:0.5b"), ("local", "creator-local", "auto"),
+        ("local", "creator-local", "codevalanche-auto"), ("local", "creator-local", ""),
+    ] {
+        let refused = offered_model(&metadata, &choice(connection, driver, model)).unwrap_err();
+        assert_eq!(refused.code, "model_choice_not_offered", "{connection} {driver} {model}");
+    }
+}
+
 #[test]
 fn metadata_requires_a_matching_account_on_the_selected_driver_and_connection() {
     let feed = fn2::json::json!({
@@ -518,13 +566,14 @@ fn an_automatic_run_is_handed_nothing_the_app_holds() {
         native_default: Some(NativeDefault { choice: choice.clone(), owned: choice, harness_turn: false, workspace_root: Some(show(&work)) }),
         effort: None, native_permission: None, workspace: work, workspace_id: "w".into(), conversation_id: "c".into(), provider_request: json!({}), stop: Default::default(), notice: None,
     };
-    let run = match port.acquire(&ctx, &request) { Ok(ModelAdmission::Ready(run)) => run, Ok(_) => panic!("paused"), Err(error) => panic!("{}", error.code) };
+    let run = match port.acquire(&ctx, &request) { Ok(ModelAdmission::Ready(run)) => run, Ok(_) => panic!("paused"), Err(_) => panic!("refused") };
     let env = run.launch_material(&[]).unwrap().environment;
     for name in ["CODEVALANCHE_DESKTOP_LAUNCH_TOKEN", "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA", "PORT", "HOSTNAME", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"] {
         assert!(!env.contains_key(name), "Automatic was handed {name}");
     }
     let has = |name: &str| env.get(name).map(String::as_str);
     assert_eq!((has("NODE_ENV"), has("PERSONS_OWN")), (Some("development"), Some("kept")));
+    assert_eq!(has("MCP_TOOL_TIMEOUT"), Some("86400000"), "a card waits for the person");
     assert_eq!(has("CLAUDE_CONFIG_DIR"), home.to_str(), "still the account it was admitted under");
 
     // What the project sets for its agents is the project's, also under a name the app
@@ -536,7 +585,7 @@ fn an_automatic_run_is_handed_nothing_the_app_holds() {
         environment.extend(own.clone());
         Ok(Some(ProjectEnvironment { environment, private_values: vec![], own }))
     }));
-    let run = match of_project.acquire(&ctx, &request) { Ok(ModelAdmission::Ready(run)) => run, Ok(_) => panic!("paused"), Err(error) => panic!("{}", error.code) };
+    let run = match of_project.acquire(&ctx, &request) { Ok(ModelAdmission::Ready(run)) => run, Ok(_) => panic!("paused"), Err(_) => panic!("refused") };
     let env = run.launch_material(&[]).unwrap().environment;
     let has = |name: &str| env.get(name).map(String::as_str);
     assert_eq!((has("OPENAI_API_KEY"), has("GEMINI_API_KEY"), has("PORT"), has("NODE_ENV")), (Some("app-openai"), Some("project-gemini"), Some("3000"), Some("test")));

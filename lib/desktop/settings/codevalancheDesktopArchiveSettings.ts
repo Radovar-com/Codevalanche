@@ -15,6 +15,8 @@
  * read this setting should discover it by finding an empty sidebar.
  */
 
+import type { ArchiveBlock as CodevalancheDesktopArchiveSettings } from "../../generated/contracts/workspace-routes/settings-reads.ts"
+
 /** Quick picks offered next to Custom. The first entry is also the default. */
 export const CODEVALANCHE_DESKTOP_ARCHIVE_QUICK_DAYS: readonly number[] = [7, 14, 30, 90]
 
@@ -29,15 +31,12 @@ export const CODEVALANCHE_DESKTOP_ARCHIVE_DEFAULT_DAYS = 7
 export const CODEVALANCHE_DESKTOP_ARCHIVE_MIN_DAYS = 1
 export const CODEVALANCHE_DESKTOP_ARCHIVE_MAX_DAYS = 3_650
 
-export type CodevalancheDesktopArchiveSettings = {
-  /** Opt-in. OFF by default; no sweep is ever planned until it is on. */
-  readonly autoArchiveInactiveConversations: boolean
-  /**
-   * Days of inactivity before a conversation becomes eligible. PRESERVED while
-   * the toggle is off, so re-enabling restores the user's own threshold.
-   */
-  readonly archiveAfterDays: number
-}
+/**
+ * The toggle is opt-in: no sweep is ever planned until it is on. The days of
+ * inactivity are PRESERVED while it is off, so re-enabling restores the
+ * user's own threshold.
+ */
+export type { CodevalancheDesktopArchiveSettings }
 
 export function createDefaultCodevalancheDesktopArchiveSettings(): CodevalancheDesktopArchiveSettings {
   return {

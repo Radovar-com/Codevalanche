@@ -12,6 +12,7 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { createHmac, randomBytes } from "node:crypto"
+import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
@@ -21,6 +22,13 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 export function sessionCookie(secret, claims) {
   const payload = Buffer.from(JSON.stringify({ claims, jti: randomBytes(16).toString("hex"), issuedAtMs: Date.now() })).toString("base64url")
   return payload + "." + createHmac("sha256", secret).update(payload).digest("base64url")
+}
+
+/** The standalone server sits at `.next/standalone[/<path from the tracing root>]/server.js`. */
+export function findStandaloneRoot(start = path.resolve(".next/standalone")) {
+  if (existsSync(path.join(start, "server.js"))) return start
+  const relative = path.relative(process.env.CODEVALANCHE_TURBOPACK_ROOT_OVERRIDE || process.cwd(), process.cwd())
+  return path.join(start, relative)
 }
 
 /** Response shape compared across implementations; clock fields masked. */
@@ -64,7 +72,6 @@ async function latency(url, headers, count) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { findStandaloneRoot } = await import("../measure-resources.mjs")
   const [serverRoot = findStandaloneRoot(), prototype, output = ".next/astra102/contract-and-bench.json"] = process.argv.slice(2)
   assert.ok(serverRoot && prototype, "usage: contract-and-bench.mjs <server-root> <prototype-binary> [out.json]")
   const profile = await mkdtemp(path.join(os.tmpdir(), "astra102-"))

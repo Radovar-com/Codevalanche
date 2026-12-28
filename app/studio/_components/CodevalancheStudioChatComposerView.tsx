@@ -1,8 +1,13 @@
 "use client"
+import { ComposerStartPage } from "./CodevalancheStudioComposerStartPage"
+import { CodevalancheArcadeComposerSlot } from "./CodevalancheArcadeComposerSlot"
 import { CodevalancheStudioPanelBoundary } from "./CodevalancheStudioPanelBoundary"
 import { X } from "@/components/ui/icons"
 import { CodevalancheComposerConversationLinks } from "./CodevalancheConversationLinkChip"
 import { useCodevalancheComposerConversationLinks } from "./useCodevalancheComposerConversationLinks"
+import { ClaudeResumeChoices } from "./ClaudeResumeChoices"
+import { useComposerSecretWarning } from "./useComposerSecretWarning"
+import { CustodyPrompt } from "./CustodyPrompt"
 import { useGithubTaskComposer } from "./useGithubTaskComposer"
 import { CodevalancheGithubTaskCard } from "./CodevalancheGithubTaskCard"
 import { useCodevalancheStudioCoordinator } from "./codevalancheStudioCoordinatorContext.tsx"
@@ -14,8 +19,7 @@ import { Button } from "@/components/ui/button"
 import { Banner } from "@/components/ui/banner"
 import { InlineChip } from "./InlineChip"
 import { translateCodevalancheStudio as studioT, translateCodevalancheStudioMessage, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
-import { buildStudioLargePasteRecoveryPrompt } from "./containers/studioChatAttachmentModel"
-import { readStudioComposerPastedAttachmentText } from "./codevalancheStudioComposerPasteModel"
+import { useComposerTextInsertion } from "./useComposerTextInsertion"
 import { CodevalancheStudioNativePermissionPicker } from "./CodevalancheStudioNativePermissionPicker"
 import { useCodevalancheStudioCoordinatorConversationRole } from "./useCodevalancheStudioCoordinatorConversationRole.ts"
 import { CodevalancheStudioSlashCommandMenu } from "./CodevalancheStudioSlashCommandMenu"
@@ -28,6 +32,7 @@ import { CodevalancheStudioComposerEditorRow, CodevalancheStudioComposerVoiceCon
 import { CodevalancheStudioComposerBannerStack } from "./CodevalancheStudioComposerBannerStack"
 import type { CodevalancheConversationTaskList } from "@/lib/agent/codevalancheConversationTasks.ts"
 import { CodevalancheStudioComposerModelControls } from "./CodevalancheStudioComposerModelControls"
+import { StudioActionError } from "./StudioActionError"
 import { CodevalancheStudioComposerLiveSettingNote } from "./CodevalancheStudioComposerLiveSettingNote"
 import { CodevalancheStudioChatAttachmentPreviewDialog } from "./CodevalancheStudioChatAttachmentPreviewDialog"
 import {
@@ -38,7 +43,7 @@ import {
   CodevalancheStudioComposerReferenceMenu,
 } from "./CodevalancheStudioChatComposerAttachments"
 import { CODEVALANCHE_STUDIO_CHAT_CONTENT_COLUMN_CLASS, CODEVALANCHE_STUDIO_SLASH_COMMAND_MENU_ID } from "./codevalancheStudioChatPanelShared"
-import { memo, useLayoutEffect, useRef } from "react"
+import { memo, useLayoutEffect } from "react"
 import { CodevalancheStudioComposerForm, CodevalancheStudioComposerSurface, guardWebKitComposerClick } from "./CodevalancheStudioComposerSurface"
 import { buildCodevalancheStudioComposerBannerStack } from "./codevalancheStudioComposerBannerStackModel"
 import { buildCodevalancheStudioComposerFollowUpNotice } from "./codevalancheStudioComposerFollowUpNoticeModel"
@@ -59,13 +64,12 @@ import { useCodevalancheChatAttachmentPreviewState } from "./useCodevalancheChat
 import { useCodevalancheComposerProjectContext } from "./useCodevalancheComposerProjectContext"
 import { createNewTaskFolderActions } from "./codevalancheStudioNewTaskFolderActions"
 import { createCodevalancheStudioComposerReferenceActions } from "./codevalancheStudioComposerReferenceActions"
-import { useCodevalancheStudioComposerSubmitActions } from "./useCodevalancheStudioComposerSubmitActions"
+import type { StudioComposerSubmitActions } from "./useCodevalancheStudioComposerSubmitActions"
 import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
 import type { CodevalancheVoiceFinishOutcome } from "./codevalancheComposerVoiceModel"
 import { useCodevalancheStudioNewTaskScreen } from "./useCodevalancheStudioNewTaskScreen"
 import { CodevalancheStudioRunOnPicker, useCodevalancheStudioRunOn, useCodevalancheStudioRunOnSubmit } from "./CodevalancheStudioRunOnPicker"
 
-type SubmitActions = ReturnType<typeof useCodevalancheStudioComposerSubmitActions>
 
 type Props = {
   input: CodevalancheStudioChatPanelProps
@@ -81,8 +85,7 @@ type Props = {
   attachmentPreviewState: ReturnType<typeof useCodevalancheChatAttachmentPreviewState>
   projectContextOwner: ReturnType<typeof useCodevalancheComposerProjectContext>
   referenceActions: ReturnType<typeof createCodevalancheStudioComposerReferenceActions>
-  // A local transport handles its own submit and has no native draft to prepare.
-  submitActions: Omit<SubmitActions, "prepareComposerFormSubmit"> & Partial<Pick<SubmitActions, "prepareComposerFormSubmit">>
+  submitActions: StudioComposerSubmitActions
   activeSlashCommandDescendant: string | undefined
   attachmentPreviewZoomPercent: number
   canQueuePrompt: boolean
@@ -154,35 +157,6 @@ type Props = {
 
 // Draft edits do not affect the project heading or the run notices. Context
 // updates still reach each consumer, including language and coordinator changes.
-const ComposerStartPage = memo(function ComposerStartPage({ selectedProjectLabel, brief }: {
-  selectedProjectLabel: string | null
-  brief?: string
-}) {
-  useCodevalancheStudioLocalization()
-  const projectPlaceholder = "\uE000project\uE001"
-  const [headingBeforeProject, headingAfterProject] = studioT("studio.core.startANewTaskIn", { project: projectPlaceholder }).split(projectPlaceholder)
-  return (
-    <div data-testid="codevalanche-start-page-hero" data-studio-new-task-start="" className="no-scrollbar my-auto flex min-h-0 w-full flex-col overflow-y-auto py-6">
-      <div className="relative mx-auto mb-8 flex w-full max-w-2xl flex-col items-center justify-center gap-4 text-[var(--cv-fg)]">
-        <img src="/codevalanche-mark-light.svg" alt="Codevalanche" className="h-12 w-12 dark:hidden" />
-        <img src="/codevalanche-mark.svg" alt="Codevalanche" className="hidden h-12 w-12 dark:block" />
-        <h2 className="w-full px-4 text-center font-normal leading-tight text-2xl sm:text-3xl">
-          {selectedProjectLabel !== null
-            ? <>{headingBeforeProject}{selectedProjectLabel}{headingAfterProject}</>
-            : studioT("studio.core.startANewTaskInCodevalanche")}
-        </h2>
-        {/* The project's brief, on its first empty state only (owner, 11 Oct 2026). */}
-        {brief !== undefined ? (
-          <div data-testid="codevalanche-project-intake-brief" className="w-full max-w-xl rounded-cv-panel border border-[var(--cv-border-subtle)] px-4 py-3 text-start">
-            <p className="text-platform-caption font-semibold text-[var(--cv-fg-muted)]">{studioT("studio.core.initialBrief")}</p>
-            <p className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap text-platform-caption text-[var(--cv-fg-secondary)]">{brief}</p>
-          </div>
-        ) : null}
-      </div>
-    </div>
-  )
-})
-
 const ComposerRunNotices = memo(function ComposerRunNotices(input: Pick<Props["input"], "conversationId" | "isRunningAgent">) {
   return (
     <>
@@ -195,42 +169,6 @@ const ComposerRunNotices = memo(function ComposerRunNotices(input: Pick<Props["i
     </>
   )
 })
-
-function useComposerTextInsertion(input: Props["input"], focusComposerAt: Props["referenceActions"]["focusComposerAt"], disabled: boolean) {
-  const reads = useRef(new Map<string, symbol>())
-  const subject = input.composerDraftStorageSubject
-  const workspaceId = input.selectedWorkspace?.id
-  // The textarea can survive navigation, including a round trip to the same draft.
-  useLayoutEffect(() => {
-    const pending = reads.current
-    return () => pending.clear()
-  }, [workspaceId, input.conversationId, subject?.tenantId, subject?.userId, disabled, input.isSubmittingPrompt])
-  useLayoutEffect(() => {
-    for (const id of reads.current.keys()) {
-      if (!input.pendingAttachments.some(item => item.localId === id)) reads.current.delete(id)
-    }
-  }, [input.pendingAttachments])
-
-  function appendText(droppedText: string, localId?: string) {
-    const currentPrompt = input.chatInputRef.current?.value ?? input.agentPrompt
-    const merged = buildStudioLargePasteRecoveryPrompt(currentPrompt, droppedText)
-    input.onChangeAgentPrompt(merged)
-    if (localId !== undefined) input.onRemoveAttachment(localId)
-    focusComposerAt(merged.length)
-  }
-
-  async function showPastedAttachmentInTextField(attachment: Props["input"]["pendingAttachments"][number]) {
-    const { localId } = attachment
-    if (disabled || reads.current.has(localId)) return
-    const request = Symbol()
-    reads.current.set(localId, request)
-    const text = await readStudioComposerPastedAttachmentText({ attachment, workspaceId })
-    if (reads.current.get(localId) !== request) return
-    reads.current.delete(localId)
-    if (text !== null) appendText(text, localId)
-  }
-  return { appendText, showPastedAttachmentInTextField }
-}
 
 export function CodevalancheStudioChatComposerView(input_: Props) {
   const { registerSlot: blockingSlotRef } = useAgentChatBlockingSlot()
@@ -260,13 +198,25 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
   const githubProjection = input.desktopAgentProjection
   const githubCompletedRun = githubProjection?.runId ? { id: githubProjection.runId, status: githubProjection.status,
     githubTaskSource: githubProjection.githubTaskSource, summary: githubProjection.assistantMessage ?? githubProjection.summary } : input.latestRun
-  const conversationLinks = useCodevalancheComposerConversationLinks(`${input.selectedWorkspace?.id}:${input.conversationId}`)
+  const conversationLinks = useCodevalancheComposerConversationLinks(input, !!isolatedPreview)
   const githubTask = useGithubTaskComposer({ subject: isolatedPreview ? undefined : input.composerDraftStorageSubject, workspaceId: isolatedPreview ? null : input.selectedWorkspace?.id ?? null, conversationId: input.conversationId,
     restricted: isIndividualTaskContext || !!projectContextOwner.pendingFolderPath || projectContextOwner.additionalFolderPaths.length > 0,
     prompt: input.agentPrompt, currentPrompt: () => input.chatInputRef.current?.value ?? input.agentPrompt, onChange: input.onChangeAgentPrompt })
   // A project's task (worker) agent panel: any conversation under a Coordinator other than the Coordinator's own.
   // There the voice conversation is not offered, only dictation (Maintainer, 13 Nov 2026).
-  const isProjectTaskPanel = !!coordinatorSurface && !!input.conversationId && input.conversationId !== coordinatorSurface.conversationId
+  // A separate agent window has only the light project context. Wait for its
+  // role before offering Voice to what might turn out to be a worker.
+  const isProjectTaskPanel = coordinatorRole === "agent" || coordinatorRole === "pending"
+    || (!!coordinatorSurface && !!input.conversationId && input.conversationId !== coordinatorSurface.conversationId)
+  // A fresh start needs one invitation. Keep specific problems and provider details visible.
+  const setupReplacesBinding = noModelNotice === "connect"
+    && selectedModelReason?.message.key === "studio.previewAnnotation.turn.modelBinding"
+    && selectedModelReason.detail === null && selectedModelReason.fix === "providers"
+  const openModelSettings = selectedModelReason?.fix ? () => {
+    window.dispatchEvent(new CustomEvent(CODEVALANCHE_STUDIO_OPEN_SETTINGS_EVENT, {
+      detail: { section: selectedModelReason.fix },
+    }))
+  } : null
   const { isNewConversationDraft, showsStartPage } = useCodevalancheStudioNewTaskScreen(input, isDraftConversation, voiceModeOwnerId)
   const { previewAttachment, attachmentPreviewZoom, openAttachmentPreview, closeAttachmentPreview, adjustAttachmentPreviewZoom } = attachmentPreviewState
   const { isCreatingContextWorkspace, contextWorkspaceError, handleAdoptFolder, handleCreateContextWorkspace, additionalFolderPaths, removeAdditionalFolder, environmentSelection, setEnvironmentSelection, setAdditionalFolderPaths, setContextWorkspaceError } = projectContextOwner
@@ -361,14 +311,17 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
       }
   const { appendText, showPastedAttachmentInTextField } = useComposerTextInsertion(input, focusComposerAt, composerTextareaDisabled)
   const runOnChoice = useCodevalancheStudioRunOn()
+  const secrets = useComposerSecretWarning(input, composerFormRef)
   const submitForm = useCodevalancheStudioRunOnSubmit(input, submitHere, !isolatedPreview && isNewConversationDraft && !githubTask.task)
 
   return (
     <>
+        <CodevalancheArcadeComposerSlot enabled={!isolatedPreview} input={input} form={composerFormRef} submitActions={submitActions} projectContext={projectContextOwner} busy={!!composerReadOnlyReason || composerTextareaDisabled || isVoiceRecording || !!conversationLinks.links.length || !!githubTask.task || !!waitingForTask || needsFolder || isNewConversationDraft && runOnChoice.runOn !== "thisPc"} />
         {/* Center the new task heading above the bottom-aligned notices and editor. */}
         <div className={showsStartPage ? "flex min-h-0 w-full flex-1 flex-col" : "contents"}>
           {showsStartPage ? (
             <ComposerStartPage
+              workspaceId={isIndividualTaskContext ? undefined : input.selectedWorkspace?.id}
               selectedProjectLabel={input.selectedWorkspace && !isIndividualTaskContext ? selectedProjectLabel : null}
               brief={input.showInitialBrief ? input.intakeReport?.brief.value : undefined}
             />
@@ -391,7 +344,7 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
         {/* The timeline portals pending questions and approvals here. Let long commands scroll,
             reserving 19rem for the decision controls, editor and a few lines of conversation. */}
         <div
-          ref={blockingSlotRef}
+          ref={blockingSlotRef} tabIndex={-1}
           data-codevalanche-composer-blocking-slot="true"
           className={`${CODEVALANCHE_STUDIO_CHAT_CONTENT_COLUMN_CLASS} relative z-20 shrink-0 space-y-2 pb-2 empty:hidden [&_.cv-decision-code]:max-h-[max(20dvh,100dvh_-_19rem)] [&_.cv-decision-code]:overflow-y-auto`}
         />
@@ -402,39 +355,57 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
         {noModelNotice === "connect" && coordinatorSurface && coordinatorSurface.conversationId === input.conversationId
           ? <CodevalancheStudioCoordinatorNoAi className={CODEVALANCHE_STUDIO_CHAT_CONTENT_COLUMN_CLASS} /> : null}
         <div className={`${CODEVALANCHE_STUDIO_CHAT_CONTENT_COLUMN_CLASS} shrink-0 pe-8 empty:hidden`}>
-            {selectedModelReason && !composerReadOnlyReason && !input.chatModelsLoadFailed && input.chatModelsStatus !== "loading" && selectedModelReason.message.key !== "studio.composer.modelReason.notInCatalog" ? (
+            {selectedModelReason && !setupReplacesBinding && !composerReadOnlyReason && !input.chatModelsLoadFailed && input.chatModelsStatus !== "loading" && selectedModelReason.message.key !== "studio.composer.modelReason.notInCatalog" ? (
               <CodevalancheStudioComposerModelNotice
                 reason={studioT(selectedModelReason.message.key, selectedModelReason.message.values)}
                 detail={selectedModelReason.detail}
-                onOpenSettings={selectedModelReason.fix === null ? null : () => {
-                  window.dispatchEvent(new CustomEvent(CODEVALANCHE_STUDIO_OPEN_SETTINGS_EVENT, {
-                    detail: { section: selectedModelReason.fix },
-                  }))
-                }}
+                onOpenSettings={openModelSettings}
               />
             ) : null}
             {noModelNotice === "connect" && !(coordinatorSurface && coordinatorSurface.conversationId === input.conversationId) ? (
-              <CodevalancheStudioComposerModelNotice
-                testId="studio-composer-no-model-notice"
-                reason={studioT("studio.composer.noModel.notice")}
-                detail={null}
-                actionLabel={studioT("studio.onboarding.connectAi")}
-                onOpenSettings={() => {
-                  window.dispatchEvent(new CustomEvent(CODEVALANCHE_STUDIO_OPEN_SETUP_GUIDE_EVENT, {
-                    detail: { slideId: "models" },
-                  }))
-                }}
-              />
+              <div data-testid="studio-composer-no-model-notice" className="mb-2 flex flex-wrap items-center gap-1">
+                <span role="status" className="sr-only">{studioT("studio.composer.noModel.notice")}</span>
+                <Button
+                  type="button" size="sm" variant="outline"
+                  data-testid="studio-composer-model-notice-action"
+                  className="h-auto min-h-[var(--cv-control-md)] max-w-full whitespace-normal [overflow-wrap:anywhere]"
+                  onClick={() => {
+                    window.dispatchEvent(new CustomEvent(CODEVALANCHE_STUDIO_OPEN_SETUP_GUIDE_EVENT, {
+                      detail: { slideId: "models" },
+                    }))
+                  }}
+                >
+                  {studioT("studio.onboarding.connectAi")}
+                </Button>
+                {setupReplacesBinding && openModelSettings ? (
+                  <Button
+                    type="button" size="sm" variant="ghost" onClick={openModelSettings}
+                    className="h-auto min-h-[var(--cv-control-md)] max-w-full whitespace-normal [overflow-wrap:anywhere]"
+                  >
+                    {studioT("studio.onboarding.models.action.openSettings")}
+                  </Button>
+                ) : null}
+              </div>
             ) : null}
         </div>
+        {!isolatedPreview && !githubTask.task && !needsFolder && input.claudeResume ? (
+          <div className={CODEVALANCHE_STUDIO_CHAT_CONTENT_COLUMN_CLASS}><ClaudeResumeChoices offer={input.claudeResume} /></div>
+        ) : null}
+        {secrets.notice}
+        {!isolatedPreview && !isNewConversationDraft && <CustodyPrompt input={input} />}
         <CodevalancheStudioComposerForm isNewConversationDraft={isNewConversationDraft} hasComposerTopChrome={hasComposerTopChrome} id={isolatedPreview?.formId ?? "codevalanche-agent-composer"}
           ref={composerFormRef}
           data-composer-footer-layout={composerFooterLayout}
           data-pull-request-fix-ready={!isolatedPreview && !needsFolder && !projectContextOwner.pendingFolderPath
             && !waitingForTask && !githubTask.task && !composerReadOnlyReason && !input.isSubmittingPrompt && !isVoiceRecording
             && (!isNewConversationDraft || runOnChoice.runOn === "thisPc")}
-          onPasteCapture={isolatedPreview ? undefined : event => { conversationLinks.onPaste(event); if (!event.defaultPrevented) githubTask.onPaste(event) }}
+          onPasteCapture={isolatedPreview ? undefined : event => {
+            if (secrets.sensitivePaste(event)) return
+            conversationLinks.onPaste(event)
+            if (!event.defaultPrevented) githubTask.onPaste(event)
+          }}
           onKeyDownCapture={isolatedPreview ? undefined : githubTask.onKeyDown}
+          onSubmitCapture={secrets.guard}
           onSubmit={needsFolder ? event => event.preventDefault() : submitForm}
         >
           {/*
@@ -632,12 +603,14 @@ onDrop={(event) => {
             />
             {input.composerAnnotationChips}
             <CodevalancheStudioChatPendingAttachments
+              onAddAttachmentFiles={input.onAddAttachmentFiles}
               attachments={input.pendingAttachments}
               attachmentFeedback={null}
               attachmentCapabilityNotice={null}
               onPreviewAttachment={openAttachmentPreview}
+              editorRef={input.chatInputRef}
               onRemoveAttachment={input.onRemoveAttachment}
-              onShowAttachmentInTextField={(attachment) => void showPastedAttachmentInTextField(attachment)}
+              onShowAttachmentInTextField={showPastedAttachmentInTextField}
               showInTextFieldDisabled={composerTextareaDisabled}
               onDismissAttachmentFeedback={input.onDismissAttachmentFeedback}
               onDismissAttachmentCapabilityNotice={input.onDismissAttachmentCapabilityNotice}
@@ -665,6 +638,8 @@ onDrop={(event) => {
               composerReadOnlyReason, composerTextareaDisabled, followUpNotice, handleComposerKeyDown, handlePasteAttachment,
               isNewConversationDraft: isDraftConversation,
               setSlashCommandTriggerFromTextarea, slashCommandMenuOpen, slashMenuCommands, syncAgentPromptFromTextarea, stopOrRedirect,
+              projectCoordinator: !!coordinatorSurface && !!input.conversationId && coordinatorSurface.workspaceId === input.selectedWorkspace?.id
+                && coordinatorSurface.conversationId === input.conversationId,
               voiceModeOwnerId: !isolatedPreview || isolatedPreview.voiceSurface ? voiceModeOwnerId : null,
               slashMenuId: isolatedPreview?.slashMenuId,
             }} />
@@ -701,7 +676,7 @@ onDrop={(event) => {
                 `.cv-composer-voice-slot` in studio-presentation.css. */}
             <div className="cv-composer-run-controls flex flex-nowrap items-center gap-[var(--codevalanche-density-control-gap)]">
               <CodevalancheStudioPanelBoundary name="add-menu" resetKey={input.conversationId}>
-                <CodevalancheStudioComposerAddMenu
+                <CodevalancheStudioComposerAddMenu mixChoice={input.selectedChatModel?.modelChoice}
                   projectActions={!isolatedPreview && !isVoiceRecording && input.selectedWorkspace ? {
                     scope: JSON.stringify([input.composerDraftStorageSubject?.tenantId, input.composerDraftStorageSubject?.userId,
                       input.selectedWorkspace.id, input.selectedWorkspace.rootDir, input.conversationId]),
@@ -781,6 +756,9 @@ onDrop={(event) => {
               compaction={input_.compaction}
             />}
           </div>
+          {!coordinatorRole && !isolatedPreview && input.dismissPermissionSaveError ? (
+            <StudioActionError message={studioT("studio.permissions.saveFailed")} onDismiss={input.dismissPermissionSaveError} />
+          ) : null}
           <CodevalancheStudioComposerLiveSettingNote note={input.liveSettingNote} />
         </CodevalancheStudioComposerForm>
         </div>

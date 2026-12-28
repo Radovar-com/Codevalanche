@@ -1,5 +1,5 @@
 //! L5a: the gateway and local-server routes against Node's real code
-//! (`scripts/fn3/provider-routes-oracle.mts` ->
+//! (the retired provider-routes oracle ->
 //! `tests/fixtures/fn3-agent-runtime/provider-routes-node.json`): the table,
 //! the Claude and Codex homes (path, bytes, grant), the child environments and
 //! the continuity fingerprints.
@@ -47,8 +47,8 @@ fn the_gateway_table_is_the_incumbents() {
         assert_eq!(text(&row["baseUrl"]), gateway.base_url);
         assert_eq!(text(&row["credentialEnvKey"]), gateway.credential_env_key);
         assert_eq!(text(&row["vendorLabel"]), gateway.vendor_label);
-        let chat = text(&row["dialect"]) == "openai_chat";
-        assert_eq!(chat, gateway.dialect == gateways::Dialect::OpenAiChat, "{}", gateway.driver_id);
+        let responses = text(&row["dialect"]) == "openai_responses";
+        assert_eq!(responses, gateway.dialect == gateways::Dialect::OpenAiResponses, "{}", gateway.driver_id);
         let renames = row["wireModelIds"].as_object().unwrap();
         assert_eq!(renames.len(), gateway.wire_model_ids.len());
         for (from, to) in gateway.wire_model_ids {

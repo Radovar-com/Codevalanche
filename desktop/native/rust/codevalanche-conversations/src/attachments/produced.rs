@@ -1,7 +1,5 @@
-use super::{disk, response_headers, Asset};
+use super::{disk, response_headers, Asset, AssetStatus};
 use crate::{Context, Error, Result};
-use serde_json::{json, Value};
-use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 const MAX: usize = 16 * 1024 * 1024;
@@ -174,14 +172,14 @@ pub fn read_produced_range(
     conversation: Option<&str>,
     dest: Option<&str>,
     range: Option<&str>,
-) -> Result<(u16, Asset)> {
+) -> Result<(AssetStatus, Asset)> {
     let checked = check(ctx, wid, requested, conversation)?;
     if !is_media(checked.mime) {
         let bytes = fs::read(&checked.path)?;
         if bytes.len() > MAX {
             return Err(too_large());
         }
-        return Ok((200, Asset {
+        return Ok((AssetStatus::Complete, Asset {
             headers: response_headers(&checked.name, checked.mime, bytes.len(), "private, no-store", dest),
             bytes,
         }));
@@ -191,10 +189,10 @@ pub fn read_produced_range(
         Error::new(416, "produced_attachment_range_unsatisfiable", "That part of the file does not exist.")
     })?;
     let (status, start, end) = match slice {
-        Some((start, end)) => (206, start, end),
+        Some((start, end)) => (AssetStatus::Partial, start, end),
         // No range: the whole file, as long as one answer may carry it.
-        None if len <= MAX as u64 => (200, 0, len.saturating_sub(1)),
-        None => (206, 0, MEDIA_CHUNK.min(len) - 1),
+        None if len <= MAX as u64 => (AssetStatus::Complete, 0, len.saturating_sub(1)),
+        None => (AssetStatus::Partial, 0, MEDIA_CHUNK.min(len) - 1),
     };
     let count = if len == 0 { 0 } else { end - start + 1 };
     let mut file = fs::File::open(&checked.path)?;
@@ -206,67 +204,10 @@ pub fn read_produced_range(
     }
     let mut headers = response_headers(&checked.name, checked.mime, bytes.len(), "private, no-store", dest);
     headers.insert("Accept-Ranges".into(), "bytes".into());
-    if status == 206 {
+    if status == AssetStatus::Partial {
         headers.insert("Content-Range".into(), format!("bytes {start}-{end}/{len}"));
     }
     Ok((status, Asset { headers, bytes }))
-}
-pub fn produced_summaries(
-    ctx: &Context,
-    wid: &str,
-    run: &str,
-    paths: &[String],
-) -> Result<Vec<Value>> {
-    ctx.workspace(wid, "workspace.read")?;
-    let mut result = Vec::new();
-    let mut seen = std::collections::BTreeSet::new();
-    for path in paths {
-        if result.len() >= super::MAX_COUNT {
-            break;
-        }
-        let path = path.trim().replace('\\', "/");
-        if !seen.insert(path.clone()) {
-            continue;
-        }
-        let Ok(checked) = check(ctx, wid, &path, None) else {
-            continue;
-        };
-        let mime = &checked.mime.to_owned();
-        let name = path.rsplit('/').next().unwrap_or("");
-        let units = name.encode_utf16().collect::<Vec<_>>();
-        let name = if units.len() > 240 {
-            let ext = name
-                .rsplit_once('.')
-                .map(|(_, e)| format!(".{e}"))
-                .unwrap_or_default();
-            let ext = ext.chars().take(16).collect::<String>();
-            format!(
-                "{}…{}",
-                String::from_utf16_lossy(&units[..240 - ext.encode_utf16().count() - 1]),
-                ext
-            )
-        } else {
-            name.to_owned()
-        };
-        let readable = format!("produced:{run}:{path}");
-        let id = if readable.encode_utf16().count() <= 160 {
-            readable
-        } else {
-            let mut hash = Sha256::new();
-            hash.update(run);
-            hash.update(b"\0");
-            hash.update(&path);
-            format!("produced:{:x}", hash.finalize())
-        };
-        let kind =
-            if ["image/png", "image/jpeg", "image/webp", "image/gif"].contains(&mime.as_str()) {
-                "image"
-            } else {
-                "document"
-            };
-        result.push(json!({"id":id,"fileName":name,"mimeType":mime,"sizeBytes":checked.len,"kind":kind,"origin":"agent","sourcePath":path}));
-    }
-    Ok(result)
 }
 
 #[cfg(test)]

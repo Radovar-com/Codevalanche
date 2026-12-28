@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Waiting for you",
   "desktop.terminal.stale": "Stale — no recent signal",
   "desktop.terminal.stopping": "Stopping",
-  "desktop.terminal.unknown": "State unavailable"
+  "desktop.terminal.unknown": "State unavailable",
+  "desktop.tray.background": "Your agents are still working. Open Codevalanche from the system tray."
 }

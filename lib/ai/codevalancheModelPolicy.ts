@@ -94,7 +94,7 @@ export const CODEVALANCHE_ALLOWED_MODEL_IDS = [
 
 const CODEVALANCHE_ALLOWED_MODEL_ID_SET = new Set<string>(CODEVALANCHE_ALLOWED_MODEL_IDS)
 
-export function normalizeConfiguredTextModelId(modelId: string): string {
+function normalizeConfiguredTextModelId(modelId: string): string {
   const trimmed = modelId.trim()
   const normalizedBareModelId = trimmed.toLowerCase()
   if (normalizedBareModelId === CODEVALANCHE_AUTO_MODEL_ID) {
@@ -191,7 +191,7 @@ export class CodevalancheConfiguredDefaultModelError extends Error {
   }
 }
 
-export function resolveDefaultCodevalancheModelId(env: NodeJS.ProcessEnv = readCodevalancheModelEnvironment()): string {
+function resolveDefaultCodevalancheModelId(env: NodeJS.ProcessEnv = readCodevalancheModelEnvironment()): string {
   const configuredValues: ReadonlyArray<readonly [string, string | undefined]> = [
     ["AI_DEFAULT_MODEL", env.AI_DEFAULT_MODEL],
     ["OPENAI_MODEL", env.OPENAI_MODEL],

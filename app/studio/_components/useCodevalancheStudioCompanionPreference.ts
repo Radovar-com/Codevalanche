@@ -42,7 +42,7 @@ export type CodevalancheStudioCompanionPreference = {
   readonly hide: () => void
 }
 
-export function useCodevalancheStudioCompanionPreference(): CodevalancheStudioCompanionPreference {
+export function useCodevalancheStudioCompanionPreference(mayPersist?: () => boolean): CodevalancheStudioCompanionPreference {
   const [companion, setCompanion] = useState<CodevalancheDesktopCompanionSettings>(
     createDefaultCodevalancheDesktopCompanionSettings,
   )
@@ -94,7 +94,7 @@ export function useCodevalancheStudioCompanionPreference(): CodevalancheStudioCo
           const next = pending.current
           pending.current = null
           const current = await fetchCodevalancheDesktopSettings()
-          if (!current.ok || !current.writable) return
+          if (!current.ok || !current.writable || (mayPersist && !mayPersist())) { pending.current = null; return }
           await saveCodevalancheDesktopSettings({
             ...current.settings,
             companion: normalizeCodevalancheDesktopCompanionSettings({
@@ -104,13 +104,13 @@ export function useCodevalancheStudioCompanionPreference(): CodevalancheStudioCo
           }, undefined, { expectedRevision: current.revision })
         }
       } catch {
-        // Deliberately silent. See the file header.
-      } finally {
+        // Deliberately silent (see the file header): what was waiting is dropped, not retried.
         pending.current = null
+      } finally {
         writing.current = false
       }
     })()
-  }, [])
+  }, [mayPersist])
 
   const persistScores = useCallback(
     (scores: readonly CompanionScoreRecord[]) => persistPatch({ scores }),

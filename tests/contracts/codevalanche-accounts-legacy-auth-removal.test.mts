@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { IDENTITY_CLAIMS_SOURCES } from "../../lib/codevalanche/session/sessionTypes.ts";
 
 const RUNTIME_ROOTS = ["app", "lib", "desktop", "scripts"];
 const RUNTIME_EXTENSIONS = new Set([".ts", ".tsx", ".cjs", ".mjs", ".mts", ".js"]);
@@ -49,11 +48,18 @@ test("no runtime code references the legacy Google secret or demo dev-mode flag"
 });
 
 test("the identity source vocabulary no longer contains the removed demo sources", () => {
+  // The names the app admits, and the list its screens are typed with.
+  const names = (file: string, from: string, to: string) => {
+    const source = fs.readFileSync(file, "utf8");
+    const start = source.indexOf(from);
+    const end = source.indexOf(to, start);
+    assert.ok(start >= 0 && end > start, `${file} no longer has the list this test reads`);
+    return [...source.slice(start, end).replace(/\/\/.*$/gm, "").matchAll(/"([^"]+)"/g)].map(match => match[1]);
+  };
+  const admitted = names("desktop/src-tauri/src/proxy/http_ingress/session.rs", "pub fn name(self)", "pub struct AdmittedSession");
+  const typed = names("lib/codevalanche/session/sessionTypes.ts", "export type IdentityClaimsSource =", "\n\n");
+  assert.ok(admitted.includes("supabase-account") && typed.includes("supabase-account"));
   for (const removed of ["google-oauth", "dev-phone", "dev-email"]) {
-    assert.equal(
-      (IDENTITY_CLAIMS_SOURCES as readonly string[]).includes(removed),
-      false,
-      `${removed} must be gone from IDENTITY_CLAIMS_SOURCES`,
-    );
+    assert.equal([...admitted, ...typed].includes(removed), false, `${removed} must be gone from the session sources`);
   }
 });

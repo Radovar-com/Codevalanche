@@ -10,10 +10,9 @@ use codevalanche_agent_runtime::{
         },
         RequestLease,
     },
-    sse::protocol::frame,
     AgentContext, AgentError,
 };
-use serde_json::{json, Value};
+use serde_json::{Number, Value};
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
 type Answer = (ExtensionResponse, Option<Box<dyn ExtensionStream>>);
@@ -52,7 +51,7 @@ pub(super) fn open(
     {
         Ok(Some((first, observation))) => (
             extension(AgentResponse {
-                status: 200,
+                status: RunningWorkFrame::STREAM_STATUS,
                 headers: stream_headers(),
                 body: Vec::new(),
             }),
@@ -147,28 +146,19 @@ impl RunningWorkFrames {
         let Value::Array(rows) = running.remove("runs")? else {
             return None;
         };
-        let now = running.remove("serverNowMs").filter(Value::is_number)?;
+        let Value::Number(now) = running.remove("serverNowMs")? else { return None };
         let hint = running.remove("coordinatorSummaryHint");
         let current = IndexedRows::new(&rows)?;
-        let (kind, payload) = match &self.previous {
+        let bytes = match &self.previous {
             Some(previous) if previous.epoch == epoch && previous.seq >= seq => return None,
             Some(previous)
                 if previous.epoch == epoch && previous.seq.checked_add(1) == Some(seq) =>
             {
                 let old = IndexedRows::new(&previous.rows)?;
-                let mut payload = delta_payload(&epoch, seq, &now, &old, &current);
-                if hint != previous.hint {
-                    payload["coordinatorSummaryHint"] = hint.clone().unwrap_or(Value::Null);
-                }
-                ("delta", payload)
+                let change = (hint != previous.hint).then(|| hint.as_ref().unwrap_or(&Value::Null));
+                delta_payload(&epoch, seq, &now, &old, &current, change)
             }
-            _ => {
-                let mut payload = json!({"kind":"snapshot","epoch":epoch,"seq":seq,"rows":rows,"serverNowMs":now});
-                if let Some(hint) = &hint {
-                    payload["coordinatorSummaryHint"] = hint.clone();
-                }
-                ("snapshot", payload)
-            }
+            _ => RunningWorkFrame::snapshot_sse(&epoch, seq, &now, &rows, hint.as_ref()),
         };
         self.previous = Some(RunningWorkBasis {
             epoch,
@@ -176,17 +166,18 @@ impl RunningWorkFrames {
             rows,
             hint,
         });
-        Some(frame(kind, &payload.to_string()))
+        Some(bytes)
     }
 }
 
 fn delta_payload(
     epoch: &str,
     seq: u64,
-    now: &Value,
+    now: &Number,
     old: &IndexedRows<'_>,
     current: &IndexedRows<'_>,
-) -> Value {
+    hint: Option<&Value>,
+) -> Vec<u8> {
     let changed: Vec<_> = current
         .order
         .iter()
@@ -201,9 +192,6 @@ fn delta_payload(
         .copied()
         .filter(|id| !current.by_id.contains_key(id))
         .collect();
-    let mut payload = json!({
-        "kind":"delta","epoch":epoch,"seq":seq,"changed":changed,"deleted":deleted,"serverNowMs":now
-    });
     // JS Map keeps surviving entries in their old order and appends new ids.
     let default_order = old
         .order
@@ -217,15 +205,15 @@ fn delta_payload(
                 .copied()
                 .filter(|id| !old.by_id.contains_key(id)),
         );
-    if default_order.ne(current.order.iter().copied()) {
-        payload["runOrder"] = json!(current.order);
-    }
-    payload
+    let order = default_order.ne(current.order.iter().copied()).then_some(current.order.as_slice());
+    RunningWorkFrame::delta_sse(epoch, seq, now, &changed, &deleted, order, hint)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use codevalanche_agent_runtime::sse::protocol::frame;
+    use serde_json::json;
 
     fn snapshot_bytes(epoch: String, seq: u64, running: Value) -> Option<Vec<u8>> {
         RunningWorkFrames::default().encode(epoch, seq, running)

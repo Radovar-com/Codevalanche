@@ -13,10 +13,13 @@ import {
   readCodevalancheKernelHelloAck,
   readCodevalancheKernelResponseEnvelope,
   readCodevalancheKernelWireError,
-  readCodevalancheLocalPrefixCacheCommittedResponse,
   type CodevalancheKernelCapability,
   type CodevalancheKernelRequest,
 } from "../../lib/desktop/codevalancheNativeKernelClient.ts"
+import type { HOST_API_REQUIRED_CAPABILITY } from "../../lib/generated/contracts/host-api-capabilities/capabilities.ts"
+
+// Every request the native host knows, sent from TypeScript or not.
+type KernelRequestType = keyof typeof HOST_API_REQUIRED_CAPABILITY
 
 // These readers are the ONE door through which a kernel host's bytes become
 // something the product acts on. Every case below is a frame that must NOT get
@@ -166,7 +169,7 @@ test("the wire-error reader refuses a payload it cannot attribute", () => {
 // is worse than none, so its shape is pinned here: every request type maps to
 // exactly one capability, and the mapping is exhaustive.
 
-const ALL_REQUEST_TYPES: ReadonlyArray<CodevalancheKernelRequest["type"]> = [
+const ALL_REQUEST_TYPES: ReadonlyArray<KernelRequestType> = [
   "textDiff",
   "textFormatPatch",
   "textApplyPatch",
@@ -197,13 +200,13 @@ const ALL_REQUEST_TYPES: ReadonlyArray<CodevalancheKernelRequest["type"]> = [
 test("every request type maps to a known capability", () => {
   const known = new Set<string>(CODEVALANCHE_KERNEL_CAPABILITIES)
   for (const type of ALL_REQUEST_TYPES) {
-    const capability = codevalancheKernelRequiredCapability(type)
+    const capability = codevalancheKernelRequiredCapability(type as CodevalancheKernelRequest["type"])
     assert.ok(known.has(capability), `${type} mapped to unknown capability ${capability}`)
   }
 })
 
 test("no read-only request family requires a mutating capability", () => {
-  const readOnly: ReadonlyArray<CodevalancheKernelRequest["type"]> = [
+  const readOnly: ReadonlyArray<KernelRequestType> = [
     "textDiff",
     "textFormatPatch",
     "textApplyPatch",
@@ -221,7 +224,7 @@ test("no read-only request family requires a mutating capability", () => {
     "indexSymbols",
   ]
   for (const type of readOnly) {
-    const capability = codevalancheKernelRequiredCapability(type)
+    const capability = codevalancheKernelRequiredCapability(type as CodevalancheKernelRequest["type"])
     assert.equal(
       CODEVALANCHE_KERNEL_MUTATING_CAPABILITIES.has(capability),
       false,
@@ -231,7 +234,7 @@ test("no read-only request family requires a mutating capability", () => {
 })
 
 test("every mutating request family requires a mutating capability", () => {
-  const mutating: ReadonlyArray<CodevalancheKernelRequest["type"]> = [
+  const mutating: ReadonlyArray<KernelRequestType> = [
     "workspaceApply",
     "workspaceRecover",
     "fsBorrowOffer",
@@ -244,67 +247,13 @@ test("every mutating request family requires a mutating capability", () => {
     "fsLockRelease",
   ]
   for (const type of mutating) {
-    const capability = codevalancheKernelRequiredCapability(type)
+    const capability = codevalancheKernelRequiredCapability(type as CodevalancheKernelRequest["type"])
     assert.equal(
       CODEVALANCHE_KERNEL_MUTATING_CAPABILITIES.has(capability),
       true,
       `${type} must require a mutating capability, got ${capability}`,
     )
   }
-})
-
-const PREFIX_CACHE_COMMITTED = {
-  result: "localPrefixCacheCommitted",
-  resource: "local-prefix-cache",
-  operationId: "cache-1",
-  requestSha256: "1".repeat(64),
-  requestLeaseId: "lease-1",
-  requestLeaseDigest: "2".repeat(64),
-  cacheRootIdentitySha256: "3".repeat(64),
-  cacheNamespaceSha256: "4".repeat(64),
-  slotId: 0,
-  slotIdentityBeforeSha256: null,
-  slotIdentityAfterSha256: "5".repeat(64),
-  save: { filename: "affinity.publication.slot", bytes: 12, sha256: "6".repeat(64) },
-  index: {
-    filename: "index.json",
-    beforeSha256: null,
-    afterSha256: "7".repeat(64),
-    entryCountAfter: 1,
-    totalBytesAfter: 12,
-    identityAfterSha256: "8".repeat(64),
-  },
-  deletedTargets: [{ filename: "old.slot", identitySha256: "9".repeat(64) }],
-  transactionReceiptSha256: "a".repeat(64),
-  handlesRetainedThroughCommit: true,
-  durable: true,
-  committed: true,
-} as const
-
-test("the local prefix cache receipt reader accepts only the complete kernel observation", () => {
-  assert.deepEqual(
-    readCodevalancheLocalPrefixCacheCommittedResponse(PREFIX_CACHE_COMMITTED),
-    PREFIX_CACHE_COMMITTED,
-  )
-})
-
-test("the local prefix cache receipt reader fails closed on weakened or extended observations", () => {
-  assert.equal(readCodevalancheLocalPrefixCacheCommittedResponse({
-    ...PREFIX_CACHE_COMMITTED,
-    durable: false,
-  }), null)
-  assert.equal(readCodevalancheLocalPrefixCacheCommittedResponse({
-    ...PREFIX_CACHE_COMMITTED,
-    requestSha256: "not-a-digest",
-  }), null)
-  assert.equal(readCodevalancheLocalPrefixCacheCommittedResponse({
-    ...PREFIX_CACHE_COMMITTED,
-    futureMeaning: true,
-  }), null)
-  assert.equal(readCodevalancheLocalPrefixCacheCommittedResponse({
-    ...PREFIX_CACHE_COMMITTED,
-    deletedTargets: [{ ...PREFIX_CACHE_COMMITTED.deletedTargets[0], sizeBytes: 1 }],
-  }), null)
 })
 
 test("exactly the workspace_write capability is classified as mutating", () => {

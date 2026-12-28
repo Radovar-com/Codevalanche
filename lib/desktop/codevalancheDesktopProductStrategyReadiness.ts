@@ -2,7 +2,7 @@ import {
   buildCodevalancheDesktopMvpReadinessReport,
   getCodevalancheDesktopMvpReadinessRequirement,
   type CodevalancheDesktopMvpReadinessReport,
-  type CodevalancheDesktopMvpReadinessStatus,
+  type CodevalancheDesktopMvpGateState,
 } from "./codevalancheDesktopMvpReadiness.ts"
 import type {
   CodevalancheDesktopReleaseReadiness,
@@ -21,7 +21,7 @@ type CodevalancheDesktopProductStrategyAreaId =
   | "mvp3_windows_distribution"
   | "future_mac_distribution"
 
-type CodevalancheDesktopProductStrategyStatus = CodevalancheDesktopMvpReadinessStatus
+type CodevalancheDesktopProductStrategyStatus = CodevalancheDesktopMvpGateState
 
 type CodevalancheDesktopProductStrategyArea = {
   id: CodevalancheDesktopProductStrategyAreaId
@@ -238,7 +238,7 @@ function requireMilestoneStatus(
 }
 
 function resolveWindowsDistributionStatus(
-  mvp3Status: CodevalancheDesktopMvpReadinessStatus,
+  mvp3Status: CodevalancheDesktopMvpGateState,
   release: CodevalancheDesktopReleaseReadiness | null,
   signedPreflight: CodevalancheDesktopSignedReleasePreflight | null,
 ): CodevalancheDesktopProductStrategyStatus {

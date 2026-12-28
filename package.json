@@ -1,6 +1,6 @@
 {
   "name": "creator-desktop",
-  "version": "1.1.92",
+  "version": "1.1.92+6",
   "description": "Codevalanche is a local-first AI coding workspace.",
   "author": "Codevalanche",
   "private": true,
@@ -58,16 +58,11 @@
     "disciplina:predare": "node scripts/disciplina/predare.mjs",
     "disciplina": "node scripts/disciplina/poarta.mjs",
     "verifica:schimbarea": "node scripts/testing/doar-schimbarea.mjs",
-    "measure:resources": "node scripts/measure-resources.mjs",
+    "measure:resources": "node scripts/measure-codevalanche-desktop-performance.mjs",
     "chat:replay:verify": "node scripts/astra123/replay-bank.mts verify && node scripts/astra123/replay-bank.mts verify scripts/astra123/bank-tests",
     "chat:replay:record": "node scripts/astra123/record.mts",
-    "measure:astra126": "node --experimental-strip-types scripts/astra126/run-measurement.mjs",
-    "measure:astra126:full": "node --experimental-strip-types scripts/astra126/run-full-measurement.mjs",
     "build:astra129:static": "node scripts/astra129/build-static-studio.mjs",
-    "measure:astra133": "node scripts/astra133/measure-clock.mjs",
-    "measure:astra131:ownership": "cargo +1.100.1 build --locked --manifest-path tests/rust/astra131-ingress/Cargo.toml --bin astra131-browser-host && node scripts/astra131/measure-ownership.mjs",
-    "measure:astra132:idle": "node scripts/astra132/idle.mjs",
-    "measure:astra132:freshness": "node scripts/astra132/freshness.mjs"
+    "measure:astra133": "node scripts/astra133/measure-clock.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",
@@ -86,8 +81,6 @@
     "@codemirror/search": "6.7.2",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.43.15",
-    "@google/genai": "1.52.0",
-    "@hookform/resolvers": "5.4.0",
     "@lezer/highlight": "1.2.5",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@openai/codex": "0.179.0",
@@ -120,25 +113,21 @@
     "pdfjs-dist": "6.4.299",
     "pg": "8.23.1",
     "pino": "10.4.0",
-    "proper-lockfile": "4.1.2",
     "protobufjs": "7.6.6",
     "qrcode": "1.5.4",
     "qs": "6.16.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-hook-form": "7.91.0",
     "react-markdown": "10.1.0",
     "rehype-katex": "7.0.1",
     "remark-gfm": "4.0.1",
     "remark-math": "6.0.0",
     "semver": "7.8.6",
     "sonner": "2.0.8",
-    "strip-json-comments": "5.0.3",
     "sugar-high": "1.3.0",
     "tailwind-merge": "3.7.0",
     "tar": "8.0.5",
     "yaml": "2.9.1",
-    "yauzl": "3.4.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -150,10 +139,8 @@
     "@tauri-apps/cli": "2.12.4",
     "@types/node": "22.20.1",
     "@types/pg": "8.23.1",
-    "@types/proper-lockfile": "4.1.4",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@types/yauzl": "3.4.0",
     "ajv": "8.20.0",
     "babel-plugin-react-compiler": "1.0.0",
     "brace-expansion": "5.0.12",
@@ -174,7 +161,8 @@
     "typescript": "5.9.3",
     "typescript-eslint": "8.72.0",
     "typescript7": "npm:typescript@7.1.2",
-    "undici": "6.29.1"
+    "undici": "6.29.1",
+    "ws": "8.23.1"
   },
   "overrides": {
     "onnxruntime-node": {

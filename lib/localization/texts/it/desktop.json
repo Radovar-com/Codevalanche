@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "In attesa della tua risposta",
   "desktop.terminal.stale": "Nessun segnale recente",
   "desktop.terminal.stopping": "Arresto in corso",
-  "desktop.terminal.unknown": "Stato non disponibile"
+  "desktop.terminal.unknown": "Stato non disponibile",
+  "desktop.tray.background": "I tuoi agenti stanno ancora lavorando. Apri Codevalanche dall’area di notifica."
 }

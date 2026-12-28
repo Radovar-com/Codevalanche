@@ -42,7 +42,7 @@ function reachable(roots, edges) {
 }
 
 /** Classify tracked product modules without promising that C is safe to remove. */
-export function classifyNodeMotor({ source, modules, buildRoots, addedFiles }) {
+function classifyNodeMotor({ source, modules, buildRoots, addedFiles }) {
   const edges = new Map()
   const importers = new Map()
   const nodeImports = new Map()

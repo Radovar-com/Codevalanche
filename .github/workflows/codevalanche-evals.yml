@@ -9,7 +9,7 @@ on:
       - lib/ai/codevalancheHarnessModelMinimumCliVersion.ts
       - lib/desktop/codevalancheDesktopProviderCatalog.ts
       - lib/desktop/codevalancheDesktopCliVersionPolicy.ts
-      - lib/desktop/codevalancheDesktopCodexCliCliPin.ts
+      - tools/codex-pack/codevalancheDesktopCodexCliIdentity.ts
       - desktop/native/rust/codevalanche-cli-update/qualified-cli-pins.json
       - desktop/runtime-packs/**
       - scripts/harness-manifest/out/**
@@ -23,7 +23,7 @@ on:
       - lib/ai/codevalancheHarnessModelMinimumCliVersion.ts
       - lib/desktop/codevalancheDesktopProviderCatalog.ts
       - lib/desktop/codevalancheDesktopCliVersionPolicy.ts
-      - lib/desktop/codevalancheDesktopCodexCliCliPin.ts
+      - tools/codex-pack/codevalancheDesktopCodexCliIdentity.ts
       - desktop/native/rust/codevalanche-cli-update/qualified-cli-pins.json
       - desktop/runtime-packs/**
       - scripts/harness-manifest/out/**

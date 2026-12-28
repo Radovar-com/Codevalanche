@@ -9,7 +9,7 @@ const CodevalancheWorkspaceVisualDiffArtifactSchema = z.object({
   source: z.enum(["preview_screenshot", "computed_diff"]).prefault("preview_screenshot"),
 })
 
-export const CodevalancheWorkspaceVisualDiffContractSchema = z.object({
+const CodevalancheWorkspaceVisualDiffContractSchema = z.object({
   version: z.literal(1),
   runId: z.string().min(1),
   workspaceId: z.string().min(1),

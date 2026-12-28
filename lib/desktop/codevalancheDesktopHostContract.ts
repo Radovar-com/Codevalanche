@@ -1,8 +1,11 @@
+import type { DesktopHostArgs } from "../generated/contracts/desktop-host/index.ts"
 import {
-  isExactSerializableArray,
-  readExactSerializableItems,
-  readExactSerializableRecord,
-} from "./host-contract/readExactSerializableRecord.ts"
+  RENDERER_BOOT_MILESTONES,
+  BOOT_MILESTONE_MAX_DETAIL_KEYS,
+  BOOT_MILESTONE_MAX_DETAIL_STRING,
+  BOOT_MILESTONE_RESERVED_DETAIL_KEYS,
+} from "../generated/contracts/wire-constants/wire-constants.ts"
+import { readExactSerializableRecord } from "./host-contract/readExactSerializableRecord.ts"
 
 import { CODEVALANCHE_DESKTOP_HOST_ACCOUNT_AUTH_CUTOVER_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostAccountAuthSchemas.ts"
 import { CODEVALANCHE_DESKTOP_HOST_APP_SHELL_CUTOVER_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostAppShellSchemas.ts"
@@ -19,85 +22,17 @@ import { CODEVALANCHE_DESKTOP_HOST_USER_BROWSER_CUTOVER_SCHEMA_IDS } from "./hos
 import { CODEVALANCHE_DESKTOP_HOST_VOICE_SYNTHESIS_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostVoiceSynthesisSchemas.ts"
 import { CODEVALANCHE_DESKTOP_HOST_WORKSPACE_SELECTION_CUTOVER_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostWorkspaceSelectionSchemas.ts"
 
-export type {
-  CodevalancheDesktopHostPowerOpenWindowsSettingsError,
-  CodevalancheDesktopHostPowerOpenWindowsSettingsRequest,
-  CodevalancheDesktopHostPowerOpenWindowsSettingsResult,
-} from "./host-contract/codevalancheDesktopHostPowerSchemas.ts"
-export {
-  isCodevalancheDesktopHostPowerOpenWindowsSettingsRequest,
-  isCodevalancheDesktopHostPowerOpenWindowsSettingsResult,
-} from "./host-contract/codevalancheDesktopHostPowerSchemas.ts"
+type NativeExternalOpen = import("../generated/contracts/desktop-host/index.ts").DesktopHostResult<"open_external">
+// Older bridges may acknowledge the request without echoing the normalized URL.
+type CodevalancheDesktopExternalOpenReply =
+  | Partial<Extract<NativeExternalOpen, { ok: true }>>
+  | Partial<Extract<NativeExternalOpen, { ok: false }>>
 
-export type CodevalancheDesktopExternalOpenResult = {
-  ok?: boolean
-  error?: string
-}
-
-type CodevalancheDesktopWorkspaceEditor = "cursor" | "vscode" | "windsurf"
-
-export type CodevalancheDesktopWorkspaceEditorOpenRequest = {
-  readonly path: string
-  readonly editor: CodevalancheDesktopWorkspaceEditor
-}
-
-type CodevalancheDesktopWorkspaceEditorOpenError =
-  | "unauthorized_sender"
-  | "workspace_editor_request_invalid"
-  | "workspace_editor_path_invalid"
-  | "workspace_editor_open_failed"
-  | "workspace_editor_not_installed"
-
-export type CodevalancheDesktopWorkspaceEditorOpenResult =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly error: CodevalancheDesktopWorkspaceEditorOpenError }
-
-export type CodevalancheDesktopWorkspaceEditorListResult =
-  | { readonly ok: true; readonly editors: readonly CodevalancheDesktopWorkspaceEditor[] }
-  | { readonly ok: false; readonly error: "unauthorized_sender" }
-
-type CodevalancheDesktopMenuKeymapModifier = "mod" | "ctrl" | "alt" | "shift"
-
-type CodevalancheDesktopMenuKeymapContext =
-  | "composerFocus"
-  | "terminalFocus"
-  | "sidePanelOpen"
-  | "paletteOpen"
-
-type CodevalancheDesktopMenuKeymapChord = {
-  readonly modifiers: readonly CodevalancheDesktopMenuKeymapModifier[]
-  readonly key: string
-}
-
-type CodevalancheDesktopMenuKeymapCondition = {
-  readonly context: CodevalancheDesktopMenuKeymapContext
-  readonly negated: boolean
-}
-
-type CodevalancheDesktopMenuKeymapBinding = {
-  readonly chord: CodevalancheDesktopMenuKeymapChord | null
-  readonly condition: CodevalancheDesktopMenuKeymapCondition | null
-}
-
-type CodevalancheDesktopMenuKeymap = Readonly<Record<
-  string,
-  CodevalancheDesktopMenuKeymapBinding
->>
 
 export type CodevalancheDesktopMenuKeymapOverrides = Readonly<Record<string, {
   readonly modifiers: readonly string[]
   readonly key: string
 } | null>>
-
-export type CodevalancheDesktopMenuKeymapGetResult =
-  | { readonly ok: true; readonly keymap: CodevalancheDesktopMenuKeymap }
-  | { readonly ok: false; readonly error: "unauthorized_sender" }
-
-export type CodevalancheDesktopMenuKeymapSetRequest = {
-  readonly action: "set"
-  readonly overrides: CodevalancheDesktopMenuKeymapOverrides
-  readonly keymap: CodevalancheDesktopMenuKeymap
-}
 
 /**
  * The boot milestones the PAGE knows and the host cannot see from outside it.
@@ -108,14 +43,7 @@ export type CodevalancheDesktopMenuKeymapSetRequest = {
  * accept a prompt. An allowlist rather than a string, because the host's own
  * milestone names share the timeline and a page must not be able to write one.
  */
-export const CODEVALANCHE_DESKTOP_BOOT_MILESTONE_NAMES = Object.freeze([
-  "session.restored",
-  "selection.authorized",
-  "studio.interactive",
-] as const)
-
-export type CodevalancheDesktopBootMilestoneName =
-  typeof CODEVALANCHE_DESKTOP_BOOT_MILESTONE_NAMES[number]
+export type CodevalancheDesktopBootMilestoneName = typeof RENDERER_BOOT_MILESTONES[number]
 
 /**
  * `extra` is a flat record of bounded scalars or nothing. Flat because a boot
@@ -131,7 +59,7 @@ type CodevalancheDesktopBootMilestoneReportRequest = {
 }
 
 export type CodevalancheDesktopExternalHost = {
-  openExternal(targetUrl: string): Promise<CodevalancheDesktopExternalOpenResult | undefined>
+  openExternal(targetUrl: string): Promise<CodevalancheDesktopExternalOpenReply | undefined>
 }
 
 export type CodevalancheDesktopHostCapabilityDescriptor = {
@@ -236,7 +164,6 @@ const CODEVALANCHE_DESKTOP_HOST_CAPABILITY_DEFINITIONS = [
   ["updates.installAndRestart", "command", "external_side_effect"],
   ["updates.installOnQuit", "command", "external_side_effect"],
   ["updates.observeRestart", "command", "read"],
-  ["updates.onEvent", "subscription", "event_subscription"],
   ["updates.openStagedInstaller", "command", "external_side_effect"],
   ["userBrowser.agent", "command", "write"],
   ["userBrowser.closeTab", "command", "write"],
@@ -301,7 +228,7 @@ const CODEVALANCHE_DESKTOP_HOST_CENTRAL_SCHEMA_IDS = Object.freeze({
   ]),
   openExternal: Object.freeze([
     "CodevalancheDesktopExternalOpenRequest",
-    "CodevalancheDesktopExternalOpenResult",
+    "CodevalancheDesktopExternalOpenReply",
   ]),
   openWorkspaceInEditor: Object.freeze([
     "CodevalancheDesktopWorkspaceEditorOpenRequest",
@@ -438,219 +365,48 @@ function readSerializableRecordEntries(value: unknown): readonly (readonly [stri
   }
 }
 
-const CODEVALANCHE_DESKTOP_MENU_KEYMAP_MODIFIER_ORDER = [
-  "mod",
-  "ctrl",
-  "alt",
-  "shift",
-] as const
-
-const CODEVALANCHE_DESKTOP_MENU_KEYMAP_MODIFIERS: ReadonlySet<string> = new Set(
-  CODEVALANCHE_DESKTOP_MENU_KEYMAP_MODIFIER_ORDER,
-)
-
-const CODEVALANCHE_DESKTOP_MENU_KEYMAP_CONTEXTS: ReadonlySet<string> = new Set([
-  "composerFocus",
-  "terminalFocus",
-  "sidePanelOpen",
-  "paletteOpen",
-])
-
-const CODEVALANCHE_DESKTOP_MENU_KEYMAP_NAMED_KEYS: ReadonlySet<string> = new Set([
-  "ArrowUp",
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  "Escape",
-  "Enter",
-  "Space",
-  "Home",
-  "End",
-  "PageUp",
-  "PageDown",
-  "Backspace",
-  "Delete",
-  "Insert",
-])
-
-const CODEVALANCHE_DESKTOP_MENU_KEYMAP_FUNCTION_KEY_PATTERN = /^F([1-9]|1\d|2[0-4])$/
-const CODEVALANCHE_DESKTOP_MENU_KEYMAP_ROW_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/
-
-function readCodevalancheDesktopMenuKeymapChord(value: unknown): CodevalancheDesktopMenuKeymapChord | null {
-  const record = readExactSerializableRecord(value, ["modifiers", "key"])
-  if (typeof record?.key !== "string") return null
-  const modifiers = readExactSerializableItems(record.modifiers)
-  if (!modifiers || !modifiers.every((item): item is CodevalancheDesktopMenuKeymapModifier =>
-    typeof item === "string" && CODEVALANCHE_DESKTOP_MENU_KEYMAP_MODIFIERS.has(item))) return null
-  return { key: record.key, modifiers }
-}
-
-function isCodevalancheDesktopMenuKeymapCondition(
-  value: unknown,
-): value is CodevalancheDesktopMenuKeymapCondition {
-  const record = readExactSerializableRecord(value, ["context", "negated"])
-  return typeof record?.context === "string"
-    && CODEVALANCHE_DESKTOP_MENU_KEYMAP_CONTEXTS.has(record.context)
-    && typeof record.negated === "boolean"
-}
-
-function isCodevalancheDesktopMenuKeymapBinding(value: unknown): value is CodevalancheDesktopMenuKeymapBinding {
-  const record = readExactSerializableRecord(value, ["chord", "condition"])
-  if (!record) return false
-  return (record.chord === null || readCodevalancheDesktopMenuKeymapChord(record.chord) !== null)
-    && (record.condition === null || isCodevalancheDesktopMenuKeymapCondition(record.condition))
-}
-
-function isCanonicalCodevalancheDesktopMenuKeymapChord(value: unknown): value is CodevalancheDesktopMenuKeymapChord {
-  const chord = readCodevalancheDesktopMenuKeymapChord(value)
-  if (!chord) return false
-  const { key, modifiers } = chord
-  const canonicalModifiers = CODEVALANCHE_DESKTOP_MENU_KEYMAP_MODIFIER_ORDER.filter((modifier) =>
-    Array.prototype.includes.call(modifiers, modifier))
-  if (
-    modifiers.length !== canonicalModifiers.length
-    || modifiers.some((modifier, index) => modifier !== canonicalModifiers[index])
-  ) return false
-  const functionKey = CODEVALANCHE_DESKTOP_MENU_KEYMAP_FUNCTION_KEY_PATTERN.test(key)
-  const canonicalKey = CODEVALANCHE_DESKTOP_MENU_KEYMAP_NAMED_KEYS.has(key)
-    || functionKey
-    || (key.length === 1 && key === key.toUpperCase())
-  return canonicalKey && (modifiers.length > 0 || functionKey)
-}
-
-function isCanonicalCodevalancheDesktopMenuKeymapBinding(
-  value: unknown,
-): value is CodevalancheDesktopMenuKeymapBinding {
-  const record = readExactSerializableRecord(value, ["chord", "condition"])
-  if (!record) return false
-  return (record.chord === null || isCanonicalCodevalancheDesktopMenuKeymapChord(record.chord))
-    && (record.condition === null || isCodevalancheDesktopMenuKeymapCondition(record.condition))
-}
-
-function isCodevalancheDesktopMenuKeymap(value: unknown): value is CodevalancheDesktopMenuKeymap {
+function readBootDetail(value: unknown): CodevalancheDesktopBootMilestoneDetail | null {
   const entries = readSerializableRecordEntries(value)
-  return Boolean(entries) && entries!.every(([, binding]) => isCodevalancheDesktopMenuKeymapBinding(binding))
+  if (!entries || entries.length > BOOT_MILESTONE_MAX_DETAIL_KEYS) return null
+  const scalars: [string, string | number | boolean][] = []
+  for (const [key, entry] of entries) {
+    if (!key || /[\uD800-\uDFFF]/u.test(key)
+      || (BOOT_MILESTONE_RESERVED_DETAIL_KEYS as readonly string[]).includes(key)) return null
+    if (typeof entry === "string") {
+      let count = 0
+      for (const scalar of entry) {
+        if (++count > BOOT_MILESTONE_MAX_DETAIL_STRING || /[\uD800-\uDFFF]/u.test(scalar)) return null
+      }
+    } else if (typeof entry !== "boolean" && !(typeof entry === "number" && Number.isFinite(entry))) {
+      return null
+    }
+    scalars.push([key, entry])
+  }
+  return Object.fromEntries(scalars)
 }
 
-function isCanonicalCodevalancheDesktopMenuKeymap(value: unknown): value is CodevalancheDesktopMenuKeymap {
-  const entries = readSerializableRecordEntries(value)
-  return Boolean(entries)
-    && entries!.length <= 128
-    && entries!.every(([rowId, binding]) =>
-      CODEVALANCHE_DESKTOP_MENU_KEYMAP_ROW_ID_PATTERN.test(rowId)
-      && isCanonicalCodevalancheDesktopMenuKeymapBinding(binding))
-}
-
-function isCodevalancheDesktopMenuKeymapOverrides(
+// Send the validated snapshot. Do not read renderer properties a second time.
+export function readCodevalancheDesktopBootMilestoneRequest(
   value: unknown,
-): value is CodevalancheDesktopMenuKeymapOverrides {
-  const entries = readSerializableRecordEntries(value)
-  return Boolean(entries) && entries!.every(([, override]) => {
-    if (override === null) return true
-    const record = readExactSerializableRecord(override, ["modifiers", "key"])
-    return typeof record?.key === "string"
-      && isExactSerializableArray(record.modifiers, (modifier) => typeof modifier === "string")
-  })
-}
-
-function isCodevalancheDesktopUnauthorizedSenderResult(value: unknown): boolean {
-  const record = readExactSerializableRecord(value, ["ok", "error"])
-  return record?.ok === false && record.error === "unauthorized_sender"
-}
-
-/** The bound the host enforces on a renderer-supplied detail string. */
-const CODEVALANCHE_DESKTOP_BOOT_MILESTONE_DETAIL_STRING_LIMIT = 120
-/** The bound the host enforces on the number of detail keys. */
-const CODEVALANCHE_DESKTOP_BOOT_MILESTONE_DETAIL_KEY_LIMIT = 8
-/** The detail keys the host writes itself; a request may not name one. */
-const CODEVALANCHE_DESKTOP_BOOT_MILESTONE_RESERVED_DETAIL_KEYS: ReadonlySet<string> =
-  new Set(["schema", "event", "utc", "elapsedMs", "outcome"])
-
-function isCodevalancheDesktopBootMilestoneDetail(
-  value: unknown,
-): value is CodevalancheDesktopBootMilestoneDetail {
-  const entries = readSerializableRecordEntries(value)
-  if (entries === null) return false
-  if (entries.length > CODEVALANCHE_DESKTOP_BOOT_MILESTONE_DETAIL_KEY_LIMIT) return false
-  return entries.every(([key, entry]) => key !== ""
-    && !CODEVALANCHE_DESKTOP_BOOT_MILESTONE_RESERVED_DETAIL_KEYS.has(key)
-    && (typeof entry === "boolean"
-      || (typeof entry === "number" && Number.isFinite(entry))
-      || (typeof entry === "string"
-        && [...entry].length <= CODEVALANCHE_DESKTOP_BOOT_MILESTONE_DETAIL_STRING_LIMIT)))
+): DesktopHostArgs<"boot_report_milestone"> | null {
+  try {
+    const row = readExactSerializableRecord(value, ["event", "extra"])
+      ?? readExactSerializableRecord(value, ["event"])
+    if (!row) return null
+    const event = RENDERER_BOOT_MILESTONES.find(name => name === row.event)
+    if (!event) return null
+    if (!("extra" in row) || row.extra === undefined || row.extra === null) return { event, extra: null }
+    const extra = readBootDetail(row.extra)
+    return extra === null ? null : { event, extra }
+  } catch {
+    return null
+  }
 }
 
 export function isCodevalancheDesktopBootMilestoneReportRequest(
   value: unknown,
 ): value is CodevalancheDesktopBootMilestoneReportRequest {
-  const withDetail = readExactSerializableRecord(value, ["event", "extra"])
-  if (withDetail !== null) {
-    return (CODEVALANCHE_DESKTOP_BOOT_MILESTONE_NAMES as readonly string[])
-      .includes(withDetail.event as string)
-      && (withDetail.extra === null
-        || withDetail.extra === undefined
-        || isCodevalancheDesktopBootMilestoneDetail(withDetail.extra))
-  }
-  const bare = readExactSerializableRecord(value, ["event"])
-  return bare !== null
-    && (CODEVALANCHE_DESKTOP_BOOT_MILESTONE_NAMES as readonly string[]).includes(bare.event as string)
-}
-
-export function isCodevalancheDesktopMenuKeymapGetResult(
-  value: unknown,
-): value is CodevalancheDesktopMenuKeymapGetResult {
-  if (isCodevalancheDesktopUnauthorizedSenderResult(value)) return true
-  const record = readExactSerializableRecord(value, ["ok", "keymap"])
-  return record?.ok === true && isCanonicalCodevalancheDesktopMenuKeymap(record.keymap)
-}
-
-export function isCodevalancheDesktopMenuKeymapSetRequest(
-  value: unknown,
-): value is CodevalancheDesktopMenuKeymapSetRequest {
-  const record = readExactSerializableRecord(value, ["action", "overrides", "keymap"])
-  return record?.action === "set"
-    && isCodevalancheDesktopMenuKeymapOverrides(record.overrides)
-    && isCodevalancheDesktopMenuKeymap(record.keymap)
-}
-
-const CODEVALANCHE_DESKTOP_WORKSPACE_EDITOR_OPEN_ERRORS: ReadonlySet<string> = new Set([
-  "unauthorized_sender",
-  "workspace_editor_request_invalid",
-  "workspace_editor_path_invalid",
-  "workspace_editor_open_failed",
-  "workspace_editor_not_installed",
-])
-
-export function isCodevalancheDesktopWorkspaceEditorOpenRequest(
-  value: unknown,
-): value is CodevalancheDesktopWorkspaceEditorOpenRequest {
-  const record = readExactSerializableRecord(value, ["path", "editor"])
-  return Boolean(record)
-    && typeof record?.path === "string"
-    && (record.editor === "cursor" || record.editor === "vscode" || record.editor === "windsurf")
-}
-
-export function isCodevalancheDesktopWorkspaceEditorOpenResult(
-  value: unknown,
-): value is CodevalancheDesktopWorkspaceEditorOpenResult {
-  const success = readExactSerializableRecord(value, ["ok"])
-  if (success?.ok === true) return true
-  const failure = readExactSerializableRecord(value, ["ok", "error"])
-  return failure?.ok === false
-    && typeof failure.error === "string"
-    && CODEVALANCHE_DESKTOP_WORKSPACE_EDITOR_OPEN_ERRORS.has(failure.error)
-}
-
-export function isCodevalancheDesktopWorkspaceEditorListResult(
-  value: unknown,
-): value is CodevalancheDesktopWorkspaceEditorListResult {
-  const success = readExactSerializableRecord(value, ["ok", "editors"])
-  if (success?.ok === true) {
-    return Array.isArray(success.editors)
-      && success.editors.every((editor) => editor === "cursor" || editor === "vscode" || editor === "windsurf")
-  }
-  const failure = readExactSerializableRecord(value, ["ok", "error"])
-  return failure?.ok === false && failure.error === "unauthorized_sender"
+  return readCodevalancheDesktopBootMilestoneRequest(value) !== null
 }
 
 export function resolveCodevalancheDesktopExternalHost(
@@ -674,6 +430,3 @@ export async function openCodevalancheDesktopExternalWithBrowserFallback(
   }
   openWindow(targetUrl, "_blank", "noopener,noreferrer")
 }
-
-export type CodevalancheDesktopAppIconBadgeRequest = { readonly count: number }
-export type CodevalancheDesktopAppIconBadgeResult = { readonly ok: true; readonly count: number; readonly applied: true } | { readonly ok: false; readonly error: string }

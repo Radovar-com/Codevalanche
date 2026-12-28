@@ -4,6 +4,7 @@ import test from "node:test"
 import { runInNewContext } from "node:vm"
 import ts from "typescript"
 import { createCodevalancheStudioDecisionSends } from "../../app/studio/_components/codevalancheStudioDecisionSends.ts"
+import * as video from "../../app/studio/_components/video/quit.ts"
 import * as model from "../../app/studio/_components/codevalancheStudioQuitGateModel.ts"
 
 const source = readFileSync(new URL("../../app/studio/_components/CodevalancheStudioQuitGate.tsx", import.meta.url), "utf8")
@@ -49,6 +50,7 @@ function mount(options: { decline?: boolean; refusedHide?: boolean; draftsPendin
       confirmStudioComposerDraftsBeforeQuit: async () => !options.draftsPending,
       flushStudioDurableWritesBeforeQuit: async () => {},
     }],
+    ["./video/quit.ts", video],
     ["./codevalancheStudioDecisionSends.ts", { codevalancheStudioDecisionSends: queue }],
     ["./codevalancheStudioQuitGateModel.ts", {
       ...model,
@@ -186,4 +188,27 @@ test("a stale timer cannot send an undone answer or replace a new choice on the 
   await settled()
   assert.deepEqual(sent, ["Tuesday"])
   assert.equal(f.signals.at(-1), "quit")
+})
+
+test("the window stays open when Video refuses to discard a draft", async t => {
+  const f = mount()
+  t.after(f.unmount)
+  t.after(video.registerVideoQuit(async () => false))
+  f.close()
+  await settled()
+  assert.equal(f.signals.includes("accepted"), false)
+  assert.equal(f.signals.at(-1), "stay")
+  assert.equal(f.arms(), 0)
+})
+
+test("a late unconfirmed edit after the hide acknowledgement prevents quit", async t => {
+  const f = mount()
+  t.after(f.unmount)
+  let checks = 0
+  t.after(video.registerVideoQuit(async () => ++checks === 1))
+  f.close()
+  await settled()
+  assert.equal(f.signals.includes("accepted"), true)
+  assert.equal(f.signals.at(-1), "stay")
+  assert.equal(f.arms(), 0)
 })

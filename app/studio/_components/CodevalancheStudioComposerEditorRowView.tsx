@@ -16,6 +16,7 @@ import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatP
 import type { ComposerPredictionContext } from "./useComposerPrediction"
 import { resolveCodevalancheStudioComposerSendStop } from "./codevalancheStudioComposerSubmitGate"
 import { AgentChatComposerStopContext } from "./containers/agentChatStopRunActions"
+import { WorkshopBeside } from "./studioCreativeDock"
 import { useCodevalancheStudioComposerRecipient } from "./useCodevalancheStudioComposerRecipient"
 
 type Props = {
@@ -24,10 +25,14 @@ type Props = {
     conversationId?: string
     onStopAgentRun?: CodevalancheStudioChatPanelProps["onStopAgentRun"]
     followUpCapability?: CodevalancheStudioChatPanelProps["followUpCapability"]
+    pendingAttachments?: CodevalancheStudioChatPanelProps["pendingAttachments"]
+    selectedChatRunModelChoice?: CodevalancheStudioChatPanelProps["selectedChatRunModelChoice"]
+    selectedChatModel?: CodevalancheStudioChatPanelProps["selectedChatModel"]
   }
   omitUnavailableActions?: boolean
   labelOverride?: string
   placeholderOverride?: string
+  voicePreparing?: boolean
   activeSlashCommandDescendant: string | undefined
   canQueuePrompt: boolean
   canSubmitPrompt: boolean
@@ -54,6 +59,7 @@ type Props = {
    * the projects memory composer have none.
    */
   voiceSendSlot?: ReactNode | null
+  voiceBesideDraft?: ReactNode
 }
 
 type EditorHandlers = CodevalancheStudioComposerTextareaHandlers & {
@@ -66,7 +72,8 @@ function editorPlaceholder(input_: Props, recipient: string | null) {
   return composerReadOnlyReason ? "" : (input_.placeholderOverride ?? (input.selectedWorkspace
     // While the agent works the box is still open (owner mockup, 24 Oct 2026).
     ? input.isRunningAgent && !isNewConversationDraft
-      ? [recipient, buildCodevalancheStudioComposerRunningPlaceholder({ capability: input.followUpCapability, t: studioT })].filter(Boolean).join(" ")
+      ? [recipient, buildCodevalancheStudioComposerRunningPlaceholder({ capability: input.followUpCapability, t: studioT,
+          files: input.pendingAttachments, harnessId: input.selectedChatRunModelChoice?.harnessId ?? input.selectedChatModel?.modelChoice?.harnessId })].filter(Boolean).join(" ")
       : recipient ? recipient
       : isNewConversationDraft
       ? studioT(resolveCodevalancheStudioNewTaskPlaceholderKey({ commands: slashMenuCommands }))
@@ -93,6 +100,7 @@ export function CodevalancheStudioComposerEditorRow(input_: Props) {
     setSlashCommandTriggerFromTextarea, handlePasteAttachment, handleComposerKeyDown,
     onStopAgentRun: input.onStopAgentRun, stopOrRedirect,
   }
+  const workshopOpen = useContext(WorkshopBeside)
   const textareaHandlersRef = useRef(handlers)
   useLayoutEffect(() => { textareaHandlersRef.current = handlers })
   // Every hover in the composer is the library's surface tooltip, opening
@@ -108,9 +116,9 @@ export function CodevalancheStudioComposerEditorRow(input_: Props) {
   const { scope = "", running = false, terminalKey = null, facts, blocked = false } = predictionContext ?? {}
   const prediction = useMemo(() => facts && { scope, running, terminalKey, facts, blocked },
     [scope, running, terminalKey, facts, blocked])
-  return <EditorLine
+  return <EditorLine voicePreparing={input_.voicePreparing} voiceBesideDraft={input_.voiceBesideDraft}
     textareaHandlersRef={textareaHandlersRef} chatInputRef={input.chatInputRef} agentPrompt={input.agentPrompt}
-    label={input_.labelOverride ?? recipient ?? studioT("studio.core.describeProjectChanges")} placeholder={editorPlaceholder(input_, recipient)}
+    label={input_.labelOverride ?? recipient ?? studioT("studio.core.describeProjectChanges")} placeholder={composerReadOnlyReason || !workshopOpen ? editorPlaceholder(input_, recipient) : studioT("studio.arcade.composerPlaceholder")}
     stopLabel={studioT("studio.core.stopGenerating")} sendLabel={studioT("studio.core.sendMessage")}
     sendingLabel={studioT("studio.core.sendingMessage")} hasStop={Boolean(input.onStopAgentRun)}
     predictionContext={prediction} sendStop={sendStop} slashMenuId={input_.slashMenuId}
@@ -121,7 +129,7 @@ export function CodevalancheStudioComposerEditorRow(input_: Props) {
 
 type LineProps = Pick<Props, "omitUnavailableActions" | "activeSlashCommandDescendant" | "canQueuePrompt" |
   "canSubmitPrompt" | "composerReadOnlyReason" | "composerTextareaDisabled" | "slashCommandMenuOpen" |
-  "voiceSendSlot" | "predictionContext" | "slashMenuId"> & Pick<Props["input"], "chatInputRef" | "agentPrompt"> & {
+  "voicePreparing" | "voiceBesideDraft" | "voiceSendSlot" | "predictionContext" | "slashMenuId"> & Pick<Props["input"], "chatInputRef" | "agentPrompt"> & {
   textareaHandlersRef: RefObject<EditorHandlers>
   label: string
   placeholder: string
@@ -137,7 +145,7 @@ const EditorLine = memo(ComposerEditorLine)
 function ComposerEditorLine({
   chatInputRef, agentPrompt, textareaHandlersRef, predictionContext, label, placeholder, hasStop,
   composerTextareaDisabled, composerReadOnlyReason, activeSlashCommandDescendant, slashCommandMenuOpen,
-  slashMenuId, sendStop, stopLabel, sendLabel, sendingLabel, voiceSendSlot,
+  slashMenuId, sendStop, stopLabel, sendLabel, sendingLabel, voiceSendSlot, voiceBesideDraft, voicePreparing,
   omitUnavailableActions, canQueuePrompt, canSubmitPrompt,
 }: LineProps) {
   const stopControl = hasStop ? (
@@ -178,7 +186,9 @@ function ComposerEditorLine({
               // Recording no longer changes this row: the strip lives with the
               // microphone in the run bar, so dictating leaves the draft and
               // Send exactly where they were.
-              className="flex items-end gap-2"
+              className={voicePreparing
+                ? "flex items-end gap-2 [&_textarea:placeholder-shown]:[field-sizing:content] [&_textarea:placeholder-shown]:!h-auto"
+                : "flex items-end gap-2"}
             >
             <CodevalancheStudioComposerTextarea
               predictionContext={predictionContext}
@@ -224,6 +234,7 @@ function ComposerEditorLine({
                 styles rounded to five digits (31.99998 px at an 18 px chat font),
                 which let the 32 px Send hang 1/64 px below the editor. */}
             <div data-testid="codevalanche-composer-send-slot" className="relative flex h-[var(--cv-composer-editor-line-box,2.125rem)] min-h-[var(--cv-control-md)] min-w-0 shrink-0 items-center justify-end gap-1">
+                {sendStop === "running" && !voiceSendSlot ? voiceBesideDraft : null}
                 {sendStop === "recovering" || (sendStop === "admitting" && stopControl) ? stopControl : sendStop === "preparing" || sendStop === "admitting" ? (omitUnavailableActions ? null : (
                   <Button
                     variant="unstyled"

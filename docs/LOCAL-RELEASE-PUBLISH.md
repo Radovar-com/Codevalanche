@@ -58,7 +58,6 @@ how to compare public fingerprints.
 These workflows use public dependency registries where required. Keep secrets
 out of inputs, test output and build logs. Only the Windows signing workflow uploads a build artifact: the installer it signs.
 
-- `.github/workflows/astra-58-endurance.yml` — Endurance tests
 - `.github/workflows/codevalanche-canonical-nightly.yml` — Scheduled regression using `npm run verifica:schimbarea -- --suita regression`
 - `.github/workflows/codevalanche-ci.yml` — TypeScript and Rust checks
 - `.github/workflows/codevalanche-desktop-crossplatform-build.yml` — Manual platform builds and macOS checks

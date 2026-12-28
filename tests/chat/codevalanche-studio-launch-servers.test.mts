@@ -169,7 +169,8 @@ const HOME_ENTRY = `
   const { createRoot } = require("react-dom/client");
   const { CodevalancheStudioBrowserLocalServersHome: Home } = require("@/app/studio/_components/CodevalancheStudioBrowserLocalServersHome");
   const { codevalancheStudioTerminalShellOwners: owners } = require("@/app/studio/_components/codevalancheStudioTerminalShellOwners");
-  const calls = [], opened = [], live = new Map(), ended = [];
+  const ptyFacts = require("@/tests/_helpers/codevalanchePtyReplies.ts");
+  const calls = [], opened = [], plans = new Map(), live = new Map(), ended = [];
   let answering = [4005], output = "", next = 1;
   const listeners = new Set();
   const npm = { runtimeExecutable: "npm", runtimeArgs: ["run", "dev"] };
@@ -187,18 +188,17 @@ const HOME_ENTRY = `
     return json({ ok: true, servers: [] });
   };
   globalThis.codevalancheDesktop = { platform: "win32", pty: {
-    async plan(request) { calls.push(["plan", request]); return { ok: true, sessionId: "s" + next++, plan: { workspaceRoot: request.workspaceRoot, cwd: request.cwd, shell: "powershell", risk: "allow", reason: null } }; },
-    async start(request) { calls.push(["start", request.sessionId]); live.set(request.sessionId, { sessionId: request.sessionId, workspaceId: "w1" });
-      setTimeout(() => listeners.forEach((fn) => fn({ type: "data", sessionId: request.sessionId, data: "PS> " })), 20);
-      return { ok: true, pid: 42 }; },
+    async plan(request) { calls.push(["plan", request]); const sessionId = "s" + next++; plans.set(sessionId, request); return { ok: true, sessionId, plan: ptyFacts.plan(request) }; },
+    async start(request) { calls.push(["start", request.sessionId]); live.set(request.sessionId, ptyFacts.live(request.sessionId, plans.get(request.sessionId)));
+      setTimeout(() => listeners.forEach((fn) => fn({ type: "data", sessionId: request.sessionId, data: "PS> ", fromOffset: 0, toOffset: 4, drops: null })), 20);
+      return ptyFacts.start(request.sessionId); },
     async write(sessionId, data) { calls.push(["write", sessionId, data]); return { ok: true }; },
-    async resize() { return { ok: true }; }, async interrupt() { return { ok: true }; },
-    async close(sessionId) { calls.push(["close", sessionId]); live.delete(sessionId); ended.push({ sessionId, closedByUser: true }); return { ok: true }; },
+    async resize(id, cols, rows) { return { ok: true, cols, rows }; }, async interrupt() { return { ok: true, escalated: false }; },
+    async close(sessionId) { calls.push(["close", sessionId]); if (live.has(sessionId)) ended.push(ptyFacts.ended(live.get(sessionId), null, true)); live.delete(sessionId); return ptyFacts.closed(sessionId); },
     async list() { return { ok: true, sessions: [...live.values()], ended, supportsBoundedReplay: true }; },
     async replay(sessionId, fromOffset, maxBytes) {
       // Like the host: a bound is only for a live shell; an ended one is served whole.
-      if (maxBytes !== undefined && !live.has(sessionId)) return { ok: true, replay: { status: "unknown_session", fromOffset: null, toOffset: null, data: "" } };
-      return { ok: true, replay: { status: "exact", fromOffset: 0, toOffset: output.length, data: output } }; },
+      return ptyFacts.replay(fromOffset, output, maxBytes !== undefined && !live.has(sessionId)); },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   } };
   globalThis.__home = {
@@ -207,7 +207,7 @@ const HOME_ENTRY = `
     set(change) {
       if (change.answering) answering = change.answering;
       if (change.output) output = change.output;
-      if (change.end) { live.delete(change.end); ended.push({ sessionId: change.end, exitCode: 1, producedBytes: output.length }); }
+      if (change.end) { ended.push(ptyFacts.ended(live.get(change.end), 1, false, new TextEncoder().encode(output).length)); live.delete(change.end); }
     },
   };
   createRoot(document.getElementById("root")).render(React.createElement(Home, {

@@ -56,7 +56,7 @@ export function CodevalancheWelcomeView<CancelResult>(input: Props<CancelResult>
   return (
     <DialogSurface onClose={() => {}} dismissible={false}><FullscreenLayer ref={dialogRef} aria-labelledby="codevalanche-welcome-title" onKeyDown={handleDialogKeyDown}
       data-codevalanche-window-cover=""
-      className="z-[var(--cv-layer-signin-dialog)] flex items-center justify-center overflow-hidden bg-[var(--ui-bg-page)]">
+      className={`z-[var(--cv-layer-signin-dialog)] flex items-center bg-[var(--ui-bg-page)] ${intro === "closed" ? "flex-col overflow-y-auto px-4 pt-9" : "justify-center overflow-hidden"}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,var(--codevalanche-accent-soft),transparent_55%)]" />
       {/* The first run's scene (Maintainer, 10 Dec 2026): the avalanche under the
           intro and the Welcome alike, so the hand-over keeps it moving. */}
@@ -64,9 +64,9 @@ export function CodevalancheWelcomeView<CancelResult>(input: Props<CancelResult>
         <AsciiCanvas variant="avalanche" quietZone={false} reducedMotion={reducedMotion} />
       </div>
       {intro === "open" ? <CodevalancheFirstRunIntro studioT={studioT} onStart={startFromIntro} /> : null}
-      {intro === "closed" ? <div data-testid="codevalanche-welcome-window" className="cv-first-run-window relative z-10 flex w-full max-w-[var(--cv-size-dialog-compact)] flex-col items-center rounded-cv-surface border border-[var(--ui-border-subtle)] px-6 pb-8 pt-8 text-center">
+      {intro === "closed" ? <div data-testid="codevalanche-welcome-window" className="cv-first-run-window relative z-10 my-auto flex w-full shrink-0 max-w-[var(--cv-size-dialog-compact)] flex-col items-center rounded-cv-surface border border-[var(--ui-border-subtle)] px-6 py-8 text-center [@media(max-height:740px)]:py-4">
         <CodevalancheWelcomeLogo label={studioT("studio.account.logoLabel")} />
-        <h1 id="codevalanche-welcome-title" className="mt-6 text-platform-h1 font-semibold tracking-tight text-[var(--ui-text-primary)]">{title ?? studioT("studio.account.welcomeTitle")}</h1>
+        <h1 id="codevalanche-welcome-title" className="mt-6 [@media(max-height:740px)]:mt-3 text-platform-h1 font-semibold tracking-tight text-[var(--ui-text-primary)]">{title ?? studioT("studio.account.welcomeTitle")}</h1>
         <p className="mt-2 text-platform-body-md text-[var(--ui-text-muted)]">{subtitle ?? studioT("studio.account.welcomeSubtitle")}</p>
         {welcomeNotice ? (
           <div
@@ -75,7 +75,7 @@ export function CodevalancheWelcomeView<CancelResult>(input: Props<CancelResult>
             className="mt-6 w-full rounded-xl border border-[var(--ui-danger)]/30 bg-[var(--ui-danger)]/10 px-4 py-3 text-sm text-[var(--ui-danger)]"
           >{welcomeNotice}</div>
         ) : null}
-        <div className="mt-8 w-full space-y-2">
+        <div className="mt-8 w-full space-y-2 [@media(max-height:740px)]:mt-4">
           {showGoogle ? (
             <Button variant="native" size="unstyled" ref={primaryActionRef} type="button" disabled={busy} onClick={() => void startAccountAuth("google")}
               aria-label={studioT("studio.account.logInWithProvider", { provider: "Google" })} data-testid="welcome-continue-google"
@@ -133,7 +133,7 @@ export function CodevalancheWelcomeView<CancelResult>(input: Props<CancelResult>
           </p>
         ) : null}
       </div> : null}
-      <footer className="absolute inset-x-0 bottom-0 z-10 pb-6 text-center text-xs text-[var(--ui-text-muted)]">
+      <footer className={`z-10 text-center text-xs text-[var(--ui-text-muted)] ${intro === "closed" ? "relative mt-4 shrink-0 pb-4" : "absolute inset-x-0 bottom-0 pb-6"}`}>
         <p>
           {studioT("studio.account.legalAgreement")}{" "}
           <a href={CODEVALANCHE_TERMS_OF_SERVICE_URL} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-[var(--ui-text-primary)]">{studioT("studio.account.termsOfService")}</a>

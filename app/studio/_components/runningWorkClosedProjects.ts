@@ -36,7 +36,7 @@ export function observeClosedProjects(seen: (workspaceId: string, view: Projects
     if (isStudioEngineProjectFollowed(workspaceId)) return
     project.reading = true
     const { signal } = abort
-    const view = await fetchCodevalancheStudioProjectsView<ProjectsOverviewView>(workspaceId, "overview", {}, signal)
+    const view = await fetchCodevalancheStudioProjectsView(workspaceId, "overview", {}, signal)
       .catch(error => error instanceof CodevalancheProjectsClientError ? "none" as const : null)
     if (signal.aborted || scope !== notificationSessionScope()) return
     project.reading = false

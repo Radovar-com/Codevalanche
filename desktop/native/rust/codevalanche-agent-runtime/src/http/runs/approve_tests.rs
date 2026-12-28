@@ -14,7 +14,7 @@ fn asked(seq: u64) -> Value {
         "payload":{"approvalId":"approval_1","scope":"network"}})
 }
 
-fn context() -> AgentContext {
+pub(super) fn context() -> AgentContext {
     AgentContext {
         projects: codevalanche_projects::ProjectsContext {
             storage_root: Default::default(),
@@ -45,7 +45,7 @@ fn consume(response: ApproveResponse<'_>, status: u16) -> Value {
 #[test]
 fn legacy_wire_is_the_precise_contracts_existing_projection() {
     let document: Value = serde_json::from_str(include_str!("../message_contract.json")).unwrap();
-    let mut operation = operation_contract();
+    let mut operation = Value::from(operation_contract());
     let policy = operation.as_object_mut().unwrap().remove("policy").unwrap();
     assert_eq!(operation, document["operations"]["runs.approve"]);
     assert_eq!(policy["schemas"]["request"]["required"], operation["studio"]["required"]);
@@ -71,7 +71,7 @@ fn legacy_wire_is_the_precise_contracts_existing_projection() {
 
 #[test]
 fn all_advertised_scopes_and_grants_reach_only_the_declared_decision() {
-    let contract = operation_contract();
+    let contract = Value::from(operation_contract());
     let policy = &contract["policy"];
     let catalog = &policy["values"];
     for scope in catalog["approvalScopes"].as_array().unwrap() {
@@ -96,7 +96,7 @@ fn all_advertised_scopes_and_grants_reach_only_the_declared_decision() {
 #[test]
 fn unsupported_or_malformed_input_never_defaults_to_a_grant() {
     let refused = json!({"ok":false,"error":"native_approval_input_invalid"});
-    let contract = operation_contract();
+    let contract = Value::from(operation_contract());
     let codes = &contract["policy"]["values"]["invalidInputErrors"];
     assert_eq!(codes, &json!([refused["error"]]));
     assert_eq!(contract["policy"]["errors"].as_array().unwrap().iter().filter(|v| *v == &codes[0]).count(), 1);
@@ -156,7 +156,7 @@ fn the_id_and_reason_have_distinct_unicode_units_and_different_overflow_behavior
 
 #[test]
 fn id_pattern_keeps_the_existing_trim_and_control_rules_at_both_ends() {
-    let contract = operation_contract();
+    let contract = Value::from(operation_contract());
     let schema = &contract["policy"]["schemas"]["request"];
     let mut body = input();
     for scalar in (0..=0xa0).chain(0x2000..=0x200b).chain([
@@ -183,7 +183,7 @@ fn old_optional_fields_keep_their_original_action_shape() {
     assert_eq!(action["batched"], false);
     assert_eq!(action["resumePrompt"], raw["resumePrompt"]);
     assert_eq!(action["decision"], "allow_once");
-    assert!(parse_schema(&operation_contract()["policy"]["schemas"]["request"], &raw).is_err());
+    assert!(parse_schema(&Value::from(operation_contract())["policy"]["schemas"]["request"], &raw).is_err());
 }
 
 #[test]
@@ -238,7 +238,7 @@ fn journal_projection_and_owner_select_the_same_current_native_request() {
 
 #[test]
 fn closed_approval_errors_match_only_final_refusals_of_the_current_request() {
-    let contract = operation_contract();
+    let contract = Value::from(operation_contract());
     let policy = &contract["policy"];
     let catalog = policy["errors"].as_array().unwrap();
     let closed = &policy["values"]["closedRequestErrors"];
@@ -262,6 +262,39 @@ fn closed_approval_errors_match_only_final_refusals_of_the_current_request() {
     assert!(!entries.contains(&mismatch["error"]));
     let conflict = super::super::command_receipts::COMMAND_ID_CONFLICT;
     assert!(!entries.contains(&json!(conflict)));
+}
+
+#[test]
+fn native_extension_keeps_old_refusals_distinct_from_confirmed_delivery() {
+    // The historical endpoint copied object members into the top level and
+    // ignored scalar/array details. The typed reader recognizes only its variants.
+    let send = |code: &str, details: Option<Value>, status: u16, expected: Value, known: bool| {
+        let mut error = AgentError::new(503, code, "owner Ω");
+        error.details = details;
+        let response = ApproveResponse::Refused(ApprovalFailure::from_owner(error))
+            .respond(&context(), "run_1").unwrap();
+        assert_eq!(response.status, status);
+        let body: Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!(body, expected);
+        assert_eq!(parse_schema(&response_schema(), &body).is_ok(), known);
+    };
+    let future = "native_approval_future";
+    let plain = json!({"ok":false,"code":future,"error":"owner Ω"});
+    for details in [None, Some(Value::Null), Some(json!(["old"])), Some(json!({}))] {
+        send(future, details, 200, plain.clone(), false);
+    }
+    send(future, Some(json!({"extra":{"parts":[null,false,"Ω"]}})), 200,
+        json!({"ok":false,"code":future,"error":"owner Ω","extra":{"parts":[null,false,"Ω"]}}), false);
+    send("native_approval_expired", Some(json!(17)), 409,
+        json!({"ok":false,"code":"native_approval_expired","error":"owner Ω"}), true);
+    send("native_approval_not_delivered", None, 409,
+        json!({"ok":false,"code":"native_approval_not_delivered","error":"owner Ω"}), false);
+    send("native_approval_not_delivered",
+        Some(json!({"delivered":false,"decided":true,"extra":null})), 409,
+        json!({"ok":false,"code":"native_approval_not_delivered","error":"owner Ω",
+            "decided":true,"delivered":false,"extra":null}), false);
+    send("other_owner_error", Some(json!({"extra":"ignored"})), 200,
+        json!({"requestId":"req_1","ok":false,"runId":"run_1","error":"owner Ω"}), true);
 }
 
 #[test]
@@ -303,4 +336,70 @@ fn approval_receipts_are_disjoint_and_preserve_wire_state_and_native_details() {
     ] {
         assert!(parse_schema(&schema, &bad).is_err(), "{bad}");
     }
+}
+
+#[test]
+fn approval_terminal_owner_code_is_distinct_from_the_prefix() {
+    let contract = Value::from(operation_contract());
+    let policy = &contract["policy"];
+    let errors = policy["errors"].as_array().unwrap();
+    let closed = policy["values"]["closedRequestErrors"].as_array().unwrap();
+    let prefixes = policy["values"]["terminalErrorPrefix"].as_array().unwrap();
+    let bare = crate::runtime::RUN_TERMINAL;
+    assert_eq!(bare, "run_terminal");
+    let detailed = format!("{}r:run.failed", crate::runtime::TERMINAL_ERROR_PREFIX);
+    assert_eq!(detailed, "run_terminal:r:run.failed");
+    for (source, expected_status) in [(bare, 200), (detailed.as_str(), 409)] {
+        let refusal = ApprovalFailure::from_owner(AgentError::new(409, source, source));
+        let ApprovalFailure::Owner { status, error } = refusal else {
+            panic!("unexpected approval refusal for {source}");
+        };
+        assert_eq!(status, expected_status);
+        assert_eq!(error.code, source);
+        assert_eq!(error.message, source);
+        assert!(!closed.iter().any(|entry| entry == source));
+        let exact = errors.iter().filter(|entry| entry.as_str() == Some(source)).count();
+        let prefixed = prefixes.iter().any(|entry| {
+            let prefix = entry.as_str().unwrap();
+            source.starts_with(prefix) && source.len() > prefix.len()
+        });
+        if source == bare {
+            assert_eq!(exact, 1);
+            assert!(!prefixed);
+        } else {
+            assert!(prefixed);
+        }
+    }
+}
+
+#[test]
+fn approval_emission_samples_match_exported_branches_and_http_status() {
+    let operation = Value::from(operation_contract());
+    let schema = &operation["policy"]["schemas"]["response"];
+    let samples = emission_samples();
+    let cases = [(200, 0), (200, 1), (400, 2), (409, 2), (409, 3), (409, 4)];
+    assert_eq!(samples.len(), cases.len());
+    for (response, (status, variant)) in samples.into_iter().zip(cases) {
+        assert_eq!(response.status, status);
+        assert_eq!(response.headers["content-type"], "application/json");
+        let body: Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!(parse_schema(schema, &body).unwrap(), body);
+        let matching: Vec<_> = schema["oneOf"].as_array().unwrap().iter().enumerate()
+            .filter_map(|(index, branch)| parse_schema(branch, &body).is_ok().then_some(index))
+            .collect();
+        assert_eq!(matching, vec![variant], "{body}");
+    }
+}
+
+#[test]
+fn native_extension_preserves_owner_details_without_claiming_delivery() {
+    let mut error = AgentError::new(409, NATIVE_APPROVAL_NOT_DELIVERED, "lost");
+    error.details = Some(json!({"decided":false,"delivered":false,"detail":"fixture"}));
+    let response = ApproveResponse::Refused(ApprovalFailure::from_owner(error))
+        .respond(&context(), "run_1").unwrap();
+    assert_eq!(response.status, 409);
+    let body: Value = serde_json::from_slice(&response.body).unwrap();
+    assert_eq!(body, json!({"ok":false,"code":NATIVE_APPROVAL_NOT_DELIVERED,
+        "error":"lost","decided":false,"delivered":false,"detail":"fixture"}));
+    assert!(parse_schema(&response_schema(), &body).is_err());
 }

@@ -1,3 +1,4 @@
+use super::contracts::eventually;
 use super::*;
 use crate::{Context, HttpRequest, HttpResponse, HttpTransport, SecretCustody, TransportError};
 use std::collections::BTreeMap;
@@ -14,6 +15,8 @@ mod coding_plan_catalog;
 mod zcode_list_tests;
 #[path = "coding_plan_session_tests.rs"]
 mod coding_plan_session;
+#[path = "harness_proof_tests.rs"]
+mod harness_proof;
 
 struct Fixture;
 impl HttpTransport for Fixture {
@@ -101,7 +104,16 @@ fn selected_metadata_measurements() {
         let first = owner.handle(ctx, &models).unwrap();
         let cold_models = start.elapsed().as_micros();
         assert_eq!(first.status, 200);
-        let answer = crate::json_compat::from_slice(&first.body).unwrap();
+        let mut answer = crate::json_compat::from_slice(&first.body).unwrap();
+        // A list read while something under it was still being read says so, and is not kept.
+        for _ in 0..20 {
+            if answer["revalidating"] != true {
+                break;
+            }
+            answer = crate::json_compat::from_slice(&owner.handle(ctx, &models).unwrap().body).unwrap();
+        }
+        assert_ne!(answer["revalidating"], true, "the list never settled");
+        let evidence = super::evidence::generation(ctx);
         let id = answer["connections"]
             .as_array()
             .unwrap()
@@ -117,7 +129,8 @@ fn selected_metadata_measurements() {
         let decoded = crate::json_compat::from_slice(&second.body).unwrap();
         let host = crate::json_compat::to_host(&decoded);
         let host_conversion = start.elapsed().as_micros();
-        assert_eq!(host["servedFrom"], "memory");
+        assert_eq!(super::evidence::generation(ctx), evidence, "the files or programs the list was read from changed meanwhile");
+        assert_eq!(host["servedFrom"], "memory", "{} then {}", answer["catalogGeneration"], host["catalogGeneration"]);
         let rows = host["models"].as_array().unwrap();
         assert_eq!(rows.len(), 64);
         assert!(rows.iter().all(|row| row["provider"] == driver));
@@ -134,7 +147,7 @@ fn selected_metadata_measurements() {
                 .any(|r| r["driverId"] == "codex" && r["connectionId"] == id));
         }
         let pair = start.elapsed().as_micros();
-        eprintln!("us driver={driver} host_conversion={host_conversion} cold_inventory={cold_inventory} cold_models={cold_models} warm_models={warm_models} pair={pair} bytes={} rows={}", second.body.len(), decoded["models"].as_array().unwrap().len());
+        eprintln!("us driver={driver} host_conversion={host_conversion} cold_inventory={cold_inventory} cold_models={cold_models} warm_models={warm_models} pair={pair}");
     }
 }
 
@@ -252,8 +265,9 @@ fn private_local_selection_requires_the_current_exact_offer() {
         let selection = Selection { driver, local_claude: Some((connection, model)), run: None };
         service.local_claude_selection(ctx, selection, 0, &generation)
     };
-    let private = select(&ctx, id, name).unwrap();
-    assert_eq!(private["models"][0], *model);
+    // The local server has 200 ms to answer; a busy computer may need a second read.
+    let offer = |ctx: &Context| eventually("The offered model is never confirmed", || select(ctx, id, name));
+    assert_eq!(offer(&ctx)["models"][0], *model);
     assert!(select(&ctx, "unknown-account", name).is_none());
     assert!(select(&ctx, id, "missing-model").is_none());
     assert!(Arc::ptr_eq(&full, &service.metadata_models(&ctx, None).ok().unwrap()));
@@ -269,7 +283,7 @@ fn private_local_selection_requires_the_current_exact_offer() {
     ctx.transport = Arc::new(Unavailable);
     assert!(select(&ctx, id, name).is_none());
     ctx.transport = Arc::new(Fixture);
-    assert!(select(&ctx, id, name).is_some());
+    offer(&ctx);
     service.invalidate();
     assert!(select(&ctx, id, name).is_none());
     compatible_settings(dir.path());
@@ -386,7 +400,9 @@ fn private_local_selection_cannot_use_an_old_success_while_a_probe_is_pending() 
     eprintln!("private reader returned after {:?}", start.elapsed());
     assert!(answer.is_none());
     release.send(()).unwrap();
-    let current = service.local_claude_selection(&ctx, selection, 0, &key).unwrap();
+    let current = eventually("The released answer is never read", || {
+        service.local_claude_selection(&ctx, selection, 0, &key)
+    });
     assert_eq!(current["models"][0]["modelChoice"], *choice);
 }
 
@@ -400,6 +416,11 @@ fn embedded_declarations_are_lazy_and_owned_by_the_service() {
     assert!(std::ptr::eq(first, clone.shipped().unwrap()));
     assert!(other.declarations.get().is_none());
     assert!(!std::ptr::eq(first, other.shipped().unwrap()));
+}
+
+/// A busy computer may answer before a local server did.
+fn complete(payload: &Value) -> bool {
+    !super::still_reading(payload)
 }
 
 #[test]
@@ -419,7 +440,10 @@ fn selection_omits_only_the_other_external_probe_and_never_publishes_a_partial_c
         )
         .unwrap();
         let owner = crate::domain::AiConnections::new(&ctx);
-        let partial = owner.selection_models(&ctx, selected).unwrap();
+        let partial = eventually("The selected list never settles", || {
+            let partial = owner.selection_models(&ctx, selected).unwrap();
+            complete(&partial).then_some(partial)
+        });
         assert!(Arc::ptr_eq(&partial, &owner.selection_models(&ctx, selected).unwrap()));
         assert!(!dir.path().join("models-route-snapshot.json").exists());
         let offered = |payload: &Value, id: &str| {
@@ -431,9 +455,12 @@ fn selection_omits_only_the_other_external_probe_and_never_publishes_a_partial_c
         assert!(!rows.is_empty());
         assert!(offered(&partial, other).is_empty());
         let request = Request::new("GET", "/api/codevalanche-desktop/models", Value::Null);
-        let reply = owner.handle(&ctx, &request).unwrap();
-        let full = crate::json_compat::from_slice(&reply.body).unwrap();
+        let mut read = || crate::json_compat::from_slice(&owner.handle(&ctx, &request).unwrap().body).unwrap();
+        let mut full = read();
         assert_eq!(full["servedFrom"], "compute");
+        if !complete(&full) {
+            full = eventually("The full list never settles", || Some(read()).filter(complete));
+        }
         assert_eq!(rows, offered(&full, selected));
         assert!(!offered(&full, other).is_empty());
         for row in full["connections"].as_array().unwrap() {

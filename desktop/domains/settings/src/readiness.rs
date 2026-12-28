@@ -205,6 +205,10 @@ fn word(c: &Value) -> &str {
     }
 }
 
+#[cfg(test)]
+#[path = "readiness_shared_tests.rs"]
+mod shared_tests;
+
 /// Labels and kinds read the one registry. The 1.1.36 labels stay here as
 /// evidence; the local kind is now the catalog's own word (`local_http`)
 /// where 1.1.36 wrote `local_runtime`, and only its `local_` prefix is read.
@@ -227,6 +231,7 @@ mod registry_definitions {
             "zai" => "Z.ai",
             "moonshot" => "Moonshot Kimi",
             "meta" => "Meta Muse",
+            "openrouter" => "OpenRouter",
             "zai-plan" => "Z.ai Coding Plan",
             "openai-compatible-cloud" => "Compatible cloud API",
             "acp" => "ACP",
@@ -240,7 +245,7 @@ mod registry_definitions {
     #[test]
     fn labels_kinds_and_key_needs_are_unchanged() {
         let defs = builtin_definitions();
-        assert_eq!(defs.len(), 19);
+        assert_eq!(defs.len(), 20);
         for d in &defs {
             assert_eq!(d.label, label_1_1_36(&d.id), "{}", d.id);
             let local = matches!(d.id.as_str(), "creator-local" | "lmstudio" | "openai-compatible-local");

@@ -24,7 +24,7 @@ async function mount(t: any, busyMs: number) {
       const slot=document.createElement('div');slot.id='codevalanche-studio-board-slot';document.body.appendChild(slot);
       function App(){const [board,setBoard]=React.useState(true);
         if(!board)return <button data-testid="old-sidebar" style={{position:'fixed',inset:0}} onClick={()=>window.__sidebar++}>A conversation</button>;
-        return <Board items={[item]} loading={false} incomplete={false} retry={()=>{}} renderThumbnail={()=>null} renderIcon={()=>null}
+        return <Board items={[item]} loading={false} unreadProjects={[]} retry={()=>{}} renderThumbnail={()=>null} renderIcon={()=>null}
           onOpen={()=>{window.__opened++;setBoard(false);const until=performance.now()+${busyMs};while(performance.now()<until);}}/>}
       createRoot(document.getElementById('root')).render(<App/>);window.__ready=true;`,
   }))

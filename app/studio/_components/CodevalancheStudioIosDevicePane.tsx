@@ -10,7 +10,7 @@ import { LoadingState } from "@/components/ui/screen-states"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { translateCodevalancheStudio as t } from "@/lib/localization/codevalancheStudioLocalization.ts"
-import { IOS_DEVICE_PROFILES, iosDeviceProfile } from "@/lib/codevalanche/workspace/workspaceIosDeviceProfiles.ts"
+import { IOS_DEVICE_PROFILES } from "@/lib/codevalanche/workspace/workspaceIosDeviceProfiles.ts"
 import { CodevalancheStudioPaneHeader, CodevalancheStudioPaneTitle } from "./CodevalancheStudioPaneChrome"
 import { useCodevalancheIosPreview } from "./useCodevalancheIosPreview"
 import { AgentWorkingMark } from "./AgentWorkingMark"
@@ -30,8 +30,6 @@ export function CodevalancheStudioIosDevicePane(input: { workspaceId: string; ru
     return () => observer.disconnect()
   }, [])
   const scale = frame ? Math.max(0.05, Math.min(1, available.width / frame.width, available.height / frame.height)) : 1
-  const landscape = frame?.selection.orientation === "landscape"
-  const profile = frame ? iosDeviceProfile(frame.selection.model) : null
   function capture() {
     if (!frame) return
     const link = document.createElement("a")
@@ -48,12 +46,14 @@ export function CodevalancheStudioIosDevicePane(input: { workspaceId: string; ru
     </CodevalancheStudioPaneHeader>
     {frame && !failed ? <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--cv-border-subtle)] p-2">
       <Select value={frame.selection.model} onValueChange={model => void send({ action: "model", model })}>
-        <SelectTrigger aria-label={t("studio.ios.model")} className="min-w-0 flex-1"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={t("studio.ios.model")} className="min-w-0 flex-[1_1_18em]"><SelectValue /></SelectTrigger>
         <SelectContent>{IOS_DEVICE_PROFILES.map(p => <SelectItem key={p.id} value={p.id}>{p.name} · {p.width} × {p.height}</SelectItem>)}</SelectContent>
       </Select>
-      <Button variant="native" size="unstyled" className={toolClass} aria-label={t("studio.ios.rotate")} title={t("studio.ios.rotate")} onClick={() => void send({ action: "rotate" })}><RotateCw className="mx-auto size-[var(--cv-icon)]" /></Button>
-      <Button variant="native" size="unstyled" className={toolClass} aria-label={t("studio.ios.theme")} title={t("studio.ios.theme")} onClick={() => void send({ action: "theme", theme: frame.selection.theme === "light" ? "dark" : "light" })}><SunMoon className="mx-auto size-[var(--cv-icon)]" /></Button>
-      <Button variant="native" size="unstyled" className={toolClass} aria-label={t("studio.remaining.takeScreenshot")} title={t("studio.remaining.takeScreenshot")} onClick={capture}><Camera className="mx-auto size-[var(--cv-icon)]" /></Button>
+      <div className="ms-auto flex shrink-0 gap-2">
+        <Button variant="native" size="unstyled" className={toolClass} aria-label={t("studio.ios.rotate")} title={t("studio.ios.rotate")} onClick={() => void send({ action: "rotate" })}><RotateCw className="mx-auto size-[var(--cv-icon)]" /></Button>
+        <Button variant="native" size="unstyled" className={toolClass} aria-label={t("studio.ios.theme")} title={t("studio.ios.theme")} onClick={() => void send({ action: "theme", theme: frame.selection.theme === "light" ? "dark" : "light" })}><SunMoon className="mx-auto size-[var(--cv-icon)]" /></Button>
+        <Button variant="native" size="unstyled" className={toolClass} aria-label={t("studio.remaining.takeScreenshot")} title={t("studio.remaining.takeScreenshot")} onClick={capture}><Camera className="mx-auto size-[var(--cv-icon)]" /></Button>
+      </div>
     </div> : null}
     <div ref={stage} className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[var(--cv-bg)] p-4" data-testid="ios-preview-stage">
       {frame && !failed ? <div style={{ width: frame.width * scale, height: frame.height * scale }} className="relative shrink-0">
@@ -65,11 +65,13 @@ export function CodevalancheStudioIosDevicePane(input: { workspaceId: string; ru
           }}>
             <img alt={t("studio.ios.preview")} src={frame.image} className="block h-full w-full" draggable={false} />
           </Button>
-          <span aria-hidden="true" className="pointer-events-none absolute rounded-full bg-black" style={landscape ? { left: 10, top: "40%", width: 30, height: profile?.cutout === "notch" ? 150 : 110 } : { left: "36%", top: profile?.cutout === "notch" ? 0 : 10, width: "28%", height: 30 }} />
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-2 left-[35%] h-1.5 w-[30%] rounded-full" style={{ background: frame.selection.theme === "dark" ? "white" : "black" }} />
         </div>
       </div> : loading && !failed ? <LoadingState label={t("studio.core.loading")} testId="ios-preview-loading"><span role="status" className="inline-flex items-center gap-2"><Spinner className="size-[var(--cv-icon)]" />{t("studio.core.loading")}</span></LoadingState> : <div role="status">
-        <BlankSlate title={t("studio.ios.empty")} description={t("studio.ios.macHelp")} action={input.running ? <Button variant="outline" onClick={() => void send({ action: "screenshot" })}>{t("studio.core.retry")}</Button> : null} />
+        <BlankSlate
+          title={input.running && failed ? t("studio.remaining.previewViewportCaptureFailed") : t("studio.ios.empty")}
+          description={t("studio.ios.macHelp")}
+          action={input.running ? <Button variant="outline" onClick={() => void send({ action: "screenshot" })}>{t("studio.core.retry")}</Button> : null}
+        />
       </div>}
     </div>
     {frame && !failed && actionFailed ? <Banner tone="warning" role="status" data-testid="ios-preview-action-failed" className="shrink-0">{t("studio.ios.actionFailed")}</Banner> : null}

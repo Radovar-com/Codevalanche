@@ -14,7 +14,7 @@
 //! (`isWorkspacePromptQueuePayloadBlocked`), and the Figma block and
 //! hands-free voice instruction rules the fold keeps to one copy each
 //! (`codevalancheFigmaContextPrompt.ts`, `codevalancheVoiceSpokenReply.ts`).
-//! Replayed against scripts/fn3/queue-coalesce-oracle.mts.
+//! Replayed against the retired queue-coalesce oracle.
 use regex::Regex;
 use serde_json::{json, Value};
 use sha2::Digest;

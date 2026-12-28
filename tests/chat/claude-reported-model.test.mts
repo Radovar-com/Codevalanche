@@ -9,7 +9,7 @@ import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalanche
 import { loadCodevalancheLocaleBundle } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 import { installCodevalancheLocalizationSource, refreshCodevalancheLocalization } from "../../lib/localization/codevalancheLocalizationRuntime.ts"
 
-import { applyCodevalancheChatKernelEvent, createEmptyCodevalancheChatKernelState } from "../../lib/agent/codevalancheChatKernelState.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { buildCodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { buildCodevalancheRunStatusAnnouncement } from "../../app/studio/_components/codevalancheStudioRunStatusAnnouncement.ts"
 
@@ -76,7 +76,6 @@ test("replaying a failed turn announces the same refusal and forgets labels for 
   await refreshCodevalancheLocalization({ invalidate: true })
   const runId = "run_example"
   for (const finalReason of [reason, "claude_cli_session_id_mismatch"]) {
-    const state = { ...createEmptyCodevalancheChatKernelState(), runId }
     const recorded = [
       { kind: "tool.failed", payload: {
         toolCallId: "tool", capabilityId: "external_agent.run", providerId: "external-agent",
@@ -84,10 +83,8 @@ test("replaying a failed turn announces the same refusal and forgets labels for 
       } },
       { kind: "run.failed", payload: { reason: finalReason } },
     ]
-    for (const [index, item] of recorded.entries()) {
-      const event = JSON.parse(JSON.stringify({ runId, seq: index + 1, payloadV: 1, ...item }))
-      applyCodevalancheChatKernelEvent(state, event)
-    }
+    const events = recorded.map((item, index) => JSON.parse(JSON.stringify({ runId, seq: index + 1, payloadV: 1, ...item })))
+    const state = { ...recordedRunState(events), runId }
     const projection = buildCodevalancheAgentStudioProjection({ state })
     assert.equal(projection.status, "failed")
     assert.equal(projection.failedReason, finalReason)

@@ -101,6 +101,8 @@ fn raw_window(
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resume_origin: Option<Value>,
     pub workspace_id: String,
     pub workspace_name: String,
     pub template_id: String,
@@ -138,6 +140,7 @@ pub struct SliceAnswer {
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Config {
+    forked_from_conversation_id: Option<JsString>,
     model_id: Option<JsString>,
     model_preference: Option<Value>,
     reasoning_effort: Option<JsString>,
@@ -418,6 +421,12 @@ fn build(
     let config = config(ctx, wid, &cid).ok().flatten();
     let field = |f: fn(&Config) -> &Option<JsString>| config.as_ref().and_then(|c| f(c).clone());
     let report = Report {
+        resume_origin: field(|c| &c.forked_from_conversation_id)
+            .filter(|_| cid.starts_with(conversations::RESUME_PREFIX))
+            .map(|from| json!({
+                "conversationId":cid, "sourceConversationId":from,
+                "firstEntryId":rows.iter().find(|m| m.role == "user").map(|m| format!("message:{}", m.id))
+            })),
         workspace_id: wid.into(),
         workspace_name: text(&manifest, "name").into(),
         template_id: text(&manifest, "templateId").into(),

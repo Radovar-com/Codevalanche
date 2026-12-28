@@ -48,8 +48,9 @@ impl Link {
         format!("{:x}", Sha256::digest(fields.to_string().as_bytes()))
     }
 
-    fn view(&self) -> Value {
-        json!({"project":self.project_name,"scope":self.codevalanche_scope,"revision":self.revision()})
+    fn view(self) -> settings_view::VercelLinkView {
+        let revision = self.revision();
+        settings_view::VercelLinkView { project: self.project_name, scope: self.codevalanche_scope, revision }
     }
 }
 
@@ -77,7 +78,7 @@ fn destination(manifest: &Value) -> Result<(PathBuf, Option<Link>)> {
     Ok((root, link))
 }
 
-pub(super) fn review(manifest: Option<&Value>) -> Result<Option<Value>> {
+pub(super) fn review(manifest: Option<&Value>) -> Result<Option<settings_view::VercelLinkView>> {
     let Some(manifest) = manifest else {
         return Ok(None);
     };

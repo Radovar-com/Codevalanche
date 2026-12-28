@@ -1,0 +1,191 @@
+{
+  "privateValue": {
+    "message": "Existing value hidden"
+  },
+  "yes": {
+    "message": "Yes"
+  },
+  "no": {
+    "message": "No"
+  },
+  "blank": {
+    "message": "Empty"
+  },
+  "target": {
+    "message": "Target"
+  },
+  "field": {
+    "message": "Field"
+  },
+  "fullPage": {
+    "message": "Full page"
+  },
+  "viewport": {
+    "message": "Visible area"
+  },
+  "answer": {
+    "message": "Accept"
+  },
+  "dismiss": {
+    "message": "Dismiss"
+  },
+  "reply": {
+    "message": "Response"
+  },
+  "description": {
+    "message": "Work with Codevalanche in browser tabs you approve. Review each action and stop any time."
+  },
+  "connected": {
+    "message": "Connected"
+  },
+  "connect": {
+    "message": "Reconnect"
+  },
+  "disconnected": {
+    "message": "Disconnected"
+  },
+  "extension_missing": {
+    "message": "Connect this browser in Codevalanche and check the native host installation."
+  },
+  "offline": {
+    "message": "Open Codevalanche, then reconnect."
+  },
+  "protocol_mismatch": {
+    "message": "Update Codevalanche and its extension together."
+  },
+  "profile_connected": {
+    "message": "This profile already has a connection."
+  },
+  "interrupted": {
+    "message": "The connection ended. Start a new browser session in the chat."
+  },
+  "noTask": {
+    "message": "Start a browser task in your Codevalanche chat."
+  },
+  "stop": {
+    "message": "Stop"
+  },
+  "share": {
+    "message": "Use the current tab"
+  },
+  "shareError": {
+    "message": "Choose an ungrouped, unpinned website tab."
+  },
+  "site": {
+    "message": "Allow access to this site?"
+  },
+  "once": {
+    "message": "Once for this task"
+  },
+  "always": {
+    "message": "Always on this site"
+  },
+  "deny": {
+    "message": "Deny"
+  },
+  "confirm": {
+    "message": "Confirm once"
+  },
+  "review": {
+    "message": "Review this action"
+  },
+  "reviewHint": {
+    "message": "The page can use this action to submit data or start a download. Confirm only if it matches your request."
+  },
+  "sites": {
+    "message": "Site permissions"
+  },
+  "remove": {
+    "message": "Ask next time"
+  },
+  "allow": {
+    "message": "Allowed"
+  },
+  "block": {
+    "message": "Blocked"
+  },
+  "task": {
+    "message": "Task"
+  },
+  "session": {
+    "message": "Current task only"
+  },
+  "profile": {
+    "message": "Profile"
+  },
+  "warning": {
+    "message": "The page contains possible instructions for an agent. They have been marked as untrusted."
+  },
+  "resume": {
+    "message": "Resume after I finish"
+  },
+  "handoff": {
+    "message": "Complete the login, code or CAPTCHA yourself in the browser. Do not send it to the agent."
+  },
+  "blocked": {
+    "message": "Requested site is blocked. Change site permissions to continue."
+  },
+  "timeout": {
+    "message": "No response. Repeat your request if needed."
+  },
+  "navigate": {
+    "message": "Open URL"
+  },
+  "tab_open": {
+    "message": "Open tab"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "forward": {
+    "message": "Forward"
+  },
+  "reload": {
+    "message": "Reload"
+  },
+  "tab_close": {
+    "message": "Close tab"
+  },
+  "click": {
+    "message": "Click"
+  },
+  "double_click": {
+    "message": "Double-click"
+  },
+  "hover": {
+    "message": "Hover"
+  },
+  "type": {
+    "message": "Type"
+  },
+  "press_key": {
+    "message": "Press key"
+  },
+  "drag": {
+    "message": "Drag"
+  },
+  "select_option": {
+    "message": "Select option"
+  },
+  "fill_form": {
+    "message": "Fill form"
+  },
+  "upload_file": {
+    "message": "Upload file"
+  },
+  "handle_dialog": {
+    "message": "Answer dialog"
+  },
+  "download": {
+    "message": "Download"
+  },
+  "screenshot": {
+    "message": "Share screenshot"
+  },
+  "redirect": {
+    "message": "Follow redirect"
+  },
+  "send": {
+    "message": "Submit to"
+  }
+}

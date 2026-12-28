@@ -82,7 +82,7 @@ function answer({ copy, view, ignoreWhitespace }: Request, headSha: string | nul
       conflicted: 0, dirty: true, remotes: [], branches: [] }
     return { ok: true, state: git }
   }
-  if (view === "files") return { ok: true, content: "edited-first\n" }
+  if (view === "files") return { ok: true, path: "first.txt", content: "edited-first\n" }
   if (view === "diff") {
     const pressed = ignoreWhitespace == null ? persistedDefault : ignoreWhitespace === "1"
     const overrideNotice = ignoreWhitespace == null ? null : (pressed ? "Ignoring" : "Showing") + " whitespace for this diff only. The saved default stays " + (persistedDefault ? "on." : "off.")

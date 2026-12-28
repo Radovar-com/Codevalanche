@@ -14,6 +14,7 @@ import { readCodevalancheStudioRememberedHarnessModeId, resolveCodevalancheStudi
 import type { CodevalancheChatModelOption } from "../codevalancheStudioModelPickerCatalog.ts"
 import type { CodevalancheRunModelChoice } from "../../../../lib/ai/codevalancheProviderContracts.ts"
 import { useAgentChatNativePermissionCatalog } from "./useAgentChatNativePermissionCatalog.ts"
+import { useConversationPermissionSave } from "./agentChatPermissionSave.ts"
 import { useAgentChatNativePermissionAdmission } from "./useAgentChatNativePermissionAdmission.ts"
 import { adoptAgentChatNativePermissionSessionSelections,
   recordAgentChatNativePermissionPick, releaseAgentChatNativePermissionDraftSelections,
@@ -211,13 +212,24 @@ function writeConversationPermissionMode(url: string, permissionMode: string, is
 export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
   const { input, selectedHarnessId, nativePermissionEntryPoint, modelAuthorityIdentity, discovery } = ports
   const { nativePermissionsByHarness, nativePermissionCatalog, permissionDiscovery, setNativePermissionSelections } = discovery
-  const pickedPermission = selectedHarnessId ? nativePermissionsByHarness[selectedHarnessId] ?? null : null
+  const permissionScope = JSON.stringify([modelAuthorityIdentity, input.selectedWorkspace.id,
+    input.selectedWorkspace.rootDir, input.conversationId, selectedHarnessId])
+  const reminder = useConversationPermissionSave(ports.coordinator || !selectedHarnessId || isDraftWorkspaceConversationId(input.conversationId)
+    ? null : permissionScope)
+  // A local reminder never grants a wider mode. Apply the existing unread
+  // ceiling first, then the live catalog, just as for an explicit pick.
+  const currentPick = selectedHarnessId ? nativePermissionsByHarness[selectedHarnessId] : null
+  const restricted = reminder.unconfirmed && !currentPick ? resolveWorkspaceNativePermissionPreference({
+    harnessId: selectedHarnessId, explicitlySelected: null, stored: null,
+    conversationModeId: reminder.unconfirmed, entryPoint: nativePermissionEntryPoint, catalog: null,
+  }) : null
+  const pickedPermission = currentPick ?? restricted
   const permissionsUnread = nativePermissionCatalog?.harnessId !== selectedHarnessId
   // The one answer the button shows and Send carries.
-  const nativePermission = selectedHarnessId
+  const nativePermission = selectedHarnessId && restricted?.value !== CODEVALANCHE_NATIVE_PERMISSION_HARNESS_DEFAULT_ID
     ? resolveWorkspaceNativePermissionPreference({
       harnessId: selectedHarnessId,
-      explicitlySelected: nativePermissionsByHarness[selectedHarnessId],
+      explicitlySelected: pickedPermission,
       stored: ports.coordinator ? coordinatorFullPreference(selectedHarnessId) : readStoredWorkspaceNativePermissionPreference({
         subject: input.composerDraftStorageSubject,
         workspaceId: input.selectedWorkspace.id,
@@ -239,7 +251,7 @@ export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
     : null
   const nativePermissionPreferredProfileId = resolveWorkspaceNativePermissionPreferredProfileId({
     harnessId: selectedHarnessId,
-    explicitlySelected: selectedHarnessId ? nativePermissionsByHarness[selectedHarnessId] : null,
+    explicitlySelected: pickedPermission,
     stored: ports.coordinator ? coordinatorFullPreference(selectedHarnessId) : selectedHarnessId ? readStoredWorkspaceNativePermissionPreference({
       subject: input.composerDraftStorageSubject, workspaceId: input.selectedWorkspace.id,
       workspaceRoot: input.selectedWorkspace.rootDir, harnessId: selectedHarnessId,
@@ -254,8 +266,6 @@ export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
   // A DOM gesture can select and send before React commits, and slash command
   // preparation can retain an older submit callback. The intent is synchronous;
   // each accepted send clones it once, before any asynchronous handover.
-  const permissionScope = JSON.stringify([modelAuthorityIdentity, input.selectedWorkspace.id,
-    input.selectedWorkspace.rootDir, input.conversationId, selectedHarnessId])
   const permissionForSubmitRef = useRef({ scope: permissionScope, permission: nativePermission, revision: 0, picked: Boolean(pickedPermission), savedModeId })
   const adoptedPermissionScopesRef = useRef(new Map<string, string>())
   const admittedPermissionRef = useRef<{ scope: string; revision: number; previousRunId?: string | null }>({ scope: permissionScope, revision: 0 })
@@ -355,7 +365,8 @@ export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
   // was left in rather than the project's last one.
   function persistConversationPermissionMode(permissionMode: string) {
     if (isDraftWorkspaceConversationId(input.conversationId)) return
-    void writeConversationPermissionMode(conversationPermissionUrl(input.conversationId), permissionMode).catch(() => undefined)
+    const write = writeConversationPermissionMode(conversationPermissionUrl(input.conversationId), permissionMode)
+    reminder.track(permissionMode, write)
   }
   function conversationPermissionUrl(conversationId: string) {
     return codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations/:param", input.selectedWorkspace.id, conversationId)
@@ -373,5 +384,5 @@ export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
       adoptAgentChatNativePermissionSessionSelections(current, fromConversationId, toConversationId))
   }
   return { nativePermission, nativePermissionPreferredProfileId, nativePermissionAdmission, nativePermissionHasPendingSelection, shouldSuppressNativePermissionReport, handleSelectNativePermission, readNativePermissionForSubmit, finalizeNativePermissionForSubmit,
-    adoptNativePermissionSelectionsForConversation }
+    adoptNativePermissionSelectionsForConversation, dismissPermissionSaveError: reminder.dismissPermissionSaveError }
 }

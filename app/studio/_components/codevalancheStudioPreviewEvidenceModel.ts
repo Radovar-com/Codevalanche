@@ -11,10 +11,11 @@ export type CodevalancheStudioPreviewCapturePresentation = Readonly<{
 export function buildCodevalancheStudioPreviewEvidencePresentation(
   run: Pick<CodevalancheWorkspaceAgentLoopRun, "steps">,
 ): CodevalancheStudioPreviewCapturePresentation | null {
+  const steps = run.steps ?? []
   let latest: CodevalancheWorkspaceAgentLoopRun["steps"][number]["previewEvidence"]
-  for (let index = run.steps.length - 1; index >= 0; index -= 1) {
-    if (run.steps[index]?.previewEvidence) {
-      latest = run.steps[index].previewEvidence
+  for (let index = steps.length - 1; index >= 0; index -= 1) {
+    if (steps[index]?.previewEvidence) {
+      latest = steps[index].previewEvidence
       break
     }
   }

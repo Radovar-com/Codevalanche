@@ -37,39 +37,39 @@ impl PredictionService {
         cancelled: Arc<AtomicBool>,
     ) -> codevalanche_projects::http::NativeResponse {
         use codevalanche_projects::http::NativeResponse;
-        let empty = |status| NativeResponse::json(status, json!({"action":null}));
-        let mut response = if method == "GET" {
-            NativeResponse::json(200, self.available(ctx))
-        } else if method != "POST" {
+        use super::prediction::{refused, Refusal};
+        let mut response = if method == prediction::GET {
+            prediction::status_response(self.availability(ctx))
+        } else if method != prediction::POST {
             NativeResponse::empty(405)
-        } else if !content_type.is_some_and(|value| value.starts_with("application/json")) {
-            empty(415)
+        } else if !content_type.is_some_and(|value| value.starts_with(prediction::CONTENT)) {
+            refused(Refusal::Unsupported)
         } else {
             match body {
-                None => empty(400),
-                Some(bytes) if bytes.len() > 512 => empty(413),
+                None => refused(Refusal::Invalid),
+                Some(bytes) if bytes.len() > prediction::MAX_BYTES => refused(Refusal::TooLarge),
                 Some(bytes) => match prediction::parse(&String::from_utf8_lossy(bytes)) {
-                    None => empty(400),
-                    Some(facts) => NativeResponse::json(
-                        200,
-                        json!({"action":self.predict(ctx,&facts,cancelled)}),
-                    ),
+                    None => refused(Refusal::Invalid),
+                    Some(facts) => prediction::suggestion(self.predict(ctx, &facts, cancelled)),
                 },
             }
         };
         response
             .headers
-            .insert("cache-control".into(), "no-store".into());
+            .insert("cache-control".into(), prediction::CACHE.into());
         response
     }
     pub fn available(&self, ctx: &AgentContext) -> Value {
+        json!(self.availability(ctx))
+    }
+    fn availability(&self, ctx: &AgentContext) -> prediction::Availability {
         match self.owner.preference(ctx).and_then(|preference| {
             self.owner
                 .installed_tags(ctx)
                 .map(|tags| (preference, tags))
         }) {
-            Ok((preference, tags)) => prediction::availability(preference, &tags),
-            Err(_) => json!({"installed":false,"enabled":false}),
+            Ok((preference, tags)) => prediction::available(preference, &tags),
+            Err(_) => prediction::available(None, &[]),
         }
     }
     pub fn predict(

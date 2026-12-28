@@ -1,7 +1,7 @@
 /**
  * The TypeScript redactors mask the same credential shapes as the native ones:
- * the whole-text pass, the live text stream at every chunk split, and the
- * frame boundaries. The shape lists are compared with the generated Rust table
+ * the whole-text pass and the frame boundaries. The live text stream is
+ * native only (`secret_stream_frozen.rs`). The shape lists are compared with the generated Rust table
  * so the two sides cannot drift apart again.
  */
 import assert from "node:assert/strict"
@@ -16,8 +16,6 @@ import {
   type NativeSecretShape,
 } from "../../lib/codevalanche/redaction/secretShapes.ts"
 import { ownerSecretFrameBoundaries, redactSecretLikePlainText } from "../../lib/agent/codevalancheSecretLikeRedaction.ts"
-import { CodevalancheSecretTextStream } from "../../lib/agent/codevalancheSecretLikeTextStream.ts"
-import { CodexRawTextContext } from "../../lib/desktop/codexAssistantTextAssembly.ts"
 
 const RUST_TABLE = new URL("../../desktop/native/rust/codevalanche-redaction/src/shapes_generated.rs", import.meta.url)
 const RUST_BODY: Record<string, string> = { Word: "word", WordDash: "wordDash", AlnumDash: "alnumDash", Alnum: "alnum", UpperDigit: "upperDigit" }
@@ -37,14 +35,6 @@ function token(shape: NativeSecretShape): string {
   const alphabet = [..."aB3cD4eF5gH6jK7mN8pQ9rS2tU"].filter((character) => accepts(character.charCodeAt(0)))
   const length = shape.max ?? shape.min + 5
   return shape.prefix + Array.from({ length }, (_, index) => alphabet[index % alphabet.length]).join("")
-}
-
-function stream(chunks: readonly string[]): string {
-  const source = new CodexRawTextContext(), redactor = new CodevalancheSecretTextStream(source, [])
-  let out = "", offset = 0
-  for (const chunk of chunks) { source.add(chunk, ""); out += redactor.push(offset, chunk); offset += chunk.length }
-  out += redactor.finish(); redactor.release()
-  return out
 }
 
 test("the TypeScript shape lists are the generated Rust lists", () => {
@@ -88,19 +78,10 @@ for (const shape of STREAM_SECRET_SHAPES) {
     assert.ok(ownerSecretFrameBoundaries(text).includes(4 + shape.prefix.length), "no frame boundary after the prefix")
   })
 
-  test(`${shape.name}: the stream hides it at every split point and one character at a time`, () => {
-    for (let split = 1; split < text.length; split += 1) {
-      assert.equal(stream([text.slice(0, split), text.slice(split)]), "key [REDACTED] end", `split at ${split}`)
-    }
-    assert.equal(stream([...text]), "key [REDACTED] end")
-  })
-
   test(`${shape.name}: inside a longer word or too short it stays`, () => {
     const inside = `key x${secret} end`
     assert.equal(redactSecretLikePlainText(inside), inside)
-    assert.equal(stream([...inside]), inside)
     const short = `key ${secret.slice(0, shape.prefix.length + shape.min - 1)} end`
     assert.equal(redactSecretLikePlainText(short), short)
-    assert.equal(stream([...short]), short)
   })
 }

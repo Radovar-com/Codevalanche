@@ -33,13 +33,13 @@
       "evidence": [
         {
           "level": "logic",
-          "test": "tests/adapters/codevalanche-native-run-publication.test.mts",
-          "title": "concurrent native-admission replies produce one durable start and the same result"
+          "test": "desktop/native/rust/codevalanche-agent-runtime/tests/foundation_single_send.rs",
+          "title": "two_clients_submit_the_same_fresh_id_concurrently"
         },
         {
           "level": "logic",
-          "test": "tests/codevalanche-agent-run-admission-journal-read.test.mts",
-          "title": "the same start is still answered from the run it already started, and a changed one still conflicts"
+          "test": "desktop/native/rust/codevalanche-agent-runtime/tests/foundation_send_admission_faults.rs",
+          "title": "permission_only_change_conflicts_on_the_same_send"
         }
       ]
     },
@@ -59,8 +59,8 @@
       "evidence": [
         {
           "level": "logic",
-          "test": "tests/adapters/codevalanche-desktop-native-approval-expired-tr11.test.mts",
-          "title": "Allow landing after Stop keeps the run cancelling"
+          "test": "desktop/native/rust/codevalanche-agent-runtime/tests/core.rs",
+          "title": "an_approval_answered_after_stop_keeps_the_run_cancelling"
         }
       ]
     },

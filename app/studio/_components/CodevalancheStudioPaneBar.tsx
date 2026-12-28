@@ -1,8 +1,9 @@
 "use client"
 
-import { Bot, FileDiff, Network, Files, FolderOpen, Earth as Globe2, ListChecks, MessageCircle, Smartphone, SquareTerminal } from "@/components/ui/icons"
+import { Bot, FileDiff, Film, Network, Files, FolderOpen, Earth as Globe2, ListChecks, MessageCircle, Smartphone, SquareTerminal } from "@/components/ui/icons"
 import { useStudioArtifacts } from "./CodevalancheStudioArtifactsContext.tsx"
-import { useEffect, useState, type ComponentType, type ReactNode } from "react"
+import { CreativeRail } from "./studioCreativeDock"
+import { useContext, useEffect, useState, type ComponentType, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { SimpleTooltip, TooltipProvider } from "@/components/ui/tooltip"
@@ -27,6 +28,10 @@ import {
 import { buildCodevalancheStudioPaneBarButtonTestId } from "./useCodevalancheStudioPanes"
 import { codevalancheStudioBrowserAgentActivity, type CodevalancheBrowserAgentActivity } from "./codevalancheStudioBrowserAgentActivity.ts"
 import { requestCodevalancheStudioBrowserAgentTabFocus, useCodevalancheStudioBrowserAgentActivity, useCodevalancheStudioBrowserAgentHeldTabs } from "./useCodevalancheStudioBrowserAgentActivity"
+import { CODEVALANCHE_STUDIO_PROJECT_TOOLS } from "./codevalancheStudioProjectKind.ts"
+import { CodevalancheStudioProjectToolsEnd, useCodevalancheStudioProjectTools } from "./CodevalancheStudioProjectTools"
+import { StudioMixGate } from "./CodevalancheStudioPaneMix"
+import { projectHome, useShelfRows } from "./video/videoShelfRows.ts"
 import { useCodevalancheRunningWorkWorkspaceLive } from "./useCodevalancheRunningWork"
 import { browserAgentName, CodevalancheStudioBrowserAgentMark } from "./CodevalancheStudioBrowserAgentMark"
 import { useCodevalancheStudioBrowserConsentRequests } from "./codevalancheStudioBrowserConsentWatch"
@@ -48,6 +53,15 @@ const CODEVALANCHE_STUDIO_PANE_ICONS: Readonly<Record<CodevalancheStudioPaneKind
 
 /** The Simulator's mark: the device's status names no run, so no agent is guessed. */
 const ANDROID_AGENT_ACTOR: CodevalancheBrowserAgentActivity["actor"] = Object.freeze({ agentName: null, modelName: null, providerId: null })
+
+function paneButtonClass(open: boolean) {
+  return [
+    "cv-studio-rail-button relative grid size-10 shrink-0 place-items-center rounded-[var(--ui-radius-md)]",
+    "transition-colors duration-[var(--motion-base)] ease-[var(--ease-out)]",
+    "ui-hover-surface",
+    open ? "bg-[var(--cv-surface-selected)] text-[var(--cv-fg)]" : "text-[var(--cv-fg-muted)]",
+  ].join(" ")
+}
 
 /** What a screen reader hears for a badge, joined to the button's name ("Changes, 3 files"). */
 function describeCodevalancheStudioPaneBadge(badge: CodevalancheStudioPaneBadge): string {
@@ -89,6 +103,7 @@ export function CodevalancheStudioPaneBar(input: {
   onToggle: (kind: CodevalancheStudioPaneKind, keyboard: boolean) => void
   selectedWorkspaceId?: string | null
   onOpenBrowserAgent?: (activity: CodevalancheBrowserAgentActivity) => void
+  mix?: { open?: () => void; active: boolean }
   /** The conditional kinds that are relevant now (the Simulator: a mobile project, a running device, an agent used it). */
   presentKinds?: readonly CodevalancheStudioPaneKind[]
   /** Kinds this conversation does not offer (a Coordinator's side chat): no button. */
@@ -114,6 +129,22 @@ export function CodevalancheStudioPaneBar(input: {
   const artifacts = useStudioArtifacts()
   // The bar sits at the inline end: its tooltips open toward the content.
   const tooltipSide = useCodevalancheTextDirection() === "rtl" ? "right" : "left"
+  const creative = useContext(CreativeRail)
+  const showingMix = creative?.tool==="Mix" ? creative.visible : !!input.mix?.active
+  const toggleMix = creative?.tool==="Mix" ? creative.toggle : input.mix?.open
+  // A project that chose what it makes shows the video tool when it starts with it, has a video, or is editing one.
+  const tools = useCodevalancheStudioProjectTools(input.selectedWorkspaceId, {
+    changes: input.openKinds.includes("changes") || !!input.badges.changedFileCount,
+    terminal: input.openKinds.includes("terminal") || input.badges.terminalBusy,
+    browser: input.openKinds.includes("browser") || workspaceActivity.length > 0 || browserConsents.length > 0,
+    artifacts: input.openKinds.includes("artifacts") || !!(artifacts?.documents.length || artifacts?.pages.length || artifacts?.boards.length),
+    video: !!input.mix?.active,
+  })
+  const byKind = tools.shows("video")
+  const scope = useContext(StudioMixGate)?.main?.scope
+  const hasVideo = useShelfRows(!byKind && scope ? [projectHome(scope)] : []).length > 0
+  const offersMix = byKind || hasVideo || !!input.mix?.active
+  const mixLabel = studioT("studio.video.name")
   // The server cannot see `navigator`: the non-Apple chords first, corrected once it can.
   const [platform, setPlatform] = useState<CodevalancheKeyboardPlatform>("other")
   useEffect(() => {
@@ -127,7 +158,7 @@ export function CodevalancheStudioPaneBar(input: {
         data-testid="codevalanche-pane-bar"
         className="cv-pane-bar no-scrollbar flex w-[var(--cv-pane-bar-width)] shrink-0 flex-col items-center gap-2 overflow-y-auto py-4"
       >
-        {CODEVALANCHE_STUDIO_PANE_REGISTRY.filter((entry) => isCodevalancheStudioPaneShown(entry, input.presentKinds) && !input.unofferedKinds?.includes(entry.kind)).map((entry) => {
+        {CODEVALANCHE_STUDIO_PANE_REGISTRY.filter((entry) => isCodevalancheStudioPaneShown(entry, input.presentKinds) && !input.unofferedKinds?.includes(entry.kind) && CODEVALANCHE_STUDIO_PROJECT_TOOLS.every(tool => tool !== entry.kind || tools.shows(tool))).map((entry) => {
           const Icon = CODEVALANCHE_STUDIO_PANE_ICONS[entry.kind]
           const name = studioT(entry.labelKey)
           const open = input.openKinds.includes(entry.kind)
@@ -159,12 +190,7 @@ export function CodevalancheStudioPaneBar(input: {
                   }
                   input.onToggle(entry.kind, event.detail === 0)
                 }}
-                className={[
-                  "cv-studio-rail-button relative grid size-10 shrink-0 place-items-center rounded-[var(--ui-radius-md)]",
-                  "transition-colors duration-[var(--motion-base)] ease-[var(--ease-out)]",
-                  "ui-hover-surface",
-                  open ? "bg-[var(--cv-surface-selected)] text-[var(--cv-fg)]" : "text-[var(--cv-fg-muted)]",
-                ].join(" ")}
+                className={paneButtonClass(open)}
               >
                 <Icon aria-hidden className="size-[var(--cv-icon-lg)]" />
                 {agentMark ? <CodevalancheStudioBrowserAgentMark activity={agentMark} waiting={agentWaiting || agentHeld} className="absolute bottom-1 end-1" /> : null}
@@ -173,6 +199,16 @@ export function CodevalancheStudioPaneBar(input: {
             </SimpleTooltip>
           )
         })}
+        {input.mix && offersMix && <SimpleTooltip side={tooltipSide} label={mixLabel} suppressed={showingMix}>
+          <Button variant="unstyled" size="unstyled" type="button" className={paneButtonClass(showingMix)}
+            data-testid="codevalanche-pane-bar-mix" aria-pressed={showingMix} aria-label={mixLabel}
+            aria-disabled={!toggleMix || undefined} onClick={toggleMix}>
+            <Film aria-hidden className="size-[var(--cv-icon-lg)]" />
+          </Button>
+        </SimpleTooltip>}
+        <CodevalancheStudioProjectToolsEnd tools={tools} side={tooltipSide} buttonClass={paneButtonClass}
+          offered={tool => tool === "game" ? !!tools.game.open : tool === "video" ? !!input.mix && !offersMix : !input.unofferedKinds?.some(kind => kind === tool)}
+          onOpen={tool => { if (tool === "video") toggleMix?.(); else if (tool !== "game") input.onToggle(tool, false) }} />
         <div data-testid="codevalanche-pane-bar-footer" className="mt-auto flex w-full shrink-0 flex-col items-center gap-2" >
           {input.footer}
         </div>

@@ -28,7 +28,6 @@ const { buildCodevalancheHarnessSteerDeliveredEnvelope, buildCodevalancheHarness
 const { foldCodevalancheAgentRunSteps } = await import("../../lib/agent/codevalancheAgentRunSteps.ts")
 const { projectCodevalancheHarnessSemanticEvent } = await import("../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts")
 const { buildCodevalancheAgentTurnActivityTimeline, sliceCodevalancheAgentTurnActivityTimeline } = await import("../../app/studio/_components/codevalancheAgentTurnActivityModel.ts")
-const { withCarriedConversationMessageAnnotations } = await import("../../lib/codevalanche/workspace/workspaceConversationMessageAnnotations.ts")
 const { markCodevalancheTranscriptTurnsAnsweredBelow } = await import("../../app/studio/_components/transcript/transcriptTurnAnsweredBelow.ts")
 const { presentCodevalancheStudioMidRunSteer } = await import("../../app/studio/_components/codevalancheStudioMidRunMessageModel.ts")
 
@@ -240,8 +239,10 @@ test("T01 ALFA: live, after finish and after reload -- same rows, same steps in 
   const finishedLocal = chat.entry()
   assert.equal(finishedLocal.steerSegmentLead, "ALFA\n\n")
   // The server's row wins the storage dedupe and carries the cut (#75).
-  const persisted = withCarriedConversationMessageAnnotations({ body: "BETA" } as { body: string; steerSegments?: never[]; steerSegmentLead?: string }, finishedLocal, { final: true })
-  const server = serverRows(persisted)
+  // The row as the engine keeps it: fn4-messages-private.rs, steer_marks_survive_final_answer_rewrite_and_keep_utf16_lead.
+  const cutMarks = { steerSegments: [{ steerMessageId: STEER_ID, at: 6 }], steerSegmentLead: "ALFA\n\n" }
+  assert.deepEqual(finishedLocal.steerSegments, cutMarks.steerSegments)
+  const server = serverRows({ body: "BETA", ...cutMarks })
   const settled = foldCodevalancheAgentRunSteps(alfaJournal("finished").events)
   const expected = [
     `user:${REQUEST}`,

@@ -1,26 +1,22 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises"
-import { tmpdir } from "node:os"
+import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import test from "node:test"
 import { chromium } from "@playwright/test"
 import { build } from "esbuild"
-import { loadCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettingsLoader.ts"
 import { fetchCodevalancheDesktopSettings } from "../../lib/desktop/settings/codevalancheDesktopSettingsClient.ts"
 import { createDefaultCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
 import { CODEVALANCHE_SETTINGS_MESSAGES_RO as ro } from "../helpers/localizedTexts.mts"
 
-const healthy = JSON.stringify({ schemaVersion: "1.0.0", providers: [], localization: { uiLocale: "en" } })
-const incomplete = '{"schemaVersion":"1.0.0","providers":['
-const future = '{"schemaVersion":"2.0.0","providers":[]}'
+const defaults = createDefaultCodevalancheDesktopSettings()
+/** The engine's answers (desktop/domains/settings/tests/startup_read.rs captures the real ones). */
+const blocked = { name: "blocked", loadState: "read_failed", error: "settings_file_read_failed", settings: defaults }
+const future = { name: "future", loadState: "read_failed", error: "settings_schema_unsupported", settings: defaults }
+const incomplete = { name: "incomplete", loadState: "invalid_file", error: "Failed to parse JSON", settings: defaults, loadError: "settings_json_invalid" }
+const healthy = { name: "healthy", loadState: "file", error: null, settings: { ...defaults, localization: { ...defaults.localization!, uiLocale: "en" as const } } }
 const native = process.env.CODEVALANCHE_SETTINGS_STARTUP_FIXTURES
 
-test("startup reads a real synthetic file through the loader, localization runtime and Studio notice", async t => {
-  const dir = await mkdtemp(join(tmpdir(), "settings-startup-"))
-  const inaccessible = join(dir, "unreadable")
-  await mkdir(inaccessible)
-  const good = join(dir, "available.json")
-  await writeFile(good, healthy)
+test("startup takes the settings answer through the localization runtime and Studio notice", async t => {
   const bundle = await build({
     stdin: { loader: "tsx", resolveDir: import.meta.dirname, contents: `
       import {createRoot} from "react-dom/client"
@@ -38,16 +34,14 @@ test("startup reads a real synthetic file through the loader, localization runti
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())
   for (const scenario of [
-    { name: "blocked", input: null, reads: 2, key: "settings.dialog.couldNotLoadDesktopSettings" },
+    { name: "blocked", input: blocked, reads: 2, key: "settings.dialog.couldNotLoadDesktopSettings" },
     { name: "future", input: future, reads: 1, key: "settings.localModels.modelSettings.unsupportedSaved" },
     { name: "incomplete", input: incomplete, reads: 2, key: "settings.damagedFile.title" },
     { name: "standalone incomplete", input: incomplete, reads: 2, key: "settings.damagedFile.title" },
     { name: "briefly incomplete", input: incomplete, reads: 2, key: null },
-    { name: "briefly blocked", input: null, reads: 2, key: null },
+    { name: "briefly blocked", input: blocked, reads: 2, key: null },
     { name: "healthy", input: healthy, reads: 1, key: null },
   ]) await t.test(scenario.name, async t => {
-    const original = scenario.input === null ? inaccessible : join(dir, scenario.name + ".json")
-    if (scenario.input !== null) await writeFile(original, scenario.input)
     const page = await browser.newPage({ locale: "ro-RO" })
     t.after(() => page.close())
     page.setDefaultTimeout(4000)
@@ -63,22 +57,16 @@ test("startup reads a real synthetic file through the loader, localization runti
       if (path === "/studio") return route.fulfill({ contentType: "text/html", body: "<main></main>" })
       if (path !== "/api/codevalanche-desktop/settings") return route.fulfill({ status: 404 })
       reads++
-      const source = restoredExternally || (scenario.key === null && reads > 1) ? good : original
-      const result = await loadCodevalancheDesktopSettings({
-        env: { CODEVALANCHE_DESKTOP_SETTINGS_PATH: source }, readText: path => readFile(path, "utf8"),
-      })
+      const { name, ...result } = restoredExternally || (scenario.key === null && reads > 1) ? healthy : scenario.input
       if (native) {
-        const name = source === good ? "healthy" : scenario.name.replace(/^(briefly|standalone) /u, "")
         const body = await readFile(join(native, name + ".json"), "utf8")
         const response = JSON.parse(body)
-        assert.deepEqual([response.loadState, response.error], [result.state, result.error])
+        assert.deepEqual([response.loadState, response.error], [result.loadState, result.error])
         return route.fulfill({ contentType: "application/json", body })
       }
       return route.fulfill({ json: {
-        ok: true, loadState: result.state, source: result.source, error: result.error, settings: result.settings,
-        writable: result.state === "file", runtimeInventoryPending: false,
-        // The engine names a file that is not whole JSON by code; this stand-in answers in its place.
-        ...(result.state === "invalid_file" ? { loadError: "settings_json_invalid" } : {}),
+        ok: true, source: result.loadState === "file" ? "file" : "default", ...result,
+        writable: result.loadState === "file", runtimeInventoryPending: false,
       } })
     })
     const standalone = scenario.name.startsWith("standalone")
@@ -99,7 +87,6 @@ test("startup reads a real synthetic file through the loader, localization runti
     assert.equal(await page.locator("html").getAttribute("lang"), "en")
     assert.equal(await notice.count(), 0)
     if (!scenario.key) assert.equal(reads, scenario.reads)
-    if (scenario.input !== null) assert.equal(await readFile(original, "utf8"), scenario.input)
     assert.deepEqual(writes, [])
     assert.deepEqual(errors, [])
   })

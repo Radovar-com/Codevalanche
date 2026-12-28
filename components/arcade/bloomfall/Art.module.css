@@ -1,0 +1,36 @@
+.defs {
+  display: block;
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .charged {
+    animation: ready 1.8s ease-in-out infinite alternate;
+  }
+
+  .sparkle {
+    animation: twinkle 1.3s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ready {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+@keyframes twinkle {
+  from { opacity: 0.82; }
+  to { opacity: 1; }
+}

@@ -17,22 +17,3 @@ export function hasVisibleCodevalancheWorkspaceName(name: string): boolean {
   return name.replace(INVISIBLE_NAME_CHARACTERS, "").length > 0
 }
 
-export class CodevalancheWorkspaceNameTakenError extends Error {
-  readonly code = "workspace_name_taken"
-  readonly projectName: string
-
-  constructor(projectName: string) {
-    super(`A project named ${projectName} already exists.`)
-    this.name = "CodevalancheWorkspaceNameTakenError"
-    this.projectName = projectName
-  }
-}
-
-/**
- * The one lock every writer of a project's name holds (Rename, and Create
- * when it numbers the name), so two of them can never both take one name.
- */
-export function buildCodevalancheWorkspaceNameLockKey(tenantId: string): string {
-  return `workspace-rename-name:${tenantId}`
-}
-

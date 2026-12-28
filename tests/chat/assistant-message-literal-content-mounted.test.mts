@@ -65,6 +65,9 @@ async function answer(t: TestContext, body: string) {
   return { page, reply: page.locator("#subject"), show }
 }
 
+/** The web addresses a person can read in the reply. */
+const addressesIn = (text: string) => text.match(/https?:\/\/[^\s"<>)\]]+/gu) ?? []
+
 test("keeps neighbouring replies and the original deeply nested text visible", async t => {
   // A bounded example exercises the plain text path independently of the VM's stack size.
   const nested = ">".repeat(160) + " Last line"
@@ -156,10 +159,10 @@ test("shows orphan sources and retains referenced links and footnotes", async t 
     "[^unused]: Extra **detail**", "[^ref]: Cited note",
   ].join("\n\n"))
   const text = await reply.innerText()
-  assert.ok(text.includes("[1]") && text.includes("https://example.test/one") && text.includes("First source"))
+  assert.ok(text.includes("[1]") && text.includes("First source"))
+  assert.deepEqual(addressesIn(text), ["https://example.test/one"], "only the source nothing refers to is written out")
   assert.equal(await reply.locator('a[href="https://example.test/one"]').count(), 1)
   assert.equal(await reply.locator('a[href="https://example.test/guide"]').count(), 1)
-  assert.ok(!text.includes("https://example.test/guide"))
   assert.equal(await reply.locator("strong").textContent(), "detail")
   assert.equal(text.split("Cited note").length, 2)
   assert.equal(await reply.locator('a[href="#cv-subject-fn-ref"]').count(), 1)
@@ -237,12 +240,11 @@ test("O102 single tildes survive next to an intentional deletion", async t => {
 test("O103 previously orphaned sources become references without duplication", async t => {
   const sources = "[1]: https://example.test/one\n[2]: https://example.test/two"
   const { reply, show } = await answer(t, "Surse:\n\n" + sources)
-  for (const id of ["one", "two"]) assert.ok((await reply.innerText()).includes("https://example.test/" + id))
+  assert.deepEqual(addressesIn(await reply.innerText()), ["https://example.test/one", "https://example.test/two"])
   await show("See [First][1].\n\n" + sources)
   assert.deepEqual(await reply.locator("a").evaluateAll(nodes => nodes.map(n => n.getAttribute("href"))),
     ["https://example.test/one", "https://example.test/two"])
-  assert.equal((await reply.innerText()).includes("https://example.test/one"), false)
-  assert.ok((await reply.innerText()).includes("https://example.test/two"))
+  assert.deepEqual(addressesIn(await reply.innerText()), ["https://example.test/two"])
 })
 
 test("copies the exact command inside compact details", async t => {

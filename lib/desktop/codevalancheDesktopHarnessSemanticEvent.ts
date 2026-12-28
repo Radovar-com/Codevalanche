@@ -1,3 +1,5 @@
+import { generatedImageExtensions } from "../generated/contracts/agent-tables.ts"
+
 export const CODEVALANCHE_HARNESS_SEMANTIC_EVENT_SCHEMA = "codevalanche.harness_semantic_event.v1" as const
 
 type CodevalancheHarnessSemanticEvent = {
@@ -108,11 +110,11 @@ export function projectCodevalancheHarnessSemanticEvent(input: {
  *
  * Pure and client-safe: the live conversation reads the same lines.
  */
-export const CODEVALANCHE_GENERATED_IMAGE_REF_KEY = "codevalancheGeneratedImage" as const
+const CODEVALANCHE_GENERATED_IMAGE_REF_KEY = "codevalancheGeneratedImage" as const
 
-export type CodevalancheGeneratedImageMimeType = "image/png" | "image/jpeg" | "image/webp"
+type CodevalancheGeneratedImageMimeType = keyof typeof generatedImageExtensions
 
-export type CodevalancheGeneratedImageRef = {
+type CodevalancheGeneratedImageRef = {
   /** Minted by the app: the sha256 of the bytes, lowercase hex. Never a path. */
   readonly id: string
   readonly mimeType: CodevalancheGeneratedImageMimeType
@@ -129,7 +131,7 @@ export type CodevalancheGeneratedImageItem = {
   readonly inlineResult: string | null
 }
 
-const GENERATED_IMAGE_MIME_TYPES: ReadonlySet<string> = new Set<CodevalancheGeneratedImageMimeType>(["image/png", "image/jpeg", "image/webp"])
+const GENERATED_IMAGE_MIME_TYPES: ReadonlySet<string> = new Set(Object.keys(generatedImageExtensions))
 const GENERATED_IMAGE_SEMANTIC_PREFIX = `{"schema":"${CODEVALANCHE_HARNESS_SEMANTIC_EVENT_SCHEMA}","harnessId":"codex"`
 
 function isCodevalancheGeneratedImageId(value: unknown): value is string {
@@ -145,11 +147,10 @@ function readCodevalancheGeneratedImageRef(value: unknown): CodevalancheGenerate
 
 /** The name a kept picture is shown and downloaded under; the server's turn writer and the live turn agree on it. */
 export function formatCodevalancheGeneratedImageFileName(ref: Pick<CodevalancheGeneratedImageRef, "id" | "mimeType">): string {
-  const extension = ref.mimeType === "image/jpeg" ? ".jpg" : ref.mimeType === "image/webp" ? ".webp" : ".png"
-  return `generated-image-${ref.id.slice(0, 12)}${extension}`
+  return `generated-image-${ref.id.slice(0, 12)}${generatedImageExtensions[ref.mimeType]}`
 }
 
-export function isCodevalancheGeneratedImageItemType(value: unknown): boolean {
+function isCodevalancheGeneratedImageItemType(value: unknown): boolean {
   return typeof value === "string" && value.replace(/[_-]/gu, "").toLowerCase() === "imagegeneration"
 }
 

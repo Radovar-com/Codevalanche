@@ -391,10 +391,6 @@
     "versiuni": 2,
     "motiv": "8.5.23 cerută de next; 8.5.31 cerută de rădăcină"
    },
-   "retry": {
-    "versiuni": 2,
-    "motiv": "0.12.0 cerută de proper-lockfile; 0.13.1 cerută de rădăcină"
-   },
    "semver": {
     "versiuni": 3,
     "motiv": "6.3.1 cerută de @babel/core, @babel/helper-compilation-targets; 7.8.1 cerută de dependency-cruiser; 7.8.5 cerută de rădăcină"
@@ -405,7 +401,7 @@
    },
    "strip-json-comments": {
     "versiuni": 2,
-    "motiv": "3.1.1 cerută de @eslint/eslintrc; 5.0.3 cerută de rădăcină"
+    "motiv": "3.1.1 cerută de @eslint/eslintrc; 5.0.3 cerută de knip"
    },
    "typescript": {
     "versiuni": 2,
@@ -417,7 +413,7 @@
    },
    "ws": {
     "versiuni": 2,
-    "motiv": "7.5.13 cerută de webpack-bundle-analyzer; 8.23.1 rezolvată pentru @google/genai în runtime"
+    "motiv": "7.5.16 cerută de webpack-bundle-analyzer; 8.23.1 cerută de rădăcină"
    },
    "y18n": {
     "versiuni": 2,

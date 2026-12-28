@@ -744,7 +744,7 @@ const RENEWAL_PAUSE: Duration = Duration::from_secs(30);
 
 /// [`write_home_for_account`] for a run about to start. When the account's only
 /// app-owned sign-in has expired but can be renewed, the official Codex renews
-/// it in that home first (`codevalancheDesktopCodexCliSubscriptionRefresh.ts`).
+/// it in that home first.
 /// The file Codex leaves decides; no token is read or written here.
 pub fn run_home_for_account(
     ctx: &Context,

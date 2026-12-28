@@ -1,9 +1,15 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { readFileSync } from "node:fs"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
-import { projectCodevalancheStudioPeerMessagePresentation as present, projectCodevalancheStudioPeerWokenTurnPresentation as presentWoken } from "../../app/studio/_components/codevalancheStudioPeerMessagePresentation.ts"
+import {
+  projectCodevalancheStudioPeerMessagePresentation as present,
+  projectCodevalancheStudioPeerWokenTurnPresentation as presentWoken,
+  projectCodevalancheStudioProjectsOutcomeTurnPresentation as results,
+  readCodevalancheMissionsEvent as readEvent,
+} from "../../app/studio/_components/codevalancheStudioPeerMessagePresentation.ts"
 import { formatCodevalanchePeerMessageTurnHeading } from "../../lib/agent/codevalanchePeerMessageTurn.ts"
 
 test("persisted peer delivery shows source title and only the message body", () => {
@@ -117,4 +123,119 @@ test("the owner's sidebar actions and agent → agent messages show in the coord
   const peer = row("[codevalanche:missions.toAgent] Login page\n\nThe API moved to /v2.\n[codevalanche:missions.agentStopped]")
   assert.equal(peer?.originLabel, "From Fix the slider")
   assert.equal(peer?.body, "To Login page:\n\nThe API moved to /v2.\n[codevalanche:missions.agentStopped]", "the agent's own words stay as written")
+})
+
+const eventRowId = "agent-coordination:missions:1"
+const eventBody = (key: string, value: unknown) =>
+  "From Menu (cwc_menu), run none:\n\n[codevalanche:missions." + key + "] " + JSON.stringify(value)
+
+test("remote notices show exactly the facts observed at checkout or the fetch failure", () => {
+  for (const data of [{ ahead: 1, behind: 0, fetch: "succeeded" }, { ahead: null, behind: null, fetch: "failed" }]) {
+    const body = eventBody("agentRemote", { ...data, root: "synthetic", atMs: 42, branch: "trunk" })
+    assert.deepEqual(readEvent("agent-coordination:missions:remote:1", body)?.remote, data)
+    assert.deepEqual(readEvent("fork-cwc_copy-3-17", body)?.remote, data)
+  }
+  for (const value of [{}, { ahead: 0, behind: 0, fetch: "succeeded" }, { ahead: 1, behind: -1 },
+    { ahead: "1", behind: 1 }, { ahead: 0.5 }, { ahead: Number.MAX_SAFE_INTEGER + 1 },
+    { ahead: 1, fetch: false }, { ahead: 1, ok: false }]) {
+    assert.equal(readEvent(eventRowId, eventBody("agentRemote", value)), null)
+  }
+})
+
+test("a merge cannot silently drop a file or credit an ambiguous team version", () => {
+  const value = { branch: "menu", target: "trunk", files: ["one", "two"], reason: null }
+  for (const teamRevision of ["a".repeat(40), "b".repeat(64)]) {
+    const data = { ...value, teamRevision, remade: true }
+    const event = readEvent(eventRowId, eventBody("mergeReady", { ...data, held: null, actions: ["merge_deliver", "merge_decline"] }))
+    assert.deepEqual(event?.merge, data)
+  }
+  assert.deepEqual(readEvent(eventRowId, eventBody("merged", { ...value, files: null, remade: null, teamRevision: null }))?.merge,
+    { ...value, files: [] })
+  for (const change of [{ files: ["one", 7] }, { files: "one" }, { target: 3 }, { teamRevision: "wrong" },
+    { teamRevision: 4 }, { reason: [] }, { remade: "yes" }, { error: "declined" }]) {
+    const body = eventBody("mergeReady", { ...value, ...change })
+    assert.equal(readEvent(eventRowId, body), null)
+    assert.equal(present(eventRowId, body)?.body, body.split("\n\n")[1], "the original text stays available")
+  }
+  assert.equal(readEvent(eventRowId, eventBody("merged", {})), null)
+})
+
+test("check and restore history keeps older lines and refuses invalid turn facts", () => {
+  for (const data of [{}, { reason: "target_moved", reruns: 2 }, { reason: "refused" }]) {
+    assert.equal(readEvent(eventRowId, eventBody("checkDecide", data))?.key, "checkDecide")
+  }
+  assert.equal(readEvent(eventRowId, eventBody("agentUnverified", { turn: 1 }))?.key, "agentUnverified")
+  for (const data of [{ reason: 7 }, { reason: "target_moved", reruns: -1 }, { turn: 1 }]) {
+    assert.equal(readEvent(eventRowId, eventBody("checkDecide", data)), null)
+  }
+  const file = { turn: 3, path: "docs/guide.md", undo: "turn:<3>" }
+  assert.deepEqual(readEvent(eventRowId, eventBody("fileRestored", file))?.file, file)
+  assert.deepEqual(readEvent("message:fork-copy-2-4", eventBody("fileRestored", { path: file.path, turn: 3 }))?.file,
+    { ...file, undo: "" })
+  for (const turn of [undefined, 0, -1, 0.2, Number.MAX_SAFE_INTEGER + 1, "1"]) {
+    assert.equal(readEvent(eventRowId, eventBody("agentUnverified", { turn })), null)
+    assert.equal(readEvent(eventRowId, eventBody("fileRestored", { ...file, turn })), null)
+  }
+  for (const change of [{ path: " " }, { undo: false }, { undo: "  " }, { ok: false }]) {
+    assert.equal(readEvent(eventRowId, eventBody("fileRestored", { ...file, ...change })), null)
+  }
+})
+
+test("historical outcomes never show their JSON, and only finished ones are counted as finished", () => {
+  const item = { origin: "projects_outcome", eventId: "a", threadId: "t", outcome: "completed", result: { kind: "available", resultRef: "r" } }
+  const first = JSON.stringify(item)
+  const two = (change: object) => results("user", first + "\n" + JSON.stringify({ ...item, eventId: "b", ...change }))?.body
+  const one = "Finished: 1. Their answers are above."
+  assert.equal(results("user", first + "\r\n" + JSON.stringify({ ...item, eventId: "b" }))?.body, "Finished: 2. Their answers are above.")
+  // The same delivery twice is one result; one without a result is not counted.
+  for (const change of [{ eventId: "a" }, { result: { kind: "available" } }, { result: { kind: "missing", resultRef: "r" } }, { outcome: "cancelled" }]) {
+    assert.equal(two(change), one)
+  }
+  assert.equal(two({ outcome: "failed", result: null }), one + "\nIts run failed.")
+  assert.equal(results("user", JSON.stringify({ ...item, outcome: "failed" }))?.body, "Its run failed.")
+  assert.equal(results("user", JSON.stringify({ ...item, outcome: "lost" }))?.body, "Results from agents")
+  for (const change of [{ eventId: " " }, { threadId: 7 }]) assert.equal(two(change), "Finished: 2. Their answers are above.")
+  // A field that no delivery has can be a person's own words.
+  assert.equal(two({ note: "Keep my question" }), undefined)
+  assert.equal(results("user", '{"origin":"projects_outcome","text":"review this example"}'), null)
+  assert.equal(results("user", first + "\n\n<projects_context>\nkeep my question\n</projects_context>"), null)
+})
+
+test("the persisted event reader follows the native mission writers and their row header", () => {
+  const owner = (path: string) => readFileSync(new URL("../../desktop/native/rust/codevalanche-missions/src/" + path, import.meta.url), "utf8")
+  const template = /pub fn row_body\([^]*?format!\(\s*"([^"]+)"/u.exec(owner("text.rs"))?.[1]
+  assert.equal(template, "From {} ({}), run {}:\\n\\n{}")
+  assert.ok(template)
+  const encode = (key: string, value: unknown) => {
+    const fields = ["Menu", "cwc_menu", "none", "[codevalanche:missions." + key + "] " + JSON.stringify(value)]
+    return template.replaceAll("\\n", "\n").replaceAll("{}", () => fields.shift()!)
+  }
+  const merge = owner("merge/line.rs")
+  const data = /let data = json!\(\{([^]*?)\}\);/u.exec(merge)?.[1]
+  assert.ok(data)
+  assert.deepEqual([...data.matchAll(/"(\w+)":/gu)].map(match => match[1]),
+    ["branch", "target", "files", "reason", "held", "remade", "actions", "teamRevision"])
+  for (const key of ["branch", "files", "reason", "remade", "teamRevision"]) assert.ok(data.includes('"' + key + '": merge["' + key + '"]'))
+  assert.ok(data.includes('merge["target"].clone()'))
+  for (const path of ["merge/line.rs", "verify/line.rs"]) {
+    assert.ok(owner(path).includes('format!("[codevalanche:missions.{key}] {data}")'))
+    assert.ok(owner(path).includes('row_body(agent, "", &row)'))
+  }
+  const mergeNames = [...merge.split("let key = match kind")[1]!.split("};")[0]!.matchAll(/=> "(merge\w+)"/gu)]
+  const distinct = new Set(mergeNames.map(match => match[1]!))
+  assert.equal(distinct.size, 12)
+  for (const key of distinct) {
+    assert.equal(readEvent(eventRowId, encode(key, { branch: "menu", target: "trunk", files: null }))?.key, key)
+  }
+  const remote = owner("remote.rs")
+  assert.ok(remote.includes('"ahead":counts.map(|c| c.0),"behind":counts.map(|c| c.1),"fetch":"disabled"'))
+  assert.ok(remote.includes('format!("[codevalanche:missions.agentRemote] {status}")'))
+  assert.ok(remote.includes('status["fetch"] != "failed"'))
+  const check = owner("verify.rs")
+  assert.ok(check.includes('"checkDecide", json!({"reason": "target_moved", "reruns": reruns})'))
+  assert.ok(check.includes('"checkDecide", json!({"reason": error.code})'))
+  assert.ok(check.includes('"agentUnverified", &post_id, json!({"turn": last.turn_no})'))
+  const restore = owner("zone_turns.rs")
+  assert.ok(restore.includes('RESTORED_KEY: &str = "fileRestored"'))
+  assert.ok(restore.includes('[codevalanche:missions.{RESTORED_KEY}] {}", json!({"path": path, "turn": turn_no, "undo": undo})'))
 })

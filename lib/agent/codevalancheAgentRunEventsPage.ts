@@ -1,5 +1,10 @@
 import type { CodevalancheAgentEvent } from "./codevalancheAgentPlatformKernel.ts"
 import { redactCodevalancheAgentApiStructure } from "./codevalancheAgentApiTextRedaction.ts"
+import { isRecord } from "../isRecord.ts"
+import { invalidRunId } from "./codevalancheRunRecoveryRead.ts"
+import { eventDetailRoute, type CodevalancheAgentRunEventDetailResponse } from "./codevalancheEventDetail.ts"
+export type { CodevalancheAgentRunEventDetailResponse }
+import { eventReadPolicy } from "./codevalancheEventReads.ts"
 import { isCodevalancheAgentEvent } from "./codevalancheAgentProtocolParsers.ts"
 
 /**
@@ -25,20 +30,18 @@ import { isCodevalancheAgentEvent } from "./codevalancheAgentProtocolParsers.ts"
  * `buildCodevalancheAgentRunEventsPage`, the Studio checks each page and each
  * chunk with the readers below before a single event of it is applied.
  */
-const CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_VERSION = 1
-export const CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_MAX_EVENTS = 128
+const CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_VERSION = eventReadPolicy.values.pageVersion
+export const CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_MAX_EVENTS = eventReadPolicy.limits.pageSize.value
 /** The page object's JSON, in UTF-8 bytes. */
-const CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_MAX_BYTES = 256 * 1024
+const CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_MAX_BYTES = eventReadPolicy.limits.pageBytes.value
 /** One detail answer's whole JSON, in UTF-8 bytes. */
-const CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_CHUNK_MAX_BYTES = 256 * 1024
+const CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_CHUNK_MAX_BYTES = eventDetailRoute.limits.chunk.value
 /** A reader's ceiling on what it will hold for one event before refusing it (not a server limit). */
 export const CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_MAX_BYTES = 512 * 1024 * 1024
-const CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_ENCODING = "base64"
+const CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_ENCODING = eventDetailRoute.encoding
 
-export type CodevalancheAgentRunEventsPageRequest = { v: 1; pageSize: number }
-
-/** One event of one run: the run's journal when it has one (a native run), the run, the seq. */
-export type CodevalancheAgentRunEventRef = { journalLogId?: string; runId: string; seq: number }
+type CodevalancheAgentRunEventDetailChunk = NonNullable<CodevalancheAgentRunEventDetailResponse["detail"]>
+export type CodevalancheAgentRunEventRef = CodevalancheAgentRunEventDetailChunk["ref"]
 
 export type CodevalancheAgentRunEventsPageGap = {
   reason: "detail_required"
@@ -62,30 +65,8 @@ export type CodevalancheAgentRunEventsPage = {
   gap?: CodevalancheAgentRunEventsPageGap
 }
 
-type CodevalancheAgentRunEventDetailChunk = {
-  v: 1
-  ref: CodevalancheAgentRunEventRef
-  /** UTF-8 byte offsets into the event's JSON. */
-  offset: number
-  nextOffset: number
-  totalBytes: number
-  complete: boolean
-  /** SHA-256 of all `totalBytes`, hex: the same in every chunk. */
-  sha256: string
-  encoding: typeof CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_ENCODING
-  /** The bytes [offset, nextOffset), base64: a chunk may end inside a character. */
-  chunk: string
-}
-
-export type CodevalancheAgentRunEventDetailResponse = {
-  requestId?: string
-  ok: boolean
-  runId?: string | null
-  detail?: CodevalancheAgentRunEventDetailChunk
-  error?: string
-}
-
-type Refusal = { ok: false; error: string }
+/** What was asked for, or why it is refused. */
+type EventsPageReading<T> = ({ ok: true } & T) | { ok: false; error: string }
 
 /** UTF-8 length of `text`, as `TextEncoder` encodes it, without allocating it. */
 function measureCodevalancheAgentUtf8Bytes(text: string): number {
@@ -123,25 +104,22 @@ function readCodevalancheAgentRunJournalLogId(events: readonly CodevalancheAgent
 
 /** 1..512 characters, no control character: a run id or a journal id as the read protocol carries it. */
 function isCodevalancheAgentRunReadId(value: unknown): value is string {
-  if (typeof value !== "string" || value.length < 1 || value.length > 512) return false
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index)
-    if (code <= 0x1f || code === 0x7f) return false
-  }
-  return true
+  return typeof value === "string" && !invalidRunId(value)
+}
+
+// Older starts carry no binding. When the writer does name the run or
+// referenced journal, verify it before publishing either kind of page.
+function matchesStartBinding(event: CodevalancheAgentEvent, journalLogId?: string): boolean {
+  if (event.kind !== "run.started" || event.seq !== 1 || !isRecord(event.payload)) return true
+  const binding = event.payload.nativeRunBinding
+  if (!isRecord(binding)) return true
+  if (typeof binding.runId === "string" && binding.runId !== event.runId) return false
+  return journalLogId === undefined || typeof binding.journalLogId !== "string" || binding.journalLogId === journalLogId
 }
 
 const isCursor = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
 const isPageSize = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_MAX_EVENTS
-
-/** The request check both the route and the runtime apply: version 1, 1..128 events. */
-export function readCodevalancheAgentRunEventsPageRequest(value: unknown): { ok: true; request: CodevalancheAgentRunEventsPageRequest } | Refusal {
-  const request = value as Partial<CodevalancheAgentRunEventsPageRequest> | null
-  if (!request || typeof request !== "object" || request.v !== CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_VERSION) return { ok: false, error: "page_version_unsupported" }
-  if (!isPageSize(request.pageSize)) return { ok: false, error: "page_size_invalid" }
-  return { ok: true, request: { v: 1, pageSize: request.pageSize } }
-}
 
 /**
  * The page of `events` (one run's verified log, in seq order) after `afterSeq`:
@@ -163,12 +141,12 @@ export function buildCodevalancheAgentRunEventsPage(input: {
   afterSeq: number
   pageSize: number
   window?: { headSeq: number; first: CodevalancheAgentEvent | undefined }
-}): { ok: true; page: CodevalancheAgentRunEventsPage } | Refusal {
+}): EventsPageReading<{ page: CodevalancheAgentRunEventsPage }> {
   const { runId, events, afterSeq, pageSize, window } = input
-  if (!isPageSize(pageSize)) return { ok: false, error: "page_size_invalid" }
-  if (!isCursor(afterSeq)) return { ok: false, error: "after_seq_invalid" }
+  if (!isPageSize(pageSize)) return { ok: false, error: eventReadPolicy.errors[1] }
+  if (!isCursor(afterSeq)) return { ok: false, error: eventReadPolicy.errors[0] }
   const headSeq = window ? window.headSeq : events.at(-1)?.seq ?? 0
-  if (afterSeq > headSeq) return { ok: false, error: "after_seq_beyond_head" }
+  if (afterSeq > headSeq) return { ok: false, error: eventReadPolicy.errors[2] }
   const journalLogId = readCodevalancheAgentRunJournalLogId(window ? (window.first ? [window.first] : []) : events)
   const ref = (seq: number): CodevalancheAgentRunEventRef => ({ ...(journalLogId ? { journalLogId } : {}), runId, seq })
   const largest = Number.MAX_SAFE_INTEGER
@@ -205,12 +183,12 @@ const sameRef = (left: CodevalancheAgentRunEventRef, right: CodevalancheAgentRun
   left.runId === right.runId && left.seq === right.seq && (left.journalLogId ?? null) === (right.journalLogId ?? null)
 
 function readRef(value: unknown): CodevalancheAgentRunEventRef | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null
-  const ref = value as Record<string, unknown>
+  if (!isRecord(value)) return null
+  const ref = value
   if (Object.keys(ref).some((key) => key !== "journalLogId" && key !== "runId" && key !== "seq")) return null
-  if (!isCodevalancheAgentRunReadId(ref.runId) || !Number.isSafeInteger(ref.seq) || (ref.seq as number) < 1) return null
+  if (!isCodevalancheAgentRunReadId(ref.runId) || !isCursor(ref.seq) || ref.seq < 1) return null
   if ("journalLogId" in ref && !isCodevalancheAgentRunReadId(ref.journalLogId)) return null
-  return { ...(typeof ref.journalLogId === "string" ? { journalLogId: ref.journalLogId } : {}), runId: ref.runId, seq: ref.seq as number }
+  return { ...(typeof ref.journalLogId === "string" ? { journalLogId: ref.journalLogId } : {}), runId: ref.runId, seq: ref.seq }
 }
 
 /**
@@ -224,7 +202,7 @@ function readRef(value: unknown): CodevalancheAgentRunEventRef | null {
 export function readCodevalancheAgentRunEventsPage(
   value: unknown,
   expected: { runId: string; afterSeq: number; pageSize: number },
-): { ok: true; page: CodevalancheAgentRunEventsPage } | Refusal {
+): EventsPageReading<{ page: CodevalancheAgentRunEventsPage }> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, error: "page_invalid" }
   const page = value as Record<string, unknown>
   if (page.v !== CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_VERSION) return { ok: false, error: "page_version_unsupported" }
@@ -235,7 +213,7 @@ export function readCodevalancheAgentRunEventsPage(
   const events = page.events as unknown[]
   for (const [index, event] of events.entries()) {
     if (!isCodevalancheAgentEvent(event) || event.v !== 1) return { ok: false, error: "page_event_invalid" }
-    if (event.runId !== expected.runId) return { ok: false, error: "page_event_other_run" }
+    if (event.runId !== expected.runId || !matchesStartBinding(event)) return { ok: false, error: "page_event_other_run" }
     if (event.seq !== expected.afterSeq + index + 1) return { ok: false, error: "page_not_contiguous" }
   }
   const end = expected.afterSeq + events.length
@@ -271,6 +249,35 @@ function decodeBase64(text: string): Uint8Array<ArrayBuffer> {
   return bytes
 }
 
+// Check the reply identity before any caller sees a successful detail response.
+// The paged reader additionally owns the gap size, digest continuity and decoded bytes.
+export function readEventDetailHeader(
+  detail: unknown,
+  expected: { ref: CodevalancheAgentRunEventRef; offset: number; bytes?: number; sha256?: string },
+): EventsPageReading<{ detail: CodevalancheAgentRunEventDetailChunk }> {
+  if (!isRecord(detail)) return { ok: false, error: "detail_invalid" }
+  if (detail.v !== CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_VERSION) return { ok: false, error: "detail_version_unsupported" }
+  const ref = readRef(detail.ref)
+  if (!ref || !sameRef(ref, expected.ref)) return { ok: false, error: eventDetailRoute.errors[8] }
+  const { totalBytes, nextOffset, complete, sha256, chunk } = detail
+  if (!isCursor(totalBytes) || (expected.bytes !== undefined && totalBytes !== expected.bytes)) {
+    return { ok: false, error: "detail_size_mismatch" }
+  }
+  if (detail.offset !== expected.offset) return { ok: false, error: "detail_offset_mismatch" }
+  if (typeof sha256 !== "string" || !SHA256_HEX.test(sha256)) return { ok: false, error: "detail_digest_invalid" }
+  if (expected.sha256 !== undefined && sha256 !== expected.sha256) return { ok: false, error: "detail_digest_changed" }
+  if (detail.encoding !== CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_ENCODING || typeof chunk !== "string") {
+    return { ok: false, error: "detail_chunk_invalid" }
+  }
+  if (!isCursor(nextOffset) || nextOffset <= expected.offset || nextOffset > totalBytes) {
+    return { ok: false, error: "detail_no_progress" }
+  }
+  if (typeof complete !== "boolean" || complete !== (nextOffset === totalBytes)) return { ok: false, error: "detail_end_mismatch" }
+  // Preserve extension bytes. The page reader charges the entire received chunk.
+  return { ok: true, detail: { ...detail, v: detail.v, ref, offset: expected.offset, nextOffset,
+    totalBytes, complete, sha256, encoding: detail.encoding, chunk } }
+}
+
 /**
  * One chunk of a gap's detail, checked against the gap the page named and the
  * chunks before it: the same event and size, the offset asked for, the same
@@ -281,28 +288,15 @@ function decodeBase64(text: string): Uint8Array<ArrayBuffer> {
 export function readCodevalancheAgentRunEventDetailChunk(
   value: unknown,
   expected: { gap: CodevalancheAgentRunEventsPageGap; offset: number; sha256?: string },
-): { ok: true; bytes: Uint8Array<ArrayBuffer>; nextOffset: number; complete: boolean; sha256: string } | Refusal {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, error: "detail_invalid" }
-  const detail = value as Record<string, unknown>
-  if (detail.v !== CODEVALANCHE_AGENT_RUN_EVENTS_PAGE_VERSION) return { ok: false, error: "detail_version_unsupported" }
-  const ref = readRef(detail.ref)
-  if (!ref || !sameRef(ref, expected.gap.ref)) return { ok: false, error: "detail_identity_mismatch" }
-  if (detail.totalBytes !== expected.gap.bytes) return { ok: false, error: "detail_size_mismatch" }
-  if (detail.offset !== expected.offset) return { ok: false, error: "detail_offset_mismatch" }
-  if (typeof detail.sha256 !== "string" || !SHA256_HEX.test(detail.sha256)) return { ok: false, error: "detail_digest_invalid" }
-  if (expected.sha256 !== undefined && detail.sha256 !== expected.sha256) return { ok: false, error: "detail_digest_changed" }
-  if (detail.encoding !== CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_ENCODING || typeof detail.chunk !== "string" || !BASE64.test(detail.chunk)) {
-    return { ok: false, error: "detail_chunk_invalid" }
-  }
-  const nextOffset = detail.nextOffset
-  if (!Number.isSafeInteger(nextOffset) || (nextOffset as number) <= expected.offset || (nextOffset as number) > expected.gap.bytes) {
-    return { ok: false, error: "detail_no_progress" }
-  }
-  if (detail.complete !== (nextOffset === expected.gap.bytes)) return { ok: false, error: "detail_end_mismatch" }
-  if (measureCodevalancheAgentUtf8Bytes(JSON.stringify(detail)) > CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_CHUNK_MAX_BYTES) return { ok: false, error: "detail_chunk_too_large" }
-  const bytes = decodeBase64(detail.chunk)
-  if (bytes.length !== (nextOffset as number) - expected.offset) return { ok: false, error: "detail_chunk_truncated" }
-  return { ok: true, bytes, nextOffset: nextOffset as number, complete: detail.complete as boolean, sha256: detail.sha256 }
+): EventsPageReading<{ bytes: Uint8Array<ArrayBuffer>; nextOffset: number; complete: boolean; sha256: string }> {
+  const checked = readEventDetailHeader(value, { ...expected.gap, offset: expected.offset, sha256: expected.sha256 })
+  if (!checked.ok) return checked
+  const { chunk, nextOffset, complete, sha256 } = checked.detail
+  if (!BASE64.test(chunk)) return { ok: false, error: "detail_chunk_invalid" }
+  if (measureCodevalancheAgentUtf8Bytes(JSON.stringify(value)) > CODEVALANCHE_AGENT_RUN_EVENT_DETAIL_CHUNK_MAX_BYTES) return { ok: false, error: "detail_chunk_too_large" }
+  const bytes = decodeBase64(chunk)
+  if (bytes.length !== nextOffset - expected.offset) return { ok: false, error: "detail_chunk_truncated" }
+  return { ok: true, bytes, nextOffset, complete, sha256 }
 }
 
 /**
@@ -314,7 +308,7 @@ export function readCodevalancheAgentRunEventDetailChunk(
 export async function decodeCodevalancheAgentRunEventDetail(
   bytes: Uint8Array<ArrayBuffer>,
   expected: { gap: CodevalancheAgentRunEventsPageGap; sha256: string },
-): Promise<{ ok: true; event: CodevalancheAgentEvent } | Refusal> {
+): Promise<EventsPageReading<{ event: CodevalancheAgentEvent }>> {
   if (bytes.length !== expected.gap.bytes) return { ok: false, error: "detail_size_mismatch" }
   const subtle = globalThis.crypto?.subtle
   if (!subtle) return { ok: false, error: "detail_digest_unavailable" }
@@ -330,6 +324,7 @@ export async function decodeCodevalancheAgentRunEventDetail(
   if (!isCodevalancheAgentEvent(event) || event.v !== 1 || event.runId !== expected.gap.ref.runId || event.seq !== expected.gap.ref.seq) {
     return { ok: false, error: "detail_event_mismatch" }
   }
+  if (!matchesStartBinding(event, expected.gap.ref.journalLogId)) return { ok: false, error: "detail_event_mismatch" }
   if (measureCodevalancheAgentUtf8Bytes(JSON.stringify(event)) !== expected.gap.bytes) return { ok: false, error: "detail_not_exact" }
   return { ok: true, event }
 }

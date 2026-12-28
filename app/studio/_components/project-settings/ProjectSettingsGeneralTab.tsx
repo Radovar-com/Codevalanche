@@ -1,4 +1,5 @@
 "use client"
+import { readProjectRename } from "../../../../lib/generated/contracts/workspace-routes/project-reads.ts"
 import { limitTypedWorkspaceName } from "../../../../lib/codevalanche/workspace/workspaceTextLimits.ts"
 
 import { useEffect, useId, useState } from "react"
@@ -94,8 +95,8 @@ export function ProjectSettingsGeneralTab(input: {
       const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces/:param", input.workspace.id), {
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: trimmed }),
       })
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; code?: string; error?: string }
-      if (!response.ok || !payload.ok) {
+      const payload = await readProjectRename(response, input.workspace.id, trimmed)
+      if (!payload.ok) {
         failure = { phase: "failed", attemptedName: trimmed, code: payload.code, error: payload.error }
         return
       }

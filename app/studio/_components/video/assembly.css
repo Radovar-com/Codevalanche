@@ -1,0 +1,35 @@
+.cvcut-headline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.cvcut-headline small{display:flex;align-items:center;gap:8px}
+.cvcut-headline small:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--aqua)}
+.cvcut-assembly{max-width:740px;margin:auto;padding:clamp(12px,3vw,28px);text-align:start}
+.cvcut-assembly h2{font-size:18px;font-weight:600}
+.cvcut-total{margin:10px 0 16px;display:flex;align-items:center;gap:8px 18px;font-size:12px;color:var(--muted);flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.cvcut-assembly ol{margin:0;padding:0;display:grid;gap:6px;max-height:52vh;overflow:auto;scrollbar-width:thin}
+.cvcut-assembly li{list-style:none;padding:9px 10px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--card);background:var(--panel);min-width:0}
+.cvcut-assembly li[draggable=true]{cursor:grab}
+.cvcut-assembly li[draggable=true]:hover{border-color:var(--muted)}
+.cvcut-assembly li>bdi{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:16px;text-align:center}
+.cvcut-assembly img{width:76px;height:48px;object-fit:contain;background:var(--surface);border-radius:var(--control);flex:none}
+.cvcut-media-name{min-width:0;flex:1}
+.cvcut-media-name strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvcut-media-name small{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:start;font-size:12px;font-variant-numeric:tabular-nums}
+.cvcut-media-name small svg{width:14px;height:14px}
+.cvcut-assembly li button{background:transparent;padding:4px;width:32px;min-width:32px}
+.cvcut-assembly li button:is([data-testid^="clip-up-"],[data-testid^="clip-down-"]) svg{transform:rotate(90deg)}
+.cvcut .cvcut-assembly li .cvcut-choice{color:inherit;background:var(--secondary);width:auto;height:32px;font-size:12px;padding-block:2px;padding-inline:6px 3px;min-width:45px}
+.cvcut-assembly .cvcut-pick-more{width:100%;margin-block:10px;min-height:44px;background:transparent;border:1px dashed var(--line)}
+.cvcut-assembly footer{margin-block:14px;flex-wrap:wrap}
+.cvcut-assembly [role=alert]{color:var(--cv-danger,var(--ink))}
+.mix-assembly-overhang{margin-block:8px;padding:8px 10px;border-inline-start:2px solid var(--lav);font-size:13px;overflow-wrap:anywhere}
+.mix-assembly-overhang>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mix-assembly-overhang bdi[dir=ltr]{color:var(--muted);font-variant-numeric:tabular-nums}
+.cvcut-assembly progress{accent-color:var(--lav);display:block;height:6px}
+@container studio-edit (max-width:570px){
+ .cvcut-assembly{padding:10px}
+ .cvcut-assembly li{gap:4px;flex-wrap:wrap;padding:6px}
+ .cvcut-media-name{flex:1 1 calc(100% - 100px)}
+ .cvcut-assembly li>button:first-of-type{margin-inline-start:auto}
+}
+.cvcut-format-label{font-size:14px;font-weight:600;margin-top:18px}
+.cvcut .cvcut-format-label+.cvcut-presets{margin-top:10px}
+.cvcut-embedded .cvcut-start>.cvcut-format-label{margin-top:10px}

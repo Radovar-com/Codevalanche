@@ -1,5 +1,5 @@
 // POST /agent/admissions/receipt against the retained Node owners
-// (scripts/fn3/admission-receipt-oracle.mts).
+// (the retired admission-receipt oracle).
 #[allow(dead_code)]
 mod runtime_fixture {
     include!("support/run_runtime.rs");

@@ -1,7 +1,7 @@
 
     use super::*;
     use codevalanche_host_api::request::{
-        PriorSplice, WireConversationSearchMessage, WireDiffOptions,
+        PriorSplice, WireConversationSearchMessage, WireDiffPresentation,
     };
     use codevalanche_host_api::response::ResponseOutcome;
 
@@ -50,7 +50,7 @@
         let response = ok(HostRequest::TextDiff {
             old: "alpha\nbravo\ncharlie\n".into(),
             new: "alpha\nBRAVO\ncharlie\n".into(),
-            options: WireDiffOptions::default(),
+            options: WireDiffPresentation::default(),
         });
         match response {
             HostResponse::Diff {
@@ -78,7 +78,7 @@
             new_path: "b/x".into(),
             old: old.into(),
             new: new.into(),
-            options: WireDiffOptions::default(),
+            options: WireDiffPresentation::default(),
         }) {
             HostResponse::Patch { diff, hunks } => {
                 assert!(hunks >= 1);
@@ -1275,7 +1275,7 @@
             HostRequest::TextDiff {
                 old: "a".into(),
                 new: "b".into(),
-                options: WireDiffOptions::default(),
+                options: WireDiffPresentation::default(),
             },
             HostRequest::WorkspaceStat {
                 root: missing.to_path_buf(),

@@ -167,6 +167,8 @@ mod tests {
             ..own
         };
         assert!(!changed.is_current().unwrap());
+        let unknown = CustodyOwner { birth: String::new(), ..changed };
+        assert_eq!(unknown.is_current().unwrap_err(), "turn_custody_owner_birth_missing");
     }
     #[test]
     fn an_exited_process_is_proved_gone_without_reusing_its_pid_as_authority() {

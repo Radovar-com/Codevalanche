@@ -9,6 +9,7 @@ test("one-shot compact uses exact token counts even when the displayed percentag
       import React from "react"
       import {createRoot} from "react-dom/client"
       import {flushSync} from "react-dom"
+      import {TooltipProvider} from "@/components/ui/tooltip"
       import {ContextWindowMeter} from "@/app/studio/_components/ContextWindowMeter"
       import {useCodevalancheStudioCompaction} from "@/app/studio/_components/useCodevalancheStudioCompaction"
       import {codevalancheHarnessCommandIdentity} from "@/lib/desktop/codevalancheDesktopHarnessCommandsClient"
@@ -34,7 +35,7 @@ test("one-shot compact uses exact token counts even when the displayed percentag
           kind:"retained_context",precision:"exact",source:"provider_reported",selectedModelId:"M",connectionId:request.connectionId,
           activeContextTokens:used,effectiveWindowTokens:150000,autoCompactThresholdTokens:100000}} compaction={compaction}/>
       }
-      createRoot(document.getElementById("root")).render(<Screen/>)
+      createRoot(document.getElementById("root")).render(<TooltipProvider><Screen/></TooltipProvider>)
       window.__ready=true
     `
   })

@@ -1,0 +1,2433 @@
+{
+ "default": {
+  "schemaVersion": 1,
+  "generation": "configured-a80de16b3a3a022e04b8f399",
+  "observedAt": "2026-10-21T10:00:00.000Z",
+  "sources": {
+   "apiKeys": "current",
+   "accounts": "current",
+   "local": "current"
+  },
+  "entries": [
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "driverId": "anthropic",
+    "label": "Untested Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_A",
+     "credentialRef": {
+      "credentialId": "credential_A",
+      "version": "v1"
+     },
+     "runtimeRevision": 1,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "not_loaded",
+       "freshness": "current",
+       "reason": "runtime_connection_missing"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "driverId": "anthropic",
+    "label": "Healthy Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_B",
+     "credentialRef": {
+      "credentialId": "credential_B",
+      "version": "v1"
+     },
+     "runtimeRevision": 1,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "authenticated",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "catalog": {
+      "state": "discovered",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "probe": {
+      "state": "verified",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "loaded",
+       "freshness": "current",
+       "reason": "runtime_loaded"
+      }
+     }
+    },
+    "modelReferences": [
+     {
+      "modelId": "anthropic:fixture",
+      "source": "live-discovery",
+      "scope": "connection",
+      "choice": {
+       "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+       "driverId": "anthropic",
+       "modelId": "fixture"
+      }
+     }
+    ],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "verification": {
+     "descriptiveVerificationContext": {
+      "providerId": "anthropic",
+      "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "credential_B",
+       "version": "v1"
+      },
+      "activationId": "activation_B",
+      "storeEpoch": "presentation_metadata_epoch",
+      "runtimeRevision": "connections-provider-models@1",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "context": {
+       "routeId": "provider-models",
+       "methodId": "api_key",
+       "environmentId": "presentation_metadata_epoch",
+       "accountId": null,
+       "selectionId": null,
+       "scopeId": "desktop-global"
+      },
+      "authorityGeneration": "9a8e884923700b2191600803e6a3b504c1119247255f6bf9d0010aef55266c58",
+      "observationGeneration": 1
+     },
+     "receipt": {
+      "state": "verified",
+      "facet": "authentication",
+      "effects": [
+       "network"
+      ],
+      "observedAtMs": 1792576800000
+     }
+    },
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "managed_account",
+    "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "driverId": "anthropic-cli",
+    "label": "Claude Personal",
+    "method": "official_login",
+    "harnessId": "claude-code",
+    "profileId": "acct_cccccccc",
+    "legacyConnectionId": "cccccccccccccccccccccccccccccccc",
+    "configurationRevision": null,
+    "managedConfiguration": {
+     "revision": 0,
+     "enabledForNewRuns": true
+    },
+    "stateVector": {
+     "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+     "providerId": "anthropic-cli",
+     "configRevision": null,
+     "activationId": null,
+     "credentialRef": null,
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 0,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "owner_observation"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "unknown",
+       "freshness": "unknown",
+       "reason": "runtime_not_observed"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   }
+  ]
+ },
+ "pending": {
+  "schemaVersion": 1,
+  "generation": "configured-ab214a092683087adaecded4",
+  "observedAt": "2026-10-21T10:00:00.000Z",
+  "sources": {
+   "apiKeys": "current",
+   "accounts": "current",
+   "local": "current"
+  },
+  "entries": [
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "driverId": "anthropic",
+    "label": "Untested Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_A",
+     "credentialRef": {
+      "credentialId": "credential_A",
+      "version": "v1"
+     },
+     "runtimeRevision": 1,
+     "mutationState": "mutation_pending",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "temporarily_unavailable",
+      "freshness": "current",
+      "reason": "configuration_pending"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "not_loaded",
+       "freshness": "current",
+       "reason": "runtime_connection_missing"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "driverId": "anthropic",
+    "label": "Healthy Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_B",
+     "credentialRef": {
+      "credentialId": "credential_B",
+      "version": "v1"
+     },
+     "runtimeRevision": 1,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "authenticated",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "catalog": {
+      "state": "discovered",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "probe": {
+      "state": "verified",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "loaded",
+       "freshness": "current",
+       "reason": "runtime_loaded"
+      }
+     }
+    },
+    "modelReferences": [
+     {
+      "modelId": "anthropic:fixture",
+      "source": "live-discovery",
+      "scope": "connection",
+      "choice": {
+       "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+       "driverId": "anthropic",
+       "modelId": "fixture"
+      }
+     }
+    ],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "verification": {
+     "descriptiveVerificationContext": {
+      "providerId": "anthropic",
+      "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "credential_B",
+       "version": "v1"
+      },
+      "activationId": "activation_B",
+      "storeEpoch": "presentation_metadata_epoch",
+      "runtimeRevision": "connections-provider-models@1",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "context": {
+       "routeId": "provider-models",
+       "methodId": "api_key",
+       "environmentId": "presentation_metadata_epoch",
+       "accountId": null,
+       "selectionId": null,
+       "scopeId": "desktop-global"
+      },
+      "authorityGeneration": "9a8e884923700b2191600803e6a3b504c1119247255f6bf9d0010aef55266c58",
+      "observationGeneration": 1
+     },
+     "receipt": {
+      "state": "verified",
+      "facet": "authentication",
+      "effects": [
+       "network"
+      ],
+      "observedAtMs": 1792576800000
+     }
+    },
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "managed_account",
+    "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "driverId": "anthropic-cli",
+    "label": "Claude Personal",
+    "method": "official_login",
+    "harnessId": "claude-code",
+    "profileId": "acct_cccccccc",
+    "legacyConnectionId": "cccccccccccccccccccccccccccccccc",
+    "configurationRevision": null,
+    "managedConfiguration": {
+     "revision": 0,
+     "enabledForNewRuns": true
+    },
+    "stateVector": {
+     "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+     "providerId": "anthropic-cli",
+     "configRevision": null,
+     "activationId": null,
+     "credentialRef": null,
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 0,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "owner_observation"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "unknown",
+       "freshness": "unknown",
+       "reason": "runtime_not_observed"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   }
+  ]
+ },
+ "cold": {
+  "schemaVersion": 1,
+  "generation": "configured-c5a656b4f2f7d84864e5b637",
+  "observedAt": "2026-10-21T10:00:00.000Z",
+  "sources": {
+   "apiKeys": "current",
+   "accounts": "current",
+   "local": "current"
+  },
+  "entries": [
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "driverId": "anthropic",
+    "label": "Untested Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_A",
+     "credentialRef": {
+      "credentialId": "credential_A",
+      "version": "v1"
+     },
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "not_loaded",
+       "freshness": "current",
+       "reason": "runtime_cold"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "driverId": "anthropic",
+    "label": "Healthy Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_B",
+     "credentialRef": {
+      "credentialId": "credential_B",
+      "version": "v1"
+     },
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "authenticated",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "catalog": {
+      "state": "discovered",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "probe": {
+      "state": "verified",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "not_loaded",
+       "freshness": "current",
+       "reason": "runtime_cold"
+      }
+     }
+    },
+    "modelReferences": [
+     {
+      "modelId": "anthropic:fixture",
+      "source": "live-discovery",
+      "scope": "connection",
+      "choice": {
+       "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+       "driverId": "anthropic",
+       "modelId": "fixture"
+      }
+     }
+    ],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "verification": {
+     "descriptiveVerificationContext": {
+      "providerId": "anthropic",
+      "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "credential_B",
+       "version": "v1"
+      },
+      "activationId": "activation_B",
+      "storeEpoch": "presentation_metadata_epoch",
+      "runtimeRevision": "connections-provider-models@1",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "context": {
+       "routeId": "provider-models",
+       "methodId": "api_key",
+       "environmentId": "presentation_metadata_epoch",
+       "accountId": null,
+       "selectionId": null,
+       "scopeId": "desktop-global"
+      },
+      "authorityGeneration": "9a8e884923700b2191600803e6a3b504c1119247255f6bf9d0010aef55266c58",
+      "observationGeneration": 1
+     },
+     "receipt": {
+      "state": "verified",
+      "facet": "authentication",
+      "effects": [
+       "network"
+      ],
+      "observedAtMs": 1792576800000
+     }
+    },
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "managed_account",
+    "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "driverId": "anthropic-cli",
+    "label": "Claude Personal",
+    "method": "official_login",
+    "harnessId": "claude-code",
+    "profileId": "acct_cccccccc",
+    "legacyConnectionId": "cccccccccccccccccccccccccccccccc",
+    "configurationRevision": null,
+    "managedConfiguration": {
+     "revision": 0,
+     "enabledForNewRuns": true
+    },
+    "stateVector": {
+     "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+     "providerId": "anthropic-cli",
+     "configRevision": null,
+     "activationId": null,
+     "credentialRef": null,
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 0,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "owner_observation"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "unknown",
+       "freshness": "unknown",
+       "reason": "runtime_not_observed"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   }
+  ]
+ },
+ "unobserved": {
+  "schemaVersion": 1,
+  "generation": "configured-54e38ca05430016b07bde49d",
+  "observedAt": "2026-10-21T10:00:00.000Z",
+  "sources": {
+   "apiKeys": "current",
+   "accounts": "current",
+   "local": "current"
+  },
+  "entries": [
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "driverId": "anthropic",
+    "label": "Untested Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_A",
+     "credentialRef": {
+      "credentialId": "credential_A",
+      "version": "v1"
+     },
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "unknown",
+       "freshness": "unknown",
+       "reason": "runtime_not_observed"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "driverId": "anthropic",
+    "label": "Healthy Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_B",
+     "credentialRef": {
+      "credentialId": "credential_B",
+      "version": "v1"
+     },
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "authenticated",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "catalog": {
+      "state": "discovered",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "probe": {
+      "state": "verified",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "unknown",
+       "freshness": "unknown",
+       "reason": "runtime_not_observed"
+      }
+     }
+    },
+    "modelReferences": [
+     {
+      "modelId": "anthropic:fixture",
+      "source": "live-discovery",
+      "scope": "connection",
+      "choice": {
+       "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+       "driverId": "anthropic",
+       "modelId": "fixture"
+      }
+     }
+    ],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "verification": {
+     "descriptiveVerificationContext": {
+      "providerId": "anthropic",
+      "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "credential_B",
+       "version": "v1"
+      },
+      "activationId": "activation_B",
+      "storeEpoch": "presentation_metadata_epoch",
+      "runtimeRevision": "connections-provider-models@1",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "context": {
+       "routeId": "provider-models",
+       "methodId": "api_key",
+       "environmentId": "presentation_metadata_epoch",
+       "accountId": null,
+       "selectionId": null,
+       "scopeId": "desktop-global"
+      },
+      "authorityGeneration": "9a8e884923700b2191600803e6a3b504c1119247255f6bf9d0010aef55266c58",
+      "observationGeneration": 1
+     },
+     "receipt": {
+      "state": "verified",
+      "facet": "authentication",
+      "effects": [
+       "network"
+      ],
+      "observedAtMs": 1792576800000
+     }
+    },
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "managed_account",
+    "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "driverId": "anthropic-cli",
+    "label": "Claude Personal",
+    "method": "official_login",
+    "harnessId": "claude-code",
+    "profileId": "acct_cccccccc",
+    "legacyConnectionId": "cccccccccccccccccccccccccccccccc",
+    "configurationRevision": null,
+    "managedConfiguration": {
+     "revision": 0,
+     "enabledForNewRuns": true
+    },
+    "stateVector": {
+     "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+     "providerId": "anthropic-cli",
+     "configRevision": null,
+     "activationId": null,
+     "credentialRef": null,
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 0,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "owner_observation"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "unknown",
+       "freshness": "unknown",
+       "reason": "runtime_not_observed"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   }
+  ]
+ },
+ "checking": {
+  "schemaVersion": 1,
+  "generation": "configured-dde352e80af16733e0bd7037",
+  "observedAt": "2026-10-21T10:00:00.000Z",
+  "sources": {
+   "apiKeys": "current",
+   "accounts": "current",
+   "local": "current"
+  },
+  "entries": [
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "driverId": "anthropic",
+    "label": "Untested Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_A",
+     "credentialRef": {
+      "credentialId": "credential_A",
+      "version": "v1"
+     },
+     "runtimeRevision": 1,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "not_loaded",
+       "freshness": "current",
+       "reason": "runtime_connection_missing"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "driverId": "anthropic",
+    "label": "Healthy Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_B",
+     "credentialRef": {
+      "credentialId": "credential_B",
+      "version": "v1"
+     },
+     "runtimeRevision": 1,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "authenticated",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "catalog": {
+      "state": "discovered",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "probe": {
+      "state": "verified",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "loaded",
+       "freshness": "current",
+       "reason": "runtime_loaded"
+      }
+     }
+    },
+    "modelReferences": [
+     {
+      "modelId": "anthropic:fixture",
+      "source": "live-discovery",
+      "scope": "connection",
+      "choice": {
+       "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+       "driverId": "anthropic",
+       "modelId": "fixture"
+      }
+     }
+    ],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "verification": {
+     "descriptiveVerificationContext": {
+      "providerId": "anthropic",
+      "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "credential_B",
+       "version": "v1"
+      },
+      "activationId": "activation_B",
+      "storeEpoch": "presentation_metadata_epoch",
+      "runtimeRevision": "connections-provider-models@1",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "context": {
+       "routeId": "provider-models",
+       "methodId": "api_key",
+       "environmentId": "presentation_metadata_epoch",
+       "accountId": null,
+       "selectionId": null,
+       "scopeId": "desktop-global"
+      },
+      "authorityGeneration": "9a8e884923700b2191600803e6a3b504c1119247255f6bf9d0010aef55266c58",
+      "observationGeneration": 1
+     },
+     "receipt": {
+      "state": "verified",
+      "facet": "authentication",
+      "effects": [
+       "network"
+      ],
+      "observedAtMs": 1792576800000
+     }
+    },
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "managed_account",
+    "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "driverId": "anthropic-cli",
+    "label": "Claude Personal",
+    "method": "official_login",
+    "harnessId": "claude-code",
+    "profileId": "acct_cccccccc",
+    "legacyConnectionId": "cccccccccccccccccccccccccccccccc",
+    "configurationRevision": null,
+    "managedConfiguration": {
+     "revision": 0,
+     "enabledForNewRuns": true
+    },
+    "stateVector": {
+     "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+     "providerId": "anthropic-cli",
+     "configRevision": null,
+     "activationId": null,
+     "credentialRef": null,
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 0,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "pending",
+      "freshness": "stale",
+      "reason": "owner_observation"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "checking",
+      "freshness": "stale",
+      "reason": "owner_observation"
+     },
+     "policy": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "owner_observation"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "unknown",
+       "freshness": "unknown",
+       "reason": "runtime_not_observed"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "verification": {
+     "descriptiveVerificationContext": {
+      "providerId": "anthropic-cli",
+      "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "configRevision": null,
+      "credentialRef": null,
+      "activationId": null,
+      "storeEpoch": "configured-auth-0a38d5a535f8b3177c2b9fbd",
+      "runtimeRevision": "native-auth-be543e8b13b5f0084ebb33d546678c8530d59181ec7b29965ba41e2d34dad8fd",
+      "policyId": "managed-connection-new-runs@1",
+      "policyRevision": 0,
+      "context": {
+       "routeId": "claude-native-account",
+       "methodId": "official_login",
+       "environmentId": "private-environment-generation",
+       "accountId": "24a163d2591d5a8cb060f495453aa5a17072807a9598924b3d76f8d53f231a64",
+       "selectionId": null,
+       "scopeId": "desktop-global"
+      },
+      "authorityGeneration": "562d68665f527dcd54ff61270fc025717c3a8f21b6adac6246effa8368991fa1",
+      "observationGeneration": 2
+     },
+     "receipt": {
+      "state": "checking",
+      "facet": "authentication",
+      "effects": [
+       "network"
+      ],
+      "observedAtMs": null
+     }
+    },
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   }
+  ]
+ },
+ "inconclusive": {
+  "schemaVersion": 1,
+  "generation": "configured-ddb5425a49ae7a58200830f8",
+  "observedAt": "2026-10-21T10:00:00.000Z",
+  "sources": {
+   "apiKeys": "current",
+   "accounts": "current",
+   "local": "current"
+  },
+  "entries": [
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "driverId": "anthropic",
+    "label": "Untested Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_A",
+     "credentialRef": {
+      "credentialId": "credential_A",
+      "version": "v1"
+     },
+     "runtimeRevision": 1,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "not_loaded",
+       "freshness": "current",
+       "reason": "runtime_connection_missing"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "driverId": "anthropic",
+    "label": "Healthy Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_B",
+     "credentialRef": {
+      "credentialId": "credential_B",
+      "version": "v1"
+     },
+     "runtimeRevision": 1,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "authenticated",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "catalog": {
+      "state": "discovered",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "probe": {
+      "state": "verified",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "loaded",
+       "freshness": "current",
+       "reason": "runtime_loaded"
+      }
+     }
+    },
+    "modelReferences": [
+     {
+      "modelId": "anthropic:fixture",
+      "source": "live-discovery",
+      "scope": "connection",
+      "choice": {
+       "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+       "driverId": "anthropic",
+       "modelId": "fixture"
+      }
+     }
+    ],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "verification": {
+     "descriptiveVerificationContext": {
+      "providerId": "anthropic",
+      "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "credential_B",
+       "version": "v1"
+      },
+      "activationId": "activation_B",
+      "storeEpoch": "presentation_metadata_epoch",
+      "runtimeRevision": "connections-provider-models@1",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "context": {
+       "routeId": "provider-models",
+       "methodId": "api_key",
+       "environmentId": "presentation_metadata_epoch",
+       "accountId": null,
+       "selectionId": null,
+       "scopeId": "desktop-global"
+      },
+      "authorityGeneration": "9a8e884923700b2191600803e6a3b504c1119247255f6bf9d0010aef55266c58",
+      "observationGeneration": 1
+     },
+     "receipt": {
+      "state": "verified",
+      "facet": "authentication",
+      "effects": [
+       "network"
+      ],
+      "observedAtMs": 1792576800000
+     }
+    },
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "managed_account",
+    "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "driverId": "anthropic-cli",
+    "label": "Claude Personal",
+    "method": "official_login",
+    "harnessId": "claude-code",
+    "profileId": "acct_cccccccc",
+    "legacyConnectionId": "cccccccccccccccccccccccccccccccc",
+    "configurationRevision": null,
+    "managedConfiguration": {
+     "revision": 0,
+     "enabledForNewRuns": true
+    },
+    "stateVector": {
+     "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+     "providerId": "anthropic-cli",
+     "configRevision": null,
+     "activationId": null,
+     "credentialRef": null,
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 0,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "inconclusive",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "policy": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "owner_observation"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "unknown",
+       "freshness": "unknown",
+       "reason": "runtime_not_observed"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "verification": {
+     "descriptiveVerificationContext": {
+      "providerId": "anthropic-cli",
+      "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "configRevision": null,
+      "credentialRef": null,
+      "activationId": null,
+      "storeEpoch": "configured-auth-0a38d5a535f8b3177c2b9fbd",
+      "runtimeRevision": "native-auth-be543e8b13b5f0084ebb33d546678c8530d59181ec7b29965ba41e2d34dad8fd",
+      "policyId": "managed-connection-new-runs@1",
+      "policyRevision": 0,
+      "context": {
+       "routeId": "claude-native-account",
+       "methodId": "official_login",
+       "environmentId": "private-environment-generation",
+       "accountId": "24a163d2591d5a8cb060f495453aa5a17072807a9598924b3d76f8d53f231a64",
+       "selectionId": null,
+       "scopeId": "desktop-global"
+      },
+      "authorityGeneration": "562d68665f527dcd54ff61270fc025717c3a8f21b6adac6246effa8368991fa1",
+      "observationGeneration": 2
+     },
+     "receipt": {
+      "state": "inconclusive",
+      "facet": "authentication",
+      "effects": [
+       "network"
+      ],
+      "observedAtMs": 1792576800000
+     }
+    },
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   }
+  ]
+ },
+ "verified": {
+  "schemaVersion": 1,
+  "generation": "configured-840e4e2100111b25d959f33a",
+  "observedAt": "2026-10-21T10:00:00.000Z",
+  "sources": {
+   "apiKeys": "current",
+   "accounts": "current",
+   "local": "current"
+  },
+  "entries": [
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "driverId": "anthropic",
+    "label": "Untested Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_A",
+     "credentialRef": {
+      "credentialId": "credential_A",
+      "version": "v1"
+     },
+     "runtimeRevision": 1,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "authentication_not_verified"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "untested",
+      "freshness": "unknown",
+      "reason": "probe_not_performed"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "not_loaded",
+       "freshness": "current",
+       "reason": "runtime_connection_missing"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "api_key",
+    "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "driverId": "anthropic",
+    "label": "Healthy Claude key",
+    "method": "api_key",
+    "harnessId": null,
+    "profileId": null,
+    "legacyConnectionId": null,
+    "configurationRevision": 1,
+    "stateVector": {
+     "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+     "providerId": "anthropic",
+     "configRevision": 1,
+     "activationId": "activation_B",
+     "credentialRef": {
+      "credentialId": "credential_B",
+      "version": "v1"
+     },
+     "runtimeRevision": 1,
+     "mutationState": "idle",
+     "revision": 1,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "authenticated",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "catalog": {
+      "state": "discovered",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "probe": {
+      "state": "verified",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "policy": {
+      "state": "allowed",
+      "freshness": "current",
+      "reason": "configured_policy_allowed"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "loaded",
+       "freshness": "current",
+       "reason": "runtime_loaded"
+      }
+     }
+    },
+    "modelReferences": [
+     {
+      "modelId": "anthropic:fixture",
+      "source": "live-discovery",
+      "scope": "connection",
+      "choice": {
+       "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+       "driverId": "anthropic",
+       "modelId": "fixture"
+      }
+     }
+    ],
+    "routeReferences": [
+     {
+      "surface": "text_chat",
+      "harnessId": null,
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     },
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "verification": {
+     "descriptiveVerificationContext": {
+      "providerId": "anthropic",
+      "connectionId": "cvconn_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "configRevision": 1,
+      "credentialRef": {
+       "credentialId": "credential_B",
+       "version": "v1"
+      },
+      "activationId": "activation_B",
+      "storeEpoch": "presentation_metadata_epoch",
+      "runtimeRevision": "connections-provider-models@1",
+      "policyId": "codevalanche-api-key",
+      "policyRevision": 1,
+      "context": {
+       "routeId": "provider-models",
+       "methodId": "api_key",
+       "environmentId": "presentation_metadata_epoch",
+       "accountId": null,
+       "selectionId": null,
+       "scopeId": "desktop-global"
+      },
+      "authorityGeneration": "9a8e884923700b2191600803e6a3b504c1119247255f6bf9d0010aef55266c58",
+      "observationGeneration": 1
+     },
+     "receipt": {
+      "state": "verified",
+      "facet": "authentication",
+      "effects": [
+       "network"
+      ],
+      "observedAtMs": 1792576800000
+     }
+    },
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   },
+   {
+    "kind": "managed_account",
+    "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    "driverId": "anthropic-cli",
+    "label": "Claude Personal",
+    "method": "official_login",
+    "harnessId": "claude-code",
+    "profileId": "acct_cccccccc",
+    "legacyConnectionId": "cccccccccccccccccccccccccccccccc",
+    "configurationRevision": null,
+    "managedConfiguration": {
+     "revision": 0,
+     "enabledForNewRuns": true
+    },
+    "stateVector": {
+     "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+     "providerId": "anthropic-cli",
+     "configRevision": null,
+     "activationId": null,
+     "credentialRef": null,
+     "runtimeRevision": null,
+     "mutationState": "idle",
+     "revision": 0,
+     "observedAt": "2026-10-21T10:00:00.000Z",
+     "freshness": "current",
+     "configuration": {
+      "state": "saved",
+      "freshness": "current",
+      "reason": "configuration_saved"
+     },
+     "install": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "installation_not_observed"
+     },
+     "auth": {
+      "state": "authenticated",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "catalog": {
+      "state": "not_loaded",
+      "freshness": "unknown",
+      "reason": "catalog_not_observed"
+     },
+     "probe": {
+      "state": "verified",
+      "freshness": "current",
+      "reason": "owner_observation"
+     },
+     "policy": {
+      "state": "unknown",
+      "freshness": "unknown",
+      "reason": "owner_observation"
+     },
+     "role": {
+      "state": "not_qualified",
+      "freshness": "unknown",
+      "reason": "role_not_qualified"
+     },
+     "credential": {
+      "saved": {
+       "state": "saved",
+       "freshness": "current",
+       "reason": "credential_saved"
+      },
+      "loaded": {
+       "state": "unknown",
+       "freshness": "unknown",
+       "reason": "runtime_not_observed"
+      }
+     }
+    },
+    "modelReferences": [],
+    "routeReferences": [
+     {
+      "surface": "external_agent",
+      "harnessId": "claude-code",
+      "evidence": "descriptor",
+      "qualification": "unverified"
+     }
+    ],
+    "verification": {
+     "descriptiveVerificationContext": {
+      "providerId": "anthropic-cli",
+      "connectionId": "cvconn_cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "configRevision": null,
+      "credentialRef": null,
+      "activationId": null,
+      "storeEpoch": "configured-auth-0a38d5a535f8b3177c2b9fbd",
+      "runtimeRevision": "native-auth-be543e8b13b5f0084ebb33d546678c8530d59181ec7b29965ba41e2d34dad8fd",
+      "policyId": "managed-connection-new-runs@1",
+      "policyRevision": 0,
+      "context": {
+       "routeId": "claude-native-account",
+       "methodId": "official_login",
+       "environmentId": "private-environment-generation",
+       "accountId": "24a163d2591d5a8cb060f495453aa5a17072807a9598924b3d76f8d53f231a64",
+       "selectionId": null,
+       "scopeId": "desktop-global"
+      },
+      "authorityGeneration": "562d68665f527dcd54ff61270fc025717c3a8f21b6adac6246effa8368991fa1",
+      "observationGeneration": 2
+     },
+     "receipt": {
+      "state": "verified",
+      "facet": "authentication",
+      "effects": [
+       "network"
+      ],
+      "observedAtMs": 1792576800000
+     }
+    },
+    "modelSelection": {
+     "kind": "agent_default",
+     "availability": "unqualified",
+     "effectiveModelId": null,
+     "reason": "native_default_transport_unqualified"
+    }
+   }
+  ]
+ }
+}

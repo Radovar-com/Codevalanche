@@ -11,7 +11,8 @@ const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL
 const text = z.string().min(1).max(1024)
 const ResourceRow = z.object({
   candidateRef: text,
-  model: z.object({ id: text, label: text }),
+  // Claude Code can name a model with an empty text: the row then shows its id.
+  model: z.object({ id: text, label: z.string().max(1024) }).transform(model => ({ ...model, label: model.label.trim() || model.id })),
   execution: z.object({ harnessId: text }),
   availability: z.enum(["ready", "limited", "blocked", "stale", "unknown"]),
   quota: z.object({ status: z.enum(["known", "unknown", "stale"]), value: z.number().finite().optional(), unit: text.optional() }),

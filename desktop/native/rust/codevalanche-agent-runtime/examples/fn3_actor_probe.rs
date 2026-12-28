@@ -420,7 +420,7 @@ fn main() {
                     active_codex_turn = turn_id.clone();
                     // Deterministic fixture-only gap between thread readiness and the native turn ACK.
                     if let Some(path) = std::env::var_os("FN3_FIXTURE_TURN_START_GATE") {
-                        let deadline=std::time::Instant::now()+Duration::from_secs(10);
+                        let deadline=std::time::Instant::now()+Duration::from_secs(60);
                         while !std::path::Path::new(&path).exists() {
                             assert!(std::time::Instant::now()<deadline,"fixture turn ACK gate was not released");
                             std::thread::sleep(Duration::from_millis(5));

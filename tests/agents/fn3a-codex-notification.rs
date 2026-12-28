@@ -1,12 +1,7 @@
-#[path = "fn3a-node-support.rs"]
-mod node_support;
+#[path = "fn3a-codex-recorded.rs"]
+mod recorded;
 use codevalanche_codex_adapter::NotificationProjector;
-use serde_json::{json, Value};
-use std::{
-    io::Write,
-    path::PathBuf,
-    process::{Command, Stdio},
-};
+use serde_json::json;
 #[test]
 fn notification_state_and_emission_order_match_existing_typescript_owner() {
     let recording = json!([
@@ -28,33 +23,7 @@ fn notification_state_and_emission_order_match_existing_typescript_owner() {
     for event in recording.as_array().unwrap() {
         native.push(event["method"].as_str().unwrap(), &event["params"]);
     }
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let node = node_support::node_path();
-    let mut child = Command::new(node)
-        .arg("--experimental-strip-types")
-        .arg(root.join("tests/agents/fn3a-codex-notification-reference.mts"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(
-            serde_json::to_string(&json!([recording]))
-                .unwrap()
-                .as_bytes(),
-        )
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let expected: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let expected = recorded::expected("notification state", &json!([recording]));
     assert_eq!(native.snapshot(), expected[0]);
 }
 
@@ -75,32 +44,7 @@ fn redacted_root_state_and_delegated_thread_forwarding_match_the_typescript_owne
     for event in recording["events"].as_array().unwrap() {
         native.push(event["method"].as_str().unwrap(), &event["params"]);
     }
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let mut child = Command::new(node_support::node_path())
-        .arg("--experimental-strip-types")
-        .arg(root.join("tests/agents/fn3a-codex-notification-reference.mts"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(
-            serde_json::to_string(&json!([recording]))
-                .unwrap()
-                .as_bytes(),
-        )
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let expected: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let expected = recorded::expected("redacted notification state", &json!([recording]));
     assert_eq!(native.snapshot(), expected[0]);
 }
 
@@ -152,4 +96,66 @@ fn prefill_transitions_rearm_for_same_turn_cycles_and_retained_local_turns() {
         controls.extend(actions.into_iter().filter_map(|v|v["kind"].as_str().filter(|s|s.starts_with("prefill_")).map(str::to_owned)));
     }
     assert_eq!(controls,["prefill_stopped","prefill_started","prefill_stopped","prefill_started","prefill_stopped","prefill_started","prefill_stopped"]);
+}
+
+/// A known credential is redacted in the original words, before the activity
+/// line clips, trims or folds them; the raw record stays Codex's own.
+#[test]
+fn a_known_credential_is_redacted_before_the_visible_words_are_clipped_or_folded() {
+    const LIMIT: usize = 200;
+    let activity = |key: &str, item: serde_json::Value| {
+        let mut owner = NotificationProjector::new("model", "connection");
+        owner.set_known_secrets(vec![key.into()]);
+        owner.set_thread_id("root");
+        owner.push("item/started", &json!({"threadId":"root","item":item}));
+        let raw = owner.take_actions().into_iter().find(|v| v["kind"] == "protocol_event").expect("the raw frame");
+        assert_eq!(raw["params"]["item"], item, "the native record is preserved");
+        owner.state()["planActivity"].clone()
+    };
+    let key = "opaque-r08-key";
+    let mut plan = NotificationProjector::new("model", "connection");
+    plan.set_known_secrets(vec![key.into()]);
+    let padding = "x".repeat(LIMIT - 6);
+    plan.push("turn/plan/updated", &json!({"plan":[{"step":format!("{padding}{key} ordinary suffix"),"status":"pending"}]}));
+    assert_eq!(plan.state()["planSteps"], json!([{"id":"step_1","title":format!("{padding}[REDAC"),"state":"pending"}]));
+    let padding = "x".repeat(LIMIT - 11);
+    assert_eq!(
+        activity(key, json!({"id":"i","type":"commandExecution","command":format!("echo {padding}{key} ordinary suffix")})),
+        json!({"kind":"run","target":format!("echo {padding}[REDA")})
+    );
+    assert_eq!(
+        activity(key, json!({"id":"i","type":"webSearch","query":format!("{padding}{key} ordinary suffix")})),
+        json!({"kind":"web_search","target":format!("{padding}[REDACTED]")})
+    );
+    let key = "opaque  r08-key";
+    for command in [
+        json!({"command":format!("echo {key}")}),
+        json!({"command":["bash","-lc",format!("echo {key}")]}),
+        json!({"command":"ignored","commandActions":[{"command":format!("echo {key}")}]}),
+    ] {
+        let mut item = json!({"id":"i","type":"commandExecution"});
+        item.as_object_mut().unwrap().extend(command.as_object().unwrap().clone());
+        assert_eq!(activity(key, item), json!({"kind":"run","target":"echo [REDACTED]"}));
+    }
+    let padded = " opaque-r08-key ";
+    assert_eq!(activity(padded, json!({"id":"i","type":"webSearch","query":padded})), json!({"kind":"web_search","target":"[REDACTED]"}));
+    assert_eq!(activity("REDACTED", json!({"id":"i","type":"commandExecution","command":"echo REDACTED"})), json!({"kind":"run","target":"echo [REDACTED]"}), "the marker is not masked again");
+}
+
+/// A short known value is masked in the answer's words, never in the ids,
+/// paths and tool names the run is followed by.
+#[test]
+fn a_short_known_value_changes_the_answer_and_no_id_path_or_tool_name() {
+    let mut owner = NotificationProjector::new("model", "connection");
+    owner.set_known_secrets(vec!["401".into()]);
+    owner.set_thread_id("thread401");
+    let text = r#"{"401":"ordinary","status":401,"seq":900719925474099312345,"message":"401","escaped":"\u0034\u0030\u0031"}"#;
+    let params = json!({"threadId":"thread401","turnId":"turn401","item":{"id":"item401","type":"agentMessage","text":text}});
+    owner.push("item/completed", &params);
+    assert_eq!(owner.state()["assistantMessage"], r#"{"401":"ordinary","status":401,"seq":900719925474099312345,"message":"[REDACTED]","escaped":"[REDACTED]"}"#);
+    assert!(owner.take_actions().iter().any(|v| v["kind"] == "protocol_event" && v["params"] == params));
+    owner.push("item/started", &json!({"threadId":"thread401","item":{"id":"edit401","type":"fileChange","changes":[{"path":"C:\\false\\folder401\\a.ts"}]}}));
+    assert_eq!(owner.state()["planActivity"], json!({"kind":"edit","target":"C:\\false\\folder401\\a.ts"}));
+    owner.push("item/started", &json!({"threadId":"thread401","item":{"id":"tool401","type":"mcpToolCall","tool":"false.tool401"}}));
+    assert_eq!(owner.state()["planActivity"], json!({"kind":"tool","toolName":"false.tool401"}));
 }

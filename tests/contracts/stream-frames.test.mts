@@ -5,6 +5,7 @@
 // renamed on one side alone turns this red. Before, the state stream dropped
 // silently to polling, and attention hints were ignored, so the waiting
 // block never refreshed.
+import { streamReply } from "../../lib/generated/contracts/workspace-routes/panel-reads.ts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
@@ -72,10 +73,8 @@ test("state notifications: a frame the engine writes is one the screen accepts, 
   assert.deepEqual(verified, [revision])
 })
 
-const MISSIONS = rust("desktop/src-tauri/src/native_route_extensions/missions.rs")
-
 test("projects attention: a hint the engine streams makes the waiting block read again", async () => {
-  const keys = frameKeys(MISSIONS, /StreamFrame::Data\(format!\("data: \{frame\}/u)
+  const keys = Object.keys(streamReply.shape)
   assert.deepEqual(keys.sort(), ["materializationRevision", "registryRevision"])
   const descriptor = { scopeKey: "missions:ws:coor", workspaceId: "ws", conversationId: "coor",
     readUrl: "/api/codevalanche/workspaces/ws/projects/attention?conversationId=coor",

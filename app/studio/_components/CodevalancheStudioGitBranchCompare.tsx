@@ -2,7 +2,7 @@
 
 // f29 (pas 2, lot 5, 20 Nov 2026): the Compare tab of the Git pane. Pick a branch,
 // see every file this branch changed since it left that branch, open one to read its diff.
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute, type CodevalancheRouteRequestInit } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { requestCodevalancheRoute, type CodevalancheRouteRequestInit } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,8 @@ import {
   formatCodevalancheStudioNumber,
   translateCodevalancheStudio as studioT,
 } from "@/lib/localization/codevalancheStudioLocalization.ts"
-import type { CodevalancheGitBranchReadModel } from "@/lib/codevalanche/workspace/git/gitStatusWorktrees"
+import { requestGitView, readGitComparison, readGitBranches, readGitPatch } from "../../../lib/codevalanche/workspace/git/readGitViews.ts"
+import { gitViews } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 import {
   buildCodevalancheStudioGitCompareUrl,
   listCodevalancheStudioGitCompareBases,
@@ -32,7 +33,7 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, readKey = 0, f
   readonly readKey?: number
   readonly fetchImpl?: (route: string, init?: CodevalancheRouteRequestInit) => Promise<Response>
 }) {
-  const [branches, setBranches] = useState<Loaded<CodevalancheGitBranchReadModel>>({ state: "loading" })
+  const [branches, setBranches] = useState<Loaded<ReturnType<typeof readGitBranches>>>({ state: "loading" })
   const [base, setBase] = useState<string | null>(null)
   const [compare, setCompare] = useState<Loaded<CodevalancheStudioGitCompareResult> | null>(null)
   const [open, setOpen] = useState<{ path: string; patch: string | null; failed?: boolean } | null>(null)
@@ -43,12 +44,10 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, readKey = 0, f
     let live = true
     void (async () => {
       try {
-        const response = await fetchImpl(scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=branches`), { cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
-        const body = await response.json() as { ok?: boolean; branches?: CodevalancheGitBranchReadModel }
+        const body = await requestGitView(fetchImpl, scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=${gitViews.branches}`), readGitBranches)
         if (!live) return
-        if (!response.ok || !body.ok || !body.branches) { setBranches({ state: "failed" }); return }
-        setBranches({ state: "ready", value: body.branches })
-        setBase((current) => current ?? pickCodevalancheStudioGitCompareBase(body.branches!))
+        setBranches({ state: "ready", value: body })
+        setBase((current) => current ?? pickCodevalancheStudioGitCompareBase(body))
       } catch {
         if (live) setBranches({ state: "failed" })
       }
@@ -61,10 +60,9 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, readKey = 0, f
     setCompare({ state: "loading" })
     setOpen(null)
     try {
-      const response = await fetchImpl(buildCodevalancheStudioGitCompareUrl(workspaceId, chosen), { cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
-      const body = await response.json() as { ok?: boolean; compare?: CodevalancheStudioGitCompareResult }
+      const body = await requestGitView(fetchImpl, buildCodevalancheStudioGitCompareUrl(workspaceId, chosen), readGitComparison)
       if (mine !== seq.current) return
-      setCompare(response.ok && body.ok && body.compare ? { state: "ready", value: body.compare } : { state: "failed" })
+      setCompare({ state: "ready", value: body })
     } catch {
       if (mine === seq.current) setCompare({ state: "failed" })
     }
@@ -77,10 +75,9 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, readKey = 0, f
     const mine = ++seq.current
     setOpen({ path, patch: null })
     try {
-      const response = await fetchImpl(buildCodevalancheStudioGitCompareUrl(workspaceId, base, path), { cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
-      const body = await response.json() as { ok?: boolean; diff?: { patch: string } }
+      const body = await requestGitView(fetchImpl, buildCodevalancheStudioGitCompareUrl(workspaceId, base, path), readGitPatch)
       if (mine !== seq.current) return
-      setOpen(response.ok && body.ok && body.diff ? { path, patch: body.diff.patch } : { path, patch: null, failed: true })
+      setOpen({ path, patch: body })
     } catch {
       if (mine === seq.current) setOpen({ path, patch: null, failed: true })
     }
@@ -88,7 +85,7 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, readKey = 0, f
 
   if (branches.state === "loading") return <LoadingState label={studioT("studio.git.branches.reading")} />
   const bases = branches.state === "ready" ? listCodevalancheStudioGitCompareBases(branches.value) : []
-  if (branches.state === "failed") {
+  if (branches.state === "failed" || (branches.value.incomplete && !bases.length)) {
     return <ErrorState presentation="panel" testId="git-compare-error" message={studioT("studio.git.changes.compareFailed")} retryLabel={studioT("studio.core.retry")} onRetry={() => { setBranches({ state: "loading" }); setBranchRead((count) => count + 1) }} />
   }
   if (!bases.length || !base) {
@@ -97,6 +94,7 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, readKey = 0, f
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="git-compare">
+      {branches.value.incomplete ? <p role="alert" className={QUIET}>{studioT("studio.git.changes.compareFailed")}</p> : null}
       <div className="flex flex-col gap-2 px-3 pt-3 pb-2">
         <Select value={base} onValueChange={setBase}>
           <SelectTrigger aria-label={studioT("studio.git.changes.compareBase")} className="min-w-0" data-testid="git-compare-base">
@@ -106,7 +104,7 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, readKey = 0, f
             {bases.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
           </SelectContent>
         </Select>
-        {compare?.state === "ready" && compare.value.files.length ? (
+        {compare?.state === "ready" && !compare.value.incomplete && compare.value.files.length ? (
           <p className="text-platform-caption text-[var(--cv-fg-muted)] tabular-nums" data-testid="git-compare-summary">
             {studioT("studio.git.changes.compareSummary", {
               count: formatCodevalancheStudioNumber(compare.value.filesChanged),
@@ -118,8 +116,8 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, readKey = 0, f
         ) : null}
       </div>
       {compare === null || compare.state === "loading" ? <LoadingState label={studioT("studio.remaining.loadingChanges")} /> : null}
-      {compare?.state === "failed" ? <ErrorState presentation="panel" testId="git-compare-error" message={studioT("studio.git.changes.compareFailed")} retryLabel={studioT("studio.core.retry")} onRetry={() => void load(base)} /> : null}
-      {compare?.state === "ready" && !compare.value.files.length
+      {compare?.state === "failed" || (compare?.state === "ready" && compare.value.incomplete) ? <ErrorState presentation="panel" testId="git-compare-error" message={studioT("studio.git.changes.compareFailed")} retryLabel={studioT("studio.core.retry")} onRetry={() => void load(base)} /> : null}
+      {compare?.state === "ready" && !compare.value.incomplete && !compare.value.files.length
         ? <EmptyState message={studioT("studio.git.changes.compareEmpty", { base: compare.value.base })} testId="git-compare-empty" variant="inline" className={QUIET} /> : null}
       {compare?.state === "ready" && compare.value.files.length ? (
         <ul className="min-h-0 overflow-y-auto" data-testid="git-compare-files">

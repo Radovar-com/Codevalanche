@@ -1,5 +1,5 @@
-//! L5d: the ACP connections module against Node's real code
-//! (`scripts/fn3/acp-connections-oracle.mts` writes the vectors).
+//! L5d: the ACP connections module against Node's
+//! frozen answers.
 use codevalanche_agent_runtime::acp_connections::{
     admission, environment, policy, session, store, verify,
 };

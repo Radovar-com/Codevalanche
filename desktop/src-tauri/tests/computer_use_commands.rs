@@ -134,6 +134,9 @@ fn every_computer_use_window_opens_on_the_studio_browser_store() {
 fn pip_uses_the_trusted_observation_page_and_never_the_renderer_url() {
     let source = read("src/commands/authorities/computer_use.rs");
     assert!(source.contains("/studio/computer-use-pip"));
-    assert!(source.contains("latest_native_observation"));
+    // The page the shell built is the only source it may claim.
+    assert_eq!(source.matches("pip_display::shown()").count(), 2);
+    assert!(read("src/commands/authorities/computer_use/pip_display.rs")
+        .contains("source: \"latest_native_observation\""));
     assert!(!source.contains("get(\"url\")"));
 }

@@ -91,6 +91,10 @@ export async function submitAgentChatAnnotatedTurn(input: {
       attachedImageNumbers.push(number)
     })
   }
+  if (chips.some((chip, i) => chip.previewKey?.startsWith("video-frame:") && !attachedImageNumbers.includes(i + 1))) {
+    input.setError(studioT("studio.composer.annotationFrameLimit"))
+    return { kind: "refused", submission: null }
+  }
   const turn: AgentChatAnnotatedTurn = {
     prompt: buildCodevalanchePreviewAnnotationTurnPrompt({ message, chips, attachedImageNumbers }),
     files,

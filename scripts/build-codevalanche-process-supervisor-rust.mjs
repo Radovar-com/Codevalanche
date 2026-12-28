@@ -14,6 +14,7 @@ import path from "node:path"
 import os from "node:os"
 import process from "node:process"
 import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-cargo-target.mjs"
+import { rustEnvironment } from "./rust-toolchain.mjs"
 
 function fail(stableName) {
   process.stderr.write(`codevalanche-process-supervisor-rust: ${stableName}\n`)
@@ -57,7 +58,7 @@ function main() {
   // actual host target; Windows retains the required MSVC candidate target.
   const shim = path.join(path.dirname(cargo), `rustc${suffix}`)
   if (!existsSync(shim)) fail("rustc_missing")
-  const sysroot = spawnSync(shim, ["--print", "sysroot"], { encoding: "utf8", windowsHide: true })
+  const sysroot = spawnSync(shim, ["--print", "sysroot"], { env: rustEnvironment(), encoding: "utf8", windowsHide: true })
   if (sysroot.status !== 0) fail("rustc_sysroot_failed")
   const rustc = path.join(String(sysroot.stdout ?? "").trim(), "bin", `rustc${suffix}`)
   if (!existsSync(rustc)) fail("rustc_missing")

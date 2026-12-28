@@ -366,6 +366,10 @@
         "enabled": false
       },
       {
+        "providerId": "openrouter",
+        "enabled": false
+      },
+      {
         "providerId": "zai-plan",
         "activation": "auto",
         "enabled": true

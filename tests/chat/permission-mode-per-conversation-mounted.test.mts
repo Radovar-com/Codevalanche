@@ -31,9 +31,11 @@ const bundle = () => compiled ??= buildCodevalancheChromiumBundle({
   entry: `
     import React from 'react'; import {createRoot} from 'react-dom/client';
     import {useAgentChatNativePermissionDiscovery,useAgentChatNativePermissionPreference} from '@/app/studio/_components/containers/useAgentChatNativePermissionState';
+    import {StudioActionError} from '@/app/studio/_components/StudioActionError';
     import {CodevalancheStudioNativePermissionPicker as Picker} from '@/app/studio/_components/CodevalancheStudioNativePermissionPicker';
     import {startCodevalancheAgentStudioExternalRun} from '@/lib/agent/codevalancheAgentStudioClient';
-    const f=window.__fixture; const reads=[],writes=[],runs=[];
+    const f=window.__fixture; const reads=[],writes=[],runs=[],pending=[];
+    window.notices=[];
     const json=value=>new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
     const catalog={ok:true,harnessId:f.harnessId,providerSupported:true,profiles:f.profiles.map(id=>({id,description:null,allowed:true}))};
     window.fetch=async(url,options={})=>{
@@ -44,7 +46,9 @@ const bundle = () => compiled ??= buildCodevalancheChromiumBundle({
         if(f.read==='read')return json(catalog);
         return new Promise(resolve=>reads.push(()=>resolve(json(catalog))));
       }
-      if(options.method==='PATCH'){writes.push([url.split('/').pop(),JSON.parse(options.body).permissionMode]);return json({});}
+      if(options.method==='PATCH'){writes.push([url.split('/').pop(),JSON.parse(options.body).permissionMode]);
+        if(f.deferWrites)return new Promise(resolve=>pending.push(ok=>resolve(ok?json({}):new Response('{}',{status:503}))));
+        return json({});}
       const body=options.body?JSON.parse(options.body):null;
       const input=body&&(body.toolInput??body.input??body);if(input?.nativePermission)runs.push(input);
       return new Response('{"error":"fixture"}',{status:500});
@@ -64,7 +68,7 @@ const bundle = () => compiled ??= buildCodevalancheChromiumBundle({
       const latest=React.useRef(owner);latest.current=owner;
       window.__chat={open,pick:value=>owner.handleSelectNativePermission(modeOf(value)),
         read:how=>{f.read=how;discovery.permissionDiscovery.retry()},settleReads:()=>reads.splice(0).forEach(settle=>settle()),
-        status:()=>discovery.permissionDiscovery.status,writes:()=>writes,
+        status:()=>discovery.permissionDiscovery.status,writes:()=>writes,settle:(index,ok)=>pending[index](ok),
         press:()=>owner.readNativePermissionForSubmit(),
         start:async(submitted,becomes)=>{
           const before=runs.length;
@@ -78,10 +82,12 @@ const bundle = () => compiled ??= buildCodevalancheChromiumBundle({
       return <div><output>{conversationId}</output><Picker harnessId={f.harnessId} catalog={discovery.nativePermissionCatalog} discoveryStatus={discovery.nativePermissionDiscoveryStatus}
         policyReady={discovery.permissionDiscovery.policyReady} vocabulary={discovery.permissionDiscovery.vocabulary} preferredProfileId={owner.nativePermissionPreferredProfileId}
         value={owner.nativePermission} reportedMode={f.reported?.[conversationId]??null} hasPendingSelection={owner.nativePermissionHasPendingSelection}
-        harnessModeScope={{workspaceId:'ws',workspaceRoot:'C:/fixture',modelId:f.model,connectionId:'account'}} onChange={()=>{}}/></div>;
+        harnessModeScope={{workspaceId:'ws',workspaceRoot:'C:/fixture',modelId:f.model,connectionId:'account'}} onChange={()=>{}}/>
+        {owner.dismissPermissionSaveError && <StudioActionError message="studio.permissions.saveFailed" onDismiss={owner.dismissPermissionSaveError}/>}</div>;
     }createRoot(document.getElementById('root')).render(<Harness/>);`,
   stubsByModule: {
-    "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
+    "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB + "\nexports.translateCodevalancheStudio=(key,values)=>key==='studio.permissions.saveFailed'?key:translate(key,values)",
+    "components/ui/toast":"exports.showToast=({message})=>window.notices.push(message)",
     "lib/localization/codevalancheLocalizationRuntime": "exports.useCodevalancheTextDirection=()=>'ltr';exports.readCodevalancheTextDirection=()=>'ltr';",
     "lib/desktop/codevalancheDesktopRuntimeInventoryClient": "module.exports={scheduleCodevalancheDesktopRuntimeInventoryAfterFirstPaint:()=>()=>{},warmCodevalancheDesktopRuntimeInventory:async()=>({})};",
     "lib/ui/codevalancheStudioBackgroundReads": "module.exports={runAfterCodevalancheStudioBootAdmission:async run=>run()};",
@@ -91,7 +97,7 @@ const bundle = () => compiled ??= buildCodevalancheChromiumBundle({
 
 async function mount(t: TestContext, harnessId: HarnessId, options: {
   read?: Read; start?: string; stored?: Record<string, string | null>; workspaceMode?: string; harnessMode?: Record<string, string>
-  reported?: Record<string, unknown>
+  reported?: Record<string, unknown>; deferWrites?: boolean
 } = {}) {
   const harness = HARNESSES[harnessId]
   const browser = await chromium.launch({ headless: true }); t.after(() => browser.close())
@@ -105,7 +111,7 @@ async function mount(t: TestContext, harnessId: HarnessId, options: {
     if (options.workspaceMode) localStorage.setItem(`codevalanche-studio:workspace-native-permission:v1:t:u:ws:${encodeURIComponent("C:/fixture")}:${harnessId}`, permission(options.workspaceMode))
     if (options.harnessMode) localStorage.setItem("codevalanche-studio:harness-permission-mode:v1",
       JSON.stringify([[JSON.stringify([harnessId, "account", "C:/fixture"]), { harnessId, ...options.harnessMode }]]))
-    Object.assign(window, { __fixture: { ...harness, harnessId, read: options.read ?? "read", start: options.start ?? "plain", stored: options.stored ?? {}, reported: options.reported } })
+    Object.assign(window, { __fixture: { ...harness, harnessId, read: options.read ?? "read", start: options.start ?? "plain", stored: options.stored ?? {}, reported: options.reported, deferWrites:options.deferWrites } })
   }, { harnessId, harness, options })
   await page.addScriptTag({ content: await bundle() })
   await page.waitForSelector("output")
@@ -127,7 +133,72 @@ async function mount(t: TestContext, harnessId: HarnessId, options: {
   const pick = async (mode: string) => { await act("pick", mode); await shownAndSent(mode) }
   const read = async (how: Read) => { await act("read", how); await status(how === "read" ? "ready" : how === "failed" ? "error" : "loading") }
   await status({ read: "ready", failed: "error", loading: "loading" }[options.read ?? "read"])
-  return { page, act, shows, shownAndSent, open, pick, read, status, harness }
+  const notices=async()=>{
+    assert.deepEqual(await page.evaluate(()=>Reflect.get(window,"notices")),[], "no second message outside the composer")
+    return page.getByRole("alert").allTextContents()
+  }
+  const settle=async(index:number,ok:boolean)=>{
+    await page.waitForFunction(index=>Reflect.get(window,"__chat").writes().length>index,index)
+    await act("settle",index,ok)
+    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+  }
+  const reopen=async(stored?:Record<string,string>)=>{
+    const fixture=await page.evaluate(()=>Reflect.get(window,"__fixture"))
+    await page.reload()
+    await page.evaluate(fixture=>Reflect.set(window,"__fixture",fixture),{...fixture,stored:stored??fixture.stored})
+    await page.addScriptTag({content:await bundle()})
+    await status("ready")
+  }
+  return { page, act, shows, shownAndSent, open, pick, read, status, harness, notices, settle, reopen }
+}
+
+
+for(const harnessId of Object.keys(HARNESSES) as HarnessId[]){
+  const {strict,wide,full}=HARNESSES[harnessId]
+
+  test(`${harnessId}: failed save warns, keeps this choice and cannot restore Full after a reload`, async t=>{
+    const chat=await mount(t,harnessId,{stored:{plain:full},deferWrites:true})
+    await chat.pick(strict)
+    await chat.settle(0,false)
+    const original=await chat.notices()
+    await chat.page.getByRole("button",{name:"Dismiss"}).click()
+    assert.deepEqual(await chat.notices(),[])
+    await chat.shownAndSent(strict)
+    await chat.reopen()
+    assert.equal((await chat.act("press"))?.value,strict)
+    await chat.shownAndSent(strict)
+    assert.deepEqual(original,["studio.permissions.saveFailed"])
+    assert.deepEqual(await chat.notices(),original)
+  })
+
+  test(`${harnessId}: a superseded save cannot clear the latest failed choice or report a stale failure`,async t=>{
+    const chat=await mount(t,harnessId,{stored:{plain:full},deferWrites:true})
+    await chat.pick(wide)
+    await chat.pick(strict)
+    await chat.settle(0,true)
+    await chat.settle(1,false)
+    assert.deepEqual(await chat.notices(),["studio.permissions.saveFailed"])
+    await chat.pick(strict)
+    assert.deepEqual(await chat.notices(),["studio.permissions.saveFailed"], "same choice is still unconfirmed during retry")
+    await chat.pick(wide)
+    await chat.settle(2,false)
+    await chat.settle(3,true)
+    assert.deepEqual(await chat.notices(),[])
+    await chat.reopen({plain:wide})
+    assert.deepEqual(await chat.notices(),[])
+    await chat.shownAndSent(wide)
+  })
+
+  test(`${harnessId}: a background failure is reported only when returning to the affected conversation`,async t=>{
+    const chat=await mount(t,harnessId,{stored:{plain:full,other:wide},deferWrites:true})
+    await chat.pick(strict)
+    await chat.open("other",wide)
+    await chat.settle(0,false)
+    await chat.shownAndSent(wide)
+    assert.deepEqual(await chat.notices(),[])
+    await chat.open("plain",strict)
+    assert.deepEqual(await chat.notices(),["studio.permissions.saveFailed"])
+  })
 }
 
 for (const harnessId of Object.keys(HARNESSES) as HarnessId[]) {

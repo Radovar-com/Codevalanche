@@ -48,7 +48,11 @@ import {
 import { renderCodevalancheDiscoverReadme } from "./codevalancheDesktopLocalAiDiscoverReadme"
 import { formatCodevalancheLocalModelDisplayName } from "@/lib/desktop/local-models/index.ts"
 import { createCodevalancheSettingsMessage, translateCodevalancheSettingsMessage, translateCodevalancheSettings as settingsT, type CodevalancheSettingsMessage } from "@/lib/localization/codevalancheSettingsLocalization"
-import type { CodevalancheDesktopLocalAiLaunchQualification } from "@/lib/desktop/local-models/index.ts"
+import {
+  browseQueries, discoverLimit as DISCOVER_SEARCH_LIMIT, discoverSorts, type DiscoverSort,
+  browseList, browseItem, readBrowse, type DiscoverSearchRow, type DiscoverDetail, type DiscoverQuantState, type DiscoverQuantOption,
+} from "@/lib/generated/contracts/workspace-routes/local-ai-views.ts"
+import { readLocalActionReceipt } from "@/lib/generated/contracts/local-action-view.ts"
 import { cancelCodevalancheDesktopLocalAiDownload, requestCodevalancheDesktopLocalAi, requestCodevalancheDesktopLocalAiBrowse } from "@/lib/desktop/local-models/codevalancheDesktopLocalAiRequest"
 import { CodevalancheDesktopLocalAiCancelDownloadButton } from "./CodevalancheDesktopLocalAiCancelDownloadButton"
 import { observeStateWithQuietFallback } from "@/lib/desktop/notifications/observeStateWithQuietFallback"
@@ -63,85 +67,10 @@ export { renderCodevalancheDiscoverReadme, stripCodevalancheDiscoverReadmeHtml }
  * local-ai route's `install_browse_model` action with the same explicit
  * consent token every local download carries.
  *
- * Types are mirrored here rather than imported: this is a client component and
- * the browse module is server-only (node:crypto, node:fs, outbound door).
+ * Only the generated public HTTP view enters this client component.
  */
-export type CodevalancheDesktopLocalAiDiscoverFitVerdict =
-  | "fullGPUOffload"
-  | "partialGPUOffload"
-  | "fitWithoutGPU"
-  | "willNotFit"
-  | "unknown"
-
-type DiscoverSearchRow = {
-  readonly repoId: string
-  readonly publisher: string
-  readonly name: string
-  readonly downloads: number
-  readonly likes: number
-  readonly updatedAt: string | null
-  readonly staffPick: boolean
-  readonly fresh?: boolean
-  readonly capabilities?: readonly ("vision" | "tools" | "reasoning" | "embedding")[]
-  readonly blurb: string | null
-}
-
-type DiscoverQuantOption = {
-  readonly file: string
-  readonly quant: string
-  readonly downloadBytes?: number
-  readonly sizeBytes: number
-  readonly sha256: string | null
-  /** Every part of a split GGUF set, first part first (bug 11); absent for one file. */
-  readonly parts?: readonly { readonly file: string; readonly sizeBytes: number; readonly sha256: string }[]
-  readonly fit: CodevalancheDesktopLocalAiDiscoverFitVerdict
-  readonly estimatedTokPerSec?: number | null
-  readonly speedTier?: "blazing" | "fast" | "usable" | "slow" | "unknown"
-  readonly recommended: boolean
-}
-
-type DiscoverQuantState = {
-  readonly file: string
-  readonly tag: string
-  readonly modelId: string
-  readonly installed: boolean
-  readonly job: {
-    readonly status: "queued" | "running" | "paused" | "succeeded" | "failed" | "canceled"
-    readonly percent: number | null
-    readonly resumable?: boolean
-    readonly error: string | null
-  } | null
-  /** Lot C · C2: present only for a file the engine starts through a reviewed profile. */
-  readonly launchQualification?: CodevalancheDesktopLocalAiLaunchQualification
-}
-
-type DiscoverDetail = {
-  readonly repoId: string
-  readonly publisher: string
-  readonly name: string
-  readonly downloads: number
-  readonly likes: number
-  readonly updatedAt: string | null
-  readonly revision: string | null
-  readonly licenseId: string | null
-  readonly licenseLink: string | null
-  readonly architecture: string | null
-  readonly architectureRunnable: boolean
-  readonly contextLength: number | null
-  readonly parametersLabel: string | null
-  readonly capabilities: readonly ("vision" | "tools" | "reasoning" | "embedding")[]
-  readonly quants: readonly DiscoverQuantOption[]
-  readonly mmprojFiles: readonly { readonly file: string; readonly sizeBytes: number; readonly sha256?: string | null }[]
-  readonly shardedFileCount: number
-  readonly readmeMarkdown: string | null
-  readonly staffPick: boolean
-  readonly blurb: string | null
-}
-
-type DiscoverSort = "best" | "downloads" | "updated"
 
 /** The most one search asks for, and the most the engine gives (browse_reads.rs, `search`). */
-const DISCOVER_SEARCH_LIMIT = 50
 const DISCOVER_TRANSFER_FALLBACK_MS = 5_000
 const DISCOVER_TRANSFER_SAFETY_READ_MS = 30_000
 
@@ -211,7 +140,7 @@ const LOCAL_MODEL_FIT_BADGES = {
 
 const DISCOVER_PILL_CLASS = "min-h-[var(--cv-control-sm)] px-[var(--cv-space-3)] py-0.5 [&>span:last-child]:whitespace-normal [&>span:last-child]:break-words"
 
-export function CodevalancheDesktopLocalAiFitBadge({ verdict }: { readonly verdict: CodevalancheDesktopLocalAiDiscoverFitVerdict }) {
+export function CodevalancheDesktopLocalAiFitBadge({ verdict }: { readonly verdict: DiscoverQuantOption["fit"] }) {
   if (verdict === "unknown") return null
   const { Glyph, description, label, ink } = LOCAL_MODEL_FIT_BADGES[verdict]
   return <StatusPill className={DISCOVER_PILL_CLASS} title={settingsT(description)}
@@ -296,7 +225,7 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
   readonly inDialog?: boolean
 }) {
   const [searchTerm, setSearchTerm] = useState("")
-  const [sort, setSort] = useState<DiscoverSort>("best")
+  const [sort, setSort] = useState<DiscoverSort>(discoverSorts[0])
   const [rows, setRows] = useState<readonly DiscoverSearchRow[]>([])
   const [rowsMode, setRowsMode] = useState<"staff-picks" | "search">("staff-picks")
   const [rowsLoading, setRowsLoading] = useState(false)
@@ -330,16 +259,15 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
     setRowsLoading(true)
     setRowsError(null)
     try {
-      const params = new URLSearchParams({ op: "staff-picks" })
-      if (fresh) params.set("fresh", "1")
+      const params = browseQueries.picks(Boolean(fresh))
       const response = await requestCodevalancheDesktopLocalAiBrowse(params, { cache: "no-store", signal: listRequest.signal })
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; rows?: DiscoverSearchRow[]; error?: string }
+      const payload = await readBrowse(response, browseList, "staff-picks")
       if (listRequest.signal.aborted) return
-      if (!response.ok || !payload.ok || !Array.isArray(payload.rows)) {
+      if (!payload.ok) {
         setRowsError(presentDiscoverFailure(payload, payload.error || "discover_list_failed", "settings.localModels.discover.listUnavailable"))
         return
       }
-      setRows(payload.rows)
+      setRows(payload.value.rows)
       setRowsMode("staff-picks")
     } catch (error) {
       if (listRequest.signal.aborted) return
@@ -363,15 +291,15 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
     setRowsLoading(true)
     setRowsError(null)
     try {
-      const params = new URLSearchParams({ op: "search", q: query.trim(), sort: activeSort, limit: String(DISCOVER_SEARCH_LIMIT) })
+      const params = browseQueries.search(query, activeSort)
       const response = await requestCodevalancheDesktopLocalAiBrowse(params, { cache: "no-store", signal: listRequest.signal })
-      const payload = await response.json().catch(() => ({})) as { ok?: boolean; rows?: DiscoverSearchRow[]; error?: string }
+      const payload = await readBrowse(response, browseList, "search")
       if (listRequest.signal.aborted) return
-      if (!response.ok || !payload.ok || !Array.isArray(payload.rows)) {
+      if (!payload.ok) {
         setRowsError(presentDiscoverFailure(payload, payload.error || "discover_list_failed", "settings.localModels.discover.listUnavailable"))
         return
       }
-      setRows(payload.rows)
+      setRows(payload.value.rows)
       setRowsMode("search")
     } catch (error) {
       if (listRequest.signal.aborted) return
@@ -407,22 +335,17 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
     setDetailLoading(true)
     setDetailError(null)
     try {
-      const params = new URLSearchParams({ op: "detail", repo: repoId })
+      const params = browseQueries.detail(repoId)
       const response = await requestCodevalancheDesktopLocalAiBrowse(params, { cache: "no-store", signal: request.signal })
-      const payload = await response.json().catch(() => ({})) as {
-        ok?: boolean
-        detail?: DiscoverDetail
-        quantStates?: DiscoverQuantState[]
-        error?: string
-      }
+      const payload = await readBrowse(response, browseItem, "detail")
       if (request.signal.aborted) return
-      if (!response.ok || !payload.ok || !payload.detail) {
+      if (!payload.ok) {
         setDetail(null)
         setDetailError(presentDiscoverFailure(payload, payload.error || "discover_detail_failed", "settings.localModels.discover.detailUnavailable"))
         return
       }
-      setDetail(payload.detail)
-      applyQuantStates(payload.quantStates ?? [])
+      setDetail(payload.value.detail)
+      applyQuantStates(payload.value.quantStates)
     } catch (error) {
       if (request.signal.aborted) return
       setDetail(null)
@@ -440,14 +363,14 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
   useEffect(() => {
     if (!selectedRepoId || detailLoading || detail?.repoId !== selectedRepoId) return
     const observation = observeStateWithQuietFallback("local-ai", async (signal) => {
-      const params = new URLSearchParams({ op: "detail", repo: selectedRepoId, readme: "0" })
+      const params = browseQueries.detail(selectedRepoId, false)
       const response = await requestCodevalancheDesktopLocalAiBrowse(params, { cache: "no-store", signal })
-      const payload = await response.json() as { ok?: boolean; quantStates?: DiscoverQuantState[] } | null
+      const payload = await readBrowse(response, browseItem, "detail")
       signal.throwIfAborted()
-      if (!response.ok || !payload?.ok || !Array.isArray(payload.quantStates)) {
+      if (!payload.ok) {
         throw new Error("discover_detail_failed")
       }
-      applyQuantStates(payload.quantStates)
+      applyQuantStates(payload.value.quantStates)
     }, DISCOVER_TRANSFER_FALLBACK_MS, () => activeInstallRef.current, {
       delayWhenSourceObservedMs: DISCOVER_TRANSFER_SAFETY_READ_MS,
     })
@@ -486,11 +409,7 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
             confirmationToken: CODEVALANCHE_LOCAL_ENGINE_INSTALL_CONFIRMATION_TOKEN,
           }),
         })
-        const enginePayload = await engineResponse.json().catch(() => ({})) as {
-          ok?: boolean
-          error?: string | null
-          action?: { ok?: boolean; message?: string | null } | null
-        }
+        const enginePayload = await readLocalActionReceipt(engineResponse)
         const engineError = getCodevalancheDesktopLocalAiEngineInstallError({
           responseOk: engineResponse.ok,
           payload: enginePayload,
@@ -529,12 +448,8 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
           },
         }),
       })
-      const payload = await response.json().catch(() => ({})) as {
-        ok?: boolean
-        error?: string | null
-        action?: { message?: string }
-      }
-      if (!response.ok || payload.ok === false) {
+      const payload = await readLocalActionReceipt(response)
+      if (!payload.ok) {
         setInstallError(presentDiscoverFailure(payload, payload.action?.message || payload.error || "discover_install_failed", "settings.localModels.discover.installFailed"))
         return
       }
@@ -558,12 +473,8 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
     setCancelingFiles((current) => current.includes(state.file) ? current : [...current, state.file])
     try {
       const response = await cancelCodevalancheDesktopLocalAiDownload(state.modelId)
-      const payload = await response.json().catch(() => ({})) as {
-        ok?: boolean
-        error?: string | null
-        action?: { message?: string }
-      }
-      if (!response.ok || payload.ok === false) {
+      const payload = await readLocalActionReceipt(response)
+      if (!payload.ok) {
         setInstallError(presentDiscoverFailure(payload, payload.action?.message || payload.error || "discover_cancel_failed", "settings.localModels.discover.cancelFailed"))
         return
       }
@@ -597,7 +508,8 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
         <Select
           value={sort}
           onValueChange={(value) => {
-            if (value === "best" || value === "downloads" || value === "updated") setSort(value)
+            const selected = discoverSorts.find(sort => sort === value)
+            if (selected) setSort(selected)
           }}
         >
           <SelectTrigger presentation="caption" size="default"
@@ -907,6 +819,10 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
                             data-testid={`local-ai-discover-cancel-${option.quant}`}
                           />
                         </span>
+                      ) : !detail.revision ? (
+                        <span className="min-w-0 break-words text-platform-caption text-[var(--cv-fg-secondary)]">
+                          {settingsT("settings.localModels.discover.noRevisionRefusal")}
+                        </span>
                       ) : (
                         <Button
                           size="sm"
@@ -983,12 +899,12 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
                 </dl>
               </div>
 
-              {detail.readmeMarkdown && (
-                <div className="flex flex-col gap-2">
-                  <h5 className="text-platform-caption font-semibold text-[var(--cv-fg)]">{settingsT("settings.localModels.discover.readmeHeading")}</h5>
-                  <div className="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]" data-testid="local-ai-discover-readme">{renderCodevalancheDiscoverReadme(detail.readmeMarkdown)}</div>
-                </div>
-              )}
+              {/* A description the engine could not bring (missing, or over its size limit) says so. */}
+              <div className="flex flex-col gap-2">
+                <h5 className="text-platform-caption font-semibold text-[var(--cv-fg)]">{settingsT("settings.localModels.discover.readmeHeading")}</h5>
+                <div className="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]" data-testid="local-ai-discover-readme">{detail.readmeMarkdown ? renderCodevalancheDiscoverReadme(detail.readmeMarkdown)
+                  : <p className="text-platform-caption text-[var(--cv-fg-muted)]">{settingsT("settings.localModels.unavailable")}</p>}</div>
+              </div>
             </div>
           )}
         </div>

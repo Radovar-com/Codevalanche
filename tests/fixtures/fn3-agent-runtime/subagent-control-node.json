@@ -696,24 +696,11 @@
     "messageId": "msg_1"
    },
    "result": {
-    "ok": true
+    "ok": false,
+    "error": "child_not_running"
    },
-   "requests": [
-    {
-     "method": "turn/start",
-     "params": {
-      "threadId": "idle",
-      "input": [
-       {
-        "type": "text",
-        "text": "Please also check the tests.",
-        "text_elements": []
-       }
-      ]
-     },
-     "timeoutMs": 8000
-    }
-   ]
+   "requests": [],
+   "changed": "a message that arrives as the agent ends is refused, it never starts another turn on its own"
   },
   {
    "children": {
@@ -739,9 +726,10 @@
    },
    "result": {
     "ok": false,
-    "error": "message_empty"
+    "error": "child_not_running"
    },
-   "requests": []
+   "requests": [],
+   "changed": "a message that arrives as the agent ends is refused, it never starts another turn on its own"
   },
   {
    "children": {
@@ -766,24 +754,11 @@
     "messageId": "msg_1"
    },
    "result": {
-    "ok": true
+    "ok": false,
+    "error": "child_not_running"
    },
-   "requests": [
-    {
-     "method": "turn/start",
-     "params": {
-      "threadId": "idle",
-      "input": [
-       {
-        "type": "text",
-        "text": "line 1\nline 2",
-        "text_elements": []
-       }
-      ]
-     },
-     "timeoutMs": 8000
-    }
-   ]
+   "requests": [],
+   "changed": "a message that arrives as the agent ends is refused, it never starts another turn on its own"
   },
   {
    "children": {
@@ -1471,24 +1446,10 @@
    },
    "result": {
     "ok": false,
-    "error": "turn_rejected"
+    "error": "child_not_running"
    },
-   "requests": [
-    {
-     "method": "turn/start",
-     "params": {
-      "threadId": "idle",
-      "input": [
-       {
-        "type": "text",
-        "text": "Please also check the tests.",
-        "text_elements": []
-       }
-      ]
-     },
-     "timeoutMs": 8000
-    }
-   ]
+   "requests": [],
+   "changed": "a message that arrives as the agent ends is refused, it never starts another turn on its own"
   },
   {
    "children": {
@@ -1514,9 +1475,10 @@
    },
    "result": {
     "ok": false,
-    "error": "message_empty"
+    "error": "child_not_running"
    },
-   "requests": []
+   "requests": [],
+   "changed": "a message that arrives as the agent ends is refused, it never starts another turn on its own"
   },
   {
    "children": {
@@ -1542,24 +1504,10 @@
    },
    "result": {
     "ok": false,
-    "error": "turn_rejected"
+    "error": "child_not_running"
    },
-   "requests": [
-    {
-     "method": "turn/start",
-     "params": {
-      "threadId": "idle",
-      "input": [
-       {
-        "type": "text",
-        "text": "line 1\nline 2",
-        "text_elements": []
-       }
-      ]
-     },
-     "timeoutMs": 8000
-    }
-   ]
+   "requests": [],
+   "changed": "a message that arrives as the agent ends is refused, it never starts another turn on its own"
   },
   {
    "children": {

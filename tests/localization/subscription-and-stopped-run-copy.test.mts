@@ -11,7 +11,6 @@ import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalanche
 import { createCodevalancheTranslator } from "../../lib/localization/codevalancheLocaleMessages.ts"
 import { loadCodevalancheLocaleBundle } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 import { localizeCodevalancheRunStatusBody } from "../../lib/localization/codevalancheRunStatusCopy.ts"
-import { createDefaultCodevalancheDesktopPluginRegistryDocument } from "../../lib/desktop/codevalancheDesktopPluginRegistryModel.ts"
 import { buildCodevalancheDesktopPluginsRows, type CodevalancheDesktopPluginsSnapshot } from "../../app/studio/settings/_components/codevalancheDesktopPluginsSectionModel.ts"
 
 await Promise.all(CODEVALANCHE_UI_LOCALE_TAGS.map(loadCodevalancheLocaleBundle))
@@ -101,7 +100,11 @@ test("a run that ended with no answer says so in the reader's language", async (
 })
 
 test("a built-in plugin is described from the translated catalog", () => {
-  const { entries } = createDefaultCodevalancheDesktopPluginRegistryDocument()
+  // The two rows the engine always lists (ai-connections services/registry.rs, `defaults`).
+  const entries = [["computer-use", "Computer Use", "Codevalanche's own screen and input control."], ["browser", "Browser", "Open pages in the built-in browser."]].map(([id, name, description]) => ({
+    id: `builtin:${id}`, kind: "builtin", name, nativeKey: null, description, origin: "codevalanche", sourceLabel: "Codevalanche", catalogId: id, iconId: id,
+    enabled: true, harnessManaged: true, harnesses: ["codevalanche", "claude-code", "codex"], mcp: null, pluginDir: null, builtinToolNames: [],
+  }))
   const catalog = entries.map(entry => ({
     id: entry.catalogId, name: entry.name, kind: "builtin", descriptionKey: `described:${entry.catalogId}`, matchedEntryIds: [entry.id], installKind: "builtin",
   }))

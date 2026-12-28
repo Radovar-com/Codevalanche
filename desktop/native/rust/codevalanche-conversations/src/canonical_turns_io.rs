@@ -6,7 +6,18 @@ pub(super) fn checked(root: &Path, file: &Path, write: bool) -> Result<PathBuf> 
         .map_err(|_| error("invalid_input", "ledger_path"))?
         .to_str()
         .ok_or_else(|| error("invalid_input", "ledger_path"))?;
-    crate::messages::path(root, &relative.replace('\\', "/"), write)
+    let relative = relative.replace('\\', "/");
+    crate::messages::path(root, &relative, write).or_else(|refused| {
+        let Some((folder, name)) = relative.rsplit_once('/') else {
+            return Err(refused);
+        };
+        // An older version, stopped while it published this ledger, left it with two names. Another reader may
+        // have dropped the second one meanwhile, so the path is asked again whatever this one found.
+        if let Ok(folder) = crate::messages::path(root, folder, false) {
+            let _ = codevalanche_contained_fs::hard_link::drop_staged_twin(&folder.join(name), super::migration::is_stage);
+        }
+        crate::messages::path(root, &relative, write)
+    })
 }
 pub(super) fn length(root: &Path, file: &Path) -> Result<u64> {
     if !root.exists() {

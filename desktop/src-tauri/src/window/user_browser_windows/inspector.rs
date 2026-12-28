@@ -57,7 +57,9 @@ fn is_inspector_frame(payload: &Value) -> bool {
                 })
         }
         Some("script_blocked") => text_or_null("src"),
-        Some("quiet_ready") => text("requestId"),
+        Some("quiet_ready") => payload["requestId"]
+            .as_str()
+            .is_some_and(|id| (1..=120).contains(&id.chars().count())),
         Some("element_source") => text("pickId") && payload["sourceLocation"].is_object(),
         Some(
             "ready"
@@ -115,6 +117,20 @@ mod tests {
         assert!(frame(json!({ "type": "element_source", "pickId": "pick-1", "sourceLocation": { "fileName": "a.tsx" } })));
         assert!(!frame(json!({ "type": "quiet_ready" })));
         assert!(!frame(json!({ "type": "element_source", "pickId": "pick-1", "sourceLocation": "a.tsx" })));
+    }
+
+    /// The same cases are run on the Studio's own check.
+    #[test]
+    fn a_frame_passes_here_when_it_passes_in_the_studio() {
+        let cases: Value = serde_json::from_str(include_str!(
+            "../../../../../tests/fixtures/both-sides/projects.json"
+        ))
+        .unwrap();
+        for case in cases["inspectorFrames"].as_array().unwrap() {
+            let mut frame = case[0].clone();
+            frame["__codevalanchev2PreviewInspector"] = json!(true);
+            assert_eq!(json!(is_inspector_frame(&frame)), case[1], "{frame}");
+        }
     }
 
     #[test]

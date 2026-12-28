@@ -43,11 +43,7 @@ import {
  * why there is still only one AsyncLocalStorage.
  */
 export {
-  CODEVALANCHE_LOCAL_TENANT_ID,
-  CODEVALANCHE_LOCAL_USER_ID,
   getActiveCodevalancheWorkspaceTenantContext,
-  getLocalCodevalancheWorkspaceTenantContext,
-  runWithCodevalancheWorkspaceTenantContext,
   type CodevalancheWorkspaceTenantContext,
 } from "./workspaceTenantContextStore.ts"
 
@@ -175,41 +171,6 @@ export function resolveCodevalancheWorkspaceTenantContext(request?: Request): Co
     authProvider: normalizeCodevalancheAuthSegment(request.headers.get(CODEVALANCHE_ENTERPRISE_AUTH_PROVIDER_HEADER)) || undefined,
     requestId,
   }
-}
-
-export function assertCodevalancheWorkspaceTenantAccess(input: {
-  workspace: {
-    tenantId: string
-    ownerId: string
-    projectContextId?: string | null
-  }
-  tenantContext?: CodevalancheWorkspaceTenantContext
-}) {
-  const tenantContext = input.tenantContext || getCurrentCodevalancheWorkspaceTenantContext()
-  if (input.workspace.tenantId !== tenantContext.tenantId) {
-    throw new CodevalancheWorkspaceAuthError("Workspace not found for current tenant.", 404)
-  }
-
-  const isProjectBound = Boolean(input.workspace.projectContextId)
-  const tenantRoles = new Set(tenantContext.roles)
-
-  if (
-    tenantRoles.has("tenant_operator") ||
-    tenantRoles.has("tenant_admin") ||
-    tenantRoles.has("admin")
-  ) {
-    return
-  }
-
-  // Owner fallback only applies to unbound/personal workspaces. For
-  // project-bound workspaces the ownerId never grants access at the
-  // store-level boundary; access must come from a project role (which is
-  // outside the legacy assertion's vocabulary and is therefore denied here).
-  if (!isProjectBound && input.workspace.ownerId === tenantContext.userId) {
-    return
-  }
-
-  throw new CodevalancheWorkspaceAuthError("Workspace access denied for current user.", 403)
 }
 
 export class CodevalancheWorkspaceAuthError extends Error {

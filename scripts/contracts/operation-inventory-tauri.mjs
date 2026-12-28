@@ -1,5 +1,8 @@
 import { at, need, shell } from "./operation-inventory-http.mjs"
 
+import { projectWindowEvents, windowEventsOutput } from "./generate-window-events.mjs"
+import { projectSubscriptions, subscriptionFiles } from "./desktop-host-subscriptions.mjs"
+
 const build = "desktop/src-tauri/build.rs", lib = shell + "lib.rs"
 const bridge = shell + "host_bridge.rs", js = shell + "desktop-host-bridge.js"
 const studio = "desktop/src-tauri/permissions/desktop-host.toml"
@@ -14,8 +17,9 @@ const windowEvents = [
   ["desktop_integration/studio_inbox.rs", "INBOX_EVENT", quickAsk, "CODEVALANCHE_DESKTOP_SHELL_INBOX_EVENT", components + "useCodevalancheDesktopShellInbox.ts"],
   ["window/close_gate.rs", "CLOSE_REQUESTED_EVENT", components + "codevalancheStudioQuitGateModel.ts", "CODEVALANCHE_DESKTOP_CLOSE_REQUESTED_EVENT", components + "CodevalancheStudioQuitGate.tsx"],
 ]
-export const tauriFiles = [...windowEvents.flatMap(([file, , model, , view]) => [shell + file, model, view]), build, lib, bridge, js, studio, playlist, types, hostTypes, hostLoad, menu]
+export const tauriFiles = [...subscriptionFiles, ...windowEvents.flatMap(([file, , model, , view]) => [shell + file, model, view]), build, lib, bridge, js, studio, playlist, types, hostTypes, hostLoad, menu]
 const strings = source => [...source.matchAll(/"(\w+)"/g)].map(m => m[1])
+tauriFiles.push(windowEventsOutput, shell + "proxy/terminal.rs", components + "CodevalancheQuickAskSurface.tsx")
 function unique(names, source) {
   need(names.length && new Set(names).size === names.length, "Empty or repeated identifiers in " + source)
   return names
@@ -61,23 +65,36 @@ export function tauriRegistry(read) {
   need(subscriptions.length === (events.match(/\(/g) || []).length, "Unparsed subscription")
   sameSet(subscriptions.map(m => m[2]), [...ui.matchAll(/\bsubscribe\(\s*['"]([^'"]+)['"]/g)].map(m => m[1]), "Studio subscriptions")
   sameSet(subscriptions.map(m => m[1]), [...read(hostTypes).matchAll(/\["([\w.]+)", "subscription", "event_subscription"\]/g)].map(m => m[1]), "Tauri event methods")
+  const projections = projectSubscriptions(read, read(types))
   for (const [, methodName, name] of subscriptions) {
     need(![...methods.values()].includes(methodName), "Subscription also exposed as command " + methodName)
-    data.push({ id: "event:" + name, transport: "subscription", methodName, explicitUi: true,
+    const projection = projections.get(methodName)
+    const row = { id: "event:" + name, transport: "subscription", methodName, explicitUi: true,
       native: [{ file: bridge, line: at(read(bridge), read(bridge).indexOf('"' + methodName + '"', read(bridge).indexOf("pub const SUBSCRIPTION_CHANNELS:"))) }],
       witnesses: [{ file: js, line: at(ui, ui.indexOf(name)), marker: name }],
-    })
+    }
+    if (projection) {
+      const { frame, producer, emit, client, call, channel } = projection
+      const publish = read(producer).indexOf(emit), listen = read(client).indexOf(call)
+      need(name === channel && publish >= 0 && listen >= 0, "Subscription evidence " + methodName)
+      row.signature = { kind: "generated-subscription", channel, request: "none", response: "generated-signature", frame }
+      row.native.push({ file: producer, line: at(read(producer), publish) })
+      row.witnesses.push({ file: client, line: at(read(client), listen), marker: call })
+    }
+    data.push(row)
   }
   // Three Studio notifications are delivered as DOM events rather than
   // subscriptions. Verify each event name against its publisher and listener.
+  const projected = projectWindowEvents(read, windowEvents)
   for (const [module, symbol, model, alias, view] of windowEvents) {
+    const signature = projected?.get(symbol) ?? null
     const file = shell + module
     const name = constant(file, symbol)
     const source = read(file), client = read(view)
     const emit = source.indexOf("Event('{" + symbol + "}')")
     const listen = client.indexOf("addEventListener(" + alias + ",")
-    need(emit >= 0 && listen >= 0 && read(model).includes("const " + alias + ' = "' + name + '"'), "Unpaired DOM event " + name)
-    data.push({ id: "dom:" + name, transport: "window-event", explicitUi: true,
+    need(emit >= 0 && listen >= 0 && (signature ? signature.name === name : read(model).includes("const " + alias + ' = "' + name + '"')), "Unpaired DOM event " + name)
+    data.push({ id: "dom:" + name, transport: "window-event", explicitUi: true, signature,
       native: [{ file, line: at(source, emit) }], witnesses: [{ file: view, line: at(client, listen), marker: alias }] })
   }
   return data

@@ -1,13 +1,8 @@
-import type { CodevalancheAgentReasoningEffort } from "../agent/codevalancheAgentPlatformKernel.ts"
-import { isCodevalancheHarnessDefaultModelId } from "../ai/codevalancheHarnessDefaultModel.ts"
 import { classifyCodevalancheModelSelection } from "../ai/codevalancheProviderContracts.ts"
-import { decodeCodevalancheAgentDefaultChoice } from "../ai/codevalancheAgentDefaultChoiceCodec.ts"
-import type { CodevalancheAgentDefaultChoice } from "../ai/codevalancheProviderContracts.ts"
 import {
   getCodevalancheDesktopClaudeCliModelCapability,
-  type CodevalancheDesktopClaudeCliReasoningEffort,
 } from "./codevalancheDesktopClaudeCliModels.ts"
-import { CODEVALANCHE_CLAUDE_CODE_ULTRACODE_EFFORT, isCodevalancheClaudeCliModelAlias } from "./codevalancheDesktopClaudeCliLiveModels.ts"
+import { CODEVALANCHE_CLAUDE_CODE_ULTRACODE_EFFORT } from "./codevalancheDesktopClaudeCliLiveModels.ts"
 
 export class ClaudeCliModelIdValidationError extends Error {
   readonly code = "claude_model_id_invalid"
@@ -40,7 +35,7 @@ export function assertClaudeCliSelectedModelId(value: string | null | undefined,
 
 export function normalizeClaudeCliReasoningEffort(
   modelId: string | null | undefined,
-  value: CodevalancheAgentReasoningEffort | CodevalancheDesktopClaudeCliReasoningEffort | null | undefined,
+  value: string | null | undefined,
 ): string | undefined {
   assertClaudeCliModelId(modelId)
   if (!modelId?.trim() && value == null) return undefined
@@ -73,44 +68,4 @@ export function normalizeClaudeCliReasoningEffort(
     throw new Error(`claude_reasoning_effort_unsupported:${normalizedModelId}:${value}`)
   }
   return value
-}
-
-export function createClaudeCliExecutedModelIdentity() {
-  let modelId: string | null = null
-  let failure: string | null = null
-  return {
-    record(value: unknown) {
-      if (typeof value !== "string" || !value.trim()) return
-      const nextModelId = value.trim()
-      // #120: the init frame names the configured variant (`...[1m]`), an
-      // assistant message the API's base id; the first name is kept.
-      if (modelId && modelId !== nextModelId && claudeCliBaseModelId(modelId) !== claudeCliBaseModelId(nextModelId)) {
-        failure = `Claude CLI reported inconsistent model identities: ${modelId} then ${nextModelId}.`
-        return
-      }
-      modelId = nextModelId
-    },
-    modelId: () => modelId,
-    failure: () => failure,
-  }
-}
-
-/**
- * #120: whether the model Claude Code reported is the one this run asked for.
- * A model picked by its exact id must be exactly that model. An alias
- * (`opus[1m]`) is Claude Code's to resolve, and "Default (from the harness
- * settings)" names none: whatever the harness chose is the answer, as long as
- * it named one.
- */
-export function claudeCliExecutedModelMatches(expected: string | CodevalancheAgentDefaultChoice | null | undefined, executed: string | null | undefined): executed is string {
-  if (typeof executed !== "string") return false
-  if (expected && typeof expected === "object") return decodeCodevalancheAgentDefaultChoice(expected) !== null && executed.trim().length > 0
-  // An alias picked by name (`opus[1m]`) is Claude Code's to resolve, as in the terminal.
-  if (isCodevalancheHarnessDefaultModelId(expected) || isCodevalancheClaudeCliModelAlias(expected)) return executed.trim().length > 0
-  return executed === expected
-}
-
-/** `claude-opus-5-5[1m]` and `claude-opus-5-5` are one model: the suffix is Claude Code's context variant. */
-function claudeCliBaseModelId(modelId: string): string {
-  return modelId.replace(/\[[^\]]*\]$/, "")
 }

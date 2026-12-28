@@ -1,15 +1,17 @@
 import { approveRun, answerQuestion, cancelRun, isAgentActionTimeout, isApprovalScope, operationContracts } from "../generated/contracts/agent-actions/index.ts"
 import { agentMessageRoutes, type AgentMessageRequests } from "../generated/contracts/agent-message/index.ts"
 import type { AgentMessageResponses } from "./codevalancheAgentMessage.generated.ts"
+import { choicePrompt, choiceRefusal, choiceResult, commandAnswer, commandRefusal, executePolicy, finishRefusal, toolRefusal } from "./codevalancheRunCommands.generated.ts"
+import { historyPolicy, historyQuery, isConfirmedStart, lookupSendReceipt, receivedSendReceipt, type RunHistoryAnswer, type SendReceiptTarget } from "./codevalancheProtocolReads.ts"
 import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetch, codevalancheRouteFetchWithin } from "../client-runtime/codevalancheRouteRequest.ts"
+import { eventReadPolicy, validEventReply, eventCursorRefusal, eventPageRefusal, eventDetailRefusal, eventIdRefusal } from "./codevalancheEventReads.ts"
+import { eventDetailPath, eventDetailQuery, eventDetailRoute } from "./codevalancheEventDetail.ts"
+import { codevalancheRouteFetch, codevalancheRouteFetchWithin } from "../client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheHeldAsks, type CodevalancheHeldAsks } from "../client-runtime/codevalancheHeldAsks.ts"
-import type { CodevalancheAgentApiResponse } from "./codevalancheAgentApiRuntime.ts"
-import type { CodevalancheAgentHumanResponseExpectedRequest } from "./codevalancheAgentHumanResponseProvenance.ts"
-import type { CodevalancheAgentStudioRunHistoryItem } from "./codevalancheAgentStudioProjection.ts"
+import type { CodevalancheAgentApiResponse } from "./codevalancheAgentApiResponse.ts"
+import type { CodevalancheAgentHumanResponseExpectedRequest } from "./codevalancheAgentHumanRequestOccurrence.ts"
 import type {
   CodevalancheAgentEvent,
-  CodevalancheAgentReasoningEffort,
   CodevalancheAgentRunState,
   CodevalancheAgentRunStartedPayload,
   CodevalancheAgentElicitationAnswer,
@@ -19,11 +21,12 @@ import { buildCodevalancheAgentRunEngineMetadata } from "./codevalancheAgentEngi
 import { readCodevalancheAgentDefaultRunSelection } from "./codevalancheAgentRunSelection.ts"
 import { assertClaudeCliSelectedModelId } from "../desktop/claudeCliInvocationIdentity.ts"
 import {
+  readCodevalancheAgentEnvelope,
   parseCodevalancheAgentProtocolResponse,
   parseCodevalancheAgentRunHistoryResponse,
 } from "./codevalancheAgentProtocolParsers.ts"
 import { normalizeCodevalancheAgentProtocolIdPrefix } from "./codevalancheAgentProtocolClientUtils.ts"
-import type { CodevalancheAgentRunEventDetailResponse, CodevalancheAgentRunEventRef } from "./codevalancheAgentRunEventsPage.ts"
+import { readEventDetailHeader, type CodevalancheAgentRunEventDetailResponse, type CodevalancheAgentRunEventRef } from "./codevalancheAgentRunEventsPage.ts"
 import type { WorkspacePromptQueueRunBinding } from "../codevalanche/workspace/workspacePromptQueueRunBinding.ts"
 import type { CodevalancheNativePermission } from "../ai/codevalancheNativePermission.ts"
 export {
@@ -47,6 +50,7 @@ export type CodevalancheAgentProtocolFetch = (
   },
 ) => Promise<{
   ok: boolean
+  status?: number
   body?: ReadableStream<Uint8Array> | null
   json(): Promise<unknown>
 }>
@@ -74,7 +78,7 @@ export type CodevalancheAgentProtocolRunInput = {
   selectedModelId?: string | null
   /** Exact connection/model/harness binding, copied immutably into the run. */
   modelChoice?: NonNullable<CodevalancheAgentRunStartedPayload["engine"]>["modelChoice"] | null
-  reasoningEffort?: CodevalancheAgentReasoningEffort | null
+  reasoningEffort?: string | null
   nativeParameter?: import("../ai/codevalancheComposerFastModeCapability.ts").CodevalancheComposerNativeParameter | null
   mode?: "write" | "evaluate" | "plan" | "chat"
   queueClaim?: WorkspacePromptQueueRunBinding | null
@@ -82,13 +86,9 @@ export type CodevalancheAgentProtocolRunInput = {
   attachmentIds?: string[] | null
 }
 
-export type CodevalancheAgentRunHistoryResponse = {
-  ok: boolean
-  runs: CodevalancheAgentStudioRunHistoryItem[]
-  error?: string
-}
+export type CodevalancheAgentRunHistoryResponse = RunHistoryAnswer
 
-export type CodevalancheAgentRunHistoryRequest = {
+export type CodevalancheAgentRunHistoryInput = {
   workspaceRoot?: string | null
   capabilityId?: string | null
   fetchImpl?: CodevalancheAgentProtocolFetch
@@ -189,53 +189,25 @@ export async function startCodevalancheAgentProtocolRun(
     headers: { "content-type": "application/json" },
     body: JSON.stringify(buildCodevalancheAgentProtocolStartBody(input)),
   })
-  return parseCodevalancheAgentProtocolResponse(response)
+  const started = await parseCodevalancheAgentProtocolResponse(response)
+  const status = response.status
+  if (!started.ok || isConfirmedStart(started, status, input.incidentId?.trim())) return started
+  return { requestId: "unknown", ok: false, error: eventReadPolicy.errors[3] }
 }
 
-type CodevalancheAgentSendReceiptScope = {
-  admissionKey: string
-  workspaceId: string
-  workspaceRoot: string
-  conversationId: string
-  incidentId?: string
-}
 
-export function parseCodevalancheAgentReceivedSendReceipt(payload: unknown, scope: CodevalancheAgentSendReceiptScope) {
-  if (!payload || typeof payload !== "object") return null
-  const receipt = payload as Partial<AgentMessageResponses["admissions.receipt"]>
-  if (receipt.received !== true || receipt.admissionKey !== scope.admissionKey || receipt.workspaceId !== scope.workspaceId
-    || receipt.conversationId !== scope.conversationId || (scope.incidentId && receipt.incidentId !== scope.incidentId)
-    || typeof receipt.runId !== "string" || !receipt.runId.trim()) return null
-
-  const { runId, claimSeq, terminalSeq } = receipt
-  if (typeof terminalSeq === "number" && Number.isSafeInteger(terminalSeq) && terminalSeq > 0) return { runId, phase: "terminal" as const }
-  if (typeof claimSeq === "number" && Number.isSafeInteger(claimSeq) && claimSeq > 0) return { runId, phase: "claimed" as const }
-  if (terminalSeq === null && claimSeq === null) return { runId, phase: "unclaimed" as const }
-  return { runId, phase: "unknown" as const }
-}
+export const parseCodevalancheAgentReceivedSendReceipt = receivedSendReceipt
 
 export async function lookupCodevalancheAgentSendReceipt(
-  scope: CodevalancheAgentSendReceiptScope,
+  scope: SendReceiptTarget,
   fetchImpl: CodevalancheAgentProtocolFetch,
   signal: AbortSignal,
 ) {
-  const route = agentMessageRoutes["admissions.receipt"]
-  const { admissionKey, workspaceId, workspaceRoot, conversationId } = scope
-  const response = await fetchImpl(route.path, {
-    method: route.method,
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ admissionKey, workspaceId, workspaceRoot, conversationId }),
-    cache: "no-store",
-    signal,
-  })
-  if (!response.ok || signal.aborted) return null
-  const receipt = await response.json() as Partial<AgentMessageResponses["admissions.receipt"]> | null
-  if (signal.aborted || receipt?.ok !== true || receipt.status !== "accepted") return null
-  return parseCodevalancheAgentReceivedSendReceipt(receipt, scope)
+  return lookupSendReceipt(scope, fetchImpl, signal, agentMessageRoutes["admissions.receipt"])
 }
 
 export async function readCodevalancheAgentSendReceipt(
-  scope: CodevalancheAgentSendReceiptScope,
+  scope: SendReceiptTarget,
   fetchImpl: CodevalancheAgentProtocolFetch,
   signal: AbortSignal,
 ): Promise<string | null> {
@@ -253,6 +225,8 @@ export async function requestCodevalancheAgentTool(
   },
   fetchImpl: CodevalancheAgentProtocolFetch = fetch,
 ): Promise<CodevalancheAgentApiResponse> {
+  const invalid = toolRefusal(input)
+  if (invalid) return invalid
   const response = await fetchImpl(agentMessageRoutes["runs.input"].path(input.runId), {
     method: agentMessageRoutes["runs.input"].method,
     headers: { "content-type": "application/json" },
@@ -265,7 +239,7 @@ export async function requestCodevalancheAgentTool(
       ...(input.deadlineAt !== undefined ? { deadlineAt: input.deadlineAt } : {}),
     } satisfies AgentMessageRequests["runs.input"]),
   })
-  return parseCodevalancheAgentProtocolResponse(response)
+  return commandAnswer("runs.input", input.runId, response.status, await parseCodevalancheAgentProtocolResponse(response, input.runId))
 }
 
 type CodevalancheAgentExternalToolInput = {
@@ -277,7 +251,7 @@ type CodevalancheAgentExternalToolInput = {
   selectedModelId?: string | null
   /** Exact connection/model/harness binding; the server re-ratifies it. */
   modelChoice?: NonNullable<CodevalancheAgentRunStartedPayload["engine"]>["modelChoice"] | null
-  reasoningEffort?: CodevalancheAgentReasoningEffort | null
+  reasoningEffort?: string | null
   mode?: "write" | "evaluate" | "plan" | "chat"
   executionContext?: import("../codevalanche/workspace/workspaceExecutionContext.ts").CodevalancheComposerExecutionContext
   nativePermission?: CodevalancheNativePermission | null
@@ -372,28 +346,32 @@ export async function runCodevalancheAgentNextActions(
   runId: string,
   fetchImpl: CodevalancheAgentProtocolFetch = fetch,
 ): Promise<CodevalancheAgentApiResponse> {
+  const invalid = commandRefusal(runId)
+  if (invalid) return invalid
   const response = await fetchImpl(agentMessageRoutes["runs.execute"].path(runId), {
     method: agentMessageRoutes["runs.execute"].method,
     headers: { "content-type": "application/json" },
     body: "{}",
   })
-  return parseCodevalancheAgentProtocolResponse(response)
+  return commandAnswer("runs.execute", runId, response.status, await parseCodevalancheAgentProtocolResponse(response, runId))
 }
 
 export async function finishCodevalancheAgentRun(
   input: { runId: string; reason?: string },
   fetchImpl: CodevalancheAgentProtocolFetch = fetch,
 ): Promise<CodevalancheAgentApiResponse> {
+  const invalid = finishRefusal(input)
+  if (invalid) return invalid
   const response = await fetchImpl(agentMessageRoutes["runs.execute"].path(input.runId), {
     method: agentMessageRoutes["runs.execute"].method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       id: createCodevalancheAgentProtocolRequestId("req_finish"),
-      action: "finish_run",
-      reason: input.reason || "completed",
+      action: executePolicy.values.finish,
+      reason: input.reason || executePolicy.values.defaultReason,
     } satisfies AgentMessageRequests["runs.execute"]),
   })
-  return parseCodevalancheAgentProtocolResponse(response)
+  return commandAnswer("runs.execute", input.runId, response.status, await parseCodevalancheAgentProtocolResponse(response, input.runId))
 }
 
 /**
@@ -562,17 +540,19 @@ export async function requestCodevalancheAgentRunRecovery(
   },
   fetchImpl: CodevalancheAgentProtocolFetch = fetch,
 ): Promise<CodevalancheAgentRunRecoveryResponse> {
+  const invalid = choiceRefusal(input.runId, input.decision)
+  if (invalid) return invalid
   const response = await fetchImpl(agentMessageRoutes["runs.recover"].path(input.runId), {
     method: agentMessageRoutes["runs.recover"].method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       id: createCodevalancheAgentProtocolRequestId("req_recover"),
       decision: input.decision,
-      ...(input.displayPrompt ? { displayPrompt: input.displayPrompt } : {}),
+      ...choicePrompt(input.displayPrompt),
     } satisfies AgentMessageRequests["runs.recover"]),
     ...(input.signal ? { signal: input.signal } : {}),
   })
-  return parseCodevalancheAgentProtocolResponse(response)
+  return choiceResult(input.runId, await parseCodevalancheAgentProtocolResponse(response, input.runId))
 }
 
 export async function answerCodevalancheAgentUserQuestion(
@@ -607,19 +587,39 @@ export async function answerCodevalancheAgentElicitation(
   }, sendDecision(fetchImpl, commandHeaders(input.commandId, "cmd_answer"), operationContracts["runs.question"].policy.deadlines.clientAttempt.value))
 }
 
-const fetchRunEventsWithinDeadline = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
+async function parseRunEvents(response: Awaited<ReturnType<CodevalancheAgentProtocolFetch>>, runId: string) {
+  const invalid = { requestId: "unknown", ok: false as const, error: eventReadPolicy.errors[3] }
+  let value: unknown
+  try { value = await response.json() } catch { return invalid }
+  if (!validEventReply(value, response.status)) return invalid
+  const body = readCodevalancheAgentEnvelope(value, response.ok, runId)
+  if (!body?.ok) return body ?? invalid
+  const { state, control, page } = body
+  // A page must identify a single head before the viewer appends any events.
+  if ((state && (control || state.runId !== runId || !state.status ||
+        eventReadPolicy.values.stateArrays.some(key => !Array.isArray(state[key])))) ||
+      (control && (control.runId !== runId || body.events?.length || page?.events?.length || page?.gap)) ||
+      (page && "runId" in page && page.runId !== runId)) {
+    return invalid
+  }
+  return body
+}
+
+const fetchRunEventsWithinDeadline = codevalancheRouteFetchWithin(eventReadPolicy.deadlines.clientAttempt.value)
 
 export async function getCodevalancheAgentRunEvents(
   runId: string,
   fetchImpl: CodevalancheAgentProtocolFetch = fetchRunEventsWithinDeadline,
   options: { signal?: AbortSignal } = {},
 ): Promise<AgentMessageResponses["runs.events"]> {
+  const invalid = eventIdRefusal(runId)
+  if (invalid) return invalid
   const response = await fetchImpl(agentMessageRoutes["runs.events"].path(runId), {
     method: agentMessageRoutes["runs.events"].method,
     cache: "no-store",
     ...(options.signal ? { signal: options.signal } : {}),
   })
-  return parseCodevalancheAgentProtocolResponse(response)
+  return parseRunEvents(response, runId)
 }
 
 /**
@@ -637,12 +637,14 @@ export async function getCodevalancheAgentRunEventsSince(
   fetchImpl: CodevalancheAgentProtocolFetch,
   options: { projection?: "control"; signal?: AbortSignal } = {},
 ): Promise<AgentMessageResponses["runs.events"]> {
+  const invalid = eventIdRefusal(runId) ?? eventCursorRefusal(afterSeq)
+  if (invalid) return invalid
   const projection = options.projection === "control" ? "&projection=control" : ""
   const response = await fetchImpl(
-    `${agentMessageRoutes["runs.events"].path(runId)}?afterSeq=${Math.max(0, Math.trunc(afterSeq))}${projection}`,
+    `${agentMessageRoutes["runs.events"].path(runId)}?afterSeq=${afterSeq}${projection}`,
     { method: agentMessageRoutes["runs.events"].method, cache: "no-store", ...(options.signal ? { signal: options.signal } : {}) },
   )
-  return parseCodevalancheAgentProtocolResponse(response)
+  return parseRunEvents(response, runId)
 }
 
 /**
@@ -658,12 +660,14 @@ export async function getCodevalancheAgentRunEventsPage(
   fetchImpl: CodevalancheAgentProtocolFetch,
   options: { pageSize: number; projection?: "control"; signal?: AbortSignal },
 ): Promise<AgentMessageResponses["runs.events"]> {
+  const invalid = eventIdRefusal(runId) ?? eventPageRefusal(afterSeq, options.pageSize)
+  if (invalid) return invalid
   const projection = options.projection === "control" ? "&projection=control" : ""
   const response = await fetchImpl(
-    `${agentMessageRoutes["runs.events"].path(runId)}?afterSeq=${Math.max(0, Math.trunc(afterSeq))}&pageVersion=1&pageSize=${Math.trunc(options.pageSize)}${projection}`,
+    `${agentMessageRoutes["runs.events"].path(runId)}?afterSeq=${afterSeq}&pageVersion=${eventReadPolicy.values.pageVersion}&pageSize=${options.pageSize}${projection}`,
     { method: agentMessageRoutes["runs.events"].method, cache: "no-store", ...(options.signal ? { signal: options.signal } : {}) },
   )
-  return parseCodevalancheAgentProtocolResponse(response)
+  return parseRunEvents(response, runId)
 }
 
 /** P3: one chunk of the exact bytes of the event a page's gap named, from `offset` (UTF-8 bytes). */
@@ -673,28 +677,42 @@ export async function getCodevalancheAgentRunEventDetail(
   fetchImpl: CodevalancheAgentProtocolFetch,
   options: { signal?: AbortSignal } = {},
 ): Promise<CodevalancheAgentRunEventDetailResponse> {
-  const journal = ref.journalLogId ? `&journalLogId=${encodeURIComponent(ref.journalLogId)}` : ""
-  const path = codevalancheRoutePath("/api/codevalanche-desktop/agent/runs/:param/events/detail", ref.runId)
+  const invalid = eventDetailRefusal(ref, offset)
+  if (invalid) return invalid
   const response = await fetchImpl(
-    `${path}?pageVersion=1&seq=${Math.trunc(ref.seq)}&offset=${Math.max(0, Math.trunc(offset))}${journal}`,
-    { cache: "no-store", ...(options.signal ? { signal: options.signal } : {}) },
+    `${eventDetailPath(ref.runId)}?${eventDetailQuery(ref, offset)}`,
+    { method: eventDetailRoute.method, cache: "no-store", ...(options.signal ? { signal: options.signal } : {}) },
   )
-  return parseCodevalancheAgentProtocolResponse(response) as Promise<CodevalancheAgentRunEventDetailResponse>
+  const result = await parseCodevalancheAgentProtocolResponse(response, ref.runId)
+  if (!result.ok) {
+    const { requestId, runId, error } = result
+    return { requestId, ok: false, ...(runId !== undefined ? { runId } : {}), ...(error !== undefined ? { error } : {}) }
+  }
+  const status = "status" in response ? response.status : undefined
+  if ((status !== undefined && status !== eventDetailRoute.values.successStatus) ||
+      ["reason", "code", "errorInfo", "state", "control", "page", "events"].some(key => key in result)) {
+    return { requestId: "unknown", ok: false, error: eventReadPolicy.errors[3] }
+  }
+  const checked = readEventDetailHeader("detail" in result ? result.detail : undefined, { ref, offset })
+  return checked.ok ? { ...result, detail: checked.detail } : checked
 }
 
-export async function getCodevalancheAgentRunHistory(inputOrFetch: CodevalancheAgentRunHistoryRequest | CodevalancheAgentProtocolFetch = {}): Promise<CodevalancheAgentRunHistoryResponse> {
+export async function getCodevalancheAgentRunHistory(inputOrFetch: CodevalancheAgentRunHistoryInput | CodevalancheAgentProtocolFetch = {}): Promise<CodevalancheAgentRunHistoryResponse> {
   const input = typeof inputOrFetch === "function" ? { fetchImpl: inputOrFetch } : inputOrFetch
-  const fetchImpl = input.fetchImpl || fetch
-  const workspaceRoot = input.workspaceRoot?.trim() || ""
-  const capabilityId = input.capabilityId?.trim() || ""
-  const searchParams: string[] = []
-  if (workspaceRoot) searchParams.push(`workspaceRoot=${encodeURIComponent(workspaceRoot)}`)
-  if (capabilityId) searchParams.push(`capabilityId=${encodeURIComponent(capabilityId)}`)
-  const query = searchParams.length > 0 ? `?${searchParams.join("&")}` : ""
-  const response = await fetchImpl(`${agentMessageRoutes["runs.list"].path}${query}`, {
-    method: agentMessageRoutes["runs.list"].method,
-    cache: "no-store",
-  })
+  const query = historyQuery(input)
+  if (query === null) return { ok: false, runs: [], error: historyPolicy.errors[0] }
+  const fetchImpl = input.fetchImpl || codevalancheRouteFetchWithin(historyPolicy.deadlines.clientAttempt.value)
+  let response: Awaited<ReturnType<CodevalancheAgentProtocolFetch>>
+  try {
+    response = await fetchImpl(`${agentMessageRoutes["runs.list"].path}${query}`, {
+      method: agentMessageRoutes["runs.list"].method,
+      cache: "no-store",
+    })
+  } catch (error) {
+    // Preserve the existing Studio timeout signal. A failed transport supplied no JSON.
+    if (error instanceof Error && "code" in error && error.code === "native_request_timeout") throw error
+    return { ok: false, runs: [], error: historyPolicy.errors[2] }
+  }
   return parseCodevalancheAgentRunHistoryResponse(response)
 }
 
@@ -705,6 +723,7 @@ export async function executeCodevalancheAgentProtocolPrompt(
   const started = await startCodevalancheAgentProtocolRun(input, fetchImpl)
   if (!started.ok || !started.runId) return [started]
   const requested = await requestCodevalancheAgentExternalRun({ ...input, runId: started.runId }, fetchImpl)
+  if (!requested.ok) return [started, requested]
   const waiting = await runCodevalancheAgentNextActions(started.runId, fetchImpl)
   // A pending id alone conveys neither the requested scope nor a person's decision.
   return [started, requested, waiting]

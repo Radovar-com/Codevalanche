@@ -9,7 +9,7 @@ import "yaml";
 import * as runtimePackRegistry from "../../lib/ai/runtimePackRegistry.ts"
 import { overrideCodevalancheTrustAnchorsForTests } from "../../lib/desktop/codevalancheDesktopTrustAnchors.ts"
 import { readCodevalancheRuntimePackDescriptor } from "../../lib/ai/runtimePackDescriptor.ts";
-import { resolveCodevalancheDesktopCodexCliTrustedCliSha256 } from "../../lib/desktop/codevalancheDesktopCodexCliCliPin.ts";
+import { resolveCodevalancheDesktopCodexCliTrustedCliSha256 } from "../../tools/codex-pack/codevalancheDesktopCodexCliIdentity.ts";
 
 
 /**

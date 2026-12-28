@@ -189,7 +189,7 @@ export function getPackagedFilePublisher(): PackedFilePublisher | null {
   return value
 }
 
-export function resolvePackagedShareLeaseAddonPath(resource: ShareLeaseResource) {
+function resolvePackagedShareLeaseAddonPath(resource: ShareLeaseResource) {
   const kernelHost = resolveCodevalancheKernelHostPath()
   if (!kernelHost) throw new Error("share_lease_addon_unavailable")
   const directory = path.dirname(kernelHost)

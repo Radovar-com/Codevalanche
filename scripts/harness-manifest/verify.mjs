@@ -13,7 +13,7 @@ if(args[0]==="--url"){
  // --expect-revision lets a publisher prove the pair it just uploaded is the pair clients now accept.
  const expectAt=args.indexOf("--expect-revision"),expectedRevision=expectAt<0?null:Number(args[expectAt+1])
  if(args.length!==(expectAt<0?1:3)||expectedRevision!==null&&(!Number.isSafeInteger(expectedRevision)||expectedRevision<1))throw Error(URL_USAGE)
- const {createCodevalancheHarnessManifestStore}=await import("../../lib/desktop/codevalancheDesktopHarnessManifestStore.ts")
+ const {createCodevalancheHarnessManifestStore}=await import("../../tools/runtime-packs/codevalancheDesktopHarnessManifestStore.ts")
  const {createCodevalancheOutboundFetch}=await import("../../lib/runtime/codevalancheOutboundHttpClient.ts")
  const probeRoot=path.resolve(URL_SCRATCH_ROOT,`verify-url-${crypto.randomUUID()}`)
  const pkg=JSON.parse(fs.readFileSync(path.join(repo,"package.json"),"utf8"))

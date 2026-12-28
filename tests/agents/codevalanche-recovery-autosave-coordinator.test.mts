@@ -8,27 +8,18 @@
  * pinned against the outcome the store actually returned.
  */
 import assert from "node:assert/strict"
-import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
 import test from "node:test"
 
 import {
   buildCodevalancheSessionSnapshot,
   type CodevalancheSessionSnapshot,
 } from "../../lib/codevalanche/recovery/sessionSnapshotContract.ts"
-import {
-  createCodevalancheSessionSnapshotStore,
-  type CodevalancheSessionSnapshotStore,
-} from "../../lib/codevalanche/recovery/sessionSnapshotStore.ts"
+import type { CodevalancheSessionSnapshotStore } from "../../lib/codevalanche/recovery/sessionSnapshotStore.ts"
 import {
   CODEVALANCHE_SESSION_AUTOSAVE_COALESCE_MS,
   createCodevalancheSessionAutosaveCoordinator,
 } from "../../lib/codevalanche/recovery/sessionAutosaveCoordinator.ts"
-
-function tempRoot(label: string): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `codevalanche-recovery-${label}-`))
-}
+import { sessionRecordAsTheEngineKeepsIt } from "../_helpers/sessionRecordAsTheEngineKeepsIt.mts"
 
 function content(body: string) {
   return {
@@ -69,14 +60,13 @@ function coordinatorOver(store: CodevalancheSessionSnapshotStore, clock = fixedC
 // --------------------------------------------------------------------------
 
 test("a fresh coordinator is idle with no last-saved time to show", () => {
-  const { coordinator } = coordinatorOver(createCodevalancheSessionSnapshotStore({ rootDir: tempRoot("idle") }))
+  const { coordinator } = coordinatorOver(sessionRecordAsTheEngineKeepsIt())
   assert.equal(coordinator.status().state, "idle")
   assert.equal(coordinator.status().lastSavedAt, null)
 })
 
 test("marking content dirty does not itself write; flushing does", () => {
-  const rootDir = tempRoot("dirty")
-  const store = createCodevalancheSessionSnapshotStore({ rootDir })
+  const store = sessionRecordAsTheEngineKeepsIt()
   const { coordinator } = coordinatorOver(store)
 
   coordinator.markDirty(content("hello"))
@@ -94,7 +84,7 @@ test("marking content dirty does not itself write; flushing does", () => {
 test("the last-saved time reported to the user is the time the write succeeded", () => {
   const clock = fixedClock(Date.UTC(2026, 7, 24, 10, 0, 0))
   const { coordinator } = coordinatorOver(
-    createCodevalancheSessionSnapshotStore({ rootDir: tempRoot("saved-at") }),
+    sessionRecordAsTheEngineKeepsIt(),
     clock,
   )
   coordinator.markDirty(content("hello"))
@@ -108,17 +98,8 @@ test("the last-saved time reported to the user is the time the write succeeded",
 })
 
 test("a failed write reports failed and keeps the last successful save time honest", () => {
-  const rootDir = tempRoot("fail")
   let failing = false
-  const store = createCodevalancheSessionSnapshotStore({
-    rootDir,
-    writeJsonFileAtomic: (filePath, value) => {
-      if (failing) throw new Error("EROFS: read-only file system")
-      createCodevalancheSessionSnapshotStore({ rootDir: `${rootDir}` })
-      fs.mkdirSync(path.dirname(filePath), { recursive: true })
-      fs.writeFileSync(filePath, `${JSON.stringify(value)}\n`, "utf8")
-    },
-  })
+  const store = sessionRecordAsTheEngineKeepsIt(() => failing ? "EROFS: read-only file system" : null)
   const clock = fixedClock(Date.UTC(2026, 7, 24, 10, 0, 0))
   const { coordinator } = coordinatorOver(store, clock)
 
@@ -140,16 +121,8 @@ test("a failed write reports failed and keeps the last successful save time hone
 })
 
 test("a retry after a failure saves the work that was still pending", () => {
-  const rootDir = tempRoot("retry")
   let failing = true
-  const store = createCodevalancheSessionSnapshotStore({
-    rootDir,
-    writeJsonFileAtomic: (filePath, value) => {
-      if (failing) throw new Error("EBUSY")
-      fs.mkdirSync(path.dirname(filePath), { recursive: true })
-      fs.writeFileSync(filePath, `${JSON.stringify(value)}\n`, "utf8")
-    },
-  })
+  const store = sessionRecordAsTheEngineKeepsIt(() => failing ? "EBUSY" : null)
   const { coordinator } = coordinatorOver(store)
 
   coordinator.markDirty(content("work that must not be lost"))
@@ -168,7 +141,7 @@ test("a retry after a failure saves the work that was still pending", () => {
 // --------------------------------------------------------------------------
 
 test("each successful save advances the revision by exactly one", () => {
-  const store = createCodevalancheSessionSnapshotStore({ rootDir: tempRoot("advance") })
+  const store = sessionRecordAsTheEngineKeepsIt()
   const { coordinator } = coordinatorOver(store)
   const revisions: number[] = []
   for (const body of ["a", "b", "c"]) {
@@ -181,16 +154,8 @@ test("each successful save advances the revision by exactly one", () => {
 })
 
 test("a failed save does not burn a revision", () => {
-  const rootDir = tempRoot("no-burn")
   let failing = false
-  const store = createCodevalancheSessionSnapshotStore({
-    rootDir,
-    writeJsonFileAtomic: (filePath, value) => {
-      if (failing) throw new Error("EIO")
-      fs.mkdirSync(path.dirname(filePath), { recursive: true })
-      fs.writeFileSync(filePath, `${JSON.stringify(value)}\n`, "utf8")
-    },
-  })
+  const store = sessionRecordAsTheEngineKeepsIt(() => failing ? "EIO" : null)
   const { coordinator } = coordinatorOver(store)
   coordinator.markDirty(content("a"))
   coordinator.flush()
@@ -207,8 +172,7 @@ test("a failed save does not burn a revision", () => {
 })
 
 test("a relaunched coordinator adopts the revision that survived on disk", () => {
-  const rootDir = tempRoot("adopt")
-  const first = createCodevalancheSessionSnapshotStore({ rootDir })
+  const first = sessionRecordAsTheEngineKeepsIt()
   const a = coordinatorOver(first).coordinator
   for (const body of ["a", "b", "c"]) {
     a.markDirty(content(body))
@@ -217,7 +181,7 @@ test("a relaunched coordinator adopts the revision that survived on disk", () =>
 
   // A brand new process: same writer identity, counter starts from nothing.
   const relaunched = createCodevalancheSessionAutosaveCoordinator({
-    store: createCodevalancheSessionSnapshotStore({ rootDir }),
+    store: first,
     writerId: "window-a",
     nowMs: () => Date.now(),
   })
@@ -232,8 +196,7 @@ test("a relaunched coordinator adopts the revision that survived on disk", () =>
 // --------------------------------------------------------------------------
 
 test("a record owned by another writer surfaces conflict and refuses to overwrite", () => {
-  const rootDir = tempRoot("conflict")
-  const store = createCodevalancheSessionSnapshotStore({ rootDir })
+  const store = sessionRecordAsTheEngineKeepsIt()
   store.save(buildCodevalancheSessionSnapshot({
     revision: 3,
     savedAt: "2026-08-24T09:00:00.000Z",
@@ -255,8 +218,7 @@ test("a record owned by another writer surfaces conflict and refuses to overwrit
 })
 
 test("taking over a conflict is an explicit act that then saves cleanly", () => {
-  const rootDir = tempRoot("takeover")
-  const store = createCodevalancheSessionSnapshotStore({ rootDir })
+  const store = sessionRecordAsTheEngineKeepsIt()
   store.save(buildCodevalancheSessionSnapshot({
     revision: 3,
     savedAt: "2026-08-24T09:00:00.000Z",
@@ -278,7 +240,7 @@ test("taking over a conflict is an explicit act that then saves cleanly", () => 
 })
 
 test("taking over when there is no conflict is refused rather than silently writing", () => {
-  const { coordinator } = coordinatorOver(createCodevalancheSessionSnapshotStore({ rootDir: tempRoot("no-conflict") }))
+  const { coordinator } = coordinatorOver(sessionRecordAsTheEngineKeepsIt())
   coordinator.markDirty(content("mine"))
   const result = coordinator.takeOverConflict()
   assert.equal(result.state, "failed")
@@ -291,29 +253,20 @@ test("taking over when there is no conflict is refused rather than silently writ
 // --------------------------------------------------------------------------
 
 test("rapid edits coalesce into one write instead of one write per keystroke", () => {
-  const rootDir = tempRoot("coalesce")
-  let writes = 0
-  const store = createCodevalancheSessionSnapshotStore({
-    rootDir,
-    writeJsonFileAtomic: (filePath, value) => {
-      writes += 1
-      fs.mkdirSync(path.dirname(filePath), { recursive: true })
-      fs.writeFileSync(filePath, `${JSON.stringify(value)}\n`, "utf8")
-    },
-  })
+  const store = sessionRecordAsTheEngineKeepsIt()
   const clock = fixedClock()
   const { coordinator } = coordinatorOver(store, clock)
 
   coordinator.markDirty(content("h"))
   assert.equal(coordinator.flushIfDue().state, "saved")
-  const writesAfterFirst = writes
+  const writesAfterFirst = store.writes
 
   for (const body of ["he", "hel", "hell", "hello"]) {
     clock.advance(50)
     coordinator.markDirty(content(body))
     assert.equal(coordinator.flushIfDue().state, "deferred")
   }
-  assert.equal(writes, writesAfterFirst)
+  assert.equal(store.writes, writesAfterFirst)
 
   clock.advance(CODEVALANCHE_SESSION_AUTOSAVE_COALESCE_MS)
   assert.equal(coordinator.flushIfDue().state, "saved")
@@ -323,25 +276,15 @@ test("rapid edits coalesce into one write instead of one write per keystroke", (
 })
 
 test("flushIfDue on clean state is a no-op, not an empty write", () => {
-  const rootDir = tempRoot("clean")
-  let writes = 0
-  const store = createCodevalancheSessionSnapshotStore({
-    rootDir,
-    writeJsonFileAtomic: (filePath, value) => {
-      writes += 1
-      fs.mkdirSync(path.dirname(filePath), { recursive: true })
-      fs.writeFileSync(filePath, `${JSON.stringify(value)}\n`, "utf8")
-    },
-  })
+  const store = sessionRecordAsTheEngineKeepsIt()
   const { coordinator } = coordinatorOver(store)
   assert.equal(coordinator.flushIfDue().state, "clean")
-  assert.equal(writes, 0)
+  assert.equal(store.writes, 0)
 })
 
 test("an explicit flush ignores the coalescing window so shutdown never drops work", () => {
-  const rootDir = tempRoot("shutdown")
   const clock = fixedClock()
-  const store = createCodevalancheSessionSnapshotStore({ rootDir })
+  const store = sessionRecordAsTheEngineKeepsIt()
   const { coordinator } = coordinatorOver(store, clock)
 
   coordinator.markDirty(content("typed one instant before quit"))
@@ -357,7 +300,7 @@ test("an explicit flush ignores the coalescing window so shutdown never drops wo
 })
 
 test("re-flushing unchanged content does not write a new revision", () => {
-  const store = createCodevalancheSessionSnapshotStore({ rootDir: tempRoot("unchanged") })
+  const store = sessionRecordAsTheEngineKeepsIt()
   const { coordinator } = coordinatorOver(store)
   coordinator.markDirty(content("stable"))
   const first = coordinator.flush()

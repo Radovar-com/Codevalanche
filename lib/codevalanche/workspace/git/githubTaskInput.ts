@@ -22,7 +22,3 @@ export function readGithubTaskContext(prompt: string): { target: GithubTaskTarge
   if (!target || !context.endsWith(`<<<END_CODEVALANCHE_UNTRUSTED_DATA id=${marker[1]}>>>`)) return null
   return { target, context, title: marker[3]!.slice(0, 300) }
 }
-export function readGithubTaskModelPrompt(input: unknown): string | null {
-  const prompt = input && typeof input === 'object' ? (input as { prompt?: unknown }).prompt : null
-  return typeof prompt === 'string' && readGithubTaskContext(prompt) ? prompt : null
-}

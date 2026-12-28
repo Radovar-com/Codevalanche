@@ -124,9 +124,6 @@ include!("runtime_types.rs");
 #[path = "runtime_tests.rs"]
 mod tests;
 
-#[cfg(test)]
-#[path = "runtime/stream_death_tests.rs"]
-mod stream_death_tests;
 
 #[cfg(test)]
 #[path = "runtime_instance_lease_tests.rs"]

@@ -1,6 +1,7 @@
 //! Permission catalog projection over qualified native metadata probes.
 //! This never calls model acquisition or reserves quota.
 use crate::{AgentContext, AgentError, AgentResult};
+use serde::Serialize;
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
@@ -36,11 +37,15 @@ impl PermissionBinding {
         Err(AgentError::new(503, "permission_binding_changed", "permission_binding_changed"))
     }
 }
-#[derive(Clone, Debug)]
+/// One row of the catalogue, as the Studio reads it.
+#[derive(Clone, Debug, Serialize)]
 pub struct PermissionProfile {
     pub id: String,
     pub description: Option<String>,
     pub allowed: bool,
+}
+fn offered(id: &str) -> PermissionProfile {
+    PermissionProfile { id: id.to_owned(), description: None, allowed: true }
 }
 pub struct PermissionSelection {
     pub harness_id: String,
@@ -266,11 +271,8 @@ impl PermissionService {
         };
         if selected == "zcode" {
             let reason = self.facts.zcode_installation(ctx)?;
-            let profiles: Vec<Value> = if reason.is_none() {
-                ["plan", "build", "edit", "yolo", "auto"]
-                    .iter()
-                    .map(|id| json!({"id":id,"description":null,"allowed":true}))
-                    .collect()
+            let profiles: Vec<_> = if reason.is_none() {
+                ["plan", "build", "edit", "yolo", "auto"].map(offered).into()
             } else {
                 Vec::new()
             };
@@ -374,10 +376,7 @@ impl PermissionService {
                 let (profiles, dropped) = lease.codex_profiles(cancelled, deadline)?;
                 lease.assert_current()?;
                 request_lease.assert_current()?;
-                let rows: Vec<Value> = profiles
-                    .iter()
-                    .map(|p| json!({"id":p.id,"description":p.description,"allowed":p.allowed}))
-                    .collect();
+                let rows = json!(profiles);
                 vocabulary = Some(profiles);
                 json!({"ok":true,"harnessId":"codex","providerSupported":true,"profiles":rows,"droppedEntryCount":dropped})
             }
@@ -390,7 +389,7 @@ impl PermissionService {
                         "claude_permission_discovery_unavailable",
                     ));
                 }
-                json!({"ok":true,"harnessId":"claude-code","providerSupported":true,"profiles":modes.iter().map(|id|json!({"id":id,"description":null,"allowed":true})).collect::<Vec<_>>()})
+                json!({"ok":true,"harnessId":"claude-code","providerSupported":true,"profiles":modes.iter().map(|id|offered(id)).collect::<Vec<_>>()})
             }
             _ => {
                 let modes = lease.gemini_modes(cancelled, deadline)?;
@@ -401,7 +400,7 @@ impl PermissionService {
                         "gemini_permission_discovery_unavailable",
                     ));
                 }
-                json!({"ok":true,"harnessId":"gemini-cli","providerSupported":!modes.is_empty(),"profiles":modes.iter().map(|id|json!({"id":id,"description":null,"allowed":true})).collect::<Vec<_>>()})
+                json!({"ok":true,"harnessId":"gemini-cli","providerSupported":!modes.is_empty(),"profiles":modes.iter().map(|id|offered(id)).collect::<Vec<_>>()})
             }
         };
         probe.lap("probe");
@@ -607,7 +606,7 @@ impl PermissionService {
         };
         request_lease.assert_current()?;
         check_budget(cancelled, deadline + PROBE_BUDGET)?; // FINAL-10: a slow read answers late, not 503
-        Ok(json!({"ok":true,"harnessId":effective,"mode":mode,"profileId":profile}))
+        super::permission_display::reply(effective, mode, profile)
     }
     /// Claude's start mode is read by starting the Claude CLI (1.3-15 s).
     /// A fresh answer is reused; a kept one, in memory or from the last app

@@ -10,6 +10,7 @@ import {
   CODEVALANCHE_AGENT_RUN_LIMIT_RETIRED_DEFAULTS,
   normalizeCodevalancheAgentRunLimitSetting,
 } from "../../agent/codevalancheAgentRunLimitPolicy.ts"
+import type { NotificationBlock, NotificationFrequency } from "../../generated/contracts/workspace-routes/settings-reads.ts"
 
 /**
  * #92 follow-up (owner, 11 Oct 2026, "DA APROB"): the one-time migration that
@@ -21,33 +22,24 @@ import {
  */
 const CODEVALANCHE_PHONE_NOTIFICATIONS_DEFAULT_MIGRATION = "20261011-on" as const
 /** When a notification rule should fire. */
-export type CodevalancheNotificationFrequency = "never" | "unfocused" | "always"
+export type CodevalancheNotificationFrequency = NotificationFrequency
+type CodevalancheNotificationSoundCue = "soundFinished" | "soundDecision" | "soundBlocked" | "soundMission"
 /**
  * Simplified Codevalanche notification preferences.
  * Codevalanche only interrupts when an agent needs approval, finishes, or fails.
+ *
+ * The members are the ones the shell reads: `enabled` is the master toggle, `sound` the
+ * master for desktop effects, and `phoneNotifications` pushes to paired phones (ON by
+ * default, #92, owner 11 Oct 2026). Files saved before the sound cues lack them. The
+ * members written here are read only by the screen and by the settings reader.
  */
-export type CodevalancheNotificationSettings = {
-  /** Master toggle. When off, Codevalanche never notifies. */
-  readonly enabled: boolean
-  /** Apply diff, run command, or continue a blocked action. */
-  readonly approvalRequests: CodevalancheNotificationFrequency
-  /** The task is done and ready to review. */
-  readonly agentFinished: CodevalancheNotificationFrequency
-  /** Model failed, command failed, or verification failed. */
-  readonly failures: CodevalancheNotificationFrequency
-  /** Show native OS notifications outside Codevalanche. */
-  readonly systemNotifications: boolean
-  /**
-   * Send remote push notifications to paired phones. ON by default (#92, owner
-   * 11 Oct 2026): a paired phone is a full remote and hears about its runs.
-   */
-  readonly phoneNotifications: boolean
+export type CodevalancheNotificationSettings = Omit<NotificationBlock, CodevalancheNotificationSoundCue>
+  & Partial<Pick<NotificationBlock, CodevalancheNotificationSoundCue>> & {
   /** Present once the phone default migration has run; see the constant above. */
   readonly phoneNotificationsDefaultMigration?: typeof CODEVALANCHE_PHONE_NOTIFICATIONS_DEFAULT_MIGRATION
-  /** Play a small sound when an agent finishes. */
-  readonly sound: boolean
-  /** Keep repo names, paths, commands, and prompts out of notifications. */
-  readonly hideSensitiveDetails: boolean
+  readonly soundWatchedOnly?: boolean
+  readonly soundLaunch?: boolean
+  readonly soundVolume?: number
 }
 /**
  * Composer behavior preferences.
@@ -100,6 +92,8 @@ export function createDefaultCodevalancheNotificationSettings(): CodevalancheNot
     phoneNotifications: true,
     phoneNotificationsDefaultMigration: CODEVALANCHE_PHONE_NOTIFICATIONS_DEFAULT_MIGRATION,
     sound: false,
+    soundWatchedOnly: true, soundFinished: true, soundDecision: true, soundBlocked: true,
+    soundMission: false, soundLaunch: false, soundVolume: 60,
     hideSensitiveDetails: true,
   }
 }
@@ -185,6 +179,15 @@ export function normalizeCodevalancheNotificationSettings(input: unknown): Codev
         : defaults.phoneNotifications,
     phoneNotificationsDefaultMigration: CODEVALANCHE_PHONE_NOTIFICATIONS_DEFAULT_MIGRATION,
     sound: typeof raw.sound === "boolean" ? raw.sound : defaults.sound,
+    // Existing users who opted into the old completion beep keep completion only.
+    soundWatchedOnly: typeof raw.soundWatchedOnly === "boolean" ? raw.soundWatchedOnly : raw.sound !== true,
+    soundFinished: typeof raw.soundFinished === "boolean" ? raw.soundFinished : true,
+    soundDecision: typeof raw.soundDecision === "boolean" ? raw.soundDecision : raw.sound !== true,
+    soundBlocked: typeof raw.soundBlocked === "boolean" ? raw.soundBlocked : raw.sound !== true,
+    soundMission: typeof raw.soundMission === "boolean" ? raw.soundMission : false,
+    soundLaunch: typeof raw.soundLaunch === "boolean" ? raw.soundLaunch : false,
+    soundVolume: typeof raw.soundVolume === "number" && Number.isFinite(raw.soundVolume)
+      ? Math.min(100, Math.max(0, Math.round(raw.soundVolume))) : 60,
     hideSensitiveDetails:
       typeof raw.hideSensitiveDetails === "boolean" ? raw.hideSensitiveDetails : defaults.hideSensitiveDetails,
   }

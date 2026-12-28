@@ -54,6 +54,20 @@
       "chatTemplate": null
     },
     {
+      "id": "codevalanche-local-qwen3-5-9b",
+      "tag": "qwen3.5:9b",
+      "modelId": "creator-local:qwen3.5:9b",
+      "label": "Qwen3.5 9B",
+      "repo": "unsloth/Qwen3.5-9B-GGUF",
+      "file": "Qwen3.5-9B-Q4_K_M.gguf",
+      "quant": "Q4_K_M",
+      "sizeBytes": 5680522464,
+      "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+      "downloadUrl": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf",
+      "architectureRunnable": true,
+      "chatTemplate": null
+    },
+    {
       "id": "codevalanche-local-qwen3-8-27b",
       "tag": "qwen3.8:27b",
       "modelId": "creator-local:qwen3.8:27b",

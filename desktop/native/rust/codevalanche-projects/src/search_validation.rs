@@ -227,6 +227,10 @@ pub fn post(body: &Value) -> ProjectsResult<()> {
 }
 
 const QUERY_LIMIT: usize = 400;
+const PATTERN_LIMIT: usize = 240;
+const PATTERN_COUNT_LIMIT: usize = 20;
+const MATCH_LIMIT: u16 = 500;
+const FILE_MATCH_LIMIT: u16 = 50;
 
 #[derive(Debug)]
 pub(super) enum InvalidGet {
@@ -299,14 +303,14 @@ fn validate_filters(
 ) -> Result<Option<(usize, usize)>, InvalidGet> {
     for (name, patterns) in [("includePatterns", includes), ("excludePatterns", excludes)] {
         let v = json!(patterns);
-        if let Some(a) = array(Some(&v), json!([name]), 0, 20, &mut out) {
+        if let Some(a) = array(Some(&v), json!([name]), 0, PATTERN_COUNT_LIMIT, &mut out) {
             for (i, p) in a.iter().enumerate() {
-                string(Some(p), json!([name, i]), 1, 240, &mut out)
+                string(Some(p), json!([name, i]), 1, PATTERN_LIMIT, &mut out)
             }
         }
     }
-    let max = match_limit(q, "maxMatches", 500, &mut out);
-    let per = match_limit(q, "maxMatchesPerFile", 50, &mut out);
+    let max = match_limit(q, "maxMatches", MATCH_LIMIT, &mut out);
+    let per = match_limit(q, "maxMatchesPerFile", FILE_MATCH_LIMIT, &mut out);
     if out.is_empty() {
         Ok(max.zip(per))
     } else {
@@ -442,4 +446,27 @@ pub fn selective(body: &Value) -> ProjectsResult<()> {
     } else {
         Err(fail(message, out))
     }
+}
+
+#[test]
+fn search_get_limits_count_query_units_and_pattern_scalars_separately() {
+    let mut q = BTreeMap::from([
+        ("query".to_string(), "🌏".repeat(200)),
+        ("include".to_string(), "🌏".repeat(240)),
+    ]);
+    let parsed = options(&q).unwrap();
+    assert_eq!((parsed.max_matches, parsed.per_file), (500, 50));
+    for (name, value) in [
+        ("query", format!("{}x", "🌏".repeat(200))),
+        ("include", "🌏".repeat(241)),
+        ("exclude", (0..21).map(|i| i.to_string()).collect::<Vec<_>>().join(",")),
+        ("maxMatches", "501".to_string()),
+        ("maxMatchesPerFile", "51".to_string()),
+    ] {
+        let mut invalid = q.clone();
+        invalid.insert(name.to_string(), value);
+        assert!(options(&invalid).is_err(), "{name}");
+    }
+    q.insert("exclude".to_string(), (0..20).map(|i| i.to_string()).collect::<Vec<_>>().join(","));
+    assert!(options(&q).is_ok());
 }

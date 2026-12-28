@@ -1,4 +1,5 @@
 import { codevalancheRouteFetchWithin } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { confirmedConversationMessages } from "../../../../lib/client-runtime/codevalancheConversationReceipts.ts"
 import { codevalancheWorkspaceConversationMessagesRequests } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends
@@ -27,10 +28,7 @@ const requestRouteWithin = codevalancheRouteFetchWithin()
 import type { StudioChatRunLocalEntry } from "@/app/studio/_state/studioReducer"
 import { isCodevalancheAgentDefaultRunChoice, readCodevalancheAgentDefaultRunSelection } from "../../../../lib/agent/codevalancheAgentRunSelection.ts"
 import { isCodevalancheRuntimeOwnedConversationMessageId } from "../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
-import {
-  formatCodevalancheRunStatusCopy,
-  formatCodevalancheRunTechnicalStatusCopy,
-} from "../../../../lib/localization/codevalancheRunStatusCopy.ts"
+import { isTechnicalAssistantStatus, readableAssistantBody } from "../../../../lib/codevalanche/workspace/technicalAssistantBody.ts"
 import {
   readRenamedWebStorageValue,
   resolveCodevalancheWindowWebStorage,
@@ -142,7 +140,7 @@ export async function deleteStudioChatTurn(workspaceId: string, conversationId: 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ runId }),
     })
-    return response.ok
+    return await confirmedConversationMessages(response, workspaceId, conversationId)
   } catch {
     return false
   }
@@ -264,7 +262,7 @@ async function postStudioChatLocalEntriesBatch(
         }),
       },
     )
-    if (response.ok) return "accepted"
+    if (await confirmedConversationMessages(response, workspaceId, conversationId, batch)) return "accepted"
     // 400 is the route's schema refusal, 413 a body too large: the same rows get the same answer.
     return response.status === 400 || response.status === 413 ? "refused" : "unanswered"
   } catch {
@@ -335,7 +333,7 @@ function parseStoredStudioChatLocalEntry(value: unknown): StudioChatRunLocalEntr
     status: isCodevalancheStudioAgentLiveStatus(entry.status) ? entry.status : undefined,
     statusLabel: typeof entry.statusLabel === "string" ? entry.statusLabel : undefined,
     errorMessage: typeof entry.errorMessage === "string" ? entry.errorMessage : undefined,
-    assistantTechnicalStatus: isCodevalancheDesktopAssistantTechnicalStatus(entry.assistantTechnicalStatus)
+    assistantTechnicalStatus: isTechnicalAssistantStatus(entry.assistantTechnicalStatus)
       ? entry.assistantTechnicalStatus
       : undefined,
     // #75: an answer waiting in the outbox keeps where steered messages cut it.
@@ -382,64 +380,6 @@ function isCodevalancheStudioAgentLiveStatus(value: unknown): value is StudioCha
 
 function normalizeStoredStudioChatAssistantBody(entry: StudioChatRunLocalEntry): StudioChatRunLocalEntry {
   if (entry.role !== "assistant") return entry
-  const body = entry.body
-  if (!isTechnicalCodevalancheDesktopAssistantBody(body)) return entry
-  return {
-    ...entry,
-    body: buildReadableCodevalancheDesktopAssistantBody(body, entry.assistantTechnicalStatus),
-  }
-}
-
-function isTechnicalCodevalancheDesktopAssistantBody(body: string): boolean {
-  return [
-    "generated a workspace diff",
-    "Recent agent events:",
-    "Evidence captured:",
-    "Tool output:",
-    "Tool exited:",
-    "Tool resolved:",
-    "Codex usage:",
-    "Run:",
-  ].some((needle) => body.includes(needle))
-}
-
-export function buildReadableCodevalancheDesktopAssistantBody(
-  body: string,
-  statusHint?: ReturnType<typeof readCodevalancheDesktopAssistantTechnicalStatus>,
-): string {
-  const changedFiles = extractCodevalancheDesktopAssistantBodyField(body, "Changed files")
-  const status = formatCodevalancheDesktopAssistantTechnicalStatus(statusHint ?? readCodevalancheDesktopAssistantTechnicalStatus(body))
-  return [
-    formatCodevalancheRunStatusCopy("studio.runStatus.workedOnRequest"),
-    changedFiles
-      ? formatCodevalancheRunStatusCopy("studio.runStatus.filesTouched", { files: changedFiles })
-      : "",
-    status,
-  ].filter(Boolean).join("\n")
-}
-
-function readCodevalancheDesktopAssistantTechnicalStatus(
-  body: string,
-): "applied" | "rejected" | "failed" | null {
-  const status = extractCodevalancheDesktopAssistantBodyField(body, "Status")?.toLowerCase()
-  if (status === "applied" || status === "rejected" || status === "failed") return status
-  return null
-}
-
-function isCodevalancheDesktopAssistantTechnicalStatus(
-  value: unknown,
-): value is NonNullable<StudioChatRunLocalEntry["assistantTechnicalStatus"]> {
-  return value === "applied" || value === "rejected" || value === "failed"
-}
-
-function formatCodevalancheDesktopAssistantTechnicalStatus(
-  status: ReturnType<typeof readCodevalancheDesktopAssistantTechnicalStatus>,
-): string {
-  return formatCodevalancheRunTechnicalStatusCopy(status)
-}
-
-function extractCodevalancheDesktopAssistantBodyField(body: string, label: string): string | null {
-  const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-  const match = new RegExp(`^${escapedLabel}:\\s*(.+)$`, "m").exec(body)
-  return match?.[1]?.trim().replace(/\.$/, "") || null
+  const body = readableAssistantBody(entry.body, entry.assistantTechnicalStatus)
+  return body === entry.body ? entry : { ...entry, body }
 }

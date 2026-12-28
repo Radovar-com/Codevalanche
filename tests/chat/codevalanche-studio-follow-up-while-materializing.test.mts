@@ -36,7 +36,10 @@ function queueNetwork() {
     const body = init?.body ? JSON.parse(String(init.body)) as { conversationId: string; expectedSequence: number; idempotencyKey: string; payload: Payload } : null
     const conversationId = body?.conversationId ?? url.searchParams.get("conversationId")!
     const queue = queueOf(conversationId)
-    const snapshot = () => ({ workspaceId: "ws", conversationId, queueGeneration: "pqg_1", sequence: queue.sequence, rows: [...queue.rows], claims: [], steering: [] }) as unknown as QueueAuthoritySnapshot
+    const snapshot = () => ({ workspaceId: "ws", conversationId, queueGeneration: "pqg_1", sequence: queue.sequence,
+      rows: queue.rows.map((row, i) => ({ ...row, rowId: "pqr_" + i, revision: 1, snapshotSha256: "a".repeat(64),
+        actor: "user", createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z", idempotencyKey: "key_" + i })),
+      claims: [], steering: [] }) as unknown as QueueAuthoritySnapshot
     if (!body) return Response.json({ ok: true, snapshot: snapshot() })
     if (!queue.keys.has(body.idempotencyKey)) {
       if (body.expectedSequence !== queue.sequence) return Response.json({ ok: false, reason: "queue_sequence_stale", snapshot: snapshot() }, { status: 409 })

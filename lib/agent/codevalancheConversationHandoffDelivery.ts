@@ -1,7 +1,7 @@
 /** Server/native delivery receipt stored beside the already ratified run engine
  * binding. No transcript, credentials, paths, or arbitrary payload may ride it. */
 export const CONVERSATION_HANDOFF_MAX_COVERED_MESSAGE_IDS = 16_384
-export type ConversationHandoffDelivery = {
+type ConversationHandoffDelivery = {
   /** SHA-256 key of the opaque native ID; never an IPC/resume ID or a path. */
   readonly nativeSessionId: string
   readonly through: { createdAt: string; id: string } | null

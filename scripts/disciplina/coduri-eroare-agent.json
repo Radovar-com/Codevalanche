@@ -1,0 +1,19 @@
+{
+ "despre": "Coduri de eroare care pleacă numai spre agent, ca răspuns al unei unelte, nu spre om. Exact aceste două; `fisiere` spune unde au voie să apară în Rust de producție.",
+ "coduri": {
+  "preview_tool_failed": {
+   "motiv": "Răspunsul uneltei de previzualizare când execuția ei se oprește neașteptat. Îl citește agentul, care spune omului ce a pățit.",
+   "fisiere": ["desktop/src-tauri/src/native_composition/agents_tools_preview.rs"]
+  },
+  "wake_tool_unavailable": {
+   "motiv": "Răspunsul uneltelor de trezire când aplicația nu le oferă în conversația aceea. Îl citește agentul, care continuă fără ele.",
+   "fisiere": [
+    "desktop/native/rust/codevalanche-agent-runtime/src/runtime/failure_classes.rs",
+    "desktop/native/rust/codevalanche-agent-runtime/src/wakes/tools.rs",
+    "desktop/native/rust/codevalanche-claude-permission-bridge/src/host.rs",
+    "desktop/src-tauri/src/native_composition/agents_tools.rs",
+    "desktop/src-tauri/src/native_composition/agents_tools_wake.rs"
+   ]
+  }
+ }
+}

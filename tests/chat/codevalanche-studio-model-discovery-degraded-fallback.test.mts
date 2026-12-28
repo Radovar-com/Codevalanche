@@ -193,6 +193,15 @@ test("a degraded fallback keeps the local rows the picker was already showing", 
   )
 })
 
+test("with no list to keep, a degraded fallback shows the models it does name and asks again", async () => {
+  const h = harness([degradedFallbackResult(["moonshot:kimi-k3"])])
+  await h.discovery.loadCodevalancheChatModels()
+  const last = h.painted().at(-1)!
+  assert.deepEqual((last.models ?? []).map((model) => model.id), ["moonshot:kimi-k3"],
+    "an engine that failed must not empty the picker of the models of the others")
+  assert.equal(h.scheduled.length, 1, "and the engine that failed is asked about again")
+})
+
 test("a degraded fallback arms the revalidation poll, not the transport backoff", async () => {
   const h = harness([
     liveResult([LOCAL_MODEL_ID]),

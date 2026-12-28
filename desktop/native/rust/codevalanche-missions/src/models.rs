@@ -393,6 +393,6 @@ impl Missions {
     pub fn agent_target(&self, project: &Project, conversation_id: &str) -> Option<Value> {
         let agents = self.store.agents(&project.workspace_id).ok()?;
         let agent = agents.iter().find(|a| a.conversation_id == conversation_id)?;
-        project.settings.agent_targets.get(&agent.agent_id).cloned().or_else(|| project.settings.agent_default_target.clone())
+        project.settings.agent_targets.get(&agent.agent_id).cloned().or_else(|| project.settings.agents_target().map(std::borrow::Cow::into_owned))
     }
 }

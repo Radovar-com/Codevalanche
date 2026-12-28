@@ -24,7 +24,7 @@ import {AGENT_CHAT_DESKTOP_RUN_FOLLOW_INTERVAL_MS} from "../app/studio/_componen
 // Lot E — E1 (R2 S1a, S1b): the Studio's run-end settlement moved out of the chat container.
 import {createAgentChatQueueClaimLedger,createAgentChatQueueSettlement,type AgentChatQueueSettlementPorts} from "../app/studio/_components/containers/agentChatQueueSettlement.ts"
 import {createInitialStudioState,studioReducer} from "../app/studio/_state/studioReducer.ts"
-import {createEmptyCodevalancheAgentRunState} from "../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../lib/agent/codevalancheAgentRunStateHelpers.ts"
 import {buildCodevalancheAgentStudioProjection} from "../lib/agent/codevalancheAgentStudioProjection.ts"
 import {isStudioConversationChatContinuationAuthorityCurrent} from "../app/studio/_components/containers/useStudioConversationChatStates.ts"
 import { clearAgentChatSubmittedComposerDraft } from "../app/studio/_components/containers/agentChatSubmittedDraftRestore.ts"

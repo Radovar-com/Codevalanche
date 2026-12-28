@@ -3,7 +3,7 @@
     "desktop/native/rust/codevalanche-automation-delivery/src/contract.rs": "25b26cf52342a78a588698388d86fff67bd5ce6db93b44cbbc3db0a6d9c91c7e",
     "desktop/native/rust/codevalanche-automation-delivery/tests/contract_schema_export.rs": "621e8153dcbc017486dc0f9215cdc5a33634dae54fe16392ada0c3e073075323",
     "desktop/native/rust/codevalanche-automation-delivery/Cargo.toml": "bbde3220156780c83b25427b5e6f447014acbee0ff39d24bb4774754056667ce",
-    "scripts/contracts/generate-rust-boundaries.mjs": "584a967833f8a2e752cb35c8822840a48e9c34351827ef669603f90b3696897a"
+    "scripts/contracts/generate-rust-boundaries.mjs": "e56f6154b172a1a0f40532e70cf03933980532fa7bd33a40d6b4bcd2368fdd72"
   },
   "schemaHash": "38b17017ca2bfc1ca91eba2c144d836a7dc4e13bce03433005b44a1424ede93d",
   "profile": "serialization: every selected field present, None as null; number precision guarded by existing product readers"

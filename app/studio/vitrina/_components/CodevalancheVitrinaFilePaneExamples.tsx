@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 
 import { CodevalancheStudioArtifactsView } from "@/app/studio/_components/CodevalancheStudioArtifactsPane"
 import { CodeWorkspace } from "@/app/studio/_components/CodevalancheStudioCodeWorkspace"
-import { getDefaultNewFilePath, type FileOperationKind, type FileTemplateId } from "@/app/studio/_components/CodevalancheStudioCodeWorkspace.helpers"
+import { getDefaultNewFilePath, type FileOperationKind } from "@/app/studio/_components/CodevalancheStudioCodeWorkspace.helpers"
 import { CodevalancheStudioFilesPaneHeader } from "@/app/studio/_components/CodevalancheStudioFilesPaneHeader"
 import { CodevalancheStudioGitChangesPanel } from "@/app/studio/_components/CodevalancheStudioGitChangesPanel"
 import { CodevalancheStudioPaneControls } from "@/app/studio/_components/CodevalancheStudioPaneChrome"
@@ -17,7 +17,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { artifactKind, safeArtifactPath, type WorkspaceArtifact, type WorkspaceArtifactDocument } from "@/lib/codevalanche/workspace/workspaceArtifactsModel"
 import { buildCodevalancheWorkspaceFileTemplate } from "@/lib/codevalanche/workspace/workspaceFileTemplates"
 import type { CodevalancheGitBranchReadModel } from "@/lib/codevalanche/workspace/git/gitStatusWorktrees"
-import type { CodevalancheWorkspaceTreeEntry } from "@/lib/codevalanche/workspace/workspaceSchemas"
+import type { CodevalancheWorkspaceTreeEntry, CodevalancheWorkspaceNewFileChoice } from "@/lib/codevalanche/workspace/workspaceSchemas"
 import { translateCodevalancheStudio as t } from "@/lib/localization/codevalancheStudioLocalization"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -46,7 +46,7 @@ function FilesExample(input: { requestedPath: string | null; requestVersion: num
   useEffect(() => () => { if (saveTimer.current !== null) clearTimeout(saveTimer.current) }, [])
   const [filter, setFilter] = useState("")
   const [newPath, setNewPath] = useState<string>(getDefaultNewFilePath("route_page"))
-  const [newTemplate, setNewTemplate] = useState<FileTemplateId>("route_page")
+  const [newTemplate, setNewTemplate] = useState<CodevalancheWorkspaceNewFileChoice>("route_page")
   const [newTitle, setNewTitle] = useState("")
   const [target, setTarget] = useState("")
   const [deleteText, setDeleteText] = useState("")

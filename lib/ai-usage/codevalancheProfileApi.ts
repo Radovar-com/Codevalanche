@@ -14,8 +14,8 @@ import {
   type CodevalancheProfileStats,
   type CodevalancheProfileTopProvider,
 } from "./codevalancheProfileStats.ts"
-import type { AiUsageEvent } from "./types.ts"
-import type { AiUsageLedgerStore } from "./store.ts"
+import type { AiUsageEvent } from "./typesRuntime.ts"
+import type { AiUsageLedgerStore } from "./storeRuntime.ts"
 import { AiUsageProfileError } from "./aiUsageErrors.ts"
 import type { CodevalancheAccountSubject } from "../codevalanche/session/sessionTypes.ts"
 

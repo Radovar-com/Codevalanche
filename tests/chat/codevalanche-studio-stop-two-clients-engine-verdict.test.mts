@@ -9,7 +9,7 @@ import { codevalancheRouteFetch } from "../../lib/client-runtime/codevalancheRou
 import { cancelCodevalancheDesktopAgentRun } from "../../app/studio/_components/containers/agentChatDesktopRunCancel.ts"
 import type { CodevalancheAgentEvent, CodevalancheAgentRunStartedPayload } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
 import type { CodevalancheAgentProtocolFetch } from "../../lib/agent/codevalancheAgentProtocolClient.ts"
-import { replayCodevalancheAgentRun } from "../../lib/agent/codevalancheAgentRunReplay.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { readCodevalancheAgentStudioLifecycleStatus } from "../../lib/agent/codevalancheAgentRunStatusTable.ts"
 import { cancelCodevalancheAgentStudioRun, restoreCodevalancheAgentStudioRun } from "../../lib/agent/codevalancheAgentStudioClient.ts"
 import { holdCodevalancheAgentStudioEngineVerdict } from "../../lib/agent/codevalancheAgentStudioEngineVerdict.ts"
@@ -38,7 +38,7 @@ const journal: CodevalancheAgentEvent[] = [
   event(5, "tool.failed", { ...tool, error: { code: "run_cancelled", message: "Stopped." } }),
   event(6, "run.cancelled", { reason: "safe_boundary_reached" }),
 ]
-const ackState = replayCodevalancheAgentRun(journal.slice(0, 4))
+const ackState = recordedRunState(journal.slice(0, 4))
 
 function timeout(): Error {
   return Object.assign(new Error("native_request_timeout"), { code: "native_request_timeout" })
@@ -55,7 +55,7 @@ function engine(): CodevalancheAgentProtocolFetch {
     const url = new URL(path, "http://fixture")
     assert.equal(url.pathname, `${studioRunsPath}/${runId}/events`)
     if (init?.headers && (init.headers as Record<string, string>)["x-fixture-slow"]) throw timeout()
-    return Response.json({ requestId: "fixture-read", ok: true, runId, state: replayCodevalancheAgentRun(journal), events: journal, nativeTerminalOutcome: "stopped" })
+    return Response.json({ requestId: "fixture-read", ok: true, runId, state: recordedRunState(journal), events: journal, nativeTerminalOutcome: "stopped" })
   }
 }
 
@@ -126,7 +126,7 @@ test("a late Stop receipt cannot pull a client off the engine's terminal verdict
   assert.equal(codevalancheHeldAsks.whenClear(), null)
   assert.equal(posts.length, 1)
 
-  const verdict = replayCodevalancheAgentRun(journal).status
+  const verdict = recordedRunState(journal).status
   assert.equal(verdict, "cancelled")
   assert.equal(b.shown(), verdict, "the reconnected client shows the engine's verdict")
   assert.equal(a.shown(), verdict, "the client that pressed Stop shows the engine's verdict, not its stale receipt")

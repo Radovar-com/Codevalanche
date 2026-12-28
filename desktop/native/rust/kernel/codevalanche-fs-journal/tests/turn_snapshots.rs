@@ -104,6 +104,100 @@ fn recovery_never_rolls_back_a_live_owner() {
     fs::remove_dir_all(root.parent().unwrap()).unwrap();
 }
 #[test]
+fn undo_keeps_existing_documents_that_only_became_visible_during_the_turn() {
+    for mode in ["whole", "zone", "handoff"] {
+        let (root, state) = fixture();
+        let docs = root.join("docs");
+        fs::create_dir(&docs).unwrap();
+        let s = TurnStore::open(&root, &state).unwrap();
+        if mode == "handoff" {
+            s.begin("previous", 1).unwrap();
+        }
+        fs::write(docs.join(".gitignore"), "notes.txt\narchive/\n").unwrap();
+        fs::write(docs.join("notes.txt"), "mine\r\n").unwrap();
+        fs::create_dir(docs.join("archive")).unwrap();
+        fs::write(docs.join("archive/plan final.bin"), [0xff, 0xfe, 65, 0]).unwrap();
+        let owner = std::process::id();
+        match mode {
+            "handoff" => s.handoff("previous", "edit", 2, owner),
+            "zone" => s.begin_zone_alone("edit", 2, owner, &[PathBuf::from("docs")]),
+            _ => s.begin("edit", 2),
+        }.unwrap();
+        fs::write(docs.join(".gitignore"), "# now visible\n").unwrap();
+        fs::write(docs.join("new.txt"), "new").unwrap();
+        let turn = s.finish("edit", 3).unwrap();
+        s.undo("edit", 4).unwrap();
+        assert_eq!(fs::read(docs.join("notes.txt")).ok().as_deref(), Some(&b"mine\r\n"[..]), "{mode}");
+        assert_eq!(fs::read(docs.join("archive/plan final.bin")).unwrap(), [0xff, 0xfe, 65, 0]);
+        assert!(!docs.join("new.txt").exists());
+        assert_eq!(fs::read(docs.join(".gitignore")).unwrap(), b"notes.txt\narchive/\n");
+        assert_eq!(turn.changes.len(), 2);
+        s.redo("edit", 5).unwrap();
+        assert_eq!(fs::read(docs.join("new.txt")).unwrap(), b"new");
+        drop(s);
+        fs::remove_dir_all(root.parent().unwrap()).unwrap();
+    }
+}
+#[test]
+fn undo_keeps_an_ignored_document_that_became_visible_when_its_folder_moved() {
+    let temp = std::env::temp_dir();
+    let base = temp.join(format!("turn-moved-ignored-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+    fs::create_dir(&base).unwrap();
+    let (root, state) = (base.join("root"), base.join("state"));
+    fs::create_dir(&root).unwrap();
+    let old = root.join("drafts");
+    let new = root.join("docs");
+    fs::create_dir(&old).unwrap();
+    fs::write(root.join(".gitignore"), "/drafts/note.txt\n").unwrap();
+    fs::write(old.join("note.txt"), "mine\r\n").unwrap();
+    fs::write(old.join("guide.txt"), "guide\n").unwrap();
+    let s = TurnStore::open(&root, &state).unwrap();
+    s.begin("move", 1).unwrap();
+    fs::rename(&old, &new).unwrap();
+    let turn = s.finish("move", 2).unwrap();
+    assert_eq!(fs::read(new.join("note.txt")).unwrap(), b"mine\r\n");
+
+    // Refusing a move without a complete baseline is safe too.
+    let result = s.undo("move", 3);
+    let note = fs::read(new.join("note.txt")).or_else(|_| fs::read(old.join("note.txt")));
+    if result.is_err() {
+        assert_eq!(fs::read(new.join("guide.txt")).unwrap(), b"guide\n");
+        assert!(!old.exists());
+        assert!(!s.restore_pending("move").unwrap());
+    }
+    drop(s);
+    assert_eq!(base.parent(), Some(temp.as_path()));
+    assert!(fs::symlink_metadata(&base).unwrap().is_dir());
+    fs::remove_dir_all(&base).unwrap();
+    assert_eq!(note.ok().as_deref(), Some(&b"mine\r\n"[..]), "{:?}, {result:?}", turn.changes);
+}
+#[test]
+fn removing_an_ignored_cache_keeps_an_unrelated_creation_and_a_known_move_undoable() {
+    let temp = std::env::temp_dir();
+    let base = temp.join(format!("turn-missing-cache-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+    fs::create_dir(&base).unwrap();
+    let root = base.join("root");
+    fs::create_dir_all(root.join("docs")).unwrap();
+    fs::write(root.join(".gitignore"), "/cache.tmp\n").unwrap();
+    fs::write(root.join("cache.tmp"), "temporary").unwrap();
+    fs::write(root.join("guide.txt"), "guide\n").unwrap();
+    let s = TurnStore::open(&root, &base.join("state")).unwrap();
+    s.begin("edit", 1).unwrap();
+    fs::remove_file(root.join("cache.tmp")).unwrap();
+    fs::write(root.join("independent.md"), "new\n").unwrap();
+    fs::rename(root.join("guide.txt"), root.join("docs/cache.tmp")).unwrap();
+    let turn = s.finish("edit", 2).unwrap();
+    assert!(turn.changes.iter().any(|change| change.from_path.is_some()));
+    s.undo("edit", 3).unwrap();
+    assert_eq!(fs::read(root.join("guide.txt")).unwrap(), b"guide\n");
+    assert!(!root.join("docs/cache.tmp").exists());
+    assert!(!root.join("independent.md").exists());
+    drop(s);
+    assert_eq!(base.parent(), Some(temp.as_path()));
+    assert!(fs::symlink_metadata(&base).unwrap().is_dir());
+    fs::remove_dir_all(&base).unwrap();
+}
+#[test]
 fn changing_ignore_rules_keeps_baseline_files_in_the_completed_snapshot() {
     let (root, state) = fixture();
     fs::write(root.join("tracked"), b"before").unwrap();
@@ -362,6 +456,51 @@ fn native_finish_enables_undo_redo() {
     s.undo("native", 8).unwrap();
     assert_eq!(fs::read(root.join("a")).unwrap(), b"before");
     drop(s); // Release the retained root capability before fixture cleanup on Windows.
+    fs::remove_dir_all(root.parent().unwrap()).unwrap();
+}
+/// A turn's record changed on disk by anything else: Undo refuses it whole, and nothing outside the project is touched.
+#[test]
+fn a_record_that_names_another_turn_an_unknown_state_or_a_path_outside_is_never_undone() {
+    use codevalanche_fs_journal::meta::hash_bytes;
+    let (root, state) = fixture();
+    let outside = root.parent().unwrap().join("outside.txt");
+    fs::write(root.join("a"), b"before").unwrap();
+    fs::write(&outside, b"after").unwrap();
+    let s = TurnStore::open(&root, &state).unwrap();
+    s.begin("one", 1).unwrap();
+    fs::write(root.join("a"), b"after").unwrap();
+    s.finish("one", 2).unwrap();
+    let key = hash_bytes(fs::canonicalize(&root).unwrap().to_string_lossy().as_bytes());
+    let manifest = state.join("agent-turns").join(key).join("turns/one.json");
+    let whole: serde_json::Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+    let mut wrong = vec![];
+    for (field, value) in [("id", "another"), ("status", "imaginary")] {
+        let mut changed = whole.clone();
+        changed["record"][field] = value.into();
+        changed["id"].is_string().then(|| changed["id"] = changed["record"]["id"].clone());
+        wrong.push(changed);
+    }
+    let mut changed = whole.clone();
+    changed["record"]["status"] = serde_json::json!(["complete"]);
+    wrong.push(changed);
+    let mut changed = whole.clone();
+    for side in ["before", "after"] {
+        let tree = changed[side].as_object_mut().unwrap();
+        let node = tree.remove("a").unwrap();
+        tree.insert("../outside.txt".into(), node);
+    }
+    changed["record"]["changes"][0]["path"] = "../outside.txt".into();
+    wrong.push(changed);
+    for changed in wrong {
+        fs::write(&manifest, serde_json::to_vec(&changed).unwrap()).unwrap();
+        assert!(s.undo("one", 3).is_err(), "{}", changed["record"]);
+        assert_eq!(fs::read(root.join("a")).unwrap(), b"after");
+        assert_eq!(fs::read(&outside).unwrap(), b"after");
+    }
+    fs::write(&manifest, serde_json::to_vec(&whole).unwrap()).unwrap();
+    s.undo("one", 3).unwrap();
+    assert_eq!(fs::read(root.join("a")).unwrap(), b"before");
+    drop(s);
     fs::remove_dir_all(root.parent().unwrap()).unwrap();
 }
 /// History written by earlier versions carries writer-custody fields. It still

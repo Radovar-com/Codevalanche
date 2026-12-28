@@ -38,7 +38,7 @@ export type CodevalancheSubagentView = {
   source: CodevalancheAgentChildActivity["source"]
 }
 
-export type CodevalancheSubagentGroups = {
+type CodevalancheSubagentGroups = {
   active: CodevalancheSubagentView[]
   done: CodevalancheSubagentView[]
   /** Every agent, active first, in the order the two lists are drawn. */
@@ -317,22 +317,3 @@ export function formatCodevalancheSubagentDuration(elapsedMs: number | null): st
   return formatSharedDuration(elapsedMs)
 }
 
-/**
- * "12.3K" -- an agent's size in the reader's number format, compact; "≈12.3K"
- * while it is the size of the agent's latest request rather than the harness's
- * own total (owner, 11 Oct 2026). Null for an unknown count: say nothing.
- */
-export function formatCodevalancheSubagentTokens(
-  tokens: number | null,
-  estimated: boolean,
-  locale: string,
-): string | null {
-  if (tokens === null || !Number.isFinite(tokens) || tokens <= 0) return null
-  let text: string
-  try {
-    text = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(tokens)
-  } catch {
-    text = String(tokens)
-  }
-  return estimated ? `≈${text}` : text
-}

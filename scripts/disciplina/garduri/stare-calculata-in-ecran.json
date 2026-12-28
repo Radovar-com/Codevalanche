@@ -3,7 +3,6 @@
  "fisiere": {
   "app/studio/_components/containers/agentChatDesktopRunControlActions.ts": 1,
   "lib/agent/codevalancheAgentPlatformKernel.ts": 1,
-  "lib/agent/codevalancheAgentRunReplay.ts": 1,
   "lib/agent/codevalancheAgentStudioClient.ts": 1,
   "lib/agent/codevalancheAgentStudioClientResults.ts": 1
  }

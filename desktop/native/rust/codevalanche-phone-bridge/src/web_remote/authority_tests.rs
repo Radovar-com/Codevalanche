@@ -97,6 +97,19 @@ async fn temporary_account_unavailability_refuses_dispatch_while_retaining_pc_ap
 }
 
 #[test]
+fn session_activity_checks_web_remote_locally_without_revalidating_the_owner() {
+    let f = setup();
+    assert!(!f.authority.session_busy());
+    f.authority.set_enabled(true).unwrap();
+    assert!(f.authority.session_busy());
+    f.gate.close();
+    assert!(f.authority.session_busy(), "observation does not run the owner gate");
+    assert!(!f.authority.snapshot().enabled);
+    assert!(!f.authority.session_busy());
+    assert_eq!(f.verifier.calls.load(Ordering::SeqCst), 0);
+}
+
+#[test]
 fn owner_choice_starts_off_a_public_build_cannot_enable_it() {
     let f = setup();
     assert!(!f.authority.snapshot().enabled);

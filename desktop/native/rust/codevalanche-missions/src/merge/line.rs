@@ -1,6 +1,40 @@
 //! The line a merge leaves in the coordinator chat.
 use super::*;
 
+#[cfg(test)]
+#[path = "line_tests.rs"]
+mod tests;
+
+/// What the owner can do on the card, only what is possible now (K13.3). The
+/// screen's card offers the same (`codevalancheStudioMergeCardModel.ts`); both
+/// answer `tests/fixtures/contracts/merge-actions-shared-cases.json`.
+fn owner_actions(kind: &str, merge: &Value, other_agent: bool) -> Vec<&'static str> {
+    let reason = merge["reason"].as_str().unwrap_or_default();
+    let held = |test: &dyn Fn(&Value) -> bool| merge["held"].as_array().is_some_and(|rows| rows.iter().any(test));
+    match kind {
+        "ready" => vec!["merge_deliver", "merge_decline"],
+        // What starts programs changed outside the project, or nothing was kept:
+        // only the owner's "Merge with them" accepts it (round 3, H3/H4/H7).
+        // A list that could not be shown whole is never accepted (RV2 round 4).
+        "held" if merge["whole"] != true && (matches!(reason, "outside" | "nobase") || held(&|row| row["programs"] == true)) => vec!["merge_decline"],
+        "held" if matches!(reason, "outside" | "nobase") => vec!["merge_with", "merge_decline"],
+        // Outside the agent's copy it may be the owner's own: never left out (RV2 round 6, V1).
+        "held" if held(&|row| row["programs"] == true && row["shared"] != false) => vec!["merge_with", "merge_decline"],
+        "held" => vec!["merge_without", "merge_with", "merge_decline"],
+        "waiting" | "conflict" if reason == "conflict" || kind == "conflict" => {
+            let mut actions = if other_agent { vec!["merge_coordinator", "merge_this", "merge_other", "merge_mine"] } else { vec!["merge_coordinator", "merge_mine"] };
+            if kind == "waiting" && !other_agent {
+                actions.push("merge_cancel");
+            }
+            actions
+        }
+        "stuck" | "waiting" => vec!["merge_retry", "merge_cancel"],
+        "undone" | "declined" => vec!["merge_again"],
+        "delivered" | "merged" => vec!["merge_undo"],
+        _ => vec![],
+    }
+}
+
 impl Missions {
     /// One line in the coordinator chat, and a quiet note for its next wake.
     /// Only from what is owed (`owed.rs`): `at` and `key` are the line's own,
@@ -24,25 +58,7 @@ impl Missions {
         };
         // N04: a team's conflict is with another agent's work, not with a branch.
         let with = if matches!(key, "mergeConflict" | "mergeResolving" | "mergeYours") { self.conflict_titles(merge)? } else { None };
-        // What the owner can do on the card, only what is possible now (K13.3).
-        let actions: Vec<&str> = match key {
-            "mergeReady" => vec!["merge_deliver", "merge_decline"],
-            // What starts programs changed outside the project, or nothing was kept:
-            // only the owner's "Merge with them" accepts it (round 3, H3/H4/H7).
-            // A list that could not be shown whole is never accepted (RV2 round 4).
-            "mergeHeld" if merge["whole"] != true && (merge["reason"] == "nobase" || merge["held"].as_array().is_some_and(|h| h.iter().any(|r| r["programs"] == true))) => vec!["merge_decline"],
-            "mergeHeld" if matches!(reason, "outside" | "nobase") => vec!["merge_with", "merge_decline"],
-            // Outside the agent's copy it may be the owner's own: never left out (RV2 round 6, V1).
-            "mergeHeld" if merge["held"].as_array().is_some_and(|h| h.iter().any(|r| r["programs"] == true && r["shared"] != false)) => vec!["merge_with", "merge_decline"],
-            "mergeHeld" => vec!["merge_without", "merge_with", "merge_decline"],
-            "mergeStuck" => vec!["merge_retry", "merge_cancel"],
-            "mergeWaiting" => vec!["merge_retry", "merge_cancel"],
-            "mergeConflict" if with.is_some() => vec!["merge_coordinator", "merge_this", "merge_other", "merge_mine"],
-            "mergeConflict" => vec!["merge_mine", "merge_coordinator"],
-            "mergeUndone" | "mergeDeclined" => vec!["merge_again"],
-            "merged" => vec!["merge_undo"],
-            _ => vec![],
-        };
+        let actions = owner_actions(kind, merge, with.is_some());
         let data = json!({"branch": merge["branch"], "target": with.as_deref().map_or_else(|| merge["target"].clone(), |w| json!(w)), "files": merge["files"], "reason": merge["reason"],
             "held": merge["held"], "remade": merge["remade"], "actions": actions, "teamRevision": merge["teamRevision"]});
         let mut post_id = format!("{key}:{}:{at}", agent.agent_id);

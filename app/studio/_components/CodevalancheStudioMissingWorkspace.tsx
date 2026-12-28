@@ -1,6 +1,7 @@
 "use client"
 
 import { Input } from "@/components/ui/input"
+import { isCodevalancheKeyboardCompositionActive } from "@/lib/ui/keyboard-surface-context.ts"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { ArrowUp, FolderOpen, GitHubBrand, Plus, Terminal } from "@/components/ui/icons"
@@ -134,6 +135,7 @@ export function CodevalancheStudioMissingWorkspace(input: {
   // never what gets sent. The first prompt used to be forwarded trimmed, which
   // quietly ate the indentation and trailing newline of a pasted stack trace.
   const canSend = prompt.trim().length > 0 && !input.isStartingTask
+  const setupRequired = input.harness.state === "none"
 
   /**
    * A message with no harness behind it opens the connect flow instead of
@@ -177,7 +179,7 @@ export function CodevalancheStudioMissingWorkspace(input: {
               onBlur={() => releaseFocus("prompt")}
               onKeyDown={(event) => {
                 // Enter sends; Shift+Enter is a newline. Same rule as the chat composer.
-                if (event.key === "Enter" && !event.shiftKey) {
+                if (event.key === "Enter" && !event.shiftKey && !isCodevalancheKeyboardCompositionActive(event)) {
                   event.preventDefault()
                   void submitTask()
                 }
@@ -213,13 +215,16 @@ export function CodevalancheStudioMissingWorkspace(input: {
               <Button
                 variant="unstyled"
                 size="unstyled"
-                type="submit"
+                type={setupRequired ? "button" : "submit"}
+                onClick={setupRequired ? input.onConnectHarness : undefined}
                 data-testid="codevalanche-start-task-send"
-                aria-label={studioT("studio.start.startTask")}
-                disabled={!canSend}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--cv-radius-control)] bg-[var(--codevalanche-neutral-900)] text-[var(--codevalanche-neutral-50)] transition-opacity hover:opacity-90 disabled:opacity-40"
+                aria-label={setupRequired ? undefined : studioT("studio.start.startTask")}
+                disabled={setupRequired ? input.isStartingTask : !canSend || !harness.canSend}
+                className={`inline-flex shrink-0 items-center justify-center rounded-[var(--cv-radius-control)] bg-[var(--codevalanche-neutral-900)] text-[var(--codevalanche-neutral-50)] transition-opacity hover:opacity-90 disabled:opacity-40 ${!setupRequired
+                  ? "h-8 w-8"
+                  : "min-h-8 max-w-[var(--cv-size-missing-project-action-max-w)] whitespace-normal px-3 py-1 text-platform-caption font-medium [overflow-wrap:anywhere]"}`}
               >
-                <ArrowUp className="size-[var(--cv-icon)]" />
+                {!setupRequired ? <ArrowUp className="size-[var(--cv-icon)]" /> : studioT("studio.onboarding.models.action.openSettings")}
               </Button>
             </div>
           </div>

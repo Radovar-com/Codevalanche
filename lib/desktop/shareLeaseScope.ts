@@ -1,4 +1,3 @@
-import { getEnvironment } from '../config/environment.ts'
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createHash } from "node:crypto"
 import fs from "node:fs"
@@ -6,11 +5,7 @@ import path from "node:path"
 
 import { createExclusiveFileSync, moveEntrySync, openExistingForWriteSync } from "../../desktop/bridge/durable-file-io.mjs"
 
-import {
-  loadAddon,
-  resolvePackagedShareLeaseAddonPath,
-  SHA256,
-} from "./codevalancheKernelHostPath.ts"
+import { loadAddon, SHA256 } from "./codevalancheKernelHostPath.ts"
 
 export interface BorrowedGuard {
   offer(receiverPid: number, operationId: string, operation: string): string
@@ -47,71 +42,6 @@ const scope = new AsyncLocalStorage<BorrowedGuard>()
 
 export function currentBorrowedGuard(): BorrowedGuard | undefined {
   return scope.getStore()
-}
-
-export async function withShareLease<T>(
-  guard: BorrowedGuard,
-  callback: () => Promise<T>,
-): Promise<T> {
-  if (scope.getStore()) throw new Error("nested_borrowed_scope_refused")
-  try {
-    return await scope.run(guard, callback)
-  } finally {
-    guard.release()
-  }
-}
-
-export function acquireWorkspaceShareLease(input: {
-  anchorPath: string
-  protocolPath: string
-  targetPath: string
-  /** Test-only alternate artifact; production resolves beside the kernel host. */
-  addonPath?: string
-}): BorrowedGuard {
-  return acquireExistingShareLease({ ...input, resource: "workspace-agent-tool-history" })
-}
-
-/** Dormant Task 9A entrypoint; callers still receive a disconnected native refusal. */
-export function acquireLocalPrefixCacheShareLease(input: {
-  anchorPath: string
-  protocolPath: string
-  cacheRootPath: string
-  /** Test-only alternate artifact; production resolves beside the kernel host. */
-  addonPath?: string
-}): BorrowedGuard {
-  return acquireExistingShareLease({
-    anchorPath: input.anchorPath,
-    protocolPath: input.protocolPath,
-    targetPath: input.cacheRootPath,
-    addonPath: input.addonPath,
-    resource: "local-prefix-cache",
-  })
-}
-
-function acquireExistingShareLease(input: {
-  anchorPath: string
-  protocolPath: string
-  targetPath: string
-  addonPath?: string
-  resource: ShareLeaseResource
-}): BorrowedGuard {
-  if (process.platform !== "win32") throw new Error("share_lease_unsupported")
-  if (input.addonPath && getEnvironment().NODE_ENV !== "test") {
-    throw new Error("share_lease_test_addon_refused")
-  }
-  const addonPath = path.resolve(
-    /*turbopackIgnore: true*/ input.addonPath ?? resolvePackagedShareLeaseAddonPath(input.resource),
-  )
-  const addon = loadAddon(addonPath)
-  const guard = addon.acquireExistingShareLease(
-    path.resolve(/*turbopackIgnore: true*/ input.anchorPath),
-    path.resolve(/*turbopackIgnore: true*/ input.protocolPath),
-    path.resolve(/*turbopackIgnore: true*/ input.targetPath),
-  )
-  if (!guard || typeof guard.offer !== "function" || typeof guard.release !== "function") {
-    throw new Error("share_lease_addon_contract_invalid")
-  }
-  return guard
 }
 
 const PREFIX_CACHE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/u

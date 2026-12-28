@@ -2,11 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { cancelCodevalancheAgentStudioRun, fetchCodevalancheAgentStudioRunHistory } from "@/lib/agent/codevalancheAgentStudioClient"
 import { resolveCodevalancheDesktopStudioWorkspaceRoot } from "@/lib/desktop/codevalancheDesktopStudioWorkspace"
-import { compareCodevalancheAgentStudioRunHistoryItems, type CodevalancheAgentStudioProjection, type CodevalancheAgentStudioRunHistoryItem } from "@/lib/agent/codevalancheAgentStudioProjection"
-import { hasCodevalancheAgentRunStatusCapability } from "../../../../lib/agent/codevalancheAgentRunStatusTable.ts"
+import {
+  normalizeCodevalancheAgentStudioWorkspaceRoot, resolveCodevalancheAgentStudioWorkspaceRootFromRef,
+} from "../../../../lib/agent/codevalancheAgentStudioProjection.ts"
+import type { CodevalancheAgentStudioProjection, CodevalancheAgentStudioRunHistoryItem } from "@/lib/agent/codevalancheAgentStudioProjection"
+import { historyPolicy } from "../../../../lib/agent/codevalancheProtocolReads.ts"
+import { mergePublishedRunHistoryItem, mergeRunHistoryRead } from "../../../../lib/agent/codevalancheAgentStudioHistoryMerge.ts"
 import { holdCodevalancheAgentStudioEngineVerdict } from "../../../../lib/agent/codevalancheAgentStudioEngineVerdict.ts"
 import type { StudioAction, StudioChatState } from "@/app/studio/_state/studioReducer"
-import type { CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
+import { translateCodevalancheStudio as studioT, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import { isCodevalancheContextOccupancyInvalidated, keepReportedContextWindow } from "../contextWindowUsage"
 import { acceptCodevalancheAgentRunStepsEngineState } from "../codevalancheAgentRunStepsStore"
 import {
@@ -22,43 +26,6 @@ import {
 } from "./agentChatDesktopRunCancel"
 
 const EMPTY_RUN_HISTORY: readonly CodevalancheAgentStudioRunHistoryItem[] = []
-
-function keepsNewerRunHistoryRow(current: CodevalancheAgentStudioRunHistoryItem, incoming: CodevalancheAgentStudioRunHistoryItem): boolean {
-  if (current.lastSeq !== incoming.lastSeq) return current.lastSeq > incoming.lastSeq
-  if (!current.nativeRunStatus) return false
-  return !incoming.nativeRunStatus || (
-    hasCodevalancheAgentRunStatusCapability(current.nativeRunStatus, "terminal") &&
-    !hasCodevalancheAgentRunStatusCapability(incoming.nativeRunStatus, "terminal")
-  )
-}
-
-/** Only the engine's list says which files reached the agent; the row this window builds when a run ends cannot (N112). */
-function keepsConfirmedFiles(row: CodevalancheAgentStudioRunHistoryItem, other: CodevalancheAgentStudioRunHistoryItem | undefined): CodevalancheAgentStudioRunHistoryItem {
-  return row.confirmedAttachments || !other?.confirmedAttachments ? row : { ...row, confirmedAttachments: other.confirmedAttachments }
-}
-
-function mergeRunHistoryRead(
-  current: readonly CodevalancheAgentStudioRunHistoryItem[],
-  received: readonly CodevalancheAgentStudioRunHistoryItem[],
-  publishedDuringRead: ReadonlySet<string>,
-  conversationId: string,
-): CodevalancheAgentStudioRunHistoryItem[] {
-  const currentById = new Map(current.map(row => [row.runId, row]))
-  const nextById = new Map<string, CodevalancheAgentStudioRunHistoryItem>()
-  for (const row of received) {
-    const previous = nextById.get(row.runId) ?? currentById.get(row.runId)
-    const scoped = row.conversationId?.trim() ? row : { ...row, conversationId: previous?.conversationId || conversationId }
-    nextById.set(row.runId, previous && keepsNewerRunHistoryRow(previous, scoped) ? keepsConfirmedFiles(previous, scoped) : scoped)
-  }
-  // An omitted row from another visit can still serve that conversation.
-  // For this visit, only a publication newer than the pending read survives.
-  for (const row of current) {
-    if (!nextById.has(row.runId) && (row.conversationId !== conversationId || publishedDuringRead.has(row.runId))) {
-      nextById.set(row.runId, row)
-    }
-  }
-  return [...nextById.values()].sort(compareCodevalancheAgentStudioRunHistoryItems)
-}
 
 /** Presentation state for native harness runs; only explicit cancellation mutates a run. */
 export function useCodevalancheDesktopAgentRunActions(input: {
@@ -82,13 +49,21 @@ export function useCodevalancheDesktopAgentRunActions(input: {
   type ContextOccupancySnapshot = {
     occupancy: NonNullable<CodevalancheAgentStudioProjection["contextOccupancy"]>
     status: "live" | "completed"
+    // The meter may keep an older reading. Only its own run can offer a Claude continuation.
+    runId: string | null
   }
   const authorityKey = buildStudioConversationAuthorityProjectionKey(input.conversationKey, input.modelAuthorityIdentity)
   const workspaceRoot = resolveCodevalancheDesktopStudioWorkspaceRoot(input.workspace)
   const historyAuthorityKey = JSON.stringify([input.workspace.id, workspaceRoot, input.modelAuthorityIdentity])
-  const historyScopeRef = useRef({ key: authorityKey, historyAuthorityKey })
-  if (historyScopeRef.current.key !== authorityKey || historyScopeRef.current.historyAuthorityKey !== historyAuthorityKey) {
-    historyScopeRef.current = { key: authorityKey, historyAuthorityKey }
+  const historyScopeRef = useRef<{
+    key: string
+    historyAuthorityKey: string
+    conversationId: string
+    foreignRuns?: ReadonlySet<string>
+  }>({ key: authorityKey, historyAuthorityKey, conversationId: input.conversationId })
+  if (historyScopeRef.current.key !== authorityKey || historyScopeRef.current.historyAuthorityKey !== historyAuthorityKey
+    || historyScopeRef.current.conversationId !== input.conversationId) {
+    historyScopeRef.current = { key: authorityKey, historyAuthorityKey, conversationId: input.conversationId }
   }
   const historyScope = historyScopeRef.current
   const historyRequestRef = useRef<{
@@ -112,10 +87,10 @@ export function useCodevalancheDesktopAgentRunActions(input: {
   const readOccupancy = occupancyRecord.read
   const writeOccupancy = occupancyRecord.write
   const writeReportedOccupancy = useCallback((
-    key: string, occupancy: ContextOccupancySnapshot["occupancy"], status: ContextOccupancySnapshot["status"],
+    key: string, occupancy: ContextOccupancySnapshot["occupancy"], status: ContextOccupancySnapshot["status"], runId: string | null,
   ) => {
     const previous = readOccupancy(key)?.occupancy ?? null
-    writeOccupancy(key, { occupancy: keepReportedContextWindow(occupancy, previous) ?? occupancy, status })
+    writeOccupancy(key, { occupancy: keepReportedContextWindow(occupancy, previous) ?? occupancy, status, runId })
   }, [readOccupancy, writeOccupancy])
   const setDesktopAgentProjectionForConversation = useCallback((conversationKey: string, incoming: CodevalancheAgentStudioProjection | null) => {
     const key = buildStudioConversationAuthorityProjectionKey(conversationKey, input.modelAuthorityIdentity)
@@ -129,7 +104,7 @@ export function useCodevalancheDesktopAgentRunActions(input: {
       // no longer evidence; absent fresh native usage, the meter is unknown.
       writeOccupancy(key, null)
     } else if (projection?.contextOccupancy) {
-      writeReportedOccupancy(key, projection.contextOccupancy, "completed")
+      writeReportedOccupancy(key, projection.contextOccupancy, "completed", projection.runId)
     }
   }, [input.modelAuthorityIdentity, readProjection, writeProjection, writeOccupancy, writeReportedOccupancy])
   const setLiveContextOccupancyForConversation = useCallback((
@@ -138,18 +113,19 @@ export function useCodevalancheDesktopAgentRunActions(input: {
   ) => {
     if (!occupancy) return
     const key = buildStudioConversationAuthorityProjectionKey(conversationKey, input.modelAuthorityIdentity)
-    writeReportedOccupancy(key, occupancy, "live")
+    writeReportedOccupancy(key, occupancy, "live", null)
   }, [input.modelAuthorityIdentity, writeReportedOccupancy])
   // L7: a finished run's reading read only for the meter. It fills an empty meter and never replaces a reading
   // a live or restored run wrote meanwhile.
   const setSettledContextOccupancyForConversation = useCallback((
     conversationKey: string,
     occupancy: CodevalancheAgentStudioProjection["contextOccupancy"],
+    runId: string,
   ) => {
     if (!occupancy) return
     const key = buildStudioConversationAuthorityProjectionKey(conversationKey, input.modelAuthorityIdentity)
     if (readOccupancy(key)) return
-    writeOccupancy(key, { occupancy, status: "completed" })
+    writeOccupancy(key, { occupancy, status: "completed", runId })
   }, [input.modelAuthorityIdentity, readOccupancy, writeOccupancy])
   const setDesktopAgentProjection = useCallback((projection: CodevalancheAgentStudioProjection | null) => {
     setDesktopAgentProjectionForConversation(input.conversationKey, projection)
@@ -166,13 +142,13 @@ export function useCodevalancheDesktopAgentRunActions(input: {
       || (item.workspaceId && item.workspaceId !== input.workspace.id)) return
     const row = item.conversationId?.trim() ? item : { ...item, conversationId: input.conversationId }
     const refresh = historyRequestRef.current
-    if (refresh?.scope.historyAuthorityKey === historyAuthorityKey) refresh.publishedDuringRead.add(row.runId)
+    if (refresh?.scope.historyAuthorityKey === historyAuthorityKey && refresh.scope.conversationId === row.conversationId) {
+      refresh.publishedDuringRead.add(row.runId)
+    }
     setHistories((current) => {
       const previous = selectStudioConversationOwnedValue(current, historyAuthorityKey) ?? EMPTY_RUN_HISTORY
-      const existing = previous.find(run => run.runId === row.runId)
-      if (existing && keepsNewerRunHistoryRow(existing, row)) return current
-      const next = [keepsConfirmedFiles(row, existing), ...previous.filter(run => run.runId !== row.runId)]
-      return updateStudioConversationOwnedValue(current, historyAuthorityKey, next.sort(compareCodevalancheAgentStudioRunHistoryItems))
+      const next = mergePublishedRunHistoryItem(previous, row)
+      return next ? updateStudioConversationOwnedValue(current, historyAuthorityKey, next) : current
     })
   }, [historyAuthorityKey, input.modelAuthorityIdentity, input.workspace.id, input.conversationId])
 
@@ -184,6 +160,7 @@ export function useCodevalancheDesktopAgentRunActions(input: {
     setHistories({})
   }, [input.workspace.id, resetProjections, resetOccupancies])
 
+  const warnedHistoryScope = useRef<typeof historyScope | null>(null)
   async function refreshDesktopAgentRunHistoryInScope() {
     if (historyScopeRef.current !== historyScope) return
     if (historyRequestRef.current?.scope === historyScope) {
@@ -199,12 +176,43 @@ export function useCodevalancheDesktopAgentRunActions(input: {
         refresh.refreshRequested = false
         const publishedDuringRead = new Set<string>()
         refresh.publishedDuringRead = publishedDuringRead
-        const result = await fetchCodevalancheAgentStudioRunHistory({ workspaceRoot })
+        const response = await fetchCodevalancheAgentStudioRunHistory({ workspaceRoot })
         if (historyScopeRef.current !== historyScope || !isCurrent(identity)) return
-        if (result.ok) setHistories(current => {
+        // Two projects can share a folder: a run that names the other one is not this project's, and nothing is missing.
+        const own = response.runs.filter(row => !row.workspaceId || row.workspaceId === input.workspace.id)
+        // A row from another folder, or an ambiguous one, cannot prove that a run disappeared from this workspace.
+        const root = normalizeCodevalancheAgentStudioWorkspaceRoot(workspaceRoot)
+        const seen = new Set<string>()
+        const repeated = new Set<string>()
+        const key = (row: CodevalancheAgentStudioRunHistoryItem) => JSON.stringify([row.conversationId || input.conversationId, row.runId])
+        const foreignRuns = new Set(response.runs
+          .filter(row => row.workspaceId && row.workspaceId !== input.workspace.id)
+          .map(key))
+        const scoped = own.filter(row => {
+          // A missing workspace cannot reclaim a run just rejected for this visit.
+          if (!row.workspaceId && (foreignRuns.has(key(row)) || historyScope.foreignRuns?.has(key(row)))) {
+            foreignRuns.add(key(row))
+            return false
+          }
+          const ref = resolveCodevalancheAgentStudioWorkspaceRootFromRef(row.workspaceRootRef ?? null)
+          if (row.workspaceRoot && normalizeCodevalancheAgentStudioWorkspaceRoot(row.workspaceRoot) !== root) return false
+          if (ref && normalizeCodevalancheAgentStudioWorkspaceRoot(ref) !== root) return false
+          const id = key(row)
+          if (seen.has(id)) repeated.add(id)
+          seen.add(id)
+          return true
+        })
+        if (response.ok) historyScope.foreignRuns = foreignRuns
+        const rows = repeated.size ? scoped.filter(row => !repeated.has(key(row))) : scoped
+        const result = rows.length === own.length ? response : { ok: false, runs: rows, error: historyPolicy.errors[1] }
+        if (result.ok) warnedHistoryScope.current = null
+        else if (result.error === historyPolicy.errors[1] && warnedHistoryScope.current !== historyScope) {
+          warnedHistoryScope.current = historyScope
+          input.setStudioFeedbackToast({ kind: "error", message: studioT("studio.handoff.historyFailed") })
+        }
+        if (result.ok || result.runs.length) setHistories(current => {
           const previous = selectStudioConversationOwnedValue(current, historyAuthorityKey) ?? EMPTY_RUN_HISTORY
-          const rows = result.runs.filter(row => !row.workspaceId || row.workspaceId === input.workspace.id)
-          const next = mergeRunHistoryRead(previous, rows, publishedDuringRead, input.conversationId)
+          const next = mergeRunHistoryRead(previous, rows, publishedDuringRead, input.conversationId, result.ok)
           return updateStudioConversationOwnedValue(current, historyAuthorityKey, next)
         })
         // Coalesce overlapping explicit actions into one trailing read. A run

@@ -1,0 +1,100 @@
+{
+  "Source": {
+    "coordinator": "Bool",
+    "title": "Nullable"
+  },
+  "Command": {
+    "kind": "Id"
+  },
+  "Action": {
+    "actionId": "Id",
+    "state": "Id",
+    "kind": "Id",
+    "target": "Text",
+    "action": "(Command)",
+    "from": "(Source)"
+  },
+  "Choice": {
+    "label": "Text",
+    "consequence": "Text"
+  },
+  "Question": {
+    "requestId": "Id",
+    "state": "Id",
+    "question": "Text",
+    "options": "[Choice]",
+    "recommended": "Index",
+    "atMs": "Index",
+    "chosen": "Empty",
+    "freeAnswer": "Empty"
+  },
+  "Check": {
+    "id": "Id",
+    "command": "Text",
+    "cwd": "Nullable",
+    "agentId": "Nullable",
+    "kind": "Id",
+    "atMs": "Index",
+    "timeoutSec": "Index",
+    "proposedProtectedPaths": "Words"
+  },
+  "Schedule": {
+    "preset": "Id",
+    "time": "Text",
+    "weekday": "Index"
+  },
+  "Routine": {
+    "requestId": "Id",
+    "title": "Text",
+    "prompt": "Text",
+    "state": "Id",
+    "atMs": "Index",
+    "schedule": "(Schedule)"
+  },
+  "Dependency": {
+    "part": "Index",
+    "agent": "Id",
+    "title": "Nullable"
+  },
+  "Part": {
+    "title": "Nullable",
+    "instructions": "Nullable",
+    "result": "Nullable",
+    "check": "Nullable",
+    "model": "Nullable",
+    "modelName": "Nullable",
+    "effort": "Nullable",
+    "steps": "Opaque",
+    "after": "[Dependency]"
+  },
+  "Selection": {
+    "part": "Index",
+    "model": "Nullable",
+    "effort": "Nullable",
+    "agent": "Nullable",
+    "agentTitle": "Nullable",
+    "after": "[Dependency]"
+  },
+  "Plan": {
+    "planId": "Id",
+    "state": "Id",
+    "atMs": "Index",
+    "parts": "[Part]",
+    "chosen": "[Selection]"
+  },
+  "Page": {
+    "openActions": "[Action]",
+    "ownerQuestions": "[Question]",
+    "checkRequests": "[Check]",
+    "routineProposals": "[Routine]",
+    "startPlan": "(Plan)"
+  },
+  "Failure": {
+    "ok": "Bool",
+    "error": "Text",
+    "message": "Text",
+    "reason": "Text",
+    "stillRunning": "Words",
+    "current": "Opaque"
+  }
+}

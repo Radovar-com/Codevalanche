@@ -9,7 +9,9 @@ const entry = `
   import { subscribeCodevalancheStudioWorkspaceFilesChanged } from "@/app/studio/_components/codevalancheStudioWorkspaceFilesEvent"
   window.changed = []
   subscribeCodevalancheStudioWorkspaceFilesChanged(id => window.changed.push(id))
-  window.fetch = async () => Response.json({ ok: true, path: "new.txt" })
+  window.fetch = async (_url, init) => Response.json(JSON.parse(init?.body ?? "{}").operation === "delete"
+    ? { ok: true, workspace: { id: "demo" }, path: "a.txt", operation: "delete", content: null }
+    : { ok: true, workspace: { id: "demo" }, path: "new.txt", content: "created" })
   const workspace = { id: "demo" }, setError = error => { window.failure = error }
   function Editor() {
     window.editor = useFileEditorController({ selectedWorkspace: workspace, conversationId: null, selectedPath: "a.txt",

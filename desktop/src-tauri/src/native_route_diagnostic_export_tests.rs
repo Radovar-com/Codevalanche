@@ -196,3 +196,31 @@ fn host_facts_carry_the_names_node_uses() {
     assert!(["x64", "arm64", "ia32"].contains(&facts.arch.as_str()), "{}", facts.arch);
     assert!(!facts.release.is_empty());
 }
+
+#[test]
+fn export_diagnostic_replies() {
+    fn document(answer: DiagnosticReply<'_>) -> Value {
+        let response = answer.send();
+        let body: Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!(response.headers[0].1, JSON);
+        json!({ "status": response.status, "body": body })
+    }
+    let download = DiagnosticReply::Download(vec![1, 2, 3]).send();
+    assert_eq!(download.body, [1, 2, 3]);
+    let mime = download.headers.iter().find(|(k, _)| k == "content-type").unwrap();
+    let token = "a".repeat(48);
+    let sample = json!({
+        "prepared": document(DiagnosticReply::Prepared { token: &token, preview: r#"{"files":[{"path":"versions.json"}]}"# }),
+        "discarded": document(DiagnosticReply::Discarded),
+        "download": { "status": download.status, "type": mime.1 },
+        "failed": document(DiagnosticReply::Failed),
+        "invalid": document(DiagnosticReply::Invalid { with_issue: false }),
+        "invalidJson": document(DiagnosticReply::Invalid { with_issue: true }),
+        "busy": document(DiagnosticReply::Busy),
+    });
+    println!("\nCV_DIAGNOSTIC_REPLIES {sample}");
+    let expected: Value = serde_json::from_str(include_str!("../../../contracts/diagnostic-replies.json")).unwrap();
+    assert_eq!(sample, expected);
+    let raw = DiagnosticReply::Prepared { token: &token, preview: r#"{"text":"\ud800"}"# }.send();
+    assert!(std::str::from_utf8(&raw.body).unwrap().contains(r#""text":"\ud800""#));
+}

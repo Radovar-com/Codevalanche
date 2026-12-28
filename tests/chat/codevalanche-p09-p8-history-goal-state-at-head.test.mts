@@ -4,11 +4,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import {
-  replayCodevalancheAgentRun,
-  type CodevalancheAgentEvent,
-  type CodevalancheAgentRunState,
-} from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import type { CodevalancheAgentEvent, CodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import {
   buildCodevalancheAgentStudioRunHistory,
   buildCodevalancheAgentStudioRunHistoryRow,
@@ -36,11 +33,11 @@ function finishedRun(runId: string, goal?: { id: string; objective: string }): C
 
 test("a history row without the engine's state at head is unknown, not a status recomputed from the journal", () => {
   const events = finishedRun("run_p8_unread")
-  assert.equal(replayCodevalancheAgentRun(events).status, "finished", "the journal alone would say finished")
+  assert.equal(recordedRunState(events).status, "finished", "the journal alone would say finished")
   assert.equal(buildCodevalancheAgentStudioRunHistoryRow(events), null)
   assert.equal(buildCodevalancheAgentStudioRunHistoryRow(events, null), null)
   // The state of ANOTHER run is not this run's state.
-  const other = replayCodevalancheAgentRun(finishedRun("run_p8_other"))
+  const other = recordedRunState(finishedRun("run_p8_other"))
   assert.equal(buildCodevalancheAgentStudioRunHistoryRow(events, other), null)
   // The whole-journal form lists no row it has no engine state for.
   assert.deepEqual(buildCodevalancheAgentStudioRunHistory(events), [])
@@ -48,7 +45,7 @@ test("a history row without the engine's state at head is unknown, not a status 
 
 test("a history row follows the engine's state at head, even where the journal tail says otherwise", () => {
   const events = finishedRun("run_p8_engine")
-  const engine: CodevalancheAgentRunState = { ...replayCodevalancheAgentRun(events.slice(0, 1)) }
+  const engine: CodevalancheAgentRunState = { ...recordedRunState(events.slice(0, 1)) }
   assert.equal(engine.status, "running")
   const row = buildCodevalancheAgentStudioRunHistoryRow(events, engine)
   assert.equal(row?.item.status, "running")

@@ -76,7 +76,7 @@ async function recorderModules(): Promise<{ modules: Record<string, string>; ent
   const nativeButton = await codevalancheNativeButtonModuleMap()
   // The microphone's hover is the library tooltip since 9 Nov 2026; here it draws its trigger only.
   const modules: Record<string, string> = { "@/components/ui/dropdown-menu": DROPDOWN, "@/components/ui/tooltip": TOOLTIP, ...nativeButton }
-  const provided = new Set(["react", "react/jsx-runtime", "lucide-react", "@/components/ui/dropdown-menu", "@/components/ui/tooltip", ...Object.keys(nativeButton)])
+  const provided = new Set(["react", "react/jsx-runtime", "lucide-react", /* the panel bundle carries the real one */ "zod", "@/components/ui/dropdown-menu", "@/components/ui/tooltip", ...Object.keys(nativeButton)])
   async function add(file: string): Promise<string> {
     const id = path.relative(ROOT, file).replaceAll("\\", "/")
     const stubKey = id.replace(/\.(ts|tsx)$/, "")
@@ -106,7 +106,7 @@ async function recorderModules(): Promise<{ modules: Record<string, string>; ent
   return { modules, entryId }
 }
 
-export async function buildVoicePanelBundle(options: { entry: string }): Promise<string> {
+export async function buildVoicePanelBundle(options: { entry: string; coordinator?: boolean }): Promise<string> {
   const recorder = await recorderModules()
   const modules: Record<string, string> = {
     ...recorder.modules,
@@ -130,6 +130,10 @@ export async function buildVoicePanelBundle(options: { entry: string }): Promise
     `,
 
 
+  }
+  if (options.coordinator) {
+    modules["./codevalancheStudioCoordinatorContext.tsx"] = 'exports.useCodevalancheStudioCoordinator = () => ({workspaceId:"ws", conversationId:"conv-A", overview:{tasks:[]}})'
+    modules["./CodevalancheComposerVoiceMode"] = 'exports.CodevalancheComposerVoiceMode = props => { globalThis.__say = props.onSend; return null }'
   }
   return buildPanelBundle({ entry: options.entry, modules })
 }
@@ -175,8 +179,8 @@ export function voicePanelEntry(): string {
           onResumeActiveGoal() {}, onStopActiveGoal() {}, desktopAgentRevertState: null, runningStatusLabel: "", runningMode: "write",
           runningElapsedMs: 0, latestReviewCompare: null, runningReviewCompare: null, copiedChatMessageId: null,
           collapsedChangedFilesByMessageId: {}, showScrollToBottom: false, chatScrollRef: React.createRef(), anchorSpacerRef: React.createRef(), chatInputRef,
-          agentPrompt: state.prompts[state.conv] ?? "", composerReferences: [], onChangeComposerReferences() {}, pendingAttachments: [], isSubmittingPrompt: false,
-          isRunningAgent: false, chatModelPickerAnchor: null, chatModelPickerRef: React.createRef(),
+          agentPrompt: state.prompts[state.conv] ?? "", composerReferences: [], onChangeComposerReferences() {}, pendingAttachments: globalThis.__fileDraft ? [{localId:"only-draft",name:"file.txt",status:"ready",mimeType:"text/plain",size:5}] : [], isSubmittingPrompt: false,
+          isRunningAgent: !!globalThis.__fileDraft, chatModelPickerAnchor: null, chatModelPickerRef: React.createRef(),
           chatModelsStatus: "ready", availableChatModelIntelligenceSet: new Set(["low", "medium", "high"]), chatModelFallbackNote: "",
           chatModelPickerOpen: false, orderedChatModelOptions: [modelA], selectedChatModel: modelA, nativePermission, nativePermissionPolicyReady: true,
           onSelectNativePermission() {}, selectedChatModelId: modelA.id, selectedChatModelIntelligence: "medium", selectedChatModelIntelligenceLabel: "medium",
@@ -188,6 +192,7 @@ export function voicePanelEntry(): string {
           // pe conversatia ACTIVA a containerului (activeConversationKey).
           onRunAgentLoop(event, submission, context) {
             event.preventDefault();
+            if (context?.coordinatorVoice) { state.runs.push(context.coordinatorVoice); return "accepted"; }
             const sent = chatInputRef.current ? chatInputRef.current.value : committed.prompt;
             // buildAgentChatSubmitDraftPlan (agentChatSubmitDraftPlan.ts:66-69): prompt gol fara atasamente -> eroare "promptRequired", nicio rulare.
             if (!sent.trim()) { state.refusals = (state.refusals || []).concat([{ conv: committed.conv, reason: "promptRequired" }]); return "refused"; }

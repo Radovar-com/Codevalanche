@@ -1,5 +1,5 @@
 //! Replays Node's automation executor and runner answers
-//! (`scripts/fn7/automation-executor-oracle.mts`).
+//! (the retired automation-executor oracle).
 use super::*;
 use crate::native_composition::agents_automations_restart::cut_by_restart;
 

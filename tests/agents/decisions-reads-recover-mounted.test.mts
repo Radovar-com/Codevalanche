@@ -12,7 +12,7 @@ const build = () => bundle ??= buildCodevalancheChromiumBundle({
     import {createRoot} from "react-dom/client"
     import {CodevalancheStudioSidebarProjectDecisions,useCodevalancheStudioSidebarDecisions} from "@/app/studio/_components/useCodevalancheStudioSidebarDecisions"
     import {refreshCodevalancheSession} from "@/lib/codevalanche/session/codevalancheSessionStore"
-    import {replayCodevalancheAgentRunState} from "@/lib/agent/codevalancheAgentRunStateReducer"
+    import {windowRunState as replayCodevalancheAgentRunState} from "@/tests/_helpers/windowRunStates"
     if(!crypto.randomUUID)crypto.randomUUID=()=>"00000000-0000-4000-8000-"+Math.random().toString(16).slice(2,14).padEnd(12,"0")
     const ts="2026-12-22T07:00:00.000Z", lab=window.lab={...window.setup,runReads:0,overviewReads:0,discoveryReads:0,answers:[]}
     const base="/api/codevalanche/workspaces/shop/projects"

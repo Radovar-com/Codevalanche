@@ -264,16 +264,15 @@ export function useCodevalancheVoiceMode(
   }
 
   // Nothing will answer a refused message (stage 5): the error stays in the chat, the microphone comes back now.
-  const giveTurnBackAfterRefusal = () => { sendFailedRef.current = true; setDeliveryFailed(true); clearReplyTimer(); cuesRef.current?.clearStillWorking(); dispatchRef.current({ kind: "reply-timeout" }) }
+  const giveTurnBack = () => { clearReplyTimer(); cuesRef.current?.clearStillWorking(); dispatchRef.current({ kind: "reply-timeout" }) }
+  const giveTurnBackAfterRefusal = () => { sendFailedRef.current = true; setDeliveryFailed(true); giveTurnBack() }
+  const drainSoon = () => { sendTimerRef.current = setTimeout(() => { sendTimerRef.current = null; drainSendRef.current() }, 250) }
   drainSendRef.current = () => {
     if (sendInFlightRef.current || sendFailedRef.current || stateRef.current.phase === "idle") return
     // Admission can finish before React adopts the new task route. The old
     // composer would create another task if it received the next utterance.
     if (sessionAuthorityRef.current?.nextOwnerId !== undefined) {
-      if (!sendTimerRef.current) sendTimerRef.current = setTimeout(() => {
-        sendTimerRef.current = null
-        drainSendRef.current()
-      }, 250)
+      if (!sendTimerRef.current) drainSoon()
       return
     }
     const item = sendQueueRef.current[0]
@@ -281,11 +280,17 @@ export function useCodevalancheVoiceMode(
     const generation = startGenerationRef.current
     const ownerId = inputRef.current.ownerId
     sendInFlightRef.current = true
+    let keptInChat = false
+    const forget = () => {
+      sendQueueRef.current.shift()
+      setSubmissions(rows => rows.filter(row => row.submissionToken !== item.submissionToken))
+    }
     void Promise.resolve().then(() => {
       if (!isVoiceWorkCurrent(ownerId, generation)) return "refused" as const
       const sourceSessionId = sessionAuthorityRef.current!.sourceSessionId
       return inputRef.current.onSend(item.text, {
         capturedAt: item.capturedAt, sourceSessionId, submissionToken: item.submissionToken, playbackPlace: item.playbackPlace,
+        onKeptInChat: () => { keptInChat = true },
         onRouted: (route, steer) => {
           if (!isVoiceWorkCurrent(ownerId, generation) || item.superseded) return
           if (route === "steer" && steer && yieldsVoiceFloor(item.text)) dispatchRef.current({ kind: "redirect-routed", ...steer })
@@ -306,12 +311,13 @@ export function useCodevalancheVoiceMode(
       })
     }).then((outcome) => {
       if (!isVoiceWorkCurrent(ownerId, generation)) return
-      if (item.superseded) {
-        sendQueueRef.current.shift()
-        setSubmissions(rows => rows.filter(row => row.submissionToken !== item.submissionToken))
-        return
-      }
+      if (item.superseded) return forget()
       if (outcome === "busy") return
+      if (outcome === "refused" && keptInChat) {
+        // Its bubble holds the words and says they did not get through: the microphone comes back for the next ones.
+        forget()
+        return giveTurnBack()
+      }
       if (outcome === "refused") return giveTurnBackAfterRefusal()
       traceRef.current.record("sent", { turn: item.voiceTurn.turn, outcome: outcome ?? "accepted" })
       item.accepted = true; sendQueueRef.current.shift()
@@ -319,18 +325,12 @@ export function useCodevalancheVoiceMode(
       setSubmissions(rows => rows.map(row => row.submissionToken === item.submissionToken ? { ...row, handedAt } : row))
     }).catch(() => {
       if (!isVoiceWorkCurrent(ownerId, generation)) return
-      if (item.superseded) {
-        sendQueueRef.current.shift()
-        setSubmissions(rows => rows.filter(row => row.submissionToken !== item.submissionToken))
-        return
-      }
+      if (item.superseded) return forget()
       giveTurnBackAfterRefusal()
     }).finally(() => {
       if (!isVoiceWorkCurrent(ownerId, generation)) return
       sendInFlightRef.current = false
-      if (sendQueueRef.current.length && !sendFailedRef.current) {
-        sendTimerRef.current = setTimeout(() => { sendTimerRef.current = null; drainSendRef.current() }, 250)
-      }
+      if (sendQueueRef.current.length && !sendFailedRef.current) drainSoon()
     })
   }
 

@@ -14,6 +14,9 @@ use serde_json::Value;
 struct Request {
     title: Option<JsString>,
     source_message_id: Option<String>,
+    /// Editing a sent prompt copies only the rows before it.
+    #[serde(default)]
+    before_source_message: bool,
     /// A side chat ("btw", owner 2 Nov 2026), exactly as Node's
     /// `forkWorkspaceConversation`: marked so the list hides it until its
     /// first question and then shows it under its source, born with the
@@ -96,8 +99,8 @@ pub fn fork_raw(
     owner: &dyn ProjectionOwner,
 ) -> Result<String> {
     ctx.workspace(wid, "workspace.edit")?;
-    let request: Request = serde_json::from_str(request)
-        .map_err(|_| Error::new(400, "", "Invalid conversation fork request."))?;
+    let invalid_request = || Error::new(400, "", "Invalid conversation fork request.");
+    let request: Request = serde_json::from_str(request).map_err(|_| invalid_request())?;
     if request
         .title
         .as_ref()
@@ -107,7 +110,7 @@ pub fn fork_raw(
             .as_ref()
             .is_some_and(|i| i.is_empty() || i.encode_utf16().count() > 160)
     {
-        return Err(Error::new(400, "", "Invalid conversation fork request."));
+        return Err(invalid_request());
     }
     let cid = messages::normalize_id(cid);
     let source = conversations::raw_get(ctx, wid, &cid)?
@@ -125,12 +128,34 @@ pub fn fork_raw(
             .iter()
             .position(|m| m.id == id)
             .ok_or_else(|| Error::new(404, "", "Source message not found."))?;
-        rows.truncate(index + 1)
+        if request.before_source_message {
+            let target = &rows[index];
+            if request.side_chat
+                || target.role != "user"
+                || target.run_id.as_deref().is_none_or(|run| {
+                    run.is_empty() || target.id != format!("desktop-run-user:{run}")
+                })
+                || target.extra.contains_key("promptOrigin")
+                || target.origin_conversation_id.is_some()
+            {
+                return Err(invalid_request());
+            }
+            rows.truncate(index);
+        } else {
+            rows.truncate(index + 1);
+        }
+    } else if request.before_source_message {
+        return Err(invalid_request());
     }
     let anchor = rows.last();
     let run_id = anchor
         .and_then(|m| m.run_id.as_ref().map(JsString::from))
         .or_else(|| {
+            // An empty prefix has no run. In particular it cannot inherit
+            // the answer to the very question that was just excluded.
+            if request.before_source_message {
+                return None;
+            }
             source
                 .options
                 .get("lastRunId")

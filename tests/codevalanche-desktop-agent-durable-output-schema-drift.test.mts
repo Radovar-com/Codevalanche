@@ -1,28 +1,13 @@
 import assert from "node:assert/strict"
-import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
 import test from "node:test"
 
-import {
-  createJsonlCodevalancheAgentEventStore,
-} from "../lib/agent/codevalancheAgentDurableEventLog.ts"
+import { engineRunState } from "./_helpers/engineRunStates.mts"
 import type { CodevalancheAgentEvent } from "../lib/agent/codevalancheAgentPlatformKernel.ts"
-import {
-  createEmptyCodevalancheAgentRunState,
-  reduceCodevalancheAgentRunState,
-} from "../lib/agent/codevalancheAgentRunStateReducer.ts"
 import {
   buildCodevalancheAgentStudioProjection,
 } from "../lib/agent/codevalancheAgentStudioProjection.ts"
 
-test("Studio replays pre-rename Codex telemetry from the durable event JSON", (t) => {
-  const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), "codevalanche-legacy-output-"))
-  t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }))
-  const firstProcessStore = createJsonlCodevalancheAgentEventStore({
-    rootDir,
-    createdAt: "2026-08-27T00:00:00.000Z",
-  })
+test("Studio replays pre-rename Codex telemetry from the durable event JSON", () => {
   const legacyOutput = JSON.parse(JSON.stringify({
     worktreePath: "C:/repo/.codex-run/external-agent/run_legacy",
     exitCode: 0,
@@ -119,22 +104,7 @@ test("Studio replays pre-rename Codex telemetry from the durable event JSON", (t
       },
     },
   ]
-  for (const event of events) firstProcessStore.append(event)
-
-  const restartedStore = createJsonlCodevalancheAgentEventStore({
-    rootDir,
-    createdAt: "ignored-for-existing-log",
-  })
-  const replayedEvents = restartedStore.list("run_legacy")
-  assert.equal(
-    ((replayedEvents[2]?.payload as { output?: { codex?: { format?: string } } }).output?.codex?.format),
-    "creator.codex_cli.run_telemetry.v1",
-  )
-  const state = replayedEvents.reduce(
-    reduceCodevalancheAgentRunState,
-    createEmptyCodevalancheAgentRunState(),
-  )
-  const projection = buildCodevalancheAgentStudioProjection({ state })
+  const projection = buildCodevalancheAgentStudioProjection({ state: engineRunState(events) })
 
   assert.equal(projection.codex?.threadId, "thread_legacy")
   assert.deepEqual(projection.codex?.usage, {

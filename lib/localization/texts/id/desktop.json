@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "Menunggu Anda",
   "desktop.terminal.stale": "Usang — tidak ada sinyal terbaru",
   "desktop.terminal.stopping": "Menghentikan",
-  "desktop.terminal.unknown": "Status tidak tersedia"
+  "desktop.terminal.unknown": "Status tidak tersedia",
+  "desktop.tray.background": "Agen Anda masih bekerja. Buka Codevalanche dari baki sistem."
 }

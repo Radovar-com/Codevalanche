@@ -61,7 +61,10 @@ import type { CodevalancheComposerFastModeSubmission } from "./codevalancheCompo
 import type { AgentChatLiveSettingOutcome } from "./containers/agentChatLiveNativePermission"
 
 export type CodevalancheStudioChatPanelProps = {
+  arcadeCurrent?: () => boolean
   nativePermissionHasPendingSelection?: boolean
+  dismissPermissionSaveError?: () => void
+  claudeResume?: import("./claudeResume").ClaudeResumeOffer | null
   composerDraftStorageSubject?: { tenantId: string; userId: string }
   selectedWorkspace: CodevalancheWorkspaceManifest | null
   workspaceTree?: readonly CodevalancheWorkspaceTreeEntry[]
@@ -281,6 +284,11 @@ export type CodevalancheStudioChatPanelProps = {
     fastModeSubmission: CodevalancheComposerFastModeSubmission | null,
     submissionContext?: StudioChatSubmissionContext,
   ) => void | Promise<"accepted" | "busy" | "refused" | void>) & {
+    generateGame?: (
+      request: import("@/lib/contracts/arcade/hostContract.ts").ArcadeNativeGameRequest,
+      fastMode: CodevalancheComposerFastModeSubmission | null,
+      executionContext: CodevalancheComposerExecutionContext,
+    ) => Promise<import("@/lib/contracts/arcade/hostContract.ts").ArcadeAdmission>
     /** A native entry can take the form event directly. Other transports supply their own submit. */
     forForm?: (prepare: StudioChatFormPreparation) => (event: FormEvent<HTMLFormElement>) => void
   }
@@ -333,6 +341,8 @@ export type CodevalancheStudioChatPanelProps = {
     files: File[] | FileList,
     options?: import("./containers/useStudioChatAttachments.ts").StudioChatAttachmentAddOptions,
   ) => void
+  /** A picked file too large for a message. True when it was offered to the video editor instead. */
+  onOfferLargeAttachment?: (file: { readonly name: string; readonly size: number }) => boolean
   onRemoveAttachment: (localId: string) => void
   /**
    * Q64: what the desktop file picker could not add (too large, too many,
@@ -414,6 +424,8 @@ export type StudioChatFormPreparation = (event: FormEvent<HTMLFormElement>) => {
 
 export type StudioChatSubmissionContext = {
   voice?: true
+  /** A spoken follow-up has its own payload. The current draft and its files stay in the box. */
+  coordinatorVoice?: { workspaceId: string; conversationId: string; body: string }
   playbackPlace?: import("../../../lib/contracts/voice/codevalancheVoiceReplyContract.ts").VoicePlaybackPlace
   githubTaskContext?: string
   onTaskAdmitted?: (conversationKey: string) => void
@@ -422,6 +434,8 @@ export type StudioChatSubmissionContext = {
   onConversationMaterialized?: (input: { workspaceId: string; fromConversationId: string; toConversationId: string }) => void
   /** Told where an accepted message went: steered into the running agent, queued behind it, or run. */
   onRouted?: (route: "steer" | "queue" | "run", steer?: { runId: string; steerId: string }) => void
+  /** Told when a refused spoken message stands in the chat with its own Send again. */
+  onKeptInChat?: () => void
   /** Stop (or Esc) pressed with words in the box: stop the turn and send them as the next one. */
   redirect?: true
   /** When Stop was pressed, independently of the staged message's timestamp. */

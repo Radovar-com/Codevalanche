@@ -116,7 +116,7 @@ export type CodevalancheComposerVoiceModeIdleControls = {
    * where they are in every state): the microphone turns listening off and on.
    * Absent while voice mode is idle, when it dictates as usual.
    */
-  readonly voiceMode?: { readonly paused: boolean; togglePause(): void }
+  readonly voiceMode?: { readonly paused: boolean; readonly heldByDictation?: boolean; togglePause(): void }
 }
 
 /** The natural voice's install, as the first-start row needs it. Seams for tests. */
@@ -468,7 +468,8 @@ export function CodevalancheComposerVoiceMode(props: CodevalancheComposerVoiceMo
    * sentence covers the rest.
    */
   const blockerNotice = (() => {
-    if (props.readOnlyReason) return props.readOnlyReason
+    // The composer already displays and announces its read-only reason.
+    if (props.readOnlyReason) return null
     if (voice.blocked === "transcription-backlog") return studioT("studio.voice.pauseForTranscription")
     if (voice.blocked === "capture-failed") return studioT("studio.remaining.voiceMode.captureFailed")
     if (voice.blocked === "permission-denied") return studioT("studio.voice.capture.blocked")
@@ -564,6 +565,7 @@ export function CodevalancheComposerVoiceMode(props: CodevalancheComposerVoiceMo
       paused: voice.paused === true && !typing,
       preparing: voice.enginePreparing === true,
       start: startAvailable ? start : null,
+      startHeld: dictating,
       prepare: canPrepare ? prepare : undefined,
       stop,
       readLevel,
@@ -573,10 +575,10 @@ export function CodevalancheComposerVoiceMode(props: CodevalancheComposerVoiceMo
       setTyping,
       isSpoken,
     })
-  }, [ownerKey, running, mood, voice.paused, voice.enginePreparing, typing, startAvailable, canPrepare, prepare, start, stop, readLevel, shortcutLabel, stopTitle, blockerNoticeId, setTyping, isSpoken])
+  }, [ownerKey, running, mood, voice.paused, voice.enginePreparing, typing, dictating, startAvailable, canPrepare, prepare, start, stop, readLevel, shortcutLabel, stopTitle, blockerNoticeId, setTyping, isSpoken])
   useEffect(() => () => { if (ownerKey) publishCodevalancheVoiceModeSlot(ownerKey, null) }, [ownerKey])
 
-  const slot = useVoiceDockSlot(anchorRef, running || offer !== null)
+  const slot = useVoiceDockSlot(anchorRef, running || offer !== null || Boolean(blockerNotice))
   const anchor = <span ref={anchorRef} hidden data-codevalanche-voice-dock-anchor="" />
   // The light behind the composer. Always mounted, so stopping fades it out
   // (0.6 s) instead of cutting it; absolutely placed against the composer form.
@@ -594,6 +596,18 @@ export function CodevalancheComposerVoiceMode(props: CodevalancheComposerVoiceMo
         onContinue={continueWithoutVoice}
       />
     ) : null
+    const blocker = blockerNotice ? (
+      <span
+        id={blockerNoticeId ?? undefined}
+        data-testid="composer-voice-mode-notice"
+        role="status"
+        aria-live="polite"
+        className="block min-w-0 break-words py-1 text-platform-caption text-[var(--codevalanche-neutral-600)]"
+        title={blockerNotice}
+      >
+        {blockerNotice}
+      </span>
+    ) : null
     // Idle says only what BLOCKS starting. "No Windows voice" is true here too
     // but premature: it is about reading replies aloud, and there are none.
     return (
@@ -602,18 +616,7 @@ export function CodevalancheComposerVoiceMode(props: CodevalancheComposerVoiceMo
         {anchor}
         {glow}
         {idle}
-        {blockerNotice ? (
-          <span
-            id={blockerNoticeId ?? undefined}
-            data-testid="composer-voice-mode-notice"
-            role="status"
-            aria-live="polite"
-            className="min-w-0 truncate text-platform-caption text-[var(--codevalanche-neutral-600)]"
-            title={blockerNotice}
-          >
-            {blockerNotice}
-          </span>
-        ) : null}
+        {blocker && slot ? createPortal(blocker, slot) : blocker}
         {row ? (slot ? createPortal(row, slot) : row) : null}
       </>
     )
@@ -662,7 +665,14 @@ export function CodevalancheComposerVoiceMode(props: CodevalancheComposerVoiceMo
       {anchor}
       {glow}
       {props.renderIdle?.({ start: null, shortcutLabel, noticeId: blockerNoticeId,
-        voiceMode: { paused: voice.paused === true, togglePause: () => { pausedByHoldRef.current = false; voiceRef.current.togglePause?.() } } }) ?? null}
+        voiceMode: {
+          paused: voice.paused === true, heldByDictation: dictationRecording,
+          togglePause: () => {
+            if (dictationRecording || holdRef.current.dictation) return
+            pausedByHoldRef.current = false
+            voiceRef.current.togglePause?.()
+          },
+        } }) ?? null}
       <CodevalancheVoiceModeKaraoke ownerId={ownerKey} transcriptRef={props.transcriptRef} readReply={props.readReply} />
       {noticeRow ? (slot ? createPortal(noticeRow, slot) : noticeRow) : null}
     </>

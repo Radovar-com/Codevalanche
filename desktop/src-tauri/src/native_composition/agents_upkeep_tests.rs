@@ -88,10 +88,170 @@ fn one_beat_wakes_the_queue_and_waits_out_the_startup_window() {
         now: String::new(),
         authorization: None,
     };
-    assert!(beat_once(&composed.runtime, Some(&base), false, &wake).is_empty());
-    assert!(beat_once(&composed.runtime, Some(&base), true, &wake).is_empty(), "the startup window");
-    assert!(beat_once(&composed.runtime, None, true, &wake).is_empty());
-    assert_eq!(woke.load(std::sync::atomic::Ordering::SeqCst), 3, "every beat sends the wake");
+    assert!(beat_once(&composed.runtime, Some(&base), false, None, &wake).is_empty());
+    assert!(beat_once(&composed.runtime, Some(&base), true, None, &wake).is_empty(), "the startup window");
+    assert!(beat_once(&composed.runtime, None, true, Some(("local-dev".into(), "local-user".into())), &wake).is_empty());
+    assert_eq!(woke.load(std::sync::atomic::Ordering::SeqCst), 3, "unknown state keeps the wake");
+}
+
+#[test]
+fn queue_beat_skips_only_proven_empty_ledgers_and_observes_cold_or_recovered_work() {
+    use crate::native_composition::agents::{compose_runtime, tests::{complete_owners, Fixture}};
+    use codevalanche_agent_runtime::workspace::{queue, queue_ledger_files as files};
+    use serde_json::json;
+    let fixture = Fixture::new();
+    let composed = compose_runtime(complete_owners(&fixture.root, &fixture.profile.join("journal"))).unwrap();
+    let mut ctx = fixture.base();
+    ctx.tenant_id = "local-dev".into();
+    ctx.owner_id = "local-user".into();
+    let wakes = |base: &codevalanche_projects::ProjectsContext| {
+        let count = std::cell::Cell::new(0);
+        let owner = Some((base.tenant_id.clone(), base.owner_id.clone()));
+        beat_once(&composed.runtime, Some(&fixture.base()), false, owner, &|| count.set(count.get() + 1));
+        count.get()
+    };
+
+    let directory = files::directory(&fixture.root);
+    let marker = fixture.root.join(".creator/registry-unreadable.json");
+    std::fs::write(&marker, "{}").unwrap();
+    assert_eq!(wakes(&ctx), 0, "a project without queues is already idle at boot");
+    assert!(marker.is_file(), "the timer must never repair registry metadata");
+    std::fs::create_dir_all(&directory).unwrap();
+    let path = directory.join(format!("{}.json", files::path_segment("default").unwrap()));
+    let empty = queue::empty(&json!(fixture.workspace), "default", "2026-10-29T10:00:00.000Z");
+    std::fs::write(&path, empty.to_string()).unwrap();
+    assert_eq!(wakes(&ctx), 0, "an empty durable queue stays idle");
+
+    // Simulate recovery after a crash. No in-process mutation signal or
+    // immediate dispatch callback accompanies a ledger already on disk.
+    for state in ["pending", "claimed", "steering"] {
+        let mut queued = empty.clone();
+        queued["rows"] = json!([{"delivery":{"state":state}}]);
+        std::fs::write(&path, queued.to_string()).unwrap();
+        assert_eq!(wakes(&ctx), 1, "{state} still needs the authenticated tick");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), queued.to_string());
+    }
+    let mut other = ctx.clone();
+    other.tenant_id = "acct-0123456789abcdef".into();
+    assert_eq!(wakes(&other), 0, "another account's queues do not wake this one");
+    assert_eq!(wakes(&ctx), 1, "the current account is checked anew");
+    std::fs::write(&path, empty.to_string()).unwrap();
+    assert_eq!(wakes(&ctx), 0, "settled work stops the periodic tick");
+    let draft = directory.join("draft-new.json");
+    std::fs::write(&draft, r#"{"conversationId":"draft-new","rows":[],"draftTransfer":{}}"#).unwrap();
+    assert_eq!(wakes(&ctx), 1, "a draft transfer still needs recovery");
+    std::fs::write(&draft, "{").unwrap();
+    assert_eq!(wakes(&ctx), 1, "unreadable ledger means unknown");
+    std::fs::write(&draft, r#"{"rows":[{}]}"#).unwrap();
+    assert_eq!(wakes(&ctx), 1, "unattributed work means unknown");
+    std::fs::remove_file(&draft).unwrap();
+    std::fs::write(fixture.root.join(".creator/workspace.json"), "{").unwrap();
+    assert_eq!(wakes(&ctx), 1, "unknown registry state must fall back to the admitted route");
+}
+
+/// A future timer lives in the wake store, separate from the prompt queue.
+/// The real scheduler, persistence and queue writer run against a test clock
+/// and an owner that only counts the immediate dispatch notifications.
+#[test]
+fn queue_beat_waits_for_a_saved_timer_and_the_first_due_tick_wakes_once() {
+    use crate::native_composition::{agents::tests::Fixture, agents_tools_wake::{owner_key, ShellWakePorts}};
+    use codevalanche_agent_runtime::{
+        peers::service::wake_template,
+        wakes::{scheduler::{Binding, Live, Outcome, Scheduler, WakePorts}, tools::Features},
+        workspace::{ports::{ClaimRecoveryEvidence, QueueAdmissionGuard, QueueRunOwner, QueueRunStatus, Scope}, queue},
+    };
+    use codevalanche_projects::ProjectsResult;
+    use serde_json::json;
+    use std::{cell::Cell, sync::atomic::{AtomicUsize, Ordering}};
+
+    struct Owner(AtomicUsize);
+    struct Guard;
+    impl QueueAdmissionGuard for Guard {}
+    impl QueueRunOwner for Owner {
+        fn admission_guard<'a>(&'a self, _: &Scope<'_>) -> ProjectsResult<Box<dyn QueueAdmissionGuard + 'a>> {
+            Ok(Box::new(Guard))
+        }
+        fn occupied(&self, _: &Scope<'_>) -> ProjectsResult<bool> { Ok(false) }
+        fn run_status(&self, _: &Scope<'_>, _: &str, _: &str) -> ProjectsResult<QueueRunStatus> {
+            Ok(QueueRunStatus::Unknown)
+        }
+        fn recovery_evidence(&self, _: &Scope<'_>, _: &Value) -> ProjectsResult<ClaimRecoveryEvidence> {
+            Ok(ClaimRecoveryEvidence::Unknown)
+        }
+        fn verify_start_binding(&self, _: &Scope<'_>, _: &Value, _: &str, _: &str) -> ProjectsResult<bool> {
+            Ok(false)
+        }
+        fn current_wake_template(&self, _: &Scope<'_>, saved: &Value) -> Option<Value> { Some(saved.clone()) }
+        fn wake(&self, _: &Scope<'_>) { self.0.fetch_add(1, Ordering::SeqCst); }
+    }
+
+    struct Clock<'a> {
+        now: Cell<i64>,
+        shell: ShellWakePorts<'a>,
+    }
+    impl WakePorts for Clock<'_> {
+        fn now(&self) -> i64 { self.now.get() }
+        fn load(&self) -> Result<Vec<Value>, ()> { self.shell.load() }
+        fn persist(&self, entries: &[Value]) -> Result<(), ()> { self.shell.persist(entries) }
+        fn is_live(&self, entry: &Value) -> Live { self.shell.is_live(entry) }
+        fn deliver(&self, entry: &Value, text: &str, reason: &str) -> Outcome {
+            self.shell.deliver(entry, text, reason)
+        }
+        fn features(&self) -> Features { Features::read(|_| false) }
+        fn new_id(&self, prefix: &str) -> String { format!("{prefix}_0123456789abcdef") }
+        fn stat_size(&self, _: &str) -> Option<u64> { unreachable!() }
+        fn read_range(&self, _: &str, _: u64, _: u64) -> Option<Vec<u8>> { unreachable!() }
+        fn process_alive(&self, _: i64) -> bool { unreachable!() }
+        fn resolve_path(&self, _: &str, _: &str) -> Option<String> { unreachable!() }
+    }
+
+    let fixture = Fixture::new();
+    let mut ctx = fixture.base();
+    ctx.tenant_id = "local-dev".into();
+    ctx.owner_id = "local-user".into();
+    ctx.now = "2026-10-29T10:00:00.000Z".into();
+    let manifest = ctx.manifest(&fixture.workspace).unwrap();
+    let store = codevalanche_conversations::Context::new(ctx.clone());
+    let chat = codevalanche_conversations::conversations::create(&store, &fixture.workspace, &json!({"title":"Timer"})).unwrap();
+    let binding = Binding {
+        owner_key: owner_key(&ctx.tenant_id, &ctx.owner_id),
+        workspace_id: fixture.workspace.clone(),
+        workspace_root: fixture.root.to_string_lossy().into_owned(),
+        conversation_id: chat["id"].as_str().unwrap().to_owned(),
+    };
+    let owner = Owner(AtomicUsize::new(0));
+    let contexts = HashMap::from([(binding.owner_key.clone(), ctx.clone())]);
+    let ports = Clock {
+        now: Cell::new(1_800_000_000_000),
+        shell: ShellWakePorts { contexts: &contexts, user_data: Some(&fixture.profile), owner: Some(&owner) },
+    };
+    let template = wake_template(&json!({"toolCalls":[{"capabilityId":"external_agent.run","input":{
+        "mode":"write","modelChoice":{"kind":"agent_default","connectionId":"conn","driverId":"anthropic-cli","harnessId":"claude-code"}
+    }}]})).unwrap();
+    let mut scheduler = Scheduler::new(Default::default());
+    let arguments = json!({"delaySeconds":3600,"reason":"check"});
+    let scheduled = scheduler.schedule_timer(&ports, &binding, &template, arguments.as_object().unwrap());
+    assert_eq!(scheduled["ok"], true, "{scheduled}");
+    let due = ports.now() + 3_600_000;
+    scheduler.stop();
+    let mut restarted = Scheduler::new(Default::default());
+    assert!(restarted.resume(&ports));
+    assert_eq!(restarted.next_due(), Some(due));
+    let needs_tick = || queue_needs_wake(Some(&fixture.base()), Some((ctx.tenant_id.clone(), ctx.owner_id.clone())));
+    assert!(!needs_tick());
+    ports.now.set(due - 1);
+    restarted.tick(&ports);
+    assert!(!needs_tick());
+    assert_eq!(owner.0.load(Ordering::SeqCst), 0);
+    ports.now.set(due);
+    restarted.tick(&ports);
+    assert_eq!(owner.0.load(Ordering::SeqCst), 1, "delivery wakes immediately without waiting for a minute beat");
+    assert!(needs_tick(), "a missed immediate handoff is visible to the recovery beat");
+    restarted.tick(&ports);
+    assert_eq!(owner.0.load(Ordering::SeqCst), 1);
+    assert!(ports.load().unwrap().is_empty());
+    let delivered = queue::read(&ctx, &manifest, &binding.conversation_id).unwrap();
+    assert_eq!(delivered["rows"].as_array().unwrap().len(), 1);
 }
 
 /// Maintainer, 24 Nov 2026: chats deleted before the journal could forget them

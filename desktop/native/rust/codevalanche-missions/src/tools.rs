@@ -11,7 +11,7 @@ mod delivery;
 use delivery::delivery_by_repo;
 
 /// The tool names, in the catalog's order.
-pub const NAMES: [&str; 28] = [
+pub const NAMES: [&str; 29] = [
     "missions_start_agents",
     "missions_message_agent",
     "missions_list_agents",
@@ -45,33 +45,16 @@ pub const NAMES: [&str; 28] = [
     "missions_read_result",
     // f26: a helper's question answered by the coordinator itself.
     "missions_answer_agent",
+    // A message to another of the owner's projects, and the list of them.
+    "missions_message_project",
 ];
 
 pub fn is_tool(name: &str) -> bool {
     NAMES.contains(&name)
 }
 
-fn preview(answer: Option<&str>) -> Value {
-    match answer.map(str::trim).filter(|a| !a.is_empty()) {
-        Some(a) if a.chars().count() > 300 => json!(format!("{}…", a.chars().take(300).collect::<String>())),
-        Some(a) => json!(a),
-        None => Value::Null,
-    }
-}
-
-pub fn agent_json(agent: &Agent) -> Value {
-    json!({
-        "id": agent.agent_id,
-        "title": agent.title,
-        "state": agent.state.as_str(),
-        "link": text::link(&agent.conversation_id),
-        "mention": text::mention(&agent.title, &agent.conversation_id),
-        "conversationId": agent.conversation_id,
-        "updatedAt": agent.updated_at_ms,
-        "waitingReason": agent.waiting_reason,
-        "lastAnswer": preview(agent.last_answer.as_deref()),
-    })
-}
+mod agent_json;
+pub use agent_json::agent_json;
 
 /// `missions_list_agents`: every agent with its owner-facing group, and the
 /// groups in one place, so "what is left for me, what can be closed?" is one
@@ -445,6 +428,11 @@ fn dispatch(
     tool: &str,
     arguments: &Map<String, Value>,
 ) -> Value {
+    match run_id.map_or(Ok(false), |run| missions.waits_for_owners_word(workspace_id, run, tool)) {
+        Ok(false) => {}
+        Ok(true) => return failure("Not done: another project's message started this turn, and only the owner decides this. Say in the chat what you would do and why; it goes through once the owner writes here."),
+        Err(error) => return coded(error),
+    }
     let outcome = match tool {
         "missions_save_result" => {
             let (Some(title), Some(content)) = (string(arguments, "title"), string(arguments, "content")) else {
@@ -554,7 +542,7 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
                 }
             }
             let identity = format!("{}\0{call_id}", run_id.unwrap_or("direct-tool"));
-            missions.under_request(workspace_id, run_id, agent,
+            missions.under_request(workspace_id, run_id, agent, &identity,
                 || missions.message_agent_identified(workspace_id, agent, message, correction, Some(&identity)),
                 |(_, delivery)| !matches!(delivery, Delivery::Failed(_)),
             ).map(|(agent, delivery)| {
@@ -934,6 +922,9 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
                 return failure(format!("Give timeoutSeconds: a whole number from 1 to {}.", crate::questions::WAIT_MAX_SECONDS));
             };
             missions.wait_agent(workspace_id, agent, after_turn, timeout)
+        }
+        "missions_message_project" => {
+            missions.message_project(workspace_id, run_id, call_id, string(arguments, "project"), string(arguments, "message"), string(arguments, "reply_to"))
         }
         _ => return failure("Unknown missions tool."),
     };

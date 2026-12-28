@@ -1,0 +1,68 @@
+.game {
+  position:relative; isolation:isolate; overflow:hidden; width:100%; box-sizing:border-box;
+  container-type:inline-size; color:#fff9ff; background:#100d25; border-radius:14px;
+  font:500 13px/1.25 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.game * { box-sizing:border-box }
+.game button,.head label {
+  position:relative; display:grid; place-items:center; background:#ffffff0c;
+  border:1px solid #ded0ff55; border-radius:11px; color:inherit; font:inherit;
+  padding:0; cursor:pointer; touch-action:manipulation;
+}
+.game button[aria-disabled=true] { color:#a59ab9; cursor:default }
+.game button:not([aria-disabled=true]):active { transform:translateY(2px); background:#ffffff2e }
+.game :focus-visible,.head label:focus-within,.game:focus-visible { outline:2px solid #ffdc92; outline-offset:-2px }
+.sky { position:absolute; inset:0; z-index:-1; pointer-events:none }
+.head { display:flex; align-items:center; gap:2cqw; padding:2cqw 3cqw 1cqw; font-weight:650; font-size:clamp(12px,4cqw,17px) }
+.head label { padding:0 2cqw; min-height:clamp(34px,11cqw,46px); background:#160e305c; border-color:#ffffff21 }
+.head .levels { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+.head span { margin-left:auto }
+.head button { width:clamp(34px,11cqw,46px); aspect-ratio:1; border:none; background:none }
+.grid { width:90%; aspect-ratio:6/5; position:relative; margin:3cqw auto 2cqw }
+.tile,.spirit { width:16.66667%; height:20%; position:absolute }
+.tile { display:grid; place-items:center; padding:0 }
+.tile::before {
+  content:""; position:absolute; inset:4.7%; border-radius:20%; border:1px solid #d5bcfd70;
+  background:linear-gradient(167deg,#776896,#3b2e59 93%); box-shadow:inset 0 2px #f4edff25,0 .8cqw #322247,0 1.4cqw 2cqw #12092e66;
+}
+.tile svg { width:92%; position:relative; filter:drop-shadow(0 1px 3px #16082e55) }
+.spirit { pointer-events:none; transform:translateY(-8%); filter:drop-shadow(0 3px 3px #0e072dbf); transition:top .15s ease,left .15s ease }
+.spirit svg { width:100%; animation:float 3s ease-in-out infinite alternate }
+.spirit[data-home=true] svg { filter:drop-shadow(0 0 4px #fff3a7) }
+@keyframes float { to { transform:translateY(-4%) } }
+.guide { display:flex; align-items:center; padding:1cqw 4cqw; gap:3cqw; min-height:clamp(56px,17cqw,82px); font-size:clamp(12px,3.8cqw,17px); text-shadow:0 1px 3px #140b2e }
+.guide button { flex:none; width:clamp(34px,11cqw,52px); aspect-ratio:1; border-radius:50%; background:#22183c }
+.guide button > :first-child { max-width:100%; max-height:100% }
+.guide b { position:absolute; bottom:-2px; right:-3px; border-radius:50%; background:#decbff; color:#231a3a; width:15px; line-height:15px; font-size:11px }
+.help {
+  position:absolute; inset:clamp(44px,14cqw,65px) 4% clamp(54px,18cqw,86px);
+  background:#1b1436fa; border:1px solid #bca3f251; padding:4cqw; overflow:auto;
+  font-size:clamp(12px,4cqw,18px); line-height:1.35; border-radius:14px; overflow-wrap:anywhere
+}
+.help strong { color:#ffda8a }
+.help p { margin:2cqw 0 0 }
+.keys { display:grid; grid-template-columns:repeat(6,1fr); gap:1.5cqw; padding:1cqw 3.5cqw 4cqw }
+.keys button { height:clamp(40px,13cqw,56px); background:#231c38; box-shadow:0 2px 3px #0605168a }
+.keys button[data-lit=true] { border-color:#ffe197; background:#6b493c; color:#ffe197 }
+.keys .next { background:#ccbaff; color:#221738; grid-column:1/-1; font-weight:700; font-size:clamp(14px,4cqw,18px) }
+@media (hover:hover) {
+  .game button:not([aria-disabled=true]):hover,.head label:hover { background:#514271; color:#fff }
+}
+.game[data-paused=true] .spirit { transition:none }
+.game[data-paused=true] .spirit svg { animation-play-state:paused }
+@media (prefers-reduced-motion:reduce) {
+  .spirit { transition:none }
+  .spirit svg { animation:none }
+}
+/* A 6 by 5 board. */
+:is(.tile,.spirit) { left:0; top:0 }
+:is(.tile,.spirit)[data-column="1"] { left:16.66667% }
+:is(.tile,.spirit)[data-column="2"] { left:33.33333% }
+:is(.tile,.spirit)[data-column="3"] { left:50% }
+:is(.tile,.spirit)[data-column="4"] { left:66.66667% }
+:is(.tile,.spirit)[data-column="5"] { left:83.33333% }
+:is(.tile,.spirit)[data-row="1"] { top:20% }
+:is(.tile,.spirit)[data-row="2"] { top:40% }
+:is(.tile,.spirit)[data-row="3"] { top:60% }
+:is(.tile,.spirit)[data-row="4"] { top:80% }

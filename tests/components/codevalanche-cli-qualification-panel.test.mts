@@ -8,6 +8,7 @@
  */
 
 import assert from "node:assert/strict"
+import * as qualificationDisplay from "../../lib/generated/contracts/qualification-display.ts"
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import os from "node:os"
@@ -26,10 +27,11 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import ts from "typescript"
 
+import * as maintenanceReplies from "../../lib/generated/contracts/maintenance-replies.ts"
+import * as cliAccountDisplay from "../../lib/generated/contracts/cli-account-display.ts"
 import * as workspaceRoutes from "../../lib/generated/contracts/workspace-routes/index.ts"
 import * as qualificationContract from "../../lib/desktop/codevalancheDesktopCliQualification.ts"
 import * as cliUpdateContract from "../../lib/desktop/codevalancheDesktopCliUpdateContract.ts"
-import * as versionPolicy from "../../lib/desktop/codevalancheDesktopCliVersionPolicy.ts"
 import * as inventoryClient from "../../lib/desktop/codevalancheDesktopRuntimeInventoryClient.ts"
 import * as cliHostSchema from "../../lib/desktop/host-contract/codevalancheDesktopHostCliUpdateSchemas.ts"
 import * as buildInfoClient from "../../lib/desktop/codevalancheDesktopBuildInfoClient.ts"
@@ -185,10 +187,12 @@ function loadCodevalancheDesktopCliQualificationPanel(options: {
       new Function("require", "module", "exports", commonButtonModules[specifier]!)(runtimeRequire, commonModule, commonModule.exports)
       return commonModule.exports
     }
+    if (specifier === "../../../../lib/generated/contracts/qualification-display.ts") return qualificationDisplay
+    if (specifier === "../../../../lib/generated/contracts/maintenance-replies.ts") return maintenanceReplies
+    if (specifier === "../../../../lib/generated/contracts/cli-account-display.ts") return cliAccountDisplay
     if (specifier === "@/lib/generated/contracts/workspace-routes/index") return workspaceRoutes
     if (specifier === "@/lib/desktop/codevalancheDesktopCliQualification") return qualificationContract
     if (specifier === "@/lib/desktop/codevalancheDesktopCliUpdateContract") return cliUpdateContract
-    if (specifier === "@/lib/desktop/codevalancheDesktopCliVersionPolicy") return versionPolicy
     if (specifier === "@/lib/desktop/codevalancheDesktopRuntimeInventoryClient") return inventoryClient
     if (specifier === "@/lib/desktop/host-contract/codevalancheDesktopHostCliUpdateSchemas") return cliHostSchema
     if (specifier === "@/lib/desktop/codevalancheDesktopBuildInfoClient") return buildInfoClient
@@ -392,7 +396,7 @@ function officialNpmRoute(cliId: "gemini" | "kimi") {
   const descriptor = cliId === "gemini"
     ? { kind: "gemini_npm_global" as const, packageName: "@google/gemini-cli" as const, binName: "gemini" as const, version: "0.2.0" }
     : { kind: "kimi_npm_global" as const, packageName: "@moonshot-ai/kimi-code" as const, binName: "kimi" as const, version: "1.2.0" }
-  const root = `C:\\npm\\node_modules\\${descriptor.packageName.replace("/", "\\")}`
+  const root = `C:\\npm\\node_modules\\${descriptor.packageName.replaceAll("/", "\\")}`
   const target = `${root}\\dist\\index.js`
   return sealTestUpdateRoute({
     schema: "codevalanche.desktop.cli-update-route@2",

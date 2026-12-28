@@ -19,6 +19,7 @@ mod failure;
 mod evidence_fit;
 mod page_ids;
 mod background;
+mod foreground_command;
 mod transport;
 mod run_usage;
 use run_usage::{reported_usage, run_usage, turn_with_helpers};
@@ -234,6 +235,7 @@ pub struct Collector {
     task_descriptions: serde_json::Map<String, Value>,
     task_types: serde_json::Map<String, Value>,
     foreground_watch: Value,
+    foreground_notice: foreground_command::Notice,
     background_hold_pending: bool,
     background_release: Value,
     turn_result_policy: Option<Box<dyn FnMut(&TurnResultState) -> TurnVerdict>>,
@@ -340,6 +342,7 @@ impl Collector {
             task_descriptions: serde_json::Map::new(),
             task_types: serde_json::Map::new(),
             foreground_watch: Value::Null,
+            foreground_notice: Default::default(),
             background_hold_pending: false,
             background_release: Value::Null,
             turn_result_policy: None,
@@ -516,19 +519,15 @@ impl Collector {
     }
     /// Fires only the currently armed window; writes re-arm it from their own time.
     pub fn poll_delta_window(&mut self) -> bool {
-        let due = self
-            .delta_deadline_ms
-            .is_some_and(|deadline| (self.clock)() >= deadline);
+        let due = self.delta_deadline_ms.is_some_and(|deadline| (self.clock)() >= deadline);
         if due {
             self.tick_delta_window()
         }
+        self.poll_foreground_command();
         due
     }
     fn queue(&mut self, s: &str) {
-        if self
-            .held
-            .as_ref()
-            .is_some_and(|(id, _)| id != &self.message_id)
+        if self.held.as_ref().is_some_and(|(id, _)| id != &self.message_id)
             || self.private_deltas.borrow().keys().any(|id| id != &self.message_id)
         {
             self.release()

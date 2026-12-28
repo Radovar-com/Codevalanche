@@ -8,7 +8,6 @@ import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton"
 import { formatCodevalancheSettingsRelativeTime } from "@/lib/localization/codevalancheSettingsLocalization"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys"
-import type { ProjectsTurnsView } from "@/lib/projects/codevalancheProjectsView"
 import { projectsUsageSharePercent } from "./project-settings/codevalancheStudioProjectSettingsWindowModel.ts"
 import { useCodevalancheStudioProjectsView } from "./useCodevalancheStudioProjectsView.ts"
 
@@ -33,7 +32,7 @@ const ALMOST_FULL = 80
 export function CodevalancheStudioThreadUsage({ workspaceId, assignmentId, title, line, freshThread }: { workspaceId: string; assignmentId: string; title: string; line?: string; freshThread?: ReactNode }) {
   const { t, translator } = useCodevalancheStudioLocalization()
   const [dialog, setDialog] = useState<"closed" | "open">("closed")
-  const { data, loading, failed, reload } = useCodevalancheStudioProjectsView<ProjectsTurnsView>({ workspaceId, view: "turns", enabled: dialog === "open" || line !== undefined, query: { assignmentId }, onAuthorizationFailure: nothing })
+  const { data, loading, failed, reload } = useCodevalancheStudioProjectsView({ workspaceId, view: "turns", enabled: dialog === "open" || line !== undefined, query: { assignmentId }, onAuthorizationFailure: nothing })
   const read = useRef(line)
   useEffect(() => { if (read.current !== line) { read.current = line; void reload() } }, [line, reload])
   const compact = (value: number) => new Intl.NumberFormat(translator.formattingLocale || undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value)
@@ -53,6 +52,7 @@ export function CodevalancheStudioThreadUsage({ workspaceId, assignmentId, title
         : loading ? <SkeletonRegion label={t("studio.core.loading")}><Skeleton className="h-24 w-full" /></SkeletonRegion> : null
         : <div className="grid min-w-0 gap-4 text-platform-label">
           {failed ? <div className="grid justify-items-start gap-2"><p role="alert">{t("studio.projects.errors.failed")}</p><Button type="button" variant="outline" size="sm" onClick={() => void reload()}>{t("studio.core.tryAgain")}</Button></div> : null}
+          {data.partialRows ? <p role="status">{t("studio.remaining.partial")}</p> : null}
           <PropertyList rows={[
             { id: "total", name: t("studio.coordinator.usage.total"), value: tokens(data.used.totalTokens) },
             { id: "volume", name: t("studio.coordinator.usage.newVolume"), value: tokens(data.used.newTokens) },
@@ -75,7 +75,7 @@ export function CodevalancheStudioThreadUsage({ workspaceId, assignmentId, title
               <span className="shrink-0 tabular-nums">{tokens(turn.newTokens)}</span>
             </li>
           })}</ul>
-          {data.total > data.turns.length ? <p className="text-[var(--cv-fg-muted)]">{t("studio.coordinator.usage.latest", { count: data.turns.length, total: data.total })}</p> : null}
+          {!data.partialRows && data.total > data.turns.length ? <p className="text-[var(--cv-fg-muted)]">{t("studio.coordinator.usage.latest", { count: data.turns.length, total: data.total })}</p> : null}
         </div>}
     </DialogContent>
   </Dialog>

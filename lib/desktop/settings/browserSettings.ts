@@ -1,9 +1,11 @@
+import type { BrowserDownloadConsent as CodevalancheDesktopBrowserConsentMode } from "../../generated/contracts/workspace-routes/settings-reads.ts"
+
 /** Where a link the built-in browser is asked to open should land. */
 export type CodevalancheDesktopBrowserLinkDestination = "in_app" | "default_browser"
 /** Whether an annotation sent to the agent carries the element screenshot. */
 export type CodevalancheDesktopBrowserAnnotationScreenshotMode = "always" | "ask" | "never"
 /** What the agent's browser may do before the user is consulted. */
-export type CodevalancheDesktopBrowserConsentMode = "ask" | "allow" | "block"
+export type { CodevalancheDesktopBrowserConsentMode }
 /** A remembered per-site answer; `inherit` defers to the global mode. */
 export type CodevalancheDesktopBrowserSiteOverride = {
   readonly origin: string

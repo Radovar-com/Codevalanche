@@ -7,7 +7,6 @@ use codevalanche_sha256::sha256_hex;
 use regex::Regex;
 use serde_json::{json, Value};
 use std::{
-    cmp::Ordering,
     collections::HashSet,
     fs,
     path::{Component, Path, PathBuf},
@@ -107,17 +106,116 @@ fn num(j: &J) -> Option<f64> {
         None
     }
 }
-fn n(n: usize) -> J {
-    J::Number(n as f64)
+#[path = "desktop_information.rs"]
+mod wire;
+use wire::Field;
+type InfoNode = J;
+
+const AUDIT_WINDOW: usize = 100;
+const MAX_HISTORY: usize = 100;
+const MAX_SECTIONS: usize = 12;
+const MAX_ITEMS: usize = 40;
+const MAX_ITEM_UNITS: usize = 400;
+const MAX_CHANGELOG_UNITS: usize = 512_000;
+const MAX_GENERATED_UNITS: usize = 600_000;
+
+fn info_string(value: String) -> J { text(&value) }
+fn info_object(fields: Vec<(String, J)>) -> J {
+    J::Object(fields.into_iter().map(|(k, v)| (js_json::utf16(&k), v)).collect())
 }
-fn obj(fields: Vec<(&str, J)>) -> J {
-    J::Object(
-        fields
-            .into_iter()
-            .map(|(k, v)| (k.encode_utf16().collect(), v))
-            .collect(),
-    )
+
+// Strings from the JS parser may end in half of a surrogate pair.
+struct Units(String);
+impl Field for Units {
+    fn write(self) -> J { string(&self.0) }
+    #[cfg(test)]
+    fn schema() -> Value { String::schema() }
 }
+impl Field for usize {
+    fn write(self) -> J { J::Number(self as f64) }
+    #[cfg(test)]
+    fn schema() -> Value { json!({"type":"integer"}) }
+}
+impl Field for f64 {
+    fn write(self) -> J { J::Number(self) }
+    #[cfg(test)]
+    fn schema() -> Value { json!({"type":"number"}) }
+}
+
+// Already verified ledger objects pass through byte-for-byte, including
+// fields owned by older installers. About never interprets their contents.
+struct VerifiedRows(Vec<J>);
+impl Field for VerifiedRows {
+    fn write(self) -> J { J::Array(self.0) }
+    #[cfg(test)]
+    fn schema() -> Value { json!({"type":"array","items":{"type":"object"}}) }
+}
+
+wire::tags! { Tone { Warning => "warning", Normal => "normal" } }
+wire::record! { Item {
+    required text: Units => "text",
+    required tone: Tone => "tone",
+}}
+wire::record! { Section {
+    required title: Units => "title",
+    required items: Vec<Item> => "items",
+}}
+wire::record! { Entry {
+    required version: String => "version",
+    required date: String => "releaseDate",
+    required title: String => "title",
+    required label: String => "dateLabel",
+    required sections: Vec<Section> => "sections",
+    required empty: bool => "isEmpty",
+}}
+wire::tags! { HistoryError { Invalid => "release_history_invalid", Unavailable => "release_history_unavailable" } }
+wire::tags! { AuditState { Ready => "ready", Invalid => "invalid", Unavailable => "unavailable" } }
+wire::record! { Retention {
+    required first: Option<f64> => "firstSequence",
+    required last: Option<f64> => "lastSequence",
+    required pruned: bool => "pruned",
+    required omitted: usize => "omittedEntries",
+    required limit: usize => "presentationLimit",
+}}
+wire::record! { History {
+    required ok: bool => "ok",
+    required status: usize => "statusCode",
+    required version: Units => "currentVersion",
+    optional display: Units => "displayVersion",
+    required entries: Vec<Entry> => "entries",
+    required error: Option<HistoryError> => "error",
+    optional audit: VerifiedRows => "updateAudit",
+    optional audit_state: AuditState => "updateAuditState",
+    optional retention: Retention => "updateAuditRetention",
+    optional checks: VerifiedRows => "updateChecks",
+    optional checks_state: AuditState => "updateChecksState",
+}}
+
+fn history_body(
+    release: &str, build: Option<&str>, entries: Vec<Entry>, readable: bool,
+    install: Option<(VerifiedRows, AuditState, Option<Retention>)>,
+    checks: Option<(VerifiedRows, AuditState)>,
+) -> (u16, String) {
+    let (status, error): (u16, _) = if !entries.is_empty() {
+        (200, None)
+    } else if readable {
+        (422, Some(HistoryError::Invalid))
+    } else {
+        (503, Some(HistoryError::Unavailable))
+    };
+    let (audit, audit_state, retention) = match install {
+        Some((rows, state, retention)) => (Some(rows), Some(state), retention),
+        None => (None, None, None),
+    };
+    let (checks, checks_state) = checks.unzip();
+    let body = History {
+        ok: error.is_none(), status: usize::from(status), version: Units(release.to_owned()),
+        display: build.map(|number| Units(format!("{release}.{number}"))),
+        entries, error, audit, audit_state, retention, checks, checks_state,
+    };
+    (wire::status(status), js_json::stringify(&body.write(), false))
+}
+
 fn get_string(j: &J, k: &str) -> Option<String> {
     j.get(k).and_then(as_string)
 }
@@ -181,19 +279,18 @@ pub fn handle(input: &Value) -> Value {
     let release = version_parts.as_ref().and_then(|parts| parts.get(1)).map_or(version, |value| value.as_str());
     let numbered_build = version_parts.as_ref().and_then(|parts| parts.get(2)).map(|value| value.as_str())
         .filter(|value| value.len() <= 5 && !value.starts_with('0') && value.bytes().all(|byte| byte.is_ascii_digit()));
-    let mut extras = Vec::new();
+    let mut install = None;
+    let mut checks = None;
     if let Some(profile) = input["userDataDir"].as_str().filter(|p| !p.is_empty()) {
         let profile = normalize(&cwd.join(profile));
-        let audit = verify_install(
+        install = Some(verify_install(
             &profile.join("updates/update-audit.jsonl"),
             &mut install_dates,
-        );
-        extras.extend(audit);
-        let checks = read_checks(
+        ));
+        checks = Some(read_checks(
             &profile.join("updates/update-check-audit.jsonl"),
             &mut check_dates,
-        );
-        extras.extend(checks);
+        ));
     }
     let mut readable = false;
     let mut entries = Vec::new();
@@ -210,7 +307,7 @@ pub fn handle(input: &Value) -> Value {
             .extension()
             .is_some_and(|s| s.eq_ignore_ascii_case("json"))
         {
-            if source.encode_utf16().count() > 600_000 {
+            if source.encode_utf16().count() > MAX_GENERATED_UNITS {
                 continue;
             }
             let Ok(parsed) = js_json::parse(&source) else {
@@ -233,148 +330,17 @@ pub fn handle(input: &Value) -> Value {
             break;
         }
     }
-    let ok = !entries.is_empty();
-    let status = if ok {
-        200
-    } else if readable {
-        422
-    } else {
-        503
-    };
-    let mut fields = vec![
-        ("ok", J::Bool(ok)),
-        ("statusCode", n(status)),
-        ("currentVersion", string(release)),
-        ("entries", J::Array(entries)),
-        (
-            "error",
-            if ok {
-                J::Null
-            } else {
-                text(if readable {
-                    "release_history_invalid"
-                } else {
-                    "release_history_unavailable"
-                })
-            },
-        ),
-    ];
-    if let Some(number) = numbered_build {
-        fields.insert(3, ("displayVersion", string(&format!("{release}.{number}"))));
-    }
-    fields.extend(extras);
-    let body_json = js_json::stringify(&obj(fields), false);
+    let (status, body_json) = history_body(release, numbered_build, entries, readable, install, checks);
     if install_dates.is_empty() && check_dates.is_empty() {
         return json!({"status":status,"bodyJson":body_json});
     }
     json!({"phase":"dateValidation","snapshot":{"status":status,"bodyJson":body_json,"dateCandidateCounts":{"install":install_dates.len(),"checks":check_dates.len()}},"dateCandidates":{"install":install_dates,"checks":check_dates}})
 }
 
-#[derive(Clone)]
-struct Version {
-    major: f64,
-    minor: f64,
-    patch: f64,
-    /// A test build's fourth number (1.1.71.3); 0 for a release.
-    build: f64,
-    pre: Vec<String>,
-    normalized: String,
-}
-fn parse_version(s: &str) -> Option<Version> {
-    let c = rx(r"^v?([0-9]+)\.([0-9]+)\.([0-9]+)(?:\.([0-9]+))?(?:-([0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*))?$")
-        .captures(trim(s))?;
-    let major = c[1].parse::<f64>().ok()?;
-    let minor = c[2].parse::<f64>().ok()?;
-    let patch = c[3].parse::<f64>().ok()?;
-    let build_text = c.get(4).map(|m| m.as_str());
-    let build = build_text.map_or(Some(0.0), |b| b.parse::<f64>().ok())?;
-    if [major, minor, patch, build].iter().any(|v| !is_safe(*v)) {
-        return None;
-    }
-    let pre = c.get(5).map(|m| m.as_str()).unwrap_or("");
-    Some(Version {
-        major,
-        minor,
-        patch,
-        build,
-        pre: if pre.is_empty() {
-            vec![]
-        } else {
-            pre.split('.').map(str::to_owned).collect()
-        },
-        normalized: format!(
-            "{major:.0}.{minor:.0}.{patch:.0}{}{}",
-            if build_text.is_some() {
-                format!(".{build:.0}")
-            } else {
-                String::new()
-            },
-            if pre.is_empty() {
-                String::new()
-            } else {
-                format!("-{pre}")
-            }
-        ),
-    })
-}
-fn locale_cmp(a: &str, b: &str) -> Ordering {
-    let lower = a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase());
-    if lower != Ordering::Equal {
-        return lower;
-    }
-    // ICU's default case tertiary weight puts lowercase before uppercase.
-    for (a, b) in a.bytes().zip(b.bytes()) {
-        if a != b {
-            return b.cmp(&a);
-        }
-    }
-    Ordering::Equal
-}
-fn version_cmp(a: &Version, b: &Version) -> Ordering {
-    for (a, b) in [
-        (a.major, b.major),
-        (a.minor, b.minor),
-        (a.patch, b.patch),
-        (a.build, b.build),
-    ] {
-        let c = a.partial_cmp(&b).unwrap();
-        if c != Ordering::Equal {
-            return c;
-        }
-    }
-    if a.pre.is_empty() || b.pre.is_empty() {
-        return if a.pre.is_empty() == b.pre.is_empty() {
-            Ordering::Equal
-        } else if a.pre.is_empty() {
-            Ordering::Greater
-        } else {
-            Ordering::Less
-        };
-    }
-    for i in 0..a.pre.len().max(b.pre.len()) {
-        let (Some(x), Some(y)) = (a.pre.get(i), b.pre.get(i)) else {
-            return a.pre.len().cmp(&b.pre.len());
-        };
-        if x == y {
-            continue;
-        }
-        let digits = rx(r"^[0-9]+$");
-        let c = match (digits.is_match(x), digits.is_match(y)) {
-            (true, true) => x
-                .parse::<f64>()
-                .unwrap_or(f64::INFINITY)
-                .partial_cmp(&y.parse::<f64>().unwrap_or(f64::INFINITY))
-                .unwrap_or(Ordering::Equal),
-            (true, false) => Ordering::Less,
-            (false, true) => Ordering::Greater,
-            _ => locale_cmp(x, y),
-        };
-        if c != Ordering::Equal {
-            return c;
-        }
-    }
-    Ordering::Equal
-}
+#[path = "desktop_release_history_versions.rs"]
+mod versions;
+use versions::{parse_version, version_cmp};
+
 fn normalized_lines(s: &str) -> Vec<String> {
     s.replace("\r\n", "\n")
         .replace('\r', "\n")
@@ -382,8 +348,8 @@ fn normalized_lines(s: &str) -> Vec<String> {
         .map(str::to_owned)
         .collect()
 }
-fn parse_history(source: &str, presentation: &Value) -> Vec<J> {
-    if source.is_empty() || source.chars().count() > 512_000 {
+fn parse_history(source: &str, presentation: &Value) -> Vec<Entry> {
+    if source.is_empty() || source.chars().count() > MAX_CHANGELOG_UNITS {
         return vec![];
     }
     let lines = normalized_lines(source);
@@ -413,18 +379,14 @@ fn parse_history(source: &str, presentation: &Value) -> Vec<J> {
             .unwrap_or(lines.len());
         let sections = parse_notes(&lines[i + 1..end].join("\n"));
         let empty = sections.is_empty();
-        let entry = obj(vec![
-            ("version", text(&v.normalized)),
-            ("releaseDate", text(&date)),
-            ("title", text(&format!("v{} Release Notes", v.normalized))),
-            ("dateLabel", text(&date_label(&date, presentation))),
-            ("sections", J::Array(sections)),
-            ("isEmpty", J::Bool(empty)),
-        ]);
+        let entry = Entry {
+            version: v.normalized.clone(), title: format!("v{} Release Notes", v.normalized),
+            label: date_label(&date, presentation), date, sections, empty,
+        };
         entries.push((v, entry));
     }
     entries.sort_by(|(a, _), (b, _)| version_cmp(b, a));
-    entries.into_iter().take(100).map(|(_, e)| e).collect()
+    entries.into_iter().take(MAX_HISTORY).map(|(_, e)| e).collect()
 }
 fn strip_inline(s: &str) -> String {
     let mut s = s.to_owned();
@@ -439,11 +401,11 @@ fn strip_inline(s: &str) -> String {
     }
     trim(&s).to_owned()
 }
-fn parse_notes(notes: &str) -> Vec<J> {
-    let mut sections: Vec<(String, Vec<J>)> = Vec::new();
+fn parse_notes(notes: &str) -> Vec<Section> {
+    let mut sections: Vec<(String, Vec<Item>)> = Vec::new();
     let mut current = None;
-    fn open(title: String, sections: &mut Vec<(String, Vec<J>)>, current: &mut Option<usize>) {
-        if sections.len() >= 12 {
+    fn open(title: String, sections: &mut Vec<(String, Vec<Item>)>, current: &mut Option<usize>) {
+        if sections.len() >= MAX_SECTIONS {
             *current = None;
             return;
         }
@@ -520,7 +482,7 @@ fn parse_notes(notes: &str) -> Vec<J> {
             }
         };
         let clean = strip_inline(&raw);
-        let clean: String = clean.chars().take(400).collect();
+        let clean: String = clean.chars().take(MAX_ITEM_UNITS).collect();
         let clean = trim(&clean);
         if clean.is_empty() {
             continue;
@@ -529,18 +491,18 @@ fn parse_notes(notes: &str) -> Vec<J> {
             open("What's new".into(), &mut sections, &mut current)
         }
         if let Some(index) = current {
-            if sections[index].1.len() < 40 {
-                sections[index].1.push(obj(vec![
-                    ("text", string(clean)),
-                    ("tone", text(if warning { "warning" } else { "normal" })),
-                ]))
+            if sections[index].1.len() < MAX_ITEMS {
+                sections[index].1.push(Item {
+                    text: Units(clean.to_owned()),
+                    tone: if warning { Tone::Warning } else { Tone::Normal },
+                })
             }
         }
     }
     sections
         .into_iter()
         .filter(|(_, items)| !items.is_empty())
-        .map(|(title, items)| obj(vec![("title", string(&title)), ("items", J::Array(items))]))
+        .map(|(title, items)| Section { title: Units(title), items })
         .collect()
 }
 fn parsed_iso_date(date: &str) -> Option<NaiveDate> {
@@ -682,11 +644,11 @@ fn finalize_date_snapshot(input: &Value) -> Value {
             let mut found_state = false;
             for (key, value) in fields.iter_mut() {
                 if *key == js_json::utf16(array_key) {
-                    *value = J::Array(Vec::new());
+                    *value = VerifiedRows(vec![]).write();
                     found_array = true
                 }
                 if *key == js_json::utf16(state_key) {
-                    *value = text("invalid");
+                    *value = AuditState::Invalid.write();
                     found_state = true
                 }
             }
@@ -701,8 +663,8 @@ fn finalize_date_snapshot(input: &Value) -> Value {
     json!({"status":status,"bodyJson":js_json::stringify(&parsed,false)})
 }
 
-fn verify_install(path: &Path, dates: &mut Vec<Vec<u16>>) -> Vec<(&'static str, J)> {
-    let result = (|| -> Result<(Vec<J>, J), AuditError> {
+fn verify_install(path: &Path, dates: &mut Vec<Vec<u16>>) -> (VerifiedRows, AuditState, Option<Retention>) {
+    let result = (|| -> Result<(Vec<J>, Retention), AuditError> {
         let parent = path.parent().unwrap_or(Path::new("."));
         for marker in [
             "update-audit-rotation.json",
@@ -842,7 +804,7 @@ fn verify_install(path: &Path, dates: &mut Vec<Vec<u16>>) -> Vec<(&'static str, 
                         }
                     }
                     presented.push(row);
-                    if presented.len() > 100 {
+                    if presented.len() > AUDIT_WINDOW {
                         presented.remove(0);
                         omitted += 1
                     }
@@ -858,34 +820,23 @@ fn verify_install(path: &Path, dates: &mut Vec<Vec<u16>>) -> Vec<(&'static str, 
             return Err(AuditError::Invalid);
         }
         presented.reverse();
-        let retention = obj(vec![
-            ("firstSequence", first.map(J::Number).unwrap_or(J::Null)),
-            ("lastSequence", last.map(J::Number).unwrap_or(J::Null)),
-            ("pruned", J::Bool(first.is_some_and(|s| s > 1.0))),
-            ("omittedEntries", n(omitted)),
-            ("presentationLimit", n(100)),
-        ]);
+        let retention = Retention {
+            first, last, pruned: first.is_some_and(|s| s > 1.0), omitted, limit: AUDIT_WINDOW,
+        };
         Ok((presented, retention))
     })();
     match result {
-        Ok((rows, retention)) => vec![
-            ("updateAudit", J::Array(rows)),
-            ("updateAuditState", text("ready")),
-            ("updateAuditRetention", retention),
-        ],
-        Err(e) => vec![
-            ("updateAudit", J::Array(vec![])),
-            (
-                "updateAuditState",
-                text(match e {
-                    AuditError::Invalid => "invalid",
-                    AuditError::Unavailable => "unavailable",
-                }),
-            ),
-        ],
+        Ok((rows, retention)) => (VerifiedRows(rows), AuditState::Ready, Some(retention)),
+        Err(e) => (VerifiedRows(vec![]), audit_state(e), None),
     }
 }
-fn read_checks(path: &Path, dates: &mut Vec<Vec<u16>>) -> Vec<(&'static str, J)> {
+fn audit_state(error: AuditError) -> AuditState {
+    match error {
+        AuditError::Invalid => AuditState::Invalid,
+        AuditError::Unavailable => AuditState::Unavailable,
+    }
+}
+fn read_checks(path: &Path, dates: &mut Vec<Vec<u16>>) -> (VerifiedRows, AuditState) {
     let result = (|| -> Result<Vec<J>, AuditError> {
         let source = read(path).map_err(|_| AuditError::Unavailable)?;
         if trim(&source).is_empty() {
@@ -944,20 +895,8 @@ fn read_checks(path: &Path, dates: &mut Vec<Vec<u16>>) -> Vec<(&'static str, J)>
         Ok(rows)
     })();
     match result {
-        Ok(rows) => vec![
-            ("updateChecks", J::Array(rows)),
-            ("updateChecksState", text("ready")),
-        ],
-        Err(e) => vec![
-            ("updateChecks", J::Array(vec![])),
-            (
-                "updateChecksState",
-                text(match e {
-                    AuditError::Invalid => "invalid",
-                    AuditError::Unavailable => "unavailable",
-                }),
-            ),
-        ],
+        Ok(rows) => (VerifiedRows(rows), AuditState::Ready),
+        Err(e) => (VerifiedRows(vec![]), audit_state(e)),
     }
 }
 

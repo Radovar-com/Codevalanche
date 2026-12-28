@@ -7,7 +7,6 @@ import { isCodevalancheReactionTool } from "./codevalancheMessageReactions.ts"
 import { codexCommandMayStillRun } from "./codevalancheAgentRunStepExit.ts"
 import { summarizeCompare } from "./changedFilesCardModel.ts"
 import { normalizeUnifiedDiffPath, parseVisibleUnifiedDiffHunkCounts } from "./codevalancheUnifiedDiffText.ts"
-import { resolveCodevalancheResponseTimelineRunFolder } from "./codevalancheResponseTimelineRunFolder.ts"
 import { describeCodevalancheShellCommand, readCodevalancheApprovalPreviewText } from "../../../lib/agent/codevalancheAgentShellCommandDisplay.ts"
 import { hasCodevalancheAgentRunStatusCapability, readCodevalancheAgentStudioDisplayStatus, readCodevalancheAgentStudioLifecycleStatus } from "../../../lib/agent/codevalancheAgentRunStatusTable.ts"
 import type {
@@ -29,11 +28,9 @@ import type { CodevalancheDesktopBrowserConsentRequest } from "@/lib/desktop/cod
 
 export type CodevalancheResponseTimelineTone = "neutral" | "running" | "waiting" | "success" | "warning" | "danger"
 
-type CodevalancheResponseTimelineRecoveryChoice = "continue" | "verify" | "repeat" | "stop"
+type InterruptedStepAnswer = "continue" | "verify" | "repeat" | "stop"
 
 export type CodevalancheResponseTimelinePart =
-  /** Tipar 8: first quiet line of a working turn, the folder its agent was launched in. */
-  | { kind: "folder"; id: string; path: string }
   | {
       /**
        * W2-A04: a command is holding the turn, or the turn ended with live
@@ -72,7 +69,7 @@ export type CodevalancheResponseTimelinePart =
        * H112: only the choices this run can really carry, in order. A choice
        * that cannot run for this harness is not drawn at all.
        */
-      choices: readonly CodevalancheResponseTimelineRecoveryChoice[]
+      choices: readonly InterruptedStepAnswer[]
       /** What Verify found, in the reader's words; empty before Verify. */
       checkLines: readonly string[]
     }
@@ -222,8 +219,6 @@ export function buildCodevalancheResponseTimelineParts(input: {
   const nativeFinished = projection?.nativeRunStatus === "finished" // Rust may finish while retaining the last tool.
   const liveProjection = nativeFinished ? null : projection
   const parts: CodevalancheResponseTimelinePart[] = []
-  const folder = resolveCodevalancheResponseTimelineRunFolder(projection, input.isRunningAgent)
-  if (folder) parts.push({ kind: "folder", ...folder })
   if (projection?.status === "interrupted" && projection.recovery) {
     parts.push({
       kind: "recovery",
@@ -303,7 +298,7 @@ export function buildCodevalancheResponseTimelineParts(input: {
   // but streamed prose and a pulsing dot, because the block that would have
   // shown the work stood down the moment the first token arrived.
   const shouldShowLive =
-    parts.every((part) => ["children", "folder"].includes(part.kind)) &&
+    !parts.some((part) => part.kind !== "children") &&
     (
       planPart !== null
       || (input.showLiveStatus && (input.isRunningAgent || shouldShowProjectionLiveStatus(liveProjection)))

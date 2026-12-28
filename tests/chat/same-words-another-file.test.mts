@@ -11,7 +11,7 @@ const WORDS = "summarize"
 type Answer = "taken" | "refused" | "lost"
 
 /** One conversation with the agent at work: the real Send, queue door and composer; only the queue's answers are scripted. */
-function conversation(id: string, answers: Answer[]) {
+function conversation(id: string, answers: Answer[], steer?: () => Promise<"refused">) {
   const f = composerFixture()
   Object.assign(f.chat, { agentPrompt: "", isRunningAgent: true })
   const asked: { id: string; body: string; files: string[]; references: string[] }[] = []
@@ -30,7 +30,11 @@ function conversation(id: string, answers: Answer[]) {
     context,
     model: { ...f.input.selectedChatModel, provider: "openai", providerStatus: "ready", tier: "advanced", reasoningEfforts: ["medium"] },
     ports: { dispatchChatActionForConversation: (_key: string, action: unknown) => f.input.dispatch(action) },
-    entry: { chat: { ...createAgentChatSubmitFixture().entryPorts.chat, ...f.chat }, agentChatRunActivity: { isRunning: true } },
+    entry: { chat: { ...createAgentChatSubmitFixture().entryPorts.chat, ...f.chat }, agentChatRunActivity: { isRunning: true },
+      ...(steer ? {
+        followUpCapability: { steerSupported: true, effectiveBehavior: "steer", unsupportedReason: null },
+        readLiveRun: () => ({ isRunning: true, runId: "run_1" }), steerRunningAgent: steer,
+      } : {}) },
     followUp: { getConversationChatState: () => f.chat, unconfirmedFollowUpsRef, failedSendRetryMarkersRef, queueHandOverChainRef,
       agentChatRunActivity: { isRunning: true },
       handleQueueAgentPrompt: (...args: any[]) => f.render().handleQueueAgentPrompt(...args) },
@@ -48,6 +52,22 @@ function conversation(id: string, answers: Answer[]) {
   }
 }
 
+for (const next of ["second", "first"]) {
+  test(`a late live refusal cannot queue the next draft's file or clear its words (${next})`, async () => {
+    const answer = Promise.withResolvers<"refused">()
+    let started = false
+    const c = conversation(`late-refusal-${next}`, ["taken"], () => { started = true; return answer.promise })
+    const first = c.send("first", [])
+    assert.equal(started, true)
+    assert.equal(c.chat.agentPrompt, "")
+    Object.assign(c.chat, { agentPrompt: next, pendingChatAttachments: [readyFile("second")] })
+    answer.resolve("refused")
+    assert.equal(await first, "accepted")
+    assert.deepEqual(c.asked.map(({ body, files }) => [body, files]), [["first", []]])
+    assert.deepEqual([c.chat.agentPrompt, c.boxFiles()], [next, ["second"]])
+  })
+}
+
 test("refused with file A, then the same words with file B: B goes, as its own message, and A keeps its bubble", async () => {
   const c = conversation("refused", ["refused", "taken", "taken"])
   assert.equal(await c.send(WORDS, [readyFile("A")]), "refused")
@@ -63,6 +83,50 @@ test("refused with file A, then the same words with file B: B goes, as its own m
   await c.render().followUpPorts.queueHandOverChainRef.current.get("ws:refused")
   assert.deepEqual([c.asked[2]!.id, c.asked[2]!.files], [c.asked[0]!.id, ["A"]], "Send again is still about the first message")
 })
+
+for (const answer of ["refused", "lost", "taken"] as const) {
+  test(`replacing the file while the queue answers keeps the original message intact (${answer})`, async () => {
+    const id = `replace-before-${answer}`
+    const c = conversation(id, [answer, "taken"])
+    let before: unknown
+    c.whileAsked(() => {
+      // The words have gone but the chip can still be removed to prepare the next message.
+      before = [c.chat.agentPrompt, c.boxFiles()]
+      Object.assign(c.chat, { agentPrompt: "next", pendingChatAttachments: [readyFile("B")] })
+    })
+    const result = await c.send(WORDS, [readyFile("A")])
+    c.whileAsked(() => {})
+    assert.deepEqual(before, ["", ["A"]])
+    assert.equal(result, answer === "taken" ? "accepted" : "refused")
+    assert.deepEqual(c.asked[0]!.files, ["A"])
+    assert.deepEqual([c.chat.agentPrompt, c.boxFiles()], ["next", ["B"]])
+    if (answer === "taken") return assert.deepEqual(c.bubbles(), [])
+    const [bubble] = c.bubbles()
+    assert.ok(bubble)
+    assert.equal(sendAgentChatLostFollowUpAgain(bubble.id), true)
+    await c.render().followUpPorts.queueHandOverChainRef.current.get(`ws:${id}`)
+    assert.deepEqual(c.asked[1], c.asked[0], "the retry has the original files and identity")
+    assert.deepEqual(bubble.send.attachments?.map(file => file.localId), ["A"], "the bubble retains the file for storage")
+    assert.deepEqual([c.chat.agentPrompt, c.boxFiles()], ["next", ["B"]])
+  })
+}
+
+for (const original of [[], ["file://src/a.ts"]]) {
+  test(`Send again keeps a refused message's own references (${original.length}) apart from the next draft`, async () => {
+    const id = `refused-references-${original.length}`
+    const c = conversation(id, ["refused", "taken"])
+    const newer = ["file://src/b.ts"]
+    c.whileAsked(() => Object.assign(c.chat, { agentPrompt: "next", composerReferences: newer }))
+    assert.equal(await c.send(WORDS, [], original), "refused")
+    c.whileAsked(() => {})
+    const [bubble] = c.bubbles()
+    assert.ok(bubble)
+    assert.equal(sendAgentChatLostFollowUpAgain(bubble.id), true)
+    await c.render().followUpPorts.queueHandOverChainRef.current.get(`ws:${id}`)
+    assert.deepEqual(c.asked[1], c.asked[0], "the retry has the same payload and identity")
+    assert.deepEqual([c.chat.agentPrompt, c.chat.composerReferences], ["next", newer])
+  })
+}
 
 test("the queue's answer lost, the file swapped for another, the same words: a new message with the new file", async () => {
   const c = conversation("swapped", ["lost", "taken"])

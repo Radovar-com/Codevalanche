@@ -121,7 +121,7 @@ fn the_operating_system_reports_no_mobile_listener_until_an_enable_and_none_afte
         json!(true)
     );
     let state = wait_for_ready(&authority);
-    assert_eq!(state["status"], json!("ready"), "{state}");
+    assert_eq!(state["status"], json!("ready"));
     assert!(authority.host_lease().is_some(), "a host after enable");
     // The bridge runs in this process: the listener is this test's own.
     let pid = std::process::id();
@@ -193,7 +193,7 @@ fn a_busy_port_blocks_the_transport_with_a_remedy_and_nothing_else_breaks() {
         std::thread::sleep(Duration::from_millis(50));
         state = authority.invoke("mobileBridge.getState", &Value::Null);
     }
-    assert_eq!(state["status"], json!("blocked"), "{state}");
+    assert_eq!(state["status"], json!("blocked"));
     assert_eq!(state["error"], json!("port_in_use"));
     assert_eq!(state["ok"], json!(false));
     // The decision still stands — this is a transport failure, not a
@@ -392,8 +392,8 @@ fn with_the_transport_on_rename_and_revoke_all_reach_the_live_bridge_through_the
     let port = authority.core.port;
     assert_eq!(authority.invoke("mobileBridge.enable", &Value::Null)["ok"], json!(true));
     let state = wait_for_ready(&authority);
-    assert_eq!(state["status"], json!("ready"), "{state}");
-    assert_eq!(state["deviceCount"], json!(2), "{state}");
+    assert_eq!(state["status"], json!("ready"));
+    assert_eq!(state["deviceCount"], json!(2));
     let lease = authority.host_lease();
     assert!(lease.is_some());
     assert_ne!(signed_phone_status(port, first, &first_secret, "/mirror/runs"), 401, "a paired phone was refused");
@@ -499,7 +499,7 @@ fn an_account_change_closes_a_live_transport_and_keeps_the_pairings() {
         json!(true)
     );
     let state = wait_for_ready(&authority);
-    assert_eq!(state["status"], json!("ready"), "{state}");
+    assert_eq!(state["status"], json!("ready"));
     assert!(authority.host_lease().is_some());
 
     // Churn in the state machine — the same principal, a phase with no user
@@ -727,7 +727,7 @@ fn a_waiting_pc_is_allowed_and_refused_through_the_shell() {
     let port = authority.core.port;
     assert_eq!(authority.invoke("mobileBridge.enable", &Value::Null)["ok"], json!(true));
     let state = wait_for_ready(&authority);
-    assert_eq!(state["status"], json!("ready"), "{state}");
+    assert_eq!(state["status"], json!("ready"));
 
     assert_eq!(state["boundHost"], "127.0.0.1");
     let listed = authority.invoke("mobileBridge.listDevices", &Value::Null);

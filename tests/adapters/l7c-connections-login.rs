@@ -1,5 +1,5 @@
 // Replays tests/fixtures/fn7-l7c/connections-login-node.json, which
-// scripts/fn7/connections-login-oracle.mts wrote by running Node's real login route
+// the retired connections-login oracle wrote by running Node's real login route
 // functions over a temporary profile with fake CLIs. Each case replays its steps against
 // the native owner in its own temporary profile with fake CLIs of its own, and must answer
 // what Node answered, leave the records, leases and profile homes Node left, and start the
@@ -70,7 +70,7 @@ fn owner_hash(who: &str) -> String {
     let (_, tenant, user) = SESSIONS.iter().find(|s| s.0 == who).unwrap();
     sha(&crate::flows::common::session_key(tenant, user))
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Labels {
     flows: Vec<String>,
     conns: Vec<String>,
@@ -224,26 +224,25 @@ fn apply(root: &Path, env: &mut BTreeMap<String, String>, op: &Value, labels: &L
 fn calls(tools: &Path, root: &str) -> Vec<Value> {
     let file = tools.join("calls.log");
     let Ok(log) = fs::read_to_string(&file) else { return Vec::new() };
-    fs::remove_file(&file).unwrap();
     let norm = |t: &str| t.replace(root, "$R");
     log.split("--call ")
         .filter(|block| !block.is_empty())
         .map(|block| {
             let lines: Vec<&str> = block.lines().filter(|l| !l.is_empty()).collect();
             let (mut env, mut args, mut cwd) = (serde_json::Map::new(), Vec::new(), String::new());
-            for line in &lines[1..] {
+            for line in lines.iter().skip(1) {
                 if let Some(v) = line.strip_prefix("cwd=") {
                     cwd = norm(v);
                 } else if let Some(v) = line.strip_prefix("arg=") {
                     args.push(json!(norm(v)));
                 } else if let Some(v) = line.strip_prefix("env=") {
-                    let (k, value) = v.split_once('=').unwrap();
+                    let (k, value) = v.split_once('=').unwrap_or((v, ""));
                     if KEPT_ENV.contains(&k) {
                         env.insert(k.to_owned(), json!(norm(value)));
                     }
                 }
             }
-            json!({"cli": lines[0], "cwd": cwd, "args": args, "env": env})
+            json!({"cli": lines.first(), "cwd": cwd, "args": args, "env": env})
         })
         .collect()
 }
@@ -339,4 +338,52 @@ fn profiles(user: &Path, labels: &mut Labels) -> Value {
         }
     }
     Value::Object(out)
+}
+
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/l7c_flow_run.rs"));
+
+#[test]
+fn every_frozen_login_flow_answers_and_leaves_the_same() {
+    let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
+    let authority = Arc::new(RuntimeAuthority::with_incarnation(INCARNATION));
+    let publish = |body: &Value| {
+        let reply = authority.publish_bytes(body.to_string().replace("$INC", INCARNATION).as_bytes());
+        assert_eq!(reply.status, 200, "{}", reply.body);
+    };
+    let mut published = false;
+    let mut wrong = Vec::new();
+    for case in fixture["cases"].as_array().unwrap() {
+        let folder = tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").expect("owned test root")).unwrap();
+        let root = app_folder(folder.path());
+        let (user, tools, shown) = (root.join("user"), root.join("tools"), root.display().to_string());
+        let mut env = stage(&root);
+        let context = |env: &BTreeMap<String, String>| Context::new(user.clone(), env.clone(), NOW as i64, Arc::new(Offline), Arc::new(Offline)).unwrap();
+        let owner = AiConnections::new(&context(&env)).with_runtime_authority(authority.clone()).with_flow_clock(Arc::new(|| NOW)).with_flow_cwd(root.clone());
+        let mut labels = Labels::default();
+        for (at, (step, result)) in case["steps"].as_array().unwrap().iter().zip(case["results"].as_array().unwrap()).enumerate() {
+            for publication in step["auth"].as_array().into_iter().flatten() {
+                if !std::mem::replace(&mut published, true) {
+                    publish(&fixture["snapshot"]);
+                }
+                publish(publication);
+            }
+            for op in step["fs"].as_array().into_iter().flatten() {
+                apply(&root, &mut env, op, &labels);
+            }
+            let _ = fs::remove_file(tools.join("calls.log"));
+            let ctx = context(&env);
+            let field = |value: &Value, names: &[&str]| Value::Object(names.iter().map(|n| (n.to_string(), value[*n].clone())).collect());
+            let names = ["status", "contentType", "cacheControl", "body"];
+            let answer = answered(&owner, &ctx, "/api/codevalanche-desktop/connections/login", &step["call"], &mut labels, &field(result, &names));
+            let left = ["records", "profiles", "calls"];
+            let frozen = own_homes(field(result, &left));
+            let native = settled(&frozen, &mut labels, |labels| own_homes(json!({"records": records(&user, labels), "profiles": profiles(&user, labels), "calls": calls(&tools, &shown)})));
+            for (part, frozen, native) in [("answer", field(result, &names), answer), ("left", frozen, native)] {
+                if native != frozen {
+                    wrong.push(format!("{} {at} {part}\n  frozen {frozen}\n  native {native}", case["id"]));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} answers differ:\n{}", wrong.len(), wrong.join("\n"));
 }

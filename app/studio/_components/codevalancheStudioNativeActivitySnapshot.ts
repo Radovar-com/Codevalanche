@@ -1,4 +1,5 @@
 import type { CodevalancheWorkspaceActivitySnapshotRead } from "../../../lib/codevalanche/workspace/workspaceActivitySnapshotTypes.ts"
+import { sameActivityCheckout, type CheckoutActivity } from "../../../lib/codevalanche/workspace/git/readActivitySnapshot.ts"
 
 type ReadySnapshot = Extract<CodevalancheWorkspaceActivitySnapshotRead, { status: "ready" }>
 
@@ -9,17 +10,15 @@ type ReadySnapshot = Extract<CodevalancheWorkspaceActivitySnapshotRead, { status
  */
 export function composeCodevalancheStudioNativeActivitySnapshot(input: {
   workspaceId: string
-  activity: unknown
-  git: unknown
+  activity: CheckoutActivity
+  git: ReadySnapshot["git"] | null
 }): ReadySnapshot | null {
-  const activity = input.activity as ReadySnapshot["activity"] | null
-  const git = input.git as ReadySnapshot["git"] | null
-  if (!activity || typeof activity !== "object" || typeof activity.generatedAt !== "string" || typeof activity.isGitRepo !== "boolean") return null
-  if (!git || typeof git !== "object" || typeof git.initialized !== "boolean") return null
-  const changedFileCount = typeof activity.changedFileCount === "number" ? activity.changedFileCount : 0
+  const { activity, git } = input
+  if (!git || !sameActivityCheckout(activity, git)) return null
+  const changedFileCount = activity.changedFileCount ?? 0
   return {
-    status: "ready", workspaceId: input.workspaceId, generatedAt: activity.generatedAt, activity, git,
+    status: "ready", workspaceId: input.workspaceId, generatedAt: activity.generatedAt, activity: { ...activity, changedFileCount }, git,
     pullRequest: { available: false, reason: null, repository: null, pullRequest: null },
-    counts: { changedFileCount, completeness: "exact" },
+    counts: { changedFileCount, completeness: activity.changedFileCount === undefined ? "lower_bound" : "exact" },
   }
 }

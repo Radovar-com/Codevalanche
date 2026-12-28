@@ -100,7 +100,7 @@ async function assertPendingComposerStop(nativeReceipt: boolean, fallbackOwner?:
   const { createStudioActiveRunRegistry } = await import("../../app/studio/_components/containers/useStudioRunController.ts")
   const { useAgentChatQueueAuthority } = await import("../../app/studio/_components/containers/agentChatQueueAuthorityHook.ts")
   const { buildCodevalancheAgentStudioProjection } = await import("../../lib/agent/codevalancheAgentStudioProjection.ts")
-  const { createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateReducer.ts")
+  const { createEmptyCodevalancheChatKernelState: createEmptyCodevalancheAgentRunState } = await import("../../lib/agent/codevalancheAgentRunStateHelpers.ts")
   const context = { workspaceId: "workspace", conversationId: "A", conversationKey: "workspace:A", selectedPath: null, projectContext: null }
   let visit = { workspaceId: context.workspaceId, conversationId: context.conversationId, visitGeneration: 1 }
   const runId = nativeReceipt ? "run-7" : "run-pending"

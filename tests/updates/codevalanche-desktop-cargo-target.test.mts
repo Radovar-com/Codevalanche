@@ -37,8 +37,8 @@ for (const entry of readdirSync(path.join(repositoryRoot, "scripts"), { withFile
   }
 }
 for (const relative of [
-  "lib/desktop/codevalancheDesktopLlamaServerPackageVerification.ts",
-  "lib/desktop/codevalancheDesktopLlamaServerDistribution.ts",
+  "tools/runtime-packs/codevalancheDesktopLlamaServerPackageVerification.ts",
+  "tools/runtime-packs/codevalancheDesktopLlamaServerDistribution.ts",
   "scripts/probes/harness-update/common.mjs",
   "scripts/probes/lib/probe-profile.mjs",
 ]) {

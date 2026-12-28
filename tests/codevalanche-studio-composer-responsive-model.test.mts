@@ -96,7 +96,7 @@ test("ChatPanel renders the narrow bucket without hiding primary actions or trut
   // beside it, on the last line, in a slot one editor line tall.
   assert.doesNotMatch(panelSource, /data-composer-editor-stacked|isComposerEditorStacked|flex flex-col gap-1"/)
   // One scale (16 Nov 2026): the draft-to-Send gap is the 8 step (was 6).
-  assert.match(panelSource, /data-testid="codevalanche-composer-editor-row"[\s\S]{0,1800}className="flex items-end gap-2"/)
+  assert.match(panelSource, /data-testid="codevalanche-composer-editor-row"[\s\S]{0,1800}className=\{[^}]*\? "flex items-end gap-2 [^"]*"\s*: "flex items-end gap-2"\}/)
   // 24207c6e33 kept the line-box slot and set the action's minimum size.
   assert.match(panelSource, /data-testid="codevalanche-composer-send-slot" className="relative flex h-\[var\(--cv-composer-editor-line-box,2\.125rem\)\] min-h-\[var\(--cv-control-md\)\] min-w-0 shrink-0 items-center justify-end gap-1"/)
   const permissionPickerIndex = panelSource.indexOf("<CodevalancheStudioNativePermissionPicker")

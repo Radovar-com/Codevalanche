@@ -183,6 +183,41 @@ pub fn can_open_files(platform: DesktopPlatform) -> bool {
     matches!(platform, Windows | MacOs | Linux)
 }
 
+/// A user-selected browser family. The platform resolves the installed program
+/// and its one fixed settings page. Neither is supplied by the renderer.
+pub fn open_browser_extensions(family: &'static str) -> Result<(), ()> {
+    use std::process::Stdio;
+    let mut command = SystemTool::BrowserExtensions(family)
+        .command()
+        .map_err(|_| ())?;
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    start_detached(&mut command)
+}
+
+#[test]
+fn browser_extensions_only_prepare_the_matching_settings_page() {
+    // Inspect the launch plan only. No real process, browser or user profile.
+    for unsupported in ["", "file:///test", "chrome://history", "chrome --help", "../chrome"] {
+        assert!(SystemTool::BrowserExtensions(unsupported).command().is_err());
+    }
+    for (name, settings) in [
+        ("chrome", "chrome://extensions/"),
+        ("brave", "brave://extensions/"),
+        ("edge", "edge://extensions/"),
+    ] {
+        let tool = SystemTool::BrowserExtensions(name);
+        match tool.command() {
+            Ok(command) => {
+                let program = Path::new(command.get_program());
+                assert!(program.is_absolute() && program.is_file());
+                assert_eq!(program, tool.executable().unwrap());
+                assert_eq!(command.get_args().collect::<Vec<_>>(), [settings]);
+            }
+            Err(error) => assert_eq!(error.kind(), std::io::ErrorKind::NotFound),
+        }
+    }
+}
+
 fn file_command(platform: DesktopPlatform, path: &Path) -> Result<Command, ()> {
     let handler = match platform {
         DesktopPlatform::Windows => SystemTool::Explorer,

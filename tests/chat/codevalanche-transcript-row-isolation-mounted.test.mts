@@ -4,6 +4,7 @@ import test from "node:test"
 import { chromium, type Page } from "@playwright/test"
 
 import {
+  requestTextsWhenLoaded,
   buildCodevalancheChromiumBundle,
   CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
   CODEVALANCHE_ICON_STUB,
@@ -416,7 +417,7 @@ async function mountApp(page: Page, bundle: string, config: { countA: number; in
   page.on("pageerror", (e) => errors.push(e.message))
   await page.setContent('<!doctype html><html><body style="margin:0;height:100vh"><div id="root" style="height:100vh"></div></body></html>')
   await page.evaluate((v) => { (globalThis as Record<string, unknown>).__isolationConfig = v }, config)
-  await page.addScriptTag({ content: bundle })
+  await page.addScriptTag({ content: requestTextsWhenLoaded(bundle) })
   await page.waitForFunction(() => (globalThis as { __ready?: boolean }).__ready === true)
   await page.waitForSelector('[data-testid="studio-chat-message-assistant"]', { state: "attached", timeout: 15_000 })
   await page.waitForSelector('[data-testid="composer-input"]', { state: "attached", timeout: 15_000 })

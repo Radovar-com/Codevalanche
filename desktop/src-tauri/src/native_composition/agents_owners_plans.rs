@@ -297,6 +297,7 @@ pub struct ShellPlanSources {
     pub read_history: bool,
     /// The profile our own tools read their remote switches from.
     pub tools: ToolEnv,
+    pub threads_read: super::agents_tools_reactions::ThreadsRead,
     /// The person's plugins and connected services (`agents_owners_plugins`);
     /// `None` launches none, as the incumbent without a plugin reader.
     pub plugins: Option<super::agents_owners_plugins::PluginSources>,
@@ -436,6 +437,7 @@ impl NativePlanSources for ShellPlanSources {
         // `computerUseRunLifecycle.end` (`run_cancelled` when stopped) and the Browser host with its Preview tabs end with the run.
         if !matches!(result.outcome, actors::ActorOutcome::Observed) {
             super::agents_tools_computer::run_ended(&request.run_id, matches!(result.outcome, actors::ActorOutcome::Stopped));
+            super::agents_custody::finished(&request.run_id);
             super::agents_tools_browser::forget(&request.run_id);
         }
         super::missions::record_usage(scope, request, result.usage.as_ref()); // Missions v2
@@ -553,7 +555,7 @@ impl NativePlanSources for ShellPlanSources {
         let codex_sandbox = |home, generated| super::codex_sandbox::run_thread_config(
             permission, || super::codex_sandbox::plan_home(model, home), generated, &scope.workspace_root,
         );
-        let offer = || Offer::resolve_with_images(&self.tools, scope, Some(&facts.choice), facts.local_image_input());
+        let offer = || Offer::codex_thread(&self.tools, scope, &facts.choice, facts.local_image_input());
         let codex_tools = || agents_tools::codex_run_tools(offer(), self.tools.progressive(), false);
         // L2: the registry's --plugin-dir, --settings and --mcp-config must use
         // the same per-project trust decision that the launch passes to Claude.
@@ -589,10 +591,11 @@ impl NativePlanSources for ShellPlanSources {
                     .is_some_and(|order| !order.is_lt());
                 // L2: the registry's servers as thread config, secrets through the broker.
                 let (plugins, home) = super::agents_owners_plugins::codex(self.plugins.as_ref(), scope, model)?;
-                let dynamic_tools = agents_tools::account_offer(
+                let mut dynamic_tools = agents_tools::account_offer(
                     offer(), self.tools.progressive(), native_namespace, &model_id,
                     runtime_version.as_deref().filter(|_| !api_key),
                 );
+                dynamic_tools.push(super::agents_custody::schema());
                 TransportFacts::Codex(CodexFacts {
                     api_key_environment: api_key.then(|| "OPENAI_API_KEY".into()),
                     runtime_version,
@@ -797,6 +800,10 @@ impl NativePlanSources for ShellPlanSources {
             })
         }))
     }
+    fn configure_codex_browser(&self, scope: &RunScope, model: &dyn ModelReservation, run_id: &str, config: &mut Value) -> AgentResult<()> {
+        let facts = model.facts();
+        agents_tools::real_browser::configure_codex(&self.tools, scope, &facts.choice, facts.local_image_input(), run_id, config).ok_or_else(|| refuse("user_browser_bridge_unavailable"))
+    }
     /// The run's MCP bridge for our own tools (`agents_tools::mcp`).
     fn mcp(&self, ctx: &AgentContext, scope: &RunScope, model: &dyn ModelReservation, request: &NativeToolRequest) -> AgentResult<Option<McpPrimitives>> {
         Ok(agents_tools::mcp(&self.tools, ctx, scope, &request.run_id, model.facts(), model.acp().map(|a| a.probe_accepts_images)))
@@ -805,10 +812,13 @@ impl NativePlanSources for ShellPlanSources {
     fn gemini_mcp(&self, ctx: &AgentContext, scope: &RunScope, model: &dyn ModelReservation, request: &NativeToolRequest) -> AgentResult<Option<McpPrimitives>> {
         // Without it only the headless CLI can sign in: the turn goes without the tools.
         let home = std::env::home_dir().unwrap_or_default();
-        if !super::agents_owners_gemini::sign_in_is_in_settings(&model.planned_launch(&[])?.environment, &home) {
-            return Ok(None);
-        }
-        Ok(agents_tools::gemini_mcp(&self.tools, ctx, scope, &request.run_id, &model.facts().choice))
+        let ready = super::agents_owners_gemini::sign_in_is_in_settings(&model.planned_launch(&[])?.environment, &home);
+        Ok(ready.then(|| agents_tools::gemini_mcp(&self.tools, ctx, scope, &request.run_id, &model.facts().choice)).flatten())
+    }
+    fn reactions(&self, ctx: &AgentContext, scope: &RunScope, model: &dyn ModelReservation, request: &NativeToolRequest, codex_thread: Option<&str>) -> AgentResult<Option<McpPrimitives>> {
+        let home = || super::codex_sandbox::plan_home(model, None);
+        let late = codex_thread.is_none_or(|thread| super::agents_tools_reactions::late_for_codex(&self.threads_read, (self.codex_runtime_version)(), home, thread));
+        Ok(late.then(|| agents_tools::reaction_mcp(&self.tools, ctx, scope, &request.run_id, &model.facts().choice)).flatten())
     }
     /// #171: the process's parked-work ledger (`agents_upkeep`), when composed.
     fn parked(&self, _: &AgentContext, scope: &RunScope, request: &NativeToolRequest) -> AgentResult<Option<actors::parked::ParkedContext>> {
@@ -1164,19 +1174,6 @@ pub fn engine_window(values: &BTreeMap<String, String>) -> Arc<dyn Fn(&str) -> O
         codevalanche_ai_connections::local_ai::engine_max_window(&owner.snapshot().context, selected)
     })
 }
-/// FN-2's trusted Codex runtime version for this profile, read per plan from
-/// the live AI connections owner (never cached across a runtime update).
-pub fn trusted_codex_version(values: &BTreeMap<String, String>) -> Arc<dyn Fn() -> Option<String> + Send + Sync> {
-    let values = values.clone();
-    Arc::new(move || {
-        let map = values.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        let owner = crate::native_route_extensions::ai_connections::prepare(&map)?;
-        codevalanche_ai_connections::qualification::resolve_trusted_codex(&owner.snapshot().context)
-            .ok()
-            .map(|trusted| trusted.version)
-    })
-}
-
 /// The plan owner the runtime composes: `NativePlans` over these sources.
 pub fn plans(values: &BTreeMap<String, String>) -> Arc<codevalanche_agent_runtime::runtime::native_plans::NativePlans> {
     // The Browser settings the browser tools' site consent reads.
@@ -1199,12 +1196,13 @@ pub fn plans(values: &BTreeMap<String, String>) -> Arc<codevalanche_agent_runtim
                 values.clone(),
             ))),
             gemini: Some(Arc::new(super::agents_owners_gemini::GeminiSessions::from_values(values))),
-            codex_runtime_version: trusted_codex_version(values),
+            codex_runtime_version: super::agents_owners_codex_identity::trusted_codex_version(values),
             engine_window: engine_window(values),
             replay: ReplaySupport::default(),
             window: super::agents_owners_history::window_sources(values),
             read_history: true,
             tools: ToolEnv::from_values(values),
+            threads_read: Default::default(),
             plugins: Some(super::agents_owners_plugins::PluginSources::from_values(values)),
         }),
     ))

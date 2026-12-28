@@ -32,7 +32,7 @@ async function fixtureScript() {
     import{CodevalancheStudioProjectWorkerPanel}from'@/app/studio/_components/CodevalancheStudioProjectWorkerPanel';
     import{TooltipProvider}from'@/components/ui/tooltip';
     import{CodevalancheStudioCoordinatorFrame}from'@/app/studio/_components/CodevalancheStudioCoordinatorWorkspace';
-    import{replayCodevalancheAgentRunState as replay}from'@/lib/agent/codevalancheAgentRunStateReducer';
+    import{windowRunState as replay}from'@/tests/_helpers/windowRunStates';
     import{getCodevalancheSessionSnapshot,refreshCodevalancheSession}from'@/lib/codevalanche/session/codevalancheSessionStore';
     import{writeStoredAppModelPreference}from'@/app/studio/_components/containers/studioComposerDraftStorage';
     window.codevalancheDesktop={enabled:true,source:'local-sidecar',platform:'windows'};
@@ -61,7 +61,7 @@ async function fixtureScript() {
       if(u.pathname==='/api/codevalanche/auth/session'&&method==='GET')return json({ok:true,session:subject});
       if(u.pathname==='/api/codevalanche/workspaces/'+workspace.id+'/projects'){
         if(u.searchParams.get('attentionDiscovery')==='1')return json({ok:true,discovery:u.searchParams.get('conversationId')==='coordinator'&&!config.noScope?{scopeKey:'missions:'+workspace.id+':coordinator',workspaceId:workspace.id,conversationId:'coordinator',readUrl:'/api/codevalanche/workspaces/'+workspace.id+'/projects/attention?conversationId=coordinator',streamUrl:'/api/codevalanche/workspaces/'+workspace.id+'/projects/attention/stream?conversationId=coordinator',materializationRevision:1}:null});
-        if(u.searchParams.get('view')==='overview')return json({ok:true,view:{coordinatorConversationId:'coordinator',lifecycle:'active',summary:coordinatorSummary,threads:[],tasks:[{assignmentId:'agent-a',conversationId:'worker-a',taskRevision,assignmentRevision:taskRevision,state:stage==='running'?'working':'done',nativeWorking:stage==='running'}]}});
+        if(u.searchParams.get('view')==='overview')return json({ok:true,view:{coordinatorConversationId:'coordinator',lifecycle:'active',summary:coordinatorSummary,threads:[],tasks:[{assignmentId:'agent-a',threadId:'agent-a',conversationId:'worker-a',title:'Inspect the change',taskRevision,assignmentRevision:taskRevision,state:stage==='running'?'working':'done',nativeWorking:stage==='running'}]}});
       }
       if(u.pathname.endsWith('/projects/attention'))return json({ok:true,registryRevision:taskRevision,materializationRevision:taskRevision,blocks:[]});
       if(u.pathname.endsWith('/projects/attention/stream'))return new Response(new ReadableStream({start(controller){attentionControllers.push(controller)}}),{headers:{'Content-Type':'text/event-stream'}});
@@ -83,7 +83,7 @@ async function fixtureScript() {
     };
     writeStoredAppModelPreference({modelId:models[0].id,reasoningEffort:null});
     const base={composerDraftStorageSubject:subject,workspaces:[workspace],selectedWorkspace:workspace,previewSession:null,workspaceModelPreference:null,selectedPath:null,intakeReport:null,agentLoopHistory:[],activityLedger:null,latestReviewCompare:null,latestReviewRunId:null,latestWorkspaceSnapshotId:null,setError:e=>window.__errors.push(e),children:()=>null};
-    function App(){const[target,setTarget]=React.useState(null),[owner,setOwner]=React.useState(subject),[revision,setRevision]=React.useState(0),[context,setContext]=React.useState({});window.__context=value=>setContext(value);window.__openWorker=(id='worker-a')=>setTarget(id);window.__changeOwner=()=>setOwner({tenantId:'tenant-other',userId:'owner-other'});window.__revision=()=>setRevision(n=>n+1);window.__advance=(next)=>{stage=next;taskRevision++;attentionHint();setRevision(n=>n+1)};window.__progress=()=>{taskRevision++;setRevision(n=>n+1)};React.useEffect(()=>{window.__ready=true},[]);const props={...base,composerDraftStorageSubject:owner,selectedWorkspace:{...workspace,updatedAt:'2026-11-13T00:00:0'+revision+'Z'}};const coordinator={workspaceId:workspace.id,conversationId:'coordinator',workspaceName:'Fixture',overview:{coordinatorConversationId:'coordinator',lifecycle:'active',threads:[],tasks:[{assignmentId:'agent-a',conversationId:'worker-a',taskRevision,assignmentRevision:taskRevision,state:stage==='running'?'working':'done',nativeWorking:stage==='running'}]},refresh(){},openThread(){},requestModelPicker(){},modelPickerOpened(){},onSettings(){},onOpenFile(){}};return <CodevalancheStudioCoordinatorFrame coordinatorMode workspaceId={workspace.id} conversationId='coordinator' workspaceName='Fixture' workspaceRootDir={workspace.rootDir} coordinatorSummary={coordinatorSummary} onOpenFile={()=>{}}><AgentChatContainer {...props} conversationId="coordinator" conversation={report('coordinator')}/>{target?<CodevalancheStudioProjectWorkerPanel {...props} target={{...owner,workspaceId:workspace.id,coordinatorConversationId:'coordinator',conversationId:target,title:target}} controls={null}/>:null}</CodevalancheStudioCoordinatorFrame>}
+    function App(){const[target,setTarget]=React.useState(null),[owner,setOwner]=React.useState(subject),[revision,setRevision]=React.useState(0),[context,setContext]=React.useState({});window.__context=value=>setContext(value);window.__openWorker=(id='worker-a')=>setTarget(id);window.__changeOwner=()=>setOwner({tenantId:'tenant-other',userId:'owner-other'});window.__revision=()=>setRevision(n=>n+1);window.__advance=(next)=>{stage=next;taskRevision++;attentionHint();setRevision(n=>n+1)};window.__progress=()=>{taskRevision++;setRevision(n=>n+1)};React.useEffect(()=>{window.__ready=true},[]);const props={...base,composerDraftStorageSubject:owner,selectedWorkspace:{...workspace,updatedAt:'2026-11-13T00:00:0'+revision+'Z'}};const coordinator={workspaceId:workspace.id,conversationId:'coordinator',workspaceName:'Fixture',overview:{coordinatorConversationId:'coordinator',lifecycle:'active',threads:[],tasks:[{assignmentId:'agent-a',threadId:'agent-a',conversationId:'worker-a',title:'Inspect the change',taskRevision,assignmentRevision:taskRevision,state:stage==='running'?'working':'done',nativeWorking:stage==='running'}]},refresh(){},openThread(){},requestModelPicker(){},modelPickerOpened(){},onSettings(){},onOpenFile(){}};return <CodevalancheStudioCoordinatorFrame conversations={config.rename?[{id:'worker-a',title:revision?'Renamed worker':'Inspect the change'}]:undefined} coordinatorMode workspaceId={workspace.id} conversationId='coordinator' workspaceName='Fixture' workspaceRootDir={workspace.rootDir} coordinatorSummary={coordinatorSummary} onOpenFile={()=>{}}><AgentChatContainer {...props} conversationId="coordinator" conversation={report('coordinator')}/>{target?<CodevalancheStudioProjectWorkerPanel {...props} conversations={config.rename?[{id:'worker-a',title:revision?'Renamed worker':'Inspect the change'}]:undefined} target={{...owner,workspaceId:workspace.id,coordinatorConversationId:'coordinator',conversationId:target,title:target}} controls={null}/>:null}</CodevalancheStudioCoordinatorFrame>}
     void refreshCodevalancheSession().then(()=>{
       if(!getCodevalancheSessionSnapshot().authorized)throw new Error('Fixture session was not confirmed');
       createRoot(document.getElementById('root')).render(<TooltipProvider><App/></TooltipProvider>);
@@ -162,5 +162,21 @@ test('native missing coordinator scope stays quiet and cannot invent worker acti
   assert.equal(requests.filter((url:string)=>url.includes('view=overview')||url.includes('/projects/attention')).length,0,'no stream/view without native discovery')
   assert.equal(await page.evaluate(()=>(window as any).__panels['worker-a'].isRunningAgent),false)
   assert.equal(await page.evaluate(()=>(window as any).__requests.filter((r:any)=>r.url==='/api/codevalanche-desktop/agent/runs'&&r.method!=='GET').length),0)
+  assert.deepEqual(errors,[])
+})
+
+test('a renamed worker keeps one visible destination and its own draft', async t=>{
+  const {page,errors}=await mount(t,{rename:true})
+  const worker=editorFor(page,'worker-a')
+  await page.evaluate(()=>(window as any).__openWorker())
+  await worker.waitFor({timeout:8000})
+  await page.waitForFunction(()=>document.querySelector('[data-testid="composer-worker-a"] textarea[aria-haspopup=listbox]')?.getAttribute("placeholder")?.includes('Inspect the change'),undefined,{timeout:6000})
+  await worker.fill("Keep here")
+  await page.evaluate(()=>(window as any).__revision())
+  await page.evaluate(()=>(window as any).__afterWorkerWork())
+  assert.equal(await page.getByRole("heading",{name:"Renamed worker"}).count(),1)
+  assert.match((await worker.getAttribute("placeholder")) ?? "", /Renamed worker/)
+  assert.equal(await worker.inputValue(),"Keep here")
+  assert.equal(await editorFor(page,"coordinator").inputValue(),"")
   assert.deepEqual(errors,[])
 })

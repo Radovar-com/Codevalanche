@@ -12,7 +12,7 @@ import type { StudioChatPendingAttachment } from "../app/studio/_state/studioRed
 import { createAgentChatSubmitFixture, createAgentChatSubmitEntryActions, type AgentChatSubmitEntryPorts } from "./_helpers/agentChatSubmitFixture.mts"
 
 const { buildCodevalancheAgentStudioProjection } = await import("../lib/agent/codevalancheAgentStudioProjection.ts")
-const { createEmptyCodevalancheAgentRunState } = await import("../lib/agent/codevalancheAgentRunStateReducer.ts")
+const { createEmptyCodevalancheChatKernelState: createEmptyCodevalancheAgentRunState } = await import("../lib/agent/codevalancheAgentRunStateHelpers.ts")
 const { noteAgentChatPersonStop } = await import("../app/studio/_components/containers/agentChatReturnedFollowUp.ts")
 const { createAgentChatWorkingRunReader } = await import("../app/studio/_components/containers/agentChatRunActivity.ts")
 
@@ -374,3 +374,141 @@ test("Stop before the run's id is known gives the message back at once, not at t
   assert.deepEqual([chat.steered, chat.queued], [[], []])
   assert.equal(chat.phases.at(-1), "withdrawn:sent just before Stop")
 })
+
+// Voice and Send share the conversation, never the contents of the box.
+for (const mode of ["steer", "queue", "fallback", "wrong owner", "same words", "finished", "refused"] as const) {
+  test("Coordinator Voice protects a typed draft and its file: " + mode, async () => {
+    const prompt = "Păstrează această ciornă"
+    const said = mode === "same words" ? prompt : "Verifică doar starea"
+    const changed: unknown[] = [], routes: string[] = [], steered: string[] = []
+    const queued: Array<{ text: string; options: any }> = []
+    const seed = createAgentChatSubmitFixture()
+    const files = [{ localId: "private-draft", name: "draft.txt", status: "ready" }] as unknown as StudioChatPendingAttachment[]
+    const chat = { ...seed.entryPorts.chat, agentPrompt: prompt, isRunningAgent: true,
+      pendingChatAttachments: files, composerReferences: ["@keep-with-draft"] }
+    const fixture = createAgentChatSubmitFixture({
+      ports: { patchActiveComposerDraft: update => { changed.push(update) },
+        dispatchChatActionForConversation: (_, action) => { changed.push(action) } },
+      followUp: {
+        chatInputRef: { current: { value: prompt } } as never,
+        handleQueueAgentPrompt: (async (_fast: unknown, text: string, _time: unknown, options: unknown) => {
+          queued.push({ text, options })
+          return mode !== "refused"
+        }) as never,
+      },
+      entry: { chat, agentChatRunActivity: { isRunning: true },
+        followUpCapability: mode === "steer" || mode === "fallback" ? STEER : QUEUE,
+        readLiveRun: () => mode === "finished" ? { isRunning: false, runId: null } : { isRunning: true, runId: "active-run" },
+        steerRunningAgent: async attempt => {
+          assert.equal(attempt.materials?.length ?? 0, 0)
+          steered.push(attempt.message)
+          return mode === "fallback" ? "refused" : "delivered"
+        },
+      },
+    })
+    let kept = 0
+    const answer = await fixture.entryActions.handleRunAgentLoop({ preventDefault() {} } as never, null, {
+      onKeptInChat: () => { kept++ }, voice: true, coordinatorVoice: { workspaceId: "ws", conversationId: mode === "wrong owner" ? "moved" : "conv", body: said },
+      onRouted: route => routes.push(route),
+    })
+    assert.deepEqual(changed, [], "the handover never patches a draft or clears the composer")
+    assert.equal(fixture.entryPorts.chatInputRef.current?.value, prompt)
+    assert.equal(chat.pendingChatAttachments[0]?.localId, "private-draft")
+    assert.equal(answer, mode === "wrong owner" || mode === "refused" ? "refused" : "accepted")
+    assert.equal(kept, mode === "refused" ? 1 : 0, "only a bubble that holds the words takes them from voice mode")
+    assert.deepEqual(routes, answer === "refused" ? [] : [mode === "steer" ? "steer" : "queue"])
+    assert.deepEqual(steered, mode === "steer" || mode === "fallback" ? [said] : [])
+    assert.deepEqual(queued.map(q => q.text), mode === "steer" || mode === "wrong owner" ? [] : [said])
+    for (const { options } of queued) {
+      assert.deepEqual(options.composerContext, { pendingChatAttachments: [], composerReferences: [] })
+      assert.deepEqual(options.exactAttachments, [])
+      assert.equal(options.boxIsNewer, true)
+      assert.equal(options.draftId, undefined, "a new voice turn must pass normal queue limit and duplicate checks")
+    }
+  })
+}
+
+test("Coordinator Voice rechecks an uncertain delivery before queuing without the draft's files", async () => {
+  const seed = createAgentChatSubmitFixture()
+  const chat = { ...seed.entryPorts.chat, isRunningAgent: true, agentPrompt: "",
+    pendingChatAttachments: [{ localId: "keep", status: "ready" }] as unknown as StudioChatPendingAttachment[] }
+  const checks: Array<() => void> = [], written: unknown[] = [], ids: string[] = []
+  const queued = Promise.withResolvers<any>()
+  const h = createAgentChatSubmitFixture({
+    entry: { chat, agentChatRunActivity: { isRunning: true }, followUpCapability: STEER,
+      readLiveRun: () => ({ isRunning: true, runId: "current" }),
+      steerPresentation: { project() {}, readPrompt: () => "", restorePrompt: t => written.push(t), clearPrompt: () => written.push("") },
+      scheduleSteerRecheck: check => checks.push(check),
+      steerRunningAgent: async attempt => {
+        ids.push(attempt.messageId)
+        return ids.length === 1 ? "indeterminate" : "refused"
+      },
+    },
+    followUp: { handleQueueAgentPrompt: (async (_fast: unknown, _text: string, _time: unknown, options: unknown) => {
+      queued.resolve(options)
+      return true
+    }) as never },
+  })
+  assert.equal(await h.entryActions.handleRunAgentLoop({ preventDefault() {} } as never, null,
+    { voice: true, coordinatorVoice: { workspaceId: "ws", conversationId: "conv", body: "follow-up" } }), "accepted")
+  assert.equal(checks.length, 1)
+  checks[0]!()
+  const options = await queued.promise
+  assert.deepEqual(ids, [ids[0], ids[0]])
+  assert.deepEqual(written, [])
+  assert.equal(options.draftId, undefined)
+  assert.deepEqual(options.exactAttachments, [])
+  assert.deepEqual(options.composerContext, { pendingChatAttachments: [], composerReferences: [] })
+  assert.equal(options.boxIsNewer, true)
+})
+
+test("Coordinator Voice never sends the same spoken words again while their first delivery is being checked", async () => {
+  const seed = createAgentChatSubmitFixture()
+  const chat = { ...seed.entryPorts.chat, isRunningAgent: true, agentPrompt: "typed draft" }
+  const checks: Array<() => void> = [], ids: string[] = []
+  const h = createAgentChatSubmitFixture({ entry: { chat, agentChatRunActivity: { isRunning: true }, followUpCapability: STEER,
+    readLiveRun: () => ({ isRunning: true, runId: "current" }),
+    steerPresentation: { project() {}, readPrompt: () => "typed draft", restorePrompt() {}, clearPrompt() {} },
+    scheduleSteerRecheck: check => checks.push(check),
+    steerRunningAgent: async attempt => { ids.push(attempt.messageId); return ids.length === 1 ? "indeterminate" : "delivered" } } })
+  const say = () => h.entryActions.handleRunAgentLoop({ preventDefault() {} } as never, null,
+    { voice: true, coordinatorVoice: { workspaceId: "ws", conversationId: "conv", body: "Stop the tests" } })
+  // As voice mode does: "refused" offers Retry, "busy" asks again by itself, "accepted" lets the words go.
+  let answer = await say()
+  if (answer === "refused") answer = await say()
+  for (const check of checks.splice(0)) check()
+  await new Promise(resolve => setImmediate(resolve))
+  if (answer === "busy") await say()
+  assert.equal(new Set(ids).size, 1, "one spoken message, one identity")
+})
+
+for (const earlier of ["delivery", "queue"] as const) {
+  test("Coordinator Voice sends the next words while an earlier " + earlier + " stays unconfirmed", async () => {
+    const seed = createAgentChatSubmitFixture()
+    const chat = { ...seed.entryPorts.chat, isRunningAgent: true, agentPrompt: "Stop the tests" }
+    const sent: Array<[string, string]> = [], written: string[] = [], outcomes: string[] = []
+    const h = createAgentChatSubmitFixture({
+      entry: { chat, agentChatRunActivity: { isRunning: true }, followUpCapability: STEER,
+        readLiveRun: () => ({ isRunning: true, runId: "current" }),
+        steerPresentation: { project() {}, readPrompt: () => "Stop the tests", restorePrompt: t => written.push(t), clearPrompt: () => written.push("") },
+        scheduleSteerRecheck: () => {},
+        steerRunningAgent: async attempt => {
+          sent.push([attempt.message, attempt.messageId])
+          return attempt.message !== "Stop the tests" ? "delivered" : earlier === "delivery" ? "indeterminate" : "refused"
+        } },
+      followUp: { handleQueueAgentPrompt: (async (_fast: unknown, _text: string, _time: unknown, options: any) => {
+        options.onAttempted({ id: "lost", body: "Stop the tests" })
+        throw new Error("nobody can say")
+      }) as never },
+    })
+    const say = async (body: string) => { outcomes.push(await h.entryActions.handleRunAgentLoop({ preventDefault() {} } as never, null,
+      { voice: true, coordinatorVoice: { workspaceId: "ws", conversationId: "conv", body } })) }
+    await say("Stop the tests")
+    if (earlier === "delivery") await say("Stop the tests")
+    await say("Now the prices")
+    assert.equal(outcomes.at(-1), "accepted")
+    assert.deepEqual(sent.map(([words]) => words), earlier === "delivery" ? ["Stop the tests", "Stop the tests", "Now the prices"] : ["Stop the tests", "Now the prices"])
+    assert.equal(new Set(sent.map(([, id]) => id)).size, 2, "the same words keep their identity, new words get their own")
+    assert.deepEqual(written, [], "the same words typed in the box stay there")
+  })
+}

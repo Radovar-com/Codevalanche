@@ -172,3 +172,41 @@ for (const action of ["restore", "delete"] as const) {
     }
   })
 }
+
+test("a chat whose project was removed after the list was read says the project is missing, not to try again", async () => {
+  let error = "archive_project_removed"
+  const { fixture, input, replies, reads } = archiveReadFixture({
+    unarchiveCodevalancheAppArchiveEntries: async (refs: object[]) => ({ restored: [], failed: refs.map(ref => ({ ...ref, error })) }),
+  })
+  // The fixture stands in for the browser's window only where the section needs it.
+  const page = Object.getOwnPropertyDescriptor(globalThis, "window")
+  Object.defineProperty(globalThis, "window", { value: new EventTarget(), configurable: true })
+  const said = (text: string) => JSON.stringify(fixture.tree, (key, value) => key === "_owner" ? undefined : value).includes(text)
+  const unarchive = async () => {
+    find(fixture.tree, node => node.type === "button" && (node.props["aria-label"] === "Unarchive" || node.props.children === "Unarchive"
+      || (Array.isArray(node.props.children) && node.props.children.includes("Unarchive")))).props.onClick()
+    await settle()
+    fixture.render()
+  }
+  try {
+    fixture.render(input)
+    replies[0].resolve(Response.json({ ok: true, failedWorkspaceIds: [], nextCursor: null, entries: [{
+      workspace: { ...input.workspaces[0], removedFromRegistry: false },
+      conversation: { id: "chat", workspaceId: "alpha", title: "Chat", archived: true, updatedAt: "2026-10-01T00:00:00.000Z" },
+    }] }))
+    await reads[0]
+    await settle()
+    fixture.render()
+    await unarchive()
+    assert.ok(said("{count} could not be restored because its project is missing."))
+    assert.ok(!said("Could not unarchive. Try again."))
+    error = "changed"
+    await unarchive()
+    assert.ok(said("Could not unarchive. Try again."))
+    assert.ok(!said("its project is missing"))
+  } finally {
+    fixture.unmount()
+    if (page) Object.defineProperty(globalThis, "window", page)
+    else Reflect.deleteProperty(globalThis, "window")
+  }
+})

@@ -1,3 +1,5 @@
+import type { VoiceSettingsStatus } from "../../generated/contracts/workspace-routes/settings-reads.ts"
+
 /**
  * The speech-model catalog: which engines a user can install, and how big.
  *
@@ -40,26 +42,7 @@
  * model-digests.mjs` fills these in; until it has run for an entry, that entry
  * is visible in Settings and refuses to install, naming why.
  */
-export type CodevalancheVoiceModelDigestStatus = "captured" | "uncaptured"
-
-export type CodevalancheVoiceModelVariant = {
-  readonly id: string
-  readonly label: string
-  /** One line, in the user's terms, about who should pick this. */
-  readonly summary: string
-  readonly repo: string
-  readonly file: string
-  readonly sizeBytes: number
-  readonly approximateSizeLabel: string
-  /** `null` until captured. See `CodevalancheVoiceModelDigestStatus`. */
-  readonly sha256: string | null
-  readonly digestStatus: CodevalancheVoiceModelDigestStatus
-  /** Only cited measurements, or an explicit statement that none exist. */
-  readonly languageNotes: string
-  /** Rough speed relative to real time on a mid-range CPU, for expectations. */
-  readonly speedNote: string
-  readonly recommended: boolean
-}
+export type CodevalancheVoiceModelVariant = VoiceSettingsStatus["variants"][number]
 
 /**
  * Digests and sizes were CAPTURED, not estimated.
@@ -132,10 +115,6 @@ export const CODEVALANCHE_VOICE_MODEL_VARIANTS: readonly CodevalancheVoiceModelV
 
 export const CODEVALANCHE_VOICE_DEFAULT_MODEL_ID = "whisper-large-v3-turbo-q5"
 
-export function findCodevalancheVoiceModelVariant(id: string): CodevalancheVoiceModelVariant | null {
-  return CODEVALANCHE_VOICE_MODEL_VARIANTS.find((variant) => variant.id === id) ?? null
-}
-
 /** Why an entry may not be downloaded: the code the engine refuses with (`voice/model_store.rs`), never a sentence. */
 type CodevalancheVoiceModelGateCode = "digest-uncaptured"
 
@@ -159,33 +138,8 @@ export function isCodevalancheVoiceModelInstallable(
 // The install/status wire contract, shared by the route and every surface.
 // ---------------------------------------------------------------------------
 
-export type CodevalancheVoiceInstallPhase =
-  | "absent"
-  | "queued"
-  | "downloading"
-  | "verifying"
-  | "installed"
-  | "failed"
-
-export type CodevalancheVoiceInstallJob = {
-  readonly modelId: string
-  readonly phase: CodevalancheVoiceInstallPhase
-  readonly receivedBytes: number
-  readonly totalBytes: number
-  readonly percent: number
-  readonly bytesPerSecond: number | null
-  readonly etaSeconds: number | null
-  /** Present only in `failed`. Names the actual cause, never a generic string. */
-  readonly error: string | null
-  /** True when a partial file exists that a retry would continue from. */
-  readonly resumable: boolean
-}
-
-export type CodevalancheVoiceInstalledModel = {
-  readonly modelId: string
-  readonly sizeBytes: number
-  readonly installedAt: string
-}
+export type CodevalancheVoiceInstallJob = VoiceSettingsStatus["jobs"][number]
+export type CodevalancheVoiceInstalledModel = VoiceSettingsStatus["installed"][number]
 
 /**
  * Everything a surface needs to render the dictation section without asking a
@@ -193,57 +147,7 @@ export type CodevalancheVoiceInstalledModel = {
  * status, then jobs, then availability renders three different half-truths
  * while they land.
  */
-export type CodevalancheVoiceStatusPayload = {
-  readonly localEngine?: { readonly available: boolean; readonly label: string | null; readonly reason: string | null }
-  readonly ok: true
-  /** Can dictation run right now, and through what. */
-  readonly available: boolean
-  readonly engineLabel: string | null
-  readonly engineKind: "local" | "provider" | null
-  /** Why not, when `available` is false. Actionable, never generic. */
-  readonly unavailableReason: string | null
-  readonly variants: readonly CodevalancheVoiceModelVariant[]
-  readonly installed: readonly CodevalancheVoiceInstalledModel[]
-  readonly jobs: readonly CodevalancheVoiceInstallJob[]
-  /**
-   * The variant that is LOADED. `null` when the engine is not running — which
-   * includes the installed-but-stopped case, so a stopped engine is never
-   * rendered as "in use".
-   */
-  readonly activeModelId: string | null
-  /** Whether a provider route is reachable, independent of the local engine. */
-  readonly providerRouteAvailable: boolean
-  /**
-   * Where the voice goes right now for the route asked about, or `null` when
-   * nothing can take it. Plain words for this live in the surfaces; this is
-   * the fact they are drawn from.
-   */
-  readonly destination?: "local" | "groq" | "openai" | null
-  /** Why nothing can take the voice, as a code; `null` when something can. */
-  readonly unavailableCode?: import("./codevalancheVoiceTranscriptionContract.ts").CodevalancheVoiceUnavailableCode | null
-  /**
-   * Which of the user's own cloud keys this machine holds. Never the key; only
-   * whether one is there, so Settings can offer the fallback only when it
-   * could actually do something.
-   */
-  readonly cloudKeys?: { readonly groq: boolean; readonly openai: boolean }
-  /**
-   * The local engine's residency, READ without starting it (plan Lot 6 item 4).
-   * `installed-stopped` is the state that could not be reported before, because
-   * the status read started the engine in order to answer.
-   */
-  readonly localEngineResidency?:
-    | "running"
-    | "installed-stopped"
-    | "not-installed"
-    | "no-binary"
-    | "external"
-  /**
-   * The durable choice, loaded or not. Distinct from `activeModelId` so a
-   * surface can say WHICH engine is stopped rather than only that one is.
-   */
-  readonly selectedModelId?: string | null
-}
+export type { VoiceSettingsStatus }
 
 export type CodevalancheVoiceInstallAction =
   | { readonly action: "install"; readonly modelId: string; readonly confirmationToken: string }

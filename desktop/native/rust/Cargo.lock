@@ -704,6 +704,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "codevalanche-browser-bridge"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "libc",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "uuid",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "codevalanche-browser-cdp"
 version = "0.1.0"
 dependencies = [

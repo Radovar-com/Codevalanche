@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { readAndroidStatus } from "../../../lib/generated/contracts/workspace-routes/android-status.ts"
 import { studioRequest } from "@/lib/client-runtime/studioRequest.ts"
+import { backgroundDemandHeaders, backgroundRetryMs } from "../../../lib/client-runtime/backgroundDemand.ts"
 import {
   CODEVALANCHE_ANDROID_AGENT_MARK_MS,
   CODEVALANCHE_ANDROID_PRESENCE_POLL_MS,
@@ -56,6 +58,7 @@ export function useCodevalancheStudioAndroidPresence(input: {
     let timer: ReturnType<typeof setTimeout> | undefined
     let live = false
     let activeRead: AbortController | null = null
+    let passiveRead = false
 
     function schedule(action: () => void, delay = CODEVALANCHE_ANDROID_PRESENCE_POLL_MS) {
       clearTimeout(timer)
@@ -76,24 +79,31 @@ export function useCodevalancheStudioAndroidPresence(input: {
       previous?.abort()
     }
 
-    async function read() {
+    async function read(background = false) {
       if (stopped || live || activeRead) return
       const controller = new AbortController()
       activeRead = controller
+      passiveRead = background
       let inactive = false
+      let deferredMs: number | undefined
       try {
-        const response = await studioRequest<{ ok?: boolean; status?: CodevalancheAndroidPresenceStatus } | null>(url, {
+        const response = await studioRequest<unknown>(url, {
           credentials: "same-origin", cache: "no-store", signal: controller.signal,
+          ...(background ? { headers: backgroundDemandHeaders } : {}),
         }).catch(() => null)
-        if (activeRead !== controller || !response?.ok || !response.body?.ok || !response.body.status) return
-        const { status } = response.body
-        inactive = status.phase === "idle" && status.mobileProject === false && !status.agentSeq
+        if (background) deferredMs = backgroundRetryMs(response?.response)
+        if (activeRead !== controller || !response?.ok) return
+        const answer = readAndroidStatus(response, response.body)
+        if (!answer.ok) return
+        const { status } = answer
+        inactive = status.phase === "idle" && status.mobileProject === false && !status.agentSeq && !status.agentUsing
         setPresent(isCodevalancheAndroidPresent(status))
         observeAction(status)
       } finally {
         if (activeRead === controller) {
           activeRead = null
-          schedule(() => void read(), inactive && running.current === false ? 60_000 : CODEVALANCHE_ANDROID_PRESENCE_POLL_MS)
+          const idle = (inactive || deferredMs !== undefined) && running.current === false
+          schedule(() => void read(idle && running.current === false), idle ? deferredMs ?? 60_000 : CODEVALANCHE_ANDROID_PRESENCE_POLL_MS)
         }
       }
     }
@@ -122,7 +132,9 @@ export function useCodevalancheStudioAndroidPresence(input: {
       schedule(restoreStatusRead)
     })
     function refresh() {
-      if (stopped || live || activeRead) return
+      if (stopped || live || (activeRead && !passiveRead)) return
+      // Focus and run transitions take precedence over a deferred probe.
+      if (activeRead) stopRead()
       clearTimeout(timer)
       void read()
     }

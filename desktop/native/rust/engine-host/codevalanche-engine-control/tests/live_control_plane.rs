@@ -120,8 +120,8 @@ fn a_stale_model_stop_cannot_unload_the_current_model() {
 fn three_conversations_share_one_loaded_model_and_cancelling_a_preserves_b_and_c() {
     use std::net::{Shutdown, TcpStream};
     use std::io::Write;
-    for protocol in ["responses", "messages", "chat/completions", "native"] {
-    let route = if protocol == "native" { "/api/chat".to_string() } else { format!("/v1/{protocol}") };
+    for protocol in ["responses", "messages", "chat/completions"] {
+    let route = format!("/v1/{protocol}");
     let payload = |conversation: &str| if protocol == "responses" {
         json!({"model":MODEL_A,"input":conversation,"stream":true})
     } else {
@@ -164,7 +164,6 @@ fn three_conversations_share_one_loaded_model_and_cancelling_a_preserves_b_and_c
         let terminal = match protocol {
             "responses" => "event: response.completed",
             "messages" => "event: message_stop",
-            "native" => "\"done\":true",
             _ => "data: [DONE]",
         };
         assert!(text.contains(terminal),"{protocol} queued peer lost its completion: {text}");
@@ -184,17 +183,15 @@ fn three_conversations_share_one_loaded_model_and_cancelling_a_preserves_b_and_c
 /// multi-byte code points. The translated facades must deliver the text intact,
 /// in order, with no replacement character, and reach their terminal frame.
 ///
-/// `chat/completions` relays verbatim and `native` translates to the managed
-/// dialect; both ride the two loops in runtime.rs, which this patch switches to
-/// the same contract.
+/// `chat/completions` relays verbatim.
 #[cfg(windows)]
 #[test]
 fn a_crlf_stream_split_inside_a_code_point_arrives_intact_on_every_facade() {
     const DELTA: &str = "Știință 🧠 €";
-    for protocol in ["responses", "messages", "chat/completions", "native"] {
+    for protocol in ["responses", "messages", "chat/completions"] {
         let harness = Harness::start("crlf-split-unicode", &[]);
         assert_eq!(harness.post("/api/runtime/start", &json!({"model":MODEL_A})).status(), 200);
-        let route = if protocol == "native" { "/api/chat".to_string() } else { format!("/v1/{protocol}") };
+        let route = format!("/v1/{protocol}");
         let payload = if protocol == "responses" {
             json!({"model":MODEL_A,"input":"SPLIT_UNICODE_CRLF","stream":true})
         } else {
@@ -212,7 +209,6 @@ fn a_crlf_stream_split_inside_a_code_point_arrives_intact_on_every_facade() {
         let terminal = match protocol {
             "responses" => "event: response.completed",
             "messages" => "event: message_stop",
-            "native" => "\"done\":true",
             _ => "data: [DONE]",
         };
         assert!(text.contains(terminal), "{protocol} lost its terminal frame: {text}");
@@ -229,10 +225,10 @@ fn a_crlf_stream_split_inside_a_code_point_arrives_intact_on_every_facade() {
 fn cancelling_a_queued_native_request_releases_only_its_place() {
     use std::io::Write;
     use std::net::{Shutdown, TcpStream};
-    for protocol in ["responses", "messages", "chat/completions", "native"] {
+    for protocol in ["responses", "messages", "chat/completions"] {
         let harness = Harness::start("queued-native-cancel", &[("CODEVALANCHE_ENGINE_CONTROL_BACKING_ARGS", "--token-count 80 --token-interval-ms 50")]);
         assert_eq!(harness.post("/api/runtime/start", &json!({"model":MODEL_A})).status(),200);
-        let route = if protocol == "native" { "/api/chat".to_string() } else { format!("/v1/{protocol}") };
+        let route = format!("/v1/{protocol}");
         let payload = |conversation: &str| if protocol == "responses" {
             json!({"model":MODEL_A,"input":conversation,"stream":true})
         } else {
@@ -254,7 +250,6 @@ fn cancelling_a_queued_native_request_releases_only_its_place() {
             let terminal = match protocol {
                 "responses" => "event: response.completed",
                 "messages" => "event: message_stop",
-                "native" => "\"done\":true",
                 _ => "data: [DONE]",
             };
             assert!(response.contains(terminal),"{protocol} peer lost its terminal frame: {response}");
@@ -917,7 +912,7 @@ fn a_long_stream_survives_a_ttl_tick_and_a_model_switch() {
 
     let started = Instant::now();
     let stream = harness.post_stream(
-        "/api/chat",
+        "/v1/chat/completions",
         &json!({
             "model": MODEL_A,
             "messages": [{ "role": "user", "content": "count" }],
@@ -960,21 +955,13 @@ fn a_long_stream_survives_a_ttl_tick_and_a_model_switch() {
 
     let body = reader.join().expect("the streaming thread finished");
     let elapsed = started.elapsed();
-    let terminal = body
-        .lines()
-        .filter(|line| !line.trim().is_empty())
-        .collect::<Vec<_>>()
-        .pop()
-        .expect("the stream produced frames");
-    let terminal: Value = serde_json::from_str(terminal).expect("the terminal frame is JSON");
-    assert_eq!(
-        terminal["done"],
-        json!(true),
+    assert!(
+        body.trim_end().ends_with("data: [DONE]"),
         "the streamed turn reached its terminal frame: {body}",
     );
     assert!(
-        terminal.get("error").is_none(),
-        "the terminal frame is a completion, not a failure: {terminal}",
+        !body.contains("\"error\""),
+        "the stream ends in a completion, not a failure: {body}",
     );
     assert!(
         elapsed >= Duration::from_secs(60),
@@ -1010,7 +997,7 @@ fn a_switch_that_cannot_drain_refuses_instead_of_ending_the_running_turn() {
     );
 
     let stream = harness.post_stream(
-        "/api/chat",
+        "/v1/chat/completions",
         &json!({
             "model": MODEL_A,
             "messages": [{ "role": "user", "content": "count" }],
@@ -1032,12 +1019,8 @@ fn a_switch_that_cannot_drain_refuses_instead_of_ending_the_running_turn() {
 
     // The turn that was running is still the turn that finishes.
     let text = reader.join().expect("the streaming thread finished");
-    let terminal: Value = serde_json::from_str(
-        text.lines().rfind(|line| !line.trim().is_empty()).expect("frames"),
-    )
-    .expect("terminal frame is JSON");
-    assert_eq!(terminal["done"], json!(true), "the refused switch left the turn intact");
-    assert!(terminal.get("error").is_none(), "{terminal}");
+    assert!(text.trim_end().ends_with("data: [DONE]"), "the refused switch left the turn intact: {text}");
+    assert!(!text.contains("\"error\""), "{text}");
     assert_eq!(
         harness.held_tag().as_deref(),
         Some(MODEL_A),
@@ -1101,12 +1084,6 @@ fn deterministic_refusals_carry_x_should_retry_false_on_every_facade() {
     let harness = Harness::start("retry", &[]);
 
     // An unknown model, in each facade's own error shape.
-    let native = harness.post("/api/chat", &json!({ "model": "absent:1b", "messages": [] }));
-    assert_eq!(native.status(), 400);
-    assert_eq!(native.header("x-should-retry"), Some("false"));
-    let body: Value = json_body(native);
-    assert_eq!(body["code"], json!("codevalanche_managed_model_unknown"));
-
     let openai = harness.post(
         "/v1/chat/completions",
         &json!({ "model": "absent:1b", "messages": [{ "role": "user", "content": "hi" }] }),
@@ -1155,6 +1132,12 @@ fn deterministic_refusals_carry_x_should_retry_false_on_every_facade() {
         }
         other => panic!("expected a typed 401, got {other}"),
     }
+
+    // The Ollama-like door is gone: no program of ours asked through it.
+    let gone = harness.post("/api/chat", &json!({ "model": MODEL_A, "messages": [] }));
+    assert_eq!(gone.status(), 404);
+    let body: Value = json_body(gone);
+    assert_eq!(body["code"], json!("engine_route_not_found"));
 
     // An unknown route is permanent; a genuinely transient condition is not.
     let missing = harness.get("/api/nope");

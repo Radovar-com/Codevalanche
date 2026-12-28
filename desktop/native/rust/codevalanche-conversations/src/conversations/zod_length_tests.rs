@@ -1,4 +1,4 @@
-//! Replays scripts/fn3/zod-length-oracle.mts for the conversation and message
+//! Replays the retired zod-length oracle for the conversation and message
 //! schemas: zod 4 counts code points, where `JsString::len` counts UTF-16 units.
 use serde_json::{json, Value};
 

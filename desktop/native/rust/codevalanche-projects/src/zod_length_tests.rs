@@ -1,4 +1,4 @@
-//! Replays scripts/fn3/zod-length-oracle.mts for this crate's zod schemas:
+//! Replays the retired zod-length oracle for this crate's zod schemas:
 //! zod 4 counts string lengths in code points, never UTF-16 units.
 use serde_json::{json, Value};
 use std::collections::BTreeMap;

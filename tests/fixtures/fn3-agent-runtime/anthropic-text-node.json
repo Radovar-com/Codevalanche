@@ -2168,7 +2168,7 @@
    "outcome": {
     "error": {
      "name": "SyntaxError",
-     "message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+     "message": "Unexpected token in JSON.",
      "code": null,
      "status": null,
      "failureClass": null,
@@ -2176,7 +2176,8 @@
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The native parser words it differently."
   },
   {
    "name": "limit missing",
@@ -3888,16 +3889,17 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "payload.content?.map is not a function",
-     "code": null,
+     "name": "TextModelProviderError",
+     "message": "anthropic provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
      "status": null,
-     "failureClass": null,
-     "retryable": null,
-     "providerId": null,
-     "causeCode": null
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "anthropic",
+     "causeCode": "empty_response"
     }
-   }
+   },
+   "changed": "An unreadable part is left out instead of refusing the whole answer, as the TypeScript readers do; nothing else was in this answer, so it is an empty one."
   },
   {
    "name": "content is an object",
@@ -3948,16 +3950,17 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "payload.content?.map is not a function",
-     "code": null,
+     "name": "TextModelProviderError",
+     "message": "anthropic provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
      "status": null,
-     "failureClass": null,
-     "retryable": null,
-     "providerId": null,
-     "causeCode": null
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "anthropic",
+     "causeCode": "empty_response"
     }
-   }
+   },
+   "changed": "An unreadable part is left out instead of refusing the whole answer, as the TypeScript readers do; nothing else was in this answer, so it is an empty one."
   },
   {
    "name": "part text is a number",
@@ -4007,22 +4010,18 @@
    ],
    "deltas": [],
    "outcome": {
-    "ok": {
-     "text": "5",
-     "usage": {
-      "provider": "anthropic",
-      "modelId": "anthropic:claude-opus-5",
-      "providerRequestId": "msg_1",
-      "inputTokens": 11,
-      "outputTokens": 3,
-      "totalTokens": 14,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0,
-      "reasoningOutputTokens": null,
-      "source": "provider"
-     }
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "anthropic provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "anthropic",
+     "causeCode": "empty_response"
     }
-   }
+   },
+   "changed": "An unreadable part is left out instead of refusing the whole answer, as the TypeScript readers do; nothing else was in this answer, so it is an empty one."
   },
   {
    "name": "part is a string",
@@ -4133,16 +4132,83 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "Cannot read properties of null (reading 'text')",
-     "code": null,
+     "name": "TextModelProviderError",
+     "message": "anthropic provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
      "status": null,
-     "failureClass": null,
-     "retryable": null,
-     "providerId": null,
-     "causeCode": null
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "anthropic",
+     "causeCode": "empty_response"
     }
-   }
+   },
+   "changed": "An unreadable part is left out instead of refusing the whole answer, as the TypeScript readers do; nothing else was in this answer, so it is an empty one."
+  },
+  {
+   "name": "part is null beside text",
+   "options": {
+    "modelId": "anthropic:claude-opus-5",
+    "prompt": "literal prompt",
+    "maxOutputTokens": 4096,
+    "connectionId": "cvconn_3498e5dc-18b1-4794-bd61-a30d6f4c0001"
+   },
+   "observe": false,
+   "abortOnDelta": false,
+   "connection": "live",
+   "env": null,
+   "served": {
+    "post": {
+     "status": 200,
+     "headers": null,
+     "body": "{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[null,{\"type\":\"text\",\"text\":5},{\"type\":\"text\",\"text\":\"kept\"}],\"usage\":{\"input_tokens\":11,\"output_tokens\":3,\"cache_read_input_tokens\":0,\"cache_creation_input_tokens\":0}}",
+     "chunks": null,
+     "throws": null,
+     "fence": false,
+     "abort": false
+    },
+    "models": null
+   },
+   "requests": [
+    {
+     "url": "https://api.anthropic.com/v1/messages",
+     "method": "POST",
+     "headers": {
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+      "x-api-key": "$key"
+     },
+     "body": {
+      "model": "claude-opus-5",
+      "max_tokens": 4096,
+      "temperature": 0.1,
+      "messages": [
+       {
+        "role": "user",
+        "content": "literal prompt"
+       }
+      ]
+     }
+    }
+   ],
+   "deltas": [],
+   "outcome": {
+    "ok": {
+     "text": "kept",
+     "usage": {
+      "provider": "anthropic",
+      "modelId": "anthropic:claude-opus-5",
+      "providerRequestId": "msg_1",
+      "inputTokens": 11,
+      "outputTokens": 3,
+      "totalTokens": 14,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "reasoningOutputTokens": null,
+      "source": "provider"
+     }
+    }
+   },
+   "changed": "Added with the native reader: the words beside an unreadable part stay."
   },
   {
    "name": "no text parts",
@@ -6001,15 +6067,16 @@
    "outcome": {
     "error": {
      "name": "CodevalancheOutboundHttpError",
-     "message": "dns_resolution_failed: Outbound DNS resolution failed.",
-     "code": "dns_resolution_failed",
+     "message": "transport_failed: Outbound transport failed.",
+     "code": "transport_failed",
      "status": null,
      "failureClass": null,
      "retryable": null,
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The native transport has one code for a request that never reached the provider."
   },
   {
    "name": "fetch queue full",
@@ -6121,15 +6188,16 @@
    "outcome": {
     "error": {
      "name": "CodevalancheOutboundHttpError",
-     "message": "response_headers_timeout: Outbound response headers exceeded their deadline.",
-     "code": "response_headers_timeout",
+     "message": "response_total_timeout: Outbound request exceeded its total class deadline.",
+     "code": "response_total_timeout",
      "status": null,
      "failureClass": null,
      "retryable": null,
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The native transport has one code for every deadline."
   },
   {
    "name": "fetch total timeout",
@@ -7411,27 +7479,20 @@
      }
     }
    ],
-   "deltas": [
-    5,
-    true
-   ],
+   "deltas": [],
    "outcome": {
-    "ok": {
-     "text": "5true",
-     "usage": {
-      "provider": "anthropic",
-      "modelId": "anthropic:claude-opus-5",
-      "providerRequestId": "msg_s1",
-      "inputTokens": 31,
-      "outputTokens": 1,
-      "totalTokens": 32,
-      "cacheReadInputTokens": 4,
-      "cacheCreationInputTokens": 2,
-      "reasoningOutputTokens": null,
-      "source": "provider"
-     }
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "anthropic provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "anthropic",
+     "causeCode": "empty_response"
     }
-   }
+   },
+   "changed": "A fragment that is not text is left out instead of being shown as its JavaScript spelling, as the TypeScript readers do. Nothing else was in this answer."
   },
   {
    "name": "stream text is an object",
@@ -7480,33 +7541,20 @@
      }
     }
    ],
-   "deltas": [
-    {
-     "a": 1
-    },
-    [
-     "x",
-     null,
-     2
-    ]
-   ],
+   "deltas": [],
    "outcome": {
-    "ok": {
-     "text": "[object Object]x,,2",
-     "usage": {
-      "provider": "anthropic",
-      "modelId": "anthropic:claude-opus-5",
-      "providerRequestId": "msg_s1",
-      "inputTokens": 31,
-      "outputTokens": 1,
-      "totalTokens": 32,
-      "cacheReadInputTokens": 4,
-      "cacheCreationInputTokens": 2,
-      "reasoningOutputTokens": null,
-      "source": "provider"
-     }
+    "error": {
+     "name": "TextModelProviderError",
+     "message": "anthropic provider returned an empty response.",
+     "code": "text_model_provider_response_invalid",
+     "status": null,
+     "failureClass": "schema_validation",
+     "retryable": true,
+     "providerId": "anthropic",
+     "causeCode": "empty_response"
     }
-   }
+   },
+   "changed": "A fragment that is not text is left out instead of being shown as its JavaScript spelling, as the TypeScript readers do. Nothing else was in this answer."
   },
   {
    "name": "stream with done marker",
@@ -8491,8 +8539,8 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "Cannot read properties of null (reading 'type')",
+     "name": "Error",
+     "message": "Anthropic stream returned invalid JSON: frame is not an object",
      "code": null,
      "status": null,
      "failureClass": null,
@@ -8500,7 +8548,8 @@
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The same refusal in the product's own words instead of the JavaScript engine's."
   },
   {
    "name": "stream event is null with a name",
@@ -8552,8 +8601,8 @@
    "deltas": [],
    "outcome": {
     "error": {
-     "name": "TypeError",
-     "message": "Cannot read properties of null (reading 'message')",
+     "name": "Error",
+     "message": "Anthropic stream returned invalid JSON: frame is not an object",
      "code": null,
      "status": null,
      "failureClass": null,
@@ -8561,7 +8610,8 @@
      "providerId": null,
      "causeCode": null
     }
-   }
+   },
+   "changed": "The same refusal in the product's own words instead of the JavaScript engine's."
   },
   {
    "name": "stream event is a number",

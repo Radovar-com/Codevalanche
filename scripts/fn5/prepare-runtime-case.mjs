@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { recordRuntimeUnitArtifact } from './runtime-artifact.mjs'
 import { getEnvironment } from '../../lib/config/environment.ts'
+import { rustEnvironment } from '../rust-toolchain.mjs'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -21,7 +22,7 @@ export function pinnedHeadlessShell(directory) {
 
 function prepareRuntimeCase(directory = root) {
   const build = spawnSync('cargo', ['test', '--locked', '--no-run', '--message-format=json', '--manifest-path', 'desktop/native/rust/browser-runtime/Cargo.toml', '--lib'],
-    { cwd: directory, encoding: 'utf8', windowsHide: true, maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'] })
+    { cwd: directory, env: rustEnvironment(), encoding: 'utf8', windowsHide: true, maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'] })
   if (build.error || build.status !== 0) throw build.error ?? new Error(`Could not build the native Runtime unit tests (exit ${build.status}).`)
   const log = path.join(directory, 'scratchpad', 'fn5', 'temp', 'runtime-unit-build.jsonl')
   fs.mkdirSync(path.dirname(log), { recursive: true })

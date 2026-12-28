@@ -3,8 +3,11 @@
 import { useEffect, useState } from "react"
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import type { CodevalancheDesktopReleaseHistoryEntry } from "@/lib/desktop/updates/codevalancheDesktopReleaseHistory.ts"
-import type { CodevalancheDesktopReleaseHistoryApiResult } from "@/lib/desktop/codevalancheDesktopReleaseHistoryApiContract.ts"
+import {
+  resolveCodevalancheDesktopWhatsNewState,
+  type CodevalancheDesktopReleaseHistoryEntry,
+} from "@/lib/desktop/updates/codevalancheDesktopReleaseHistory.ts"
+import { fetchReleaseInformation } from "@/lib/desktop/codevalancheDesktopInformation.ts"
 import {
   resolveCodevalancheDesktopWhatsNewPresentation,
   selectCodevalancheDesktopWhatsNewCopy,
@@ -16,7 +19,6 @@ import { CodevalancheDesktopWhatsNewSummary } from "./CodevalancheDesktopAboutRe
 import { CodevalancheDesktopWhatsNewCard, CodevalancheDesktopWhatsNewDialog } from "./CodevalancheDesktopWhatsNewCard"
 import { announceCodevalancheDurableRendererPreference } from "@/lib/ui/codevalancheDurableRendererPreferenceEvents.ts"
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime.ts"
-import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import {
   formatCodevalancheSettingsDate,
   translateCodevalancheSettings as settingsT,
@@ -25,7 +27,6 @@ import {
   readRenamedWebStorageValue,
   resolveCodevalancheWindowWebStorage,
 } from "@/lib/ui/codevalancheRenamedWebStorage.ts"
-import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 const LAST_SEEN_RELEASE_STORAGE_KEY = "codevalanche.desktop.release-history.last-seen"
 
@@ -58,9 +59,8 @@ export function CodevalancheDesktopWhatsNewGate(input: CodevalancheDesktopWhatsN
   // codevalanche.com may carry newer wording for this version. Asked only while
   // the What's new window is open, once per version; on any failure the
   // installer's text stays and nothing is said about it.
-  const onlineVersion = visibleRelease?.kind === "card"
-    ? (notesOpen ? visibleRelease.notes.version : null)
-    : visibleRelease?.kind === "summary" ? visibleRelease.nextLastSeenVersion : null
+  const onlineVersion = !notesOpen || !visibleRelease ? null
+    : visibleRelease.kind === "card" ? visibleRelease.notes.version : visibleRelease.nextLastSeenVersion
   useEffect(() => {
     if (!onlineVersion) return
     const abortController = new AbortController()
@@ -72,20 +72,20 @@ export function CodevalancheDesktopWhatsNewGate(input: CodevalancheDesktopWhatsN
 
   useEffect(() => {
     const abortController = new AbortController()
-    void requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche-desktop/release-history"), {
-      cache: "no-store",
-      signal: abortController.signal,
-    })
-      .then(async (response) => {
-        const body = await response.json().catch(() => null) as CodevalancheDesktopReleaseHistoryApiResult | null
-        if (!response.ok || body?.ok !== true) return
+    void fetchReleaseInformation(abortController.signal)
+      .then(async (body) => {
+        if (!body || body.invalidEntries === null) return
         // A test build has its own notes: 1.1.90.2 to 1.1.90.4 is an update too.
         const currentVersion = body.displayVersion || body.currentVersion
-        const state = resolveCodevalancheDesktopWhatsNewPresentation({
-          entries: body.entries,
-          currentVersion,
-          lastSeenVersion: readLastSeenRelease(),
-        })
+        const release = { entries: body.entries, currentVersion, lastSeenVersion: readLastSeenRelease() }
+        const updated = release.lastSeenVersion !== null && resolveCodevalancheDesktopWhatsNewState(release).kind !== "noop"
+        // The notes are large, so only an update loads them. If they do not load, the release history still shows.
+        const notes = updated
+          ? await import("@/lib/desktop/codevalancheDesktopWhatsNewNotes.ts")
+            .then((loaded) => loaded.CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES, () => [])
+          : []
+        if (abortController.signal.aborted) return
+        const state = resolveCodevalancheDesktopWhatsNewPresentation({ ...release, notes })
         if (state.kind === "silent-bootstrap") {
           writeLastSeenRelease(state.nextLastSeenVersion)
           return
@@ -125,62 +125,50 @@ export function CodevalancheDesktopWhatsNewGate(input: CodevalancheDesktopWhatsN
     input.onViewHistory()
   }
 
-  if (visibleRelease?.kind === "card") {
-    const copy = selectCodevalancheDesktopWhatsNewCopy(online ?? visibleRelease.notes, translator.locale)
+  if (!visibleRelease) return null
+  // Every update is announced in the corner. A window that opened by itself took the
+  // keyboard half a second after the start, from under someone already writing.
+  if (shouldRenderCodevalancheDesktopWhatsNewCard({ notesOpen, sidebarCollapsed: input.sidebarCollapsed === true })) {
     return (
-      <>
-        {shouldRenderCodevalancheDesktopWhatsNewCard({ notesOpen, sidebarCollapsed: input.sidebarCollapsed === true }) ? (
-          <CodevalancheDesktopWhatsNewCard
-            version={visibleRelease.notes.version}
-            copy={copy}
-            onOpen={() => setNotesOpen(true)}
-            onDismiss={acknowledge}
-          />
-        ) : null}
-        <CodevalancheDesktopWhatsNewDialog
-          open={notesOpen}
-          version={visibleRelease.notes.version}
-          dateLabel={visibleRelease.releaseDate
-            ? formatCodevalancheSettingsDate(`${visibleRelease.releaseDate}T12:00:00`, { month: "short", year: false })
-            : ""}
-          copy={copy}
-          onAcknowledge={acknowledge}
-          onViewHistory={viewHistory}
-        />
-      </>
+      <CodevalancheDesktopWhatsNewCard
+        version={visibleRelease.kind === "card" ? visibleRelease.notes.version : visibleRelease.currentVersion}
+        copy={visibleRelease.kind === "card"
+          ? selectCodevalancheDesktopWhatsNewCopy(online ?? visibleRelease.notes, translator.locale)
+          : { headline: settingsT("settings.common.whatSNewInCodevalanche") }}
+        onOpen={() => setNotesOpen(true)}
+        onDismiss={acknowledge}
+      />
     )
   }
 
-  if (visibleRelease?.kind === "summary" && online) {
+  const notes = online ?? (visibleRelease.kind === "card" ? visibleRelease.notes : null)
+  if (notes) {
+    const releaseDate = visibleRelease.kind === "card" ? visibleRelease.releaseDate : visibleRelease.entry.releaseDate
     return (
       <CodevalancheDesktopWhatsNewDialog
-        open
-        version={visibleRelease.currentVersion}
-        dateLabel={visibleRelease.entry.releaseDate
-          ? formatCodevalancheSettingsDate(`${visibleRelease.entry.releaseDate}T12:00:00`, { month: "short", year: false })
-          : ""}
-        copy={selectCodevalancheDesktopWhatsNewCopy(online, translator.locale)}
+        open={notesOpen}
+        version={visibleRelease.kind === "card" ? visibleRelease.notes.version : visibleRelease.currentVersion}
+        dateLabel={releaseDate ? formatCodevalancheSettingsDate(`${releaseDate}T12:00:00`, { month: "short", year: false }) : ""}
+        copy={selectCodevalancheDesktopWhatsNewCopy(notes, translator.locale)}
         onAcknowledge={acknowledge}
         onViewHistory={viewHistory}
       />
     )
   }
 
-  return (
-    <Dialog open={visibleRelease !== null} onOpenChange={(open) => { if (!open) acknowledge() }}>
+  return visibleRelease.kind === "summary" ? (
+    <Dialog open={notesOpen} onOpenChange={(open) => { if (!open) acknowledge() }}>
       <DialogContent className="max-h-[var(--cv-size-whats-new-gate-max-h)] overflow-hidden border-0 bg-transparent p-0 shadow-none sm:max-w-xl" showCloseButton={false}>
         <DialogTitle className="sr-only">{settingsT("settings.common.whatSNewInCodevalanche")}</DialogTitle>
-        {visibleRelease?.kind === "summary" ? (
-          <CodevalancheDesktopWhatsNewSummary
-            currentVersion={visibleRelease.currentVersion}
-            entry={visibleRelease.entry}
-            onAcknowledge={acknowledge}
-            onViewHistory={viewHistory}
-          />
-        ) : null}
+        <CodevalancheDesktopWhatsNewSummary
+          currentVersion={visibleRelease.currentVersion}
+          entry={visibleRelease.entry}
+          onAcknowledge={acknowledge}
+          onViewHistory={viewHistory}
+        />
       </DialogContent>
     </Dialog>
-  )
+  ) : null
 }
 
 function readLastSeenRelease(): string | null {

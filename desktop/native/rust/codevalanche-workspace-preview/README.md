@@ -40,8 +40,9 @@ Validation entry point: `node --test tests/git/fn6-preview.test.mjs`, with
 `FN6_PREVIEW_NODE` to Node 24.24.0, and `FN6_PREVIEW_VITE_FIXTURE` to a synthetic
 Vite 8.0.0 project whose dependencies were installed without lifecycle scripts.
 The runner checks free C: space and places all temporary profiles in the
-worktree's `.fn6-tools/tmp`. Inspector/oracle drift checks run with Node at build
-time only: `fn6-preview-inspector-asset.mjs` and `fn6-preview-html-oracle.mjs`.
+worktree's `.fn6-tools/tmp`. The inspector drift check runs with Node at build
+time only: `fn6-preview-inspector-asset.mjs`. The HTML answers are frozen in
+`tests/git/fn6-preview-html-oracle.json`.
 
 ### Preview inspector
 

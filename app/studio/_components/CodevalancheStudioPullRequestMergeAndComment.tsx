@@ -1,4 +1,5 @@
 "use client"
+import { readPrAcknowledgement, readPrMerge } from "../../../lib/generated/contracts/workspace-routes/git-reads.ts"
 
 import { PR_BODY_UTF16 } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { useState } from "react"
@@ -27,8 +28,7 @@ import {
 async function send(request: { url: string; init: RequestInit }): Promise<boolean> {
   try {
     const response = await requestCodevalancheRoute(request.url, request.init)
-    const payload = await response.json().catch(() => null) as { ok?: unknown } | null
-    return response.ok && payload?.ok === true
+    return await readPrAcknowledgement(response)
   } catch {
     return false
   }
@@ -37,15 +37,7 @@ async function send(request: { url: string; init: RequestInit }): Promise<boolea
 async function sendMerge(request: { url: string; init: RequestInit }): Promise<{ ok: boolean; syncedDefaultBranch: string | null }> {
   try {
     const response = await requestCodevalancheRoute(request.url, request.init)
-    const payload = await response.json().catch(() => null) as {
-      ok?: unknown
-      localSync?: { defaultBranch?: unknown; synced?: unknown } | null
-    } | null
-    const ok = response.ok && payload?.ok === true
-    const syncedDefaultBranch = ok && payload?.localSync?.synced === true && typeof payload.localSync.defaultBranch === "string"
-      ? payload.localSync.defaultBranch
-      : null
-    return { ok, syncedDefaultBranch }
+    return await readPrMerge(response)
   } catch {
     return { ok: false, syncedDefaultBranch: null }
   }

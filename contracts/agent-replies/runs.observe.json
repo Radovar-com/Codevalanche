@@ -1,0 +1,113 @@
+{
+  "method": "GET",
+  "path": "/api/codevalanche-desktop/agent/runs/{runId}/events/stream",
+  "action": "agent.run",
+  "querySchema": {
+    "type": "object",
+    "properties": {
+      "afterSeq": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "sse": {
+    "agent_event": {
+      "$type": "CodevalancheAgentEvent"
+    },
+    "projects_action": {
+      "$type": "CodevalancheProjectsActionChange"
+    },
+    "heartbeat": {
+      "$type": "CodevalancheAgentRunStreamHeartbeat"
+    },
+    "lagged": {
+      "$type": "CodevalancheAgentLagged"
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "message"
+      ]
+    },
+    "observe_end": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "settled",
+            "renew"
+          ]
+        },
+        "lastObservedSeq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "runId",
+        "reason",
+        "lastObservedSeq"
+      ]
+    }
+  },
+  "policy": {
+    "limits": {
+      "cursor": {
+        "value": 9007199254740991,
+        "unit": "sequence"
+      }
+    },
+    "errors": [
+      "after_seq_invalid",
+      "run_id_invalid",
+      "codevalanche_agent_run_workspace_not_authorized",
+      "run_not_found"
+    ],
+    "response": {
+      "refused": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "statuses": [
+        400,
+        403,
+        404,
+        500
+      ]
+    },
+    "deadlines": {
+      "engine": {
+        "value": 600000,
+        "unit": "ms"
+      },
+      "clientAttempt": {
+        "value": null,
+        "unit": "ms"
+      },
+      "idle": {
+        "value": 40000,
+        "unit": "ms"
+      }
+    }
+  }
+}

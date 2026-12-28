@@ -1,4 +1,6 @@
 use super::*;
+#[path = "history_display.rs"]
+mod display;
 use crate::json_compat::{drop_iterative, stringify, ValueGuard};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ServiceScope {
@@ -185,14 +187,12 @@ impl Services {
             } else {
                 Vec::new()
             };
-            let mut document = json!({"ok":true,"available":available});
-            document["actions"] = Value::Array(actions);
-            Ok(document)
+            Ok(display::reply(available, actions))
         })();
         match result {
             Ok(v) => Response::json(200, v),
-            Err(e) if e == "workspace_forbidden" => Response::json(403, json!({"ok":false})),
-            Err(_) => Response::error(400, "service_history_unavailable"),
+            Err(e) if e == "workspace_forbidden" => Response::json(403, display::refusal(None)),
+            Err(_) => Response::json(400, display::refusal(Some("service_history_unavailable"))),
         }
     }
 }

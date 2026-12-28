@@ -5,7 +5,7 @@ import { loadCodevalancheStudioBootstrap as load } from '../../app/studio/_compo
 const subject = { tenantId: 'tenant-a', userId: 'user-a' }
 const workspace = { id: 'kept', name: 'Kept', slug: 'kept', templateId: 'general_code_project', brief: '', rootDir: '/projects/kept' }
 const conversations = [{ id: 'recent', workspaceId: 'kept', title: 'Recent' }, { id: 'saved', workspaceId: 'kept', title: 'Saved' }, { id: 'archive', workspaceId: 'kept', title: 'Archive', archived: true }]
-const report = { workspaceId: 'kept', workspaceName: 'Kept', templateId: 'general_code_project', readinessStatus: 'ready', entries: [{ id: 'answer', kind: 'assistant', text: 'Kept answer' }], entryTotal: 101, promptPresets: [], generatedAt: '2026-10-28T00:00:00.000Z' }
+const report = { workspaceId: 'kept', workspaceName: 'Kept', templateId: 'general_code_project', readinessStatus: 'ready', entries: [{ id: 'answer', kind: 'agent', body: 'Kept answer', createdAt: '2026-10-28T00:00:00.000Z' }], entryTotal: 101, promptPresets: [], generatedAt: '2026-10-28T00:00:00.000Z' }
 function fixture(blocked) {
   const requests = []
   const observers = new Set()
@@ -24,7 +24,7 @@ function fixture(blocked) {
     if (pathname.endsWith('/workspaces')) return Response.json({ ok: true, workspaces: [workspace] })
     if (pathname.endsWith('/conversations')) return Response.json({ ok: true, conversations })
     if (pathname.endsWith('/conversation') && url.includes('conversationId=missing')) return Response.json({ ok: false, error: 'conversation_not_found' }, { status: 404 })
-    if (pathname.endsWith('/conversation')) return Response.json({ ok: true, slice: { conversationReport: report, agentLoopHistory: [] }, page: { total: 101, olderRemaining: 21 } })
+    if (pathname.endsWith('/conversation')) return Response.json({ ok: true, revision: 'r1', slice: { selectedConversationId: new URL(url, 'http://studio.test').searchParams.get('conversationId'), selectedConversationArchived: false, conversationReport: report, agentLoopHistory: [], startProvenance: null }, page: { total: 101, olderRemaining: 21 } })
     return Response.json({ ok: true, workspace, studioModelPreference: null })
   }
   const waitForRequest = match => {

@@ -442,3 +442,36 @@ fn an_announcement_the_system_refused_is_shown_by_the_next_lane() {
     assert_eq!(authority.invoke("notifications.publish", &mounted)["deduplicated"], json!(true));
     assert_eq!(shown.lock().expect("shown").len(), 1, "once");
 }
+
+#[test]
+fn background_run_alerts_obey_settings_without_phone_access_or_duplicate_desktop_events() {
+    for (event, key) in [
+        ("finished", "codevalanche-run-completed:run_1"),
+        ("failure", "codevalanche-run-failed:run_1"),
+        ("approval", "codevalanche-approval:ap_1"),
+        ("question", "codevalanche-question:q_1"),
+    ] {
+        let (_dir, pushed, shown, _focused, authority) = system_authority("{}", false);
+        let mut notice = run_notification(event, key);
+        if event == "approval" {
+            notice["approvalId"] = json!("ap_1");
+        }
+        let first = authority.publish_on_channels(&notice, true, false);
+        assert_eq!(first["system"]["delivered"], true, "{event}");
+        assert_eq!(first["pushed"], false);
+        assert_eq!(authority.publish_on_channels(&notice, true, false)["system"]["deduplicated"], true);
+        let mut mounted = request(event);
+        mounted["eventId"] = json!(key);
+        if event == "approval" {
+            mounted["approvalId"] = json!("ap_1");
+        }
+        if event != "question" {
+            assert_eq!(authority.invoke("notifications.publish", &mounted)["deduplicated"], true);
+        }
+        assert_eq!(shown.lock().unwrap().len(), 1);
+        assert!(pushed.lock().unwrap().is_empty());
+        let (_dir, _, muted, _, authority) = system_authority(r#"{"notifications":{"systemNotifications":false}}"#, false);
+        assert_eq!(authority.publish_on_channels(&notice, true, false)["system"]["muted"], true);
+        assert!(muted.lock().unwrap().is_empty());
+    }
+}

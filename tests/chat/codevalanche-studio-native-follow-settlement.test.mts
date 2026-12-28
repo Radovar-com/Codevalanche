@@ -8,7 +8,7 @@ import { createStudioActiveRunRegistry } from "../../app/studio/_components/cont
 import type { CodevalancheAgentEvent, CodevalancheAgentRunStartedPayload } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
 import type { CodevalancheAgentProtocolFetch } from "../../lib/agent/codevalancheAgentProtocolClient.ts"
 import { buildCodevalancheAgentRunEventsPage } from "../../lib/agent/codevalancheAgentRunEventsPage.ts"
-import { replayCodevalancheAgentRun } from "../../lib/agent/codevalancheAgentRunReplay.ts"
+import { recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { isCodevalancheAgentStudioRestoreDefinitive, restoreCodevalancheAgentStudioRun, restoreCodevalancheAgentStudioRunSince, startCodevalancheAgentStudioExternalRun } from "../../lib/agent/codevalancheAgentStudioClient.ts"
 import { appendCodevalancheAgentStudioRunLedgerEvents, createCodevalancheAgentStudioRunEventLedger } from "../../lib/agent/codevalancheAgentStudioRunLedger.ts"
 import { studioRunsPath, studioSendFrame, studioSendReceipt, studioSendResponse } from "../_helpers/codevalancheStudioSendFixture.mts"
@@ -57,7 +57,7 @@ async function followInterruptedSend(options: { native: boolean; fullRead?: bool
     if (path === studioRunsPath) {
       const prefix = events.slice(0, 3)
       return studioSendResponse([
-        studioSendFrame("send_receipt", studioSendReceipt(init, runId, replayCodevalancheAgentRun(prefix))),
+        studioSendFrame("send_receipt", studioSendReceipt(init, runId, recordedRunState(prefix))),
         ...prefix.map(event => studioSendFrame("agent_event", event)),
       ].join(""))
     }
@@ -65,7 +65,7 @@ async function followInterruptedSend(options: { native: boolean; fullRead?: bool
     assert.equal(url.pathname, `${studioRunsPath}/${runId}/events`)
     const after = Number(url.searchParams.get("afterSeq") ?? 0)
     const snapshot = snapshots[reads++]!
-    const state = replayCodevalancheAgentRun(snapshot)
+    const state = recordedRunState(snapshot)
     assert.equal(state.status, reads < 3 ? "running" : "finished")
     return Response.json({ requestId: "fixture-read", ok: true, runId, state, events: snapshot.filter(event => event.seq > after),
       ...(options.native && reads === 3 ? { nativeTerminalOutcome: "succeeded" } : {}) })
@@ -136,7 +136,7 @@ test("a late not-found after engine recovery cannot dismiss a confirmed answer",
     requests.push(`${init?.method ?? "GET"} ${url.pathname}${url.search}`)
     if (path === studioRunsPath) {
       return studioSendResponse([
-        studioSendFrame("send_receipt", studioSendReceipt(init, runId, replayCodevalancheAgentRun(accepted))),
+        studioSendFrame("send_receipt", studioSendReceipt(init, runId, recordedRunState(accepted))),
         ...accepted.map(event => studioSendFrame("agent_event", event)),
       ].join(""))
     }
@@ -153,7 +153,7 @@ test("a late not-found after engine recovery cannot dismiss a confirmed answer",
     const afterSeq = Number(url.searchParams.get("afterSeq"))
     const page = buildCodevalancheAgentRunEventsPage({ runId, events, afterSeq, pageSize: Number(url.searchParams.get("pageSize")) })
     assert.ok(page.ok)
-    return Response.json({ requestId: "recovered", ok: true, runId, state: replayCodevalancheAgentRun(events),
+    return Response.json({ requestId: "recovered", ok: true, runId, state: recordedRunState(events),
       nativeTerminalOutcome: "succeeded", page: page.page })
   })
 
@@ -234,7 +234,7 @@ async function followQuestionAcrossRestart({ native, nativeTextSend }: { native:
   const fetchImpl: CodevalancheAgentProtocolFetch = async path => {
     assert.equal(path, `${studioRunsPath}/${runId}/events`)
     const events = now < restartedAt ? waiting : cancelled
-    return Response.json({ requestId: "fixture-restart", ok: true, runId, state: replayCodevalancheAgentRun(events), events })
+    return Response.json({ requestId: "fixture-restart", ok: true, runId, state: recordedRunState(events), events })
   }
   const result = await followAgentChatDesktopRunToTerminal({
     runId, nativeTextSend, signal: controller.signal, maxAttempts: 2,

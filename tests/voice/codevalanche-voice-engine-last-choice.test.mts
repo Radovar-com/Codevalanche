@@ -1,3 +1,4 @@
+import { readVoiceSettings } from "../../lib/generated/contracts/workspace-routes/settings-reads.ts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { after, before, test } from "node:test"
@@ -48,6 +49,7 @@ function engine() {
     ...Object.fromEntries(specifiers.map(name => [name, {}])),
     react: new Proxy({}, { get: (_target, name) => (react as any)[name], has: () => true, ownKeys: () => Object.keys(react), getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }),
     "../../../../lib/client-runtime/codevalancheRouteRequest.ts": { requestCodevalancheRoute: request },
+    "../../../../lib/generated/contracts/workspace-routes/settings-reads.ts": { readVoiceSettings },
     "./codevalancheDesktopSettingsVoiceSectionModel": voiceModel,
     "@/lib/desktop/voice/codevalancheDesktopVoiceSettings": { normalizeCodevalancheDesktopVoiceSettings: () => ({ route, cloudFallback: false }) },
     "@/lib/ui/keyboard-shortcuts.ts": { listCodevalancheKeyboardShortcuts: () => [], resolveCodevalancheKeyboardPlatform: () => "other" },

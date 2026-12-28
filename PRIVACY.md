@@ -16,6 +16,7 @@ request. The table below describes the data the desktop client sends.
 | Accounts | You sign in, manage a profile or use a feature that needs an active session. | The account service processes sign-in, session, profile and consent information. Signing in and creating an account open a page on codevalanche.com, whose address carries the one-time sign-in request the account service also receives. |
 | Remote access | You enable the feature and start pairing or use a paired device. | A relay carries encrypted messages and sees routing and connection metadata. The web client also checks account and session status. |
 | Browser | You open a web page. | The visited site receives browser requests and any data you submit. |
+| [Connected browser](docs/CONNECTED_BROWSER.md) | You select an installed profile for one turn and approve a site. | The selected agent and its provider can receive visible page content and approved screenshots from that profile, including signed-in pages. The browser sends ordinary site requests. The local extension stores a random profile identifier and remembered site decisions. |
 
 ## Optional reports, statistics and feedback
 

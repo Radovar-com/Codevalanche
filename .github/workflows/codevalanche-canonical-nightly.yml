@@ -124,8 +124,8 @@ jobs:
           node scripts/fn5/prepare-runtime-case.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      # Three suites compare the TypeScript code with small Rust programs. They look for them, and
-      # for the pinned Node, through these variables; nothing else on this machine builds them.
+      # The DeepSeek runtime suite drives a small Rust program. It looks for it, and for the
+      # pinned Node, through these variables; nothing else on this machine builds it.
       - name: Prepare native comparison programs
         timeout-minutes: 30
         shell: pwsh
@@ -135,9 +135,7 @@ jobs:
           "FN3B_NODE=$((Get-Command node).Source)" >> $env:GITHUB_ENV
           $env:CARGO_TARGET_DIR = $target
           $manifest = "desktop/native/rust/Cargo.toml"
-          cargo build --offline --locked --manifest-path $manifest -p codevalanche-agent-process --bin codevalanche-agent-process-host --example fn3a-secret-stream-probe
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo build --offline --locked --manifest-path $manifest -p codevalanche-agent-durable-writer --example journal-probe
+          cargo build --offline --locked --manifest-path $manifest -p codevalanche-agent-process --bin codevalanche-agent-process-host
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --offline --locked --manifest-path $manifest -p codevalanche-deepseek-launcher --example deepseek_run
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

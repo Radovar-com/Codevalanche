@@ -135,7 +135,7 @@ test("email addresses are removed", () => {
     "signed in as ana.pop+codevalanche@example.com",
     "ana.pop+codevalanche@example.com",
   )
-  assert.ok(!result.text.includes("example.com"))
+  assert.doesNotMatch(result.text, /@|example/)
 })
 
 test("personal paths are normalised on every platform", () => {

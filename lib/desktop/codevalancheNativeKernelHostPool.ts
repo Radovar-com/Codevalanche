@@ -1,4 +1,3 @@
-import { getEnvironment } from '../config/environment.ts'
 /**
  * One kernel host process, shared by every caller that needs one.
  *
@@ -166,24 +165,19 @@ import {
   resolveCodevalancheKernelResponseFrameBytes,
   type CodevalancheKernelResponseFrameProfile,
   CodevalancheKernelRequestError,
-  readCodevalancheLocalPrefixCacheCommittedResponse,
   type CodevalancheKernelCapability,
-  type CodevalancheLocalPrefixCacheCommittedResponse,
   type CodevalancheKernelRequest,
   type CodevalancheKernelSession,
 } from "./codevalancheNativeKernelClient.ts"
-import { currentBorrowedGuard, type BorrowedGuard, withShareLease } from "./shareLeaseScope.ts"
+import { currentBorrowedGuard, type BorrowedGuard } from "./shareLeaseScope.ts"
 
-type KernelHostConnector = typeof connectCodevalancheKernelHost
-const defaultKernelHostConnector: KernelHostConnector = connectCodevalancheKernelHost
-let kernelHostConnector: KernelHostConnector = defaultKernelHostConnector
 const borrowedGuardKeys = new WeakMap<BorrowedGuard, string>()
 const borrowedSettlements = new Set<Promise<unknown>>()
 
 /** How long a host with no work outstanding stays alive. */
 const DEFAULT_IDLE_MILLIS = 60_000
 
-export class CodevalancheKernelHostPoolError extends Error {
+class CodevalancheKernelHostPoolError extends Error {
   readonly code: string
 
   constructor(code: string, message: string) {
@@ -498,7 +492,7 @@ async function sessionFor(
   }
   if (host.starting) return host.starting
 
-  host.starting = kernelHostConnector({
+  host.starting = connectCodevalancheKernelHost({
     executablePath: host.executablePath,
     clientName: "codevalanche-kernel-pool",
     capabilities: [...host.capabilities],
@@ -562,9 +556,7 @@ export async function requestFromKernelHost(input: {
 }): Promise<Record<string, unknown>> {
   const maxResponseFrameBytes = resolveCodevalancheKernelResponseFrameBytes(input.maxResponseFrameBytes, input.responseFrameProfile)
   const guard = input.borrowedGuard ?? currentBorrowedGuard()
-  if (guard
-    && input.request.type !== "fsWriteAtomic"
-    && input.request.type !== "fsLocalPrefixCacheCommit") {
+  if (guard && input.request.type !== "fsWriteAtomic") {
     throw new CodevalancheKernelHostPoolError(
       "borrowed_guard_scope_refused",
       "a borrowed filesystem guard authorizes one registered resource mutation",
@@ -711,119 +703,6 @@ export async function requestFromKernelHost(input: {
 }
 
 /**
- * Run several requests concurrently against one bounded host runtime.
- *
- * Request ids multiplex the stream and answers arrive in completion order.
- * Admission is bounded, so this is overlap without an unbounded memory queue.
- * Workspace mutations still share one receipt/journal lock; compute and read
- * requests do not wait behind an unrelated slow request.
- *
- * Every result is returned, successes and failures alike, so one refused
- * request does not discard the answers to the others. A caller that needs
- * all-or-nothing checks the outcomes; a caller that does not, does not.
- */
-export async function concurrentBatchFromKernelHost(input: {
-  readonly executablePath: string
-  readonly capabilities: readonly CodevalancheKernelCapability[]
-  readonly requests: readonly CodevalancheKernelRequest[]
-  readonly timeoutMs?: number
-  readonly handshakeTimeoutMs?: number
-  readonly maxResponseFrameBytes?: number
-  readonly responseFrameProfile?: CodevalancheKernelResponseFrameProfile
-  readonly idleMillis?: number
-  readonly signal?: AbortSignal
-}): Promise<ReadonlyArray<
-  | { readonly ok: true; readonly reply: Record<string, unknown> }
-  | { readonly ok: false; readonly error: Error }
->> {
-  // Issued together so the host can dispatch them independently.
-  return Promise.all(input.requests.map(async (request) => {
-    try {
-      return {
-        ok: true as const,
-        reply: await requestFromKernelHost({ ...input, request }),
-      }
-    } catch (error) {
-      return { ok: false as const, error: error instanceof Error ? error : new Error(String(error)) }
-    }
-  }))
-}
-
-/**
- * Is a host currently running for this executable and capability set?
- *
- * Asks the operating system, not the pool's memory of the last `exit` event, so
- * that a host killed a moment ago reads as gone rather than as running. A
- * predicate that lies for 3.2ms is a predicate a caller cannot use to decide
- * anything.
- */
-export function kernelHostIsRunning(
-  executablePath: string,
-  capabilities: readonly CodevalancheKernelCapability[],
-  maxResponseFrameBytes?: number,
-  responseFrameProfile?: CodevalancheKernelResponseFrameProfile,
-): boolean {
-  const session = hosts.get(keyOf(executablePath, capabilities, maxResponseFrameBytes, responseFrameProfile))?.session
-  return session != null && pidIsAlive(session.hello.pid)
-}
-
-export type KernelHostInspection = {
-  readonly running: boolean
-  /** The host process id, so a test can tell survival from replacement. */
-  readonly pid: number | null
-  readonly waitingCallers: number
-  readonly outstandingRequests: number
-  readonly idleShutdownArmed: boolean
-  /**
-   * Did the pool release this host's process and pipe handles?
-   *
-   * False means the fallback is in force: this host is retired as soon as it
-   * goes idle, because it is holding the process open.
-   */
-  readonly processHandleReleased: boolean
-  /** Is the pool holding this process's event loop open right now? */
-  readonly holdingEventLoop: boolean
-}
-
-/**
- * What the pool currently believes about one host. Null when none is pooled.
- *
- * Exported for tests. The alternative is a test that waits out the idle window
- * and infers the decision from whether a process happened to survive, which
- * turns a lifecycle assertion into a race with the scheduler and passes on a
- * slow machine for the wrong reason. The interesting states here — a caller
- * gone while a request is still outstanding, a host dead but not yet reaped —
- * last microseconds, so they have to be observed at the instant they exist
- * rather than sampled later.
- *
- * `pid` deliberately still reports a host the OS says is dead while the session
- * object is still pooled: `running: false` with a `pid` is exactly the corpse
- * window, and a test needs to be able to prove it was standing in it.
- */
-export function inspectKernelHost(
-  executablePath: string,
-  capabilities: readonly CodevalancheKernelCapability[],
-  borrowedGuard?: BorrowedGuard,
-  maxResponseFrameBytes?: number,
-  responseFrameProfile?: CodevalancheKernelResponseFrameProfile,
-): KernelHostInspection | null {
-  const borrowedKey = borrowedGuard ? borrowedGuardKeys.get(borrowedGuard) : undefined
-  const host = hosts.get(
-    `${keyOf(executablePath, capabilities, maxResponseFrameBytes, responseFrameProfile)}${borrowedKey ? ` borrowed:${borrowedKey}` : ""}`,
-  )
-  if (!host) return null
-  return {
-    running: host.session != null && pidIsAlive(host.session.hello.pid),
-    pid: host.session?.hello.pid ?? null,
-    waitingCallers: host.waitingCallers,
-    outstandingRequests: host.outstandingRequests,
-    idleShutdownArmed: host.idleTimer !== null,
-    processHandleReleased: host.processHandleReleased,
-    holdingEventLoop: eventLoopHold !== null,
-  }
-}
-
-/**
  * Stop every pooled host.
  *
  * Tests need this because a surviving child keeps the runner alive; shutdown
@@ -858,78 +737,7 @@ export async function disposeAllKernelHosts(): Promise<void> {
   }
 }
 
-export async function commitLocalPrefixCacheFromKernelHost(input: {
-  readonly executablePath: string
-  readonly guard: BorrowedGuard
-  readonly lease: { readonly id: string; readonly digest: string }
-  readonly request: Extract<CodevalancheKernelRequest, { type: "fsLocalPrefixCacheCommit" }>
-  readonly timeoutMs?: number
-}): Promise<CodevalancheLocalPrefixCacheCommittedResponse> {
-  const request = input.request
-  if (request.requestLeaseId !== input.lease.id
-    || request.requestLeaseDigest !== input.lease.digest) {
-    throw new CodevalancheKernelHostPoolError(
-      "prefix_cache_request_lease_mismatch",
-      "native request is not bound to the issued request lease",
-    )
-  }
-  const raw = await withShareLease(input.guard, () => requestFromKernelHost({
-    executablePath: input.executablePath,
-    capabilities: ["workspace_write"],
-    request,
-    timeoutMs: input.timeoutMs,
-  }))
-  const committed = readCodevalancheLocalPrefixCacheCommittedResponse(raw)
-  if (!committed
-    || committed.operationId !== request.operationId
-    || committed.requestLeaseId !== input.lease.id
-    || committed.requestLeaseDigest !== input.lease.digest
-    || committed.cacheRootIdentitySha256 !== request.cacheRootIdentitySha256
-    || committed.cacheNamespaceSha256 !== request.cacheNamespaceSha256
-    || committed.slotId !== request.slotId
-    || committed.slotIdentityBeforeSha256 !== request.slotIdentityBeforeSha256
-    || committed.save.filename !== request.finalFilename
-    || committed.save.bytes !== request.saveBytes
-    || committed.save.sha256 !== request.saveSha256
-    || committed.index.filename !== request.indexFilename
-    || committed.index.beforeSha256 !== request.indexBeforeSha256
-    || committed.index.afterSha256 !== request.indexAfterSha256
-    || committed.index.entryCountAfter !== request.entryCountAfter
-    || committed.index.totalBytesAfter !== request.totalBytesAfter
-    || JSON.stringify(committed.deletedTargets) !== JSON.stringify(
-      request.deleteTargets.map(target => ({
-        filename: target.filename,
-        identitySha256: target.identitySha256,
-      })),
-    )) {
-    throw new CodevalancheKernelHostPoolError(
-      "prefix_cache_receipt_correlation_mismatch",
-      "native prefix-cache receipt does not match the issued lease and admitted transaction",
-    )
-  }
-  return committed
-}
-
-export async function withCodevalancheKernelHostConnectorForTest<T>(
-  connector: KernelHostConnector,
-  callback: () => Promise<T>,
-): Promise<T> {
-  if (getEnvironment().NODE_ENV !== "test") throw new Error("kernel_host_test_connector_refused")
-  if (kernelHostConnector !== defaultKernelHostConnector) {
-    throw new Error("kernel_host_test_connector_nested")
-  }
-  kernelHostConnector = connector
-  try {
-    return await callback()
-  } finally {
-    kernelHostConnector = defaultKernelHostConnector
-  }
-}
-
-type BorrowedKernelRequest = Extract<
-  CodevalancheKernelRequest,
-  { type: "fsWriteAtomic" | "fsLocalPrefixCacheCommit" }
->
+type BorrowedKernelRequest = Extract<CodevalancheKernelRequest, { type: "fsWriteAtomic" }>
 
 async function requestWithBorrowedGuard(
   session: CodevalancheKernelSession,
@@ -938,10 +746,8 @@ async function requestWithBorrowedGuard(
   assertBeforeSend?: () => void,
   refusedBeforeCommit?: () => void,
 ) {
-  const resource = request.type === "fsWriteAtomic"
-    ? "workspace-agent-tool-history"
-    : "local-prefix-cache"
-  const operationId = request.type === "fsWriteAtomic" ? randomUUID() : request.operationId
+  const resource = "workspace-agent-tool-history"
+  const operationId = randomUUID()
   let offer: Record<string, unknown>
   try {
     offer = JSON.parse(guard.offer(session.hello.pid, operationId, JSON.stringify(request)))
@@ -959,7 +765,7 @@ async function requestWithBorrowedGuard(
   const anchorIdentity = anchor && typeof anchor === "object"
     ? stringField(anchor as Record<string, unknown>, "identity", "borrow_offer_invalid")
     : ""
-  const offeredResource = offer.resource ?? (request.type === "fsWriteAtomic" ? resource : undefined)
+  const offeredResource = offer.resource ?? resource
   if (offeredResource !== resource
     || offer.operationId !== operationId
     || offer.receiverPid !== session.hello.pid

@@ -8,6 +8,12 @@
  */
 
 import {
+  type DesktopHostResult,
+  createDesktopPtyControls, type DesktopPtyControls, type NativePtyControls,
+  createDesktopPtyStream, type DesktopPtyEvent, type DesktopPtyStream, type NativePtyStream,
+  createDesktopPtyLifecycle, type DesktopPtyLifecycle, type NativePtyLifecycle,
+} from "../generated/contracts/desktop-host/index.ts"
+import {
   appendCodevalancheDesktopPtyOutput,
   createCodevalancheDesktopPtyOutputBuffer,
   drainCodevalancheDesktopPtyOutput,
@@ -22,11 +28,6 @@ import {
   type CodevalancheDesktopPtyFrameCursorDecision,
   type CodevalancheDesktopPtyReplayResult,
 } from "./codevalancheDesktopPtyReplayCursor.cjs"
-import type {
-  CodevalancheDesktopPtyOwner,
-  CodevalancheDesktopShellKind,
-} from "./codevalancheDesktopPtyTypes.ts"
-
 export type {
   CodevalancheDesktopPtyFrameCursorDecision,
   CodevalancheDesktopPtyReplayCursorDecision,
@@ -34,153 +35,27 @@ export type {
   CodevalancheDesktopPtyReplayStatus,
 } from "./codevalancheDesktopPtyReplayCursor.cjs"
 
-type CodevalancheDesktopPtyPlanResponse = {
-  ok: boolean
-  sessionId?: string
-  plan?: {
-    workspaceRoot: string
-    cwd: string
-    shell: CodevalancheDesktopShellKind
-    risk: "allow" | "approval_required" | "blocked"
-    reason: string | null
-    /**
-     * Stamped by the main process, never by this side. The renderer reads it
-     * and renders it; it has no way to produce one and no reason to try.
-     */
-    owner?: CodevalancheDesktopPtyOwner
-  }
-  error?: string
-}
+export type CodevalancheDesktopPtyEvent = DesktopPtyEvent
 
-type CodevalancheDesktopPtyStartResponse = {
-  ok: boolean
-  sessionId?: string
-  pid?: number
-  startedAt?: string
-  owner?: CodevalancheDesktopPtyOwner
-  error?: string
-}
+type Directory = Extract<DesktopHostResult<"pty_list">, { ok: true }>
+type PtyDirectoryRow = Directory["sessions"][number]
+type Ended = Directory["ended"][number]
 
-export type CodevalancheDesktopPtyEvent =
-  | {
-    type: "data"
-    sessionId: string
-    data: string
-    /** Absolute byte span of the session stream this frame carries. */
-    fromOffset: number
-    toOffset: number
-    /** The session's running total so far, not this frame's share of it. */
-    drops: CodevalancheDesktopPtyDropAccounting | null
-  }
-  | {
-    type: "exit"
-    sessionId: string
-    exitCode: number | null
-    signal: number | null
-    endedAt: string
-    closedByUser: boolean
-  }
-
-/**
- * One live session as the host's directory reports it. The renderer reads these
- * fields; it authors none of them - `owner` above all, which is the stamp the
- * main process froze when the shell was created.
- */
-type CodevalancheDesktopPtyLiveSessionRecord = {
-  sessionId: string
-  pid: number
-  owner?: CodevalancheDesktopPtyOwner
-  shell?: CodevalancheDesktopShellKind
-  cwd?: string
-  workspaceRoot?: string
-  /** The project it was opened in (ui-1141); null or absent for one opened without. */
-  workspaceId?: string | null
-  startedAt?: string
-  producedBytes?: number
-  retainedFromOffset?: number
-}
-
-/** One session the host remembers ending. Metadata only - never its output. */
-export type CodevalancheDesktopPtyEndedSessionRecord = {
-  sessionId: string
-  owner?: CodevalancheDesktopPtyOwner
-  shell?: CodevalancheDesktopShellKind
-  cwd?: string
-  workspaceRoot?: string
-  startedAt?: string | null
-  endedAt?: string | null
-  exitCode?: number | null
-  closedByUser?: boolean
-  producedBytes?: number
-}
+// Older snapshots consumed by the restore helpers can lack metadata. Their
+// field types still come from the same directory as newly received records.
+type CodevalancheDesktopPtyLiveSessionRecord = Pick<PtyDirectoryRow, "sessionId" | "pid"> & Partial<PtyDirectoryRow>
+export type CodevalancheDesktopPtyEndedSessionRecord =
+  Pick<Ended, "sessionId"> & Partial<Omit<Ended, "startedAt">> & { startedAt?: Ended["startedAt"] | null }
 
 export type CodevalancheDesktopPtyDirectoryResponse = {
-  ok: boolean
+  ok: DesktopHostResult<"pty_list">["ok"]
   supportsBoundedReplay?: boolean
   sessions?: CodevalancheDesktopPtyLiveSessionRecord[]
   ended?: CodevalancheDesktopPtyEndedSessionRecord[]
   error?: string
 }
 
-export type CodevalancheDesktopPtyBridge = {
-  plan: (request: {
-    workspaceRoot: string
-    /** The project the shell is opened in (ui-1141). */
-    workspaceId?: string
-    cwd?: string
-    shell?: string
-    cols?: number
-    rows?: number
-  }) => Promise<CodevalancheDesktopPtyPlanResponse>
-  /**
-   * Spawns the planned session, or DENIES it.
-   *
-   * `approved` is optional, and `true` is not a thing to send: the plan the
-   * host built is the whole authorization, so a renderer-asserted `true`
-   * authorizes nothing. Since the owner decision of 7 Oct 2026 there is no
-   * approval prompt at all — a contained, governed shell starts at once
-   * (desktop/src-tauri/src/commands/authorities/pty_plan.rs). The flag keeps
-   * exactly one meaning in the host contract: `false` denies. The Studio no
-   * longer sends it, having nothing to withdraw.
-   *
-   * `cols`/`rows` are optional for the same reason: a denial has no viewport.
-   */
-  start: (request: {
-    sessionId: string
-    approved?: false
-    cols?: number
-    rows?: number
-  }) => Promise<CodevalancheDesktopPtyStartResponse>
-  write: (sessionId: string, data: string) => Promise<{ ok: boolean; error?: string }>
-  resize: (sessionId: string, cols: number, rows: number) => Promise<{ ok: boolean }>
-  /**
-   * Ctrl+C, with the escalation the host authority applies for every caller.
-   *
-   * A first press is a real Ctrl+C. A press that arrives after the authority's
-   * bounded grace, while the same command is still running, escalates to
-   * killing the foreground process tree — the shell survives either way, and
-   * `escalated` says which of the two happened. The request shape is
-   * unchanged: escalating on a repeat is a policy, not a second command.
-   */
-  interrupt: (sessionId: string) => Promise<{ ok: boolean; escalated?: boolean }>
-  close: (sessionId: string) => Promise<{ ok: boolean; closed?: boolean; cancelledBeforeSpawn?: boolean }>
-  /**
-   * The host's session directory: live sessions AND the ones it remembers
-   * ending. Both halves are needed after a renderer reload - see
-   * `resolveCodevalancheDesktopPtyDirectory`.
-   */
-  list: () => Promise<CodevalancheDesktopPtyDirectoryResponse>
-  /**
-   * Cursor replay. `fromOffset` is the absolute offset this window has already
-   * rendered; the answer is a typed outcome, never a bare buffer.
-   */
-  replay: (
-    sessionId: string,
-    fromOffset: number,
-    maxBytes?: number,
-  ) => Promise<{ ok: boolean; replay?: CodevalancheDesktopPtyReplayResult; error?: string }>
-  subscribe: (callback: (event: CodevalancheDesktopPtyEvent) => void) => () => void
-}
+export type CodevalancheDesktopPtyBridge = DesktopPtyControls & DesktopPtyStream & DesktopPtyLifecycle
 
 /**
  * The complete method surface a preload must expose to count as a terminal
@@ -203,17 +78,29 @@ export const CODEVALANCHE_DESKTOP_PTY_BRIDGE_METHODS = Object.freeze([
  * must surface that as an actionable message rather than silently degrading
  * to some other execution path.
  */
+type NativeBridge = NativePtyLifecycle & NativePtyControls & NativePtyStream
+const checkedBridges = new WeakMap<NativeBridge, CodevalancheDesktopPtyBridge>()
+
+function isNativeBridge(value: unknown): value is NativeBridge {
+  return typeof value === "object" && value !== null &&
+    CODEVALANCHE_DESKTOP_PTY_BRIDGE_METHODS.every(key => typeof Reflect.get(value, key) === "function")
+}
+
 export function resolveCodevalancheDesktopPtyBridge(): CodevalancheDesktopPtyBridge | null {
   if (typeof globalThis === "undefined") return null
-  const desktop = (globalThis as Record<string, unknown>).codevalancheDesktop as
-    | { pty?: unknown }
-    | undefined
-  const pty = desktop?.pty
-  if (!pty || typeof pty !== "object") return null
-  const candidate = pty as Partial<CodevalancheDesktopPtyBridge>
-  return CODEVALANCHE_DESKTOP_PTY_BRIDGE_METHODS.every((key) => typeof candidate[key] === "function")
-    ? (pty as CodevalancheDesktopPtyBridge)
-    : null
+  const desktop: unknown = Reflect.get(globalThis, "codevalancheDesktop")
+  if (!desktop || typeof desktop !== "object") return null
+  const pty: unknown = Reflect.get(desktop, "pty")
+  if (!isNativeBridge(pty)) return null
+  const cached = checkedBridges.get(pty)
+  if (cached) return cached
+  const bridge: CodevalancheDesktopPtyBridge = {
+    ...createDesktopPtyLifecycle(pty),
+    ...createDesktopPtyStream(pty),
+    ...createDesktopPtyControls(pty),
+  }
+  checkedBridges.set(pty, bridge)
+  return bridge
 }
 
 // ---------------------------------------------------------------------------

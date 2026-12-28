@@ -1,3 +1,4 @@
+import type { AssistantDeltaLine } from "../generated/contracts/agent-message/run-notices.ts"
 /**
  * F05 (owner, 9 Oct 2026): THE WORDS A NATIVE TURN WROTE, READ ONE WAY. The
  * provider's kept answer was read by the transcript (twice), the Studio
@@ -33,11 +34,9 @@ export function readCodevalancheAgentNativeFinalAnswer(output: unknown, toolCall
   return { schema: "codevalanche.native_final_answer.v1", source: record.source, toolCallId, evidenceSeq: record.evidenceSeq as number }
 }
 
-export type CodevalancheAssistantDelta = {
-  text: string
-  done: boolean
-  itemId: string | null
-}
+export type CodevalancheAssistantDelta = Pick<AssistantDeltaLine, "text" | "done" | "itemId">
+
+const assistantDeltaFormat: AssistantDeltaLine["format"] = "codevalanche.assistant_delta.v1"
 
 /** One `codevalanche.assistant_delta.v1` line, or null for anything else. */
 export function parseCodevalancheAssistantDeltaLine(chunk: string): CodevalancheAssistantDelta | null {
@@ -57,7 +56,7 @@ export function readCodevalancheAssistantDeltaValue(value: unknown): Codevalanch
   const record = value && typeof value === "object" && !Array.isArray(value)
     ? value as Record<string, unknown>
     : null
-  if (record?.format !== "codevalanche.assistant_delta.v1") return null
+  if (record?.format !== assistantDeltaFormat) return null
   const text = typeof record.text === "string" ? record.text : ""
   const itemId = typeof record.itemId === "string" && record.itemId.length > 0 ? record.itemId : null
   return { text, done: record.done === true, itemId }

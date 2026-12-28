@@ -60,9 +60,9 @@ fn the_phone_companion_flag_off_keeps_a_standing_decision_dormant_at_launch() {
     // Back on: the durable decision returns through the normal start path.
     write_phone_companion_choice(profile.path(), true);
     let state = authority.invoke("mobileBridge.getState", &Value::Null);
-    assert_ne!(state["error"], json!("feature_disabled"), "{state}");
+    assert_ne!(state["error"], json!("feature_disabled"));
     assert!(authority.access_enabled(), "the decision did not come back with the flag");
-    assert_eq!(state["deviceCount"], json!(1), "{state}");
+    assert_eq!(state["deviceCount"], json!(1));
     authority.shutdown();
 }
 
@@ -111,7 +111,7 @@ fn an_account_change_settles_a_decision_the_phone_companion_flag_holds_dormant()
     assert!(!read_access_enabled(&settings), "the dormant decision survived the account change");
     write_phone_companion_choice(profile.path(), true);
     let state = authority.invoke("mobileBridge.getState", &Value::Null);
-    assert_eq!(state["accessEnabled"], json!(false), "{state}");
+    assert_eq!(state["accessEnabled"], json!(false));
     authority.shutdown();
 }
 
@@ -139,7 +139,7 @@ fn remote_pcs_alone_keeps_the_listener_and_phones_stay_refused() {
     assert_eq!(enabled["ok"], json!(true), "{enabled}");
     assert!(authority.access_enabled());
     let state = authority.invoke("mobileBridge.getState", &Value::Null);
-    assert_ne!(state["error"], json!("feature_disabled"), "{state}");
+    assert_ne!(state["error"], json!("feature_disabled"));
 
     // What the running bridge accepts, per request: PCs yes, phones no.
     let kinds = codevalanche_phone_bridge::pairing::DeviceKindGate::kinds(&rust_host::ProfileSwitches::new(profile.path()));

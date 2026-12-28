@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react"
 import { Trash2 } from "@/components/ui/icons"
+import { StudioActionError } from "./StudioActionError"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { TimelineSurface, IconButton } from "./CodevalancheResponseTimelinePrimitives"
 import { deleteVisualProof, readVisualProof, setVisualProofEnabled, visualProofEnabled, visualProofKey, VISUAL_PROOF_CHANGED, type VisualProofRecord } from "./codevalancheVisualProofStore.ts"
+import { readProofDetection } from "../../../lib/codevalanche/workspace/previewDataReplies.ts"
 import { visualProofReadRequest } from "./codevalancheVisualProofClient.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 
@@ -20,7 +22,7 @@ export function CodevalancheVisualProofOption({ workspaceId }: { workspaceId: st
     const agent = (window as Window & { codevalancheDesktop?: { userBrowser?: { agent?: (request: { action: "list"; workspaceId: string }) => Promise<{ ok: boolean; result?: { screenshotSupported?: boolean } }> } } }).codevalancheDesktop?.userBrowser?.agent
     const { path, method } = visualProofReadRequest(workspaceId)
     void Promise.all([
-      requestCodevalancheRoute(path, { method, cache: "no-store", signal: controller.signal }).then(async response => response.ok ? response.json() : null),
+      requestCodevalancheRoute(path, { method, cache: "no-store", signal: controller.signal }).then(async response => response.ok ? readProofDetection(await response.json()) : null),
       agent?.({ action: "list", workspaceId }) ?? Promise.resolve(null),
     ]).then(([result, browser]) => { if (!controller.signal.aborted) { setWeb(result?.web === true && browser?.ok === true && browser.result?.screenshotSupported === true); setEnabled(visualProofEnabled(workspaceId)) } })
       .catch(() => undefined)
@@ -37,10 +39,14 @@ export function CodevalancheVisualProofOption({ workspaceId }: { workspaceId: st
 
 export function CodevalancheVisualProofCard(input: { workspaceId: string; conversationId: string; runId: string }) {
   const key = visualProofKey(input.workspaceId, input.conversationId, input.runId)
+  return <VisualProof key={key} proofKey={key} />
+}
+
+function VisualProof({ proofKey: key }: { proofKey: string }) {
   const [proof, setProof] = useState<VisualProofRecord | null>(null)
   const [previous, setPrevious] = useState<VisualProofRecord | null>(null)
   const [expanded, setExpanded] = useState(false)
-  const [deleting, setDeleting] = useState(false)
+  const [deletion, setDeletion] = useState<"idle" | "pending" | "failed" | "retrying">("idle")
   useEffect(() => {
     let cancelled = false, order = 0
     setProof(null); setPrevious(null); setExpanded(false)
@@ -52,7 +58,10 @@ export function CodevalancheVisualProofCard(input: { workspaceId: string; conver
         if (cancelled || ticket !== order) return
         setProof(current && current.status !== "deleted" ? current : null)
         setPrevious(before?.status === "captured" ? before : null)
-      } catch { /* No local evidence, no card. */ }
+      } catch (error) {
+        // No readable evidence, no card.
+        globalThis.console?.warn("Codevalanche visual proof was not read", error)
+      }
     }
     void read()
     window.addEventListener(VISUAL_PROOF_CHANGED, read)
@@ -71,10 +80,16 @@ export function CodevalancheVisualProofCard(input: { workspaceId: string; conver
         </span>)}
         <span className="truncate">{studioT("studio.visualProof.title")}</span>
       </Button>
-      {!deleting ? <IconButton label={studioT("studio.visualProof.delete")} onClick={() => {
-        setDeleting(true)
-        void Promise.all(images.map(({ record }) => deleteVisualProof(record))).then(() => { setProof(null); setExpanded(false) }).catch(() => undefined).finally(() => setDeleting(false))
+      {deletion === "idle" || deletion === "failed" ? <IconButton label={studioT("studio.visualProof.delete")} onClick={() => {
+        setDeletion(deletion === "failed" ? "retrying" : "pending")
+        void deleteVisualProof(proof, previous?.dataBase64 ? previous : null)
+          .then(() => { setProof(current => current?.key === key ? null : current) })
+          .catch(() => setDeletion("failed"))
       }}><Trash2 className="size-[var(--cv-icon)]" /></IconButton> : null}
+      {deletion === "failed" || deletion === "retrying" ? (
+        <StudioActionError message={studioT("studio.visualProof.deleteFailed")}
+          onDismiss={() => setDeletion(deletion === "retrying" ? "pending" : "idle")} />
+      ) : null}
     </TimelineSurface>
     <Dialog open={expanded} onOpenChange={setExpanded}>
       <DialogContent className="max-w-4xl" aria-describedby={undefined}>

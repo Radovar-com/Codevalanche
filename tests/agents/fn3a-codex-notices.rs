@@ -1,12 +1,7 @@
-#[path = "fn3a-node-support.rs"]
-mod node_support;
+#[path = "fn3a-codex-recorded.rs"]
+mod recorded;
 use codevalanche_codex_adapter::{StartupNoticeFilter, StartupNoticeRegistry};
-use serde_json::{json, Value};
-use std::{
-    io::Write,
-    path::PathBuf,
-    process::{Command, Stdio},
-};
+use serde_json::json;
 #[test]
 fn startup_notices_repeat_per_conversation_but_during_turn_warnings_stay_visible() {
     let events = json!([
@@ -42,27 +37,6 @@ fn startup_notices_repeat_per_conversation_but_during_turn_warnings_stay_visible
                 .collect::<Vec<_>>()
         })
         .collect();
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../..");
-    let mut child = Command::new(node_support::node_path())
-        .arg("--experimental-strip-types")
-        .arg(root.join("tests/agents/fn3a-codex-notices-reference.mts"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(serde_json::to_string(&cases).unwrap().as_bytes())
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let expected: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let expected = recorded::expected("startup notices", &cases);
     assert_eq!(json!(actual), expected);
 }

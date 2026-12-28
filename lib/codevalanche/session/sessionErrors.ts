@@ -24,7 +24,7 @@ export class SessionAuthError extends Error {
   }
 }
 
-export class SessionAuthzError extends Error {
+class SessionAuthzError extends Error {
   status: DecisionStatus
   decision: Decision
 

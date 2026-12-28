@@ -40,6 +40,7 @@ const ENTRY = `
   import { createRoot } from "react-dom/client";
   import { flushSync } from "react-dom";
   import { TooltipProvider } from "@/components/ui/tooltip";
+  import { getChatModelAvailableIntelligence, toCodevalancheChatModelPolicyOption } from "@/app/studio/_components/codevalancheChatModelPolicy";
   import { CodevalancheStudioChatComposerView } from "@/app/studio/_components/CodevalancheStudioChatComposerView";
   import { useCodevalancheStudioComposerFooterLayout } from "@/app/studio/_components/useCodevalancheStudioComposerFooterLayout";
   import { useCodevalancheStudioComposerEditorLayout } from "@/app/studio/_components/useCodevalancheStudioComposerEditorLayout";
@@ -97,9 +98,10 @@ const ENTRY = `
         setScenario: (next) => flushSync(() => setScenario(next)), repaint: () => flushSync(() => setPaint((count) => count + 1)), setDraft: (next) => flushSync(() => setDraft(next)),
         setCoordinator: (next) => flushSync(() => setCoordinator(next)) };
     });
+    const individual = scenario.individual && !coordinator;
     const input = {
       isRunningAgent: false, isSubmittingPrompt: false, recoveryContinuePending: false, desktopAgentProjection: null,
-      selectedWorkspace: { id: "workspace", name: "Fixture", rootDir: "C:/fixture", gitInitialized: false }, conversationId: "conversation",
+      selectedWorkspace: { id: "workspace", name: individual ? "Tasks" : "Fixture", reservedRole: individual ? "projectless_task" : null, rootDir: "C:/fixture", gitInitialized: false }, conversationId: "conversation",
       composerDraftStorageSubject: {tenantId:"tenant",userId:"user"},
       onRunAgentLoop: async (_, __, context) => {
         window.__quickSends.push([chatInputRef.current.value,context.githubTaskContext]);
@@ -120,9 +122,17 @@ const ENTRY = `
       selectedChatModelShortLabel: "${LONG_MODEL_LABEL}", selectedChatModelTriggerShortLabel: "${LONG_MODEL_LABEL}",
       chatModelTriggerLabel: "${LONG_MODEL_LABEL}", chatModelTriggerTitle: "${LONG_MODEL_LABEL}",
       onSelectChatModelIntelligence: noop, onSelectChatModelWithIntelligence: noop, onSelectChatModelId: noop, onSetChatModelPickerView: noop,
+      ...(scenario.connect ? {
+        selectedChatModelIntelligence:null, selectedChatModelIntelligenceLabel:null,
+        selectedChatModel:null, selectedChatModelId:null, defaultChatModelId:null, orderedChatModelOptions:[], nativeChatModelOptions:[],
+        selectedChatModelShortLabel:"No model available", selectedChatModelTriggerShortLabel:"No model available",
+        chatModelTriggerLabel:"No model available", chatModelTriggerTitle:"No model available",
+      } : {}),
       onRetryChatModels: noop, contextOccupancySnapshot: null, dictationOwnerId: "owner", onAppendVoiceTranscript: noop,
     };
-    const levels = ["low", "medium", "high", "max"];
+    const levels = scenario.connect
+      ? getChatModelAvailableIntelligence(toCodevalancheChatModelPolicyOption(input.selectedChatModel))
+      : ["low", "medium", "high", "max"];
     // 240 px above (was 220): the lighter composer of 10 Nov 2026 is shorter, and the voice menu needs its own height above the microphone to open upward, as it does at the bottom of a real window.
     const surface = coordinator ? { workspaceId: "workspace", workspaceName: "Fixture", conversationId: "conversation", summary: {coordinatorConversationId:"conversation",lifecycle:"active"}, overview: null, discovery: null,
       activeTab: "overview", setActiveTab: noop, refresh: noop, openThread: noop, control: async () => {}, onSettings: noop,
@@ -140,7 +150,7 @@ const ENTRY = `
           submitActions={{ handleComposerFormSubmit: (event) => event.preventDefault(), handleComposerKeyDown: noop, handlePasteAttachment: noop,
             prepareComposerFormSubmit: (event, githubTaskContext) => ({ context: {githubTaskContext: githubTaskContext ?? null} }),
             handleSelectCheckout: noop, ingestComposerLargeText: () => false, openComposerAttachmentPicker: noop, syncAgentPromptFromTextarea: noop }}
-          activeSlashCommandDescendant={undefined} attachmentPreviewZoomPercent={100} canQueuePrompt={false} canSubmitPrompt={value.trim().length > 0}
+          activeSlashCommandDescendant={undefined} attachmentPreviewZoomPercent={100} canQueuePrompt={false} canSubmitPrompt={!scenario.connect && !scenario.reason && value.trim().length > 0}
           composerAttachmentAffordance={{ enabled: true, disabledReason: null }} composerBannerStack={[]}
           composerFooterLayout={composerFooterLayout} composerFormRef={composerFormRef} composerReadOnlyReason={null}
           composerReferenceBlockingNotice={null} composerReferenceEntries={[]} composerReferencesDeliverable={false}
@@ -148,11 +158,11 @@ const ENTRY = `
           fastModeAvailability={{ available: false }} fastModeBindingKey={null} fastModeEnabled={false}
           fileInputRef={fileInputRef} filteredProjectWorkspaces={[]} folderInputRef={folderInputRef} followUpNotice={null}
           hasComposerBannerStack={false} hasComposerTopChrome={false} hasGoalCardContent={false} hasOperationalComposerBanners={false}
-          isDraggingFiles={false} isIndividualTaskContext={false} isNewConversationDraft={draft}
-          isVoiceRecording={recording} noModelNotice={null} projectPickerOpen={false} projectPickerQuery="" projectPickerWorkspaces={[]}
+          isDraggingFiles={false} isIndividualTaskContext={individual} isNewConversationDraft={draft}
+          isVoiceRecording={recording} noModelNotice={scenario.connect ? "connect" : null} projectPickerOpen={false} projectPickerQuery="" projectPickerWorkspaces={[]}
           projectSwitchStatus={null} queueBanner={undefined} queuedSteerPanelProps={{}} retainedContextOccupancy={null}
           runPlanHudView={{ visible: false }} selectedChatModelBaseEffortLevels={levels} selectedChatModelEffortLevels={levels}
-          selectedChatModelPolicyOption={null} selectedModelReason={scenario.reason} selectedProjectLabel="Fixture"
+          selectedChatModelPolicyOption={null} selectedModelReason={scenario.reason} selectedProjectLabel={individual ? "Individual task" : "Fixture"}
           setComposerTriggerMenu={noop} setFastModeSelection={noop} setIsDraggingFiles={noop} setIsVoiceRecording={setRecording}
           setProjectPickerQuery={noop} setSlashCommandActiveIndex={noop} showProjectPicker={draft} slashCommandActiveIndex={0}
           slashCommandMenuOpen={false} slashCommandMenuRef={{ current: null }} slashCommandOptions={[]} slashCommandsDisabledReason={null}
@@ -237,18 +247,24 @@ type ComposerFixture = Awaited<ReturnType<typeof mountMotionRegression>>
 type ModelScenario = {
   status: "loading" | "fallback" | "live"
   failed: boolean
-  reason: { message: { key: string; values?: { model: string } }; detail: null; fix: string }
+  connect?: boolean
+  individual?: boolean
+  reason: null | { message: { key: string; values?: { model: string } }; detail: null; fix: string }
 }
 type ComposerWindow = typeof window & { __composer: {
+  setDraft(value: boolean): void
   setScenario(value: ModelScenario): void
   setCoordinator(value: boolean): void
   setWidth(width: number): void
   setValue(value: string): void
 } }
 
-async function mountComposer(t: TestContext, options: { realVoice?: boolean } = {}): Promise<ComposerFixture> {
-  return mountMotionRegression(t, { entry: ENTRY, stubsBySpec: { "lucide-react": CODEVALANCHE_ICON_STUB },
-    stubsByModule: options.realVoice ? REAL_VOICE_STUBS : STUBS }, {
+async function mountComposer(t: TestContext, options: { realVoice?: boolean; guest?: boolean } = {}): Promise<ComposerFixture> {
+  const guestStubs = Object.fromEntries(Object.entries(REAL_VOICE_STUBS).filter(
+    ([key]) => !key.endsWith("ChatProjectContextPicker") && !key.endsWith("ComposerEnvironmentPicker"),
+  ))
+  return mountMotionRegression(t, { entry: options.guest ? ENTRY.replaceAll(LONG_MODEL_LABEL, "Atlas") : ENTRY, stubsBySpec: options.guest ? {} : { "lucide-react": CODEVALANCHE_ICON_STUB },
+    stubsByModule: options.guest ? guestStubs : options.realVoice ? REAL_VOICE_STUBS : STUBS }, {
     // Chromium exposes the recording APIs only on a secure origin. Playwright serves this page locally.
     origin: options.realVoice ? "https://codevalanche-voice-layout.test" : undefined,
     viewport: { width: 900, height: 700 },
@@ -482,7 +498,7 @@ async function voiceLayout(page: ComposerFixture["page"]) {
     const phaseControl = row.querySelector("[data-testid='composer-voice-record']")
     const cancel = row.querySelector("button[aria-label='Cancel voice recording']")
     const status = row.querySelector(".cv-composer-dictation-status")
-    const notice = row.querySelector("[data-testid='composer-voice-mode-notice']") as HTMLElement | null
+    const notice = document.querySelector("[data-testid='composer-voice-mode-notice']") as HTMLElement | null
     const refusal = row.querySelector("[data-testid='composer-voice-refusal']") as HTMLElement | null
     const refusalText = refusal?.querySelector("span") ?? null
     return {
@@ -520,7 +536,8 @@ async function voiceLayout(page: ComposerFixture["page"]) {
       noticeTruncated: notice ? notice.scrollWidth > notice.clientWidth : null,
       refusal: box(refusal),
       refusalTruncated: refusalText ? refusalText.scrollWidth > refusalText.clientWidth : null,
-      tops: [...new Set(controls.map((button) => Math.round(button.getBoundingClientRect().top)))],
+      // Stop is a smaller round button, so one row means one shared middle line.
+      middles: [...new Set(controls.map((button) => { const rect = button.getBoundingClientRect(); return Math.round(rect.top + rect.height / 2) }))],
       rightmost: Math.max(...controls.map((button) => button.getBoundingClientRect().right)),
       overlaps: controls.slice(1).flatMap((button, index) => {
         const overlap = controls[index]!.getBoundingClientRect().right - button.getBoundingClientRect().left
@@ -567,7 +584,7 @@ test("owner 9 Oct: the microphone sits in the run bar between + and the permissi
     assert.ok(menu.right <= permission.left + 0.5, `${width}px: the permission chip comes after the microphone (${menu.right} > ${permission.left})`)
     assert.ok(permission.right <= model.left + 0.5, `${width}px: the model picker comes after the permission chip`)
     assert.deepEqual(idle.overlaps, [], `${width}px: no control is drawn over another`)
-    assert.equal(idle.tops.length, 1, `${width}px: one row, tops ${idle.tops.join(",")}`)
+    assert.equal(idle.middles.length, 1, `${width}px: one row, middles ${idle.middles.join(",")}`)
     assert.ok(idle.rightmost <= idle.row.right + 0.5, `${width}px: nothing overflows the bar`)
 
     // CHANGED ON PURPOSE (owner-approved composer redesign, 9 Nov 2026,
@@ -628,7 +645,7 @@ test("owner 9 Oct: the microphone sits in the run bar between + and the permissi
       assert.ok(live.activeStatusText, `${label}: the dictation status stays visible`)
       assert.deepEqual([live.add, live.permission, live.model], [add, permission, model], `${label}: other run controls stay in place`)
       assert.deepEqual(live.overlaps, [])
-      assert.equal(live.tops.length, 1)
+      assert.equal(live.middles.length, 1)
       assert.equal(live.row.height, idle.row.height, `${label}: the bar keeps its height`)
       assert.ok(live.rightmost <= live.row.right + 0.5, `${label}: nothing overflows the bar`)
       assert.deepEqual([live.textarea, live.send], [idle.textarea, idle.send], `${label}: dictating leaves the draft and Send where they were`)
@@ -643,7 +660,7 @@ test("owner 9 Oct: the microphone sits in the run bar between + and the permissi
     assert.equal(refused.micPressed, "false", `${width}px: a refused microphone is not on`)
     assert.ok(refused.menu.right <= refused.refusal.left + 0.5 && refused.refusal.right <= refused.permission.left + 0.5, `${width}px: the refusal sits between the microphone and the permission chip`)
     assert.deepEqual(refused.overlaps, [])
-    assert.equal(refused.tops.length, 1)
+    assert.equal(refused.middles.length, 1)
     assert.ok(refused.rightmost <= refused.row.right + 0.5, `${width}px: nothing overflows the bar`)
     assert.equal(refused.refusalTruncated, true, `${width}px: the long refusal truncates instead of pushing the bar`)
 
@@ -668,18 +685,20 @@ test("owner 9 Oct: the microphone sits in the run bar between + and the permissi
     assert.ok(Math.abs(middle(handsFree.voiceLive) - middle(handsFree.textarea)) <= 1, `${width}px: Stop is centred on the line`)
     assert.equal(handsFree.glowMood, "listening", `${width}px: the light listens`)
     assert.deepEqual(handsFree.overlaps, [])
-    assert.equal(handsFree.tops.length, 1)
+    assert.equal(handsFree.middles.length, 1)
     assert.equal(handsFree.row.height, idle.row.height, `${width}px: the bar keeps its height`)
     assert.ok(handsFree.rightmost <= handsFree.row.right + 0.5)
 
-    // A notice beside the idle microphone truncates; nothing steps aside.
+    // Why voice mode cannot start is said in the slot above the composer, in full: nothing in the bar steps aside.
     await show({ voiceSurface: { blocked: "no-workspace" } })
     const notice = await voiceLayout(page)
     assert.ok(notice.notice && notice.permission && notice.model && notice.menu, `${width}px: notice, permission and model all drawn`)
-    assert.ok(notice.menu.right <= notice.notice.left + 0.5 && notice.notice.right <= notice.permission.left + 0.5, `${width}px: the notice sits between the microphone and the permission chip`)
+    assert.ok(notice.notice.bottom <= notice.textarea.top + 0.5, `${width}px: the notice sits above the draft`)
+    assert.deepEqual([notice.add, notice.mic, notice.menu, notice.permission, notice.model].map(box => [box?.left, box?.right]),
+      [add, mic, menu, permission, model].map(box => [box?.left, box?.right]), `${width}px: the bar keeps every control in place`)
     assert.deepEqual(notice.overlaps, [])
     assert.ok(notice.rightmost <= notice.row.right + 0.5)
-    if (width === 390) assert.equal(notice.noticeTruncated, true, "390px: the notice truncates instead of pushing the bar")
+    assert.equal(notice.noticeTruncated, false, `${width}px: the notice is readable in full`)
 
     // Back to idle: everything is where it was.
     await show({})
@@ -866,7 +885,7 @@ test("start page: the project and computer sit directly above the bottom compose
     const centerPlace = hero?.querySelector("[data-testid=new-task-place]") ?? null
     const shelf = form && document.querySelector("[data-testid=codevalanche-composer-project-shelf]")?.getBoundingClientRect()
     const heading = hero?.querySelector("h2")?.getBoundingClientRect() ?? null
-    const logoVisible = [...(hero?.querySelectorAll("img[alt=Codevalanche]") ?? [])].some(el => { const box = el.getBoundingClientRect(); return getComputedStyle(el).display !== "none" && box.width > 0 && box.height > 0 })
+    const logoVisible = [...(hero?.querySelectorAll("img[src*='codevalanche-mark']") ?? [])].some(el => { const box = el.getBoundingClientRect(); return getComputedStyle(el).display !== "none" && box.width > 0 && box.height > 0 })
     return { column: { top: column.top, bottom: column.bottom }, form: { left: form.left, width: form.width, bottom: form.bottom },
       surface: { left: surface.left, width: surface.width, top: surface.top, bottom: surface.bottom },
       heading: heading ? { top: heading.top, bottom: heading.bottom } : null,
@@ -894,6 +913,90 @@ test("start page: the project and computer sit directly above the bottom compose
     "the controls are attached to the composer")
 })
 
+
+test("Guest starts with one setup invitation and keeps the draft through model availability changes", async t => {
+  const {page, errors} = await mountComposer(t, {guest:true,realVoice:true})
+  const field = page.locator("[data-testid='codevalanche-composer-editor-row'] textarea")
+  await page.route("**/codevalanche-mark-light.svg", route => route.fulfill({
+    path: "public/codevalanche-mark-light.svg", contentType: "image/svg+xml",
+  }))
+  await field.waitFor({ timeout: 5000 })
+  const setup = page.getByTestId("studio-composer-no-model-notice")
+  const generic = page.getByTestId("studio-composer-model-notice")
+  const binding = { message: {key:"studio.previewAnnotation.turn.modelBinding"}, detail:null, fix:"providers" }
+  const guest = { status:"fallback" as const, failed:false, connect:true, reason:binding }
+  const set = (next: ModelScenario) => page.evaluate(s => (window as ComposerWindow).__composer.setScenario({...s,individual:true}), next)
+  await page.evaluate(() => {
+    const targets:string[] = []
+    Reflect.set(window,"targets",targets)
+    window.addEventListener("codevalanche-studio-open-settings", e => targets.push((e as CustomEvent).detail.section))
+    window.addEventListener("codevalanche-studio-open-setup-guide", e => targets.push((e as CustomEvent).detail.slideId))
+    ;(window as ComposerWindow).__composer.setDraft(true)
+  })
+  async function shot(n:number, width:number, dark=true) {
+    await page.setViewportSize({width,height:680})
+    await page.evaluate(({width,dark}) => {
+      document.documentElement.classList.toggle("dark",dark)
+      ;(window as ComposerWindow).__composer.setWidth(width)
+    },{width,dark})
+    await page.evaluate(async () => {await document.fonts.ready; await new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))})
+    if(process.env.ASTRA_SHOTS) await page.screenshot({path:process.env.ASTRA_SHOTS+"/next-guest-"+n+".png",animations:"disabled"})
+  }
+  await set(guest)
+  await setup.waitFor({timeout:5000})
+  const effort = page.getByTestId("codevalanche-effort-picker")
+  const send = page.locator("[data-testid=codevalanche-composer-send-slot] button[type=submit]")
+  await shot(1,960)
+  assert.ok(await page.getByText("No folder",{exact:true}).isVisible())
+  assert.equal(await effort.count(),0,"no reasoning control without a model")
+  const notices = [await generic.count(),await setup.count()]
+  await field.focus()
+  await page.keyboard.type("My first question")
+  await shot(2,375,false)
+  assert.equal(await effort.count(),0)
+  assert.ok(await send.isDisabled())
+  assert.equal(await send.locator("svg path").count() > 0, true, "the disabled action keeps its icon")
+  const layout = await setup.evaluate(el => [el.scrollWidth <= el.clientWidth+1,el.getBoundingClientRect().height])
+  const first = page.getByRole("button",{name:"Connect an AI",exact:true})
+  await first.press("Enter",{timeout:4000})
+  await page.getByRole("button",{name:"Open Settings",exact:true}).click({timeout:4000})
+  const targets = await page.evaluate(()=>Reflect.get(window,"targets"))
+  await set({...guest,connect:false,status:"loading"})
+  assert.equal(await generic.count()+await setup.count(),0)
+  await set({...guest,connect:false,failed:true})
+  assert.equal(await generic.count()+await setup.count(),0)
+  await set({...guest,connect:false,status:"live"})
+  assert.equal(await generic.count(),1,"a missing selection still has its own action")
+  await set({...guest,connect:false,status:"live",reason:{...binding,message:{key:"studio.composer.modelReason.missingCredentials",values:{model:"Atlas"}}}})
+  assert.equal(await generic.count(),1,"a real problem stays visible")
+  await shot(3,960)
+  assert.ok(await send.isDisabled())
+  await set({...guest,reason:{...binding,message:{key:"studio.composer.modelReason.missingCredentials",values:{model:"Atlas"}}}})
+  assert.equal(await generic.count(),1,"a specific refusal survives even if setup is offered too")
+  assert.equal(await generic.getByRole("button",{name:"Open Settings",exact:true}).count(),1)
+  assert.equal(await setup.getByRole("button",{name:"Connect an AI",exact:true}).count(),1)
+  await shot(6,960)
+  assert.equal(await effort.count(),0)
+  await set(guest)
+  await page.evaluate(()=> (window as ComposerWindow).__composer.setCoordinator(true))
+  await shot(4,960)
+  assert.equal(await effort.count(),0)
+  const coordinator = [await generic.count(),await setup.count(),await page.getByTestId("coordinator-no-ai").count()]
+  await page.evaluate(()=> (window as ComposerWindow).__composer.setCoordinator(false))
+  await set({status:"live",failed:false,reason:null})
+  await shot(5,960)
+  assert.equal(await effort.count(),1,"effort returns with a supported model")
+  assert.ok(await send.isEnabled())
+  assert.equal(await field.inputValue(),"My first question")
+  assert.equal(await setup.count()+await generic.count(),0)
+  assert.deepEqual(await page.evaluate(()=>Reflect.get(window,"__quickSends")),[])
+  assert.deepEqual(errors,[])
+  assert.deepEqual(targets,["models","providers"])
+  t.diagnostic(JSON.stringify({notices,coordinator,layout,targets}))
+  assert.deepEqual({notices,coordinator},{notices:[0,1],coordinator:[0,0,1]})
+  assert.equal(layout[0],true)
+  assert.ok(Number(layout[1])<=44,"the invitation fits one compact line in the narrow pane")
+})
 
 test("model warnings do not flash while switching conversations", async t => {
   const {page} = await mountComposer(t);

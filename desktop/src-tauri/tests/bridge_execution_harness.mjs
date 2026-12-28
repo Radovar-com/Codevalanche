@@ -75,6 +75,7 @@ const ARGUMENTS = {
   openWorkspaceInEditor: ["C:\\work\\repo", "vscode"],
   revealWorkspace: ["C:\\work\\repo"],
   computerUsePip: ["ws-1", "open", "https://example.com/", "sess-1", 1700000000000],
+  realBrowserControl: [{ op: "status", subject: { tenantId: "t-1", userId: "u-1" }, workspaceId: "ws-1", conversationId: "conv-1" }],
   computerUseStatus: [],
   computerUseOpenPermissionSettings: ["screen_recording"],
   computerUseUpsertRule: [{ appId: "app-1", decision: "deny" }],
@@ -168,7 +169,7 @@ const ARGUMENTS = {
   "pty.replay": ["sess-1", 4096],
 }
 
-// The eight subscriptions and the frame each one is handed to prove the adapter
+// The subscriptions and the frame each one is handed to prove the adapter
 // passes it through unchanged.
 const SUBSCRIPTIONS = {
   onMenuAction: "new-chat",
@@ -177,7 +178,6 @@ const SUBSCRIPTIONS = {
   "power.onEvent": { kind: "suspend" },
   "userBrowser.onUserBrowserEvent": { type: "loadFinished", tabId: "tab-1", url: "https://example.com/" },
   "accountAuth.onState": { signedIn: true },
-  "updates.onEvent": { status: "available" },
   "pty.subscribe": { sessionId: "sess-1", chunk: "hi" },
   "hostLoad.onSnapshot": { v: 1, hostName: "pc" },
 }

@@ -203,7 +203,7 @@ fn start_scripted(
                     helper: support::helper(),
                     run_id: "fixture-run".into(),
                     prompt: "fixture".into(),
-                    request_timeout: Duration::from_secs(5),
+                    request_timeout: Duration::from_secs(5), reactions: None,
                     admitted: codevalanche_agent_runtime::pi::admission::Admitted {
                         run_id: "fixture-run".into(),
                         connection_id: "fixture-connection".into(),
@@ -255,7 +255,7 @@ fn start_scripted(
             ),
             _ => actors::opencode::spawn(
                 resources,
-                actors::opencode::OpenCodeRun {
+                actors::opencode::OpenCodeRun { reactions: None,
                     helper: support::helper(),
                     run_id: "fixture-run".into(),
                     prompt: "fixture".into(),

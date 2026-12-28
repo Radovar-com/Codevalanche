@@ -78,7 +78,7 @@ export function CodevalancheStorageDialog(input: {
     setMeasurement(current => ({ ...current, phase: "measuring" }))
     const next = await read({ refresh }).catch(() => null)
     if (request !== latestRead.current) return
-    setMeasurement(current => next
+    setMeasurement(current => next && !("kind" in next)
       ? { phase: "idle", report: next }
       : { ...current, phase: "failed" })
   }, [read])
@@ -92,7 +92,7 @@ export function CodevalancheStorageDialog(input: {
   async function openFolder() {
     if (!report?.profilePath) return
     const outcome = await revealCodevalancheStudioPath(report.profilePath, report.profilePath)
-    setRevealFailed(outcome.status === "failed" || outcome.status === "unavailable")
+    setRevealFailed(outcome.status !== "opened" && outcome.status !== "copied")
   }
 
   const shown = report?.categories.filter((category) => category.id !== "other" || category.bytes > 0) ?? []
@@ -203,7 +203,7 @@ export function CodevalancheStorageHost(input: {
     let live = true
     async function check() {
       const disk = await readDisk()
-      if (!live || !disk) return
+      if (!live || !disk || "kind" in disk) return
       if (!shouldShowCodevalancheLowDiskWarning(disk, readCodevalancheLowDiskDismissal(), now())) return
       // Once per measurement: a check that finds the same drive says nothing new.
       if (shownFor.current !== null && shownFor.current <= disk.freeBytes) return

@@ -1,3 +1,4 @@
+import { promptQueuePolicy } from "../../../../lib/agent/codevalanchePromptQueueClient.generated.ts"
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import type { StudioChatPromptDraft } from "../../_state/studioReducer.ts"
 import type { StudioChatRunPromptDraft } from "./studioComposerRunDraftStorage.ts"
@@ -14,7 +15,7 @@ export type AgentChatQueuedPromptMoveDirection = "up" | "down"
  * for whichever module the bundler enters first. Policy consumers import the
  * model; the model imports this number. One direction only.
  */
-export const STUDIO_CHAT_QUEUED_PROMPT_LIMIT = 20
+export const STUDIO_CHAT_QUEUED_PROMPT_LIMIT = promptQueuePolicy.intent.limits.legacyRows.value
 
 export function formatAgentChatQueuedPromptLimitMessage() {
   return studioT("studio.queue.full", { limit: STUDIO_CHAT_QUEUED_PROMPT_LIMIT })

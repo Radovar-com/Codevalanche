@@ -31,7 +31,7 @@ const activity = await imp('app/studio/_components/containers/agentChatRunActivi
 const live = await imp('app/studio/_components/containers/agentChatWatchedRunLive.ts');
 const refresh = await imp('app/studio/_components/containers/agentChatSettledRunRefresh.ts');
 const storage = await imp('app/studio/_components/containers/codevalancheDesktopAgentRunStorage.ts');
-const { createEmptyCodevalancheAgentRunState, reduceCodevalancheAgentRunState } = await imp('lib/agent/codevalancheAgentRunStateReducer.ts');
+const { windowRunState } = await imp('tests/_helpers/windowRunStates.ts');
 const { buildCodevalancheAgentStudioProjection } = await imp('lib/agent/codevalancheAgentStudioProjection.ts');
 const client = await imp('lib/agent/codevalancheAgentStudioClient.ts');
 const statusTable = await imp('lib/agent/codevalancheAgentRunStatusTable.ts');
@@ -80,8 +80,7 @@ function journal(runId, { changed = false, decided = changed, finished = true, a
   }
   if (decided) add('external_diff.decided', { ...tool, approvalId: `external_diff_${tool.toolCallId}`, artifactId: 'artifact-synthetic', decision: 'apply', result: 'applied', applied: true, disposedSandbox: false, changedPaths: ['a.txt'], worktreePath: 'C:/synthetic-workspace', diffSha256: 'a'.repeat(64) });
   if (finished) add('run.finished', { reason: 'completed' });
-  let state = createEmptyCodevalancheAgentRunState();
-  for (const event of events) state = reduceCodevalancheAgentRunState(state, event);
+  const state = windowRunState(events);
   return { events, state, projection: buildCodevalancheAgentStudioProjection({ state, events }) };
 }
 function syntheticFetch(fixture) {
@@ -107,7 +106,7 @@ async function runWatchedCompletion(status, firstFailure = null, permanentFailur
     if (status === 'cancelled') add('run.cancel.requested',{reason:'user'});
     add('tool.failed',{toolCallId:'tool-synthetic',error:{code:'fixture_interrupted',message:'Fixture stop'}});
     add(status === 'failed' ? 'run.failed' : 'run.cancelled',status === 'failed' ? {error:{code:'fixture_failure',message:'Fixture failure'}} : {reason:'user'});
-    const state=events.reduce(reduceCodevalancheAgentRunState,createEmptyCodevalancheAgentRunState());
+    const state=windowRunState(events);
     fixture={events,state,projection:buildCodevalancheAgentStudioProjection({state,events})};
   }
   assert.equal(fixture.projection.status, status);

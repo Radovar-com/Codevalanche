@@ -22,6 +22,8 @@ use codevalanche_agent_runtime::{
 use codevalanche_conversations::{conversations, messages};
 use serde_json::{json, Value};
 use std::{path::PathBuf, sync::Arc};
+#[path = "agents_owners_resume.rs"]
+mod resume;
 
 /// FN-4's store context for a request the ingress already admitted.
 fn store(ctx: &AgentContext) -> codevalanche_conversations::Context {
@@ -41,6 +43,7 @@ pub struct ShellHandoffSources {
     conversations: codevalanche_conversations::Context,
     workspace_id: String,
     conversation_id: String,
+    through_message: Option<String>,
     journal: Option<Arc<RuntimeStore>>,
 }
 impl ShellHandoffSources {
@@ -49,6 +52,7 @@ impl ShellHandoffSources {
             conversations: store(ctx),
             workspace_id: workspace_id.into(),
             conversation_id: conversation_id.into(),
+            through_message: None,
             journal,
         }
     }
@@ -62,8 +66,13 @@ impl HandoffSources for ShellHandoffSources {
         Ok(conversations::get(&self.conversations, &self.workspace_id, &self.conversation_id)?)
     }
     fn messages(&self) -> AgentResult<Vec<Value>> {
-        messages::list(&self.conversations, &self.workspace_id, &self.conversation_id)?
-            .iter()
+        let mut rows = messages::list(&self.conversations, &self.workspace_id, &self.conversation_id)?;
+        if let Some(through) = &self.through_message {
+            let end = rows.iter().position(|row| row.id == *through && row.origin_conversation_id.is_none())
+                .ok_or_else(|| refuse(409, "conversation_history_unavailable"))?;
+            rows.truncate(end + 1);
+        }
+        rows.iter()
             .map(|row| serde_json::to_value(row).map_err(|_| refuse(500, "conversation_message_invalid")))
             .collect()
     }
@@ -113,6 +122,20 @@ pub fn history_with(
     run_id: Option<&str>,
     window: &handoff_window::WindowSources,
 ) -> AgentResult<Value> {
+    let mut history = own_history(sources, scope, choice, run_id, window)?;
+    if scope.conversation_id.starts_with(conversations::RESUME_PREFIX) {
+        resume::include_source(&mut history, sources, scope, choice, window)?;
+    }
+    Ok(history)
+}
+
+fn own_history(
+    sources: &ShellHandoffSources,
+    scope: &RunScope,
+    choice: &codevalanche_agent_runtime::ports::ModelChoice,
+    run_id: Option<&str>,
+    window: &handoff_window::WindowSources,
+) -> AgentResult<Value> {
     let identity = HistoryIdentity {
         workspace_id: scope.workspace_id.clone(),
         conversation_id: scope.conversation_id.clone(),
@@ -151,11 +174,17 @@ pub fn fork(ctx: &AgentContext, scope: &RunScope) -> ForkResolution {
     fork_with(&ShellHandoffSources::bound(ctx, scope), scope)
 }
 pub fn fork_with(sources: &ShellHandoffSources, scope: &RunScope) -> ForkResolution {
+    if scope.conversation_id.starts_with(conversations::RESUME_PREFIX) {
+        return ForkResolution::NotForked;
+    }
     fork_lineage::resolve(&fork_identity(scope), sources)
 }
 /// `resolveCodevalancheConversationNativeForkLineage` over the durable
 /// lineage reader, for the fork's announcement.
 pub fn fork_lineage(ctx: &AgentContext, scope: &RunScope) -> Result<fork_lineage::Lineage, ()> {
+    if scope.conversation_id.starts_with(conversations::RESUME_PREFIX) {
+        return Ok(fork_lineage::Lineage::NotForked);
+    }
     fork_lineage::resolve_lineage(&fork_identity(scope), &ShellHandoffSources::bound(ctx, scope)).map_err(|_| ())
 }
 fn fork_identity(scope: &RunScope) -> fork_lineage::ForkIdentity {

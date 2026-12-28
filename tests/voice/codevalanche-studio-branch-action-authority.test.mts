@@ -18,6 +18,7 @@ test("branch action requires current model authority and carries its conversatio
   }).outputText
   let ticket: { modelAuthorityIdentity: string } | null = null
   let captured: Record<string, unknown> | null = null
+  let mayLeave = false
   const branch = runInNewContext(compiled, {
     captureCurrentModelAuthorityTicket: () => ticket,
     submitAgentChatBranchPrompt: async (request: Record<string, unknown>) => { captured = request },
@@ -26,6 +27,7 @@ test("branch action requires current model authority and carries its conversatio
     selectedChatModelIntelligence: "medium",
     getActiveComposerDraftWorkspaceRevision: () => "revision-a",
     studioT: (key: string) => key,
+    mayLeaveStudioConversation: () => mayLeave,
     setChatLifecycleAction() {},
     isModelAuthorityTicketCurrent: () => true,
     setStudioFeedbackToast() {},
@@ -43,6 +45,9 @@ test("branch action requires current model authority and carries its conversatio
   await branch(message)
   assert.equal(captured, null, "no authority means no fork request")
   ticket = { modelAuthorityIdentity: "authority-a" }
+  await branch(message)
+  assert.equal(captured, null, "unfinished work is asked about before a fork is made")
+  mayLeave = true
   await branch(message)
   assert.equal(captured?.selectedWorkspaceId, "workspace-a")
   assert.equal(captured?.conversationId, "conversation-a")

@@ -1,9 +1,10 @@
 import { limitTypedScalars } from "../../../lib/limitUnicodeScalars.ts"
 import { AUTOMATION_NAME_SCALARS, AUTOMATION_DESCRIPTION_SCALARS, AUTOMATION_STOP_CONDITION_SCALARS } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
-import { listCodevalancheScheduleWeekdays } from "@/lib/desktop/codevalancheDesktopAutomationSchedule.ts"
+import { listCodevalancheScheduleWeekdays, nextRunAfter } from "@/lib/desktop/codevalancheDesktopAutomationSchedule.ts"
 import { getCodevalancheTimePresentation } from "@/lib/localization/codevalancheLocalePresentationRef.ts"
-import { useEffect, useId, useState, type Dispatch, type SetStateAction } from "react"
+import { useEffect, useId, useState, type Dispatch, type ReactNode, type SetStateAction } from "react"
+import { AutomationPreview, type AutomationPlace } from "./CodevalancheStudioAutomationCard"
 import { CodevalancheStudioModelSelect } from "./CodevalancheStudioModelSelect"
 import { CodevalancheStudioNativePermissionPicker } from "./CodevalancheStudioNativePermissionPicker"
 import { CodevalancheStudioAutomationError } from "./codevalancheStudioAutomationError"
@@ -68,7 +69,8 @@ export {
   EMPTY_AUTOMATION_FORM,
   type AutomationFormState,
 } from "./codevalancheStudioAutomationFormState"
-import type { AutomationFormState } from "./codevalancheStudioAutomationFormState"
+import { buildAutomationTriggerFromForm, type AutomationFormState } from "./codevalancheStudioAutomationFormState"
+import { resolveCodevalancheSystemTimeZone } from "@/lib/localization/codevalancheTimeFormat"
 
 export function CodevalancheStudioAutomationForm(input: {
   workspaceRoot: string
@@ -85,6 +87,8 @@ export function CodevalancheStudioAutomationForm(input: {
   onSave: () => void
   /** Opens the setup guide's "Connect your AI" step; shown when no model can be offered. */
   onConnectAi?: () => void
+  /** On its own page: the title is the page's, the place is chosen here, and the card it will be stands beside it. */
+  page?: { runsIn: ReactNode; place: AutomationPlace }
 }) {
   const { translator, t: studioT } = useCodevalancheStudioLocalization()
   const usesCoordinator = /^atm_mission_[0-9a-f]{32}$/.test(input.form.editingId ?? "")
@@ -186,11 +190,9 @@ export function CodevalancheStudioAutomationForm(input: {
       })
       : null)
 
-  return (
-    <Card variant="inset" className="space-y-3">
-      <p className="text-platform-label font-semibold text-ds-neutral-900">
-        {input.form.editingId ? studioT("studio.remaining.editAutomation") : studioT("studio.remaining.newAutomation")}
-      </p>
+  const { page } = input
+  const fields = (
+    <>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1">
           <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.name")}</span>
@@ -240,6 +242,11 @@ export function CodevalancheStudioAutomationForm(input: {
             </Select>
           </label>
         ) : null}
+        {page ? <p className="text-platform-caption text-ds-neutral-500 sm:col-span-3">{codevalancheStudioAutomationCopy.localBanner}</p> : null}
+        {page ? <div className="space-y-1 sm:col-span-3">
+          <span className="block text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.automation.runsIn")}</span>
+          {page.runsIn}
+        </div> : null}
         {!usesCoordinator ? (
           <div className="space-y-1 sm:col-span-3">
             <label className="flex items-center gap-2 text-platform-caption">
@@ -269,7 +276,7 @@ export function CodevalancheStudioAutomationForm(input: {
         ) : null}
         {usesCoordinator ? (
           <p data-testid="codevalanche-automation-coordinator-binding" className="text-platform-caption text-ds-neutral-500 sm:col-span-3">{studioT("studio.remaining.automation.usesCoordinator")}</p>
-        ) : <><label className="space-y-1">
+        ) : <><label className={page && modelOptions.length === 0 ? "space-y-1 sm:col-span-3" : "space-y-1"}>
           <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.model")}</span>
           {/* With no AI connected the list below opened as an empty strip and
               the form could never be saved, with nothing saying why. */}
@@ -499,6 +506,22 @@ export function CodevalancheStudioAutomationForm(input: {
           {input.isSaving ? <span aria-hidden className="pointer-events-none absolute start-0.5 top-1/2 -translate-y-1/2"><Spinner size="sm" className="size-[var(--cv-icon)]" aria-hidden /></span> : null}
         </Button> : null}</>}
       </div>
+    </>
+  )
+  if (page) {
+    const trigger = buildAutomationTriggerFromForm(input.form)
+    return <div className="cv-auto-form">
+      <div className="min-w-0 space-y-3">{fields}</div>
+      <AutomationPreview trigger={trigger} place={page.place} name={input.form.name.trim() || studioT("studio.remaining.newAutomation")}
+        nextRunAt={nextRunAfter(trigger, Date.now(), resolveCodevalancheSystemTimeZone())} />
+    </div>
+  }
+  return (
+    <Card variant="inset" className="space-y-3">
+      <p className="text-platform-label font-semibold text-ds-neutral-900">
+        {input.form.editingId ? studioT("studio.remaining.editAutomation") : studioT("studio.remaining.newAutomation")}
+      </p>
+      {fields}
     </Card>
   )
 }

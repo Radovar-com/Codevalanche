@@ -7,7 +7,7 @@ use crate::{Context, Error, Result};
 use base64::{engine::general_purpose::STANDARD, Engine};
 pub use generated::{pick, read_generated, store_generated, store_uploaded};
 pub use native::{resolve_for_run, summaries_for_run, ResolvedAttachment};
-pub use produced::{parse_range as parse_produced_range, produced_summaries, read_produced, read_produced_range};
+pub use produced::{parse_range as parse_produced_range, read_produced, read_produced_range};
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -16,7 +16,15 @@ use std::{
 };
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
 pub const MAX_COUNT: usize = 12;
+const BATCH_BYTES: usize = 96;
+const FILE_NAME_UTF16: usize = 240;
 pub(crate) const INDEX: &str = "chat-attachments/index.json";
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u16)]
+pub enum AssetStatus {
+    Complete = 200,
+    Partial = 206,
+}
 #[derive(Debug, Clone)]
 pub struct Asset {
     pub bytes: Vec<u8>,
@@ -116,8 +124,11 @@ fn decode(value: &str) -> Result<Vec<u8>> {
     }
     Ok(bytes)
 }
+fn unreadable_index() -> Error {
+    Error::new(500, "parse_error", "Chat attachment index could not be parsed.")
+}
 pub(crate) fn index(ctx: &Context, wid: &str, root: &Path) -> Result<Value> {
-    let value=disk::read_json(root,INDEX).map_err(|_|Error::new(500,"parse_error","Chat attachment index could not be parsed."))?.unwrap_or_else(||json!({"version":1,"workspaceId":wid,"attachments":[],"updatedAt":ctx.now().unwrap_or_default()}));
+    let value=disk::read_json(root,INDEX).map_err(|_|unreadable_index())?.unwrap_or_else(||json!({"version":1,"workspaceId":wid,"attachments":[],"updatedAt":ctx.now().unwrap_or_default()}));
     if value["workspaceId"] != wid {
         return Err(Error::new(
             500,
@@ -136,19 +147,30 @@ pub(crate) fn index(ctx: &Context, wid: &str, root: &Path) -> Result<Value> {
                 || v["sizeBytes"].as_u64().is_none()
         })
     {
-        return Err(Error::new(
-            500,
-            "parse_error",
-            "Chat attachment index could not be parsed.",
-        ));
+        return Err(unreadable_index());
     }
     Ok(value)
 }
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct UploadSummary {
+    id: String,
+    batch_id: String,
+    file_name: String,
+    mime_type: String,
+    size_bytes: usize,
+    kind: &'static str,
+}
+
 pub fn upload(ctx: &Context, wid: &str, body: &Value) -> Result<Value> {
+    Ok(serde_json::to_value(upload_summary(ctx, wid, body)?)?)
+}
+
+pub(crate) fn upload_summary(ctx: &Context, wid: &str, body: &Value) -> Result<UploadSummary> {
     let root = ctx.creator_root(wid, "workspace.edit")?;
     let batch = text(body, "batchId").trim();
     if batch.is_empty()
-        || batch.len() > 96
+        || batch.len() > BATCH_BYTES
         || !batch
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
@@ -156,7 +178,7 @@ pub fn upload(ctx: &Context, wid: &str, body: &Value) -> Result<Value> {
         return Err(invalid("Attachment batch id is invalid."));
     }
     let normalized = text(body, "fileName").trim().replace('\\', "/");
-    let name = limit_utf16(normalized.rsplit('/').next().unwrap_or(""), 240);
+    let name = limit_utf16(normalized.rsplit('/').next().unwrap_or(""), FILE_NAME_UTF16);
     if name.is_empty() || name == "." || name == ".." {
         return Err(invalid("Attachment file name is required."));
     }
@@ -178,9 +200,10 @@ pub fn upload(ctx: &Context, wid: &str, body: &Value) -> Result<Value> {
             .as_array()
             .map(|a| a.iter().filter_map(Value::as_str).collect::<BTreeSet<_>>())
             .unwrap_or_default();
-        if doc["attachments"]
-            .as_array()
-            .unwrap()
+        let rows = doc["attachments"]
+            .as_array_mut()
+            .ok_or_else(unreadable_index)?;
+        if rows
             .iter()
             .filter(|a| {
                 a["batchId"] == batch
@@ -219,15 +242,24 @@ pub fn upload(ctx: &Context, wid: &str, body: &Value) -> Result<Value> {
             &relative,
             format!("{}\n", STANDARD.encode(&bytes)).as_bytes(),
         )?;
-        doc["attachments"].as_array_mut().unwrap().push(row.clone());
+        rows.push(row.clone());
         doc["updatedAt"] = json!(now);
         disk::write_json(&root, INDEX, &doc)?;
-        Ok(summary(&row))
+        Ok(UploadSummary {
+            id,
+            batch_id: batch.to_owned(),
+            file_name: name,
+            mime_type: mime,
+            size_bytes: bytes.len(),
+            kind,
+        })
     })
 }
+// Stored run rows can predate the current upload response. Keep missing values null.
+const SUMMARY: [&str; 6] = ["id", "batchId", "fileName", "mimeType", "sizeBytes", "kind"];
 fn summary(row: &Value) -> Value {
     let mut v = json!({});
-    for key in ["id", "batchId", "fileName", "mimeType", "sizeBytes", "kind"] {
+    for key in SUMMARY {
         v[key] = row[key].clone()
     }
     v

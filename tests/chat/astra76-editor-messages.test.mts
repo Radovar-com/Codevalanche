@@ -7,6 +7,7 @@ import vm from "node:vm"
 import ts from "typescript"
 import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { codevalancheWorkspaceFileOperationRequests, codevalancheWorkspaceFilesRequests } from "../../lib/generated/contracts/workspace-routes/index.ts"
+import { isEditorFileConflict, readEditorFileWrite } from "../../lib/generated/contracts/workspace-routes/editor-file-replies.ts"
 import { joinCodevalancheFailureDetail, toCodevalancheFailureNotice } from "../../lib/agent/codevalancheUserFacingFailure.ts"
 
 const root = process.cwd()
@@ -75,6 +76,7 @@ async function runHandler(file: string, name: string, call: string, options: { p
     // Text read from the project folder is written there: the address carries no copy.
     fileWriteUrl: (url: string) => url,
     codevalancheWorkspaceFilesRequests, codevalancheWorkspaceFileOperationRequests,
+    isEditorFileConflict, readEditorFileWrite,
     fetch: async () => {
       if (options.thrown) throw options.thrown
       return { ok: false, status: options.status ?? 500, json: async () => options.payload ?? { error: raw } }

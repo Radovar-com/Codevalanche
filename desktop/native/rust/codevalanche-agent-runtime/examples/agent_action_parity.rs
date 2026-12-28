@@ -7,7 +7,8 @@ use codevalanche_agent_control::{
 use codevalanche_agent_runtime::{
     http::runs::{edge, reads, redaction},
     kernel,
-    runtime::{codex_elicitation, native_controls, policy},
+    peers::text as peer_text,
+    runtime::{codex_elicitation, native_controls, native_preparers, policy, queued_steer},
 };
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
@@ -170,6 +171,21 @@ fn evaluate(family: &str, x: &Value) -> Result<Value, String> {
         }
         "approvalState" | "questionState" | "cancelState" => replay(x)?,
         "redaction" => json!(redaction::projection_text(string(x, "text")?)),
+        "sessionCommand" => json!(queued_steer::is_session_command(string(x, "message")?)),
+        "providerText" => json!(codevalanche_agent_process::redaction::provider_plain(string(x, "text")?, &[])),
+        "peerLink" => json!(peer_text::markdown_link(
+            string(x, "conversationId")?, x["title"].as_str(),
+        )),
+        "peerReference" => json!(peer_text::read_reference(&x["text"])),
+        "peerHeading" => json!(peer_text::heading(
+            string(x, "fromTitle")?, string(x, "fromConversationId")?,
+        )),
+        "pasteAttachment" => json!(native_preparers::is_pasted_text_attachment(x)),
+        "pasteTurn" => {
+            let pasted: Vec<String> = serde_json::from_value(x["pasted"].clone())
+                .map_err(|error| error.to_string())?;
+            json!(native_preparers::compose_pasted_text_turn(string(x, "typed")?, &pasted))
+        }
         "canonical" => json!(canonical_json(x)),
         _ => return Err(format!("unknown parity family {family}")),
     })

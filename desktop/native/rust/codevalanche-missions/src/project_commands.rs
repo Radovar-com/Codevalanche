@@ -78,7 +78,8 @@ impl Missions {
         if !status_only && last["status"] != "running" {
             let mut heads = GitHeads::new();
             for entry in &p.settings.checks {
-                if let Some(target) = self.command_target(&p, entry, &mut heads) { commands.push(target); }
+                // The same saved command twice is one command.
+                if let Some(target) = self.command_target(&p, entry, &mut heads).filter(|t| !commands.contains(t)) { commands.push(target); }
             }
         }
         Ok(json!({"commands":commands,"last":last}))
@@ -99,11 +100,13 @@ impl Missions {
         if body["action"] != "run_project_command" || self.store.restore_pending()? { return Err(refused()); }
         // Never accept shell text or a working directory from the request as input.
         let expected = &body["expected"];
-        let entry = p.settings.checks.iter().find(|c| c["id"] == expected["id"]).ok_or_else(refused)?;
-        let target = self.command_target(&p, entry, &mut GitHeads::new()).filter(|t| t == expected).ok_or_else(refused)?;
+        // An older version can have saved two commands under one id: the whole reviewed target tells which one.
+        let mut heads = GitHeads::new();
+        let target = p.settings.checks.iter().filter(|c| c["id"] == expected["id"])
+            .find_map(|c| self.command_target(&p, c, &mut heads).filter(|t| t == expected)).ok_or_else(refused)?;
         let now = self.ports.now_ms();
         let spec = check_runner::CheckSpec {
-            command: entry["command"].as_str().ok_or_else(refused)?.to_owned(),
+            command: target["command"].as_str().ok_or_else(refused)?.to_owned(),
             cwd: target["cwd"].as_str().ok_or_else(refused)?.into(),
             timeout: Duration::from_secs(target["timeoutSec"].as_u64().ok_or_else(refused)?),
             env: self.ports.check_environment(&p),
@@ -201,6 +204,25 @@ mod tests {
         assert!(!a.join("web/marker.txt").exists());
         assert!(m.manual_check(WS,"t","o",&accepted).is_err());
         assert!(m.store.agents(WS).unwrap().is_empty());
+    }
+
+    #[test]
+    fn two_saved_commands_with_one_id_are_both_offered_and_each_runs_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let (m, fake) = setup(&dir);
+        fake.w().folder = Some(dir.path().display().to_string());
+        let entry = |file: &str| json!({"id":"one","approvedBy":"owner","command":format!("echo hello > {file}")});
+        m.store.update_project(WS, move |p| {
+            p.settings.checks = vec![entry("first.txt"), entry("second.txt"), entry("first.txt")];
+            Ok(())
+        }).unwrap();
+        let view = m.project_commands(WS,"t","o",false).unwrap();
+        let commands = view["commands"].as_array().unwrap();
+        assert_eq!(commands.len(), 2);
+        assert_ne!(commands[0]["revision"], commands[1]["revision"]);
+        m.manual_check(WS,"t","o",&json!({"action":"run_project_command","confirmed":true,"expected":commands[1]})).unwrap();
+        wait(&m,"done");
+        assert!(dir.path().join("second.txt").exists() && !dir.path().join("first.txt").exists());
     }
 
     #[test]

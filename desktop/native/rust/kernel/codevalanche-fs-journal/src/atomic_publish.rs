@@ -744,6 +744,23 @@ pub fn move_entry_no_replace(from: &Path, to: &Path) -> std::io::Result<()> {
     codevalanche_process_birth::move_no_replace_write_through(from, to)
 }
 
+/// Publishes a staged file under a name nobody holds yet; it never has two names on a disk
+/// that can move without replacing. Elsewhere the link refuses a taken name just the same,
+/// and the staged name goes at once: a file with two names is refused by its readers.
+pub fn publish_staged_no_replace(staged: &Path, to: &Path) -> std::io::Result<()> {
+    match move_entry_no_replace(staged, to) {
+        Err(error) if matches!(error.kind(), std::io::ErrorKind::InvalidInput | std::io::ErrorKind::Unsupported) => {
+            link_new(staged, to)?;
+            match fs::remove_file(staged) {
+                // A reader that met both names already finished this publication.
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                removed => removed,
+            }
+        }
+        moved => moved,
+    }
+}
+
 /// Publish a document without truncating the user's last complete version.
 /// A rename cannot preserve multiple names for one file. Refuse such edits
 /// instead of detaching a link or modifying all aliases in place.

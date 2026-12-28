@@ -143,3 +143,94 @@ fn code_that_holds_no_key_stays_in_an_answer_wherever_it_is_cut() {
         }
     }
 }
+
+/// One answer, item by item: `(item, turn, piece)` in; the frames shown, the answer kept.
+fn answer(known: &[&str], pieces: &[(&str, &str, &str)]) -> (Vec<(String, String)>, String, String) {
+    let mut p = OutputProjector::new(known.iter().map(|key| (*key).to_owned()).collect());
+    for (item, turn, piece) in pieces {
+        p.push("item/agentMessage/delta", json!({"threadId":"t","turnId":turn,"itemId":item,"delta":piece}));
+        p.flush();
+    }
+    p.finish();
+    let shown = p.take_events().iter().filter_map(|event| {
+        let frame: Value = serde_json::from_str(event["text"].as_str()?).ok()?;
+        Some((frame["itemId"].as_str()?.to_owned(), frame["text"].as_str()?.to_owned()))
+    }).collect();
+    (shown, p.safe_answer(), p.raw_answer().to_owned())
+}
+
+#[test]
+fn an_answers_exact_words_are_the_same_shown_and_kept() {
+    let escaped = r"\u0034\u0030\u0031";
+    let cases: Vec<(&[&str], Vec<String>, String)> = [
+        (&[][..], vec!["OPENAI_API_KEY=", "false-r08-", "value", "\nPORT=3000"], "OPENAI_API_KEY=[REDACTED]\nPORT=3000"),
+        (&[], vec!["PASSWORD=\"false-value ordinary-tail", "\"\nPORT=3000"], "PASSWORD=\"[REDACTED]\"\nPORT=3000"),
+        (&[], vec!["sk-", "r08fal", "se-value"], "[REDACTED]"),
+        (&[], vec!["ghp_", "r08fal", "se-value"], "[REDACTED]"),
+        (&[], vec!["sk-", "etch of src/lib/a.ts"], "sk-etch of src/lib/a.ts"),
+        (&[], vec!["sk-"], "sk-"),
+        (&["API_KEY"], vec!["API_", "KEY=false-value"], "[REDACTED]=false-value"),
+        (&["abc"], vec!["ab", "cdef"], "[REDACTED]def"),
+    ].into_iter().map(|(known, pieces, kept)| (known, pieces.into_iter().map(str::to_owned).collect(), kept.to_owned())).chain([
+        (&["401"][..], vec![r#"{"401":"ordinary","status":401,"seq":900719925474099312345,"message":"cred "#.to_owned(), format!(r#"401 rejected","escaped":"{escaped}"}}"#)],
+            r#"{"401":"ordinary","status":401,"seq":900719925474099312345,"message":"cred [REDACTED] rejected","escaped":"[REDACTED]"}"#.to_owned()),
+    ]).chain([1, 5, 7, 60].into_iter().flat_map(|size| [
+        ("- export the key sk-abcdefghijklmnop\n- restart the server", "- export the key [REDACTED]\n- restart the server"),
+        ("key ghp_abcdefghijklmnop\n\nParagraph two", "key [REDACTED]\n\nParagraph two"),
+    ].map(|(text, kept)| (&[][..], text.as_bytes().chunks(size).map(|piece| String::from_utf8(piece.to_vec()).unwrap()).collect(), kept.to_owned()))))
+    .collect();
+    for (known, pieces, kept) in cases {
+        let (shown, safe, raw) = answer(known, &pieces.iter().map(|piece| ("i", "u", piece.as_str())).collect::<Vec<_>>());
+        assert_eq!(shown.iter().map(|(_, text)| text.as_str()).collect::<String>(), kept, "{pieces:?}");
+        assert_eq!(safe, kept, "{pieces:?}");
+        assert_eq!(raw, pieces.concat());
+    }
+}
+
+#[test]
+fn a_secret_of_one_message_takes_nothing_from_another_message_or_turn() {
+    let (shown, safe, raw) = answer(&[], &[
+        ("a", "u", "PASSWORD=\"false-value ordinary-tail"), ("b", "u", "ordinary neighbour"),
+        ("a", "u", "\"\nPORT=3000"), ("a", "next", "ordinary next turn"),
+    ]);
+    let of = |item: &str| shown.iter().filter(|(id, _)| id == item).map(|(_, text)| text.as_str()).collect::<String>();
+    assert_eq!(of("b"), "ordinary neighbour");
+    assert_eq!(of("a"), "PASSWORD=\"[REDACTED]\"\nPORT=3000ordinary next turn");
+    assert_eq!(raw, "PASSWORD=\"false-value ordinary-tail\n\nordinary neighbour\n\n\"\nPORT=3000ordinary next turn");
+    assert_eq!(safe, "PASSWORD=\"[REDACTED]\n\nordinary neighbour\n\n\"\nPORT=3000ordinary next turn");
+}
+
+#[test]
+fn an_answer_that_holds_no_key_waits_for_nothing() {
+    for (known, pieces) in [(&[][..], ["    ", "ordinary next"]), (&[], [r#"{"id":"plain","#, " invalid ordinary"]), (&["opaque-unrelated-key"], [r#"{"id":"plain","#, r#""status":200}"#])] {
+        let mut p = OutputProjector::new(known.iter().map(|key: &&str| (*key).to_owned()).collect());
+        for piece in pieces {
+            p.push("item/agentMessage/delta", json!({"threadId":"t","turnId":"u","itemId":"i","delta":piece}));
+            p.flush();
+            let shown: Vec<Value> = p.take_events().iter().filter_map(|event| serde_json::from_str(event["text"].as_str()?).ok()).collect();
+            assert_eq!(shown, [json!({"format":"codevalanche.assistant_delta.v1","source":"codex_app_server","itemId":"i","text":piece,"done":false})]);
+        }
+    }
+}
+
+/// A known key goes from the words the person reads; ids, numbers and a tool's own data stay as they came.
+#[test]
+fn a_known_key_leaves_every_shown_field_of_an_event_and_nothing_else() {
+    let (raw, safe) = (format!("ordinary {KNOWN} 401"), "ordinary [REDACTED] 401");
+    let action = |text: &str| json!([{"command":text,"id":KNOWN}]);
+    let mut rows = vec![
+        ("item/started", json!({"item":{"id":KNOWN,"type":"commandExecution","commandActions":action(&raw)}}), json!({"item":{"id":KNOWN,"type":"commandExecution","commandActions":action(safe)}})),
+        ("item/started", json!({"item":{"type":"todo_list","items":[{"text":raw,"id":KNOWN}]}}), json!({"item":{"type":"todo_list","items":[{"text":safe,"id":KNOWN}]}})),
+        ("error", json!({"error":{"additionalDetails":raw,"httpStatusCode":401}}), json!({"error":{"additionalDetails":safe,"httpStatusCode":401}})),
+    ];
+    for key in ["text", "content", "title"] {
+        rows.push(("turn/plan/updated", json!({"plan":[{key:raw,"ordinal":401}]}), json!({"plan":[{key:safe,"ordinal":401}]})));
+    }
+    let tool = json!({"item":{"type":"mcpToolCall","items":[{"text":raw}],"commandActions":[{"command":raw}]}});
+    rows.push(("item/started", tool.clone(), tool));
+    for (method, params, mut expected) in rows {
+        expected["type"] = method.into();
+        let (_, events) = run("-", &[], Some((method, params)));
+        assert_eq!(events, [expected], "{method}");
+    }
+}

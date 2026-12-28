@@ -1,6 +1,7 @@
 import { CodevalancheConfiguredConnectionSchema, type CodevalancheConfiguredConnection } from "../../../../lib/ai/codevalancheConfiguredConnections.ts"
 import { projectCodevalancheProviderConnectionUsage } from "./providerConnectionUsageProjection.ts"
 import { CodevalancheUsageDefaultSourceBindingSchema } from "../../../../lib/ai/codevalancheUsageSourceBinding.ts"
+import type { UsageAnswer, UsageFields, UsageLocal, UsageRow, UsageWindow } from "../../../../lib/generated/contracts/workspace-routes/usage-limits.ts"
 import type { AnthropicUsageCardSnapshot, ProviderRateLimitWindowSnapshot } from "./anthropicUsageCardModel.ts"
 
 export type AiConnectionsSubscriptionUsageTarget = {
@@ -19,7 +20,7 @@ export type AiConnectionsSubscriptionUsageReading = {
 function withSupplement(reading: AiConnectionsSubscriptionUsageReading, extra: AiConnectionsSubscriptionUsageReading["supplement"]): AiConnectionsSubscriptionUsageReading {
   return extra ? { ...reading, supplement: extra } : reading
 }
-function supplement(row: Record<string, unknown> | null): AiConnectionsSubscriptionUsageReading["supplement"] {
+function supplement(row: UsageFields<UsageRow> | null): AiConnectionsSubscriptionUsageReading["supplement"] {
   return row && (row.rateLimitCredits != null || row.extraUsage != null) ? { credits: row.rateLimitCredits ?? null, extraUsage: row.extraUsage ?? null } : undefined
 }
 
@@ -41,18 +42,18 @@ export function resolveAiConnectionsSubscriptionUsageTarget(entry: CodevalancheC
     key: JSON.stringify([profileKey, row.connectionId, row.kind, row.profileId, row.legacyConnectionId, row.managedConfiguration ?? null, verification]) }
 }
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null
+function record<T = Record<string, unknown>>(value: unknown): T | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as T : null
 }
 function text(value: unknown): string | null { return typeof value === "string" && value.trim() ? value.trim() : null }
 function number(value: unknown): number | null { return typeof value === "number" && Number.isFinite(value) ? value : null }
 function windows(value: unknown): ProviderRateLimitWindowSnapshot[] {
   return Array.isArray(value) ? value.flatMap(candidate => {
-    const row = record(candidate)
+    const row = record<UsageFields<UsageWindow>>(candidate)
     return row ? [{ windowName: text(row.windowName), windowMinutes: number(row.windowMinutes), resetsAt: number(row.resetsAt), usedPercent: number(row.usedPercent), observedAt: number(row.observedAt) }] : []
   }) : []
 }
-function usage(value: Record<string, unknown> | null): AnthropicUsageCardSnapshot | null {
+function usage(value: UsageFields<UsageRow> | null): AnthropicUsageCardSnapshot | null {
   if (!value) return null
   return { fiveHourStatus: text(value.fiveHourStatus), fiveHourResetsAt: number(value.fiveHourResetsAt), rateLimitType: text(value.rateLimitType),
     rateLimitObservedAt: number(value.rateLimitObservedAt), isUsingOverage: typeof value.isUsingOverage === "boolean" ? value.isUsingOverage : null,
@@ -62,18 +63,18 @@ function usage(value: Record<string, unknown> | null): AnthropicUsageCardSnapsho
 }
 /** The route owns credential binding and the Codex local/store merge. Peers never borrow either default namespace. */
 export function projectAiConnectionsSubscriptionUsage(target: AiConnectionsSubscriptionUsageTarget, payload: unknown): AiConnectionsSubscriptionUsageReading {
-  const empty = { usage: null }, body = record(payload)
+  const empty = { usage: null }, body = record<UsageFields<UsageAnswer>>(payload)
   if (body?.ok !== true) return empty
   const projected = projectCodevalancheProviderConnectionUsage<unknown>({ providers: record(body.providers) ?? undefined,
     connections: (record(body.connections) ?? undefined) as Record<string, Record<string, unknown>> | undefined }, target.providerId)
-  const selected = record(target.managed ? projected.connections[target.legacyConnectionId] : projected.provider)
+  const selected = record<UsageFields<UsageRow>>(target.managed ? projected.connections[target.legacyConnectionId] : projected.provider)
   if (selected && ((selected.connectionId != null && selected.connectionId !== target.legacyConnectionId)
     || (selected.providerId != null && selected.providerId !== target.providerId))) return empty
   if (target.managed) return withSupplement({ usage: usage(selected) }, supplement(selected))
   const binding = CodevalancheUsageDefaultSourceBindingSchema.safeParse(record(body.defaultSourceBindings)?.[target.providerId])
   if (!binding.success || binding.data.configuredConnectionId !== target.configuredConnectionId || binding.data.legacyConnectionId !== target.legacyConnectionId
     || target.authenticationGeneration !== null && binding.data.authenticationGeneration !== target.authenticationGeneration) return empty
-  const local = record(record(body.local)?.[target.providerId])
+  const local = record<UsageFields<UsageRow>>(record<UsageFields<UsageLocal>>(body.local)?.[target.providerId])
   const reading = binding.data.storedUsageBound ? usage(selected) : null
   const extra = binding.data.storedUsageBound ? supplement(selected) : undefined
   if (target.providerId === "codex") {
@@ -90,9 +91,9 @@ export type AntigravityUsageReading = { readonly usage: AnthropicUsageCardSnapsh
  * the Google account Antigravity is signed in with. No row, no reading.
  */
 export function readAntigravityUsage(payload: unknown): AntigravityUsageReading {
-  const body = record(payload)
+  const body = record<UsageFields<UsageAnswer>>(payload)
   if (body?.ok !== true) return { usage: null }
-  const row = record(record(body.providers)?.antigravity)
+  const row = record<UsageFields<UsageRow>>(record(body.providers)?.antigravity)
   const reading = usage(row)
   return { usage: reading && reading.rateLimitWindows?.length ? reading : null }
 }

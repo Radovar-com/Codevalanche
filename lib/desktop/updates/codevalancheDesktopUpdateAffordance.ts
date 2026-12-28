@@ -1,3 +1,6 @@
+import { isRecord } from "../../isRecord.ts"
+import type { UpdateBadge, UpdateStatusReply } from "../../generated/contracts/update-status-view.ts"
+
 export type CodevalancheDesktopUpdateAffordanceMode = "hidden" | "manual_update_available"
 
 export type CodevalancheDesktopUpdateAffordance = {
@@ -24,6 +27,27 @@ export type CodevalancheDesktopUpdateStatusLike = {
   autoUpdateEnabled: boolean
   status: "up_to_date" | "update_available" | "manual_check_only"
   downloadUrl?: string
+}
+
+/** The badge follows `available` alone: an unknown status word or a missing detail never hides an update. */
+export function readCodevalancheDesktopUpdateStatus(body: unknown): CodevalancheDesktopUpdateStatusLike | null {
+  const reply: Partial<Record<keyof UpdateStatusReply, unknown>> = isRecord(body) ? body : {}
+  if (!isRecord(reply.status)) return null
+  const row: Partial<Record<keyof UpdateBadge, unknown>> = reply.status
+  const text = (value: unknown) => typeof value === "string" ? value : ""
+  return {
+    appName: text(row.appName),
+    currentVersion: text(row.currentVersion),
+    latestVersion: text(row.latestVersion),
+    currentCommit: text(row.currentCommit),
+    latestCommit: text(row.latestCommit),
+    updateSource: text(row.updateSource),
+    releasesUrl: text(row.releasesUrl),
+    available: row.available === true,
+    autoUpdateEnabled: row.autoUpdateEnabled === true,
+    status: row.status === "up_to_date" || row.status === "update_available" ? row.status : "manual_check_only",
+    ...(typeof row.downloadUrl === "string" ? { downloadUrl: row.downloadUrl } : {}),
+  }
 }
 
 export function buildCodevalancheDesktopUpdateAffordance(

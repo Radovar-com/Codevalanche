@@ -1,4 +1,4 @@
-//! Replays tests/fixtures/fn7-l7b/web-signin-node.json (scripts/fn7/web-signin-oracle.mjs
+//! Replays tests/fixtures/fn7-l7b/web-signin-node.json (the retired web-signin oracle
 //! runs Node's real start and callback routes, the flow cookie, the rate limiter, the
 //! cookie options and the shared OIDC helper, with a scripted identity provider, fixed
 //! randomness and clock) through the native handler: status, every header (the flow

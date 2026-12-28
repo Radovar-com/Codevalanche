@@ -21,6 +21,23 @@ pub(super) fn install_flow(collector: &mut Collector, started: Instant) -> Rc<Re
     flow
 }
 
+/// Writes a steered message to Claude. The turn owes an answer to it only when the
+/// write succeeded; otherwise nothing is left of it here and the words wait for a next turn.
+pub(super) fn write_follow_up(
+    flow: &RefCell<StreamFlow>,
+    withdrawal: &mut Withdrawal,
+    message_id: &str,
+    text: &str,
+    write: impl FnOnce(&[u8]) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    flow.borrow_mut().note_follow_up_delivered();
+    let written = withdrawal.write(message_id, |uuid| write(codevalanche_claude_adapter::steered_message_line(text, uuid).as_bytes()));
+    if written.is_err() {
+        flow.borrow_mut().rollback_follow_up_delivery();
+    }
+    written
+}
+
 /// The messages Claude gave back after a Stop: this turn no longer owes them,
 /// and the run owner puts each one back in sight. True when the turn had
 /// already ended and only waited for them.
@@ -109,5 +126,40 @@ impl TurnOpening {
         if let Some(error) = self.error.filter(|_| unanswered && !collector.has_terminal_outcome()) {
             collector.ingest_stdout(&error);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_message_that_could_not_be_written_leaves_nothing_for_the_turn_to_wait_for() {
+        let flow = RefCell::new(StreamFlow::new(true, false));
+        let mut withdrawal = Withdrawal::default();
+        let broken = |_: &[u8]| Err(std::io::Error::from(std::io::ErrorKind::BrokenPipe));
+        assert!(write_follow_up(&flow, &mut withdrawal, "one", "hello", broken).is_err());
+        assert_eq!(flow.borrow().pending_follow_ups(), 0);
+        assert_eq!(withdrawal.sent().count(), 0);
+        // Stop has nothing to ask back for it.
+        withdrawal.begin(vec!["one".into()], Instant::now(), |_| panic!("asked for an unwritten message")).unwrap();
+
+        // The same words, written on a second try, are owed once and go out whole.
+        let mut line = Vec::new();
+        write_follow_up(&flow, &mut withdrawal, "one", "hello", |bytes| {
+            line.extend_from_slice(bytes);
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(flow.borrow().pending_follow_ups(), 1);
+        assert_eq!(line.last(), Some(&b'\n'));
+        let frame: Value = serde_json::from_slice(&line).unwrap();
+        assert_eq!(withdrawal.sent().collect::<Vec<_>>(), [frame["uuid"].as_str().unwrap()]);
+        assert!(frame["message"].to_string().contains("hello"), "{frame}");
+
+        // A later message that fails takes back only itself.
+        assert!(write_follow_up(&flow, &mut withdrawal, "two", "again", broken).is_err());
+        assert_eq!(flow.borrow().pending_follow_ups(), 1);
+        assert_eq!(withdrawal.sent().count(), 1);
     }
 }

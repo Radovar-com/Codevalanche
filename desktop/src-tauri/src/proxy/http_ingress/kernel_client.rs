@@ -293,9 +293,16 @@ fn release_history(kernel: &Kernel, profile: &Value, local_zone: &str) -> Result
             json!({"operation": "finalize", "snapshot": frame["snapshot"], "dateValidity": validity}),
         )?;
     }
+    history_response(&frame)
+}
+
+const HISTORY_STATUSES: [u64; 3] = [200, 422, 503];
+
+// Preserve the host's JS serialization, including unpaired UTF-16 units.
+fn history_response(frame: &Value) -> Result<DomainResponse, &'static str> {
     let status = frame["status"].as_u64().ok_or("domain_error")?;
     let body = frame["bodyJson"].as_str().ok_or("domain_error")?;
-    if ![200, 422, 503].contains(&status) {
+    if !HISTORY_STATUSES.contains(&status) {
         return Err("domain_error");
     }
     Ok(DomainResponse {
@@ -306,6 +313,23 @@ fn release_history(kernel: &Kernel, profile: &Value, local_zone: &str) -> Result
         ],
         body: body.as_bytes().to_vec(),
     })
+}
+
+#[test]
+fn information_history_route() {
+    let raw = r#"{"currentVersion":"\ud83e"}"#;
+    for status in HISTORY_STATUSES {
+        let reply = history_response(&json!({"status":status,"bodyJson":raw})).unwrap();
+        assert_eq!(u64::from(reply.status), status);
+        assert_eq!(reply.body, raw.as_bytes());
+        assert_eq!(reply.headers, [("cache-control", "no-store".to_owned()), ("content-type", JSON_TYPE.to_owned())]);
+    }
+    assert!(history_response(&json!({"status":201,"bodyJson":raw})).is_err());
+    assert!(history_response(&json!({"status":200})).is_err());
+    let route = NativeRoute::ReleaseHistory;
+    println!("\nCV_INFO_ROUTE {}", json!({"id":"history","method":"GET","path":route.path(),
+        "action":route.action(),"requestBytes":0,"statuses":HISTORY_STATUSES,
+        "deadlines":{"kernelRequestMs":REQUEST_TIMEOUT.as_millis(),"kernelHandshakeMs":HANDSHAKE_TIMEOUT.as_millis()}}));
 }
 
 // ---------------------------------------------------------------------------

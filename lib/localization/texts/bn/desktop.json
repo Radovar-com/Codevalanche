@@ -42,5 +42,6 @@
   "desktop.terminal.waiting": "আপনার অপেক্ষায়",
   "desktop.terminal.stale": "পুরোনো — সাম্প্রতিক কোনো সংকেত নেই",
   "desktop.terminal.stopping": "থামছে",
-  "desktop.terminal.unknown": "অবস্থা পাওয়া যাচ্ছে না"
+  "desktop.terminal.unknown": "অবস্থা পাওয়া যাচ্ছে না",
+  "desktop.tray.background": "আপনার এজেন্টরা এখনও কাজ করছে। সিস্টেম ট্রে থেকে Codevalanche খুলুন।"
 }

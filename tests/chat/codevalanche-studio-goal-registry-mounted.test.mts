@@ -4,6 +4,7 @@ import {createRequire} from 'node:module'
 import path from 'node:path'
 import test from 'node:test'
 import ts from 'typescript'
+import {buildSync} from 'esbuild'
 import {chromium,type Page} from '@playwright/test'
 const requireRuntime=createRequire(import.meta.url)
 const compile=(s:string)=>ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText
@@ -22,6 +23,7 @@ async function mount(t:{after(fn:()=>unknown):void}, strictMode=false, fakeClock
  '../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts':compile(await fs.readFile('lib/codevalanche/workspace/workspaceConversationTypes.ts','utf8')),
  hook:compile(await fs.readFile(base+'useAgentChatGoalRegistry.ts','utf8')),
  './agentChatGoals':compile(await fs.readFile(base+'agentChatGoals.ts','utf8')),
+ '../../../../lib/generated/contracts/workspace-routes/chat-replies.ts':buildSync({entryPoints:['lib/generated/contracts/workspace-routes/chat-replies.ts'],bundle:true,format:'cjs',write:false}).outputFiles[0].text,
  '../../../../lib/generated/contracts/workspace-routes/index.ts':compile(await fs.readFile('lib/generated/contracts/workspace-routes/index.ts','utf8')),
  '@/lib/client-runtime/codevalancheRouteRequest.ts':compile(await fs.readFile('lib/client-runtime/codevalancheRouteRequest.ts','utf8')),
  './agentChatGoalSnapshots':compile(await fs.readFile(base+'agentChatGoalSnapshots.ts','utf8')),

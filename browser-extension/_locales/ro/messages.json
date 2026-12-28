@@ -1,0 +1,191 @@
+{
+  "privateValue": {
+    "message": "Valoare existentă ascunsă"
+  },
+  "yes": {
+    "message": "Da"
+  },
+  "no": {
+    "message": "Nu"
+  },
+  "blank": {
+    "message": "Gol"
+  },
+  "target": {
+    "message": "Element"
+  },
+  "field": {
+    "message": "Câmp"
+  },
+  "fullPage": {
+    "message": "Pagina întreagă"
+  },
+  "viewport": {
+    "message": "Zona vizibilă"
+  },
+  "answer": {
+    "message": "Acceptă"
+  },
+  "dismiss": {
+    "message": "Închide"
+  },
+  "reply": {
+    "message": "Răspuns"
+  },
+  "description": {
+    "message": "Lucrează cu Codevalanche în filele alese. Verifică fiecare acțiune și oprește agentul oricând."
+  },
+  "connected": {
+    "message": "Conectat"
+  },
+  "connect": {
+    "message": "Reconectează"
+  },
+  "disconnected": {
+    "message": "Deconectat"
+  },
+  "extension_missing": {
+    "message": "Conectează browserul în Codevalanche și verifică instalarea conectorului."
+  },
+  "offline": {
+    "message": "Deschide Codevalanche, apoi reconectează-te."
+  },
+  "protocol_mismatch": {
+    "message": "Actualizează Codevalanche și extensia împreună."
+  },
+  "profile_connected": {
+    "message": "Acest profil este deja conectat."
+  },
+  "interrupted": {
+    "message": "Conexiunea s-a încheiat. Pornește o sesiune nouă de browser din chat."
+  },
+  "noTask": {
+    "message": "Pornește o sarcină de browser din chatul Codevalanche."
+  },
+  "stop": {
+    "message": "Stop"
+  },
+  "share": {
+    "message": "Folosește fila curentă"
+  },
+  "shareError": {
+    "message": "Alege o filă web nefixată, din afara grupurilor."
+  },
+  "site": {
+    "message": "Permiți accesul la acest site?"
+  },
+  "once": {
+    "message": "O dată, pentru această sarcină"
+  },
+  "always": {
+    "message": "Mereu pe acest site"
+  },
+  "deny": {
+    "message": "Refuz"
+  },
+  "confirm": {
+    "message": "Confirm o dată"
+  },
+  "review": {
+    "message": "Verifică acțiunea"
+  },
+  "reviewHint": {
+    "message": "Pagina poate folosi această acțiune pentru a trimite date sau a descărca un fișier. Confirmă doar dacă asta ai cerut."
+  },
+  "sites": {
+    "message": "Permisiuni pentru site-uri"
+  },
+  "remove": {
+    "message": "Întreabă data viitoare"
+  },
+  "allow": {
+    "message": "Permis"
+  },
+  "block": {
+    "message": "Blocat"
+  },
+  "task": {
+    "message": "Sarcină"
+  },
+  "session": {
+    "message": "Doar pentru această sarcină"
+  },
+  "profile": {
+    "message": "Profil"
+  },
+  "warning": {
+    "message": "Pagina pare să conțină instrucțiuni pentru un agent. Le-am marcat ca nesigure."
+  },
+  "resume": {
+    "message": "Am terminat, reia sarcina"
+  },
+  "handoff": {
+    "message": "Completează personal autentificarea, codul sau CAPTCHA în browser. Nu trimite datele agentului."
+  },
+  "blocked": {
+    "message": "Site-ul solicitat este blocat. Modifică permisiunile pentru a continua."
+  },
+  "timeout": {
+    "message": "Timpul de așteptare a expirat. Repetă cererea dacă este necesar."
+  },
+  "navigate": {
+    "message": "Deschide adresa"
+  },
+  "tab_open": {
+    "message": "Deschide o filă"
+  },
+  "back": {
+    "message": "Înapoi"
+  },
+  "forward": {
+    "message": "Înainte"
+  },
+  "reload": {
+    "message": "Reîncarcă"
+  },
+  "tab_close": {
+    "message": "Închide fila"
+  },
+  "click": {
+    "message": "Clic"
+  },
+  "double_click": {
+    "message": "Dublu clic"
+  },
+  "hover": {
+    "message": "Mută cursorul"
+  },
+  "type": {
+    "message": "Scrie"
+  },
+  "press_key": {
+    "message": "Apasă tasta"
+  },
+  "drag": {
+    "message": "Trage"
+  },
+  "select_option": {
+    "message": "Alege opțiunea"
+  },
+  "fill_form": {
+    "message": "Completează formularul"
+  },
+  "upload_file": {
+    "message": "Încarcă fișierul"
+  },
+  "handle_dialog": {
+    "message": "Răspunde în dialog"
+  },
+  "download": {
+    "message": "Descărcare"
+  },
+  "screenshot": {
+    "message": "Trimite captura"
+  },
+  "redirect": {
+    "message": "Urmează redirecționarea"
+  },
+  "send": {
+    "message": "Trimite către"
+  }
+}

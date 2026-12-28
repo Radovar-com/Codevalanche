@@ -425,3 +425,106 @@ test("gaps, invalid ordering and obsolete attachments leave the last confirmed r
   assert.equal(read().loaded, false)
   assert.deepEqual(read().items, [])
 })
+
+test("a broken poll retains the last valid rows, clears its validator and never confirms absence", async t => {
+  const { runningWork } = await openSyntheticRenderer(t)
+  const { refreshCodevalancheRunningWork: refresh, readCurrentRunningWorkSnapshot: snapshot } = runningWork
+  const headers = { etag: '"present"' }
+  const responses = [
+    Response.json({ ok: true, runs: [runningRow("r")] }, { headers }),
+    new Response(null, { status: 304, headers }),
+    Response.json({ ok: true }, { headers }),
+    new Response(null, { status: 304, headers }),
+    Response.json({ ok: true, runs: [runningRow("r"), {}] }),
+    Response.json({ ok: true, runs: [runningRow("new"), null] }, { headers }),
+    Response.json({ ok: true, runs: [] }),
+  ]
+  const validators: (string | null)[] = []
+  t.mock.method(globalThis, "fetch", async (path: string, options?: RequestInit) => {
+    assert.equal(path, runningWorkPath)
+    assert.equal(options?.method, "GET")
+    validators.push(new Headers(options?.headers).get("if-none-match"))
+    return responses.shift()!
+  })
+  const answers: string[][] = []
+  const release = runningWork.subscribeCodevalancheRunningWorkAnswers(items => answers.push(items.map(row => row.runId)))
+  try {
+    await refresh()
+    const previous = snapshot().items
+    assert.deepEqual(previous.map(row => row.runId), ["r"])
+    await refresh()
+    assert.equal(snapshot().error, null)
+    for (let i = 0; i < 3; i++) {
+      await refresh()
+      assert.equal(snapshot().items, previous)
+      assert.ok(snapshot().error)
+      assert.deepEqual(answers, [["r"], ["r"]])
+    }
+    await refresh()
+    assert.deepEqual(snapshot().items.map(row => row.runId).sort(), ["new", "r"])
+    assert.ok(snapshot().error)
+    assert.deepEqual(answers, [["r"], ["r"]])
+    await refresh()
+    assert.deepEqual(answers, [["r"], ["r"], []])
+    assert.equal(snapshot().error, null)
+    assert.deepEqual(validators, [null, headers.etag, headers.etag, null, null, null, null])
+  } finally {
+    release()
+  }
+})
+
+test("running work reattaches without the old cursor when a new native epoch arrives on one stream", async t => {
+  const { runningWork, liveReads, requests, peakLiveReads, notificationSessionScope } = await openSyntheticRenderer(t, true)
+  const release = runningWork.subscribeCodevalancheRunningWork(() => {})
+  const read = runningWork.readCurrentRunningWorkSnapshot
+  const first = runningRow("first")
+  const second = runningRow("second")
+  const image = { kind: "snapshot", epoch: "old", seq: 5, serverNowMs: 42, rows: [first] }
+  const restart = { ...image, epoch: "new", seq: 0, rows: [second] }
+  try {
+    await setImmediate()
+    liveReads[0]!.send("snapshot", image)
+    await setImmediate()
+    assert.deepEqual(read().items, [first])
+    assert.equal(runningWork.hasCodevalancheRunningWorkStreamSnapshot(notificationSessionScope()!), true)
+    // The Rust encoder restarts with a snapshot on a generation change.
+    liveReads[0]!.send("snapshot", restart)
+    await setImmediate()
+    assert.equal(liveReads[0]!.closed, true)
+    assert.equal(runningWork.hasCodevalancheRunningWorkStreamSnapshot(notificationSessionScope()!), false)
+    assert.deepEqual(read().items, [first], "preserve the last coherent image until reconfirmed")
+    t.mock.timers.tick(5_000)
+    await setImmediate()
+    assert.deepEqual(liveReads.map(read => read.path), [livePath, livePath])
+    liveReads[1]!.send("snapshot", restart)
+    liveReads[1]!.send("delta", { kind: "delta", epoch: "new", seq: 1, changed: [first], deleted: [], runOrder: ["first", "second"] })
+    await setImmediate()
+    assert.deepEqual(read().items, [first, second])
+    assert.deepEqual(read().cursor, { epoch: "new", seq: 1 })
+    assert.equal(peakLiveReads(), 1)
+    assert.deepEqual(requests, [])
+  } finally { release(); await setImmediate() }
+  assert.equal(liveReads.at(-1)?.closed, true)
+})
+
+test("running work never treats a mixed or refused image as confirmation that a run disappeared", async t => {
+  const { runningWork, liveReads } = await openSyntheticRenderer(t, true)
+  const release = runningWork.subscribeCodevalancheRunningWork(() => {})
+  const current = runningWork.readCurrentRunningWorkSnapshot
+  const image = { kind: "snapshot", epoch: "boot", seq: 2, rows: [runningRow("active")], serverNowMs: 42 }
+  try {
+    for (const extra of [{ changed: [], deleted: [] }, { ok: false }, { error: "not_available" }]) {
+      await setImmediate()
+      const stream = liveReads.at(-1)!
+      stream.send("snapshot", image)
+      await setImmediate()
+      assert.deepEqual(current().items, image.rows)
+      stream.send("snapshot", { ...image, ...extra, seq: 3, rows: [] })
+      await setImmediate()
+      assert.deepEqual(current().items, image.rows)
+      assert.deepEqual(current().cursor, { epoch: image.epoch, seq: image.seq })
+      assert.equal(stream.closed, true)
+      t.mock.timers.tick(5_000)
+    }
+  } finally { release(); await setImmediate() }
+})

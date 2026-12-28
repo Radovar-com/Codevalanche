@@ -8,7 +8,7 @@ impl TurnStore {
     /// runs under the folder's turn lock before the agent starts.
     /// n10-G2b: the opening snapshot of a zone (empty: the whole folder),
     /// with the stamps of everything outside it.
-    pub(super) fn begin_capture_in(&self, blobs: &BlobStore, scope: &[PathBuf], watch_outside: bool) -> FsResult<(Tree, Volatile, Stamps)> {
+    pub(super) fn begin_capture_in(&self, blobs: &BlobStore, scope: &[PathBuf], watch_outside: bool) -> FsResult<turn_tree::Capture> {
         let deadline = Some(std::time::Instant::now() + turn_tree::turn_begin_capture_limit());
         self.stable_capture_until(blobs, deadline, scope, watch_outside).inspect_err(|error| {
             // Blobs of an unfinished capture have no manifest: they are the next one's when
@@ -25,22 +25,23 @@ impl TurnStore {
     /// (false for a turn begun with `begin_zone_alone`).
     /// `blobs` is this turn's own (`remembering`): the copies read at the first pass are not
     /// read again at the second, the person's files always are.
-    pub(super) fn stable_capture_in(&self, blobs: &BlobStore, scope: &[PathBuf], watch_outside: bool) -> FsResult<(Tree, Volatile, Stamps)> {
+    pub(super) fn stable_capture_in(&self, blobs: &BlobStore, scope: &[PathBuf], watch_outside: bool) -> FsResult<turn_tree::Capture> {
         self.stable_capture_until(blobs, None, scope, watch_outside)
     }
     /// Two passes; a path that differs between them is busy (a dev server, an
     /// editor's log) and is left out of undo instead of failing the snapshot.
-    fn stable_capture_until(&self, blobs: &BlobStore, deadline: Option<std::time::Instant>, scope: &[PathBuf], watch_outside: bool) -> FsResult<(Tree, Volatile, Stamps)> {
-        let (first, mut volatile, _) = self.capture_with_history_budget(blobs, deadline, scope, watch_outside)?;
+    fn stable_capture_until(&self, blobs: &BlobStore, deadline: Option<std::time::Instant>, scope: &[PathBuf], watch_outside: bool) -> FsResult<turn_tree::Capture> {
+        let (first, mut volatile, _, mut ignored) = self.capture_with_history_budget(blobs, deadline, scope, watch_outside)?;
         self.event("capture:first-pass");
-        let (mut second, again, stamps) = self.capture_with_history_budget(blobs, deadline, scope, watch_outside)?;
+        let (mut second, again, stamps, skipped) = self.capture_with_history_budget(blobs, deadline, scope, watch_outside)?;
+        ignored.extend(skipped);
         volatile.extend(again);
         volatile.extend(changed_paths(&first, &second, &Volatile::new()));
         second.retain(|path, _| !is_volatile(&volatile, path));
         self.event("capture:verified");
-        Ok((second, volatile, stamps))
+        Ok((second, volatile, stamps, ignored))
     }
-    fn capture_with_history_budget(&self, blobs: &BlobStore, deadline: Option<std::time::Instant>, scope: &[PathBuf], watch_outside: bool) -> FsResult<(Tree, Volatile, Stamps)> {
+    fn capture_with_history_budget(&self, blobs: &BlobStore, deadline: Option<std::time::Instant>, scope: &[PathBuf], watch_outside: bool) -> FsResult<turn_tree::Capture> {
         loop {
             let (result, disk_exhausted) = turn_tree::capture_scoped_with_budget_status(&self.filesystem, blobs, &self.limits, deadline, scope, watch_outside);
             match result {

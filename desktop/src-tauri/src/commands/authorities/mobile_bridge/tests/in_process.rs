@@ -85,7 +85,7 @@ fn with_the_switch_on_the_bridge_comes_up_without_node_and_goes_down_on_disable(
         json!({ "ok": true, "accessEnabled": true })
     );
     let state = wait_for_ready(&authority);
-    assert_eq!(state["status"], json!("ready"), "{state}");
+    assert_eq!(state["status"], json!("ready"));
     // The same contract the Node host answered: the adapter accepts it.
     assert!(
         crate::commands::mobile_bridge::validate_response("mobileBridge.getState", &state).is_ok(),

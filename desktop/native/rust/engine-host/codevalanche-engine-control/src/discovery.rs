@@ -4,7 +4,7 @@ use crate::store::{list_store_runtime_entries,read_store_receipt_entry};
 use serde_json::{json,Value};
 use std::path::Path;
 
-pub(crate) const MAX_ARTIFACT_SIZE_BYTES: u64 = 1 << 40;
+pub const MAX_ARTIFACT_SIZE_BYTES: u64 = 1 << 40;
 const DISCOVERY_ID_PREFIX: &str = "hf-";
 
 /// Parse and validate the `artifact` object of a discovery pull (LM Studio

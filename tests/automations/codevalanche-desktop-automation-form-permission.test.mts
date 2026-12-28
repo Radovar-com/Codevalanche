@@ -4,9 +4,11 @@ import assert from 'node:assert/strict'
 import test, {type TestContext} from 'node:test'
 import {createRequire} from 'node:module'
 import ts from 'typescript'
+import {build} from 'esbuild'
 import {chromium} from '@playwright/test'
 import {buildCodevalancheChromiumBundle,CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB} from '../_helpers/codevalancheChromiumComponentBundle.mts'
 import {listCodevalancheScheduleWeekdays} from '../../lib/desktop/codevalancheDesktopAutomationSchedule.ts'
+import { scriptLiteral } from '../_helpers/scriptLiteral.mts'
 // Real React mounts the actual production Form function. Presentation controls
 // are DOM doubles; native permission eligibility, parsing and picker view are
 // production helpers. Fetch is deferred synthetic policy, never a CLI probe.
@@ -45,6 +47,8 @@ const policy=compile(await read('app/studio/_components/codevalancheChatModelPol
 const base={react:await runtime('react','react.development.js'),'react-dom':await runtime('react-dom','react-dom.development.js'),'react-dom/client':await runtime('react-dom','react-dom-client.development.js'),scheduler:await runtime('scheduler','scheduler.development.js'),
  native,'../ai/codevalancheNativePermission.ts':native,'../../ai/codevalancheNativePermission.ts':native,'../../../lib/ai/codevalancheNativePermission.ts':native,'../ai/codevalancheHarnessRegistry.ts':ids,'../../ai/codevalancheHarnessRegistry.ts':ids,
  eligibility:compile(await read('lib/desktop/automations/codevalancheDesktopAutomationPermission.ts')),
+ // The permission model reads the catalog through the generated reader, bundled here with its validator.
+ '../../../lib/generated/contracts/workspace-routes/service-panel-reads.ts':(await build({entryPoints:[path.join(root,'lib/generated/contracts/workspace-routes/service-panel-reads.ts')],bundle:true,format:'cjs',platform:'browser',write:false})).outputFiles[0]!.text,
  './codevalancheStudioPermissionModes.ts':compile(await read('app/studio/_components/codevalancheStudioPermissionModes.ts')),
  model:compile(await read('app/studio/_components/codevalancheStudioNativePermissionModel.ts')),
  // The permission model builds its addresses from the generated route catalog (P07).
@@ -114,8 +118,8 @@ async function mount(t:TestContext,harness:string,options:{models?:unknown[];for
   request.resolve(Response.json(body));
   await request.result;
  });
- const MODELS=${JSON.stringify(options.models??[])};
- function App(){const[form,setForm]=useState(${JSON.stringify({...FIXTURE_FORM,harnessId:harness,...options.form})});useLayoutEffect(()=>{latest=form},[form]);change=patch=>setForm(f=>({...f,...patch}));return React.createElement(React.Fragment,null,${options.dual?'["first","second"]':'["first"]'}.map(key=>React.createElement(CodevalancheStudioAutomationForm,{key,workspaceRoot:'C:/synthetic/workspace',form,setForm,models:MODELS,isSaving:false,error:null,onSave:()=>{saves++}})))}
+ const MODELS=${scriptLiteral(options.models??[])};
+ function App(){const[form,setForm]=useState(${scriptLiteral({...FIXTURE_FORM,harnessId:harness,...options.form})});useLayoutEffect(()=>{latest=form},[form]);change=patch=>setForm(f=>({...f,...patch}));return React.createElement(React.Fragment,null,${options.dual?'["first","second"]':'["first"]'}.map(key=>React.createElement(CodevalancheStudioAutomationForm,{key,workspaceRoot:'C:/synthetic/workspace',form,setForm,models:MODELS,isSaving:false,error:null,onSave:()=>{saves++}})))}
  const root=createRoot(document.getElementById('root'));
  window.__automationFormMounted=flush(()=>root.render(React.createElement(App)));
  window.__automationPermissionFormHarness={
@@ -125,7 +129,7 @@ async function mount(t:TestContext,harness:string,options:{models?:unknown[];for
   settle:i=>settleWith(i,{ok:true,harnessId:'codex',providerSupported:true,profiles:[{id:':workspace',description:null,allowed:true}]}),
   settleWith,
  };`)
- const modules={...base,entry};await page.addScriptTag({content:`(()=>{const factories={${Object.entries(modules).map(([id,s])=>`${JSON.stringify(id)}:function(module,exports,require,process){${s}\n}`).join(',')}};const cache={},process={env:{NODE_ENV:'development'}};function require(id){if(cache[id])return cache[id].exports;const m={exports:{}};cache[id]=m;if(!factories[id])throw Error(id);factories[id](m,m.exports,require,process);return m.exports}require('entry')})()`});await page.evaluate(()=>Reflect.get(window,'__automationFormMounted'));return page
+ const modules={...base,entry};await page.addScriptTag({content:`(()=>{const factories={${Object.entries(modules).map(([id,s])=>`${scriptLiteral(id)}:function(module,exports,require,process){${s}\n}`).join(',')}};const cache={},process={env:{NODE_ENV:'development'}};function require(id){if(cache[id])return cache[id].exports;const m={exports:{}};cache[id]=m;if(!factories[id])throw Error(id);factories[id](m,m.exports,require,process);return m.exports}require('entry')})()`});await page.evaluate(()=>Reflect.get(window,'__automationFormMounted'));return page
 }
 test('the browser Automations port publishes the form permission predicate', async () => {
   const publicPort = await import('../../lib/desktop/automations/index.ts')
@@ -245,7 +249,7 @@ test('D4-c: a permission mode that always asks says runs will wait for approval;
   [null,false],
  ] as const){
   await harnessOwn(codex,'codex','permissions',mode)
-  assert.equal(await note(codex).count(),waits?1:0,`codex harness mode ${JSON.stringify(mode)}`)
+  assert.equal(await note(codex).count(),waits?1:0,`codex harness mode ${scriptLiteral(mode)}`)
  }
  for(const [mode,waits] of [[{harnessId:'claude-code',modeId:'default'},true],[{harnessId:'claude-code',modeId:'acceptEdits'},false]] as const){
   await harnessOwn(claude,'claude-code','permissionMode',mode)
@@ -367,7 +371,7 @@ async function mountPicker(t:TestContext,unselectedLabel:string|null,harnessMode
   stubsByModule:{'lib/localization/codevalancheStudioLocalization':CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,'lib/localization/codevalancheStudioControlLocalization':'exports.formatCodevalancheStudioNativePermissionLabel=(h,l)=>h+" permission: "+l;'},
   entry: `import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {CodevalancheStudioNativePermissionPicker} from './app/studio/_components/CodevalancheStudioNativePermissionPicker';
    let chosen=[];const catalog={harnessId:'codex',providerSupported:true,profiles:[{id:':read-only',description:null,allowed:true},{id:':workspace',description:null,allowed:true}]};
-   function App(){const[value,setValue]=useState(null);return <CodevalancheStudioNativePermissionPicker harnessId="codex" catalog={catalog} value={value} policyReady={true} preferredProfileId={null} vocabulary={null} discoveryStatus="ready" unselectedLabel={${JSON.stringify(unselectedLabel??undefined)}} harnessModeState={${JSON.stringify(harnessModeState)}} onChange={v=>{chosen.push(v);setValue(v)}}/>};
+   function App(){const[value,setValue]=useState(null);return <CodevalancheStudioNativePermissionPicker harnessId="codex" catalog={catalog} value={value} policyReady={true} preferredProfileId={null} vocabulary={null} discoveryStatus="ready" unselectedLabel={${scriptLiteral(unselectedLabel??undefined)}} harnessModeState={${scriptLiteral(harnessModeState)}} onChange={v=>{chosen.push(v);setValue(v)}}/>};
    createRoot(document.getElementById('root')).render(<App/>);window.__pickerChosen=()=>chosen;`,
  });
  await page.addScriptTag({content:script});

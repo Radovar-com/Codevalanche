@@ -1,5 +1,5 @@
 // Messaging between conversations replayed against Node's own code
-// (`scripts/fn3/peer-messaging-oracle.mts`): links, the woken turn's words,
+// (the retired peer-messaging oracle): links, the woken turn's words,
 // the coordination ledger's reducers, the queue payload and the peer host
 // over the oracle's scenario doubles.
 use codevalanche_agent_runtime::{
@@ -27,7 +27,7 @@ fn same(left: &Value, right: &Value, what: &str) {
     assert_eq!(json_stringify(left, false), json_stringify(right, false), "{what}");
 }
 
-/// The oracle's scenario doubles (`peer-messaging-oracle.mts` part 3).
+/// The oracle's scenario doubles (the retired peer-messaging oracle part 3).
 struct Doubles<'a> {
     scenario: &'a Value,
     inbox: RefCell<Vec<Value>>,

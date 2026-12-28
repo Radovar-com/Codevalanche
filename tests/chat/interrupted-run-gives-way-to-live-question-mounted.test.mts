@@ -14,7 +14,7 @@ import { useAgentChatRunObservation } from "@/app/studio/_components/containers/
 import { resolveAgentChatRunActivity } from "@/app/studio/_components/containers/agentChatRunActivity"
 import { writeStoredDesktopAgentRunId } from "@/app/studio/_components/containers/codevalancheDesktopAgentRunStorage"
 import { createInitialStudioState, studioReducer } from "@/app/studio/_state/studioReducer"
-import { replayCodevalancheAgentRunState } from "@/lib/agent/codevalancheAgentRunStateReducer"
+import { windowRunState as replayCodevalancheAgentRunState } from "@/tests/_helpers/windowRunStates"
 import { buildCodevalancheAgentRunEventsPage } from "@/lib/agent/codevalancheAgentRunEventsPage"
 import { buildCodevalancheAgentStudioRunHistoryRow } from "@/lib/agent/codevalancheAgentStudioProjection"
 

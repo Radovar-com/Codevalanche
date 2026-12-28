@@ -176,11 +176,6 @@ function isCodevalancheRemoteModelCatalogActive(): boolean {
   try { return state.isDisabled?.() !== true } catch { return true }
 }
 
-/** The installed catalog's revision, or null when the built-ins answer alone. */
-export function readCodevalancheRemoteModelCatalogRevision(): number | null {
-  return isCodevalancheRemoteModelCatalogActive() ? cell().catalog!.revision : null
-}
-
 function listCodevalancheRemoteModelCatalogEntries(): readonly CodevalancheRemoteModelCatalogEntry[] {
   return isCodevalancheRemoteModelCatalogActive() ? cell().catalog!.models : []
 }

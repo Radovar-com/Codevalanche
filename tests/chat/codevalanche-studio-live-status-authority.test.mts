@@ -4,15 +4,9 @@ import test from "node:test"
 import { buildCodevalancheResponseTimelineParts } from "../../app/studio/_components/codevalancheResponseTimelineModel.ts"
 import { applyAgentChatDesktopProtocolStreamEvent } from "../../app/studio/_components/containers/agentChatRunEventHandlers.ts"
 import { createInitialStudioState, studioReducer } from "../../app/studio/_state/studioReducer.ts"
-import { validateCodevalancheAgentEventLog } from "../../lib/agent/codevalancheAgentEventLogValidation.ts"
-import {
-  createEmptyCodevalancheAgentRunState,
-  type CodevalancheAgentApprovalPayload,
-  type CodevalancheAgentEvent,
-  type CodevalancheAgentRunStartedPayload,
-  type CodevalancheAgentUserQuestionRequestedPayload,
-} from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
-import { replayCodevalancheAgentRun } from "../../lib/agent/codevalancheAgentRunReplay.ts"
+import type { CodevalancheAgentApprovalPayload, CodevalancheAgentEvent, CodevalancheAgentRunStartedPayload, CodevalancheAgentUserQuestionRequestedPayload } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { createEmptyCodevalancheChatKernelState as createEmptyCodevalancheAgentRunState } from "../../lib/agent/codevalancheAgentRunStateHelpers.ts"
+import { assertRecordedRunJournal, recordedRunState } from "../_helpers/recordedRunStates.mts"
 import { startCodevalancheAgentStudioExternalRun } from "../../lib/agent/codevalancheAgentStudioClient.ts"
 import type { CodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { studioRunsPath, studioSendFrame, studioSendReceipt, studioSendResponse } from "../_helpers/codevalancheStudioSendFixture.mts"
@@ -113,7 +107,7 @@ test("a nonterminal final response cannot put a confirmed Studio Stop back in pr
     fetchImpl: async (url, init) => {
       requests.push(url)
       if (url === studioRunsPath) {
-        const started = studioSendReceipt(init, runId, replayCodevalancheAgentRun(journal))
+        const started = studioSendReceipt(init, runId, recordedRunState(journal))
         return studioSendResponse([
           studioSendFrame("send_receipt", { ...started, stateSeq: 3, receipt: { ...started.receipt, terminalSeq: 3 } }),
           ...journal.map(entry => studioSendFrame("agent_event", entry)),
@@ -121,7 +115,7 @@ test("a nonterminal final response cannot put a confirmed Studio Stop back in pr
         ].join(""))
       }
       assert.equal(url, `${studioRunsPath}/${runId}/events?afterSeq=3&pageVersion=1&pageSize=128`)
-      return Response.json({ requestId: "fixture-restore", ok: true, runId, state: replayCodevalancheAgentRun(journal), events: [] })
+      return Response.json({ requestId: "fixture-restore", ok: true, runId, state: recordedRunState(journal), events: [] })
     },
   })
   assert.deepEqual(adopted, [runId])
@@ -164,12 +158,12 @@ function decisionJournal(native: boolean, decisions: CodevalancheAgentEvent[]) {
  */
 function engineStateFrame(journal: CodevalancheAgentEvent[], seq: number, stateSeq: number) {
   if (seq <= stateSeq) return []
-  const pick = (state: ReturnType<typeof replayCodevalancheAgentRun>) => ({
+  const pick = (state: ReturnType<typeof recordedRunState>) => ({
     status: state.status, cancelRequested: state.cancelRequested, pendingApprovalIds: state.pendingApprovalIds,
     pendingUserQuestion: state.pendingUserQuestion, recovery: state.recovery,
   })
-  const before = pick(replayCodevalancheAgentRun(journal.slice(0, seq - 1)))
-  const after = pick(replayCodevalancheAgentRun(journal.slice(0, seq)))
+  const before = pick(recordedRunState(journal.slice(0, seq - 1)))
+  const after = pick(recordedRunState(journal.slice(0, seq)))
   if (JSON.stringify(before) === JSON.stringify(after)) return []
   return [`event: run_state\ndata: ${JSON.stringify({ runId, stateSeq: seq, partial: false, ...after })}\n\n`]
 }
@@ -181,7 +175,7 @@ async function streamDecisions(
   observeEvent?: (event: CodevalancheAgentEvent, projection: CodevalancheAgentStudioProjection | null, skipApprovalWaitingLabel?: true) => void,
   windows?: { negotiate: boolean; frames: Readonly<Record<number, unknown[]>> },
 ) {
-  assert.deepEqual(validateCodevalancheAgentEventLog(journal), { ok: true, errors: [] })
+  assertRecordedRunJournal(journal)
   const cursors: number[] = []
   const requests: string[] = []
   const shown: Array<[number, string | null, number | null]> = []
@@ -200,7 +194,7 @@ async function streamDecisions(
       requests.push(url)
       const frames = [
         studioSendFrame("send_receipt", {
-          ...studioSendReceipt(init, runId, replayCodevalancheAgentRun(journal.slice(0, receiptSeq))),
+          ...studioSendReceipt(init, runId, recordedRunState(journal.slice(0, receiptSeq))),
           ...(stateSeq === undefined ? {} : { stateSeq }),
           ...(windows?.negotiate ? { decisionVersion: 1 } : {}),
         }),
@@ -210,7 +204,7 @@ async function streamDecisions(
           ...(windows?.frames[event.seq] ?? []).map(frame =>
             `event: run_decisions\ndata: ${typeof frame === "string" ? frame : JSON.stringify(frame)}\n\n`),
         ]),
-        studioSendFrame("final_response", { requestId: "fixture-send", ok: true, runId, headSeq: journal.length, state: replayCodevalancheAgentRun(journal) }),
+        studioSendFrame("final_response", { requestId: "fixture-send", ok: true, runId, headSeq: journal.length, state: recordedRunState(journal) }),
       ]
       if (!windows) return studioSendResponse(frames.join(""))
       const encoder = new TextEncoder()

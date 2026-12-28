@@ -1,8 +1,12 @@
-//! Subagent control (`codexCliSubagentControl.ts` and the POST
+//! Subagent control (the POST
 //! `runs/[runId]/subagents` route): a Stop or a message for one of a live
 //! Codex run's own agents, on the connection the run holds open.
 use super::ControlCommand;
 use serde_json::{json, Value};
+
+const CHILD_ID_SCALARS: usize = 256;
+const MESSAGE_SCALARS: usize = 100_000;
+const MESSAGE_ID_BYTES: usize = 200;
 
 /// The route's `ControlBody` (zod 4: string lengths in code points, unknown
 /// keys ignored). None is the route's 400 `subagent_control_invalid`.
@@ -10,13 +14,13 @@ pub fn command(body: &Value) -> Option<ControlCommand> {
     let bounded = |value: &Value, max: usize| {
         value.as_str().filter(|s| (1..=max).contains(&s.chars().count())).map(str::to_owned)
     };
-    let child_id = bounded(&body["childId"], 256)?;
+    let child_id = bounded(&body["childId"], CHILD_ID_SCALARS)?;
     match body["action"].as_str()? {
         "stop" => Some(ControlCommand::Subagent { stop: true, child_id, message: String::new(), message_id: String::new() }),
         "message" => {
-            let message = bounded(&body["message"], 100_000)?;
+            let message = bounded(&body["message"], MESSAGE_SCALARS)?;
             let message_id = body["messageId"].as_str().filter(|id| {
-                (1..=200).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+                (1..=MESSAGE_ID_BYTES).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
             })?;
             Some(ControlCommand::Subagent { stop: false, child_id, message, message_id: message_id.into() })
         }
@@ -41,16 +45,14 @@ pub fn request(
     }
     let child = child_id.trim();
     let running = lookup(child).ok_or("child_unknown")?;
+    // A message sent as the child finishes must never start another turn.
+    let turn = running.ok_or("child_not_running")?;
     if stop {
-        let turn = running.ok_or("child_not_running")?;
         return Ok(("turn/interrupt", json!({"threadId":child,"turnId":turn})));
     }
     if message.trim().is_empty() {
         return Err("message_empty");
     }
     let input = json!([{"type":"text","text":message,"text_elements":[]}]);
-    Ok(match running {
-        Some(turn) => ("turn/steer", json!({"threadId":child,"expectedTurnId":turn,"input":input,"clientUserMessageId":message_id})),
-        None => ("turn/start", json!({"threadId":child,"input":input})),
-    })
+    Ok(("turn/steer", json!({"threadId":child,"expectedTurnId":turn,"input":input,"clientUserMessageId":message_id})))
 }

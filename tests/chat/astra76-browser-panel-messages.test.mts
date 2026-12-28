@@ -24,7 +24,9 @@ function loadModule(relative: string, translate = english): Record<string, any> 
     if (specifier.includes("codevalancheStudioLocalization")) return { translateCodevalancheStudio: translate }
     if (specifier === "./codevalancheStudioErrors.ts") return loadModule("app/studio/_components/codevalancheStudioErrors.ts", translate)
     // P07: the panel builds its addresses from the generated route catalog.
-    if (specifier.endsWith("generated/contracts/workspace-routes/index.ts")) return loadModule("lib/generated/contracts/workspace-routes/index.ts")
+    // The capture reads its reply and its limits from the generated contracts too.
+    const target = path.posix.join(path.posix.dirname(relative), specifier)
+    if (/^lib\/(generated\/contracts|core)\//u.test(target)) return loadModule(target)
     throw new Error(`Unexpected runtime dependency: ${specifier}`)
   }, record, record.exports)
   return record.exports
@@ -58,6 +60,7 @@ function harness(overrides: Record<string, any> = {}) {
     fetch: async () => new Response(JSON.stringify({ error: raw }), { status: 500, headers: { "Content-Type": "application/json" } }),
     readCodevalancheStudioBrowserJson: (response: Response) => response.json(),
     ...loadModule("app/studio/_components/codevalancheStudioBrowserScreenshot.ts"),
+    ...loadModule("lib/generated/contracts/browser-screenshot.ts"),
     input: { selectedWorkspaceId: "workspace", previewState: { session: {} }, onSubmitPreviewEvidencePrompt: async (...args: unknown[]) => { attachments.push(args) } },
     isRefusedAgentChatPreviewEvidenceSubmission: () => false,
     readAgentChatPreviewEvidenceRefusalMessage: () => null,
@@ -100,7 +103,7 @@ for (const handler of ["handleTakeScreenshot", "handleCaptureViewport"] as const
     await ui[handler]()
     assert.match(ui.notices.at(-1)!, /^Check that the preview is available, then try again\. Screenshot could not be created\./)
     assert.match(ui.notices.at(-1)!, /\[CV-PREVIEW-00[12]\]$/)
-    assert.doesNotMatch(ui.notices.at(-1)!, /browserType|private|driver\.js|token=|<script>/)
+    assert.doesNotMatch(ui.notices.at(-1)!, /browserType|private|driver\.js|token=|<script/i)
     assert.deepEqual(ui.capturing, [true, false])
     assert.deepEqual(ui.attachments, [])
   })
@@ -135,7 +138,7 @@ for (const handler of ["handleTakeScreenshot", "handleCaptureViewport"] as const
       const ui = harness({ fetch: async () => new Response(JSON.stringify({ error: raw }), { status, headers: { "Content-Type": "application/json" } }) })
       await ui[handler]()
       assert.equal(ui.notices.at(-1), expected)
-      assert.doesNotMatch(ui.notices.at(-1), /browserType|private|driver\.js|token=|<script>/)
+      assert.doesNotMatch(ui.notices.at(-1), /browserType|private|driver\.js|token=|<script/i)
       assert.deepEqual(ui.capturing, [true, false])
       assert.deepEqual(ui.attachments, [])
     })
@@ -234,7 +237,7 @@ test("the browser failure boundary localizes every branch in all 17 shipped lang
     for (const [operation, failure, code] of cases) {
       const notice = format(operation, failure)
       assert.ok(notice.endsWith(`[${code}]`))
-      assert.doesNotMatch(notice, /studio\.browser|browserType|private|driver|token=|<script>|user_browser_|settings_revision_conflict/)
+      assert.doesNotMatch(notice, /studio\.browser|browserType|private|driver|token=|<script|user_browser_|settings_revision_conflict/i)
       if (locale !== "en") assert.notEqual(notice, englishFormat(operation, failure), `${locale} needs authored copy`)
     }
   }

@@ -7,6 +7,7 @@ use crate::{
     ports::{AcquireModel, ModelAdmission, ModelChoice},
 };
 use codevalanche_agent_process::delete_scope::ProjectFolders;
+use codevalanche_claude_permission_bridge::real_browser::journal as browser_journal;
 use codevalanche_agent_durable_writer::worker_leases::{WorkerLeases, HEARTBEAT_MS};
 use std::{sync::{Mutex, Weak}, time::Duration};
 #[path = "execution_record.rs"]
@@ -397,8 +398,7 @@ impl NativeRuntime {
         let request = AcquireModel {
             choice,
             native_default,
-            effort: input["reasoningEffort"]
-                .as_str()
+            effort: input["reasoningEffort"].as_str()
                 .or_else(|| input["effort"].as_str())
                 .or_else(|| current.logic_view()["engine"]["reasoningEffort"].as_str())
                 .map(str::to_owned),
@@ -421,13 +421,14 @@ impl NativeRuntime {
         let model = match super::turn_start_trace::on_run(id, || self.services.ai.acquire(ctx, &request))? {
             // F-9: the ratified binding is remembered for the models route (total).
             ModelAdmission::Ready(m) => { super::harness_choice::record(&ctx.projects.profile_dir, &request.choice.driver_id, &request.choice.harness_id, &self.clock.now()); m }
-            ModelAdmission::QuotaPaused(pause) => {
-                let transition = self.transition_for_scope(scope)?;
-                let _serial = transition.lock().map_err(|_| fail("run_owner_poisoned"))?;
-                self.quota_pause(ctx, scope, id, tool, &pause)?;
-                return Ok(());
-            }
+            ModelAdmission::QuotaPaused(pause) => return self.pause_before_launch(ctx, scope, id, tool, &pause),
         };
+        // A resumed turn has just been told by the account that it may go on.
+        if !self.quota_resuming(id)? {
+            if let Some(pause) = super::quota_known::codex_known_exhausted(id, model.facts(), &input, &self.clock.now()) {
+                return self.pause_before_launch(ctx, scope, id, tool, &pause);
+            }
+        }
         if let Some(run) = self
             .owned
             .lock()
@@ -1222,17 +1223,11 @@ impl NativeRuntime {
             }
             let state = self.state_unchecked(id)?;
             let s = state.logic_view();
-            let cancelled = s["cancelRequested"] == true;
-            if (cancelled || RunStatus::read(s) == Some(RunStatus::Failed))
-                && !s["toolCalls"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .any(|t| matches!(text(&t["status"]), "requested" | "running"))
+            if (s["cancelRequested"] == true || RunStatus::read(s) == Some(RunStatus::Failed))
+                && !s["toolCalls"].as_array().into_iter().flatten().any(|t| t["status"] == "running")
             {
-                let event = if cancelled { "run.cancelled" } else { "run.failed" };
-                let reason = if cancelled { "safe_boundary_reached" } else { "completed" };
-                self.commit(id, event, &json!({"reason":reason}), &self.clock.now())?;
+                // A tool still "requested" never starts now: it is ended with the run.
+                self.settle_cancel_terminal(id, &self.clock.now())?;
                 let state = self.state_unchecked(id)?;
                 self.publish_terminal_projection(ctx, scope, id, state.logic_view(), None);
             }
@@ -1646,7 +1641,7 @@ impl RunSink {
                         .insert((self.run_id.clone(), id), event);
                 } else {
                     if let Some(response) = super::native_controls::automatic_permission_response(
-                        &self.protocol, method, params, &self.project,
+                        &self.protocol, method, params, &self.project, event["appReaction"] == true,
                         || runtime.native_full_access(&self.ctx, &self.run_id),
                     )? {
                         self.enqueue_response(&runtime, &event, response, None)?;
@@ -1686,7 +1681,9 @@ impl RunSink {
                         ),
                         _ => runtime.store.allocate_id("approval")?,
                     };
-                    let (scope, mut native) = self.approval_card(&event);
+                    let mut visible_request = event.clone();
+                    let browser_call = browser_journal::redact(&mut visible_request);
+                    let (scope, mut native) = self.approval_card(&visible_request);
                     // The card says whether words given with a "Deny" reach this agent (SPEC-DECISIONS).
                     if native.is_object() && super::native_controls::deny_reason_reaches_agent(&self.protocol) {
                         native["denyReason"] = json!(true);
@@ -1695,7 +1692,7 @@ impl RunSink {
                     payload["scope"] = json!(scope);
                     payload["boundary"] = json!(super::policy::approval_boundary(scope, "run"));
                     payload["nativeRequest"] = native;
-                    if let Some(reason) = params.get("reason").filter(|v| v.is_string()) {
+                    if let Some(reason) = params.get("reason").filter(|v| !browser_call && v.is_string()) {
                         payload["reason"] = reason.clone();
                     }
                     runtime.commit(&self.run_id, "approval.requested", &payload, &now)?;
@@ -1824,19 +1821,11 @@ impl RunSink {
             }
             // Native transport metadata and acknowledgments are evidence, never tool success.
             _ => {
+                browser_journal::redact(&mut event);
                 runtime.commit(&self.run_id,"evidence.added",&json!({"kind":"native_event","toolCallId":self.tool["toolCallId"],"capabilityId":self.tool["capabilityId"],"providerId":self.tool["providerId"],"content":event.to_string()}),&now)?;
             }
         }
         Ok(())
-    }
-    /// The public record of a Codex `item/tool/call`: the request as the
-    /// owner's journal shows it. The original `event` is what runs.
-    fn native_tool_request_evidence(&self, event: &Value) -> Value {
-        // Sol W14 A1: one complete snapshot, masked on its own (never through
-        // the delta buffer, which would hold a prefix for a later record).
-        let private = self.model.private_environment_values();
-        let content = if private.is_empty() { event.to_string() } else { codevalanche_agent_process::known_text::native_data(event, private).to_string() };
-        json!({"kind":"native_tool_request","toolCallId":self.tool["toolCallId"],"capabilityId":self.tool["capabilityId"],"providerId":self.tool["providerId"],"content":content})
     }
     fn enqueue_response(
         &self,

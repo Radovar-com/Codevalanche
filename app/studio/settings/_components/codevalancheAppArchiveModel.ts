@@ -1,6 +1,6 @@
+import { archiveImport, archiveImportQuery, acceptsArchiveImport, type ArchiveImportInput } from "../../../../lib/generated/contracts/import-source/archive-import.ts"
+import { ARCHIVE_CATALOG_PAGE } from "../../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { codevalancheRouteFetchWithin } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
-import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes"
-import type { CodevalancheWorkspaceConversationSlicePayload } from "@/lib/codevalanche/workspace/workspaceConversationSliceTypes"
 import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/workspaceTypes"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends
@@ -19,13 +19,12 @@ import type {
 } from "@/lib/desktop/automations/index.ts"
 import type { CodevalancheAppArchiveSource } from "./codevalancheAppArchiveGroupingModel"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
-export type CodevalancheAppArchiveEntry = {
-  readonly workspace: CodevalancheWorkspaceSummary & { readonly removedFromRegistry: boolean }
-  readonly conversation: CodevalancheWorkspaceConversationSummary
-  readonly fileNames?: readonly string[]
-  /** Transient, populated on demand for a namesake without a saved recap. */
-  readonly excerpt?: string
-}
+import {
+  archiveRefKey, readArchiveAcknowledgement, readArchiveDeleted, readArchiveExcerpt, readArchivePage,
+  type ArchiveAcknowledgement, type ArchivedConversation,
+} from "../../../../lib/codevalanche/workspace/readArchiveReplies.ts"
+
+export type CodevalancheAppArchiveEntry = ArchivedConversation
 
 export type CodevalancheAppArchiveLoadResult = {
   readonly entries: CodevalancheAppArchiveEntry[]
@@ -47,28 +46,21 @@ export async function deleteCodevalancheAppArchiveEntries(
   fetchImpl: ArchiveFetch = requestRouteWithin,
 ): Promise<{ deleted: CodevalancheAppArchiveUnarchiveRef[]; failed: CodevalancheAppArchiveDeleteFailure[] }> {
   try {
-    const response = await fetchImpl(codevalancheRoutePath("/api/codevalanche-desktop/archive/conversations/delete"), {
-      method: "DELETE", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ projectId, conversationIds: refs }),
+    const response = await fetchImpl(archiveImport.ArchiveDelete.path, {
+      method: archiveImport.ArchiveDelete.method, headers: { "content-type": "application/json" },
+      body: JSON.stringify({ projectId, conversationIds: refs } satisfies ArchiveImportInput["ArchiveDelete"]),
     })
-    const body = await response.json() as { ok?: boolean; deleted?: CodevalancheAppArchiveUnarchiveRef[]; failed?: unknown }
-    if (!response.ok || body.ok !== true || !Array.isArray(body.deleted)) throw new CodevalancheSettingsError("archive_delete_failed")
-    const requested = new Set(refs.map((ref) => `${ref.workspaceId}:${ref.conversationId}`))
-    const deleted = body.deleted.filter((ref) => requested.has(`${ref.workspaceId}:${ref.conversationId}`))
-    const deletedKeys = new Set(deleted.map((ref) => `${ref.workspaceId}:${ref.conversationId}`))
+    const body = readArchiveDeleted(await response.json(), refs)
+    if (!acceptsArchiveImport("ArchiveDelete", response) || !body) throw new CodevalancheSettingsError("archive_delete_failed")
+    const { deleted } = body
+    const deletedKeys = new Set(deleted.map(archiveRefKey))
     for (const ref of deleted) forgetDeletedConversationComposerDrafts(ref.workspaceId, ref.conversationId)
-    const reasons = new Map<string, CodevalancheAppArchiveDeleteRefusalReason>()
-    for (const entry of Array.isArray(body.failed) ? body.failed as unknown[] : []) {
-      const raw = entry as { workspaceId?: unknown; conversationId?: unknown; reason?: unknown } | null
-      const reason = ARCHIVE_DELETE_REFUSAL_REASONS.find((known) => known === raw?.reason)
-      if (reason) reasons.set(`${String(raw?.workspaceId)}:${String(raw?.conversationId)}`, reason)
-    }
     return {
       deleted,
       failed: refs
-        .filter((ref) => !deletedKeys.has(`${ref.workspaceId}:${ref.conversationId}`))
+        .filter((ref) => !deletedKeys.has(archiveRefKey(ref)))
         .map((ref) => {
-          const reason = reasons.get(`${ref.workspaceId}:${ref.conversationId}`)
+          const reason = ARCHIVE_DELETE_REFUSAL_REASONS.find(known => known === body.failed.get(archiveRefKey(ref)))
           return reason ? { ...ref, reason } : ref
         }),
     }
@@ -100,28 +92,16 @@ async function loadCodevalancheAppArchiveSnapshot(
   const seenCursors = new Set<string>()
   let cursor: string | null = null
   do {
-    const url = `${codevalancheRoutePath("/api/codevalanche-desktop/archive/conversations")}?limit=200&details=1${cursor
-      ? `&cursor=${encodeURIComponent(cursor)}`
-      : ""}`
+    const url = archiveImportQuery("ArchiveCatalog", {
+      limit: String(ARCHIVE_CATALOG_PAGE), details: "1", ...(cursor ? { cursor } : {}),
+    })
     const response = await fetchImpl(url, { cache: "no-store" })
-    const body = await response.json().catch(() => null) as {
-      ok?: boolean
-      entries?: CodevalancheAppArchiveEntry[]
-      failedWorkspaceIds?: string[]
-      nextCursor?: string | null
-      errorCode?: string
-    } | null
-    if (body?.errorCode === "archive_catalog_restart_required") {
-      throw new ArchiveCatalogRestartRequiredError()
-    }
-    if (!response.ok || body?.ok !== true || !Array.isArray(body.entries)
-      || !Array.isArray(body.failedWorkspaceIds)
-      || (body.nextCursor !== null && typeof body.nextCursor !== "string")) {
-      throw new CodevalancheSettingsError("archive_load_failed")
-    }
+    const body = readArchivePage(await response.json().catch(() => null))
+    if (body === "restart") throw new ArchiveCatalogRestartRequiredError()
+    if (!acceptsArchiveImport("ArchiveCatalog", response) || !body) throw new CodevalancheSettingsError("archive_load_failed")
     for (const entry of body.entries) {
-      const key = `${entry.workspace?.id ?? ""}:${entry.conversation?.id ?? ""}`
-      if (!entry.workspace?.id || !entry.conversation?.id || seenEntryKeys.has(key)) continue
+      const key = archiveRefKey({ workspaceId: entry.workspace.id, conversationId: entry.conversation.id })
+      if (seenEntryKeys.has(key)) continue
       seenEntryKeys.add(key)
       entries.push(entry)
     }
@@ -190,14 +170,16 @@ export function projectCodevalancheAppArchiveProjectlessWorkspaceIds(
 export async function unarchiveCodevalancheAppArchiveEntry(
   entry: CodevalancheAppArchiveEntry,
   fetchImpl: ArchiveFetch = requestRouteWithin,
-): Promise<CodevalancheWorkspaceConversationSummary> {
+): Promise<ArchiveAcknowledgement> {
   const response = await fetchImpl(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations/:param", entry.workspace.id, entry.conversation.id), {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ archived: false }),
   })
-  const body = await response.json().catch(() => null) as { ok?: boolean; conversation?: CodevalancheWorkspaceConversationSummary } | null
-  if (!response.ok || body?.ok !== true || !body.conversation || body.conversation.archived) throw new CodevalancheSettingsError("archive_restore_failed")
+  const body = readArchiveAcknowledgement(await response.json().catch(() => null), {
+    workspaceId: entry.workspace.id, conversationId: entry.conversation.id,
+  }, false)
+  if (!response.ok || !body.conversation) throw new CodevalancheSettingsError("archive_restore_failed")
   announceCodevalancheAppArchiveRestored(body.conversation)
   return body.conversation
 }
@@ -209,8 +191,8 @@ export async function unarchiveCodevalancheAppArchiveEntry(
  * a bare event carried nothing, so the chat came back only with a later read.
  * The row's `updatedAt` is the unarchive's, so it sorts as the newest.
  */
-function announceCodevalancheAppArchiveRestored(conversation: CodevalancheWorkspaceConversationSummary): void {
-  if (typeof window === "undefined") return
+function announceCodevalancheAppArchiveRestored(conversation: ArchiveAcknowledgement): void {
+  if (typeof window === "undefined" || !conversation.workspaceId || !conversation.updatedAt || conversation.title === undefined) return
   window.dispatchEvent(new CustomEvent("codevalanche-conversations-changed", { detail: { conversation } }))
 }
 
@@ -228,22 +210,11 @@ export async function readCodevalancheArchiveExcerpt(
     const url = codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversation", workspaceId)
     const response = await fetchImpl(`${url}?slice=1&conversationId=${encodeURIComponent(conversationId)}&limit=2`, { cache: "no-store" })
     if (!response.ok) return null
-    const { ok, slice } = await response.json() as { ok?: boolean; slice?: CodevalancheWorkspaceConversationSlicePayload }
-    if (ok !== true || slice?.selectedConversationId !== conversationId || slice.selectedConversationArchived !== true
-      || slice.conversationReport?.workspaceId !== workspaceId) return null
-    const { entries } = slice.conversationReport
-    if (!Array.isArray(entries) || entries.length > 2) return null
-    for (const entry of entries) {
-      if (entry?.origin?.taskId !== conversationId || !entry.id?.startsWith("message:")
-        || (entry.kind !== "user" && entry.kind !== "agent") || typeof entry.body !== "string") continue
-      const text = entry.body.slice(0, 1024).replace(/\s+/gu, " ").trim()
-      if (text) return Array.from(text).slice(0, 160).join("")
-    }
+    return readArchiveExcerpt(await response.json(), { workspaceId, conversationId })
   } catch {
     // An unreadable chat does not invalidate the archive: it only has no preview.
     return null
   }
-  return null
 }
 
 export type CodevalancheAppArchiveUnarchiveResult = {
@@ -278,9 +249,8 @@ export async function unarchiveCodevalancheAppArchiveEntries(
           body: JSON.stringify({ archived: false }),
         },
       )
-      const body = await response.json().catch(() => null) as
-        { ok?: boolean; error?: string; conversation?: CodevalancheWorkspaceConversationSummary } | null
-      if (!response.ok || body?.ok !== true || !body.conversation || body.conversation.archived) {
+      const body = readArchiveAcknowledgement(await response.json().catch(() => null), ref, false)
+      if (!response.ok || !body.conversation) {
         throw new CodevalancheSettingsError(body?.error || "archive_restore_failed")
       }
       restored.push(ref)
@@ -336,9 +306,8 @@ export async function applyCodevalancheArchiveSweep(
           }),
         },
       )
-      const body = await response.json().catch(() => null) as
-        { ok?: boolean; error?: string; conversation?: CodevalancheWorkspaceConversationSummary } | null
-      if (!response.ok || body?.ok !== true || body.conversation?.archived !== true) {
+      const body = readArchiveAcknowledgement(await response.json().catch(() => null), entry, true)
+      if (!response.ok || !body.conversation) {
         throw new CodevalancheSettingsError(body?.error || "archive_sweep_failed")
       }
       outcomes.push({ entry, ok: true })

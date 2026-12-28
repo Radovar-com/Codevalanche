@@ -317,16 +317,16 @@ fn the_dry_run_names_what_it_would_change_and_what_it_leaves_and_changes_nothing
 fn every_name_is_the_one_its_writer_uses() {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
     for (file, needle) in [
-        ("lib/desktop/codevalancheDesktopClaudeAccountProfiles.ts", "\"claude-account-profiles\""),
-        ("lib/codevalanche/recovery/sessionRecoveryRuntime.ts", "\"session-recovery\""),
+        ("desktop/native/rust/codevalanche-ai-connections/src/accounts/profiles.rs", "Self::Claude => \"claude-account-profiles\""),
+        ("desktop/native/rust/codevalanche-projects/src/recovery_snapshot.rs", "profile_dir.join(\"session-recovery/session\")"),
         ("desktop/src-tauri/src/window/mod.rs", "join(\"webview2\")"),
         ("desktop/src-tauri/src/logging.rs", "codevalanche_platform::paths::logs(user_data_path)"),
         ("desktop/native/rust/codevalanche-platform/src/paths.rs", "profile.join(\"logs\")"),
-        ("lib/codevalanche/workspace/conversationTurnLedgerAgentLoopIntegration.ts", "\"context-os\""),
+        ("desktop/native/rust/codevalanche-conversations/src/canonical_turns.rs", "profile_dir.join(\"context-os\")"),
         ("desktop/src-tauri/src/sidecar.rs", "join(\"audit-chain\")"),
         ("desktop/src-tauri/src/bootstrap.rs", "join(\".creator-workspaces\")"),
-        ("lib/codevalanche/workspace/workspaceInternalMetadataPath.ts", "= \".creator\""),
-        ("lib/desktop/chat/codevalancheDesktopNativeAttachments.ts", "\".creator/chat-attachments/native\""),
+        ("desktop/native/rust/codevalanche-projects/src/files.rs", "metadata_root(m)?.join(\".creator\")"),
+        ("desktop/native/rust/codevalanche-agent-runtime/src/runtime/accepted_material.rs", "\".creator/chat-attachments/native\""),
     ] {
         let source = fs::read_to_string(repository.join(file)).unwrap_or_else(|_| panic!("{file}"));
         assert!(source.contains(needle), "{file} no longer writes {needle}");

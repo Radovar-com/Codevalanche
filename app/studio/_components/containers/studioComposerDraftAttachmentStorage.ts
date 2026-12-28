@@ -1,9 +1,13 @@
+import type { z } from "zod"
 import type { StudioChatPendingAttachment } from "@/app/studio/_state/studioReducer"
+import type { removedFilesRow } from "../../../../lib/generated/contracts/workspace-routes/workspace-records.ts"
 import {
   buildStoredChatAttachmentPreviewUrl,
   isPreviewableStoredChatAttachmentMimeType,
   STUDIO_CHAT_TEXT_ATTACHMENT_PROMPT_PREVIEW_MAX_CHARS,
 } from "./studioChatAttachmentModel.ts"
+
+const isStoredText = (value: unknown): value is string => typeof value === "string" && value !== ""
 
 /**
  * A file the saved draft names by its SERVER id comes back ready.
@@ -20,7 +24,8 @@ import {
 export function normalizeStoredComposerDraftAttachment(value: unknown, workspaceId?: string): StudioChatPendingAttachment | null {
   if (!value || typeof value !== "object") return null
   const candidate = value as Partial<StudioChatPendingAttachment>
-  if (!candidate.id || !candidate.localId || !candidate.batchId || !candidate.fileName || !candidate.mimeType) {
+  const { id, localId, batchId, fileName, mimeType } = candidate
+  if (!isStoredText(id) || !isStoredText(localId) || !isStoredText(batchId) || !isStoredText(fileName) || !isStoredText(mimeType)) {
     return null
   }
   const counts = candidate.largePaste
@@ -29,15 +34,11 @@ export function normalizeStoredComposerDraftAttachment(value: unknown, workspace
     ? { charCount: counts.charCount, lineCount: counts.lineCount, byteCount: counts.byteCount }
     : undefined
   return {
-    localId: candidate.localId,
-    id: candidate.id,
-    batchId: candidate.batchId,
-    fileName: candidate.fileName,
-    mimeType: candidate.mimeType,
+    localId, id, batchId, fileName, mimeType,
     sizeBytes: typeof candidate.sizeBytes === "number" ? candidate.sizeBytes : 0,
     kind: candidate.kind === "document" ? "document" : "image",
-    previewUrl: workspaceId && isPreviewableStoredChatAttachmentMimeType(candidate.mimeType)
-      ? buildStoredChatAttachmentPreviewUrl(workspaceId, candidate.id)
+    previewUrl: workspaceId && isPreviewableStoredChatAttachmentMimeType(mimeType)
+      ? buildStoredChatAttachmentPreviewUrl(workspaceId, id)
       : null,
     previewText: typeof candidate.previewText === "string"
       ? candidate.previewText.slice(0, STUDIO_CHAT_TEXT_ATTACHMENT_PROMPT_PREVIEW_MAX_CHARS)
@@ -55,7 +56,7 @@ export function normalizeStoredComposerDraftAttachment(value: unknown, workspace
  * upload names them as removed. That list used to live in the window only, so a
  * reopened draft with no file in it was refused a new one (23 Dec 2026).
  */
-export type StudioChatRemovedAttachments = { batchId: string; ids: string[] }
+export type StudioChatRemovedAttachments = z.infer<typeof removedFilesRow>
 
 export function readStoredRemovedAttachments(value: unknown): { removedAttachments?: StudioChatRemovedAttachments } {
   if (!value || typeof value !== "object" || !("batchId" in value) || !("ids" in value)) return {}

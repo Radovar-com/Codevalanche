@@ -84,6 +84,12 @@ fn rows_claim_only_their_paths_and_methods() {
     assert!(!tools.matches(STUDIO_UI_STATE));
     assert!(!tools.matches("/api/codevalanche-desktop/archive/conversations"));
     assert_eq!(tools.methods(), &[("GET", "desktop.settings_read")]);
+    let (method, action) = tools.methods()[0];
+    println!("\nCV_INFO_ROUTE {}", json!({
+        "id":"terminalShells","path":TERMINAL_SHELLS,"method":method,"action":action,
+        "requestBytes":tools.max_body_at(TERMINAL_SHELLS,&http::Method::GET,action),
+        "statuses":[terminal_shells::STATUS],"deadlines":{"nativeMs":null}
+    }));
     let write = StudioUiStateWrite { inputs };
     assert!(write.matches(STUDIO_UI_STATE));
     assert!(!write.matches("/api/codevalanche/workspaces/w1/studio-ui-state"));

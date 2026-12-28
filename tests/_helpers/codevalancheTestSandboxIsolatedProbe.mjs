@@ -18,7 +18,7 @@ const isolatedUserData = mkdtempSync(path.join(os.tmpdir(), "codevalanche-isolat
 process.env.CODEVALANCHE_DESKTOP_USER_DATA_DIR = isolatedUserData
 
 const { resolveCodevalancheManagedLocalEnginePaths } = await import(
-  "../../lib/desktop/local-models/codevalancheDesktopManagedLocalEngineConfig.ts"
+  "../../tools/runtime-packs/codevalancheDesktopManagedLocalEngineConfig.ts"
 )
 
 const paths = resolveCodevalancheManagedLocalEnginePaths(process.env)

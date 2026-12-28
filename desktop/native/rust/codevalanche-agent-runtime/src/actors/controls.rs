@@ -6,6 +6,11 @@ use std::sync::{
     mpsc, Arc, Mutex,
 };
 
+pub(crate) const ACTOR_HANDED_OVER: &str = "actor_handed_over";
+pub(crate) const ACTOR_STOPPING: &str = "actor_stopping";
+pub(crate) const ACTOR_CLOSED: &str = "actor_closed";
+pub(crate) const ACTOR_MAILBOX_FULL: &str = "actor_mailbox_full";
+
 pub enum ControlCommand {
     CodexHandoff(Box<super::codex::CodexHandoff>),
     ClaudeHandoff(Box<super::claude::ClaudeHandoff>),
@@ -103,6 +108,8 @@ struct Urgent {
     /// S4-A02: which run holds the actor, counted up at every hand-over to
     /// another run. Changed only under `snapshot`, where Stop is applied.
     generation: std::sync::atomic::AtomicU64,
+    #[cfg(debug_assertions)]
+    stop_moment: super::stop_moment::StopMoment,
 }
 /// A parked Claude child's own turn (Node `claudeCliBackgroundWorkLifecycle`):
 /// whether it is busy, whether a run is being opened for its turn, and the
@@ -160,6 +167,8 @@ pub fn control_channel(capacity: usize) -> (ActorHandle, ActorInbox) {
         tasks_left: std::sync::atomic::AtomicUsize::new(0),
         told_mode: Mutex::new(None),
         generation: std::sync::atomic::AtomicU64::new(0),
+        #[cfg(debug_assertions)]
+        stop_moment: Default::default(),
     });
     (
         ActorHandle {
@@ -248,6 +257,10 @@ impl ActorHandle {
             self.urgent.end_cli.store(true, Ordering::Release);
         }
     }
+    /// Its CLI was told to end and is still here: it takes no other message.
+    pub(crate) fn cli_ending(&self) -> bool {
+        self.urgent.end_cli.load(Ordering::Acquire) && !self.cli_ended()
+    }
     /// S4: a Stop of this actor ends only its turn's processes (the retained
     /// CLI and what started before the turn live on); `retire` ends the Job.
     pub fn stops_turn_only(&self) -> bool {
@@ -332,17 +345,17 @@ impl ActorHandle {
         // under it takes `snapshot` in the other order (`steer_open`, `identity`).
         let _boundary = self.bound.map(|_| self.urgent.snapshot.lock().unwrap_or_else(|p| p.into_inner()));
         if _boundary.is_some() && self.handed_over() {
-            return Err("actor_handed_over");
+            return Err(ACTOR_HANDED_OVER);
         }
         if self.urgent.retire.load(Ordering::Acquire)
             || self.urgent.stop.load(Ordering::Acquire) && !self.is_retained()
         {
-            return Err("actor_stopping");
+            return Err(ACTOR_STOPPING);
         }
         // A closed actor no longer reads its mailbox; a queued command would
         // only race the inbox drop and never be answered.
         if !self.is_alive() {
-            return Err("actor_closed");
+            return Err(ACTOR_CLOSED);
         }
         let (command, context) = command()?;
         let steering = matches!(&command, ControlCommand::Steer { .. });
@@ -358,8 +371,8 @@ impl ActorHandle {
         self.commands
             .try_send(ControlEnvelope { command, reply })
             .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "actor_mailbox_full",
-                _ => "actor_closed",
+                mpsc::TrySendError::Full(_) => ACTOR_MAILBOX_FULL,
+                _ => ACTOR_CLOSED,
             })?;
         Ok((receive, context))
     }
@@ -384,6 +397,11 @@ impl ActorHandle {
     /// The run opened for the child's own turn ended without adopting it.
     pub fn end_harness_turn(&self) {
         self.urgent.harness.lock().unwrap_or_else(|p| p.into_inner()).turn = false;
+    }
+    /// Tests only: see [`super::stop_moment`].
+    #[cfg(debug_assertions)]
+    pub fn wait_for_stop_reading(&self, reading: usize) -> bool {
+        self.urgent.stop_moment.wait_for(reading)
     }
     /// Stops the turn of the run that holds the actor. A copy bound to a run
     /// that handed the actor over stops nothing (S4-A02): the check and the
@@ -661,6 +679,9 @@ impl ActorInbox {
         self.urgent.stop.clone()
     }
     pub fn stop_requested(&self) -> bool {
+        #[cfg(debug_assertions)]
+        return self.urgent.stop_moment.read(&self.urgent.stop);
+        #[cfg(not(debug_assertions))]
         self.urgent.stop.load(Ordering::Acquire)
     }
     pub(super) fn stop_trace(&self) -> Option<super::stop_id::Trace> {
@@ -678,7 +699,7 @@ impl ActorInbox {
         while let Ok(message) = self.commands.try_recv() {
             let _ = message
                 .reply
-                .try_send(ControlReply::Refused("actor_closed".into()));
+                .try_send(ControlReply::Refused(ACTOR_CLOSED.into()));
         }
     }
 }

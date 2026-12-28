@@ -1,0 +1,437 @@
+{
+  "rows": {
+    "Catalog": {
+      "availability": [
+        "Text",
+        ""
+      ],
+      "connect": [
+        "Offer",
+        "nullish"
+      ],
+      "descriptionKey": [
+        "Text",
+        ""
+      ],
+      "iconId": [
+        "Text",
+        ""
+      ],
+      "id": [
+        "Text",
+        ""
+      ],
+      "installCommand": [
+        "Text",
+        "nullable"
+      ],
+      "installKind": [
+        "Text",
+        ""
+      ],
+      "installUrl": [
+        "Text",
+        "nullable"
+      ],
+      "kind": [
+        "Text",
+        ""
+      ],
+      "matchedEntryIds": [
+        "[Text]",
+        ""
+      ],
+      "name": [
+        "Text",
+        ""
+      ],
+      "requiresDiscovery": [
+        "Flag",
+        "optional"
+      ],
+      "sourceLabel": [
+        "Text",
+        ""
+      ],
+      "sourceUrl": [
+        "Text",
+        ""
+      ],
+      "sources": [
+        "[Text]",
+        ""
+      ],
+      "verifiedAt": [
+        "Text",
+        ""
+      ]
+    },
+    "Entry": {
+      "builtinToolNames": [
+        "[Text]",
+        ""
+      ],
+      "catalogId": [
+        "Text",
+        "nullable"
+      ],
+      "description": [
+        "Text",
+        ""
+      ],
+      "effectiveEnabled": [
+        "Flag",
+        ""
+      ],
+      "enabled": [
+        "Flag",
+        ""
+      ],
+      "harnessManaged": [
+        "Flag",
+        ""
+      ],
+      "harnesses": [
+        "[Text]",
+        ""
+      ],
+      "iconId": [
+        "Text",
+        ""
+      ],
+      "id": [
+        "Text",
+        ""
+      ],
+      "kind": [
+        "Text",
+        ""
+      ],
+      "launchProblems": [
+        "{Text}",
+        "optional"
+      ],
+      "launchSignals": [
+        "{Signal}",
+        "optional"
+      ],
+      "localCheck": [
+        "Text",
+        "nullish"
+      ],
+      "localScope": [
+        "Text",
+        "nullish"
+      ],
+      "mcp": [
+        "Transport",
+        "nullable"
+      ],
+      "name": [
+        "Text",
+        ""
+      ],
+      "origin": [
+        "Text",
+        ""
+      ],
+      "pluginDir": [
+        "Text",
+        "nullable"
+      ],
+      "projectInScope": [
+        "Flag",
+        "nullish"
+      ],
+      "projectPath": [
+        "Text",
+        "nullish"
+      ],
+      "sourceLabel": [
+        "Text",
+        ""
+      ],
+      "startupProblem": [
+        "Text",
+        "nullish"
+      ],
+      "workspaceOverride": [
+        "Flag",
+        "nullable"
+      ]
+    },
+    "Failure": {
+      "detail": [
+        "Text",
+        "optional"
+      ],
+      "error": [
+        "Text",
+        ""
+      ],
+      "installCommand": [
+        "Text",
+        "nullish"
+      ],
+      "ok": [
+        "Flag",
+        ""
+      ]
+    },
+    "Http": {
+      "headerNames": [
+        "[Text]",
+        ""
+      ],
+      "type": [
+        "Text",
+        ""
+      ],
+      "url": [
+        "Text",
+        ""
+      ]
+    },
+    "Imports": {
+      "claudeCode": [
+        "Text",
+        "nullable"
+      ],
+      "codex": [
+        "Text",
+        "nullable"
+      ]
+    },
+    "Launch": {
+      "enabledEntryIds": [
+        "[Text]",
+        ""
+      ],
+      "harness": [
+        "Text",
+        "optional"
+      ],
+      "harnessManagedEntryIds": [
+        "[Text]",
+        "optional"
+      ]
+    },
+    "Offer": {
+      "reason": [
+        "Text",
+        "optional"
+      ],
+      "state": [
+        "Text",
+        ""
+      ]
+    },
+    "Page": {
+      "catalog": [
+        "[Catalog]",
+        ""
+      ],
+      "codexAvailable": [
+        "[Text]",
+        "optional"
+      ],
+      "connectors": [
+        "Statuses",
+        "optional"
+      ],
+      "entryId": [
+        "Text",
+        "optional"
+      ],
+      "figmaCodexLoginAvailable": [
+        "Flag",
+        "optional"
+      ],
+      "gitSignInAvailable": [
+        "Flag",
+        "optional"
+      ],
+      "gitSignedIn": [
+        "Flag",
+        "optional"
+      ],
+      "imported": [
+        "{Stats}",
+        "optional"
+      ],
+      "launch": [
+        "Plans",
+        "optional"
+      ],
+      "ok": [
+        "Flag",
+        ""
+      ],
+      "platform": [
+        "Text",
+        ""
+      ],
+      "registry": [
+        "Registry",
+        ""
+      ],
+      "revoked": [
+        "Text",
+        "optional"
+      ],
+      "undoneImport": [
+        "Undo",
+        "optional"
+      ],
+      "workspaceId": [
+        "Text",
+        "nullable"
+      ]
+    },
+    "Plans": {
+      "claudeCode": [
+        "Launch",
+        ""
+      ],
+      "codex": [
+        "Launch",
+        ""
+      ]
+    },
+    "Registry": {
+      "claudeMcpAuthority": [
+        "Flag",
+        ""
+      ],
+      "entries": [
+        "[Entry]",
+        ""
+      ],
+      "imports": [
+        "Imports",
+        ""
+      ]
+    },
+    "Signal": {
+      "at": [
+        "Count",
+        "optional"
+      ],
+      "issue": [
+        "Text",
+        "nullable"
+      ]
+    },
+    "Skipped": {
+      "keyPath": [
+        "[Text]",
+        ""
+      ],
+      "line": [
+        "Count",
+        ""
+      ],
+      "reason": [
+        "Text",
+        ""
+      ],
+      "serverKey": [
+        "Text",
+        "optional"
+      ],
+      "source": [
+        "Text",
+        ""
+      ]
+    },
+    "Stats": {
+      "added": [
+        "Count",
+        ""
+      ],
+      "skippedRows": [
+        "[Skipped]",
+        "optional"
+      ],
+      "updated": [
+        "Count",
+        ""
+      ]
+    },
+    "Status": {
+      "accountLabel": [
+        "Text",
+        "nullable"
+      ],
+      "connectedAt": [
+        "Text",
+        ""
+      ],
+      "connectorId": [
+        "Text",
+        ""
+      ],
+      "entryId": [
+        "Text",
+        ""
+      ],
+      "state": [
+        "Text",
+        ""
+      ]
+    },
+    "Statuses": {
+      "items": [
+        "[Status]",
+        ""
+      ],
+      "pendingConnectorIds": [
+        "[Text]",
+        ""
+      ],
+      "storeAvailable": [
+        "Flag",
+        ""
+      ]
+    },
+    "Stdio": {
+      "args": [
+        "[Text]",
+        ""
+      ],
+      "command": [
+        "Text",
+        ""
+      ],
+      "envNames": [
+        "[Text]",
+        ""
+      ],
+      "type": [
+        "Text",
+        ""
+      ]
+    },
+    "ToolList": {
+      "ok": [
+        "Flag",
+        ""
+      ],
+      "toolCount": [
+        "Count",
+        ""
+      ],
+      "tools": [
+        "[Text]",
+        ""
+      ]
+    },
+    "Undo": {
+      "removed": [
+        "Count",
+        ""
+      ]
+    }
+  },
+  "status": 200
+}

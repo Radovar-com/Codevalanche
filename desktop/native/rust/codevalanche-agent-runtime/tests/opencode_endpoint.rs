@@ -1,5 +1,5 @@
 //! L5i item 2: the OpenCode startup line against Node's own answers
-//! (`scripts/fn3/opencode-endpoint-oracle.mts` -> `tests/fixtures/fn3-agent-runtime/opencode-endpoint-node.json`).
+//! (the retired opencode-endpoint oracle -> `tests/fixtures/fn3-agent-runtime/opencode-endpoint-node.json`).
 use codevalanche_agent_runtime::opencode::endpoint::{Outcome, Watcher, TIMEOUT_MS};
 use serde_json::Value;
 

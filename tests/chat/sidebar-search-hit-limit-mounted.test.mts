@@ -48,13 +48,15 @@ test("a search that stops at its limit says so, and a complete one does not", as
   const note = page.getByText("Result limit reached; narrow the query to see the rest.")
   const done = (requests: number) => page.waitForFunction(count => (window as any).__requests === count
     && document.querySelector("[data-testid=sidebar-search-results]")?.getAttribute("aria-busy") === "false", requests)
+  // The rows are drawn one deferred render after the read ends.
+  const found = page.getByRole("link", { name: /Newest/u })
   await field.fill("needle")
   await done(1)
-  assert.equal(await page.getByRole("link", { name: /Newest/u }).count(), 1)
+  await found.waitFor()
   assert.equal(await note.count(), 0, "37 matches fit in one read")
   await field.fill("common")
   await done(6)
-  assert.equal(await page.getByRole("link", { name: /Newest/u }).count(), 1)
+  await found.waitFor()
   assert.equal(await note.count(), 1, "4,000 matches were never read")
   await field.fill("needle")
   await done(7)

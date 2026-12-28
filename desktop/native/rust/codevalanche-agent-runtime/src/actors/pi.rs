@@ -26,6 +26,8 @@ pub struct PiRun {
     pub prompt: String,
     pub run_id: String,
     pub request_timeout: Duration,
+    /// The app's reaction tool (`pi::reactions`), and the run's side of it.
+    pub reactions: Option<super::mcp::McpOwner>,
 }
 
 impl PiRun {
@@ -132,6 +134,8 @@ struct Live<'a> {
     exited: bool,
     /// Pi's request id -> the steer it carries.
     steers: HashMap<String, PendingSteer>,
+    /// The adopting run's reaction server, once a later turn took this CLI.
+    reactions: Option<super::mcp::McpOwner>,
 }
 
 type Step = Result<(), Fail>;
@@ -176,6 +180,7 @@ impl<'a> Live<'a> {
             self.responses.remove(&id);
         }
         self.abort_trace = None;
+        super::mcp::McpOwner::hand_over(self.run.reactions.as_ref(), &mut self.reactions, turn.mcp);
         self.send_prompt()?;
         if self.exited || self.client.is_closed() {
             return Err(fail("pi_held_session_gone"));
@@ -556,7 +561,8 @@ pub fn spawn(resources: ActorResources, config: PiRun, capacity: usize) -> Runni
             resources.assert_current().map_err(|e| fail(e.code))?;
             // n10 NATIV / B2-stop3 (native rule, no-kill rule): Stop is the
             // CLI's own abort, never the end of its Job; closing the agent is.
-            let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
+            let args = config.reactions.as_ref().and_then(crate::pi::reactions::extension_args).unwrap_or_default();
+            let cli = start::prepare(&resources, &inbox, start::CliStart { args: &args, overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
                 .map_err(|e| fail(e.code))?;
             let process = cli.start(&resources, "pi", &mut closure).map_err(|_| fail("pi_process_failed"))?;
             let client = Client::new(Context { run_id: config.run_id.clone(), connection_id: admitted.connection_id.clone() }, true)
@@ -572,6 +578,7 @@ pub fn spawn(resources: ActorResources, config: PiRun, capacity: usize) -> Runni
                 secrets: admitted.secrets.clone(),
                 responses: HashMap::new(),
                 steers: HashMap::new(),
+                reactions: None,
                 prompt: None,
                 answer: String::new(),
                 pending_text: Default::default(),

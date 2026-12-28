@@ -10,10 +10,16 @@ impl CodexRun {
         let of = |params: &Value| params["runtimeWorkspaceRoots"].as_array().map(|roots| roots.iter().skip(1).filter_map(Value::as_str).map(PathBuf::from).collect());
         of(&self.turn).or_else(|| of(thread)).unwrap_or_default()
     }
-    pub fn reuse_key(&self) -> CodexReuseKey {
-        let mut params = match &self.thread {
+    pub fn thread_params(&self) -> Value {
+        match &self.thread {
             ThreadAction::Start(v) | ThreadAction::Resume(v) | ThreadAction::Fork(v) => v.clone(),
-        };
+        }
+    }
+    pub fn reuse_key(&self) -> CodexReuseKey {
+        let mut params = self.thread_params();
+        if params["config"].is_object() {
+            super::late_reactions::remove(&mut params);
+        }
         let mut plugins = None;
         if let Some(params) = params.as_object_mut() {
             for field in [

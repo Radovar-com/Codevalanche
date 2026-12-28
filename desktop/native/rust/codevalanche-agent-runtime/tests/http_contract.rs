@@ -32,13 +32,13 @@ fn route_table_covers_all_retained_methods_actions_and_implicit_methods() {
     ))
     .unwrap();
     // The frozen inventory predates subagents, workspace close and the live stream.
-    assert_eq!(routes::ROUTES.len(), 40);
+    assert_eq!(routes::ROUTES.len(), 38);
     assert_eq!(
         routes::ROUTES
             .iter()
             .map(|route| route.methods.len())
             .sum::<usize>(),
-        55
+        53
     );
     let live = routes::route_for("/api/codevalanche-desktop/agent/live/stream").unwrap();
     assert_eq!(live.definition.action("GET"), Some("agent.run"));

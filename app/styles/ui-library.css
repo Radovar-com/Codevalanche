@@ -181,6 +181,10 @@
   line-height: calc(var(--cv-u) * 18);
   overflow-wrap: anywhere;
 }
+.cv-decision-card[data-kind="coordinator_question"] .cv-decision-card-title {
+  white-space: pre-line;
+  unicode-bidi: plaintext;
+}
 .cv-decision-card-title:focus-visible { outline: 1px solid var(--ui-ring-focus); outline-offset: 2px; border-radius: var(--cv-radius-control); }
 .cv-decision-card-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cv-space-1); margin-inline-start: auto; max-inline-size: 100%; }
 .cv-decision-card-meta [data-tone] { white-space: normal; overflow-wrap: anywhere; }

@@ -48,7 +48,7 @@ import { buildAgentChatRunChoiceSelection } from "./agentChatNativeDefaultSelect
 import { buildAgentChatLifecyclePromptDraft } from "./agentChatLifecycleDraft"
 import { planAgentChatFollowUpQueuedAttachments, selectAgentChatFollowUpAttachments } from "./agentChatFollowUpAttachments"
 import { selectAgentChatQueuedMessageFiles } from "./agentChatLostFollowUps"
-import type { StoredStudioChatAttachmentSummary } from "./studioChatAttachmentModel"
+import type { KeptChatAttachment } from "./studioChatAttachmentModel"
 import {
   applyAgentChatModelSelectionDecision,
   selectAgentChatModel,
@@ -800,7 +800,7 @@ export function useStudioComposerController(input: {
   function buildLifecyclePromptDraft(inputDraft: {
     prompt: string
     run: CodevalancheWorkspaceAgentLoopRun | null
-    sourceAttachments?: readonly StoredStudioChatAttachmentSummary[]
+    sourceAttachments?: readonly KeptChatAttachment[]
     conversationId: string
     mode: CodevalancheWorkspaceAgentRequestMode
     replaceRunId?: string | null

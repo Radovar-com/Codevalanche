@@ -83,7 +83,7 @@ import {
   type CodevalancheOnboardingWorkspaceRegistration,
 } from "./codevalancheOnboardingActions"
 import { mutateCodevalancheOnboardingRecord } from "./codevalancheOnboardingStore"
-import { useCodevalancheOnboardingFirstTaskBinding } from "./useCodevalancheOnboardingFirstTaskBinding.ts"
+import { useCodevalancheOnboardingFirstTaskBinding, useCodevalancheOnboardingFirstTaskRequest } from "./useCodevalancheOnboardingFirstTaskBinding.ts"
 import type { CodevalancheStudioFirstRunModelBinding } from "../codevalancheStudioComposerFirstRun.ts"
 import {
   useCodevalancheOnboardingEvidence,
@@ -131,7 +131,7 @@ export function CodevalancheOnboardingOverlay(input: {
    * The first task, ready to send. The host seeds the composer and navigates;
    * it returns false when the prompt could not be kept, and the walk stays.
    */
-  readonly onRunFirstTask?: (input: { readonly workspaceId: string; readonly prompt: string; readonly modelBinding: CodevalancheStudioFirstRunModelBinding }) => Promise<boolean>
+  readonly onRunFirstTask?: (input: { readonly workspaceId: string; readonly prompt: string; readonly modelBinding: CodevalancheStudioFirstRunModelBinding; readonly isCurrent: () => boolean }) => Promise<boolean>
 }) {
   // A COMPLETED walk reopened (Settings › Setup Guide) starts over from the
   // first slide. Measured on the installed 0.2.7006: the stored record was
@@ -169,7 +169,7 @@ export function CodevalancheOnboardingOverlay(input: {
   const [importAutosyncBusy, setImportAutosyncBusy] = useState(false)
   const [sampleProjectPath, setSampleProjectPath] = useState<string | null>(null)
   const [projectBusy, setProjectBusy] = useState<"pick" | "sample" | null>(null)
-  const [firstTaskBusy, setFirstTaskBusy] = useState(false)
+  const { busy: firstTaskBusy, begin: beginFirstTask, cancel: cancelFirstTask } = useCodevalancheOnboardingFirstTaskRequest()
   const [installProgress, setInstallProgress] = useState<CodevalancheOnboardingInstallProgress | null>(null)
   const mounted = useRef(true)
   const probeToken = useRef(0)
@@ -224,7 +224,7 @@ export function CodevalancheOnboardingOverlay(input: {
   )
 
   const modelPathId = onboardingSettings.modelPathId
-  // A provider the walk no longer offers (OpenRouter, Groq speech) falls back
+  // A provider the walk no longer offers (Groq speech) falls back
   // to the default rather than leaving the list showing nothing (R3 F3).
   const apiKeyProviderId = normalizeCodevalancheOnboardingApiKeyProviderId(onboardingSettings.apiKeyProviderId)
   const modelPathStatuses = useMemo(
@@ -319,6 +319,7 @@ export function CodevalancheOnboardingOverlay(input: {
       setActionMessage(studioT("studio.onboarding.moveUnavailable"))
       return
     }
+    cancelFirstTask()
     setActionMessage(null)
     setProgress(result.progress)
     const persisted = persist(result.progress)
@@ -343,7 +344,7 @@ export function CodevalancheOnboardingOverlay(input: {
         if (mounted.current) setIsLeaving(false)
       })
     }
-  }, [progress, persist, input])
+  }, [progress, persist, input, cancelFirstTask])
 
   // ------------------------------------------------------------------ verify
   const runVerification = useCallback(async () => {
@@ -507,6 +508,7 @@ export function CodevalancheOnboardingOverlay(input: {
 
   const leaveForSettings = useCallback(async (openDestination: () => void) => {
     if (leavingRef.current) return
+    cancelFirstTask()
     leavingRef.current = true
     setIsLeaving(true)
     setExitFailed(false)
@@ -524,7 +526,7 @@ export function CodevalancheOnboardingOverlay(input: {
       leavingRef.current = false
       if (mounted.current) setIsLeaving(false)
     }
-  }, [progress, persist, input])
+  }, [progress, persist, input, cancelFirstTask])
 
   const runModelPathAction = useCallback(async (
     pathId: CodevalancheOnboardingModelPathId,
@@ -613,6 +615,7 @@ export function CodevalancheOnboardingOverlay(input: {
           // The engine starts first unless it was answering (lot C · C2).
           const result = await startCodevalancheOnboardingLocalModelInstall(codevalancheRouteFetch, {
             engineAvailable: evidenceRef.current.localAi.engineAvailable,
+            modelId: evidenceRef.current.localAi.starterModelId,
           })
           setActionMessage(result.ok ? describeCodevalancheOnboardingDownloadStarted() : result.message)
           if (result.ok) refresh()
@@ -746,17 +749,18 @@ export function CodevalancheOnboardingOverlay(input: {
   acknowledgePrivacyRef.current = acknowledgePrivacy
 
   // -------------------------------------------------------------- first task
-  // "Start this task" is offered only when something here can run it (R3 F4):
-  // a way the models slide reads as ready, or the live check's own tick.
+  // "Start this task" needs a model this computer can run (R3 F4).
   const firstTaskChoice = useCodevalancheOnboardingFirstTaskBinding({ active: taskSlideActive, pathId: modelPathId, apiKeyProviderId })
   const firstTaskModelState = firstTaskChoice.loading ? "checking" : firstTaskChoice.choices.length ? "ready" : "missing"
   const startFirstTask = useCallback(async (prompt: string) => {
     if (!firstTaskPlan.ready || !input.onRunFirstTask || firstTaskModelState !== "ready" || !firstTaskChoice.binding) return
+    const isOwn = leavingRef.current ? null : beginFirstTask()
+    if (!isOwn) return
+    const isCurrent = () => mounted.current && !leavingRef.current && isOwn()
     setActionMessage(null)
-    setFirstTaskBusy(true)
     try {
-      const handed = await input.onRunFirstTask({ workspaceId: firstTaskPlan.workspaceId, prompt, modelBinding: firstTaskChoice.binding })
-      if (!mounted.current) return
+      const handed = await input.onRunFirstTask({ workspaceId: firstTaskPlan.workspaceId, prompt, modelBinding: firstTaskChoice.binding, isCurrent })
+      if (!isCurrent()) return
       if (!handed) {
         setActionMessage(studioT("studio.onboarding.task.seedFailed"))
         return
@@ -765,9 +769,9 @@ export function CodevalancheOnboardingOverlay(input: {
       // slide IS the finish, and it writes `completed` before closing.
       move("continue")
     } finally {
-      if (mounted.current) setFirstTaskBusy(false)
+      if (mounted.current && isOwn()) cancelFirstTask()
     }
-  }, [firstTaskPlan, firstTaskModelState, firstTaskChoice.binding, input, move])
+  }, [firstTaskPlan, firstTaskModelState, firstTaskChoice.binding, input, move, beginFirstTask, cancelFirstTask])
 
   const runTarget = useCallback(async (target: CodevalancheOnboardingTarget) => {
     setActionMessage(null)
@@ -799,6 +803,7 @@ export function CodevalancheOnboardingOverlay(input: {
         case "local_model_install": {
           const result = await startCodevalancheOnboardingLocalModelInstall(codevalancheRouteFetch, {
             engineAvailable: evidenceRef.current.localAi.engineAvailable,
+            modelId: evidenceRef.current.localAi.starterModelId,
           })
           setActionMessage(result.ok ? describeCodevalancheOnboardingDownloadStarted() : result.message)
           if (result.ok) refresh()
@@ -917,8 +922,8 @@ export function CodevalancheOnboardingOverlay(input: {
               firstTaskChoices={firstTaskChoice.choices}
               firstTaskChoiceKey={firstTaskChoice.selected}
               firstTaskChoicesError={firstTaskChoice.error}
-              onSelectFirstTaskChoice={firstTaskChoice.select}
-              onRetryFirstTaskChoices={firstTaskChoice.retry}
+              onSelectFirstTaskChoice={(key) => { cancelFirstTask(); firstTaskChoice.select(key) }}
+              onRetryFirstTaskChoices={() => { cancelFirstTask(); firstTaskChoice.retry() }}
               firstTaskBusy={firstTaskBusy}
               onStartFirstTask={(prompt) => void startFirstTask(prompt)}
               installProgress={installProgress}

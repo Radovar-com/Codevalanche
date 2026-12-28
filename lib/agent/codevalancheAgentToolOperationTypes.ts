@@ -1,16 +1,16 @@
 import type { CodevalancheRuntimeEnvelope, RuntimeWireInteger } from "../runtime/runtimeConvergenceWire.ts"
 
-export type CodevalancheAgentToolOperationAuthority = Readonly<{
+type CodevalancheAgentToolOperationAuthority = Readonly<{
   state: "not_required" | "not_evaluated" | "granted" | "denied"
   grantRef: string | null
 }>
 
-export type CodevalancheAgentToolOperationBudget = Readonly<{
+type CodevalancheAgentToolOperationBudget = Readonly<{
   snapshotEventSeq: RuntimeWireInteger | null
   exhausted: boolean
 }>
 
-export type CodevalancheAgentToolOperationOutcome =
+type CodevalancheAgentToolOperationOutcome =
   | "pending"
   | "success"
   | "rejected"
@@ -19,7 +19,7 @@ export type CodevalancheAgentToolOperationOutcome =
   | "failed"
   | "interrupted"
 
-export type CodevalancheAgentToolOperationContext = Readonly<{
+type CodevalancheAgentToolOperationContext = Readonly<{
   version: 1
   operationId: string
   authority: CodevalancheAgentToolOperationAuthority

@@ -22,6 +22,7 @@
 //! message takes (same harness, same model, same approvals); a link only picks
 //! which page of the Studio is on screen.
 
+pub(crate) mod background;
 pub mod deep_link;
 pub(crate) mod languages;
 pub mod quick_ask;
@@ -48,7 +49,9 @@ pub fn feature_disabled(user_data_path: &std::path::Path, feature_id: &str) -> b
 pub fn show_studio<R: Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window(crate::MAIN_STUDIO_LABEL) {
         let _ = window.unminimize();
-        let _ = window.show();
+        if window.show().is_ok() {
+            background::returned(app);
+        }
         let _ = window.set_focus();
     }
 }

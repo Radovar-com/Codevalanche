@@ -2,7 +2,7 @@
 use super::{
     Path, ProjectsResult, TRANSFER_LIMIT, Value, activity_state, exclude_state, resolve_remote,
     executable_filters, json, page_paths, run, run_with_timeout, switching,
-    texts,
+    texts, wire::TransferPhase as Phase,
 };
 
 /// The Activity Git refusal shape with every field Node's `fail` carries.
@@ -15,7 +15,14 @@ pub(super) fn failed(
     failure: Value,
     receipt: &Value,
 ) -> Value {
-    json!({"ok":false,"result":{"ok":false,"code":code,"message":message,"state":state,"progress":progress,"detail":detail,"failure":failure,"push":receipt,"createdBranch":null}})
+    json!(super::wire::ActivityReply { ok: false, result: super::wire::ActivityResult {
+        ok: false, code, message, state: state.clone(), progress: json!(progress), detail, failure,
+        push: receipt.clone(), created_branch: Value::Null,
+    }})
+}
+/// One line of an action's progress.
+pub(super) fn step<T: Into<String>>(phase: Phase, message: Option<T>) -> Value {
+    json!(super::wire::TransferStep { phase, message: message.map(Into::into) })
 }
 pub(super) type Refusal = Option<(&'static str, String, Value)>;
 fn refuse(code: &'static str, message: impl Into<String>) -> ProjectsResult<Refusal> {
@@ -59,7 +66,7 @@ pub(super) fn remote_activity(
                 Ok(r) => r,
                 Err(refusal) => return Ok(Some(refusal)),
             };
-            progress.push(json!({"phase":"fetching","message":format!("Fetching {remote}.")}));
+            progress.push(step(Phase::Fetching, Some(format!("Fetching {remote}."))));
             run_with_timeout(root, &["fetch", &remote], TRANSFER_LIMIT)?;
             Ok(None)
         }
@@ -77,7 +84,7 @@ pub(super) fn remote_activity(
                     texts::NO_FILTERS,
                 );
             }
-            progress.push(json!({"phase":"pulling","message":format!("Pulling {remote} with fast-forward only.")}));
+            progress.push(step(Phase::Pulling, Some(format!("Pulling {remote} with fast-forward only."))));
             // A local branch can track a differently named remote branch.
             // Use the upstream only for the chosen remote. Never merge divergence.
             let branch = tracked_branch(state, &remote)
@@ -94,7 +101,7 @@ pub(super) fn remote_activity(
                 return Ok(Some(refusal));
             }
             *state = activity_state(root)?;
-            progress.push(json!({"phase":"committed","message":state["headSha"]}));
+            progress.push(step(Phase::Committed, state["headSha"].as_str()));
             push_current_branch(root, body, state, progress, receipt, read_settings)
         }
     }
@@ -113,7 +120,7 @@ fn commit_all(root: &Path, body: &Value, progress: &mut Vec<Value>) -> ProjectsR
             texts::NO_FILTERS,
         );
     }
-    progress.push(json!({"phase":"committing","message":super::texts::COMMITTING}));
+    progress.push(step(Phase::Committing, Some(super::texts::COMMITTING)));
     page_paths::assert_index_safe(root)?;
     exclude_state(root)?;
     run(root, &["add", "-A"])?;
@@ -184,11 +191,11 @@ fn push_current_branch(
         }
         lease = Some(format!("--force-with-lease=refs/heads/{branch}:{tip}"));
     }
-    progress.push(json!({"phase":"pushing","message":if lease.is_some() {
+    progress.push(step(Phase::Pushing, Some(if lease.is_some() {
         format!("Force pushing {branch} to {remote} with a lease on the known remote tip.")
     } else {
         format!("Pushing {branch} to {remote}.")
-    }}));
+    })));
     let mut args = vec!["push", "--porcelain"];
     if body["setUpstream"] == true || state["upstream"].as_str().is_none_or(str::is_empty) {
         args.push("--set-upstream");
@@ -199,7 +206,7 @@ fn push_current_branch(
     args.push(&remote);
     args.push(&refspec);
     run_with_timeout(root, &args, TRANSFER_LIMIT)?;
-    *receipt = json!({"remote":remote,"branch":branch,"lease":lease});
+    *receipt = json!(super::wire::ActivityPush { remote: &remote, branch, lease });
     Ok(None)
 }
 /// The remote-tracking tip for `remote/branch`, or "" when there is none.

@@ -1,6 +1,6 @@
 //! Append-only, hash-chained audit log of bridge writes (part d).
-//! Port of `desktop/bridge/audit.mjs`; same JSONL file, same hashes, so files
-//! the Node bridge wrote stay readable and their chain stays valid.
+//! Same JSONL file and hashes as the Node bridge had, so what it wrote stays
+//! readable and its chain stays valid.
 //!
 //! Each line is `{schema, at, deviceId, routeId, operationId?, runId?,
 //! decision?, outcome, previousHash, sha256}`; `sha256` is the SHA-256 of
@@ -22,6 +22,9 @@ use std::sync::Mutex;
 
 pub const BRIDGE_AUDIT_SCHEMA: &str = "codevalanche-mobile-bridge-audit-v1";
 pub const BRIDGE_AUDIT_READ_LIMIT: usize = 200;
+/// Bytes of the longest route, run, decision or operation text in an entry. A
+/// reader refuses the whole page over one longer text, so the writer cuts it.
+pub const BRIDGE_AUDIT_TEXT_BYTES: usize = 128;
 pub const BRIDGE_AUDIT_OUTCOMES: [&str; 10] = [
     "device_paired",
     "device_revoked",
@@ -147,8 +150,24 @@ pub struct BridgeAuditLog {
     lock: Mutex<Option<u64>>,
 }
 
+fn bounded(value: &str) -> &str {
+    &value[..value.floor_char_boundary(BRIDGE_AUDIT_TEXT_BYTES)]
+}
+
+/// An entry as the page shows it: 1.1.90 wrote these texts whole. The chain is
+/// checked over the file, never over this.
+fn shown(entry: &OrderedValue) -> Value {
+    let mut row = entry.to_value();
+    for field in ["routeId", "runId", "decision"] {
+        if let Some(Value::String(text)) = row.get_mut(field) {
+            text.truncate(text.floor_char_boundary(BRIDGE_AUDIT_TEXT_BYTES));
+        }
+    }
+    row
+}
+
 fn operation_id_ok(value: &str) -> bool {
-    (1..=128).contains(&value.len())
+    (1..=BRIDGE_AUDIT_TEXT_BYTES).contains(&value.len())
         && value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b':' | b'-'))
 }
 
@@ -202,16 +221,16 @@ impl BridgeAuditLog {
             ("schema".to_string(), s(BRIDGE_AUDIT_SCHEMA)),
             ("at".to_string(), OrderedValue::Number(Number::from(at))),
             ("deviceId".to_string(), s(fields.device_id.as_deref().unwrap_or(""))),
-            ("routeId".to_string(), s(fields.route_id.as_deref().unwrap_or(""))),
+            ("routeId".to_string(), s(bounded(fields.route_id.as_deref().unwrap_or("")))),
         ];
         if let Some(op) = &fields.operation_id {
             unsigned.push(("operationId".into(), s(op)));
         }
         if let Some(run) = fields.run_id.as_deref().filter(|v| !v.is_empty()) {
-            unsigned.push(("runId".into(), s(run)));
+            unsigned.push(("runId".into(), s(bounded(run))));
         }
         if let Some(decision) = fields.decision.as_deref().filter(|v| !v.is_empty()) {
-            unsigned.push(("decision".into(), s(decision)));
+            unsigned.push(("decision".into(), s(bounded(decision))));
         }
         unsigned.push(("outcome".into(), s(&fields.outcome)));
         unsigned.push(("previousHash".into(), previous.map(OrderedValue::String).unwrap_or(OrderedValue::Null)));
@@ -260,7 +279,7 @@ impl BridgeAuditLog {
         let check = verify_bridge_audit_chain(&entries);
         let kept: Vec<&OrderedValue> = entries.iter().filter(|entry| keep(entry)).collect();
         let start = kept.len().saturating_sub(bounded);
-        let tail = kept[start..].iter().copied().filter(|e| matches!(e, OrderedValue::Object(_) | OrderedValue::Array(_))).map(OrderedValue::to_value).collect();
+        let tail = kept[start..].iter().copied().filter(|e| matches!(e, OrderedValue::Object(_) | OrderedValue::Array(_))).map(shown).collect();
         match check {
             ChainCheck::Ok { .. } => AuditRead { ok: true, entries: tail, total: entries.len(), chain_valid: true, corrupt_index: None, error: None },
             ChainCheck::Broken { index, .. } => AuditRead {

@@ -20,8 +20,9 @@ import { describeAiConnectionState } from "./aiConnectionStatePresentation"
 import { useCodevalancheSettingsProviderCatalogSnapshot } from "./SettingsProviderCatalogState"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
-type Proof = { model: string; observedAtMs: number }
-type Observation = { endpoint: string; proof: Proof | null; unavailable?: false }
+import { UNAVAILABLE, GenerationSnapshot, ReceiptUnavailable, type LocalGenerationProof } from "../../../../lib/generated/contracts/local-generation-display.ts"
+
+type Observation = { endpoint: string; proof: LocalGenerationProof | null; unavailable?: false }
   | { endpoint: string | null; proof: null; unavailable: true }
 
 function isLocalProofEndpoint(driverId: string, endpoint: unknown): endpoint is string {
@@ -49,12 +50,6 @@ function ProofError({ failure }: { failure: Failure }) {
   return <InlineError>{text}</InlineError>
 }
 
-function isProof(value: unknown): value is Proof {
-  return isRecord(value) && typeof value.model === "string" && !!value.model.trim()
-    && typeof value.observedAtMs === "number" && Number.isSafeInteger(value.observedAtMs)
-    && value.observedAtMs > 0 && value.observedAtMs <= 8.64e15
-}
-
 async function requestProof(fetchImpl: typeof fetch, entry: Pick<CodevalancheConfiguredConnection, "driverId" | "connectionId">,
   signal: AbortSignal, generation?: Generation): Promise<Observation> {
   const response = await studioRequest(codevalancheRoutePath("/api/codevalanche-desktop/connections/local-generation"), {
@@ -72,13 +67,15 @@ async function requestProof(fetchImpl: typeof fetch, entry: Pick<CodevalancheCon
     if (response.status === 409 && value.error === "local_generation_connection_changed") throw new CodevalancheSettingsError(value.error)
     if (generation && response.status === 502 && value.error === "local_generation_unconfirmed") throw new CodevalancheSettingsError(value.error)
   }
-  const { endpoint, proof } = value
+  const { endpoint } = value
   if (!isLocalProofEndpoint(entry.driverId, endpoint)) throw new CodevalancheSettingsError("connection_proof_unavailable")
-  if (!generation && response.status === 503 && value.ok === false && value.error === "local_generation_receipt_unavailable") {
+  if (!generation && response.status === UNAVAILABLE && value.ok === false && ReceiptUnavailable.safeParse(value).success) {
     return { endpoint, proof: null, unavailable: true }
   }
   if (!response.ok || value.ok !== true) throw new CodevalancheSettingsError("connection_proof_unavailable")
-  if (proof !== null && !isProof(proof)) throw new CodevalancheSettingsError("connection_proof_invalid")
+  const snapshot = GenerationSnapshot.safeParse(value)
+  if (!snapshot.success) throw new CodevalancheSettingsError("connection_proof_invalid")
+  const { proof } = snapshot.data
   if (generation && (endpoint !== generation.expectedEndpoint || !proof)) throw new CodevalancheSettingsError("connection_proof_missing")
   return { endpoint, proof }
 }

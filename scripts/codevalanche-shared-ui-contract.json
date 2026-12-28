@@ -51,7 +51,7 @@
       "selector": {
         "tag": "button",
         "owner": "CommandPaletteBody",
-        "fingerprint": "cf1324a825157864e094841a3815ad4bc934db4773dac398416425bbe8bd6846",
+        "fingerprint": "0aa6a305a2eef6bb5b74d3b2a4036b046793004a20bebb9f47dba6bd91e1b05b",
         "occurrence": 1,
         "contextFingerprint": "a56996e34f3c10787bcd2d6f29ad171cc725ec488c11e887cfc3ca1c148e1087"
       },
@@ -238,7 +238,7 @@
       "selector": {
         "tag": "button",
         "owner": "CodevalancheStudioCompanionPet",
-        "fingerprint": "4f5994fb69395a88354761c966ba77a1cb70ad94167c480c0f9a0b50f6681580",
+        "fingerprint": "c5df315892cb732c6599140bc96b829d368c13e70d8051d7f7e73ac0ae69e0e3",
         "occurrence": 1,
         "contextFingerprint": "2b1bcb7e5ccd41063acf309ec1c493e30613013691faf6bcbbc2c6410be75ed6"
       },
@@ -260,7 +260,7 @@
       "selector": {
         "tag": "Input",
         "owner": "CommandPaletteBody",
-        "fingerprint": "6eededc861c34171fb2601c6a0dca60b385beb68d4a886720b3634fe842e9c31",
+        "fingerprint": "d12afcf27e3ddf571599a5e1c9f29af573d7dcf000c177cab4effac918fd95ae",
         "occurrence": 1,
         "contextFingerprint": "a56996e34f3c10787bcd2d6f29ad171cc725ec488c11e887cfc3ca1c148e1087"
       },

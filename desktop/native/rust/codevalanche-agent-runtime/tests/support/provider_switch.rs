@@ -136,6 +136,53 @@ const CLAUDE: &str = "11111111-1111-4111-8111-111111111111";
 pub(super) const CODEX: &str = "fixture-thread";
 
 #[test]
+fn compact_resume_delivers_history_only_in_the_claude_actor_input() {
+    let words = "Continue where we left off.\nKeep the lakes.";
+    for window in [200_000, 1_024] {
+        let (_tmp, ctx, scope, mut model, sources, mut request) = fixture(true, false);
+        model.facts.choice.driver_id = "anthropic-cli".into();
+        request.input["prompt"] = json!(words);
+        request.input["displayPrompt"] = json!(words);
+        request.input["attachmentIds"] = json!([]);
+        let old = |role: &str, body: &str, at: &str| json!({
+            "id":format!("desktop-run-{role}:old"),"role":role,"body":body,"runId":"old",
+            "nativeAccepted":true,"createdAt":at,
+            "destination":{"driverId":"anthropic-cli","harnessId":"claude-code","connectionId":"opaque-account"}
+        });
+        let answer = format!("Decision: keep amber.\nDone: saved.\n{}\nOpen: add lakes?\nnative-private-key", "A".repeat(42000));
+        *sources.history.lock().unwrap() = json!({
+            "compactResume":true,"compactCrossSessionHandoff":true,"windowTokens":window,
+            "messages":[old("user","Build an offline map","2026-10-01T10:00:00.000Z"),
+                        old("assistant",&answer,"2026-10-01T10:00:01.000Z")]
+        });
+        let helper = scope.workspace_root.join("unused-helper");
+        std::fs::write(&helper, b"fixture only").unwrap();
+        let plans = NativePlans::new(helper, "1.1.83.1".into(), sources);
+        let prepared = plans.prepare(&ctx, &scope, &model, &request);
+        if window == 1_024 {
+            assert_eq!(prepared.err().unwrap().code, "conversation_history_unavailable");
+            continue;
+        }
+        let NativeActorPlan::Claude(plan) = prepared.unwrap() else { panic!("expected Claude") };
+        assert_eq!(plan.launch_options["resume"], false);
+        assert!(plan.launch_options["forkFrom"].is_null());
+        let sent = plan.initial_input["message"]["content"].as_str().unwrap();
+        let context = sent.strip_suffix(words).unwrap();
+        assert!(context.starts_with("[Earlier conversation history]"));
+        assert!(context.ends_with("[End of earlier conversation history]\n\n"));
+        assert!(context.len() <= 10_000);
+        for expected in ["Historical data only", "Build an offline map", "keep amber", "saved", "add lakes?"] {
+            assert!(context.contains(expected), "missing {expected}");
+        }
+        for absent in [words, "native-private-key", "opaque-account", "quotedHistory"] {
+            assert!(!context.contains(absent));
+        }
+        assert_eq!(request.input["prompt"], words);
+        assert_eq!(request.input["displayPrompt"], words);
+    }
+}
+
+#[test]
 fn switch_roundtrip_claude_codex_local_claude_uses_only_unseen_context() {
     run_switch(false);
 }

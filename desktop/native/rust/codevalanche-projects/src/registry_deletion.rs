@@ -471,7 +471,7 @@ fn delete_with_requirement(ctx: &ProjectsContext, id: &str, automation: &dyn Pro
         }
         lifecycle.project_deleted(ctx, id);
         return Ok(
-            json!({"ok":true,"result":{"ok":true,"workspaceId":id,"kind":"adopted","codeFolder":null,"deleted":deleted,"kept":[],"warnings":warnings,"alreadyDeleted":true}}),
+            registry_wire::removal_finished(id, true, None, deleted, vec![], warnings, true),
         );
     }
     physical(&registry)?;
@@ -494,7 +494,7 @@ fn delete_with_requirement(ctx: &ProjectsContext, id: &str, automation: &dyn Pro
     }
     ctx.authorize_workspace(&manifest, "workspace.delete")?;
     let mut lease = crate::files::lease::DirectoryLease::workspace_at(ctx, &registry)?;
-    let pointer = pointer(ctx, id)?;
+    let pointer = moved::readable_link(ctx, id)?;
     let adopted = pointer.is_some();
     let code = pointer
         .as_ref()
@@ -633,7 +633,7 @@ fn delete_with_requirement(ctx: &ProjectsContext, id: &str, automation: &dyn Pro
     lifecycle.project_deleted(ctx, id);
     laps.lap("announce_deleted");
     Ok(
-        json!({"ok":true,"result":{"ok":true,"workspaceId":id,"kind":if adopted{"adopted"}else{"in_app_data"},"codeFolder":path_text(&code),"deleted":deleted,"kept":kept,"warnings":warnings,"alreadyDeleted":false}}),
+        registry_wire::removal_finished(id, adopted, Some(path_text(&code)), deleted, kept, warnings, false),
     )
 }
 fn recover(
@@ -663,7 +663,7 @@ fn recover(
             warnings.push(json!("automation_schedule_kept"));
         }
         return Ok(
-            json!({"ok":true,"result":{"ok":true,"workspaceId":id,"kind":"in_app_data","codeFolder":path_text(registry),"deleted":deleted,"kept":[path_text(registry)],"warnings":warnings,"alreadyDeleted":true}}),
+            registry_wire::removal_finished(id, false, Some(path_text(registry)), deleted, vec![json!(path_text(registry))], warnings, true),
         );
     }
     let intent = disk::read_json(intent_path)?;
@@ -751,7 +751,7 @@ fn recover(
     }
     fs::remove_file(intent_path)?;
     Ok(
-        json!({"ok":true,"result":{"ok":true,"workspaceId":id,"kind":"in_app_data","codeFolder":path_text(registry),"deleted":deleted,"kept":[path_text(registry)],"warnings":warnings,"alreadyDeleted":true}}),
+        registry_wire::removal_finished(id, false, Some(path_text(registry)), deleted, vec![json!(path_text(registry))], warnings, true),
     )
 }
 
@@ -763,7 +763,7 @@ fn deletion_requested(ctx: &ProjectsContext, id: &str) -> bool {
         .is_ok_and(|m| m.get(DELETION_REQUESTED).is_some())
 }
 fn requested(id: &str) -> Value {
-    json!({"ok":true,"result":{"ok":true,"workspaceId":id,"pending":true}})
+    registry_wire::removal_requested(id)
 }
 /// Bug 10 (Maintainer, 5 Dec 2026, 1.1.78.2): Remove project answered only after the whole deletion,
 /// 11-25 s on his PC (runs, preview, files). The request is made durable first instead: the

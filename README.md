@@ -199,7 +199,6 @@ test services and credentials. See [network behavior](PRIVACY.md).
 | Folder | What it holds |
 |---|---|
 | `app/`, `components/`, `hooks/` | The Next.js interface (Studio, Settings, account pages) |
-| `compat/motor-node/` | Compatibility modules imported by the application and its regression tests |
 | `lib/` | Shared TypeScript logic: agent runtime, accounts, update channel, localization (66 languages) |
 | `desktop/src-tauri/` | The Tauri shell |
 | `desktop/native/rust/` | Native Rust hosts: engine host, process control, projects, phone bridge, Computer Use |

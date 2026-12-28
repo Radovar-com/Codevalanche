@@ -29,14 +29,18 @@ import {
 
 /** f45: the installed editors, read when the control mounts; every editor until the shell answers. */
 export function useCodevalancheStudioOfferedEditors(enabled = true): CodevalancheStudioOfferedEditors & { pick: (editor: CodevalancheStudioExternalEditor) => void } {
-  const [installed, setInstalled] = useState<readonly CodevalancheStudioExternalEditor[] | null>(null)
+  const [discovery, setDiscovery] = useState<Awaited<ReturnType<typeof readCodevalancheStudioInstalledEditors>> | null>(null)
   const [preferred, setPreferred] = useState<CodevalancheStudioExternalEditor | null>(() => enabled ? readCodevalancheStudioPreferredEditor() : null)
   useEffect(() => {
     if (!enabled) return
     let live = true
-    void readCodevalancheStudioInstalledEditors().then(editors => { if (live) setInstalled(editors) })
+    void readCodevalancheStudioInstalledEditors().then(result => { if (live) setDiscovery(result) })
     return () => { live = false }
   }, [enabled])
+  // The web and older hosts cannot enumerate editors. A refusal or a broken
+  // receipt must not offer every editor as though no native method existed.
+  const installed = !discovery || discovery.status === "unavailable" ? null
+    : discovery.status === "ready" ? discovery.editors : []
   return {
     ...selectCodevalancheStudioOfferedEditors(enabled ? installed : [], preferred),
     pick: (editor) => { rememberCodevalancheStudioPreferredEditor(editor); setPreferred(editor) },

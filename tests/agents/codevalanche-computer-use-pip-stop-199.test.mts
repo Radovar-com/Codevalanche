@@ -8,6 +8,9 @@
  * which session is still live after the host confirmed the stop
  * (`activeSessionId`), and the PiP claims "stopped" only when that is null.
  * Otherwise it keeps the screenshot and says Stop did not work.
+ *
+ * The runtime's side of that answer is Rust: desktop/domains/api/tests/
+ * computer_use_lifetime.rs and computer_use_guards.rs.
  */
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
@@ -18,15 +21,6 @@ import { fileURLToPath } from "node:url"
 import "../helpers/codevalancheLocalizationTestBundles.mts"
 
 import { requestComputerUsePipStop } from "../../app/studio/computer-use-pip/computerUsePipPolling.ts"
-import {
-  CODEVALANCHE_COMPUTER_USE_PROTOCOL_VERSION as version,
-  type CodevalancheComputerUseApplication,
-  type CodevalancheComputerUseRequestEnvelope,
-  type CodevalancheComputerUseResponseEnvelope,
-} from "../../lib/desktop/codevalancheDesktopComputerUseProtocol.ts"
-import type { CodevalancheDesktopComputerUseHostPort } from "../../lib/desktop/codevalancheDesktopComputerUseAuthority.ts"
-import { createCodevalancheDesktopComputerUseRuntime } from "../../lib/desktop/codevalancheDesktopComputerUseRuntime.ts"
-import { clearCodevalancheWorkspaceComputerUseSession } from "../../lib/codevalanche/workspace/workspaceComputerUseSessionRegistry.ts"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 
@@ -59,79 +53,6 @@ test("#199: a refused, unanswered or unconfirmed Stop is 'failed', never 'stoppe
   for (const [name, fetchImpl] of cases) {
     assert.equal(await requestComputerUsePipStop({ fetchImpl }), "failed", name)
   }
-})
-
-function runtimeFixture(stopReply: "session_stopped" | "error") {
-  const workspaceId = "pip-stop-199-workspace"
-  const runId = "pip-stop-199-run"
-  clearCodevalancheWorkspaceComputerUseSession(workspaceId)
-  const app: CodevalancheComputerUseApplication = {
-    id: "app-notepad",
-    identity: { canonicalId: "windows-exe:notepad.exe", digest: "d".repeat(64) },
-    displayName: "Notepad.exe",
-    isRunning: true,
-    windows: [{ id: "window-1", appId: "app-notepad", title: "Untitled - Notepad", bounds: { x: 0, y: 0, width: 800, height: 600 }, scaleFactor: 1, controlTier: "full" }],
-  }
-  const host: CodevalancheDesktopComputerUseHostPort = {
-    async request(envelope) {
-      const request = envelope.request
-      const reply = (response: CodevalancheComputerUseResponseEnvelope["response"]) =>
-        ({ protocolVersion: version, requestId: envelope.requestId, response })
-      switch (request.type) {
-        case "hello":
-          return reply({ type: "hello", capabilities: { platform: "windows", capture: true, accessibility: true, input: true, globalEscape: true, screenRecordingPermission: "not_required", accessibilityPermission: "granted" } })
-        case "list_apps":
-          return reply({ type: "apps", apps: [app] })
-        case "list_rules":
-          return reply({ type: "rules", rules: [] })
-        case "begin_session":
-          return reply({ type: "session_started", session: { id: "session-199", runId: envelope.runId, turnId: envelope.turnId, target: app.windows[0]!, startedAtMs: 1 } })
-        case "stop_session":
-          return stopReply === "session_stopped"
-            ? reply({ type: "session_stopped", sessionId: String(request.sessionId), reason: String(request.reason) })
-            : reply({ type: "error", error: { code: "unavailable", message: "busy", retryable: true } })
-        default:
-          return reply({ type: "error", error: { code: "request_invalid", message: `unexpected ${request.type}`, retryable: false } })
-      }
-    },
-    stop: async () => {},
-    onEvent: () => () => {},
-  }
-  const runtime = createCodevalancheDesktopComputerUseRuntime({
-    env: {},
-    host,
-    readSettingsEnabled: async () => true,
-    log: () => {},
-  })
-  runtime.bindRunWorkspace(runId, workspaceId)
-  let serial = 0
-  const request = (body: Record<string, unknown> & { type: string }) => runtime.host.request({
-    protocolVersion: version,
-    requestId: `pip-stop-199-${++serial}`,
-    runId,
-    turnId: "turn-1",
-    request: body,
-  } satisfies CodevalancheComputerUseRequestEnvelope)
-  return { runtime, request, appId: app.id }
-}
-
-test("#199: the runtime's Stop answer names the session still live: none after the host confirmed it", async () => {
-  const f = runtimeFixture("session_stopped")
-  await f.request({ type: "list_apps" })
-  const started = await f.request({ type: "begin_session", appId: f.appId, windowId: "window-1", grantId: "grant-199" })
-  assert.equal(started.response.type, "session_started")
-  assert.equal(f.runtime.readSnapshot().activeSession?.id, "session-199")
-  assert.deepEqual(await f.runtime.stopActiveSession(), { ok: true, activeSessionId: null })
-  assert.equal(f.runtime.readSnapshot().activeSession, null)
-  assert.deepEqual(await f.runtime.stopActiveSession(), { ok: true, activeSessionId: null }, "nothing running is nothing to stop")
-})
-
-test("#199: a stop the host did not confirm is an error the route turns into a refusal", async () => {
-  const f = runtimeFixture("error")
-  await f.request({ type: "list_apps" })
-  await f.request({ type: "begin_session", appId: f.appId, windowId: "window-1", grantId: "grant-199" })
-  await assert.rejects(f.runtime.stopActiveSession(), /computer_use_stop_failed/u)
-  assert.equal(f.runtime.readSnapshot().activeSession?.id, "session-199", "the session is still live")
 })
 
 test("#199: the PiP says 'stopped' and clears the screenshot only on a confirmed stop", () => {

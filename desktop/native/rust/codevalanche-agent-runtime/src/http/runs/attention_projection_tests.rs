@@ -5,7 +5,7 @@ use codevalanche_missions::views::{attention_limits as limits, request_card};
 use serde_json::{json, Value};
 
 pub(super) fn declared(route: &RunAction) -> Value {
-    let mut op = (route.declare)();
+    let mut op = Value::from((route.declare)());
     let entries: &[(&str, usize, &str)] = if route.key() == APPROVE.key() {
         &[
             ("attentionLabel", limits::ITEM_LABEL_SCALARS, "unicodeScalars"),

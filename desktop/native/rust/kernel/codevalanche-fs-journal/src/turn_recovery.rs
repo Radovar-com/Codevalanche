@@ -124,13 +124,23 @@ impl TurnStore {
     /// content: it stays as the person left it, and the rest is finished.
     fn keep_later_edits(&self, intent: &mut RestoreIntent) -> FsResult<()> {
         let mut kept = BTreeSet::new();
+        let mut blocked = BTreeSet::new();
         for path in &intent.paths {
+            // Parents come first. A file in place of a folder also blocks every
+            // name below it, including the destination of a move checked next.
+            if !blocked.is_empty() && path.ancestors().skip(1).any(|p| blocked.contains(p)) {
+                kept.insert(path.clone());
+                continue;
+            }
             let actual = self.current_node(path)?;
             if actual.is_some()
                 && !node_matches_replay(actual.as_ref(), intent.source.get(path))
                 && !node_matches_replay(actual.as_ref(), intent.target.get(path))
             {
                 kept.insert(path.clone());
+                if actual.is_some_and(|node| node.kind != NodeKind::Directory) {
+                    blocked.insert(path.as_path());
+                }
             }
         }
         // Where the restore was to take a file back to is the person's now, and
@@ -180,16 +190,6 @@ impl TurnStore {
         if kept.is_empty() {
             return Ok(());
         }
-        // Where the person put a file, nothing can be put back below it.
-        let mut below = BTreeSet::new();
-        for path in &intent.paths {
-            for parent in path.ancestors().skip(1).filter(|parent| kept.contains(*parent)) {
-                if self.current_node(parent)?.is_some_and(|n| n.kind != NodeKind::Directory) {
-                    below.insert(path.clone());
-                }
-            }
-        }
-        kept.extend(below);
         intent.paths.retain(|path| !kept.contains(path));
         if intent.status == TurnStatus::Undone {
             // The record says which files went back, as after a chosen Undo.
@@ -216,10 +216,10 @@ impl TurnStore {
             snapshot.after = None;
             return self.save(&snapshot);
         }
-        let (mut current, mut volatile, _) =
+        let (mut current, mut volatile, _, ignored) =
             self.stable_capture_in(&self.blobs.remembering(), &snapshot.record.scope, !snapshot.outside_unwatched)?;
         volatile.extend(snapshot.volatile.iter().cloned());
-        self.keep_baseline(&snapshot.before, &mut current, &mut volatile)?;
+        self.keep_baseline(&snapshot.before, &snapshot.ignored, &mut current, &ignored, &mut volatile)?;
         let paths = restore_paths(&current, &snapshot.before, &volatile);
         self.verify_tree_blobs(&snapshot.before, &paths)?;
         let intent = RestoreIntent {

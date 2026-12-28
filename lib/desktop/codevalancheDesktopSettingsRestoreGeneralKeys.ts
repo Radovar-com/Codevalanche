@@ -215,6 +215,13 @@ export const GENERAL_KEYS: readonly CodevalancheDesktopSettingsPreferenceKey[] =
   notificationKey("systemNotifications", "settings.surface.systemNotifications", formatBoolean),
   notificationKey("phoneNotifications", "settings.surface.phoneNotifications", formatBoolean),
   notificationKey("sound", "settings.surface.sound", formatBoolean),
+  notificationKey("soundWatchedOnly", "settings.surface.soundWatchedOnly", formatBoolean),
+  notificationKey("soundFinished", "settings.surface.soundFinished", formatBoolean),
+  notificationKey("soundDecision", "settings.surface.soundDecision", formatBoolean),
+  notificationKey("soundBlocked", "settings.surface.soundBlocked", formatBoolean),
+  notificationKey("soundMission", "settings.surface.soundMission", formatBoolean),
+  notificationKey("soundLaunch", "settings.surface.soundLaunch", formatBoolean),
+  notificationKey("soundVolume", "settings.surface.soundVolume", formatText),
   notificationKey("hideSensitiveDetails", "settings.surface.hideSensitiveDetails", formatBoolean),
   composerKey("nextMessageSuggestion", "settings.prediction.label", (value) =>
     value === null ? settingsT("settings.localModels.modelSettings.automatic") : formatBoolean(value),

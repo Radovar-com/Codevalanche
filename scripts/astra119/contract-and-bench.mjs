@@ -19,7 +19,7 @@ import os from "node:os"
 import path from "node:path"
 import { promisify } from "node:util"
 
-import { sessionCookie } from "../astra102/contract-and-bench.mjs"
+import { findStandaloneRoot, sessionCookie } from "../astra102/contract-and-bench.mjs"
 
 const execFileAsync = promisify(execFile)
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -76,7 +76,7 @@ export function cpuDelta(before, after, { ticksPerSecond, elapsedMs, requests })
     cpuPercentOneCore: round(cpuMs / elapsedMs * 100) }
 }
 
-export function quantiles(observations) {
+function quantiles(observations) {
   assert.ok(observations.length, "cannot calculate empty latency sample")
   const sorted = [...observations].sort((a, b) => a - b)
   const at = quantile => round(sorted[Math.max(0, Math.ceil(quantile * sorted.length) - 1)])
@@ -355,7 +355,6 @@ export async function runBenchmark({ serverRoot, nativeHost, warmup = 50, measur
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const { findStandaloneRoot } = await import("../measure-resources.mjs")
   const [serverRoot = findStandaloneRoot(), nativeHost = path.resolve("desktop/native/rust/target/release/codevalanche-native-host"),
     output = "audit/ASTRA-119/focused-benchmark.json"] = process.argv.slice(2)
   try {

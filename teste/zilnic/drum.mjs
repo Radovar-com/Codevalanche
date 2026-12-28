@@ -60,6 +60,23 @@ export class Drum {
     return { id: date.workspace.id, nume, rootDir }
   }
 
+  /** „New project” din fereastră: numai numele, fără folder, fără descriere și fără Coordinator. */
+  async proiectDinFereastra(nume) {
+    await this.p.mergiLa('/studio')
+    // Din meniul „No folder” de sub căsuță: merge și când omul nu are încă niciun proiect.
+    await this.p.asteapta(async () => {
+      if (await this.p.loc('[role=menuitem]', 'New project')) return true
+      await this.p.clic('button[aria-label="Project context"]')
+      return false
+    }, '„New project” în meniul folderului', 20_000, 1500)
+    await this.p.clic('[role=menuitem]', { text: 'New project' })
+    await this.p.punePeTaste('[data-testid=new-hub-name]')
+    await this.p.scrie(nume)
+    await this.p.clic('[data-testid=new-project-coordinator-switch]')
+    await this.p.clic('[data-testid=new-hub-create]')
+    await this.p.asteapta(async () => !(await this.p.loc('[data-testid=new-hub-dialog]')) && this.p.loc(CASUTA), `proiectul „${nume}” deschis după creare`, 45_000)
+  }
+
   async conversatie(proiect, titlu) {
     const { date } = await this.api(`/api/codevalanche/workspaces/${proiect.id}/conversations`, 'POST', { title: titlu })
     const conversatie = { id: date.conversation.id, proiect, titlu }

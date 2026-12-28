@@ -4,12 +4,59 @@ use super::{decode_manifest_document, disk, read_manifest_with};
 use crate::{ProjectsContext, ProjectsResult};
 use serde_json::Value;
 use std::{
-    collections::VecDeque,
-    fs::File,
+    collections::{BTreeSet, VecDeque},
+    fs::{self, File},
     io::Read,
     path::{Path, PathBuf},
     sync::{Mutex, OnceLock},
 };
+
+pub(super) fn discover_ids(
+    ctx: &ProjectsContext,
+    exists: impl Fn(&Path) -> std::io::Result<bool>,
+) -> ProjectsResult<BTreeSet<String>> {
+    let mut result = BTreeSet::new();
+    for p in super::registry_roots(ctx)? {
+        if !exists(&p)? {
+            continue;
+        }
+        super::physical(&p)?;
+        #[cfg(test)]
+        super::DIRECTORY_LISTINGS.with(|n| n.set(n.get() + 1));
+        for e in fs::read_dir(p)? {
+            let e = e?;
+            let id = e.file_name().to_string_lossy().into_owned();
+            if e.file_type()?.is_dir() && id.starts_with("cws_") && ctx.workspace_dir(&id).is_ok() {
+                result.insert(id);
+            }
+        }
+    }
+    Ok(result)
+}
+
+/// Read-only scheduling hint. The normal list and metadata open may repair
+/// manifests or reconcile deletions, which only an admitted tick may do.
+/// Check the same tenant roots (including legacy layouts) and resolve external
+/// metadata from the verified pointer. Any failed read keeps the tick due.
+pub fn prompt_queue_may_need_wake(
+    ctx: &ProjectsContext,
+    mut check: impl FnMut(&Path) -> bool,
+) -> ProjectsResult<bool> {
+    for id in discover_ids(ctx, Path::try_exists)? {
+        if super::is_being_deleted(ctx, &id) || super::removed(ctx, &id)? {
+            continue;
+        }
+        let (manifest, metadata) = super::read_manifest_at_source(ctx, &id, super::read_manifest_document)?;
+        if !super::published(&manifest) {
+            continue;
+        }
+        ctx.authorize_workspace(&manifest, "workspace.read")?;
+        if check(&super::metadata_file(&metadata, "prompt-queues", false)?) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
 
 const MAX_ENTRIES: usize = 128;
 const MAX_FILE_BYTES: u64 = 64 * 1024;

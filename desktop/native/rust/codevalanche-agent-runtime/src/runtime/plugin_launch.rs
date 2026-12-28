@@ -19,7 +19,7 @@
 //! - The startup problems the CLI reports for the servers this launch passed,
 //!   said once on the run's timeline in the incumbent's words.
 //!
-//! Replayed against `scripts/fn3/plugin-launch-oracle.mts`.
+//! Replayed against `tests/fixtures/fn3-agent-runtime/plugin-launch-node.json`.
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::{

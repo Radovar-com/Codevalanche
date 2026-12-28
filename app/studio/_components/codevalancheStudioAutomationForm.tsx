@@ -290,7 +290,7 @@ export function CodevalancheStudioAutomationForm(input: {
               ) : null}
             </span>
           ) : modelOptions.length === 0 && !storedModelIsUnavailable ? (
-            <span data-testid="codevalanche-automation-form-no-model" className="flex min-h-[var(--cv-control-md)] items-center justify-between gap-3 rounded-md border border-[var(--cv-border-subtle)] px-3 py-2 text-platform-caption text-[var(--cv-fg-secondary)]">
+            <span data-testid="codevalanche-automation-form-no-model" className="flex min-h-[var(--cv-control-md)] items-center justify-between gap-3 rounded-cv-control border border-[var(--cv-border-subtle)] px-3 py-2 text-platform-caption text-[var(--cv-fg-secondary)]">
               <span className="min-w-0">{studioT("studio.automations.noModel")}</span>
               {input.onConnectAi ? (
                 <Button variant="link" size="sm" type="button" className="h-auto shrink-0 p-0 text-platform-caption font-medium" onClick={input.onConnectAi}>

@@ -73,11 +73,14 @@ test('Chromium DOM actions on a local React fixture', async t => {
   assert.equal(await tab.evaluate(() => window.clicked), 1);
   await tab.locator('button').evaluate(el => el.replaceWith(el.cloneNode(true)));
   assert.equal((await run('prepare', 'click', button)).error, 'stale_ref_read_page_again');
-  for (const html of ['<input type="password">', '<input autocomplete="one-time-code">', '<div class="g-recaptcha"></div>']) {
+  for (const html of ['<input type="password">', '<input autocomplete="one-time-code">', '<div class="g-recaptcha"></div>',
+    '<iframe src="https://challenges.cloudflare.com/turnstile"></iframe>']) {
     await tab.setContent(html);
     assert.equal((await run('inspect', 'screenshot')).error, 'user_takeover_required');
     assert.equal((await read()).error, 'user_takeover_required');
   }
+  await tab.setContent('<iframe src="https://challenges-cloudflare.com/"></iframe>');
+  assert.equal((await run('inspect', 'screenshot')).error, undefined);
 });
 
 test('a form whose fields are named like its own properties shows its real destination and fields', async t => {

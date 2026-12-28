@@ -36,6 +36,7 @@ function composite() {
       done = true
       clearTimeout(timer)
       for (const frame of frames) frame?.close()
+      // eslint-disable-next-line no-console -- the raw cause stays in the log; the page goes on without it
       for (const reader of readers) reader.cancel().then(undefined, reason => console.debug("[mix] frames", reason))
       self.postMessage("failed")
     }

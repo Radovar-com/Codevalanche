@@ -43,6 +43,7 @@ export async function shelf<T>(mode: IDBTransactionMode, work: (store: IDBObject
       })
     } finally { db.close() }
   } catch (error) {
+    // eslint-disable-next-line no-console -- the raw cause stays in the log; the page goes on without it
     console.debug("[mix] shelf", error)
     return empty
   }

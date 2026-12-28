@@ -52,6 +52,7 @@ export function useProjectReply(project: MixProjectPort | null, request: Awaited
           if (again) retry = scheduleCancellableBrowserTimeout(() => void read(false), 800)
         } catch (error) {
           // The original chat projection can still arrive.
+          // eslint-disable-next-line no-console -- the raw cause stays in the log; the page goes on without it
           if (!signal.aborted) console.debug("[mix] project-reply", error)
         }
       }

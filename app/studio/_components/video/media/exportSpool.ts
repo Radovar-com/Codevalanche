@@ -70,6 +70,7 @@ function windowSpool(id: string, handle: FileSystemFileHandle, writer: FileSyste
   async function cleanup() {
     sink.closed = true
     sink.file = undefined
+    // eslint-disable-next-line no-console -- the raw cause stays in the log; the page goes on without it
     await writer.abort().catch(error => console.debug("[mix] spool-already-closed", error))
     await removeSpool(id)
   }

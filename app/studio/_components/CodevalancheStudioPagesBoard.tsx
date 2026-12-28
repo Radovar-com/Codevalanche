@@ -61,7 +61,10 @@ export function CodevalancheStudioPagesBoard(input: PagesOrigin & {
     if (!isDraftWorkspaceConversationId(conversationId) && !input.conversationsForWorkspace?.(workspaceId)?.some(row => row.id === conversationId)) {
       try {
         if (await findConversation(workspaceId, conversationId, task.signal) === "deleted") return setGone(keys => [...keys, key])
-      } catch (error) { console.debug("[mix] conversation", error) }
+      } catch (error) {
+        // eslint-disable-next-line no-console -- the raw cause stays in the log; the page goes on without it
+        console.debug("[mix] conversation", error)
+      }
       if (task.signal.aborted) return
     }
     if (!input.mayOpenConversation(workspaceId, conversationId)) return

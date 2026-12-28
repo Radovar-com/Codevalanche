@@ -5,6 +5,7 @@ export async function cleanup(step: string, run: () => unknown): Promise<void> {
   try {
     await run()
   } catch (error) {
+    // eslint-disable-next-line no-console -- the raw cause stays in the log; the page goes on without it
     console.debug("[mix] " + step, error)
   }
 }

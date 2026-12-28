@@ -113,7 +113,7 @@ export function SubagentConversation({pane, view, runId, controls, back, parentE
       <p role="status" className="px-4 py-1 text-platform-caption text-[var(--cv-fg-muted)]">
         {studioT(delivery === "finished" ? "studio.core.subagentFinished" : "studio.core.subagentControlFailed")}
       </p> : null}
-    {available ? <form className="mx-3 mb-3 flex items-center gap-2 rounded-2xl border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-2 ps-3 focus-within:border-[var(--ui-border-strong)]"
+    {available ? <form className="mx-3 mb-3 flex items-center gap-2 rounded-cv-surface border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-2 ps-3 focus-within:border-[var(--ui-border-strong)]"
       onSubmit={event => {event.preventDefault(); void send("message")}}>
       <Input variant="bare" dir="auto" maxLength={1000} value={draft} readOnly={pending}
         data-testid="codevalanche-subagent-message-input" aria-label={studioT("studio.subagents.message")}

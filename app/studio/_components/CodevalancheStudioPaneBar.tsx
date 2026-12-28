@@ -56,7 +56,7 @@ const ANDROID_AGENT_ACTOR: CodevalancheBrowserAgentActivity["actor"] = Object.fr
 
 function paneButtonClass(open: boolean) {
   return [
-    "cv-studio-rail-button relative grid size-10 shrink-0 place-items-center rounded-[var(--ui-radius-md)]",
+    "cv-studio-rail-button relative grid size-10 shrink-0 place-items-center rounded-cv-panel",
     "transition-colors duration-[var(--motion-base)] ease-[var(--ease-out)]",
     "ui-hover-surface",
     open ? "bg-[var(--cv-surface-selected)] text-[var(--cv-fg)]" : "text-[var(--cv-fg-muted)]",

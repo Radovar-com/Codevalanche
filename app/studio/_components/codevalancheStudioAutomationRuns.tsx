@@ -339,7 +339,7 @@ export function AutomationRunHistory(input: {
                 <>
                   {run.definition ? <Button variant="unstyled" size="unstyled"
                     type="button"
-                    className="rounded-sm text-platform-caption font-normal text-ds-neutral-700 underline-offset-2 hover:underline disabled:opacity-50"
+                    className="rounded-cv-control text-platform-caption font-normal text-ds-neutral-700 underline-offset-2 hover:underline disabled:opacity-50"
                     data-testid={`automation-retry-${run.runId}`}
                     title={run.definition ? undefined : codevalancheStudioAutomationCopy.retryRefusal.captured_definition_unavailable}
                     onClick={() => input.onRetryRun(run, { useLatestDefinition: false })}
@@ -348,7 +348,7 @@ export function AutomationRunHistory(input: {
                   </Button> : null}
                   <Button variant="unstyled" size="unstyled"
                     type="button"
-                    className="rounded-sm text-platform-caption font-normal text-ds-neutral-700 underline-offset-2 hover:underline disabled:opacity-50"
+                    className="rounded-cv-control text-platform-caption font-normal text-ds-neutral-700 underline-offset-2 hover:underline disabled:opacity-50"
                     data-testid={`automation-retry-latest-${run.runId}`}
                     onClick={() => input.onRetryRun(run, { useLatestDefinition: true })}
                   >
@@ -357,7 +357,7 @@ export function AutomationRunHistory(input: {
                 </>
               ) : null}
               {run.conversationId && run.outcome !== "skipped" ? (
-                <Button type="button" variant="unstyled" size="unstyled" className="rounded-sm text-platform-caption font-normal text-ds-neutral-700 underline-offset-2 hover:underline" onClick={() => input.onOpenRun(run)}>{studioT("studio.remaining.openThread")}</Button>
+                <Button type="button" variant="unstyled" size="unstyled" className="rounded-cv-control text-platform-caption font-normal text-ds-neutral-700 underline-offset-2 hover:underline" onClick={() => input.onOpenRun(run)}>{studioT("studio.remaining.openThread")}</Button>
               ) : null}
               {retryError ? <CodevalancheStudioAutomationError compact role="alert" message={retryError.message}
                 detail={retryError.detail} className="basis-full text-platform-caption text-ds-red" /> : null}

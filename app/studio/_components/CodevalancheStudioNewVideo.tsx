@@ -40,6 +40,7 @@ export function CodevalancheStudioNewVideo(input: {
     try {
       input.onStarted(project.id, await startStudioVideo({ workspaceId: project.id, title, format }))
     } catch (error) {
+      // eslint-disable-next-line no-console -- the raw cause stays in the log; the person sees the localized sentence
       console.debug("[mix] new video", error)
       setState("failed")
     }

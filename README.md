@@ -43,12 +43,12 @@
 
 | Platform | Package | |
 |---|---|---|
-| **Windows 11** (x64) | `Codevalanche-Setup-1.1.92.exe` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.92/Codevalanche-Setup-1.1.92.exe) |
-| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.92-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.92/codevalanche_1.1.92-1_amd64.deb) |
+| **Windows 11** (x64) | `Codevalanche-Setup-1.1.93.exe` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.93/Codevalanche-Setup-1.1.93.exe) |
+| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.93-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.93/codevalanche_1.1.93-1_amd64.deb) |
 
 - **Windows:** the installer is not signed with a certificate yet, so SmartScreen may warn you. Choose **More info**, then **Run anyway**. After that, the app updates itself.
-- **Linux:** run `sudo apt install ./codevalanche_1.1.92-1_amd64.deb` in the folder with the file. Install each new version the same way.
-- **Check your download** against [`SHA256SUMS.txt`](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.92/SHA256SUMS.txt). See also [all releases](https://github.com/Radovar-com/Codevalanche/releases) and the [release history](https://codevalanche.com/changelog).
+- **Linux:** run `sudo apt install ./codevalanche_1.1.93-1_amd64.deb` in the folder with the file. Install each new version the same way.
+- **Check your download** against [`SHA256SUMS.txt`](https://github.com/Radovar-com/Codevalanche/releases/download/v1.1.93/SHA256SUMS.txt). See also [all releases](https://github.com/Radovar-com/Codevalanche/releases) and the [release history](https://codevalanche.com/changelog).
 
 You do not need a Codevalanche account: choose **Continue as guest**. There is no macOS version yet.
 

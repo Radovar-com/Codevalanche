@@ -39,7 +39,7 @@ export function page(operation, action, args, expectedUrl, approved, scope) {
       if (elements.length >= 50000) return { error: 'page_too_complex' };
       elements.push(el);
       if (el.matches('input:not([type=hidden]),textarea,[contenteditable=true]') && sensitive(el) ||
-          el.matches('iframe') && /captcha|challenges.cloudflare.com/i.test(el.src) ||
+          el.matches('iframe') && /captcha|challenges\.cloudflare\.com/i.test(el.src) ||
           el.matches('[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile')) {
         return { error: 'user_takeover_required' };
       }

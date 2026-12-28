@@ -170,9 +170,7 @@ const PRODUCT_ENV_NAME = /(?:\benv\??(?:\.|\[\s*["'])|["'])((?:CODEVALANCHE|CREA
 const CREDENTIAL_WORDS = /(SECRET|TOKEN|PASSWORD|PRIVATE_KEY|SIGNING_KEY|API_KEY|AUDIT_KEY|COOKIE|AUTHORIZATION|CREDENTIALS?|DATABASE_URL|PAT|DSN|PASSPHRASE)(_|$)/u
 
 /** Credential-looking names the product reads that are, each for its stated reason, not a secret a child must lose. */
-const REVIEWED_PRODUCT_NAMES_NOT_CHILD_SECRETS = new Map([
-  ["CODEVALANCHE_AI_WORKSPACE_TOKEN_BUDGET", "a number of model tokens, not a credential"],
-])
+const REVIEWED_PRODUCT_NAMES_NOT_CHILD_SECRETS = new Map<string, string>()
 
 function productSourceFiles(): string[] {
   const files: string[] = []

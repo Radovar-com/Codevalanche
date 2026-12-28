@@ -1,6 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { aimAt, courses, fresh, restore, save, score, simulate, start, surface } from "../../../components/arcade/games/golf/course.ts"
+import { aimAt, courses, restore, save, score, simulate, start, surface } from "../../../components/arcade/games/golf/course.ts"
+
+const fresh = () => ({ level: 0, best: courses.map(() => 0), round: start(courses[0]) })
 
 const routes = [
   [[57,89]],

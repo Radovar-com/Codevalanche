@@ -2,7 +2,9 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { levels } from "../../../components/arcade/games/poles/levels.ts"
 import { board, solve, step, won, type PolesDirection } from "../../../components/arcade/games/poles/logic.ts"
-import { fresh, move, replay, restore, score } from "../../../components/arcade/games/poles/progress.ts"
+import { move, replay, restore, score, type PolesProgress } from "../../../components/arcade/games/poles/progress.ts"
+
+const fresh = (): PolesProgress => ({ level: 0, path: "", best: [] })
 
 test("Creator originals: all four positions and the exact missing tiles", () => {
   assert.deepEqual(levels.slice(0,3).map(b=>[

@@ -12,7 +12,7 @@ export type RouteRules<Version extends string, Move, Stage extends RouteStage, R
   finished(stage: Stage, round: Round): boolean
   advance(stage: Stage, round: Round, move: Move): Round | null
 }
-export type RouteSave<Version extends string, Move> = {
+type RouteSave<Version extends string, Move> = {
   version: Version
   level: number
   moves: Move[]

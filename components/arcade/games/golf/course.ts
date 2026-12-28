@@ -138,7 +138,7 @@ export function simulate(c: Course, r: GolfRound, shot: Shot) {
 }
 
 export type GolfCampaign = { level: number; best: number[]; round: GolfRound }
-export function fresh(): GolfCampaign {
+function fresh(): GolfCampaign {
   return { level: 0, best: courses.map(() => 0), round: start(courses[0]) }
 }
 export function save(game: GolfCampaign) {

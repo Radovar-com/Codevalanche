@@ -89,7 +89,6 @@ type Change = z.infer<typeof update>
 export type ProjectConfiguration = z.infer<typeof settings>
 export type ProjectSettingsPatch = Omit<z.infer<typeof patch>, "resetUnreadableSettings">
 export type ProjectCheck = z.infer<typeof command>
-export type ProjectAutonomyMode = z.infer<typeof mode>
 export type ProjectBoundary = z.infer<typeof boundary>
 export type ProjectLifecycle = z.infer<typeof lifecycle>
 export type ProjectOfferedAction = z.infer<typeof offered> | "delete"

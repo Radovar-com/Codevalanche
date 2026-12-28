@@ -3,7 +3,7 @@ import { step, won, type PolesDirection } from "./logic.ts"
 
 export type PolesProgress = { level: number; path: string; best: string[]; undone?: true }
 export const moveLimit = 4096
-export const fresh = (): PolesProgress => ({ level: 0, path: "", best: [] })
+const fresh = (): PolesProgress => ({ level: 0, path: "", best: [] })
 export function replay(level: number, path: string) {
   const b = levels[level]
   let p = b.start

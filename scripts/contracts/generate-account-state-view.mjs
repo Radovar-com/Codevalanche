@@ -28,7 +28,7 @@ for (const name of ["MODES", "STATE_MODES", "PHASES", "TOP_LEVEL_ERRORS", "ACCOU
 }
 lines.push(
   "", "export type AccountPhase = typeof PHASES[number]",
-  "export type AccountCapabilities = Partial<Record<typeof CAPABILITY_FIELDS[number], unknown>>",
+  "type AccountCapabilities = Partial<Record<typeof CAPABILITY_FIELDS[number], unknown>>",
   "// An older shell may leave out anything but the step it is at.",
   'export type AccountState = Partial<Pick<StateView, "mode" | "errorCode">> & { phase: AccountPhase; capabilities?: AccountCapabilities | null }',
   "",

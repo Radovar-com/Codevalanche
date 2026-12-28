@@ -175,7 +175,7 @@ export function play(level: number, state: GroveGame, move: GroveMove) {
 }
 
 export type GroveCampaign = { level: number; best: number[]; game: GroveGame }
-export function fresh(): GroveCampaign {
+function fresh(): GroveCampaign {
   return { level: 0, best: stages.map(() => 0), game: begin(0) }
 }
 export function save(c: GroveCampaign) {

@@ -1,6 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { allowance, begin, center, fresh, play, restore, save, stages } from "../../../components/arcade/games/bubbles/grove.ts"
+import { allowance, begin, center, play, restore, save, stages } from "../../../components/arcade/games/bubbles/grove.ts"
+
+const fresh = () => ({ level: 0, best: stages.map(() => 0), game: begin(0) })
 
 // Aim in degrees from vertical. An x exchanges the two colors before firing.
 const routes = [

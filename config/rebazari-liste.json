@@ -100,8 +100,8 @@
    ]
   },
   {
-   "revizie": "69c4b3826cca67adb3bc16ed2f378a1eb72117c3",
-   "versiune": "1.1.92.1 (internă)",
+   "revizie": "0deb6ec7310500edd3f99003db1411d5bd90c6af",
+   "versiune": "1.1.93 (sursa publică)",
    "motiv": "Patru măsuri calculate cât timp fereastra e deschisă: poza mărită din artefacte, poza mărită din atașamente și cele două etichete din comparația de imagini. Restul listei doar scade, iar de aici înainte ea poate doar să scadă.",
    "liste": [
     "tokenuri"

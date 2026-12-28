@@ -856,7 +856,7 @@
         fatal: FatalWords {
             heading: "Codevalanche 시작을 완료하지 못했습니다",
             runtime: "앱의 로컬 서비스가 시작되지 않아 작업 공간을 열 수 없습니다. 이번 실행에서 시작된 모든 것이 중지되었으며, 이 창은 몇 초 후 자동으로 닫힙니다.",
-            next: "다음 단계는 Codevalanche를 다시 시작하는 것입니다. 계속 발생하면 이 오류의 자세한 내용은 로그에 있습니다.",
+            next: "Codevalanche를 다시 시작하세요. 문제가 계속되면 로그에서 이 오류의 자세한 내용을 확인할 수 있습니다.",
             code: "오류 코드는 창 제목과 Codevalanche 프로필 디렉터리의 <b>logs/main.log</b>에 있습니다.",
             title: "Codevalanche — 시작 실패 ({code})",
         },

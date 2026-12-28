@@ -4803,7 +4803,7 @@
   "studio.onboarding.models.install.validating": "{tool} 설치를 준비하는 중…",
   "studio.onboarding.models.install.updating": "{tool} 설치 중…",
   "studio.onboarding.models.install.rechecking": "{tool}이(가) 작동하는지 확인하는 중…",
-  "studio.conversation.menu.openIn": "다음에서 열기",
+  "studio.conversation.menu.openIn": "다른 앱에서 열기",
   "studio.conversation.menu.explorer": "탐색기",
   "studio.conversation.menu.share": "공유",
   "studio.conversation.menu.organize": "정리"

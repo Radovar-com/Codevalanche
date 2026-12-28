@@ -7,7 +7,7 @@
   "desktop.tray.working": "에이전트 작업 중",
   "desktop.fatal.heading": "Codevalanche 시작을 완료하지 못했습니다",
   "desktop.fatal.runtime": "앱의 로컬 서비스가 시작되지 않아 작업 공간을 열 수 없습니다. 이번 실행에서 시작된 모든 것이 중지되었으며, 이 창은 몇 초 후 자동으로 닫힙니다.",
-  "desktop.fatal.next": "다음 단계는 Codevalanche를 다시 시작하는 것입니다. 계속 발생하면 이 오류의 자세한 내용은 로그에 있습니다.",
+  "desktop.fatal.next": "Codevalanche를 다시 시작하세요. 문제가 계속되면 로그에서 이 오류의 자세한 내용을 확인할 수 있습니다.",
   "desktop.fatal.code": "오류 코드는 창 제목과 Codevalanche 프로필 디렉터리의 <b>logs/main.log</b>에 있습니다.",
   "desktop.fatal.title": "Codevalanche — 시작 실패 ({code})",
   "desktop.stopped.heading": "Codevalanche 백그라운드 서비스가 중지되었습니다",
@@ -39,7 +39,7 @@
   "desktop.terminal.opened": "대화를 열었습니다.",
   "desktop.terminal.created": "대화를 만들었습니다. 앱이 입력창을 통해 텍스트를 보냅니다.",
   "desktop.terminal.usage": "codevalanche new \"text\" | list | open <n> | status",
-  "desktop.terminal.waiting": "내 응답 대기 중",
+  "desktop.terminal.waiting": "입력 대기 중",
   "desktop.terminal.stale": "최근 신호 없음",
   "desktop.terminal.stopping": "중지 중",
   "desktop.terminal.unknown": "상태를 사용할 수 없음"

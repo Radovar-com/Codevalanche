@@ -552,7 +552,7 @@
     "opened": "대화를 열었습니다.",
     "created": "대화를 만들었습니다. 앱이 입력창을 통해 텍스트를 보냅니다.",
     "usage": "codevalanche new \"text\" | list | open <n> | status",
-    "waiting": "내 응답 대기 중",
+    "waiting": "입력 대기 중",
     "stale": "최근 신호 없음",
     "stopping": "중지 중",
     "unknown": "상태를 사용할 수 없음"

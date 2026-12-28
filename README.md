@@ -142,8 +142,11 @@ Sign in to your agents, add your own keys, keep several accounts per provider an
 
 **And more:**
 
+- 🕹️ **Arcade.** 12 games that work offline, for the minutes while your agents work. Or create your own: an agent builds a small puzzle, and a solver checks that it can be won before you play it.
+- 🎬 **Video editor.** Cut a launch video inside your project: layers for video, pictures, sound, titles and effects, with captions and transitions. An agent's edits appear beside yours, and you take them one at a time. MP4 export on Windows.
+- 🧩 **Your own browser.** Claude Code, Codex and Gemini CLI can work in your Chrome, Edge or Brave through [an extension you connect](docs/CONNECTED_BROWSER.md). You approve the sites.
 - 🎙️ **Voice.** Talk with your agent hands-free, or dictate, with speech recognition and voices that run on your PC (Windows). On Linux, dictation works with your own Groq or OpenAI key.
-- 📄 **Pages.** Agents write living documents you can comment on, tweak and accept change by change, then export as Markdown.
+- 📄 **Pages.** The pages and videos of every project in one place. Agents write living documents you can comment on, tweak and accept change by change, then export as Markdown.
 - 🖱️ **Computer use** (beta, Windows). An agent can see and use the app windows you approve. It is off until you turn it on, and Esc stops it.
 - 🌐 **Built-in browser and terminal**, side by side with the conversation.
 - 🌍 **66 languages**, most of them machine translated, and a choice of themes, light and dark.
@@ -164,7 +167,7 @@ No. It goes from your computer to the AI provider you pick, or stays on your com
 Conversations with a downloaded local model do. Cloud agents, updates and downloads need the internet.
 
 **What does not work on Linux yet?**
-The built-in engine for local models, dictation on your computer, voice conversation, computer use and automatic updates. Agents, projects, approvals, changes and undo work. See the [Linux guide](https://codevalanche.com/guides/claude-code-linux-app/).
+The built-in engine for local models, dictation on your computer, voice conversation, computer use, recording a window and automatic updates. MP4 export from the video editor is not confirmed there yet. Agents, projects, approvals, changes and undo work. See the [Linux guide](https://codevalanche.com/guides/claude-code-linux-app/).
 
 **How does it compare with other apps for coding agents?**
 We keep [side by side comparisons](https://codevalanche.com/compare/), including where the others are the better choice.

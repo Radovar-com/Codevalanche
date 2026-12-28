@@ -167,7 +167,7 @@ No. It goes from your computer to the AI provider you pick, or stays on your com
 Conversations with a downloaded local model do. Cloud agents, updates and downloads need the internet.
 
 **What does not work on Linux yet?**
-The built-in engine for local models, dictation on your computer, voice conversation, computer use, recording a window and automatic updates. MP4 export from the video editor is not confirmed there yet. Agents, projects, approvals, changes and undo work. See the [Linux guide](https://codevalanche.com/guides/claude-code-linux-app/).
+The built-in engine for local models, dictation on your computer, voice conversation, computer use, recording a window and automatic updates. In the video editor, MP4 export and some effects may be missing there. Agents, projects, approvals, changes and undo work. See the [Linux guide](https://codevalanche.com/guides/claude-code-linux-app/).
 
 **How does it compare with other apps for coding agents?**
 We keep [side by side comparisons](https://codevalanche.com/compare/), including where the others are the better choice.

@@ -3,6 +3,7 @@
 import type { ComponentProps } from "react"
 import { ArcadeAgentSlot, ArcadeChatBinding } from "./CodevalancheArcadeSlot"
 import type { CodevalancheStudioChatComposerView } from "./CodevalancheStudioChatComposerView"
+import { resolveCodevalancheStudioPanelNoModelNotice } from "./codevalancheStudioComposerNoModelNotice"
 
 type ArcadeComposer = ComponentProps<typeof CodevalancheStudioChatComposerView>
 
@@ -22,9 +23,13 @@ export function CodevalancheArcadeComposerSlot({ enabled, input, form, submitAct
     !input.composerReferences.length && !input.pendingAttachments.length && !input.queuedPrompts.length && !input.activeGoal &&
     !input.composerHasAnnotationNotes && !input.recoveryContinuePending &&
     !projectContext.pendingFolderPath && !projectContext.additionalFolderPaths.length
+  // A conversation just opened still reads its model and permissions. Until then
+  // it cannot send, so Arcade waits instead of pressing Send into a refusal.
+  // With no AI connected there is nothing to wait for: the request says so at once.
+  const settled = !!submitActions.canSubmitComposerPrompt?.("game") || resolveCodevalancheStudioPanelNoModelNotice(input) !== null
   return <ArcadeChatBinding.Provider value={() => ({
     input, form,
-    generate: generateGame && free
+    generate: generateGame && free && settled
       ? request => !submitActions.canSubmitComposerPrompt?.(request.prompt) || input.isRecoveryContinuePendingNow?.() ? Promise.resolve("busy")
         : generateGame(request, submitActions.buildFastModeSubmission(), projectContext.composerExecutionContext)
       : undefined,

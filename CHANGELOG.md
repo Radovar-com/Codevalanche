@@ -43,7 +43,7 @@ Rules:
 - Arcade: 12 games in the side menu that work offline, each with its own page, plus a daily challenge, favorites and scores kept on this device.
 - Create a game: pick one of six templates or write your own idea, choose the world, the hero and the difficulty, and your agent builds a small puzzle. A solver checks that it can be won before you play it.
 - A video editor inside a project: layers for video, pictures, sound, titles and effects, with split, trim, speed, transitions and blend modes, and a history of up to 100 steps.
-- On Windows, a montage of up to 5 minutes is exported as an MP4 made on your computer, sized for TikTok, Reels, Shorts or YouTube.
+- On Windows, a montage of up to 5 minutes is exported as an MP4 made on your computer, sized for TikTok, Reels, Shorts or YouTube. On Linux, MP4 export and some effects may be missing in this version.
 - Captions can be written or read from an SRT file. On Windows, speech can also be turned into captions on your computer.
 - In the video editor, an agent's edits appear beside your own version, and you take or withdraw them one at a time.
 - On Windows, "Record my app" records a window you choose, up to 5 minutes, for your montage.

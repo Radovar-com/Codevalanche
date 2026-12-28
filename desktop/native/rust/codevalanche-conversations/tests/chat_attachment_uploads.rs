@@ -193,6 +193,8 @@ fn link_folder(target: &std::path::Path, link: &std::path::Path) {
 }
 #[cfg(windows)]
 fn link_folder(target: &std::path::Path, link: &std::path::Path) {
+    // `mklink` reads a `/` inside a path as the start of an option.
+    let link: std::path::PathBuf = link.components().collect();
     let done = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(link).arg(target).output().unwrap();
     assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
 }

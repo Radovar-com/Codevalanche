@@ -1,9 +1,10 @@
 "use client"
 
-import { lazy, Suspense, useState, type ReactNode } from "react"
+import { lazy, Suspense, useRef, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import type { ArcadeTranslator } from "../i18n.ts"
+import { Arrived } from "../Arrived"
 import { Icon } from "../Icon"
 import { atelierCopy, ideaLimit } from "./atelierCopy.ts"
 import { BoardEditor } from "./BoardEditor"
@@ -55,6 +56,7 @@ function Bench({ library, copy, t, locale, game, open, sound, busy }: Pick<Param
   game: Creation; busy: boolean
 }) {
   const [face, setFace] = useState<"board" | "play">("board")
+  const look = useRef<HTMLDivElement>(null)
   const [turned, setTurned] = useState<"as-made" | "turned">("as-made")
   const [idea, setIdea] = useState("")
   const [sent, setSent] = useState<Creation>()
@@ -70,9 +72,13 @@ function Bench({ library, copy, t, locale, game, open, sound, busy }: Pick<Param
     <div className={p.row}><h3><bdi>{game.spec.title}</bdi></h3>
       <Button variant="outline" size="sm" type="button" data-testid="arcade-see-in-arcade" onClick={() => open(game)}>{copy.open}</Button></div>
     <div className={p.bench}>
-      <div className={p.look}>
+      <div className={p.look} ref={look}>
         {face === "play" ? <Suspense fallback={<p role="status">{t("arcade.loading")}</p>}><Player embedded game={game.spec} locale={locale} onSound={sound}
-          onFinish={(score, won) => { if (won) library.update(game.id, { best: score }) }}/></Suspense>
+          onFinish={(score, won) => { if (won) library.update(game.id, { best: score }) }}/>
+          <Arrived tell={() => {
+            // Play was pressed here. Someone who writes elsewhere by now keeps the keys.
+            if (look.current?.contains(document.activeElement)) look.current.querySelector<HTMLElement>("[data-testid=workshop-player]")?.focus({ preventScroll: true })
+          }}/></Suspense>
           : <BoardEditor game={game} locale={locale} translate={t} onCopy={library.copyBoard} disabled={busy} change={next => setTurned(next ? "turned" : "as-made")}/>}
         <Button variant={face === "play" ? "outline" : "default"} type="button" disabled={busy || turned === "turned"} data-testid="workshop-test-game"
           onClick={() => setFace(face === "play" ? "board" : "play")}>{face === "play" ? copy.board : <><Icon name="play"/>{t("arcade.play")}</>}</Button>

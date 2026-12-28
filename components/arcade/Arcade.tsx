@@ -17,6 +17,7 @@ import { createGameSlot, keep, profileRoot, type ArcadeStorage } from "./storage
 import type { Keeping } from "./saves.ts"
 import { useArcadeAudio } from "./sound"
 import { orbitPack } from "./packs"
+import { Arrived } from "./Arrived"
 import { Icon, type ArcadeGlyph } from "./Icon"
 
 import Daily, { DailyCard, dailyTitle } from "./daily"
@@ -190,6 +191,7 @@ function Instance({keeping,workshopDock,studio,action,composerInset=0,profileKey
   const event=agentState==="needs_attention"||agentState==="finished"?agentState+":"+(agentEventId??""):""
   const alerted=!!event&&ack!==event
   const wantsControls=useRef(false)
+  const loaded=useRef<Element|null>(null)
   const [screen,setScreen]=useState<DocumentVisibilityState>("visible")
   const hidden=screen==="hidden"
   const [revision,newRevision]=useState(0)
@@ -289,7 +291,14 @@ function Instance({keeping,workshopDock,studio,action,composerInset=0,profileKey
     else if(next.type==="made")library.update(next.id,{played:Date.now()})
     begin()
   }
-  function openClassic(){setView("home");setSelected(undefined);setMode("classic");begin()}
+  /** Play, pressed by the person: the arrows belong to the game from the first one. */
+  function play(next:ArcadeItem){
+    wantsControls.current=true
+    // "Task complete" was already on screen, often for this very game: it does not stop the game again.
+    if(agentState==="finished")setAck(event)
+    start(next)
+  }
+  function openClassic(){wantsControls.current=true;setView("home");setSelected(undefined);setMode("classic");begin()}
   function like(id:ArcadeTitleId){save({fav:prefs.fav.includes(id)?prefs.fav.filter(x=>x!==id):prefs.fav.concat(id)})}
   function openCreate(){goHome();setBrief(keepUnsentBrief(rootKey,brief));setView("create")}
   function showConversation(){
@@ -425,6 +434,7 @@ function Instance({keeping,workshopDock,studio,action,composerInset=0,profileKey
       const target=e.target as Element
       // The app draws an open list outside the window it belongs to.
       if(!frame.current||frame.current.contains(target)||target.closest?.("[data-arcade-list]"))return
+      wantsControls.current=false
       stop();setMenu(null);leave()
     }
     const change=()=>document.hidden?blur():focus()
@@ -462,17 +472,20 @@ function Instance({keeping,workshopDock,studio,action,composerInset=0,profileKey
     tile?.focus({preventScroll:true})
     tile?.scrollIntoView({block:"nearest"})
   },[place,view,game,classic,selected,daily,page.active])
-  useEffect(()=>{
-    // Only the explicit Resume gesture transfers keyboard ownership from chat.
-    if(!wantsControls.current||away||hidden||!open||menu)return
-    wantsControls.current=false
+  function giveControls(){
+    // Only an explicit gesture, Play or Resume, transfers keyboard ownership from chat.
+    if(!wantsControls.current||away||alerted||hidden||!open||menu)return
     const box=frame.current
     const area=box?.querySelector("[data-running]")
+    // A game that is still loading takes the keys when it arrives.
+    if(area&&loaded.current!==area)return
+    wantsControls.current=false
     const target=area?.querySelector<HTMLElement|SVGSVGElement>('[tabindex="0"]:not(:disabled)')
       ??area?.querySelector<HTMLElement>('[data-card="back"][aria-disabled="false"],[data-arcade-grid]:enabled')
     if(target && !target.closest("[inert]"))target.focus({preventScroll:true})
     else box?.focus({preventScroll:true})
-  },[away,hidden,open,menu,place])
+  }
+  useEffect(giveControls,[away,alerted,hidden,open,menu,place])
   function grab(e:PointerEvent<HTMLDivElement>){
     if(!corner||e.button!==0||!frame.current||(e.target as Element).closest("button"))return
     const r=frame.current.getBoundingClientRect()
@@ -541,6 +554,7 @@ function Instance({keeping,workshopDock,studio,action,composerInset=0,profileKey
             onFinish={(score,won)=>{if(won){react("happy");library.update(created.id,{best:score})}}}
             onError={()=>{library.playerError(created);openWorkshop(created.conversation,created)}}/>:classic&&Legacy?<Legacy paused={paused} onWin={()=>react("happy")}/>:slot&&<Game locale={t.locale} paused={paused} onMood={react} storageKey={slot.key} saves={slot.saves}
             sound={sound} companion={pet} onResult={record}/>}
+          <Arrived tell={()=>{loaded.current=frame.current?.querySelector("[data-running]")??null;giveControls()}}/>
         </Suspense>
       </GameBoundary>
     </div>
@@ -568,11 +582,11 @@ function Instance({keeping,workshopDock,studio,action,composerInset=0,profileKey
   const itemView=view!=="item"||!item||item.type==="made"&&!shown?undefined:
     item.type==="lib"?{title:titles[item.id],subtitle:copy.comes,
       action:<Button variant="outline" type="button" aria-pressed={prefs.fav.includes(item.id)} data-testid="game-page-like" onClick={()=>like(item.id)}><Icon name="heart" fill={prefs.fav.includes(item.id)}/>{t("arcade.library.favorite")}</Button>,
-      body:<LibraryPage key={item.id} {...itemPage} id={item.id} best={scores.best(item.id)} played={prefs.played[item.id]} storage={storage} profileKey={profileKey} start={()=>start(item)}/>}:
+      body:<LibraryPage key={item.id} {...itemPage} id={item.id} best={scores.best(item.id)} played={prefs.played[item.id]} storage={storage} profileKey={profileKey} start={()=>play(item)}/>}:
     item.type==="daily"?{title:dailyTitle(locale),subtitle:copy.everyDay,action:undefined,
-      body:<DailyPage key="daily" {...itemPage} rootKey={rootKey} storage={storage} start={()=>start(item)}/>}:
+      body:<DailyPage key="daily" {...itemPage} rootKey={rootKey} storage={storage} start={()=>play(item)}/>}:
     shown&&{title:shown.spec.title,subtitle:origin&&"title" in origin?`${copy.yours} · ${origin.project}`:copy.yours,action:undefined,
-      body:<MadePage key={shown.id} {...itemPage} game={shown} origin={origin} busy={library.job||moving?"busy":"free"} problem={problem} start={()=>start(item)}
+      body:<MadePage key={shown.id} {...itemPage} game={shown} origin={origin} busy={library.job||moving?"busy":"free"} problem={problem} start={()=>play(item)}
         restart={()=>library.restart(shown.id)} change={()=>changeMade(shown)} reveal={()=>{if(shown.conversation)showOrigin(shown.conversation)}} remove={()=>{goHome();library.remove(shown.id)}}/>}
   const screenView=place==="page"?<Frame title={copy.playing} subtitle={copy.leaving} page="play" path={[first,...running?[{label:title,onClick:back}]:[]]}
     action={<div className={p.row} data-arcade-list="">
@@ -605,7 +619,7 @@ function Instance({keeping,workshopDock,studio,action,composerInset=0,profileKey
        shelf==="packs"?<Packs t={t} names={titles} play={id=>openItem({type:"lib",id})} pack={pack} available={!!orbitUrl} changed={()=>newRevision(r=>r+1)}/>:
        <Home shelf={shelf} query={query} mine={{...mine,items:found}} names={titles} game={game} started={prefs.started} best={scores.best} favorites={prefs.fav} like={like}
          daily={<DailyCard rootKey={rootKey} storage={storage} locale={locale} label={copy.openPage} onOpen={()=>openItem({type:"daily"})}/>} classics={Legacy?openClassic:undefined}
-         open={(id,hero)=>openItem({type:"lib",id},hero?"hero":id)} play={id=>{returnGame.current="hero";start({type:"lib",id})}}/>}
+         open={(id,hero)=>openItem({type:"lib",id},hero?"hero":id)} play={id=>{returnGame.current="hero";play({type:"lib",id})}}/>}
     </div>
   </Frame>
   const project=here&&projectOf(here)

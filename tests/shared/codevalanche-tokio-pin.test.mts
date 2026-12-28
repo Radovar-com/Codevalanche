@@ -11,7 +11,8 @@ test("the shell, the engine and their test harnesses resolve one Tokio", () => {
     .filter(file => !file.startsWith("audit/") && tokio(file).length > 0)
   const [engine, ...extra] = tokio("desktop/native/rust/Cargo.lock")
   assert.deepEqual(extra, [])
-  assert.ok(locks.length > 10)
+  // The shell, the engine and the six harnesses that build with Tokio; a pattern that finds fewer proves nothing.
+  assert.ok(locks.length >= 8)
   assert.notEqual(engine, "1.54.0") // CVE-2026-115567
   for (const file of locks) assert.deepEqual(tokio(file), [engine], file)
 })

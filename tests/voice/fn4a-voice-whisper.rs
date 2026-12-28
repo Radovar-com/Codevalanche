@@ -336,7 +336,18 @@ fn real_pinned_whisper_transcribes_the_generated_corpus_as_the_engine_answers_it
             }
         }
         if sentence == Some(clip) {
-            let heard = result.as_ref().unwrap();
+            // The words are judged on the request the app sends for a finished phrase: the whole window,
+            // with the fallback on. The short window above is quick, but this model mishears in it.
+            let patient = Target { timeout_ms: Some(300_000), ..target.clone() };
+            let phrase = Request {
+                decoding: Some(Decoding {
+                    response_format: Some("verbose_json".into()),
+                    audio_ctx: None,
+                    temperature_increment: None,
+                }),
+                ..input
+            };
+            let heard = transcription::transcribe(&mut LoopbackTransport, &patient, &phrase, &AtomicBool::new(false)).unwrap();
             assert_eq!(words(&heard.text), words(clip["reference"].as_str().unwrap()));
             assert_eq!(heard.detected_language.as_deref(), Some("en"));
         }

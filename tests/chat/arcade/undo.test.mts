@@ -12,7 +12,7 @@ type ExpressProgress = ReturnType<typeof express.initial>
 type PostProgress = ReturnType<typeof post.initial>
 
 test("Poles: only the last successful step, no second undo on reload or after winning", () => {
-  const start = poles.fresh()
+  const start: poles.PolesProgress = { level: 0, path: "", best: [] }
   assert.equal(poles.undoLast(start), start)
   const before = poles.move(start, 2)
   const after = poles.move(before, 1)

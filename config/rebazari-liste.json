@@ -106,6 +106,14 @@
    "liste": [
     "tokenuri"
    ]
+  },
+  {
+   "revizie": "92883bbd6723cf593ff02e0cab5ff29e81d83514",
+   "versiune": "1.1.93 (sursa publică)",
+   "motiv": "Arcade și editorul video au venit cu 1.632 de culori, colțuri și efecte de hover proprii: 1.415 în Arcade (din care 675 sunt paleta desenelor), 195 în editorul video și 22 în restul aplicației. Regula măsoară la fel ca înainte. Este o datorie de micșorat: de aici înainte lista poate doar să scadă.",
+   "liste": [
+    "design-system"
+   ]
   }
  ]
 }

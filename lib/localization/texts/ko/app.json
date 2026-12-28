@@ -316,7 +316,7 @@
   "copy.media.overlay": "오버레이",
   "copy.media.dock": "사이드 패널에서 열기",
   "copy.media.resize": "사이드 패널 크기 조정",
-  "copy.media.previous": "이전 이미지",
+  "copy.media.previous": "이전 시각 자료",
   "copy.media.next": "다음 시각 자료",
   "copy.media.seekAudio": "오디오 위치 이동",
   "copy.media.audioUnavailable": "오디오를 재생할 수 없습니다.",

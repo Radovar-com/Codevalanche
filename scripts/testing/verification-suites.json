@@ -508,7 +508,7 @@
       "shell": "node node_modules/typescript7/bin/tsc --noEmit -p tsconfig.codevalanche-v2.json"
     },
     "lint:v2": {
-      "shell": "node scripts/run-lint.mjs app components web-remote \"desktop/bridge/webRemote*.mjs\" lib/ai lib/ai-usage lib/agent lib/branding lib/desktop lib/projects lib/observability lib/security lib/ui lib/codevalanche/workspace lib/codevalanche/run-os lib/codevalanche/intake lib/codevalanche/session lib/codevalanche/identity lib/codevalanche/accounts lib/codevalanche/authorization \"lib/*.ts\" \"lib/*.tsx\" \"lib/codevalanche/*.ts\" scripts/verify-codevalanche-accounts-artifact.mjs scripts/codevalanche-accounts-db-migrate.mts \"tests/contracts/codevalanche-accounts-*.test.mts\" \"tests/localization/codevalanche-accounts-*.test.mts\" \"tests/shared/codevalanche-accounts-*.test.mts\" \"tests/contracts/codevalanche-desktop-account-*.test.mts\" \"tests/ai-provider-*.test.mts\" \"tests/ai-model-*.test.mts\" \"tests/codevalanche-studio-run-*.test.mts\" \"tests/agents/codevalanche-studio-run-*.test.mts\" \"tests/chat/codevalanche-studio-run-*.test.mts\" \"tests/limits/codevalanche-studio-run-*.test.mts\" \"tests/voice/codevalanche-studio-run-*.test.mts\" \"tests/codevalanche-workspace-*.test.mts\" \"tests/adapters/codevalanche-workspace-*.test.mts\" \"tests/chat/codevalanche-workspace-*.test.mts\" \"tests/git/codevalanche-workspace-*.test.mts\" \"tests/shared/codevalanche-workspace-*.test.mts\" \"tests/updates/codevalanche-workspace-*.test.mts\" --max-warnings=0"
+      "shell": "node scripts/run-lint.mjs app components web-remote \"desktop/bridge/webRemote*.mjs\" lib/ai lib/ai-usage lib/agent lib/branding lib/desktop lib/projects lib/observability lib/security lib/ui lib/codevalanche/workspace lib/codevalanche/run-os lib/codevalanche/intake lib/codevalanche/session lib/codevalanche/identity lib/codevalanche/accounts \"lib/*.ts\" \"lib/*.tsx\" \"lib/codevalanche/*.ts\" scripts/verify-codevalanche-accounts-artifact.mjs scripts/codevalanche-accounts-db-migrate.mts \"tests/contracts/codevalanche-accounts-*.test.mts\" \"tests/localization/codevalanche-accounts-*.test.mts\" \"tests/shared/codevalanche-accounts-*.test.mts\" \"tests/contracts/codevalanche-desktop-account-*.test.mts\" \"tests/ai-provider-*.test.mts\" \"tests/ai-model-*.test.mts\" \"tests/codevalanche-studio-run-*.test.mts\" \"tests/agents/codevalanche-studio-run-*.test.mts\" \"tests/chat/codevalanche-studio-run-*.test.mts\" \"tests/limits/codevalanche-studio-run-*.test.mts\" \"tests/voice/codevalanche-studio-run-*.test.mts\" \"tests/codevalanche-workspace-*.test.mts\" \"tests/adapters/codevalanche-workspace-*.test.mts\" \"tests/chat/codevalanche-workspace-*.test.mts\" \"tests/git/codevalanche-workspace-*.test.mts\" \"tests/shared/codevalanche-workspace-*.test.mts\" \"tests/updates/codevalanche-workspace-*.test.mts\" --max-warnings=0"
     },
     "regression": {
       "steps": [
@@ -993,6 +993,7 @@
         "tests/shared/disciplina-poarta.test.mjs",
         "tests/shared/agent-action-build-gate.test.mjs",
         "tests/shared/disciplina-salturi-trimite-stop.test.mjs",
+        "tests/shared/design-system-list.test.mjs",
         "tests/shared/agent-action-codemap.test.mjs",
         "teste/lib/poarta-actualizare.test.mts"
       ]

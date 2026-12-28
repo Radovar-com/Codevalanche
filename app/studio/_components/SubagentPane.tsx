@@ -83,7 +83,7 @@ function AgentRow({view, select}: {view: CodevalancheSubagentView; select: (id: 
   return (
     <Button type="button" variant="native" size="unstyled" data-agent-id={view.childId}
       data-testid={"codevalanche-subagent-tree-row-" + view.childId} onClick={() => select(view.childId)}
-      className="ui-hover-card flex w-full items-center gap-3 rounded-xl border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] px-3 py-2.5 text-start">
+      className="ui-hover-card flex w-full items-center gap-3 rounded-cv-panel border border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] px-3 py-2.5 text-start">
       <AgentDot status={view.status} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-platform-body font-medium text-[var(--cv-fg)]"><bdi>{view.label}</bdi></span>

@@ -549,13 +549,13 @@ export function CodevalancheStudioCompanionPet(props: CodevalancheStudioCompanio
               props.onOpenArcade?.()
             }}>{t("studio.companion.aria.play", { name: petName })} · {ARCADE_NAME}</Button>}
           {props.onOpenArcade !== undefined && position.mode === "free" && <Button variant="native" size="unstyled" type="button"
-            role="menuitem" className="flex h-[var(--cv-control-md)] w-full items-center rounded-md px-3 text-platform-caption hover:bg-[var(--ui-bg-surface-hover)]"
+            role="menuitem" className="flex h-[var(--cv-control-md)] w-full items-center rounded-cv-control px-3 text-platform-caption hover:bg-[var(--ui-bg-surface-hover)]"
             onClick={() => { setContextOpen(false); drag.reset() }}>{t("studio.companion.resetPosition")}</Button>}
           <Button variant="native" size="unstyled"
             ref={hideButton}
             type="button"
             role="menuitem"
-            className="flex h-[var(--cv-control-md)] w-full items-center rounded-md px-3 text-platform-caption text-[var(--ui-text-primary)] outline-none hover:bg-[var(--ui-bg-surface-hover)] focus-visible:bg-[var(--ui-bg-surface-hover)]"
+            className="flex h-[var(--cv-control-md)] w-full items-center rounded-cv-control px-3 text-platform-caption text-[var(--ui-text-primary)] outline-none hover:bg-[var(--ui-bg-surface-hover)] focus-visible:bg-[var(--ui-bg-surface-hover)]"
             onClick={() => {
               setContextOpen(false)
               setPlayOpen(false)

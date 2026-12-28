@@ -170,7 +170,7 @@ export function VideoMomentChip({ chip, disabled, onRemove }: {
     <Button type="button" size="unstyled" variant="unstyled" data-testid="video-moment-open"
       className="inline-flex items-center gap-2 text-platform-caption font-semibold tabular-nums"
       title={label} aria-label={label} disabled={disabled || !session.sink} onClick={() => setEditing(frame)}>
-      <img src={chip.image.previewUrl} alt="" className="h-6 w-9 rounded-sm object-contain" />
+      <img src={chip.image.previewUrl} alt="" className="h-6 w-9 rounded-cv-control object-contain" />
       <bdi dir="ltr">{time(frame)}</bdi>
     </Button>
     {!disabled && <Button type="button" size="unstyled" variant="unstyled" data-testid="video-moment-remove"

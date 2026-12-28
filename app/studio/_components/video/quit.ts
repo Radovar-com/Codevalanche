@@ -19,6 +19,7 @@ function answered(save: QuitSave) {
   return new Promise<boolean>(resolve => {
     const cancel = scheduleCancellableBrowserTimeout(() => resolve(false), answerMs)
     void Promise.resolve().then(save).catch(error => {
+      // eslint-disable-next-line no-console -- the raw cause stays in the log
       console.debug("[mix] quit-save", error)
       return false
     }).then(saved => { cancel(); resolve(saved) })

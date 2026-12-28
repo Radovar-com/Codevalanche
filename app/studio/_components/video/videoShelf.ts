@@ -107,6 +107,7 @@ async function visit(scopes: string[], signal: AbortSignal) {
       try { await videoLibrary(scope).list(signal) }
       catch (error) {
         if (signal.aborted) visited.delete(scope)
+        // eslint-disable-next-line no-console -- the raw cause stays in the log; the page goes on without it
         else console.debug("[mix] shelf", error)
       }
     }

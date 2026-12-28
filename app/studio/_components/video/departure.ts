@@ -38,6 +38,7 @@ export function saveDeparted(save: () => Promise<unknown>, words: { risk: string
       detach()
       return true
     } catch (error) {
+      // eslint-disable-next-line no-console -- the raw cause stays in the log
       console.debug("[mix] left-montage", error)
       state = "failed"
       showToast({ kind: "error", message: words.failed, durationMs: Infinity,

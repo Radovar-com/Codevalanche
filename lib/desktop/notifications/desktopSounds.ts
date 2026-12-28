@@ -54,6 +54,7 @@ function voiceBusy() {
 }
 
 /** A sound is optional: a refusal leaves only a line in the console. */
+// eslint-disable-next-line no-console -- the raw cause stays in the log; the page goes on without it
 export const soundSkipped = (reason: unknown) => { console.debug("Notification sound skipped", reason) }
 
 export function reserveVoiceChannel() {

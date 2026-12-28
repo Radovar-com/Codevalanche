@@ -48,6 +48,7 @@ const reviewSuccess = activitySuccess.partial({ ok: true })
 const branchPage = reviewSuccess.extend({ state: reviewState })
 const conversationPage = reviewSuccess.extend({ state: conversationState })
 function consistent(state: z.infer<typeof reviewState>) {
+  // eslint-disable-next-line no-control-regex -- a branch name never holds a control character
   return [state.currentBranch, state.defaultBranch].every(name => name === null || (name.length > 0 && !/[\u0000-\u0020\u007f]/u.test(name)))
     && !(state.currentBranch && (state.detached || state.initialized === false))
 }

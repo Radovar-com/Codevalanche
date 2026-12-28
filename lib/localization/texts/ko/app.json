@@ -291,7 +291,7 @@
   "copy.alternateModel.message": "AI 제공업체의 사용량 한도에 도달했습니다. 연결된 다른 모델로 전체 컨텍스트를 유지하면서 같은 작업을 계속할 수 있습니다.",
   "copy.alternateModel.button": "{model} 모델로 계속",
   "copy.alternateModel.refused": "작업을 계속하지 못했습니다. 작업과 컨텍스트는 보존되어 있습니다. 모델을 사용할 수 있고 전체 컨텍스트를 수용할 수 있는지 확인한 후 다시 시도하세요.",
-  "copy.taskIntake.review": "신고 내용을 확인하세요. 전송해야 작업이 시작됩니다.",
+  "copy.taskIntake.review": "가져온 이슈 내용을 확인하세요. 전송해야 작업이 시작됩니다.",
   "copy.taskIntake.existing": "기존 작업을 열어 세부 정보 추가",
   "copy.taskIntake.project": "해당 프로젝트만 선택하세요.",
   "copy.taskIntake.instruction": "테스트로 문제를 재현하고 로컬 수정안을 제안하세요. 테스트 결과를 보고하고 아무것도 게시하지 마세요.",

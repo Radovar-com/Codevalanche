@@ -362,15 +362,32 @@ impl Scenario {
                 drop(made);
                 assert!(
                     ready,
-                    "preparation: not every process started within {PREPARATION:?} (seen {found:?}; run {}, running {}, helper pid {})",
+                    "preparation: not every process started within {PREPARATION:?} (seen {found:?}; run {}, running {}, helper pid {})\n{}",
                     self.status(),
                     self.running(),
-                    self.helper_pid.load(Ordering::SeqCst)
+                    self.helper_pid.load(Ordering::SeqCst),
+                    self.started_so_far()
                 );
                 return found;
             }
             std::thread::sleep(Duration::from_millis(20));
         }
+    }
+
+    /// For a preparation that failed: the last events of the run, the pid file as it is, and every process that runs one of
+    /// this scenario's scripts or was started by the helper, with its age and what it waits for.
+    fn started_so_far(&self) -> String {
+        let file = std::fs::read(&self.pids).map(|b| String::from_utf8_lossy(&b).into_owned());
+        let query = format!(
+            "$now=Get-Date; Get-CimInstance Win32_Process | Where-Object {{ $_.ProcessId -eq {h} -or $_.ParentProcessId -eq {h} -or ($_.CommandLine -like '*{d}*' -and $_.ProcessId -ne $PID) }} | ForEach-Object {{ $t=(Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).Threads | Group-Object WaitReason | ForEach-Object {{ $_.Name + '=' + $_.Count }}; '{{0}} parent {{1}} {{2}} {{3:n1}} s, cpu {{4:n1}} s, {{5}}' -f $_.ProcessId,$_.ParentProcessId,$_.Name,($now-$_.CreationDate).TotalSeconds,(($_.KernelModeTime+$_.UserModeTime)/1e7),($t -join ' ') }}",
+            h = self.helper_pid.load(Ordering::SeqCst),
+            d = self.dir.path().file_name().unwrap().to_string_lossy()
+        );
+        let listed = std::process::Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", &query]).output();
+        let events = self.runtime.store.read_run(&self.run).map(|events| {
+            events.iter().rev().take(3).map(|e| format!("{e:?}").chars().take(600).collect::<String>()).collect::<Vec<_>>()
+        });
+        format!("last events, newest first: {events:#?}\npid file: {file:?}\nprocesses:\n{}", listed.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_else(|e| e.to_string()))
     }
 
     /// The processes this scenario made, `label (pid)`, that are alive.

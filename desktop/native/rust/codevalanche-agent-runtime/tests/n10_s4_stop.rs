@@ -65,21 +65,21 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
     let (_temp, runtime, mut ctx, run, _) = runtime_fixture::execution_fixture(Arc::new(actor), false);
     runtime.execute(&ctx, &run).unwrap();
     let snapshot = || fold_run_steps(&runtime.store.read_run(&run).unwrap()).unwrap();
-    let wait = |probe: &dyn Fn() -> bool| {
+    let wait = |limit: Duration, probe: &dyn Fn() -> bool| {
         let start = Instant::now();
         while !probe() {
-            assert!(start.elapsed() < Duration::from_secs(15), "timed out, snapshot: {}", snapshot());
+            assert!(start.elapsed() < limit, "timed out, snapshot: {}", snapshot());
             std::thread::sleep(Duration::from_millis(50));
         }
     };
     let row = || snapshot()["steps"].as_array().unwrap().iter().find(|s| s["id"] == "claude:build").cloned().unwrap_or_default();
-    wait(&|| row()["output"]["lines"] == json!(["build 1", "build 2"]));
+    wait(s4::PREPARATION, &|| row()["output"]["lines"] == json!(["build 1", "build 2"]));
     assert_eq!(row()["status"], "running");
     assert_eq!(row()["label"], "npm run build");
     ctx.request_id = "req_fedcba987654".into();
     runtime.cancel(&ctx, &run, "user").unwrap();
     let receipt = || fs::read_to_string(dir.path().join("interrupted")).unwrap_or_default();
-    wait(&|| !receipt().trim().is_empty() && snapshot()["settled"] == true);
+    wait(Duration::from_secs(15), &|| !receipt().trim().is_empty() && snapshot()["settled"] == true);
     assert_eq!(receipt().trim(), ctx.request_id);
     let at_stop = row();
     assert_eq!(at_stop["status"], "stopped");
